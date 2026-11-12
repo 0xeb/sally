@@ -3,6 +3,11 @@
 
 sal_add_plugin(NAME splitcbn
   SOURCES
+    "${SAL_PLUGINS}/splitcbn/command_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
     "${SAL_PLUGINS}/splitcbn/combine.cpp"
     "${SAL_PLUGINS}/splitcbn/dialogs.cpp"
     "${SAL_PLUGINS}/splitcbn/precomp.cpp"

@@ -138,3 +138,8 @@ STRINGTABLE
   IDS_LISTINFO_PAKEDSIZE      "Komprimovaná"
   IDS_LISTINFO_PAKEDSIZE_DESC "Komprimovaná velikost souboru"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta příkazů"
+END

@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_CREATEKEY DIALOGEX 10, 24, 227, 75
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "키 만들기"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "키 이름(&K):",IDS_TEXT,10,10,208,8
     EDITTEXT        IDE_NAME,10,20,208,12,ES_AUTOHSCROLL
@@ -31,7 +31,7 @@ END
 
 IDD_RENAME DIALOGEX 10, 24, 227, 65
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDS_TEXT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,10,10,208,8
     EDITTEXT        IDE_NAME,10,20,208,12,ES_AUTOHSCROLL
@@ -41,7 +41,7 @@ END
 
 IDD_COPY DIALOGEX 10, 24, 227, 76
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDS_TEXT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,10,10,208,8
     COMBOBOX        IDE_NAME,10,20,208,106,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_TABSTOP
@@ -53,7 +53,7 @@ END
 IDD_NEWVALUE DIALOGEX 14, 22, 227, 109
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "새 값"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "값 이름(&V):",IDC_STATIC_1,10,10,56,8
     EDITTEXT        IDE_NAME,10,20,208,12,ES_AUTOHSCROLL
@@ -67,7 +67,7 @@ END
 IDD_EDITVAL DIALOGEX 14, 22, 227, 134
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "값 편집"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     EDITTEXT        IDE_DATA,10,79,208,12,ES_AUTOHSCROLL
     LTEXT           "단위:",IDS_BASE,124,69,60,8
@@ -85,7 +85,7 @@ END
 IDD_RAWEDITVAL DIALOGEX 14, 22, 227, 145
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "값 원시 편집"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "값 이름:",IDC_STATIC_1,10,10,56,8
     EDITTEXT        IDE_NAME,10,20,208,12,ES_AUTOHSCROLL | ES_READONLY
@@ -100,7 +100,7 @@ END
 IDD_SEARCH DIALOGEX 9, 20, 333, 240
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "Windows 레지스트리 검색"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "찾을 내용(&S):",IDC_STATIC_1,6,10,41,8
     COMBOBOX        IDC_PATTERN,61,8,198,132,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -132,7 +132,7 @@ END
 IDD_CONFIG DIALOGEX 86, 38, 280, 102
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "레지스트리 편집기 설정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "외부 편집기 설정. 외부 편집기는 레지스트리 값을 원시 편집하는 데 사용됩니다.",IDC_STATIC_1,10,10,260,8
     LTEXT           "명령(&C):",IDC_STATIC_2,20,27,48,8
@@ -152,7 +152,7 @@ END
 IDD_EXPORT DIALOGEX 14, 22, 227, 94
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "내보내기"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "내보낼 경로(&E):",IDC_STATIC_1,10,10,83,8
     EDITTEXT        IDE_NAME,10,20,208,12,ES_AUTOHSCROLL
@@ -323,3 +323,44 @@ STRINGTABLE
   IDS_COPYPATH, "전체 경로를 텍스트로 복사"
   IDS_BUSY, "Sally가 사용 중입니다. 요청한 명령을 수행할 수 없습니다. 나중에 다시 시도하십시오."
 }
+
+STRINGTABLE
+BEGIN
+    4000 "편집기 실행"
+    4001 "메인 창에서 표시"
+    4090 "명령 팔레트"
+END
+
+STRINGTABLE
+BEGIN
+    4002 "명령: 찾아보기..."
+    4003 "명령: Windows 디렉터리"
+    4004 "명령: 시스템 디렉터리"
+    4005 "명령: Sally 디렉터리"
+    4006 "명령: 환경 변수"
+    4007 "인수: 전체 이름"
+    4008 "인수: 드라이브"
+    4009 "인수: 경로"
+    4010 "인수: 이름"
+    4011 "인수: 이름 부분"
+    4012 "인수: 확장명 부분"
+    4013 "인수: 전체 경로"
+    4014 "인수: Windows 디렉터리"
+    4015 "인수: 시스템 디렉터리"
+    4016 "인수: DOS 전체 이름"
+    4017 "인수: DOS 드라이브"
+    4018 "인수: DOS 경로"
+    4019 "인수: DOS 이름"
+    4020 "인수: DOS 이름 부분"
+    4021 "인수: DOS 확장명 부분"
+    4022 "인수: DOS 전체 경로"
+    4023 "인수: DOS Windows 디렉터리"
+    4024 "인수: DOS 시스템 디렉터리"
+    4025 "인수: 환경 변수"
+    4026 "시작 디렉터리: 드라이브"
+    4027 "시작 디렉터리: 경로"
+    4028 "시작 디렉터리: 전체 경로"
+    4029 "시작 디렉터리: Windows 디렉터리"
+    4030 "시작 디렉터리: 시스템 디렉터리"
+    4031 "시작 디렉터리: 환경 변수"
+END

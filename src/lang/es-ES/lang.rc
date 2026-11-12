@@ -1181,7 +1181,8 @@ BEGIN
     LTEXT           "Elija el intérprete de comandos para cada atajo.",IDC_STATIC_1,2,4,264,8
     LTEXT           "Puede ver una amplia lista de atajos de teclado en",IDC_STATIC_2,2,17,196,8
     LTEXT           "ayuda",IDC_KEYBOARD_SHORTCUTS,198,17,21,8,WS_TABSTOP
-    LTEXT           "Puede definir atajos de teclado para los comandos de plugins:\r  1. Desde el menú de Plugins seleccione el comando Gestión de plugins\r  2. Seleccione el plugin deseado\r  3. Pulse el botón Teclado",IDC_STATIC_3,2,31,282,32
+    PUSHBUTTON      "Atajos de &comandos...",IDC_ACTION_KEYBOARD,2,33,200,14
+    LTEXT           "Elija un comando y una asignación. Grabe un atajo y pulse Añadir o Reemplazar. Intercambiar cambia solo las asignaciones seleccionadas.",IDC_STATIC_3,2,51,282,24
     GROUPBOX        "Intérprete de comandos",IDC_SHELL_GROUP,2,76,295,149
     LTEXT           "Intérprete &predeterminado:",IDC_SHELL_DEFAULT_LABEL,10,91,103,8
     COMBOBOX        IDC_SHELL_DEFAULT,116,88,171,110,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -1360,7 +1361,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPT
 CAPTION "Lista de directorios a ignorar"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Directorios que deben omitirse de la búsqueda:",IDC_FFI_NAMESLABEL,6,11,113,8
+    LTEXT           "&Directorios que deben omitirse de la búsqueda:",IDC_FFI_NAMESLABEL,6,11,302,8
     LISTBOX         IDC_FFI_NAMES,6,21,302,112,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Para escribir la ruta en el directorio raíz (UNC o local) inserte una barra invertida al comienzo.",IDC_STATIC_1,6,136,302,8
     LTEXT           "Las rutas marcadas serán omitidas de la búsqueda.",IDC_STATIC_2,6,146,302,8
@@ -1372,10 +1373,10 @@ END
 
 IDD_FINDSETTINGS DIALOGEX 67, 38, 310, 216
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Gestión de disposiciones"
+CAPTION "Administrador de configuraciones"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Nombres de disposiciones:",IDC_FFS_NAMESLABEL,7,11,60,8
+    LTEXT           "&Nombres de configuraciones:",IDC_FFS_NAMESLABEL,7,11,296,8
     LISTBOX         IDC_FFS_NAMES,7,21,296,92,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Denominado:",IDC_STATIC_1,7,116,41,8
     LTEXT           "",IDC_FFS_NAMED,49,116,255,8
@@ -1387,10 +1388,10 @@ BEGIN
     LTEXT           "",IDC_FFS_CONTAINING,49,151,255,8
     LTEXT           "Avanzado:",IDC_STATIC_5,7,163,41,8
     LTEXT           "",IDC_FFS_ADVANCED,49,163,255,8
-    CONTROL         "&Cargar esta disposición cuando se abra el diálogo Buscar",IDC_FFS_AUTOLOAD,
+    CONTROL         "&Cargar esta configuración cuando se abra el diálogo Buscar",IDC_FFS_AUTOLOAD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,175,282,12
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,6,191,299,1
-    PUSHBUTTON      "&Añadir actual",IDC_FFS_ADD,7,197,50,14
+    PUSHBUTTON      "&Añadir configuración actual",IDC_FFS_ADD,7,197,126,14
     PUSHBUTTON      "Aceptar",IDOK,141,197,50,14
     PUSHBUTTON      "Cancelar",IDCANCEL,197,197,50,14
     PUSHBUTTON      "Ayuda",IDHELP,253,197,50,14
@@ -2457,7 +2458,7 @@ STRINGTABLE
  IDS_FFMENU_VIEW_SIZE,      "Ordenar por t&amaño\tCtrl+F6"
 
  IDS_FFMENU_OPTIONS,        "Opc&iones"
- IDS_FFMENU_OPT_SHOWERRORS, "Ver &mensajer de error tras buscar"
+ IDS_FFMENU_OPT_SHOWERRORS, "Ver &mensajes de error tras buscar"
  IDS_FFMENU_OPT_FULLROWSEL, "Seleccionar &ruta completa"
  IDS_FFMENU_OPT_ONEINSTANCE,"Sólo permitir &una ventana de búsqueda"
  IDS_FFMENU_OPT_ADD,        "&Añadir actual\tCtrl+N"
@@ -3014,6 +3015,7 @@ STRINGTABLE
  IDS_TBTT_SORTBYEXT,           "Ordenar por extensión\tCtrl+F4"
  IDS_TBTT_SORTBYSIZE,          "Ordenar por tamaño\tCtrl+F6"
  IDS_TBTT_SORTBYDATE,          "Ordenar por fecha\tCtrl+F5"
+ IDS_TBTT_SORTBYATTR "Ordenar por atributos"
  IDS_TBTT_PARENTDIR,           "Directorio padre\tBackspace"
  IDS_TBTT_ROOTDIR,             "Directorio raíz\tMays+Retroceso"
  IDS_TBTT_FILTER,              "Filtrar\tCtrl+F12"
@@ -3069,7 +3071,7 @@ STRINGTABLE
  IDS_TBTT_OPENFONTS,           "Abrir Fuentes"
  IDS_TBTT_OPENMYDOC,           "Abrir documentos"
 
- IDS_TBTT_SMARTMODE,           "Modo de columna simple\tCtrl+N"
+ IDS_TBTT_SMARTMODE,           "Modo de columnas inteligentes\tCtrl+N"
 
  IDS_TBTT_CONVERT,             "Convertir\tCtrl+K"
 
@@ -4297,4 +4299,135 @@ BEGIN
     IDS_UM_FOLDERMASK_CUE "Fotos;src  (vacío = cualquier carpeta)"
     IDS_UM_SHOWWHEN_FILE_HINT "si %s"
     IDS_UM_SHOWWHEN_FOLDER_HINT "en %s"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MINIMIZE "Minimizar ventana"
+    IDS_ACTION_BUSY "Primero termine o cancele la acción actual."
+    IDS_ACTION_UNAVAILABLE "Este comando no está disponible para la selección o ubicación actual."
+    IDS_ACTION_STALE "El panel o la pestaña de origen ha cambiado. Abra de nuevo la paleta de comandos."
+    IDS_ACTION_LOAD_ERROR "No se pudo cargar la configuración del teclado. Se ha conservado la configuración guardada. Revísela en Configuración > Teclado."
+    IDS_FIND_PRESETS_CHANGED "La configuración de búsqueda guardada ha cambiado en otra ventana. No se han aplicado sus cambios."
+    IDS_ACTION_PALETTE "Paleta de comandos"
+    IDS_ACTION_SEARCH "&Buscar comandos:"
+    IDS_ACTION_AVAILABLE_ONLY "Solo &disponibles"
+    IDS_ACTION_RUN "&Ejecutar"
+    IDS_ACTION_CANCEL "Cancelar"
+    IDS_ACTION_COMMAND "Comando"
+    IDS_ACTION_SHORTCUT "Atajo"
+    IDS_ACTION_PROVIDER "Proveedor"
+    IDS_ACTION_DETAIL_FORMAT "%s: %s"
+    IDS_ACTION_NO_RESULTS "No hay comandos coincidentes."
+    IDS_ACTION_PALETTE_HINT "Escriba para buscar. Use Arriba/Abajo para seleccionar, Intro para ejecutar y Esc para cerrar."
+    IDS_ACTION_INVERT_ALL "Invertir selección (incluidas las carpetas)"
+    IDS_KEY_TITLE "Atajos de teclado"
+    IDS_KEY_EDIT "Editar &atajo..."
+    IDS_KEY_ADD "&Añadir"
+    IDS_KEY_REPLACE "&Reemplazar"
+    IDS_KEY_REMOVE "&Quitar"
+    IDS_KEY_RESET "Restable&cer"
+    IDS_KEY_RECORD "Grabar &tecla"
+    IDS_KEY_SWAP "&Intercambiar asignación seleccionada"
+    IDS_KEY_APPLY "A&plicar"
+    IDS_KEY_SAVE "&Guardar"
+    IDS_KEY_BINDINGS "Asignaciones"
+    IDS_KEY_CONTEXT "Contexto"
+    IDS_KEY_PRESS "Pulse un atajo. Esc cancela la grabación."
+    IDS_KEY_DRAFT "Los cambios del borrador se aplican con Aplicar o Guardar."
+    IDS_KEY_APPLIED "Cambios aplicados. Cancelar conservará estos cambios."
+    IDS_KEY_CONFLICT "Este atajo está asignado a:"
+    IDS_KEY_MULTI "Hay varias asignaciones en conflicto. Quítelas explícitamente o elija otro atajo."
+    IDS_KEY_RESERVED "Este atajo está reservado para navegación, edición, una consola o una herramienta en este contexto."
+    IDS_KEY_SAVE_FAILED "No se pudo guardar la configuración. Se ha conservado el borrador."
+    IDS_KEY_CHANGED "La lista de comandos o la configuración aplicada ha cambiado. Se conserva el borrador; vuelva a abrir el editor antes de aplicar."
+    IDS_KEY_INVALID "No se pudo asignar este cambio. Resuelva los conflictos o elija otro atajo."
+    IDS_KEY_HINT "Elija un comando y una asignación. Grabe un atajo y pulse Añadir o Reemplazar. Intercambiar cambia solo las asignaciones seleccionadas."
+    IDS_KEY_CONTEXT_MAIN "Ventana principal"
+    IDS_KEY_CONTEXT_PANEL "Paneles principales"
+    IDS_KEY_CONTEXT_TEXT "Campos de texto principales"
+    IDS_KEY_CONTEXT_COMMANDLINE "Línea de comandos"
+    IDS_KEY_CONTEXT_FIND "Búsqueda"
+    IDS_KEY_CONTEXT_RESULTS "Resultados de búsqueda"
+    IDS_KEY_CONTEXT_VIEWER "Visor interno"
+    IDS_KEY_CONTEXT_PLUGIN "Ventana del complemento"
+    IDS_KEY_OPEN "Atajos de &comandos..."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_0 "Abrir..."
+    IDS_ACTION_VIEWER_1 "Refrescar"
+    IDS_ACTION_VIEWER_2 "Archivo anterior"
+    IDS_ACTION_VIEWER_3 "Archivo siguiente"
+    IDS_ACTION_VIEWER_4 "Archivo seleccionado anterior"
+    IDS_ACTION_VIEWER_5 "Archivo seleccionado siguiente"
+    IDS_ACTION_VIEWER_6 "Primer archivo"
+    IDS_ACTION_VIEWER_7 "Último archivo"
+    IDS_ACTION_VIEWER_8 "Salir"
+    IDS_ACTION_VIEWER_9 "Copiar"
+    IDS_ACTION_VIEWER_10 "Copiar a fichero..."
+    IDS_ACTION_VIEWER_11 "Seleccionar todo"
+    IDS_ACTION_VIEWER_12 "Buscar..."
+    IDS_ACTION_VIEWER_13 "Buscar siguiente"
+    IDS_ACTION_VIEWER_14 "Buscar previo"
+    IDS_ACTION_VIEWER_15 "Seleccionar automáticamente el modo de vista"
+    IDS_ACTION_VIEWER_16 "Hex"
+    IDS_ACTION_VIEWER_17 "Texto"
+    IDS_ACTION_VIEWER_18 "Establecer el modo de vista actual como predeterminado"
+    IDS_ACTION_VIEWER_19 "Pantalla completa"
+    IDS_ACTION_VIEWER_20 "Ir a offset..."
+    IDS_ACTION_VIEWER_21 "Flujo de texto"
+    IDS_ACTION_VIEWER_22 "Configuración..."
+    IDS_ACTION_VIEWER_23 "Autocopiar selección al portapapeles"
+    IDS_ACTION_VIEWER_24 "Contenido de la ayuda del visor"
+    IDS_ACTION_VIEWER_25 "Ayuda sobre atajos de teclado"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_RUN "Iniciar búsqueda"
+    IDS_ACTION_VIEWER_FIND_FORWARD "Dirección de búsqueda: Hacia adelante"
+    IDS_ACTION_VIEWER_FIND_BACKWARD "Dirección de búsqueda: Hacia atrás"
+    IDS_ACTION_VIEWER_FIND_WORDS "Búsqueda: Solo palabras completas"
+    IDS_ACTION_VIEWER_FIND_CASE "Búsqueda: Distinguir mayúsculas y minúsculas"
+    IDS_ACTION_VIEWER_FIND_REGEX "Búsqueda: Expresión regular"
+    IDS_ACTION_VIEWER_FIND_HEX "Búsqueda: Entrada hexadecimal"
+    IDS_ACTION_VIEWER_OFFSET_RUN "Ir al desplazamiento introducido"
+    IDS_ACTION_VIEWER_OFFSET_HEX "Desplazamiento: Entrada hexadecimal"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_HELP "Buscar: Ayuda"
+    IDS_ACTION_VIEWER_OFFSET_HELP "Ir a offset: Ayuda"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_ADVANCED "Avan&zado..."
+    IDS_ACTION_FIND_PATTERNS "Expresiones re&gulares..."
+    IDS_ACTION_FIND_CRITERIA "Opciones avanzadas"
+    IDS_ACTION_FIND_CRITERIA_RESET "&Reiniciar"
+    IDS_ACTION_FIND_SETTINGS "Administrador de configuraciones"
+    IDS_ACTION_FIND_ADD_CURRENT "&Añadir configuración actual"
+    IDS_ACTION_FIND_IGNORE_LIST "Lista de directorios a ignorar"
+    IDS_ACTION_FIND_IGNORE_RESET "&Reiniciar..."
+    IDS_ACTION_FIND_LOG "Registro de búsqueda"
+    IDS_ACTION_FIND_LOG_FOCUS "&Enfocar"
+    IDS_ACTION_FIND_LOG_IGNORE "&Ignorar..."
+    IDS_ACTION_FIND_DUPLICATES "Buscar ficheros duplicados"
+    IDS_ACTION_FIND_HELP "Ayuda"
+    IDS_ACTION_FIND_LIST_NEW "Nuevo"
+    IDS_ACTION_FIND_LIST_RENAME "Cambiar nombre"
+    IDS_ACTION_FIND_LIST_DELETE "Eliminar"
+    IDS_ACTION_FIND_LIST_UP "Subir"
+    IDS_ACTION_FIND_LIST_DOWN "Bajar"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_SETTINGS_NAMES "&Nombres de configuraciones:"
+    IDS_ACTION_FIND_IGNORE_NAMES "&Directorios que deben omitirse de la búsqueda:"
+    IDS_ACTION_FIND_IGNORE_CHANGED "La lista de directorios ignorados ha cambiado en otra ventana. No se han aplicado sus cambios."
 END

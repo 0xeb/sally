@@ -35,9 +35,9 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     GROUPBOX        "Selecteaza &discul pt. analizat",IDC_STATIC_1,6,7,430,193,WS_GROUP
     CONTROL         "",IDC_LIST_VOLUMES,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_SORTASCENDING | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,14,21,414,139
-    CONTROL         "&Imagine Disc",IDC_CHECK_IMAGE,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,14,166,57,10
+    CONTROL         "&Imagine de disc",IDC_CHECK_IMAGE,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,14,166,57,10
     EDITTEXT        IDC_EDIT_IMAGE,14,178,351,14,ES_AUTOHSCROLL
-    PUSHBUTTON      "&Rasfoieste...",IDC_BUTTON_BROWSE,369,178,60,14,WS_GROUP
+    PUSHBUTTON      "&Răsfoiește...",IDC_BUTTON_BROWSE,369,178,60,14,WS_GROUP
     CONTROL         "Scanare clustere &vacante pe partitii FAT",IDC_CHECK_SCANVACANT,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,7,208,184,10
     CONTROL         "Arata fisiere si directoare &existente",IDC_CHECK_SHOWEXISTING,
@@ -181,13 +181,13 @@ STRINGTABLE
   IDS_WAIT, "Recuperez fisier in director temporar, v rugam asteptati"
   IDS_ENCRYPTEDWARNING, "Volumul tinta nu suporta Encrypting File System (EFS).\n\nFisierele criptate vor fi recuperate in formatul backup, care poate fi utilizat pentru refacerea fisierelor mai tarziu pe o partitie NTFS folosind comanda ""Plugins/Undelete/Restore Encrypted Files from Backup""."
   IDS_DONTSHOWAGAIN, "Nu mai afisa asta alta data"
-  IDS_CHOOSETEMPDIR, "Alege director temporar alternativ:"
+  IDS_CHOOSETEMPDIR, "Alege un director temporar alternativ:"
   IDS_SAMEPARTITION, "Se pare ca ai recuperat pe acelasi disc logic unde sunt localizate fisiere(-le) sterse. Trebuie intodeauna sa recuperezi pe o partitie diferita, altfel fisierele pe care le-ai recuperat pot sa se suprascrie peste ele insele sau poti pierde alte fisiere sterse.\n\nIndicatie: daca nu ai partitii multiple, poti recupera pe un floppy sau un stick USB."
-  IDS_UNDELETECMD, "&Recuperez Fisiere si Directoare Sterse..."
+  IDS_UNDELETECMD, "&Recuperează fișierele și directoarele șterse..."
   IDS_ERRORENCRYPTED, "Nu pot recupera fisierul criptat: "
-  IDS_RESTORECMD, "Restaureaza Fisiere Criptat&e din Backup..."
+  IDS_RESTORECMD, "Restaurează fișierele criptat&e din copia de rezervă..."
   IDS_CANNOTVIEW, "Nu pot vizualiza fisierul - directorul temporar nu suporta Encrypting File System (EFS)"
-  IDS_CHOOSETARGET, "Alege directorul tinta"
+  IDS_CHOOSETARGET, "Alege directorul țintă"
   IDS_RESTORE, "Restaureaza" // title of Restore Encrypted Files progress dialog
   IDS_RESTORING, "Restaurez" // label inside the progress dialog
   IDS_READINGTREE, "Citire arbore director..." //, press the ESC key to cancel..."
@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Eroare in recuperarea fisierului %s"
     IDS_SELECTVOLUME, "Selectați un volum sau o imagine de disc."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Imagine de disc: Răsfoiește..."
+    4001 "Alege un director temporar alternativ"
+    4002 "Alege directorul țintă"
+    4003 "Confirmă numele de fișier deteriorat (Tot)"
+    4090 "Paletă de comenzi"
+END

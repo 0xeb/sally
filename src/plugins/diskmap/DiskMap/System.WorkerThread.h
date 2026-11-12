@@ -5,6 +5,8 @@
 #pragma once
 
 #include <process.h>
+#include <memory>
+#include <atomic>
 #include "System.Lock.h"
 #include "System.RWLock.h"
 
@@ -19,11 +21,16 @@ class CMyThreadQueue : public CThreadQueue
 public:
     CMyThreadQueue(const char* queueName /* e.g., "DemoPlug Viewers" */) : CThreadQueue(queueName) {}
 
-    void Add(HANDLE hThread, DWORD tid) // adds an item to the queue, returns success
+    bool Add(HANDLE hThread, DWORD tid)
     {
+        std::unique_ptr<CThreadQueueItem> item;
+        try { item.reset(new CThreadQueueItem(hThread, tid)); }
+        catch (...) { return false; }
         CS.Enter();
-        CThreadQueue::Add(new CThreadQueueItem(hThread, tid)); // cannot fail
+        const bool added = CThreadQueue::Add(item.get()) != FALSE;
+        if (added) item.release();
         CS.Leave();
+        return added;
     }
 };
 
@@ -62,13 +69,12 @@ protected:
         DWORD_PTR result = NULL;
         CWorkerThread* self = (CWorkerThread*)lpParam;
 
-        if (!self->Aborting())
-            result = self->_proc(self, self->_lpParam);
-
-        if (self->_owner)
-            PostMessage(self->_owner, self->_msg, result, (LPARAM)self->_msgLParam);
+        try { if (!self->Aborting()) result = self->_proc(self, self->_lpParam); }
+        catch (...) { result = FALSE; }
 
         self->_innerlock->Enter();
+        if (self->_owner)
+            PostMessage(self->_owner, self->_msg, result, (LPARAM)self->_msgLParam);
         self->_finished = TRUE;
         if (self->_doDelete)
         {
@@ -82,9 +88,9 @@ protected:
         return 0;
     }
 
-    CLock* _innerlock;
-    CLock* _lock;
-    CRWLock* _rwlock;
+    std::unique_ptr<CLock> _innerlock;
+    std::unique_ptr<CLock> _lock;
+    std::unique_ptr<CRWLock> _rwlock;
 
 public:
     CWorkerThread(CWorkerThread** setToThis, PWORKERTHREAD_START_ROUTINE proc, LPVOID lpParam, HWND owner,
@@ -105,9 +111,9 @@ public:
 
         this->_abort = FALSE;
         this->_finished = FALSE;
-        this->_innerlock = new CLock();
-        this->_lock = new CLock();
-        this->_rwlock = new CRWLock();
+        this->_innerlock.reset(new CLock());
+        this->_lock.reset(new CLock());
+        this->_rwlock.reset(new CRWLock());
 
         this->_doDelete = FALSE; // the thread may finish before CreateThread() returns, so postpone deletion
 
@@ -116,13 +122,24 @@ public:
             0,                                  // use default stack size
             CWorkerThread::s_ThreadProc,        // thread function
             this,                               // argument to thread function
-            (suspended) ? CREATE_SUSPENDED : 0, // use default creation flags
+            CREATE_SUSPENDED,                  // admit the real handle before any plugin frame executes
             &this->_threadId);                  // returns the thread identifier
 
-        if (this->_hThread != NULL)
-            ThreadQueue.Add(this->_hThread, this->_threadId);
-        else
-            this->_finished = TRUE; // the thread failed to start = act as if it has already finished
+        if (this->_hThread && !ThreadQueue.Add(this->_hThread, this->_threadId))
+        {
+            // The initial entry has never executed. Failed registration cannot
+            // leave untracked plugin code running after unload.
+            TerminateThread(this->_hThread, 1);
+            WaitForSingleObject(this->_hThread, INFINITE);
+            CloseHandle(this->_hThread); this->_hThread = nullptr;
+        }
+        if (this->_hThread && !suspended && ResumeThread(this->_hThread) == DWORD(-1))
+        {
+            TerminateThread(this->_hThread, 1);
+            ThreadQueue.WaitForExit(this->_hThread, INFINITE);
+            this->_hThread = nullptr;
+        }
+        if (!this->_hThread) this->_finished = TRUE;
         if (selfDelete)
             this->SetSelfDelete(selfDelete); // deletion of the object is now possible
     }
@@ -136,15 +153,17 @@ public:
         while (!this->_finished)
             Sleep(0);
         this->_hThread = NULL; // let ThreadQueue close the thread handle
-        delete this->_innerlock;
-        delete this->_lock;
-        delete this->_rwlock;
         //Beep(500, 100);
     }
 
-    CLock* GetLock() { return this->_lock; }
-    CRWLock* GetRWLock() { return this->_rwlock; }
+    CLock* GetLock() { return this->_lock.get(); }
+    CRWLock* GetRWLock() { return this->_rwlock.get(); }
 
+    bool Started() const { return _hThread != nullptr; }
+    void DisableNotifications()
+    {
+        _innerlock->Enter(); _owner = nullptr; _innerlock->Leave();
+    }
     void SetSelfDelete(BOOL selfDelete) //after calling with TRUE, references to the object are unsafe and it may be destroyed at any time
     {
         this->_innerlock->Enter();

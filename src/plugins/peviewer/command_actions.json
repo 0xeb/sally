@@ -1,0 +1,73 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "configuration"
+    }
+  ],
+  "actions": [
+    {
+      "id": "configuration.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 10100,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.add",
+      "adapter": 8702,
+      "label": 12501,
+      "category": 10100,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.remove",
+      "adapter": 8703,
+      "label": 12502,
+      "category": 10100,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.move-up",
+      "adapter": 8704,
+      "label": 12503,
+      "category": 10100,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.move-down",
+      "adapter": 8705,
+      "label": 12504,
+      "category": 10100,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.reset",
+      "adapter": 8706,
+      "label": 12505,
+      "category": 10100,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    }
+  ]
+}

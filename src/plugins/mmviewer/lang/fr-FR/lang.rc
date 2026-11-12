@@ -111,7 +111,7 @@ BEGIN
     IDS_VIEWERFILTER        "Fichiers Multimédia (*.mp3;*.mp2;*.ogg;*.vqf;*.wma;*.wav;*.669;*.it;*.mod;*.mtm;*s3m;*.stm;*.xm)|*.mp3;*.mp2;*.ogg;*.wma;*.wav;*.wave;*.vqf;*.669;*.it;*.mod;*.mtm;*s3m;*.stm;*.xm|Tous les fichiers (*.*)|*.*||"
     IDS_HTMLEXPFILTER   "Fichiers HTML (*.htm;*.html)|*.htm;*.html|Tous les fichiers (*.*)|*.*||"
     IDS_EXPORTOPEN          "Vouleez-vous ouvrir les données exportées?"
-    IDS_EXPORTHTML          "Info d'export en &HTML..."
+    IDS_EXPORTHTML          "Exporter les informations en &HTML..."
     IDS_AUDIOINFO     "Propriétés audio"
     IDS_HTMLEXT       ".html"
     IDS_PROCESSINGFILES   "Traitement des fichiers, patientez..."
@@ -340,4 +340,16 @@ END
 STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Impossible d'initialiser les extensions Windows"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Palette de commandes"
+    IDS_ACTION_ABOUT_MAIL "Écrire à l’auteur"
+    IDS_ACTION_ABOUT_WEB "Site web de l’auteur"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Agrandir ou restaurer la fenêtre"
 END

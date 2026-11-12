@@ -90,7 +90,7 @@ STRINGTABLE
   IDS_ABOUT, "Despre Plugin"
   IDS_LOWMEM, "Memorie insuficienta."
   IDS_UNKNOWN, "A aparut o eroare necunoscuta."
-  IDS_BROWSEARCHIVETITLE, "Selecteaza Director"
+  IDS_BROWSEARCHIVETITLE, "Selectează directorul"
   IDS_LIST, "Nu pot adauga la lista de fisiere intrare arhiva."
   IDS_EXTRPROGTITLE, "Dezarhivez Arhiva CAB - %s"
   IDS_PREPAREDATA, "pregatire date si creare directoare..."
@@ -121,3 +121,8 @@ STRINGTABLE
   IDS_USER_ABORT, "Pauza utilizator."
   IDS_ERROR, "Eroare"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+END

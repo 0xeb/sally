@@ -60,7 +60,7 @@ BEGIN
 //            MENUITEM "&Export Directory Structure...", IDM_DEBUG_EXPORTDIR
 //        END
 //        MENUITEM SEPARATOR
-        MENUITEM "&A propos...",                  IDM_HELP_ABOUT
+        MENUITEM "À propos (&A)...",                  IDM_HELP_ABOUT
     END
 END
 
@@ -117,4 +117,28 @@ BEGIN
 
     IDS_DISKMAP_EMPTY_TITLE,         "Rien à afficher..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...ce dossier ne contient aucun fichier à cartographier"
+END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Ouvrir le fichier"
+    4001 "Cibler dans le panneau"
+    4002 "Annuler"
+    4003 "Rafraîchir"
+    4004 "Fermer"
+    4005 "Zoomer"
+    4006 "Dézoomer"
+    4007 "Vue initiale"
+    4008 "Fenêtre de journalisation..."
+    4009 "À propos..."
+    4010 "Confirmer la fermeture par Echap"
+    4011 "Surligner les dossiers"
+    4012 "Afficher l'infobulle"
+    4013 "Format du chemin dans l'infobulle : Absolu"
+    4014 "Format du chemin dans l'infobulle : Relatif"
+    4015 "Format du chemin dans l'infobulle : Nom de fichier"
+    4016 "Ouvrir dans le panneau"
+    4017 "Changer de répertoire"
+    4090 "Palette de commandes"
 END

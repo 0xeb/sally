@@ -32,7 +32,7 @@ BEGIN
     CONTROL         "&Nume fisiere secvential",IDC_SEQNAME,"Button",BS_AUTOCHECKBOX | WS_DISABLED | WS_TABSTOP,17,45,90,12
     LTEXT           "",IDC_STATIC_4,8,63,291,1,SS_ETCHEDHORZ | WS_GROUP
     CONTROL         "Creaza arhiva &self-extract",IDC_SELFEXTR,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,17,70,108,12
-    PUSHBUTTON      "&Advansat...",IDC_ADVANCED,244,70,55,14,WS_DISABLED
+    PUSHBUTTON      "&Avansat...",IDC_ADVANCED,244,70,55,14,WS_DISABLED
     LTEXT           "",IDC_STATIC_5,8,90,291,1,SS_ETCHEDHORZ | WS_GROUP
     CONTROL         "&Cripteaza fisiere",IDC_ENCRYPT,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,17,97,67,12
     LTEXT           "&Parola:",IDC_STATIC_6,28,113,55,8,NOT WS_GROUP
@@ -48,7 +48,7 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,17,161,258,12
     DEFPUSHBUTTON   "OK",IDOK,27,180,55,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,90,180,55,14
-    PUSHBUTTON      "Con&figureaza...",IDC_CONFIG,153,180,65,14
+    PUSHBUTTON      "Con&figurează...",IDC_CONFIG,153,180,65,14
     PUSHBUTTON      "Help",IDHELP,226,180,55,14
 END
 
@@ -93,7 +93,7 @@ BEGIN
     LTEXT           "",IDC_STATIC_13,6,247,311,1,SS_ETCHEDHORZ | WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,41,256,50,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,97,256,50,14
-    PUSHBUTTON      "Seteaza &Defaults",IDC_DEFAULT,153,256,72,14
+    PUSHBUTTON      "Valori implicite (&D)",IDC_DEFAULT,153,256,72,14
     PUSHBUTTON      "Help",IDHELP,231,256,50,14
 END
 
@@ -197,7 +197,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "",IDC_STATIC_1,0,0,305,1,SS_ETCHEDHORZ | WS_GROUP
     GROUPBOX        "Director in care extrag fisierele",IDC_STATIC_2,7,7,292,89,WS_GROUP
-    LTEXT           "E&xtrag in:",IDC_STATIC_3,20,19,38,8,NOT WS_GROUP
+    LTEXT           "E&xtrage în:",IDC_STATIC_3,20,19,38,8,NOT WS_GROUP
     EDITTEXT        IDC_TARGETDIR,20,29,249,12,ES_AUTOHSCROLL | ES_NOHIDESEL
     PUSHBUTTON      ">",IDC_SPECDIR,272,29,12,12
     LTEXT           "Nota: Puteti introduce o cale relativa, care va fi combinata cu directorul curent cand se executa self-extractor-ul, sau calea intreaga. Lasati campul gol pentru extragere in directorul curent.",IDC_STATIC_4,20,47,267,24,NOT WS_GROUP
@@ -206,14 +206,14 @@ BEGIN
     LTEXT           "&Executa comanda sau deschide document:",IDC_STATIC_5,20,113,147,8,NOT WS_GROUP
     EDITTEXT        IDC_EXECUTE,20,123,264,12,ES_AUTOHSCROLL
     CONTROL         "Sc&oate fisierele extrase",IDC_REMOVE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,139,131,12
-    PUSHBUTTON      "A&steapta pt...",IDC_WAITFOR,224,138,60,14
+    PUSHBUTTON      "Așteaptă... (&s)",IDC_WAITFOR,224,138,60,14
     GROUPBOX        "Interfata",IDC_STATIC_6,7,163,292,53,WS_GROUP
     PUSHBUTTON      "&Texte...",IDC_TEXTS,20,177,50,14
     LTEXT           "&Limba:",IDC_STATIC_7,20,198,36,8,NOT WS_GROUP
     COMBOBOX        IDC_LANGUAGE,74,196,64,57,CBS_DROPDOWNLIST | CBS_SORT | WS_TABSTOP
     LTEXT           "Icoana:",IDC_STATIC_8,156,198,28,8,NOT WS_GROUP
     LTEXT           "",IDC_EXEICON,187,194,19,18,NOT WS_GROUP
-    PUSHBUTTON      "Schimba &Icoana...",IDC_CHANGEICON,214,196,70,14
+    PUSHBUTTON      "Sch&imbă pictograma...",IDC_CHANGEICON,214,196,70,14
     GROUPBOX        "Confirmari si alte optiuni",IDC_STATIC_9,7,221,292,57
     CONTROL         "Start extra&gere automat",IDC_AUTO,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,20,234,93,12
     CONTROL         "Ascunde &principal dialog self-extract",IDC_HIDEMAINDLG,
@@ -311,20 +311,20 @@ BEGIN
     EDITTEXT        IDE_WWW,20,307,108,12,ES_AUTOHSCROLL
     DEFPUSHBUTTON   "OK",IDOK,24,333,50,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,78,333,50,14
-    PUSHBUTTON      "&Reset",IDC_RESET,132,333,50,14
+    PUSHBUTTON      "&Resetează",IDC_RESET,132,333,50,14
     PUSHBUTTON      "Help",IDHELP,186,333,50,14
 END
 
 IDD_MANFAVS DIALOGEX 59, 61, 230, 123
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Manage Favorite"
+CAPTION "Gestionare favorite"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "&Favorite:",IDC_STATIC_1,9,4,60,8
     LISTBOX         IDC_FAVORITIES,9,14,142,100,LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
-    PUSHBUTTON      "Re&denumeste",IDC_RENAME,161,13,60,14,WS_GROUP
-    PUSHBUTTON      "&Scoate",IDC_REMOVE,161,32,60,14
-    PUSHBUTTON      "Remove &Tot",IDC_REMOVEALL,161,51,60,14
+    PUSHBUTTON      "Re&denumește",IDC_RENAME,161,13,60,14,WS_GROUP
+    PUSHBUTTON      "Elimină (&S)",IDC_REMOVE,161,32,60,14
+    PUSHBUTTON      "Elimină &tot",IDC_REMOVEALL,161,51,60,14
     DEFPUSHBUTTON   "Inchide",IDOK,161,100,60,14
 END
 
@@ -367,23 +367,23 @@ IDM_SFXMENU MENU
 BEGIN
     POPUP "&Fisier"
     BEGIN
-        MENUITEM "&Exporta Setari...\tCtrl+E", CM_SFX_EXPORT
-        MENUITEM "&Importa Setari...\tCtrl+I", CM_SFX_IMPORT
+        MENUITEM "&Exportă setările...\tCtrl+E", CM_SFX_EXPORT
+        MENUITEM "&Importă setările...\tCtrl+I", CM_SFX_IMPORT
     END
     POPUP "&Vizualizeaza"
     BEGIN
-        MENUITEM "Pre&vizualizeaza Casuta Mesaje SFX...\tCtr+V", CM_SFX_PREVIEW
+        MENUITEM "Pre&vizualizează dialogul SFX...\tCtr+V", CM_SFX_PREVIEW
     END
     POPUP "&Optiuni"
     BEGIN
-        MENUITEM "&Reseteaza Tot\tCtrl+Shift+R",    CM_SFX_RESETALL
-        MENUITEM "Reseteaza &Valorile\tCtrl+R",       CM_SFX_RESETVALUES
-        MENUITEM "Reseteaza &Textele\tCtrl+T",        CM_SFX_RESETTEXTS
+        MENUITEM "&Resetează tot\tCtrl+Shift+R",    CM_SFX_RESETALL
+        MENUITEM "Resetează &valorile\tCtrl+R",       CM_SFX_RESETVALUES
+        MENUITEM "Rese&tează textele\tCtrl+T",        CM_SFX_RESETTEXTS
         MENUITEM SEPARATOR
-        MENUITEM "&Adauga la Favorite...\tCtrl+A", CM_SFX_ADD
+        MENUITEM "&Adaugă la favorite...\tCtrl+A", CM_SFX_ADD
         MENUITEM "&Favorite\tCtrl+F",          CM_SFX_FAVORITIES
         MENUITEM SEPARATOR
-        MENUITEM "Folosit &UltimulLast Used\tCtrl+L",          CM_SFX_LASTUSED
+        MENUITEM "&Ultima utilizare\tCtrl+L",          CM_SFX_LASTUSED
     END
 END
 
@@ -402,7 +402,7 @@ IDM_COMMENTMENU MENU
 BEGIN
     POPUP "&Fisier"
     BEGIN
-        MENUITEM "&Salveaza",                       CM_SAVE
+        MENUITEM "&Salvează",                       CM_SAVE
         MENUITEM SEPARATOR
         MENUITEM "&Inchide\tAlt+F4",              CM_CLOSE
     END
@@ -412,13 +412,13 @@ IDM_SPECDIR MENU
 BEGIN
     POPUP ""
     BEGIN
-        MENUITEM "Director &Temporar",        CM_TEMP
+        MENUITEM "Direc&tor temporar",        CM_TEMP
         MENUITEM "&Program Files",              CM_PROGFILES
         MENUITEM "Director &Windows",          CM_WINDIR
-        MENUITEM "Director &System",           CM_SYSDIR
+        MENUITEM "Director de &sistem",           CM_SYSDIR
         MENUITEM SEPARATOR
-        MENUITEM "Variabila de &Mediu",       CM_ENVVAR
-        MENUITEM "Intrare &Registry",             CM_REGENTRY
+        MENUITEM "Variabilă de &mediu",       CM_ENVVAR
+        MENUITEM "Int&rare de registru",             CM_REGENTRY
     END
 END
 
@@ -498,7 +498,7 @@ STRINGTABLE
   IDS_MULTISTORED, "Arhivele multi-volum nu pot fi create folosind metoda stocare (nivel arhivare 0)."
   IDS_CHDISKTEXT2, "Va rugam introduceti disketa cu volum numarul %d sau localiazti fisierul pe disk."
   IDS_ZIPARCHIVES, "Fisiere Arhiva ZIP (*.zip; *.z*; *.pk3; *.jar)"
-  IDS_BROWSEARCHIVETITLE, "Selecteaza Fisier Arhiva"
+  IDS_BROWSEARCHIVETITLE, "Selectează fișierul de arhivă"
   IDS_ZIPARCHIVESEXTS, "*.zip;*.z*;*.pk3;*.jar"
   IDS_ERRMULTIVOL, "Operatiunea dorita nu e suportata pentru arhive multi-volum. Arhivele multi-volum pot fi doar listate si dezarhivate.\n\nNota: Daca aceasta nu este o arhiva multi-volum, data fisierului are format necunoscut sau este compromisa."
   IDS_MISSLHSIG, "Format data incorect. Lipseste semnatura din inceputul de fisier."
@@ -543,8 +543,8 @@ STRINGTABLE
   IDS_ERRGETTEMP, "Nu pot crea fisier temporar."
   IDS_SFXABOUTBTN1, "&Despre >>"
   IDS_SFXABOUTBTN2, "<< &Despre"
-  IDS_MENUCREATESFX, "Creaza Arhiva &Self-Extracting (.exe)..."
-  IDS_MENUTEST, "Arhiva &Test"
+  IDS_MENUCREATESFX, "Creează o arhivă cu autoextragere (.exe) (&S)..."
+  IDS_MENUTEST, "&Testează arhiva"
   IDS_MENUREPAIR, "&Repara Arhiva Compromisa"
   IDS_CONTINUE, "Ultima opratiune nu s-a terminat cu succes. Continui cu fisierul urmator?"
   IDS_NOARCHIVETYPED, "Lipseste numele fisierului arhivei."
@@ -558,7 +558,7 @@ STRINGTABLE
   IDS_TESTING, "testez: "
   IDS_TESTOK, "Arhiva '%s' e OK."
   IDS_TESTKO, "Cateva fisiere din arhiva '%s' sunt compromise sau criptate cu parola necunoscuta."
-  IDS_MENUCOMMENT, "&Comentariu arhiva..."
+  IDS_MENUCOMMENT, "&Comentariu arhivă..."
   IDS_COMMENTMODIFIED, "Fisierul comentariu s-a modificat.\n\nDoriti sa salvati schimbarile?"
   IDS_COMMENTDLGTITLE, "Comentariu Arhiva ZIP - %s"
   IDS_ERRREADCOMMENT, "A avut loc o eroare citind comentariul arhivei ZIP, fisierul este ori corupt ori de format necunoscut.\n\nApasa OK pentru a sari peste comentariul arhivei si continua sa citesti arhiva."
@@ -584,7 +584,7 @@ STRINGTABLE
   IDS_MBQUESTION, "Intrebare"
   IDS_LONGMESSAGE, "Mesaj Lung"
   IDS_BADKEY, "Nume invalid cheie."
-  IDS_MANAGE, "&Manage..."
+  IDS_MANAGE, "Gestionează (&M)..."
   IDS_REMOVEWARNTITLE, "Scoate setarile favorite"
   IDS_REMOVEWARN, "Sunteti sigur-a ca doriti sa scoateti setarile '%s' ?\n\nAceasta operatiune este unica. Nu se mai poate reveni."
   IDS_REMOVEALLWARN, "Sunteti sigur-a ca doriti sa scoateti toate seterile stocate?\n\nAceasta operatiune este unica. Nu se mai poate reveni."
@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";In aceasta maniera se comporta ex. ca niste versiuni de Install Shield.\r\n;Aceasta optiune e ignoratadoar daca 'remove_temp' nu e setat la 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;cere privilegii administrative de a rula pe Windows Vista sau versiuni mai noi de Windows\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_FAVORITE_PREFIX "Favorite: "
+    IDS_ACTION_PACK_ADVANCED "Avansat..."
+    IDS_ACTION_PACK_CONFIGURATION "Configurează..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Valori implicite"
+    IDS_ACTION_VOLUME_BROWSE "Selectează fișierul de arhivă"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Avansat..."
+    IDS_ACTION_TEXTS_RESET "Resetează"
+    IDS_ACTION_FAVORITES_RENAME "Redenumește"
+    IDS_ACTION_FAVORITES_REMOVE "Elimină"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Elimină tot"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Extrage în"
+    IDS_ACTION_SFX_WAIT_FOR "Așteaptă..."
+    IDS_ACTION_SFX_TEXTS "Texte..."
+    IDS_ACTION_SFX_ICON "Schimbă pictograma..."
+    IDS_ACTION_SFX_EXPORT "Exportă setările..."
+    IDS_ACTION_SFX_IMPORT "Importă setările..."
+    IDS_ACTION_SFX_PREVIEW "Previzualizează dialogul SFX..."
+    IDS_ACTION_SFX_RESET_ALL "Resetează tot"
+    IDS_ACTION_SFX_RESET_VALUES "Resetează valorile"
+    IDS_ACTION_SFX_RESET_TEXTS "Resetează textele"
+    IDS_ACTION_SFX_ADD_FAVORITE "Adaugă la favorite..."
+    IDS_ACTION_SFX_FAVORITES "Favorite"
+    IDS_ACTION_SFX_LAST_USED "Ultima utilizare"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Gestionează..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Director temporar"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Program Files"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Director Windows"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Director de sistem"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Variabilă de mediu"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Intrare de registru"
+    IDS_ACTION_COMMENT_SAVE "Salvează"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "Despre"
+    IDS_ACTION_PREVIEW_WEBSITE "Site web"
+END

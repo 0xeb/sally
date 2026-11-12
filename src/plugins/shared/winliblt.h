@@ -363,6 +363,8 @@ protected:
 
 // ****************************************************************************
 
+namespace sally::ui { class PropertySheetLanguageFont; }
+
 class CPropertyDialog : public TIndirectArray<CPropSheetPage>
 {
 public:
@@ -400,6 +402,7 @@ protected:
     int StartPage;
     DWORD Flags;
     PFNPROPSHEETCALLBACK Callback;
+    sally::ui::PropertySheetLanguageFont* LanguageFont = nullptr;
 
     DWORD* LastPage; // last selected page (can be NULL if not needed)
 

@@ -3,6 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#pragma push_macro("new")
+#undef new
+#include <functional>
+#include <memory>
+#pragma pop_macro("new")
 
 // ****************************************************************************
 // CONSTANTS
@@ -41,6 +46,7 @@
 #define FTPCMD_SHOWLOGSLEFT 22      // left panel: show logs...
 #define FTPCMD_SHOWLOGSRIGHT 23     // right panel: show logs...
 #define FTPCMD_SHOWCERT 24          // show certificate (SSL)...
+#define FTPCMD_OPENDETACHED 25      // captured detached session: show in chosen panel
 
 // commands in the change drive menu plugin context menu:
 #define CHNGDRV_CONNECTFTPSERVER 1  // connect to FTP server...
@@ -1529,6 +1535,13 @@ struct CFtpFileDownloadPlan
 class CPluginFSInterface : public CPluginFSInterfaceAbstract
 {
 protected:
+    const std::shared_ptr<const char> CommandIdentity = std::make_shared<const char>(0);
+    std::uint64_t CommandRevision = 1;
+    unsigned CommandCalls = 0;
+    bool CommandClosePending = false;
+    std::optional<std::pair<std::wstring, std::wstring>> CommandPathAdmission;
+    void InvalidateCommandOrigin() { if (CommandRevision != UINT64_MAX) ++CommandRevision; }
+
     std::wstring Host;        // semantic host (FTP server)
     int Port;                 // port on which the FTP server runs
     std::wstring User;        // semantic FTP user identity
@@ -1574,6 +1587,24 @@ protected:
 public:
     CPluginFSInterface();
     ~CPluginFSInterface();
+    std::function<bool()> CaptureCommandOrigin();
+    // UI-thread-only lease. CloseFS removes host membership immediately but
+    // defers destruction until a pumping command frame has unwound.
+    class CommandLease
+    {
+        CPluginFSInterface& Owner;
+    public:
+        explicit CommandLease(CPluginFSInterface& owner) : Owner(owner) { ++Owner.CommandCalls; }
+        ~CommandLease() { if (!--Owner.CommandCalls && Owner.CommandClosePending) delete &Owner; }
+        CommandLease(const CommandLease&) = delete;
+    };
+    void RetireCommandOwner()
+    {
+        InvalidateCommandOrigin();
+        if (CommandCalls) CommandClosePending = true;
+        else delete this;
+    }
+
 
     // Builds a live UTF-16 identity while decoding only the remote path bytes
     // from the FTP session domain.
@@ -1689,7 +1720,7 @@ public:
     // called when the user clicks List Hidden Files (Unix) in the menu - if
     // "LIST -a" is used, it switches back to the original listing command or "LIST";
     // additionally displays a message box with a hint on how to set the List Command in bookmarks
-    void ToggleListHiddenFiles(HWND parent);
+    bool ToggleListHiddenFiles(HWND parent);
 
     // simply calls IsListCommandLIST_a() on the control connection
     BOOL IsListCommandLIST_a();

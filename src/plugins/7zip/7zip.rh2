@@ -127,3 +127,6 @@
 #define IDH_TESTARCHIVE             1500
 
 #endif // __7ZIP_RH2
+
+#define IDS_ACTION_PALETTE 12500
+#define IDS_ACTION_CONFIGURE 12501

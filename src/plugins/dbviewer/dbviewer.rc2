@@ -1,4 +1,4 @@
-﻿//
+//
 // dbviewer.rc2 - resources Microsoft Visual C++ does not edit directly
 //
 
@@ -11,6 +11,8 @@
 
 #include "versinfo.rh2"
 #include "versinfo.rc2"
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"
 
 IDC_SELECT CURSOR "res/select.cur"
 IDC_SPLIT CURSOR "res/split.cur"

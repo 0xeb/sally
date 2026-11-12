@@ -183,9 +183,9 @@ STRINGTABLE
   IDS_DONTSHOWAGAIN, "Nicht wieder anzeigen"
   IDS_CHOOSETEMPDIR, "Wählen Sie ein alternatives temporäres Verzeichnis:"
   IDS_SAMEPARTITION, "Es scheint, als wenn Sie die Dateien auf demselben logischen Laufwerk wiederherstellen, wo die gelöschten Dateien gefunden wurden. Sie sollten immer auf ein anderes Laufwerk wiederherstellen, ansonsten könnten die wiederhergestellten Dateien mit sich selbst überschrieben werden oder Sie könnten andere gelöschte Dateien verlieren.\n\nHinweis: Sollten Sie nur eine Partition besitzen, können Sie auch auf eine Diskette, ein USB-Laufwerk oder einen Memory-Stick wiederherstellen."
-  IDS_UNDELETECMD, "&Gelöschter Dateien und Verzeichnisse..."
+  IDS_UNDELETECMD, "&Gelöschte Dateien und Verzeichnisse wiederherstellen..."
   IDS_ERRORENCRYPTED, "Kann die verschlüsselte Datei nicht wiederherstellen: "
-  IDS_RESTORECMD, "&Verschlüsselter Dateien aus einem Backup..."
+  IDS_RESTORECMD, "&Verschlüsselte Dateien aus einer Sicherung wiederherstellen..."
   IDS_CANNOTVIEW, "Kann die Datei nicht anzeigen - das temporäre Verzeichniss unterstützt kein verschlüsseltes Dateisystem (EFS)"
   IDS_CHOOSETARGET, "Wählen Sie das Zielverzeichnis"
   IDS_RESTORE, "Speichern" // title of Restore Encrypted Files progress dialog
@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Fehler beim Wiederherstellen der Datei %s"
     IDS_SELECTVOLUME, "Wählen Sie ein Volume oder ein Datenträgerabbild aus."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Festplattenimage: Öffnen..."
+    4001 "Wählen Sie ein alternatives temporäres Verzeichnis"
+    4002 "Wählen Sie das Zielverzeichnis"
+    4003 "Beschädigten Dateinamen bestätigen (Alle)"
+    4090 "Befehlspalette"
+END

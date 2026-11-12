@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,270,142
     LTEXT           "",IDC_STATIC_1,4,153,273,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&Revenire la Defaults",IDC_COL_RESTORE,6,159,79,14,WS_GROUP
+    PUSHBUTTON      "&Restabilește valorile implicite",IDC_COL_RESTORE,6,159,104,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,115,159,50,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,170,159,50,14
     PUSHBUTTON      "Help",IDHELP,225,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,157,118,50,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,212,118,50,14
     PUSHBUTTON      "Help",IDHELP,267,118,50,14
-    PUSHBUTTON      "Seteaza ca &Default",IDC_CSV_SETDEF,6,118,73,14,WS_GROUP
+    PUSHBUTTON      "Setează ca implicit (&D)",IDC_CSV_SETDEF,6,118,145,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 235, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Introduceți un caracter separator sau alegeți selectarea automată."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paletă de comenzi"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&Restabilește valorile implicite"
+    IDS_ACTION_COLUMNS_UP "Mută câmpul în sus"
+    IDS_ACTION_COLUMNS_DOWN "Mută câmpul în jos"
+    IDS_ACTION_CSV_DEFAULT "Setează ca implicit (&D)"
+    IDS_ACTION_FONT_MENU "&Font"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Folosește codificarea: "
+    IDS_ACTION_ENCODING_AUTO "Comută detectarea automată a codificării"
+    IDS_ACTION_ENCODING_NONE "Dezactivează conversia codificării"
+    IDS_ACTION_ENCODING_DEFAULT "Setează codificarea curentă ca implicită"
+    IDS_ACTION_ENCODING_NEXT "Codificarea următoare"
+    IDS_ACTION_ENCODING_PREVIOUS "Codificarea anterioară"
+END

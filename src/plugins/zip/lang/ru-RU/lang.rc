@@ -376,9 +376,9 @@ BEGIN
     END
     POPUP "&Настройки"
     BEGIN
-        MENUITEM "&Очистить все\tCtrl+Shift+R",    CM_SFX_RESETALL
-        MENUITEM "Очистить &значения\tCtrl+R",       CM_SFX_RESETVALUES
-        MENUITEM "Очистить &тексты\tCtrl+T",        CM_SFX_RESETTEXTS
+        MENUITEM "Сбр&осить всё\tCtrl+Shift+R",    CM_SFX_RESETALL
+        MENUITEM "Сбросить &значения\tCtrl+R",       CM_SFX_RESETVALUES
+        MENUITEM "Сброси&ть тексты\tCtrl+T",        CM_SFX_RESETTEXTS
         MENUITEM SEPARATOR
         MENUITEM "&Сохранить профиль...\tCtrl+A", CM_SFX_ADD
         MENUITEM "&Профили\tCtrl+F",          CM_SFX_FAVORITIES
@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";Таким способом работают, например, многие версии InstallShield.\r\n;Эта переменная не используется, если переменная ""remove_temp"" равна 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;требуются административные привилегии при запуске под Windows Vista и выше\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Палитра команд"
+    IDS_ACTION_FAVORITE_PREFIX "Профили: "
+    IDS_ACTION_PACK_ADVANCED "Дополнительно..."
+    IDS_ACTION_PACK_CONFIGURATION "Настройка..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "По умолчанию"
+    IDS_ACTION_VOLUME_BROWSE "Выберите архивный файл"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Дополнительно..."
+    IDS_ACTION_TEXTS_RESET "Сброс"
+    IDS_ACTION_FAVORITES_RENAME "Переименовать"
+    IDS_ACTION_FAVORITES_REMOVE "Удалить"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Удалить все"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Папка"
+    IDS_ACTION_SFX_WAIT_FOR "Ожидать..."
+    IDS_ACTION_SFX_TEXTS "Текст сообщений..."
+    IDS_ACTION_SFX_ICON "Сменить значок..."
+    IDS_ACTION_SFX_EXPORT "Экспорт настроек..."
+    IDS_ACTION_SFX_IMPORT "Импорт настроек..."
+    IDS_ACTION_SFX_PREVIEW "Предпросмотр окна самораспаковывающегося архива..."
+    IDS_ACTION_SFX_RESET_ALL "Сбросить всё"
+    IDS_ACTION_SFX_RESET_VALUES "Сбросить значения"
+    IDS_ACTION_SFX_RESET_TEXTS "Сбросить тексты"
+    IDS_ACTION_SFX_ADD_FAVORITE "Сохранить профиль..."
+    IDS_ACTION_SFX_FAVORITES "Профили"
+    IDS_ACTION_SFX_LAST_USED "Последний использованный"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Управление..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Временная папка"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Папка Program Files"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Папка Windows"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Папка System"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Переменная окружения"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Параметр системного реестра"
+    IDS_ACTION_COMMENT_SAVE "Сохранить"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "О программе"
+    IDS_ACTION_PREVIEW_WEBSITE "Веб-сайт"
+END

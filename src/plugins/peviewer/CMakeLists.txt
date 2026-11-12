@@ -3,6 +3,10 @@
 
 sal_add_plugin(NAME peviewer
   SOURCES
+    "${SAL_PLUGINS}/peviewer/command_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
     "${SAL_PLUGINS}/peviewer/cfg.cpp"
     "${SAL_PLUGINS}/peviewer/cfgdlg.cpp"
     "${SAL_PLUGINS}/peviewer/dump_res.cpp"

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
+#include "command_actions_context.h"
 
 #include "menu.h"
 #include "menu_item_text.h"
@@ -1281,6 +1283,10 @@ BOOL CMenuPopup::LoadFromHandle()
             item->SubMenu = subMenu;
         }
     }
+    // The shell may populate a submenu in WM_INITMENUPOPUP. Adapt only after
+    // that native template has been copied, before layout measures its labels.
+    const auto adapter = (FirstPopup ? FirstPopup : this)->TemplateItemAdapter;
+    if (adapter) adapter(*this);
     return TRUE;
 }
 
@@ -1603,6 +1609,26 @@ void CMenuPopup::OnKeyRight(BOOL* leaveMenu)
     }
 }
 
+bool CMenuPopup::GetSelectionModifiers(unsigned& modifiers) const
+{
+    if (!SelectionCaptured) return false;
+    modifiers = SelectionModifiers;
+    return true;
+}
+
+DWORD CMenuPopup::CaptureSelection(DWORD command)
+{
+    const unsigned modifiers = ((GetKeyState(VK_CONTROL) & 0x8000) ? sally::commands::Control : 0) |
+        ((GetKeyState(VK_SHIFT) & 0x8000) ? sally::commands::Shift : 0) |
+        ((GetKeyState(VK_MENU) & 0x8000) ? sally::commands::Alt : 0);
+    FirstPopup->SelectionModifiers = modifiers;
+    FirstPopup->SelectionCaptured = true;
+    if (!(SharedRes->MenuBar != NULL && SharedRes->MenuBar->HelpMode))
+        sally::commands::CaptureContextActionMenuModifiers(SharedRes->HParent, modifiers);
+    return CaptureCommandShellMenuSelection(command, SharedRes->HParent,
+        SharedRes->MenuBar != NULL && SharedRes->MenuBar->HelpMode);
+}
+
 void CMenuPopup::OnKeyReturn(BOOL* leaveMenu, DWORD* retValue)
 {
     CALL_STACK_MESSAGE1("CMenuPopup::OnKeyReturn(, )");
@@ -1621,8 +1647,7 @@ void CMenuPopup::OnKeyReturn(BOOL* leaveMenu, DWORD* retValue)
         return;
     }
     *leaveMenu = TRUE;
-    *retValue = CaptureCommandShellMenuSelection(selectedItem->ID, SharedRes->HParent,
-        SharedRes->MenuBar != NULL && SharedRes->MenuBar->HelpMode);
+    *retValue = CaptureSelection(selectedItem->ID);
     if (SharedRes->MenuBar != NULL)              // we were opened from the menubar
         SharedRes->MenuBar->ExitMenuLoop = TRUE; // so we exit it
 }
@@ -2359,8 +2384,7 @@ void CMenuPopup::DoDispatchMessage(MSG* msg, BOOL* leaveMenu, DWORD* retValue, B
                         if (msg->message == WM_LBUTTONUP || msg->message == WM_RBUTTONUP)
                         {
                             *leaveMenu = TRUE;
-                            *retValue = CaptureCommandShellMenuSelection(item->ID, SharedRes->HParent,
-                                SharedRes->MenuBar != NULL && SharedRes->MenuBar->HelpMode);
+                            *retValue = popup->CaptureSelection(item->ID);
                             if (SharedRes->MenuBar != NULL)              // we were opened from the menubar
                                 SharedRes->MenuBar->ExitMenuLoop = TRUE; // so we exit it
                         }
@@ -3067,6 +3091,8 @@ DWORD
 CMenuPopup::Track(DWORD trackFlags, int x, int y, HWND hwnd, const RECT* exclude)
 {
     CALL_STACK_MESSAGE4("CMenuPopup::Track(0x%X, %d, %d, , )", trackFlags, x, y);
+    const auto actionMenu = sally::commands::HoldContextActionMenu(hwnd);
+    const auto mainMenu = sally::commands::HoldMainActionMenu(hwnd);
     MSG msg;
     BOOL dispatchMsg;
 
@@ -3113,7 +3139,7 @@ CMenuPopup::Track(DWORD trackFlags, int x, int y, HWND hwnd, const RECT* exclude
         ret = retValue;
     else
     {
-        if (retValue != 0)
+        if (retValue != 0 && !sally::commands::PostMainActionCommand(hwnd, retValue))
             PostMessage(hwnd, WM_COMMAND, retValue, 0);
     }
 
@@ -3130,6 +3156,8 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
                         trackFlags, x, y, dispatchDelayedMsg);
     //  TRACE_I("CMenuPopup::TrackInternal begin");
     dispatchDelayedMsg = FALSE;
+    SelectionModifiers = 0;
+    SelectionCaptured = false;
     // create shared resources
     SharedRes = new CMenuSharedResources();
     if (SharedRes == NULL)

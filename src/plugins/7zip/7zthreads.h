@@ -55,3 +55,7 @@ struct CUpdateParamObject
 
 HRESULT DoDecompress(CSalamanderForOperationsAbstract* salamander, CDecompressParamObject* dpo);
 HRESULT DoUpdate(CSalamanderForOperationsAbstract* salamander, CUpdateParamObject* upo);
+LRESULT Dispatch7ZipProgress(HWND, UINT, WPARAM, LPARAM, CSalamanderForOperationsAbstract*);
+// The creator parameter is a private transport seam; SDK vtables are unchanged.
+HRESULT LaunchAndDo7ZipTask(CSalamanderForOperationsAbstract* operations, LPTHREAD_START_ROUTINE threadProc,
+                           LPVOID args, decltype(&CreateThread) creator = &CreateThread);

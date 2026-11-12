@@ -4,6 +4,12 @@
 if(SAL_BUILD_DEMOPLUG)
   sal_add_plugin(NAME demoplug
     SOURCES
+      "${SAL_SHARED}/actions/ActionConnection.cpp"
+      "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+      "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+      "${SAL_SHARED}/actions/ThreadLifetime.cpp"
+      "${SAL_PLUGINS}/demoplug/command_actions.cpp"
+      "${SAL_PLUGINS}/demoplug/viewer_actions.cpp"
       "${SAL_PLUGINS}/demoplug/archiver.cpp"
       "${SAL_PLUGINS}/demoplug/demoplug.cpp"
       "${SAL_PLUGINS}/demoplug/dialogs.cpp"

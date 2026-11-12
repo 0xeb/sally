@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -49,7 +49,6 @@ const wchar_t* CONFIG_LASTSUBDIRS = L"Last Subdirs";
 const wchar_t* CONFIG_LASTREMOVESOURCE = L"Last Remove Source Path";
 const wchar_t* CONFIG_CONFIRMESCCLOSE = L"Confirm ESC Close";
 
-CThreadQueue ThreadQueue("Renamer Dialogs");
 CWindowQueueEx WindowQueue;
 BOOL AlwaysOnTop = FALSE;
 
@@ -246,6 +245,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
 void CPluginInterface::About(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return;
     const std::wstring version = RenamerTextToWide(VERSINFO_VERSION);
     const std::wstring copyright = RenamerTextToWide(VERSINFO_COPYRIGHT);
     wchar_t buf[1000];
@@ -259,35 +260,23 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
 
-    BOOL ret = WindowQueue.Empty();
-    if (!ret)
+    // Never terminate a worker whose plugin/native callback frames are live.
+    if (!sally::renamer_actions::Calls().Release(force)) return FALSE;
+    if (!sally::renamer_actions::Threads.WaitForExit(1000))
     {
-        if (force)
-            UpdateWindow(SG->GetMainWindowHWND());
-        if (force)
-            SG->CreateSafeWaitWindow(LangStr(IDS_WAITINGFORWINDOWS).c_str(), NULL, 0, FALSE, NULL);
-        ret = WindowQueue.CloseAllWindows(force, 1000, INFINITE) || force;
-        if (force)
-            SG->DestroySafeWaitWindow();
+        if (force) sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+        else sally::renamer_actions::Calls().Resume();
+        return FALSE;
     }
-    if (ret)
-    {
-        if (!ThreadQueue.KillAll(force) && !force)
-            ret = FALSE;
-        else
-        {
-            ReleaseDialogs();
-
-#ifdef DUMP_MEM
-            _CrtMemDumpAllObjectsSince(&___CrtMemState);
-#endif //DUMP_MEM
-        }
-    }
+    ReleaseDialogs();
+    BOOL ret = TRUE;
     return ret;
 }
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, , )");
     // set default values
     DialogWidth = DialogHeight = -1;
@@ -359,6 +348,8 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
 
 void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, , )");
 
     BOOL b;
@@ -467,6 +458,8 @@ void OnConfiguration(HWND hParent)
 
 void CPluginInterface::Configuration(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return;
     OnConfiguration(parent);
 }
 
@@ -507,6 +500,8 @@ CPluginInterface::GetInterfaceForMenuExt()
 
 void CPluginInterface::Event(int event, DWORD param)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE2("CPluginInterface::Event(, 0x%X)", param);
     switch (event)
     {
@@ -543,6 +538,8 @@ void CPluginInterface::Event(int event, DWORD param)
 
 void CPluginInterface::ClearHistory(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::ClearHistory()");
 
     int i;

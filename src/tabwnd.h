@@ -76,4 +76,3 @@ protected:
 // The Total Commander key profile (Configuration.TabKeysTotalCommander): Ctrl+T and Ctrl+W open
 // and close the active panel's tabs (Ctrl+Tab and Ctrl+Shift+Tab switch tabs in every profile).
 // Returns TRUE when it handled 'msg'.
-BOOL TranslateTabKeyProfile(CMainWindow* mainWindow, const MSG& msg);

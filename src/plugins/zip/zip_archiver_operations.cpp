@@ -9,6 +9,7 @@
 #include "add_del.h"
 #include "zipdll.h"
 #include "main.h"
+#include "command_actions.h"
 #include "zip.rh2"
 
 BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract* salamander, const wchar_t* fileName,
@@ -16,6 +17,8 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                                                 const wchar_t* archiveRoot, SalEnumSelection next, void* nextParam)
 try
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE4("CPluginInterfaceForArchiver::UnpackArchive(, %ls, , %ls, %ls, ,)", fileName, targetDir, archiveRoot);
 
     std::string archiveRootA;
@@ -55,6 +58,8 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
                                                 SalEnumSelection2 next, void* nextParam)
 try
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE5("CPluginInterfaceForArchiver::PackToArchive(, %ls, %ls, %d, %ls, ,)", fileName,
                         archiveRoot, move, sourcePath);
 
@@ -98,6 +103,8 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
                                                     SalEnumSelection next, void* nextParam)
 try
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE3("CPluginInterfaceForArchiver::DeleteFromArchive(, %ls, , %ls, ,)", fileName, archiveRoot);
 
     std::string archiveRootA;

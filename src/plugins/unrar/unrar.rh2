@@ -61,3 +61,5 @@
 #define IDI_LOCK  500
 
 #endif // __UNRAR_RH2
+
+#define IDS_ACTION_PALETTE 12500

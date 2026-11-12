@@ -3,6 +3,14 @@
 
 sal_add_plugin(NAME renamer
   SOURCES
+    "${SAL_PLUGINS}/renamer/command_actions.cpp"
+    "${SAL_PLUGINS}/renamer/viewer_actions.cpp"
+    "${SAL_PLUGINS}/renamer/configuration_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
+
     "${SAL_PLUGINS}/renamer/rename_script_builder.cpp"
     "${SAL_PLUGINS}/renamer/crenamer.cpp"
     "${SAL_PLUGINS}/renamer/dialogs.cpp"

@@ -58,6 +58,7 @@ INT_PTR
 CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CAboutDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_COMMAND && NamedActions.Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -80,13 +81,34 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CGUIHyperLinkAbstract* hl;
         hl = SalamanderGUI->AttachHyperLink(HWindow, IDC_ABOUT_EMAIL, STF_UNDERLINE | STF_HYPERLINK_COLOR);
         if (hl != NULL)
-            hl->SetActionOpen(L"mailto:tomas@tjelinek.com");
+        {
+            if (sally::plugin_actions::GetConnection()) hl->SetActionPostCommand(IDC_ABOUT_EMAIL);
+            else hl->SetActionOpen(L"mailto:tomas@tjelinek.com");
+        }
 
         hl = SalamanderGUI->AttachHyperLink(HWindow, IDC_ABOUT_WWW, STF_UNDERLINE | STF_HYPERLINK_COLOR);
         if (hl != NULL)
-            hl->SetActionOpen(L"https://www.tjelinek.com/");
+        {
+            if (sally::plugin_actions::GetConnection()) hl->SetActionPostCommand(IDC_ABOUT_WWW);
+            else hl->SetActionOpen(L"https://www.tjelinek.com/");
+        }
 
-        break;
+        const auto result = CCommonDialog::DialogProc(uMsg, wParam, lParam);
+        if (sally::plugin_actions::GetConnection())
+        {
+            const auto label = LangStr(IDS_COMMAND_PALETTE);
+            const bool ready = NamedActions.Initialize(sally::plugin_actions::GetConnection(), HWindow,
+                L"about", label.c_str(), sally::mmviewer::PaletteCommand,
+                sally::mmviewer::ContextCommand, sally::mmviewer::ContextAdapter,
+                [this] { return sally::plugin_actions::DialogActionWindow::Controls(HWindow, {IDC_ABOUT_EMAIL, IDC_ABOUT_WWW}); },
+                [](unsigned command) { return command == IDC_ABOUT_EMAIL || command == IDC_ABOUT_WWW; },
+                [](unsigned command) {
+                    ExecuteFile(command == IDC_ABOUT_EMAIL ? L"mailto:tomas@tjelinek.com" : L"https://www.tjelinek.com/");
+                    return SALLY_ACTION_OK;
+                });
+            if (!ready) EndDialog(HWindow, IDCANCEL);
+        }
+        return result;
     }
     }
     return CCommonDialog::DialogProc(uMsg, wParam, lParam);

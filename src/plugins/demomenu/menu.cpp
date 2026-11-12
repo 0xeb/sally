@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "command_actions.h"
 
 // ****************************************************************************
 // MENU SECTION
@@ -20,6 +21,8 @@ BOOL WINAPI
 CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander,
                                             HWND parent, int id, DWORD eventMask)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_menu_actions::Calls());
+    if (!admission) return FALSE;
     switch (id)
     {
     case MENUCMD_TESTCMD:
@@ -39,6 +42,8 @@ CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* sa
 BOOL WINAPI
 CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_menu_actions::Calls());
+    if (!admission) return FALSE;
     int helpID = 0;
     switch (id)
     {

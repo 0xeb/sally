@@ -19,5 +19,7 @@ BOOL CombineDialog(TIndirectArray<wchar_t>& files, // [in/out] array of partial 
 
 void ConfigDialog(HWND hParent);
 
+namespace sally::split_actions { class DialogActions; }
 void CRCDialog(TIndirectArray<wchar_t>& files, BOOL bCrcFound, UINT32 origCrc,
-               HWND parent, CSalamanderForOperationsAbstract* salamander);
+               HWND parent, CSalamanderForOperationsAbstract* salamander,
+               sally::split_actions::DialogActions* actions = nullptr);

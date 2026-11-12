@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
@@ -1122,6 +1123,10 @@ void SkipIgnoredNames(BOOL ignoreNames, CMaskGroup* ignoreNamesMasks, BOOL dirs,
 void CMainWindow::CompareDirectories(DWORD flags)
 {
     CALL_STACK_MESSAGE2("CMainWindow::CompareDirectories(%u)", flags);
+    ++LeftPanel->ActionGeneration;
+    const auto leftViewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(LeftPanel->HWindow));
+    ++RightPanel->ActionGeneration;
+    const auto rightViewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(RightPanel->HWindow));
     if (flags & COMPARE_DIRECTORIES_BYCONTENT)
     {
         if (!LeftPanel->Is(ptDisk) || !RightPanel->Is(ptDisk))

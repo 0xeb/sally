@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -26,10 +26,27 @@ CPluginInterfaceForThumbLoader InterfaceForThumbLoader;
 const wchar_t* PluginNameEN = L"DemoView"; // untranslated plugin name, used before the translated resources are needed and for debugging
 const wchar_t* PluginNameShort = L"DEMOVIEW"; // plugin name (short, without spaces)
 
-BOOL CfgSavePosition = FALSE;             // whether to store the window position / align with the main window
-WINDOWPLACEMENT CfgWindowPlacement = {0}; // invalid if CfgSavePosition != TRUE
-
-DWORD LastCfgPage = 0; // start page (sheet) in configuration dialog
+namespace
+{
+SRWLOCK ConfigurationLock = SRWLOCK_INIT;
+ViewerConfiguration ConfigurationState;
+std::atomic<bool> ConfigurationOpen{false};
+}
+ViewerConfiguration ReadViewerConfiguration()
+{
+    AcquireSRWLockShared(&ConfigurationLock);
+    const auto result = ConfigurationState;
+    ReleaseSRWLockShared(&ConfigurationLock);
+    return result;
+}
+void RememberViewerPlacement(HWND window)
+{
+    WINDOWPLACEMENT placement{}; placement.length = sizeof(placement);
+    if (!GetWindowPlacement(window, &placement)) return;
+    AcquireSRWLockExclusive(&ConfigurationLock);
+    if (ConfigurationState.SavePosition) ConfigurationState.Placement = placement;
+    ReleaseSRWLockExclusive(&ConfigurationLock);
+}
 
 const wchar_t* CONFIG_SAVEPOS = L"SavePosition";
 const wchar_t* CONFIG_WNDPLACEMENT = L"WindowPlacement";
@@ -84,25 +101,32 @@ std::wstring LoadStr(int resID)
     return SPLLoadStrOwned(SalamanderGeneral, HLanguage, resID);
 }
 
-void OnConfiguration(HWND hParent)
+void OnConfiguration(HWND hParent, const std::function<bool()>& canCommit)
 {
-    static BOOL InConfiguration = FALSE;
-    if (InConfiguration)
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
+    if (ConfigurationOpen.exchange(true))
     {
         SalamanderGeneral->SalMessageBox(hParent, LoadStr(IDS_CFG_ALREADY_OPENED).c_str(), LoadStr(IDS_PLUGINNAME).c_str(),
                                          MB_ICONINFORMATION | MB_OK);
         return;
     }
-    InConfiguration = TRUE;
-    if (CConfigDialog(hParent).Execute() == IDOK)
+    struct Reset { ~Reset() { ConfigurationOpen.store(false); } } reset;
+    auto draft = ReadViewerConfiguration();
+    if (CConfigDialog(hParent, draft.SavePosition, draft.LastPage).Execute() == IDOK && (!canCommit || canCommit()))
     {
+        AcquireSRWLockExclusive(&ConfigurationLock);
+        ConfigurationState.SavePosition = draft.SavePosition;
+        ConfigurationState.LastPage = draft.LastPage;
+        ReleaseSRWLockExclusive(&ConfigurationLock);
         ViewerWindowQueue.BroadcastMessage(WM_USER_VIEWERCFGCHNG, 0, 0);
     }
-    InConfiguration = FALSE;
 }
 
 void OnAbout(HWND hParent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
     const std::wstring text = SPLFormatStringOwned(
         L"%s %s\n\n%s\n\n%s", LoadStr(IDS_PLUGINNAME).c_str(),
         DEMOVIEW_WIDEN(VERSINFO_VERSION), DEMOVIEW_WIDEN(VERSINFO_COPYRIGHT),
@@ -205,10 +229,17 @@ CPluginInterface::Release(HWND parent, BOOL force)
     }
     if (ret)
     {
-        if (!ThreadQueue.KillAll(force) && !force)
-            ret = FALSE;
-        else
-            ReleaseViewer();
+        if (!sally::demo_view_actions::Threads().WaitForExit(force ? 250 : 2000, true))
+        {
+            if (force)
+            {
+                sally::demo_view_actions::Calls().Release(true);
+                sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+            }
+            return FALSE;
+        }
+        if (!sally::demo_view_actions::Calls().Release(force != FALSE)) return FALSE;
+        ReleaseViewer();
     }
     return ret;
 }
@@ -216,6 +247,8 @@ CPluginInterface::Release(HWND parent, BOOL force)
 void WINAPI
 CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, ,)");
 
     if (regKey != NULL) // load from the registry
@@ -223,21 +256,28 @@ CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistr
         if (!registry->GetValue(regKey, CONFIG_VERSION, REG_DWORD, &ConfigVersion, sizeof(DWORD)))
             ConfigVersion = CURRENT_CONFIG_VERSION; // probably some rascal... ;-)
 
-        registry->GetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &CfgSavePosition, sizeof(DWORD));
-        registry->GetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &CfgWindowPlacement, sizeof(WINDOWPLACEMENT));
+        auto configuration = ReadViewerConfiguration();
+        registry->GetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &configuration.SavePosition, sizeof(DWORD));
+        registry->GetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &configuration.Placement, sizeof(WINDOWPLACEMENT));
+        AcquireSRWLockExclusive(&ConfigurationLock);
+        ConfigurationState = configuration;
+        ReleaseSRWLockExclusive(&ConfigurationLock);
     }
 }
 
 void WINAPI
 CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, ,)");
 
     DWORD v = CURRENT_CONFIG_VERSION;
     registry->SetValue(regKey, CONFIG_VERSION, REG_DWORD, &v, sizeof(DWORD));
 
-    registry->SetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &CfgSavePosition, sizeof(DWORD));
-    registry->SetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &CfgWindowPlacement, sizeof(WINDOWPLACEMENT));
+    const auto configuration = ReadViewerConfiguration();
+    registry->SetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &configuration.SavePosition, sizeof(DWORD));
+    registry->SetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &configuration.Placement, sizeof(WINDOWPLACEMENT));
 }
 
 void WINAPI
@@ -250,12 +290,14 @@ CPluginInterface::Configuration(HWND parent)
 void WINAPI
 CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
     // basic part:
     salamander->AddViewer(L"*.dmv", FALSE);
 
-    salamander->AddMenuItem(-1, L"&View Bitmap from Clipboard", SALHOTKEY('T', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
+    salamander->AddMenuItem(-1, LoadStr(4200).c_str(), SALHOTKEY('T', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
                             MENUCMD_VIEWBMPFROMCLIP, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
 
     HBITMAP hBmp = (HBITMAP)HANDLES(LoadImage(DLLInstance, MAKEINTRESOURCE(IDB_PLUGINICO),
@@ -271,11 +313,15 @@ CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 void WINAPI
 CPluginInterface::ClearHistory(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
     ViewerWindowQueue.BroadcastMessage(WM_USER_CLEARHISTORY, 0, 0);
 }
 
 void CPluginInterface::Event(int event, DWORD param)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return;
     switch (event)
     {
     case PLUGINEVENT_SETTINGCHANGE:

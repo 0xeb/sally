@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_RENAME DIALOGEX 9, 20, 368, 260
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "일괄 이름 바꾸기"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDS_MENUSEP,"Static",SS_ETCHEDHORZ | WS_GROUP,0,0,368,1
     LTEXT           "마스크(&M):",IDC_STATIC_1,16,11,51,8
@@ -61,7 +61,7 @@ END
 IDD_CUT DIALOGEX 9, 20, 210, 88
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "부분 문자열 추가"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "부분 문자열 대상(&S):",IDC_STATIC_1,7,9,50,8
     COMBOBOX        IDC_CUTFROM,64,7,90,132,CBS_DROPDOWNLIST | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -80,7 +80,7 @@ END
 IDD_COUNTER DIALOGEX 9, 20, 162, 130
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "카운터 추가"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "시작 값(&S):",IDC_STATIC_1,7,9,41,8
     EDITTEXT        IDE_START,60,7,95,12,ES_AUTOHSCROLL
@@ -100,7 +100,7 @@ END
 IDD_DEFINESET DIALOGEX 9, 20, 269, 192
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "문자 집합 정의"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "집합에 포함할 문자(&S):",IDC_STATIC_1,7,7,67,8
     EDITTEXT        IDE_SET,7,17,255,12,ES_AUTOHSCROLL
@@ -114,7 +114,7 @@ END
 IDD_SUBEXPRESSION DIALOGEX 9, 20, 168, 78
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "하위 식 지정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "하위 식 번호(&S):",IDC_STATIC_1,7,9,58,8
     COMBOBOX        IDC_NUMBER,71,7,90,132,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -128,7 +128,7 @@ END
 IDD_PROGRESS DIALOGEX 6, 15, 194, 60
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "Renamer"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "",IDS_MESSAGE,7,7,180,8
     LTEXT           "",IDS_PROGRESS,7,22,180,10,0,WS_EX_STATICEDGE
@@ -138,7 +138,7 @@ END
 IDD_COMMAND DIALOGEX 9, 20, 368, 58
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "셸 명령 실행"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "명령(&C):",IDC_STATIC_1,7,7,82,8
     COMBOBOX        IDC_COMMAND,7,17,354,132,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -149,7 +149,7 @@ END
 IDD_ERROR DIALOGEX 9, 20, 368, 260
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "셸 명령 오류"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "명령이 성공적으로 완료되지 않았을 수 있습니다.",IDC_STATIC_1,7,7,218,8
     LTEXT           "명령줄:",IDC_STATIC_2,7,22,40,8
@@ -165,7 +165,7 @@ END
 IDD_CONFIG DIALOGEX 45, 31, 257, 160
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "Renamer 고급 옵션"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "수동 모드의 외부 편집기 설정:",IDC_STATIC_1,7,7,240,8
     LTEXT           "명령(&C):",IDC_STATIC_2,14,21,48,8
@@ -480,3 +480,158 @@ STRINGTABLE
   IDS_EXP_ENVVARNOTFOUND, "환경 변수 ""%s""을(를) 찾을 수 없습니다."
   IDS_EXP_ENVVARTOOLARGE, "환경 변수 ""%s""의 값이 너무 큽니다."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "명령 팔레트"
+    IDS_ACTION_NAME_MENU "새 이름"
+    IDS_ACTION_SEARCH_MENU "찾을 내용"
+    IDS_ACTION_REPLACE_MENU "바꿀 내용"
+    IDS_ACTION_COMMAND_MENU "명령"
+    IDS_ACTION_ARGUMENTS_MENU "인수"
+    IDS_ACTION_DIRECTORY_MENU "시작 디렉터리"
+    IDS_ACTION_SYNTAX_0 "새 이름: 원래 이름"
+    IDS_ACTION_SYNTAX_1 "새 이름: 드라이브"
+    IDS_ACTION_SYNTAX_2 "새 이름: 경로"
+    IDS_ACTION_SYNTAX_3 "새 이름: 상대 경로"
+    IDS_ACTION_SYNTAX_4 "새 이름: 이름"
+    IDS_ACTION_SYNTAX_5 "새 이름: 이름 부분"
+    IDS_ACTION_SYNTAX_6 "새 이름: 확장명 부분"
+    IDS_ACTION_SYNTAX_7 "새 이름: 부분 문자열"
+    IDS_ACTION_SYNTAX_8 "새 이름: 소문자: 원래 이름"
+    IDS_ACTION_SYNTAX_9 "새 이름: 소문자: 드라이브"
+    IDS_ACTION_SYNTAX_10 "새 이름: 소문자: 경로"
+    IDS_ACTION_SYNTAX_11 "새 이름: 소문자: 상대 경로"
+    IDS_ACTION_SYNTAX_12 "새 이름: 소문자: 이름"
+    IDS_ACTION_SYNTAX_13 "새 이름: 소문자: 이름 부분"
+    IDS_ACTION_SYNTAX_14 "새 이름: 소문자: 확장명 부분"
+    IDS_ACTION_SYNTAX_15 "새 이름: 소문자: 부분 문자열"
+    IDS_ACTION_SYNTAX_16 "새 이름: 대문자: 원래 이름"
+    IDS_ACTION_SYNTAX_17 "새 이름: 대문자: 드라이브"
+    IDS_ACTION_SYNTAX_18 "새 이름: 대문자: 경로"
+    IDS_ACTION_SYNTAX_19 "새 이름: 대문자: 상대 경로"
+    IDS_ACTION_SYNTAX_20 "새 이름: 대문자: 이름"
+    IDS_ACTION_SYNTAX_21 "새 이름: 대문자: 이름 부분"
+    IDS_ACTION_SYNTAX_22 "새 이름: 대문자: 확장명 부분"
+    IDS_ACTION_SYNTAX_23 "새 이름: 대문자: 부분 문자열"
+    IDS_ACTION_SYNTAX_24 "새 이름: 대소문자 혼합: 원래 이름"
+    IDS_ACTION_SYNTAX_25 "새 이름: 대소문자 혼합: 드라이브"
+    IDS_ACTION_SYNTAX_26 "새 이름: 대소문자 혼합: 경로"
+    IDS_ACTION_SYNTAX_27 "새 이름: 대소문자 혼합: 상대 경로"
+    IDS_ACTION_SYNTAX_28 "새 이름: 대소문자 혼합: 이름"
+    IDS_ACTION_SYNTAX_29 "새 이름: 대소문자 혼합: 이름 부분"
+    IDS_ACTION_SYNTAX_30 "새 이름: 대소문자 혼합: 확장명 부분"
+    IDS_ACTION_SYNTAX_31 "새 이름: 대소문자 혼합: 부분 문자열"
+    IDS_ACTION_SYNTAX_32 "새 이름: 발음 구별 기호 제거: 원래 이름"
+    IDS_ACTION_SYNTAX_33 "새 이름: 발음 구별 기호 제거: 드라이브"
+    IDS_ACTION_SYNTAX_34 "새 이름: 발음 구별 기호 제거: 경로"
+    IDS_ACTION_SYNTAX_35 "새 이름: 발음 구별 기호 제거: 상대 경로"
+    IDS_ACTION_SYNTAX_36 "새 이름: 발음 구별 기호 제거: 이름"
+    IDS_ACTION_SYNTAX_37 "새 이름: 발음 구별 기호 제거: 이름 부분"
+    IDS_ACTION_SYNTAX_38 "새 이름: 발음 구별 기호 제거: 확장명 부분"
+    IDS_ACTION_SYNTAX_39 "새 이름: 발음 구별 기호 제거: 부분 문자열"
+    IDS_ACTION_SYNTAX_40 "새 이름: 크기"
+    IDS_ACTION_SYNTAX_41 "새 이름: 시간"
+    IDS_ACTION_SYNTAX_42 "새 이름: 날짜"
+    IDS_ACTION_SYNTAX_43 "새 이름: 카운터"
+    IDS_ACTION_SYNTAX_44 "찾을 내용: 임의의 문자"
+    IDS_ACTION_SYNTAX_45 "찾을 내용: 문자 집합 중 하나: 영문자 (alpha)"
+    IDS_ACTION_SYNTAX_46 "찾을 내용: 문자 집합 중 하나: 영숫자 (alnum)"
+    IDS_ACTION_SYNTAX_47 "찾을 내용: 문자 집합 중 하나: ASCII 문자 (ascii)"
+    IDS_ACTION_SYNTAX_48 "찾을 내용: 문자 집합 중 하나: 제어 문자 (cntrl)"
+    IDS_ACTION_SYNTAX_49 "찾을 내용: 문자 집합 중 하나: 10진수 숫자 (digit)"
+    IDS_ACTION_SYNTAX_50 "찾을 내용: 문자 집합 중 하나: 공백을 제외한 인쇄 가능 문자 (graph)"
+    IDS_ACTION_SYNTAX_51 "찾을 내용: 문자 집합 중 하나: 소문자 (lower)"
+    IDS_ACTION_SYNTAX_52 "찾을 내용: 문자 집합 중 하나: 인쇄 가능 문자 (print)"
+    IDS_ACTION_SYNTAX_53 "찾을 내용: 문자 집합 중 하나: 문장 부호 (punct)"
+    IDS_ACTION_SYNTAX_54 "찾을 내용: 문자 집합 중 하나: 공백 문자 (space)"
+    IDS_ACTION_SYNTAX_55 "찾을 내용: 문자 집합 중 하나: 대문자 (upper)"
+    IDS_ACTION_SYNTAX_56 "찾을 내용: 문자 집합 중 하나: 영숫자 + '_' (word)"
+    IDS_ACTION_SYNTAX_57 "찾을 내용: 문자 집합 중 하나: 16진수 숫자 (xdigit)"
+    IDS_ACTION_SYNTAX_58 "찾을 내용: 문자 집합 중 하나: 집합 정의"
+    IDS_ACTION_SYNTAX_59 "찾을 내용: 문자 집합 이외의 문자: 영문자 (alpha)"
+    IDS_ACTION_SYNTAX_60 "찾을 내용: 문자 집합 이외의 문자: 영숫자 (alnum)"
+    IDS_ACTION_SYNTAX_61 "찾을 내용: 문자 집합 이외의 문자: ASCII 문자 (ascii)"
+    IDS_ACTION_SYNTAX_62 "찾을 내용: 문자 집합 이외의 문자: 제어 문자 (cntrl)"
+    IDS_ACTION_SYNTAX_63 "찾을 내용: 문자 집합 이외의 문자: 10진수 숫자 (digit)"
+    IDS_ACTION_SYNTAX_64 "찾을 내용: 문자 집합 이외의 문자: 공백을 제외한 인쇄 가능 문자 (graph)"
+    IDS_ACTION_SYNTAX_65 "찾을 내용: 문자 집합 이외의 문자: 소문자 (lower)"
+    IDS_ACTION_SYNTAX_66 "찾을 내용: 문자 집합 이외의 문자: 인쇄 가능 문자 (print)"
+    IDS_ACTION_SYNTAX_67 "찾을 내용: 문자 집합 이외의 문자: 문장 부호 (punct)"
+    IDS_ACTION_SYNTAX_68 "찾을 내용: 문자 집합 이외의 문자: 공백 문자 (space)"
+    IDS_ACTION_SYNTAX_69 "찾을 내용: 문자 집합 이외의 문자: 대문자 (upper)"
+    IDS_ACTION_SYNTAX_70 "찾을 내용: 문자 집합 이외의 문자: 영숫자 + '_' (word)"
+    IDS_ACTION_SYNTAX_71 "찾을 내용: 문자 집합 이외의 문자: 16진수 숫자 (xdigit)"
+    IDS_ACTION_SYNTAX_72 "찾을 내용: 문자 집합 이외의 문자: 집합 정의"
+    IDS_ACTION_SYNTAX_73 "찾을 내용: 너비가 0인 어설션: 이름의 시작"
+    IDS_ACTION_SYNTAX_74 "찾을 내용: 너비가 0인 어설션: 이름의 끝"
+    IDS_ACTION_SYNTAX_75 "찾을 내용: 너비가 0인 어설션: 단어 경계"
+    IDS_ACTION_SYNTAX_76 "찾을 내용: 너비가 0인 어설션: 단어 경계 아님"
+    IDS_ACTION_SYNTAX_77 "찾을 내용: 너비가 0인 어설션: 긍정 전방 탐색"
+    IDS_ACTION_SYNTAX_78 "찾을 내용: 너비가 0인 어설션: 부정 전방 탐색"
+    IDS_ACTION_SYNTAX_79 "찾을 내용: 너비가 0인 어설션: 긍정 후방 탐색"
+    IDS_ACTION_SYNTAX_80 "찾을 내용: 너비가 0인 어설션: 부정 후방 탐색"
+    IDS_ACTION_SYNTAX_81 "찾을 내용: 또는"
+    IDS_ACTION_SYNTAX_82 "찾을 내용: 0회 이상 일치: 가능한 한 많이 일치"
+    IDS_ACTION_SYNTAX_83 "찾을 내용: 0회 이상 일치: 필요한 만큼만 적게 일치"
+    IDS_ACTION_SYNTAX_84 "찾을 내용: 1회 이상 일치: 가능한 한 많이 일치"
+    IDS_ACTION_SYNTAX_85 "찾을 내용: 1회 이상 일치: 필요한 만큼만 적게 일치"
+    IDS_ACTION_SYNTAX_86 "찾을 내용: 1회 또는 0회 일치 (?)"
+    IDS_ACTION_SYNTAX_87 "찾을 내용: 0회 또는 1회 일치 (??)"
+    IDS_ACTION_SYNTAX_88 "찾을 내용: 하위 식"
+    IDS_ACTION_SYNTAX_89 "찾을 내용: 캡처하지 않는 하위 식"
+    IDS_ACTION_SYNTAX_90 "찾을 내용: 특수 문자를 리터럴로: 여는 괄호 '('"
+    IDS_ACTION_SYNTAX_91 "찾을 내용: 특수 문자를 리터럴로: 닫는 괄호 ')'"
+    IDS_ACTION_SYNTAX_92 "찾을 내용: 특수 문자를 리터럴로: 여는 대괄호 '['"
+    IDS_ACTION_SYNTAX_93 "찾을 내용: 특수 문자를 리터럴로: 캐럿 '^'"
+    IDS_ACTION_SYNTAX_94 "찾을 내용: 특수 문자를 리터럴로: 달러 기호 '$'"
+    IDS_ACTION_SYNTAX_95 "찾을 내용: 특수 문자를 리터럴로: 마침표 '.'"
+    IDS_ACTION_SYNTAX_96 "찾을 내용: 특수 문자를 리터럴로: 세로 막대 '|'"
+    IDS_ACTION_SYNTAX_97 "찾을 내용: 특수 문자를 리터럴로: 별표 '*'"
+    IDS_ACTION_SYNTAX_98 "찾을 내용: 특수 문자를 리터럴로: 더하기 기호 '+'"
+    IDS_ACTION_SYNTAX_99 "찾을 내용: 특수 문자를 리터럴로: 물음표 '?'"
+    IDS_ACTION_SYNTAX_100 "찾을 내용: 특수 문자를 리터럴로: 백슬래시 '\\'"
+    IDS_ACTION_SYNTAX_101 "찾을 내용: 단어 문자"
+    IDS_ACTION_SYNTAX_102 "찾을 내용: 단어 이외의 문자"
+    IDS_ACTION_SYNTAX_103 "찾을 내용: 공백 문자"
+    IDS_ACTION_SYNTAX_104 "찾을 내용: 공백 이외의 문자"
+    IDS_ACTION_SYNTAX_105 "찾을 내용: 숫자 문자"
+    IDS_ACTION_SYNTAX_106 "찾을 내용: 숫자 이외의 문자"
+    IDS_ACTION_SYNTAX_107 "찾을 내용: 10진수"
+    IDS_ACTION_SYNTAX_108 "찾을 내용: 16진수"
+    IDS_ACTION_SYNTAX_109 "찾을 내용: 단어"
+    IDS_ACTION_SYNTAX_110 "찾을 내용: 경로 구성 요소"
+    IDS_ACTION_SYNTAX_111 "찾을 내용: 파일 이름($1에 이름, $2에 확장명)"
+    IDS_ACTION_SYNTAX_112 "바꿀 내용: 달러 기호 '$'"
+    IDS_ACTION_SYNTAX_113 "바꿀 내용: 일치한 하위 식"
+    IDS_ACTION_CONFIG_0 "명령: 찾아보기"
+    IDS_ACTION_CONFIG_1 "명령: Windows 디렉터리"
+    IDS_ACTION_CONFIG_2 "명령: 시스템 디렉터리"
+    IDS_ACTION_CONFIG_3 "명령: Sally 디렉터리"
+    IDS_ACTION_CONFIG_4 "명령: 환경 변수"
+    IDS_ACTION_CONFIG_5 "인수: 전체 이름"
+    IDS_ACTION_CONFIG_6 "인수: 드라이브"
+    IDS_ACTION_CONFIG_7 "인수: 경로"
+    IDS_ACTION_CONFIG_8 "인수: 이름"
+    IDS_ACTION_CONFIG_9 "인수: 이름 부분"
+    IDS_ACTION_CONFIG_10 "인수: 확장명 부분"
+    IDS_ACTION_CONFIG_11 "인수: 전체 경로"
+    IDS_ACTION_CONFIG_12 "인수: Windows 디렉터리"
+    IDS_ACTION_CONFIG_13 "인수: 시스템 디렉터리"
+    IDS_ACTION_CONFIG_14 "인수: DOS 전체 이름"
+    IDS_ACTION_CONFIG_15 "인수: DOS 드라이브"
+    IDS_ACTION_CONFIG_16 "인수: DOS 경로"
+    IDS_ACTION_CONFIG_17 "인수: DOS 이름"
+    IDS_ACTION_CONFIG_18 "인수: DOS 이름 부분"
+    IDS_ACTION_CONFIG_19 "인수: DOS 확장명 부분"
+    IDS_ACTION_CONFIG_20 "인수: DOS 전체 경로"
+    IDS_ACTION_CONFIG_21 "인수: DOS Windows 디렉터리"
+    IDS_ACTION_CONFIG_22 "인수: DOS 시스템 디렉터리"
+    IDS_ACTION_CONFIG_23 "인수: 환경 변수"
+    IDS_ACTION_CONFIG_24 "시작 디렉터리: 드라이브"
+    IDS_ACTION_CONFIG_25 "시작 디렉터리: 경로"
+    IDS_ACTION_CONFIG_26 "시작 디렉터리: 전체 경로"
+    IDS_ACTION_CONFIG_27 "시작 디렉터리: Windows 디렉터리"
+    IDS_ACTION_CONFIG_28 "시작 디렉터리: 시스템 디렉터리"
+    IDS_ACTION_CONFIG_29 "시작 디렉터리: 환경 변수"
+END

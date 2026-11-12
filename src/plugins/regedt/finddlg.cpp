@@ -792,13 +792,31 @@ CFoundFilesListView::At(int index)
     return ptr;
 }
 
+sally::plugin_actions::ActionState::Fields CFoundFilesListView::ActionSnapshot()
+{
+    const int selected = ListView_GetNextItem(HWindow, -1, LVNI_SELECTED);
+    DataCriticalSection.Enter();
+    struct Leave { CCS& Section; ~Leave() { Section.Leave(); } } leave{DataCriticalSection};
+    sally::plugin_actions::ActionState::Fields fields{{0xeff0u, ActionRevision, {}},
+        {0xeff1u, static_cast<std::uint64_t>(Data.Count), {}},
+        {0xeff2u, static_cast<std::uint64_t>(selected + 1), {}}};
+    if (selected >= 0 && selected < Data.Count)
+    {
+        const auto row = Data[selected];
+        fields.push_back({0xeff3u, static_cast<std::uint64_t>(row->IsDir), row->Path});
+        fields.push_back({0xeff4u, static_cast<std::uint64_t>(row->Default), row->Name});
+    }
+    return fields;
+}
+
 void CFoundFilesListView::DestroyMembers()
 {
     CALL_STACK_MESSAGE_NONE
     //  CALL_STACK_MESSAGE1("CFoundFilesListView::DestroyMembers()");
-    //  DataCriticalSection.Enter();
+    DataCriticalSection.Enter();
+    if (ActionRevision != UINT64_MAX) ++ActionRevision;
     Data.DestroyMembers();
-    //  DataCriticalSection.Leave();
+    DataCriticalSection.Leave();
 }
 
 int CFoundFilesListView::GetCount()
@@ -819,6 +837,7 @@ int CFoundFilesListView::Add(CFoundFilesData* item)
     int index;
     DataCriticalSection.Enter();
     index = Data.Add(item);
+    if (ActionRevision != UINT64_MAX) ++ActionRevision;
     DataCriticalSection.Leave();
     return index;
 }
@@ -933,12 +952,14 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SETFOCUS:
     {
+        if (SearchDialog) SearchDialog->SetResultFocus(true);
         SendMessage(GetParent(HWindow), WM_USER_BUTTONS, 0, 1);
         break;
     }
 
     case WM_KILLFOCUS:
     {
+        if (SearchDialog) SearchDialog->SetResultFocus(false, reinterpret_cast<HWND>(wParam));
         HWND next = (HWND)wParam;
         BOOL nextIsButton;
         if (next != NULL)
@@ -1604,7 +1625,6 @@ unsigned
 CFindThread::BodyCore()
 {
     CALL_STACK_MESSAGE1("CFindThread::Body()");
-    Sleep(50); // until Petr removes the bug in auxtools
 
     PARENT(FindDialog->HWindow);
     TRACE_I("Starting search for files");

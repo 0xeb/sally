@@ -1,14 +1,19 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include <memory>
+#include <deque>
 #include <string>
 #include <vector>
+#include <cstdint>
 
 #include "common/unicode/WideTextRange.h"
+#include "common/commands/PluginActionLifetime.h"
+#include "common/commands/PluginServiceQueue.h"
+namespace sally::commands { class NativePluginActionService; class MainActionTargets; bool NotifyPluginMenuActionsChanged(); }
 
 #define PLUGIN_REQVER 103 // ("5.0") load only plugins that return at least this required Salamander version
 
@@ -26,6 +31,26 @@
 // functions called before and after invoking any plugin method
 void EnterPlugin();
 void LeavePlugin();
+
+// Host-only menu boundary: snapshot the target before a plugin starts a native
+// modal menu, and pin its mapping until the callback returns. An engaged empty
+// origin means capture failed and must never fall back to the current panel.
+class CPluginSdkMenuScope
+{
+public:
+    explicit CPluginSdkMenuScope(const CPluginInterfaceForFSAbstract* owner);
+    ~CPluginSdkMenuScope();
+    CPluginSdkMenuScope(const CPluginSdkMenuScope&) = delete;
+    CPluginSdkMenuScope& operator=(const CPluginSdkMenuScope&) = delete;
+    explicit operator bool() const { return Admitted; }
+    static std::optional<std::shared_ptr<const sally::commands::Origin>> CurrentOrigin();
+private:
+    static thread_local CPluginSdkMenuScope* Current;
+    CPluginSdkMenuScope* Previous = nullptr;
+    std::shared_ptr<const sally::commands::Origin> Source;
+    sally::commands::PluginActionLifetime::Lease Lease;
+    bool Admitted = false;
+};
 
 class CPluginInterfaceForArchiverEncapsulation
 {
@@ -204,6 +229,15 @@ public:
 class CPluginInterfaceForMenuExtEncapsulation
 {
 protected:
+    std::shared_ptr<sally::commands::PluginActionLifetime> ActionLifetime;
+    sally::commands::PluginActionLifetime::Lease AcquireActionLease() const
+    {
+        if (!ActionLifetime)
+            return {};
+        if (ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Connecting)
+            return ActionLifetime->AcquireConnecting(GetCurrentThreadId());
+        return ActionLifetime->AcquireCurrent(GetCurrentThreadId());
+    }
     CPluginInterfaceForMenuExtAbstract* Interface; // encapsulated interface
     int BuiltForVersion;                           // valid only when the plugin is loaded: Salamander version the plugin was compiled for (the list of versions under LAST_VERSION_OF_SALAMANDER in spl_vers.h)
 
@@ -218,10 +252,12 @@ public:
     BOOL NotEmpty() { return Interface != NULL; }
 
     // encapsulation initialization
-    void Init(CPluginInterfaceForMenuExtAbstract* iface, BOOL builtForVersion)
+    void Init(CPluginInterfaceForMenuExtAbstract* iface, BOOL builtForVersion,
+              std::shared_ptr<sally::commands::PluginActionLifetime> lifetime = {})
     {
         Interface = iface;
         BuiltForVersion = builtForVersion;
+        ActionLifetime = std::move(lifetime);
     }
 
     // are we encapsulating this iface?
@@ -233,6 +269,9 @@ public:
 
     DWORD GetMenuItemState(int id, DWORD eventMask)
     {
+        auto lease = AcquireActionLease();
+        if (ActionLifetime && !lease)
+            return 0;
         EnterPlugin();
         DWORD r = Interface->GetMenuItemState(id, eventMask);
         LeavePlugin();
@@ -242,6 +281,9 @@ public:
     BOOL ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander, HWND parent,
                          int id, DWORD eventMask)
     {
+        auto lease = AcquireActionLease();
+        if (ActionLifetime && !lease)
+            return FALSE;
         EnterPlugin();
         BOOL r = Interface->ExecuteMenuItem(salamander, parent, id, eventMask);
         LeavePlugin();
@@ -250,6 +292,9 @@ public:
 
     BOOL HelpForMenuItem(HWND parent, int id)
     {
+        auto lease = AcquireActionLease();
+        if (ActionLifetime && !lease)
+            return FALSE;
         EnterPlugin();
         BOOL r = Interface->HelpForMenuItem(parent, id);
         LeavePlugin();
@@ -258,6 +303,9 @@ public:
 
     void BuildMenu(HWND parent, CSalamanderBuildMenuAbstract* salamander)
     {
+        auto lease = AcquireActionLease();
+        if (ActionLifetime && !lease)
+            return;
         EnterPlugin();
         Interface->BuildMenu(parent, salamander);
         LeavePlugin();
@@ -899,14 +947,16 @@ class CSalamanderForViewFileOnFS : public CSalamanderForViewFileOnFSAbstract
 protected:
     BOOL AltView;
     DWORD HandlerID;
+    FileActionValidation StillValid;
 
     int CallsCounter;
 
 public:
-    CSalamanderForViewFileOnFS(BOOL altView, DWORD handlerID)
+    CSalamanderForViewFileOnFS(BOOL altView, DWORD handlerID, FileActionValidation stillValid = {})
     {
         AltView = altView;
         HandlerID = handlerID;
+        StillValid = std::move(stillValid);
         CallsCounter = 0;
     }
 
@@ -1374,6 +1424,8 @@ public:
                              fsName, menuX, menuY, (int)type, panel, selectedFiles, selectedDirs, DLLName, Version);
         if (IsServiceSupported(FS_SERVICE_CONTEXTMENU))
         {
+            CPluginSdkMenuScope menu(IfaceForFS.GetInterface());
+            if (!menu) return;
             EnterPlugin();
             Interface->ContextMenu(fsName, parent, menuX, menuY, type, panel, selectedFiles, selectedDirs);
             LeavePlugin();
@@ -1822,11 +1874,20 @@ protected:
     CPluginInterfaceAbstract* Plugin; // plug-in used by this iface; !!! note: may be NULL
                                       // (plugin not loaded) or -1 (during the plugin's entry point)
 
+    CPluginData* ServiceOwner = nullptr; // UI-thread only; immutable after owner construction.
+    std::uint64_t ServiceInstance = 0;
+    std::shared_ptr<sally::commands::PluginActionLifetime> ServiceLifetime;
+    std::shared_ptr<sally::commands::PluginServiceQueue> ServicePosts;
+    std::shared_ptr<sally::commands::MainActionTargets> ServiceTargets;
+    void PostDeferredService(int command);
+
     std::wstring HelpFileName; // if not empty, this is the name (without path) of the .chm help file used by this plugin (optimization only, not stored anywhere)
 
 public:
     CSalamanderGeneral();
     ~CSalamanderGeneral();
+
+    void InitServiceOwner(CPluginData* owner); // once, before the SDK interface is exposed
 
     // must be called immediately after the plugin's entry point
     void Init(CPluginInterfaceAbstract* plugin) { Plugin = plugin; }
@@ -2360,13 +2421,15 @@ public:
     DWORD SkillLevel;         // which user levels should see this item MENU_SKILLLEVEL_XXX
     int ID;                   // plug-in UID - unique item number within the plugin
     DWORD HotKey;             // hot key: LOWORD=hotkey(LOBYTE:vk, HIBYTE:mods), HIWORD=(0:user kept it, 1:user changed it,it is dirty)
+    WORD DeclaredHotKey = 0;  // declaration captured before legacy assignments are merged
+    bool ActionDefaultsKnown = true;
 
     // helper data:
     int SUID; // Salamander-UID - unique number within Salamander, computed when filling the menu
 
 public:
     CPluginMenuItem(int iconIndex, const wchar_t* name, DWORD hotKey, DWORD stateMask, int id, DWORD skillLevel,
-                    CPluginMenuItemType type);
+                    CPluginMenuItemType type, bool defaultsKnown = true);
     ~CPluginMenuItem() {}
 };
 
@@ -2377,6 +2440,23 @@ class CToolBar;
 struct CPluginData
 {
 public:
+    const std::uint64_t ActionInstance;
+    const std::shared_ptr<sally::commands::PluginActionLifetime> ActionLifetime;
+    std::shared_ptr<sally::commands::NativePluginActionService> ActionService;
+    std::uint64_t ActionMenuGeneration = 1;
+    bool ActionMenuBuilding = false;
+    bool ActionReleaseCompleted = false;
+    bool GetActionResourcePath(std::wstring& path) const;
+    bool QueueServiceRequest(int command, std::shared_ptr<const sally::commands::Origin> origin = {}); // main thread, permits deferred initialization requests
+    bool ValidateServiceRequests();
+    void CancelServiceRequests();
+    void ClearIdleServiceRequests();
+    std::uint64_t ServiceConnection = 0;
+    std::uint64_t ServiceGeneration = 0;
+    void BeginActionMenuRebuild();
+    bool CanDestroyActionOwner();
+    bool ReleaseForActionUnload(HWND parent, BOOL force);
+    bool UnmapActionModule(sally::commands::PluginActionLifetime::Lease* initializingLease = nullptr);
     int BuiltForVersion;       // valid only when the plugin is loaded: Salamander version the plugin was compiled for (see the list of versions under LAST_VERSION_OF_SALAMANDER in spl_vers.h)
     std::wstring Name;             // plugin name shown in Extensions/C.Packers/C.Unpackers dialogs
                                // max. length of the name MAX_PATH - 1
@@ -2453,7 +2533,12 @@ public:
     // commands requested by this plugin (waiting to run in "sal-idle"):
     // <0, 499>  - Salamander commands
     // <500, 1000499> - commands from the plugin menu (menu extensions)
-    TDirectArray<DWORD> Commands;
+    struct PendingServiceCommand
+    {
+        int Command;
+        std::shared_ptr<const sally::commands::Origin> MainOrigin;
+    };
+    std::deque<PendingServiceCommand> Commands;
 
     BOOL OpenPackDlg;                // TRUE = open the Pack dialog for this plugin
     int PackDlgDelFilesAfterPacking; // Pack dialog: "Delete files after packing" checkbox: 0=default, 1=on, 2=off
@@ -2511,7 +2596,7 @@ public:
     std::wstring GetDisplayName() const;
 
     // plugin call: save its configuration; 'parent' is the parent window for message boxes
-    void Save(HWND parent, HKEY regKeyConfig);
+    void Save(HWND parent, HKEY regKeyConfig, bool unloading = false);
 
     // opens the plugin configuration dialog; 'parent' is the parent window for message boxes
     void Configuration(HWND parent);
@@ -2535,7 +2620,7 @@ public:
 
     // adds a menu item to MenuItems
     void AddMenuItem(int iconIndex, const wchar_t* name, DWORD hotKey, int id, BOOL callGetState, DWORD state_or,
-                     DWORD state_and, DWORD skillLevel, CPluginMenuItemType type);
+                     DWORD state_and, DWORD skillLevel, CPluginMenuItemType type, bool defaultsKnown = true);
 
     // searches the plugin menu items for a command with 'id'; if it is found, sets
     // 'hotKey' (may be NULL) and 'hotKeyText' (may be NULL) and returns TRUE; otherwise FALSE
@@ -2613,13 +2698,13 @@ public:
     BOOL CanCloseArchive(CFilesWindow* panel, const wchar_t* archiveFileName, BOOL force);
 
     // plugin call: CanViewFile
-    BOOL CanViewFile(const wchar_t* name);
+    BOOL CanViewFile(const wchar_t* name, const FileActionValidation& stillValid = {});
 
     // plugin call: ViewFile
     BOOL ViewFile(const wchar_t* name, int left, int top, int width, int height,
                   UINT showCmd, BOOL alwaysOnTop, BOOL returnLock,
                   HANDLE* lock, BOOL* lockOwner,
-                  int enumFilesSourceUID, int enumFilesCurrentIndex);
+                  int enumFilesSourceUID, int enumFilesCurrentIndex, const FileActionValidation& stillValid = {});
 
     // plugin call: OpenFS
     CPluginFSInterfaceAbstract* OpenFS(const wchar_t* fsName, int fsNameIndex);
@@ -2775,6 +2860,10 @@ struct CPluginFSTimer
 class CPlugins
 {
 protected:
+    void DestroyPluginRecords(bool notify = true);
+    void DeletePluginRecord(int index);
+    const std::shared_ptr<sally::commands::PluginServiceQueue> ServiceQueueOwner =
+        std::make_shared<sally::commands::PluginServiceQueue>();
     TIndirectArray<CPluginData> Data;
     CRITICAL_SECTION DataCS; // critical section used only to synchronize data accessed by GetIndex() method
 
@@ -2797,6 +2886,13 @@ public:                     // helper variables for handling menu items coming f
     int RootMenuItemsCount; // original number of items in the plugin root menu, -1 means "not yet determined"
 
     CPluginsStateCache StateCache;
+    sally::commands::PluginServiceQueue& ServiceQueue = *ServiceQueueOwner;
+    std::shared_ptr<sally::commands::PluginServiceQueue> SharedServiceQueue() const { return ServiceQueueOwner; }
+    static bool PostServiceRequest(std::shared_ptr<sally::commands::PluginServiceQueue> queue,
+        std::uint64_t instance, std::shared_ptr<sally::commands::PluginActionLifetime> lifetime, int command, bool immediate, std::shared_ptr<const sally::commands::Origin> origin = {},
+        std::uint64_t expectedConnection = 0, std::uint64_t expectedGeneration = 0);
+    CPluginData* TakeServiceRequest(std::uintptr_t ticket, HWND destination, bool immediate,
+        sally::commands::PluginServiceQueue::Request& request, sally::commands::PluginActionLifetime::Lease& lease);
 
     DWORD LoadInfoBase; // base for creating flag returned via CSalamanderPluginEntry::GetLoadInformation()
 
@@ -2823,13 +2919,7 @@ public:
 
     // Explicitly releases all plugin data; called during shutdown before the heap
     // leak checker runs (global destruction order is unpredictable).
-    void ReleaseData()
-    {
-        HANDLES(EnterCriticalSection(&DataCS));
-        Data.DestroyMembers();
-        HANDLES(LeaveCriticalSection(&DataCS));
-        Order.clear();
-    }
+    void ReleaseData();
 
     // loads the object from registry key 'regKey' or default values (if regKey==NULL) (ZIP + TAR + PAK)
     // 'parent' is the parent window for message boxes (may be NULL)
@@ -2841,13 +2931,7 @@ public:
     void Save(HWND parent, HKEY regKey, HKEY regKeyConfig, HKEY regKeyOrder);
 
     // clears plugin records (CheckData must be called afterwards)
-    void Clear()
-    {
-        HANDLES(EnterCriticalSection(&DataCS));
-        Data.DestroyMembers();
-        HANDLES(LeaveCriticalSection(&DataCS));
-        DefaultConfiguration = FALSE;
-    }
+    void Clear();
 
     // adjusts all archive-related data structures -> ensures data consistency
     void CheckData();
@@ -2891,7 +2975,8 @@ public:
 
     // performs a rebuild of the menu and unloads all plugins that requested it; returns the ID of the first Salamander/menu
     // command requested by the plugins (WM_COMMAND is sent immediately to the main window) along with the plugin in 'data'
-    void GetCmdAndUnloadMarkedPlugins(HWND parent, int* cmd, CPluginData** data);
+    void GetCmdAndUnloadMarkedPlugins(HWND parent, int* cmd, CPluginData** data,
+        std::shared_ptr<const sally::commands::Origin>* origin = nullptr);
 
     // returns the plugin that requested to open the Pack/Unpack dialog; if there is none, returns NULL in 'data'
     // and -1 in 'pluginIndex'
@@ -3106,6 +3191,11 @@ public:
     // executes a command triggered by a hot key; 'pluginIndex' and 'menuItemIndex' specify the command
     // 'parent' is the parent window for message boxes; returns TRUE if the panel selection should be cleared
     BOOL ExecuteCommand(int pluginIndex, int menuItemIndex, CFilesWindow* panel, HWND parent);
+    void RefreshMenuActionState() { CalculateStateCache(); }
+    BOOL FindLastMenuAction(int* pluginIndex, int* itemIndex, HWND parent)
+    {
+        return FindLastCommand(pluginIndex, itemIndex, FALSE, parent);
+    }
 
     // goes through the Order array, removes plugins that no longer exist and finally appends
     // new plugins that do not yet have a record in the array

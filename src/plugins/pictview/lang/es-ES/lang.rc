@@ -1033,3 +1033,67 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "reducción de ojos rojos"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "Sin función de flash"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Zoom al 6 %"
+    IDS_PV_ZOOM_12 "Zoom al 12 %"
+    IDS_PV_ZOOM_25 "Zoom al 25 %"
+    IDS_PV_ZOOM_50 "Zoom al 50 %"
+    IDS_PV_ZOOM_75 "Zoom al 75 %"
+    IDS_PV_ZOOM_100 "Zoom al 100 %"
+    IDS_PV_ZOOM_125 "Zoom al 125 %"
+    IDS_PV_ZOOM_150 "Zoom al 150 %"
+    IDS_PV_ZOOM_200 "Zoom al 200 %"
+    IDS_PV_ZOOM_400 "Zoom al 400 %"
+    IDS_PV_ZOOM_600 "Zoom al 600 %"
+    IDS_PV_ZOOM_800 "Zoom al 800 %"
+    IDS_PV_ZOOM_1000 "Zoom al 1000 %"
+    IDS_PV_ZOOM_1600 "Zoom al 1600 %"
+    IDS_PV_HIST_OTHER_CHANNELS "Ver otros canales"
+    IDS_PV_COMMAND_PALETTE "Paleta de comandos"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "&Agrupar resaltados"
+    IDS_PV_METADATA_HIGHLIGHT "&Resaltar"
+    IDS_PV_METADATA_COPY "&Copiar"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Hojear... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "H&ojear... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Ho&jear... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Hoj&ear... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Hoje&ar... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "&Opciones"
+    IDS_PV_PRINT_SETUP "&Disponer..."
+    IDS_PV_PRINT_CENTER "Ce&ntrar imagen"
+    IDS_PV_PRINT_FIT "Escalar: a&justar al soporte"
+    IDS_PV_PRINT_ASPECT "&Mantener relación aspecto"
+    IDS_PV_PRINT_BOX "Ver &cuadro limitante"
+    IDS_PV_PRINT_SELECTION "Im&primir área escogida"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Modo ventana: &Fondo"
+    IDS_PV_COLOR_1_CUSTOM "Modo ventana: &Fondo — &Color personalizado..."
+    IDS_PV_COLOR_1_AUTOMATIC "Modo ventana: &Fondo — Color &automático"
+    IDS_PV_COLOR_2_MENU "Modo ventana: &Transparente"
+    IDS_PV_COLOR_2_CUSTOM "Modo ventana: &Transparente — &Color personalizado..."
+    IDS_PV_COLOR_2_AUTOMATIC "Modo ventana: &Transparente — Color &automático"
+    IDS_PV_COLOR_3_MENU "Modo pantalla completa: F&ondo"
+    IDS_PV_COLOR_3_CUSTOM "Modo pantalla completa: F&ondo — &Color personalizado..."
+    IDS_PV_COLOR_3_AUTOMATIC "Modo pantalla completa: F&ondo — Color &automático"
+    IDS_PV_COLOR_4_MENU "Modo pantalla completa: T&ransparente"
+    IDS_PV_COLOR_4_CUSTOM "Modo pantalla completa: T&ransparente — &Color personalizado..."
+    IDS_PV_COLOR_4_AUTOMATIC "Modo pantalla completa: T&ransparente — Color &automático"
+END

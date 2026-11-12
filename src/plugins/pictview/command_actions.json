@@ -1,0 +1,2228 @@
+{
+  "SPDX-FileCopyrightText": "2025-2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "viewer"
+    },
+    {
+      "id": "viewer.source",
+      "parent": "viewer"
+    },
+    {
+      "id": "viewer.standalone",
+      "parent": "viewer"
+    },
+    {
+      "id": "histogram"
+    },
+    {
+      "id": "metadata"
+    },
+    {
+      "id": "copy-to"
+    },
+    {
+      "id": "save-as"
+    },
+    {
+      "id": "print"
+    },
+    {
+      "id": "about"
+    },
+    {
+      "id": "colors"
+    }
+  ],
+  "actions": [
+    {
+      "id": "source.previous",
+      "adapter": 146,
+      "label": 510,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 8,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "source.next",
+      "adapter": 147,
+      "label": 511,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 32,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "source.previous-selected",
+      "adapter": 191,
+      "label": 550,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 8,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "source.next-selected",
+      "adapter": 192,
+      "label": 551,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 32,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "source.first",
+      "adapter": 182,
+      "label": 522,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 8,
+          "modifiers": 2
+        }
+      ]
+    },
+    {
+      "id": "source.last",
+      "adapter": 183,
+      "label": 523,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 32,
+          "modifiers": 2
+        }
+      ]
+    },
+    {
+      "id": "source.toggle-selection",
+      "adapter": 190,
+      "label": 529,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 45,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer.source",
+          "key": 45,
+          "modifiers": 8
+        }
+      ]
+    },
+    {
+      "id": "source.toggle-previous",
+      "adapter": 201,
+      "label": 553,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 8,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "source.toggle-next",
+      "adapter": 202,
+      "label": 554,
+      "category": 500,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 32,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "source.focus",
+      "adapter": 184,
+      "label": 524,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 70,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.open",
+      "adapter": 122,
+      "label": 501,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 79,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 79,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.reload",
+      "adapter": 113,
+      "label": 502,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 82,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 82,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.save-as",
+      "adapter": 124,
+      "label": 509,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 83,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 83,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.screen-capture",
+      "adapter": 148,
+      "label": 512,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 81,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.wallpaper-center",
+      "adapter": 175,
+      "label": 504,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.wallpaper-tile",
+      "adapter": 176,
+      "label": 505,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.wallpaper-stretch",
+      "adapter": 177,
+      "label": 506,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.wallpaper-restore",
+      "adapter": 178,
+      "label": 507,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.wallpaper-none",
+      "adapter": 179,
+      "label": 508,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.properties",
+      "adapter": 114,
+      "label": 513,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 73,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 114,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 114,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 114,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 114,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.metadata-details",
+      "adapter": 115,
+      "label": 527,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 69,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.histogram",
+      "adapter": 189,
+      "label": 528,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 72,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 72,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.rename-file",
+      "adapter": 185,
+      "label": 525,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 113,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.copy-file-to",
+      "adapter": 194,
+      "label": 552,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 88,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.delete-file",
+      "adapter": 186,
+      "label": 526,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 46,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 46,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 46,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.print",
+      "adapter": 154,
+      "label": 515,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 80,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 80,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.close",
+      "adapter": 125,
+      "label": 518,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.copy",
+      "adapter": 104,
+      "label": 531,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 67,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 67,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 11
+        }
+      ]
+    },
+    {
+      "id": "viewer.paste",
+      "adapter": 105,
+      "label": 532,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 86,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 86,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.select-all",
+      "adapter": 139,
+      "label": 533,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 65,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 65,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.deselect",
+      "adapter": 140,
+      "label": 534,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 68,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 68,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.crop",
+      "adapter": 155,
+      "label": 535,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 67,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.rotate-left",
+      "adapter": 128,
+      "label": 543,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 76,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.rotate-right",
+      "adapter": 127,
+      "label": 542,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 82,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.rotate180",
+      "adapter": 126,
+      "label": 541,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 84,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.flip-horizontal",
+      "adapter": 120,
+      "label": 545,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 72,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.flip-vertical",
+      "adapter": 121,
+      "label": 544,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 86,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.zoom-in",
+      "adapter": 102,
+      "label": 561,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 187,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 187,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 187,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 10
+        },
+        {
+          "context": "viewer",
+          "key": 187,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 11
+        }
+      ]
+    },
+    {
+      "id": "viewer.zoom-out",
+      "adapter": 103,
+      "label": 562,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 189,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 189,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 10
+        },
+        {
+          "context": "viewer",
+          "key": 189,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 109,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer",
+          "key": 189,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.zoom-to",
+      "adapter": 101,
+      "label": 563,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 77,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 106,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 106,
+          "modifiers": 8
+        }
+      ]
+    },
+    {
+      "id": "viewer.fit-whole",
+      "adapter": 135,
+      "label": 565,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 116,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 116,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 116,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 116,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.fit-width",
+      "adapter": 136,
+      "label": 566,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 117,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 117,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 117,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 117,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.actual-size",
+      "adapter": 137,
+      "label": 567,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 118,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 118,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 118,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 118,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.resize-window-to-fit",
+      "adapter": 138,
+      "label": 568,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 119,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 119,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 119,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 119,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.toggle-toolbar",
+      "adapter": 157,
+      "label": 569,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 120,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 120,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 120,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 120,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.toggle-statusbar",
+      "adapter": 158,
+      "label": 570,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.full-screen",
+      "adapter": 129,
+      "label": 564,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 122,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 122,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 122,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 122,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.prev-frame",
+      "adapter": 131,
+      "label": 615,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 37,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 37,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 37,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 37,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer.standalone",
+          "key": 8,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.next-frame",
+      "adapter": 130,
+      "label": 614,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 39,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 39,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 39,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 39,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer.standalone",
+          "key": 32,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.first-frame",
+      "adapter": 132,
+      "label": 611,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 36,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.last-frame",
+      "adapter": 133,
+      "label": 612,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 9
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 3
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 11
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 35,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.go-to-frame",
+      "adapter": 134,
+      "label": 613,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 71,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.toggle-animation",
+      "adapter": 200,
+      "label": 616,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.tool-hand",
+      "adapter": 149,
+      "label": 581,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 65,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.tool-zoom",
+      "adapter": 150,
+      "label": 582,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 90,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.tool-select",
+      "adapter": 151,
+      "label": 583,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 83,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.toggle-pipette",
+      "adapter": 152,
+      "label": 584,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 80,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.configuration",
+      "adapter": 112,
+      "label": 585,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.help-contents",
+      "adapter": 141,
+      "label": 591,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 112,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 112,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 112,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 112,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "viewer.help-index",
+      "adapter": 142,
+      "label": 592,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.help-search",
+      "adapter": 143,
+      "label": 593,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.about",
+      "adapter": 106,
+      "label": 596,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.zoom-max",
+      "adapter": 193,
+      "label": 561,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 107,
+          "modifiers": 9
+        }
+      ]
+    },
+    {
+      "id": "viewer.page-up-preference",
+      "adapter": 60001,
+      "label": 615,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 33,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.page-down-preference",
+      "adapter": 60002,
+      "label": 614,
+      "category": 999,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 0
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 8
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 34,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.command-palette",
+      "adapter": 18446744073709551615,
+      "label": 8800,
+      "category": 560,
+      "contexts": [
+        "viewer",
+        "histogram",
+        "metadata",
+        "copy-to",
+        "save-as",
+        "print",
+        "about",
+        "colors"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "histogram.luminosity",
+      "adapter": 61001,
+      "label": 1092,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ],
+      "bindings": [
+        {
+          "context": "histogram",
+          "key": 76,
+          "modifiers": 0
+        },
+        {
+          "context": "histogram",
+          "key": 76,
+          "modifiers": 1
+        },
+        {
+          "context": "histogram",
+          "key": 76,
+          "modifiers": 2
+        },
+        {
+          "context": "histogram",
+          "key": 76,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "histogram.red",
+      "adapter": 61002,
+      "label": 1093,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ],
+      "bindings": [
+        {
+          "context": "histogram",
+          "key": 82,
+          "modifiers": 0
+        },
+        {
+          "context": "histogram",
+          "key": 82,
+          "modifiers": 1
+        },
+        {
+          "context": "histogram",
+          "key": 82,
+          "modifiers": 2
+        },
+        {
+          "context": "histogram",
+          "key": 82,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "histogram.green",
+      "adapter": 61003,
+      "label": 1094,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ],
+      "bindings": [
+        {
+          "context": "histogram",
+          "key": 71,
+          "modifiers": 0
+        },
+        {
+          "context": "histogram",
+          "key": 71,
+          "modifiers": 1
+        },
+        {
+          "context": "histogram",
+          "key": 71,
+          "modifiers": 2
+        },
+        {
+          "context": "histogram",
+          "key": 71,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "histogram.blue",
+      "adapter": 61004,
+      "label": 1095,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ],
+      "bindings": [
+        {
+          "context": "histogram",
+          "key": 66,
+          "modifiers": 0
+        },
+        {
+          "context": "histogram",
+          "key": 66,
+          "modifiers": 1
+        },
+        {
+          "context": "histogram",
+          "key": 66,
+          "modifiers": 2
+        },
+        {
+          "context": "histogram",
+          "key": 66,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "histogram.rgb",
+      "adapter": 61005,
+      "label": 1096,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ],
+      "bindings": [
+        {
+          "context": "histogram",
+          "key": 65,
+          "modifiers": 0
+        },
+        {
+          "context": "histogram",
+          "key": 65,
+          "modifiers": 1
+        },
+        {
+          "context": "histogram",
+          "key": 65,
+          "modifiers": 2
+        },
+        {
+          "context": "histogram",
+          "key": 65,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "histogram.other-channels",
+      "adapter": 61006,
+      "label": 8801,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ],
+      "bindings": [
+        {
+          "context": "histogram",
+          "key": 79,
+          "modifiers": 0
+        },
+        {
+          "context": "histogram",
+          "key": 79,
+          "modifiers": 1
+        },
+        {
+          "context": "histogram",
+          "key": 79,
+          "modifiers": 2
+        },
+        {
+          "context": "histogram",
+          "key": 79,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "histogram.close",
+      "adapter": 61007,
+      "label": 518,
+      "category": 1086,
+      "contexts": [
+        "histogram"
+      ]
+    },
+    {
+      "id": "viewer.zoom.6",
+      "adapter": 62006,
+      "label": 8802,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.12",
+      "adapter": 62012,
+      "label": 8803,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.25",
+      "adapter": 62025,
+      "label": 8804,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.50",
+      "adapter": 62050,
+      "label": 8805,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.75",
+      "adapter": 62075,
+      "label": 8806,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.100",
+      "adapter": 62100,
+      "label": 8807,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.125",
+      "adapter": 62125,
+      "label": 8808,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.150",
+      "adapter": 62150,
+      "label": 8809,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.200",
+      "adapter": 62200,
+      "label": 8810,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.400",
+      "adapter": 62400,
+      "label": 8811,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.600",
+      "adapter": 62600,
+      "label": 8812,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.800",
+      "adapter": 62800,
+      "label": 8813,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.1000",
+      "adapter": 63000,
+      "label": 8814,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "viewer.zoom.1600",
+      "adapter": 63600,
+      "label": 8815,
+      "category": 560,
+      "contexts": [
+        "viewer"
+      ],
+      "aliases": [
+        563
+      ]
+    },
+    {
+      "id": "metadata.group-highlighted",
+      "adapter": 2125,
+      "label": 8816,
+      "category": 527,
+      "contexts": [
+        "metadata"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "metadata.highlight",
+      "adapter": 2123,
+      "label": 8817,
+      "category": 527,
+      "contexts": [
+        "metadata"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "metadata.copy-value",
+      "adapter": 2122,
+      "label": 8818,
+      "category": 527,
+      "contexts": [
+        "metadata"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "copy-to.browse-1",
+      "adapter": 2411,
+      "label": 8819,
+      "category": 552,
+      "contexts": [
+        "copy-to"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "copy-to.browse-2",
+      "adapter": 2412,
+      "label": 8820,
+      "category": 552,
+      "contexts": [
+        "copy-to"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "copy-to.browse-3",
+      "adapter": 2413,
+      "label": 8821,
+      "category": 552,
+      "contexts": [
+        "copy-to"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "copy-to.browse-4",
+      "adapter": 2414,
+      "label": 8822,
+      "category": 552,
+      "contexts": [
+        "copy-to"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "copy-to.browse-5",
+      "adapter": 2415,
+      "label": 8823,
+      "category": 552,
+      "contexts": [
+        "copy-to"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "save-as.options",
+      "adapter": 2302,
+      "label": 8824,
+      "category": 509,
+      "contexts": [
+        "save-as"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "print.setup",
+      "adapter": 2515,
+      "label": 8825,
+      "category": 515,
+      "contexts": [
+        "print"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "print.center",
+      "adapter": 2516,
+      "label": 8826,
+      "category": 515,
+      "contexts": [
+        "print"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "print.fit",
+      "adapter": 2506,
+      "label": 8827,
+      "category": 515,
+      "contexts": [
+        "print"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "print.aspect",
+      "adapter": 2507,
+      "label": 8828,
+      "category": 515,
+      "contexts": [
+        "print"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "print.bounding-box",
+      "adapter": 2512,
+      "label": 8829,
+      "category": 515,
+      "contexts": [
+        "print"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "print.selection",
+      "adapter": 2513,
+      "label": 8830,
+      "category": 515,
+      "contexts": [
+        "print"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "about.website",
+      "adapter": 2010,
+      "label": 8831,
+      "category": 596,
+      "contexts": [
+        "about"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "about.support",
+      "adapter": 2009,
+      "label": 8832,
+      "category": 596,
+      "contexts": [
+        "about"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.window-background.menu",
+      "adapter": 2082,
+      "label": 8833,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.window-background.custom",
+      "adapter": 64000,
+      "label": 8834,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.window-background.automatic",
+      "adapter": 64001,
+      "label": 8835,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.window-transparent.menu",
+      "adapter": 2081,
+      "label": 8836,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.window-transparent.custom",
+      "adapter": 64002,
+      "label": 8837,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.window-transparent.automatic",
+      "adapter": 64003,
+      "label": 8838,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.fullscreen-background.menu",
+      "adapter": 2084,
+      "label": 8839,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.fullscreen-background.custom",
+      "adapter": 64004,
+      "label": 8840,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.fullscreen-background.automatic",
+      "adapter": 64005,
+      "label": 8841,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.fullscreen-transparent.menu",
+      "adapter": 2083,
+      "label": 8842,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.fullscreen-transparent.custom",
+      "adapter": 64006,
+      "label": 8843,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "colors.fullscreen-transparent.automatic",
+      "adapter": 64007,
+      "label": 8844,
+      "category": 1027,
+      "contexts": [
+        "colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.clipboard",
+      "menuCommand": 910002,
+      "label": 1020,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 66,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "main.screen-capture",
+      "menuCommand": 910003,
+      "label": 1028,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.refresh-thumbnails",
+      "menuCommand": 910004,
+      "label": 1060,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

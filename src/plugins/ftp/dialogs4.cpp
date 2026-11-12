@@ -926,7 +926,8 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
     ofn.nFilterIndex = 1;
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
 
-    if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) && selectedFiles.size() == 1)
+    auto continuation = Actions.Checkpoint();
+    if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) && selectedFiles.size() == 1 && continuation.Valid())
     {
         const std::wstring& fileName = selectedFiles[0];
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));

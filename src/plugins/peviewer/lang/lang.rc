@@ -93,3 +93,13 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Command palette"
+    IDS_ACTION_ADD "&Add"
+    IDS_ACTION_REMOVE "&Remove"
+    IDS_ACTION_UP "Move &Up"
+    IDS_ACTION_DOWN "Move &Down"
+    IDS_ACTION_RESET "Re&set"
+END

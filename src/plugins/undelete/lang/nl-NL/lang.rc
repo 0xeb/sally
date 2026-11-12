@@ -35,7 +35,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     GROUPBOX        "Selecteer de &schijf welke u wilt analyseren",IDC_STATIC_1,6,7,430,193,WS_GROUP
     CONTROL         "",IDC_LIST_VOLUMES,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_SORTASCENDING | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,14,21,414,139
-    CONTROL         "Schijf &Image",IDC_CHECK_IMAGE,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,14,166,55,10
+    CONTROL         "Sch&ijfkopie",IDC_CHECK_IMAGE,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,14,166,55,10
     EDITTEXT        IDC_EDIT_IMAGE,14,178,361,14,ES_AUTOHSCROLL
     PUSHBUTTON      "&Bladeren...",IDC_BUTTON_BROWSE,379,178,50,14,WS_GROUP
     CONTROL         "Scannen van &vacante clusters op FAT partitie's",IDC_CHECK_SCANVACANT,
@@ -187,7 +187,7 @@ STRINGTABLE
   IDS_ERRORENCRYPTED, "Kan het versleutelde bestand niet herstellen: "
   IDS_RESTORECMD, "Herstel &versleutelde bestanden van back-up..."
   IDS_CANNOTVIEW, "Kan het bestand niet bekijken - de tijdelijke map ondersteunt geen Encrypting File System (EFS)"
-  IDS_CHOOSETARGET, "Kies de doel map"
+  IDS_CHOOSETARGET, "Kies de doelmap"
   IDS_RESTORE, "Herstel" // title of Restore Encrypted Files progress dialog
   IDS_RESTORING, "Herstellen van" // label inside the progress dialog
   IDS_READINGTREE, "Lezen van map structuur..." //, press the ESC key to cancel..."
@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Fout bij herstellen bestand %s"
     IDS_SELECTVOLUME, "Selecteer een volume of kies een schijfkopie."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Schijfkopie: Bladeren..."
+    4001 "Kies een alternatieve tijdelijke map"
+    4002 "Kies de doelmap"
+    4003 "Beschadigde bestandsnaam bevestigen (Alles)"
+    4090 "Opdrachtenpalet"
+END

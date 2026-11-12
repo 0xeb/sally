@@ -26,6 +26,9 @@ function(sal_install_runtime)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
     # Also find debug runtime libraries (adds to CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
     set(CMAKE_INSTALL_DEBUG_LIBRARIES TRUE)
+    # A clean machine has the release UCRT from Windows, but not ucrtbased.dll.
+    # Discover the SDK's debug UCRT as well as the Visual C++ debug runtime.
+    set(CMAKE_INSTALL_UCRT_LIBRARIES TRUE)
     include(InstallRequiredSystemLibraries)
 
     # Separate debug and release libs into different lists
@@ -33,6 +36,15 @@ function(sal_install_runtime)
     set(RELEASE_RUNTIME_LIBS)
     set(DEBUG_RUNTIME_LIBS)
     foreach(LIB ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+      get_filename_component(RUNTIME_NAME "${LIB}" NAME)
+      if(RUNTIME_NAME STREQUAL "ucrtbased.dll")
+        list(APPEND DEBUG_RUNTIME_LIBS "${LIB}")
+        continue()
+      elseif(LIB MATCHES "/ucrt/")
+        # Supported Windows versions already provide the release UCRT. Do not
+        # change the Release payload while making Debug portable for VM checks.
+        continue()
+      endif()
       string(FIND "${LIB}" "Debug" IS_DEBUG_PATH)
       if(IS_DEBUG_PATH GREATER -1)
         list(APPEND DEBUG_RUNTIME_LIBS "${LIB}")

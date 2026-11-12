@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -344,6 +345,8 @@ void CFilesWindow::SetCaretIndex(int index, int scroll, BOOL forcePaint)
     CALL_STACK_MESSAGE4("CFilesWindow::SetCaretIndex(%d, %d, %d)", index, scroll, forcePaint);
     if (FocusedIndex != index)
     {
+        ++ActionGeneration;
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
         BOOL normalProcessing = TRUE;
         if (!scroll && GetViewMode() == vmDetailed)
         {
@@ -567,6 +570,8 @@ void CFilesWindow::SetSel(BOOL select, int index, BOOL repaintDirtyItems)
             CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
             if (item->Selected != sel)
             {
+                ++ActionGeneration;
+                const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
                 item->Dirty = 1;
                 item->Selected = sel;
             }
@@ -591,6 +596,8 @@ void CFilesWindow::SetSel(BOOL select, int index, BOOL repaintDirtyItems)
 
         if (item->Selected != sel)
         {
+            ++ActionGeneration;
+            const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
             item->Dirty = 1;
             item->Selected = sel;
             SelectedCount += select ? 1 : -1;
@@ -614,6 +621,8 @@ void CFilesWindow::SetSel(BOOL select, CFileData* data)
     BYTE sel = select ? 1 : 0;
     if (data->Selected != sel)
     {
+        ++ActionGeneration;
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
         data->Dirty = 1;
         data->Selected = sel;
         SelectedCount += select ? 1 : -1;
@@ -814,6 +823,8 @@ BOOL CFilesWindow::SetSelRange(BOOL select, int firstIndex, int lastIndex)
         BYTE sel = select ? 1 : 0;
         if (item->Selected != sel)
         {
+            ++ActionGeneration;
+            const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
             item->Dirty = 1;
             item->Selected = sel;
             SelectedCount += select ? 1 : -1;
@@ -2040,6 +2051,7 @@ void CFilesWindow::OnSetFocus(BOOL focusVisible)
     BOOL hideCommandLine = FALSE;
     if (Parent->EditMode)
     {
+        ++Parent->ActionContextGeneration;
         Parent->EditMode = FALSE;
         if (Parent->GetActivePanel() != this)
             Parent->GetActivePanel()->RedrawIndex(Parent->GetActivePanel()->FocusedIndex);
@@ -2079,7 +2091,11 @@ void CFilesWindow::OnKillFocus(HWND hwndGetFocus)
 {
     CALL_STACK_MESSAGE_NONE
     if (Parent->EditWindowKnowHWND(hwndGetFocus))
+    {
+        if (!Parent->EditMode)
+            ++Parent->ActionContextGeneration;
         Parent->EditMode = TRUE;
+    }
     if (QuickSearchMode)
         EndQuickSearch();
     FocusVisible = FALSE;

@@ -40,6 +40,15 @@ protected:
     CZRoot* _rootdir;
     CZDirectory* _viewdir;
     CWorkerThread* _populateworker;
+    UINT_PTR _populationToken = 0;
+    static UINT_PTR NextPopulationToken()
+    {
+        static std::atomic<UINT_PTR> next{1};
+        auto value = next.load();
+        while (value != UINTPTR_MAX)
+            if (next.compare_exchange_weak(value, value + 1)) return value;
+        return 0;
+    }
 
     CTreeMap* _map;
 
@@ -295,12 +304,13 @@ public:
     }
     //FIXME: clustersize hack
 #ifdef SALAMANDER
-    void PopulateAsync(wchar_t const* name, size_t namelen, int clustersize, int sortorder = FILESIZE_DISK)
+    bool PopulateAsync(wchar_t const* name, size_t namelen, int clustersize, int sortorder = FILESIZE_DISK)
 #else
-    void PopulateAsync(wchar_t const* name, size_t namelen = 0, int sortorder = FILESIZE_DISK)
+    bool PopulateAsync(wchar_t const* name, size_t namelen = 0, int sortorder = FILESIZE_DISK)
 #endif
 
     {
+        Abort();
         this->_mapReady = FALSE;
         //this->InvalidateMap();
         this->Invalidate();
@@ -328,22 +338,24 @@ public:
 
         //this->_rootdir->SyncPopulate();
         //PostMessage(this->_hWnd, WM_APP_DIRPOPULATED, 0, (LPARAM)this->_rootdir);
-        this->_populateworker = this->_rootdir->BeginAsyncPopulate(this->_hWnd, WM_APP_DIRPOPULATED);
+        _populationToken = NextPopulationToken();
+        if (_populationToken)
+            this->_populateworker = this->_rootdir->BeginAsyncPopulate(this->_hWnd, WM_APP_DIRPOPULATED, _populationToken);
+        if (!_populateworker)
+        {
+            delete _rootdir; _rootdir = nullptr; _populationToken = 0;
+            return false;
+        }
+        return true;
     }
-    void OnDirPopulated(WPARAM wParam, LPARAM lParam) //always in the main thread
+    bool OnDirPopulated(WPARAM wParam, LPARAM lParam) //always in the main thread
     {
-        CZRoot* czdir = (CZRoot*)lParam;
-        if (czdir == this->_rootdir && wParam == TRUE)
-        {
-            delete this->_populateworker;
-            this->_populateworker = NULL;
-            this->_viewdir = this->_rootdir;
-        }
-        else
-        {
-            if (wParam == TRUE)
-                delete czdir;
-        }
+        if (!_populateworker || !_populationToken || static_cast<UINT_PTR>(lParam) != _populationToken) return false;
+        delete _populateworker; _populateworker = nullptr;
+        _populationToken = 0;
+        if (wParam) _viewdir = _rootdir;
+        else { delete _rootdir; _rootdir = nullptr; _viewdir = nullptr; }
+        return true;
     }
 
     BOOL GetDirectoryOverlayVisibility()
@@ -600,10 +612,12 @@ public:
         if (wrk == NULL)
             return FALSE;
 
-        this->_rootdir = NULL;
-        this->_populateworker = NULL;
-        wrk->SetSelfDelete(TRUE);
-        wrk->Abort(TRUE); //TODO: do I really want to wait?
+        this->_populateworker = nullptr;
+        _populationToken = 0;
+        wrk->DisableNotifications();
+        wrk->Abort(TRUE);
+        delete wrk;
+        delete _rootdir; _rootdir = nullptr; _viewdir = nullptr;
         return TRUE;
     }
 

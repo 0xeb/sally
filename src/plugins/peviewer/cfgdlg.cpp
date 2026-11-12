@@ -17,6 +17,7 @@
 #include "precomp.h"
 #include "lang\lang.rh"
 #include "cfgdlg.h"
+#include "peviewer.rh2"
 #include "pefile.h"
 #include "peviewer.h"
 #include "cfg.h"
@@ -67,6 +68,7 @@ INT_PTR CPeViewerConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lPara
         {
             SalGeneral->MultiMonCenterWindow(HWindow, Parent, TRUE);
         }
+        if (sally::plugin_actions::GetConnection() && !InitializeActions()) EndDialog(HWindow, IDCANCEL);
         return res;
     }
 
@@ -74,6 +76,7 @@ INT_PTR CPeViewerConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lPara
     {
         if (HIWORD(wParam) == LBN_SELCHANGE)
         {
+            NamedActions.Invalidate();
             EnableControls();
             return 0;
         }
@@ -85,6 +88,7 @@ INT_PTR CPeViewerConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lPara
                 wParam = IDC_ADD;
             // pass wParam to OnCommand()
         }
+        if (NamedActions.Route(LOWORD(wParam))) return TRUE;
         OnCommand(LOWORD(wParam));
         break;
     }
@@ -236,4 +240,32 @@ void CPeViewerConfigDialog::MoveItem(HWND hwndLB, int nRelativeIndex)
     SendMessage(hwndLB, LB_DELETESTRING, iSel, 0);
 
     InsertItem(hwndLB, pDumperCfg, iNew, true);
+}
+
+sally::plugin_actions::ActionState::Fields CPeViewerConfigDialog::CaptureActions()
+{
+    auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow,
+        {IDC_ADD, IDC_REMOVE, IDC_UP, IDC_DOWN, IDC_RESET});
+    for (const auto id : {IDC_AVAILABLELB, IDC_SELECTEDLB})
+    {
+        const auto list = GetDlgItem(HWindow, id);
+        const auto count = SendMessageW(list, LB_GETCOUNT, 0, 0);
+        fields.push_back({static_cast<std::uint32_t>(id), static_cast<std::uint32_t>(SendMessageW(list, LB_GETCURSEL, 0, 0)), {}});
+        for (LRESULT row = 0; row < count; ++row)
+            fields.push_back({static_cast<std::uint32_t>(id), static_cast<std::uintptr_t>(SendMessageW(list, LB_GETITEMDATA, row, 0)), {}});
+    }
+    return fields;
+}
+bool CPeViewerConfigDialog::InitializeActions()
+{
+    const auto label = SPLLoadStrOwned(SalGeneral, HLanguage, IDS_ACTION_PALETTE);
+    return NamedActions.Initialize(sally::plugin_actions::GetConnection(), HWindow,
+        L"configuration", label.c_str(), sally::peviewer::PaletteCommand,
+        sally::peviewer::ActionForCommand, sally::peviewer::ActionForAdapter,
+        [this] { return CaptureActions(); },
+        [this](unsigned command) {
+            const auto control = GetDlgItem(HWindow, command);
+            return control && IsWindowEnabled(control) && IsWindowVisible(control);
+        },
+        [this](unsigned command) { OnCommand(command); return SALLY_ACTION_OK; });
 }

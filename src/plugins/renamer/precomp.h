@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -15,6 +15,13 @@
 #include <commctrl.h>
 #include <limits.h>
 #include <tchar.h>
+
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <array>
+#include <atomic>
 
 #if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
@@ -47,6 +54,7 @@
 #include "renamer_owned_path.h"
 #include "renamer.h"
 #include "crenamer.h"
+#include "command_actions.h"
 #include "dialogs.h"
 #include "preview.h"
 #include "rendlg.h"

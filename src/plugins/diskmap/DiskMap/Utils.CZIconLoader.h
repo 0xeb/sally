@@ -5,6 +5,7 @@
 #pragma once
 
 #include "TreeMap.FileData.CZFile.h"
+#include "System.IconMailbox.h"
 
 #define SHGFI_ADDOVERLAYS 0x000000020 // apply the appropriate overlays
 
@@ -13,17 +14,24 @@
 class CZIconLoader
 {
 protected:
+    std::shared_ptr<diskmap::IconTarget> _target;
+    UINT_PTR _ticket = 0;
+    UINT _message = 0;
     DWORD _flags;
     std::wstring _filename;
     std::wstring _fallbackFilename;
 
     static DWORD_PTR WINAPI LoadIconThreadProc(CWorkerThread* mythread, LPVOID lpParam)
     {
-        CZIconLoader* self = (CZIconLoader*)lpParam;
+        std::unique_ptr<CZIconLoader> self(static_cast<CZIconLoader*>(lpParam));
         HICON hicon = CZIconLoader::LoadIconSync(self->_filename.c_str(), self->_flags);
         if (hicon == NULL && !self->_fallbackFilename.empty())
             hicon = CZIconLoader::LoadIconSync(self->_fallbackFilename.c_str(), self->_flags | SHGFI_USEFILEATTRIBUTES);
-        delete self;
+        if (self->_target)
+        {
+            diskmap::IconMailbox::Publish(self->_target, self->_ticket, self->_message, hicon);
+            return 0;
+        }
         return (DWORD_PTR)hicon;
     }
     CZIconLoader(CZFile* file, DWORD flags)
@@ -36,9 +44,6 @@ protected:
     {
         this->_filename = path != NULL ? path : L"";
         this->_flags = flags;
-    }
-    ~CZIconLoader()
-    {
     }
     static CWorkerThread* BeginAsyncLoadIcon(CZIconLoader* self, HWND owner, UINT msg, LPVOID lParam)
     {
@@ -54,6 +59,17 @@ protected:
     }
 
 public:
+    ~CZIconLoader() = default;
+    static bool BeginOwnedIcon(CZString const* path, DWORD flags, const std::shared_ptr<diskmap::IconTarget>& target, UINT_PTR ticket, UINT message)
+    {
+        std::unique_ptr<CZIconLoader> loader(new CZIconLoader(path->GetString(), flags));
+        loader->_target = target; loader->_ticket = ticket; loader->_message = message;
+        std::unique_ptr<CWorkerThread> worker(new CWorkerThread(nullptr, LoadIconThreadProc, loader.get(), nullptr, 0, nullptr, FALSE));
+        if (!worker->Started()) return false;
+        loader.release();
+        worker.release()->SetSelfDelete(TRUE);
+        return true;
+    }
     static CWorkerThread* BeginAsyncLoadIcon(CZFile* file, DWORD flags, HWND owner, UINT msg)
     {
         CZIconLoader* self = new CZIconLoader(file, flags);

@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "Één of meerdere mappen kunnen niet toegevoegd worden aan de lijst. Het totale pad is te lang.\nEnkele mappen of bestanden kunnen ontbreken in het achiefbestand."
   IDS_NAMEISTOOLONG,          "Naam ""%s"" met kompleet pad is te lang.\n\nPad: %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+    IDS_ACTION_CONFIGURE "Con&figureren..."
+END

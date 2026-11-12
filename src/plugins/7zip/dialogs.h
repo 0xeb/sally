@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
 //****************************************************************************
 //
@@ -14,6 +15,8 @@
 class CCommonDialog : public CDialog
 {
 public:
+    sally::archive_actions::Call ActionCall;
+    INT_PTR Execute() { return ActionCall ? CDialog::Execute() : IDCANCEL; }
     CCommonDialog(HINSTANCE hInstance, int resID, HWND hParent, CObjectOrigin origin = ooStandard);
     CCommonDialog(HINSTANCE hInstance, int resID, int helpID, HWND hParent, CObjectOrigin origin = ooStandard);
 
@@ -84,6 +87,7 @@ protected:
 class CExtOptionsDialog : public CCommonDialog
 {
 private:
+    sally::archive_actions::DialogActions NamedActions;
     std::wstring Archive;
 
     std::wstring Password;

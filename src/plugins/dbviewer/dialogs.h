@@ -10,6 +10,7 @@
 #include "csv_config.h"
 
 class CRendererWindow;
+class CViewerWindow;
 
 extern sally::dbviewer::FindHistoryEntries FindHistory;
 
@@ -27,6 +28,13 @@ public:
     CCommonDialog(HINSTANCE hInstance, int resID, int helpID, HWND hParent);
 
 protected:
+    sally::plugin_actions::DialogActionWindow NamedDialog;
+    bool RouteDialogCommand(unsigned command);
+    virtual const wchar_t* ActionContext() const { return nullptr; }
+    virtual sally::plugin_actions::ActionState::Fields ActionFields() { return {}; }
+    virtual bool ActionAvailable(unsigned) { return false; }
+    virtual SallyActionStatusV1 ExecuteAction(unsigned) { return SALLY_ACTION_MISSING; }
+    virtual bool ExtraActionKey(HWND, unsigned, bool, bool, bool) { return false; }
     INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     virtual void NotifDlgJustCreated();
@@ -64,9 +72,12 @@ class CCSVOptionsDialog : public CCommonDialog
 private:
     CCSVConfig* CfgCSV;
     CCSVConfig* DefaultCfgCSV;
+    CViewerWindow* SourceViewer = nullptr;
+    std::optional<sally::plugin_actions::ActionState::Token> SourceOrigin;
+    bool SourceCurrent();
 
 public:
-    CCSVOptionsDialog(HWND hParent, CCSVConfig* cfgCSV, CCSVConfig* defaultCfgCSV);
+    CCSVOptionsDialog(HWND hParent, CCSVConfig* cfgCSV, CCSVConfig* defaultCfgCSV, CViewerWindow* sourceViewer = nullptr);
 
     virtual void Transfer(CTransferInfo& ti);
 
@@ -76,6 +87,10 @@ protected:
 private:
     void MyTransfer(CTransferInfo& ti, CCSVConfig* cfg);
     void EnableControls();
+    const wchar_t* ActionContext() const override { return L"csv-options"; }
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
+    bool ActionAvailable(unsigned) override;
+    SallyActionStatusV1 ExecuteAction(unsigned) override;
 };
 
 //****************************************************************************
@@ -117,6 +132,10 @@ public:
 protected:
     INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
+    const wchar_t* ActionContext() const override { return L"configuration"; }
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
+    bool ActionAvailable(unsigned) override;
+    SallyActionStatusV1 ExecuteAction(unsigned) override;
     void SetFontText(); // set the text in the control based on the current font
 };
 
@@ -133,6 +152,15 @@ protected:
     BOOL DisableNotification;
     TDirectArray<CDatabaseColumn> MyColumns; // copy of columns for configuration purposes
     DWORD MinDlgW, MinDlgH, PrevDlgW, PrevDlgH;
+    std::optional<sally::plugin_actions::ActionState::Token> SourceOrigin;
+    bool SourceCurrent();
+    std::map<int, std::pair<std::wstring, std::wstring>> ColumnLabels;
+    void RememberColumnLabels(const CDatabaseColumn& column);
+    const wchar_t* ActionContext() const override { return L"columns"; }
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
+    bool ActionAvailable(unsigned) override;
+    SallyActionStatusV1 ExecuteAction(unsigned) override;
+    bool ExtraActionKey(HWND, unsigned, bool, bool, bool) override;
 
 public:
     CColumnsDialog(HWND hParent, CRendererWindow* renderer);

@@ -131,7 +131,7 @@ STRINGTABLE
  IDS_CRCDEC, "%lu (dec)"
  IDS_CRCHEX, "%X (hex)"
  IDS_CRCNOTFOUND, "NENÁJDENÝ"
- IDS_CALCCRC, "Počítam CRC"
+ IDS_CALCCRC, "Vypočítať CRC"
  IDS_SPLITTITLE, "Rozdeliť ""%%s"" (%s bajtov) do:"
  IDS_144FLOPPY, "1.44 MB (3.5"" Disketa)"
  IDS_720FLOPPY, "720 KB (3.5"" Disketa)"
@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 MB (CD-R)"
  IDS_TOOLONGNAME2, "Nie je možné dokončiť operáciu kvôli príliš dlhému názvu."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta príkazov"
+    IDS_ACTION_CONFIGURE "&Konfigurácia..."
+    IDS_ACTION_UP "&Hore"
+    IDS_ACTION_DOWN "&Dolu"
+    IDS_ACTION_ADD "&Pridať..."
+    IDS_ACTION_REMOVE "&Odstrániť"
+END

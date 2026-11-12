@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -201,11 +201,11 @@ BEGIN
         MENUITEM "&Witruimte weergeven\tCtrl+W",   CM_SHOWWHITESPACE
           MENUITEM "Regelterugloo&p", CM_WORDWRAP
         MENUITEM "Alleen ve&rschillen weergeven\tCtrl+D", CM_ONLYDIFFERENCES
-        MENUITEM "Gede&taileerde verschillen\tF4",   CM_DETAILDIFF
+        MENUITEM "Gede&tailleerde verschillen\tF4",   CM_DETAILDIFF
         MENUITEM SEPARATOR
         MENUITEM "&Eerste verschil\tAlt+Home", CM_FIRSTDIFF
-        MENUITEM "Vorige vers&chil\tAlt+Up Arrow", CM_PREVDIFF
-        MENUITEM "V&olgende verschil\tAlt+Down Arrow", CM_NEXTDIFF
+        MENUITEM "Vorig vers&chil\tAlt+Up Arrow", CM_PREVDIFF
+        MENUITEM "V&olgend verschil\tAlt+Down Arrow", CM_NEXTDIFF
         MENUITEM "&Laatste verschil\tAlt+End",   CM_LASTDIFF
         MENUITEM SEPARATOR
         MENUITEM "Invoegte&ken weergeven\tF2",             CM_SHOWCARET
@@ -374,3 +374,149 @@ STRINGTABLE
   IDS_ERROR_COPY_FAILED "Kan de geselecteerde tekst niet naar het klembord kopiëren."
   IDS_LOWMEM_TRY_BINARY "Het vergelijken in tekst modus is mislukt omdat er onvoldoende geheugen beschikbaar is of het bestand is te groot. U kunt een binair vergelijk proberen."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+    IDS_ACTION_CM_EXIT "Afsluiten"
+    IDS_ACTION_CM_MAXIMIZE "Venster maximaliseren of herstellen"
+    IDS_ACTION_CM_VIEW_HORIZONTAL "Horizontale weergave"
+    IDS_ACTION_CM_COPY "Kopiëren"
+    IDS_ACTION_CM_FIRSTDIFF "Eerste verschil"
+    IDS_ACTION_CM_PREVDIFF "Vorig verschil"
+    IDS_ACTION_CM_NEXTDIFF "Volgend verschil"
+    IDS_ACTION_CM_LASTDIFF "Laatste verschil"
+    IDS_ACTION_CM_SELECTALL "Alles selecteren"
+    IDS_ACTION_CM_COMPARE "Vergelijk..."
+    IDS_ACTION_CM_RECOMPARE "Opnieuw vergelijken"
+    IDS_ACTION_CM_ONLYDIFFERENCES "Alleen verschillen weergeven"
+    IDS_ACTION_CM_OPTIONS "Configuratie..."
+    IDS_ACTION_CM_SHOWWHITESPACE "Witruimte weergeven"
+    IDS_ACTION_CM_SHOWCARET "Invoegteken weergeven"
+    IDS_ACTION_CM_CBACTIVATE "Verschillenlijst activeren"
+    IDS_ACTION_CM_SWITCHWINDOW "Bestandsvenster wisselen"
+    IDS_ACTION_CM_HELP "Inhoud"
+    IDS_ACTION_CM_ABOUT "Over"
+    IDS_ACTION_CM_DETAILDIFF "Gedetailleerde verschillen"
+    IDS_ACTION_CM_MAXLEFTVIEW "Eerste bestandsweergave maximaliseren"
+    IDS_ACTION_CM_MAXRIGHTVIEW "Tweede bestandsweergave maximaliseren"
+    IDS_ACTION_CM_SAMESIZEVIEW "Maak bestandweergave gelijk"
+    IDS_ACTION_CM_CYCLEVIEW "Bestandsweergaven vooruit doorlopen"
+    IDS_ACTION_CM_ANTICYCLEVIEW "Bestandsweergaven achteruit doorlopen"
+    IDS_ACTION_CM_HELPKEYBOARD "Toetsenbord sneltoetsen"
+    IDS_ACTION_CM_AUTOCOPY "Selectie automatisch naar klembord kopiëren"
+    IDS_ACTION_CM_WORDWRAP "Regelterugloop"
+END
+
+STRINGTABLE
+BEGIN
+    13100 "Opdrachtenpalet"
+    13101 "Opdrachtenpalet"
+    13102 "Opdrachtenpalet"
+    13103 "Opdrachtenpalet"
+    13104 "Opdrachtenpalet"
+    13105 "Selecteer eerste bestand"
+    13106 "Selecteer tweede bestand"
+    13107 "&Geavanceerd..."
+    13108 "Lettertype wijzigen..."
+    13109 "Automatisch lettertype"
+    13110 "&Beginwaarden"
+    13111 "Standaard kleuren / Ongewijzigde tekst / Regelnummers: / Tekstkleur wijzigen..."
+    13112 "Standaard kleuren / Ongewijzigde tekst / Regelnummers: / Automatische tekstkleur"
+    13113 "Standaard kleuren / Ongewijzigde tekst / Regelnummers: / Achtergrondkleur wijzigen..."
+    13114 "Standaard kleuren / Ongewijzigde tekst / Regelnummers: / Automatische achtergrondkleur"
+    13115 "Standaard kleuren / Ongewijzigde tekst / Tekst: / Tekstkleur wijzigen..."
+    13116 "Standaard kleuren / Ongewijzigde tekst / Tekst: / Automatische tekstkleur"
+    13117 "Standaard kleuren / Ongewijzigde tekst / Tekst: / Achtergrondkleur wijzigen..."
+    13118 "Standaard kleuren / Ongewijzigde tekst / Tekst: / Automatische achtergrondkleur"
+    13119 "Standaard kleuren / Geselecteerde tekst / Tekst: / Tekstkleur wijzigen..."
+    13120 "Standaard kleuren / Geselecteerde tekst / Tekst: / Automatische tekstkleur"
+    13121 "Standaard kleuren / Geselecteerde tekst / Tekst: / Achtergrondkleur wijzigen..."
+    13122 "Standaard kleuren / Geselecteerde tekst / Tekst: / Automatische achtergrondkleur"
+    13123 "Linkerpaneel kleuren / Gewijzigde tekst / Regelnummers: / Tekstkleur wijzigen..."
+    13124 "Linkerpaneel kleuren / Gewijzigde tekst / Regelnummers: / Automatische tekstkleur"
+    13125 "Linkerpaneel kleuren / Gewijzigde tekst / Regelnummers: / Achtergrondkleur wijzigen..."
+    13126 "Linkerpaneel kleuren / Gewijzigde tekst / Regelnummers: / Automatische achtergrondkleur"
+    13127 "Linkerpaneel kleuren / Gewijzigde tekst / Tekst: / Tekstkleur wijzigen..."
+    13128 "Linkerpaneel kleuren / Gewijzigde tekst / Tekst: / Automatische tekstkleur"
+    13129 "Linkerpaneel kleuren / Gewijzigde tekst / Tekst: / Achtergrondkleur wijzigen..."
+    13130 "Linkerpaneel kleuren / Gewijzigde tekst / Tekst: / Automatische achtergrondkleur"
+    13131 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Tekstkleur wijzigen..."
+    13132 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Automatische tekstkleur"
+    13133 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Achtergrondkleur wijzigen..."
+    13134 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Automatische achtergrondkleur"
+    13135 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Tekstkleur wijzigen..."
+    13136 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Automatische tekstkleur"
+    13137 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Achtergrondkleur wijzigen..."
+    13138 "Linkerpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Automatische achtergrondkleur"
+    13139 "Linkerpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Tekstkleur wijzigen..."
+    13140 "Linkerpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Automatische tekstkleur"
+    13141 "Linkerpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Achtergrondkleur wijzigen..."
+    13142 "Linkerpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Automatische achtergrondkleur"
+    13143 "Linkerpaneel kleuren / Kader om verschil selectie / Regelnummers: / Kleur wijzigen..."
+    13144 "Linkerpaneel kleuren / Kader om verschil selectie / Regelnummers: / Automatische kleur"
+    13145 "Linkerpaneel kleuren / Kader om verschil selectie / Tekst: / Kleur wijzigen..."
+    13146 "Linkerpaneel kleuren / Kader om verschil selectie / Tekst: / Automatische kleur"
+    13147 "Rechterpaneel kleuren / Gewijzigde tekst / Regelnummers: / Tekstkleur wijzigen..."
+    13148 "Rechterpaneel kleuren / Gewijzigde tekst / Regelnummers: / Automatische tekstkleur"
+    13149 "Rechterpaneel kleuren / Gewijzigde tekst / Regelnummers: / Achtergrondkleur wijzigen..."
+    13150 "Rechterpaneel kleuren / Gewijzigde tekst / Regelnummers: / Automatische achtergrondkleur"
+    13151 "Rechterpaneel kleuren / Gewijzigde tekst / Tekst: / Tekstkleur wijzigen..."
+    13152 "Rechterpaneel kleuren / Gewijzigde tekst / Tekst: / Automatische tekstkleur"
+    13153 "Rechterpaneel kleuren / Gewijzigde tekst / Tekst: / Achtergrondkleur wijzigen..."
+    13154 "Rechterpaneel kleuren / Gewijzigde tekst / Tekst: / Automatische achtergrondkleur"
+    13155 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Tekstkleur wijzigen..."
+    13156 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Automatische tekstkleur"
+    13157 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Achtergrondkleur wijzigen..."
+    13158 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Regelnummers: / Automatische achtergrondkleur"
+    13159 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Tekstkleur wijzigen..."
+    13160 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Automatische tekstkleur"
+    13161 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Achtergrondkleur wijzigen..."
+    13162 "Rechterpaneel kleuren / Gewijzigde tekst in verschil selectie / Tekst: / Automatische achtergrondkleur"
+    13163 "Rechterpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Tekstkleur wijzigen..."
+    13164 "Rechterpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Automatische tekstkleur"
+    13165 "Rechterpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Achtergrondkleur wijzigen..."
+    13166 "Rechterpaneel kleuren / Ongewijzigde tekst in verschil selectie / Tekst: / Automatische achtergrondkleur"
+    13167 "Rechterpaneel kleuren / Kader om verschil selectie / Regelnummers: / Kleur wijzigen..."
+    13168 "Rechterpaneel kleuren / Kader om verschil selectie / Regelnummers: / Automatische kleur"
+    13169 "Rechterpaneel kleuren / Kader om verschil selectie / Tekst: / Kleur wijzigen..."
+    13170 "Rechterpaneel kleuren / Kader om verschil selectie / Tekst: / Automatische kleur"
+    13171 "Codering eerste bestand / Automatisch"
+    13172 "Codering eerste bestand / Geen invoer conversie"
+    13173 "Codering eerste bestand / Automatische invoer conversie"
+    13174 "Codering eerste bestand / UTF-8"
+    13175 "Codering eerste bestand / UTF-16"
+    13176 "Codering eerste bestand / UTF-16 (Big Endian)"
+    13177 "Codering eerste bestand / UTF-32"
+    13178 "Codering eerste bestand / UTF-32 (Big Endian)"
+    13179 "Codering tweede bestand / Automatisch"
+    13180 "Codering tweede bestand / Geen invoer conversie"
+    13181 "Codering tweede bestand / Automatische invoer conversie"
+    13182 "Codering tweede bestand / UTF-8"
+    13183 "Codering tweede bestand / UTF-16"
+    13184 "Codering tweede bestand / UTF-16 (Big Endian)"
+    13185 "Codering tweede bestand / UTF-32"
+    13186 "Codering tweede bestand / UTF-32 (Big Endian)"
+    13187 "Codering eerste bestand / Automatisch"
+    13188 "Codering eerste bestand / Geen invoer conversie"
+    13189 "Codering eerste bestand / Automatische invoer conversie"
+    13190 "Codering eerste bestand / UTF-8"
+    13191 "Codering eerste bestand / UTF-16"
+    13192 "Codering eerste bestand / UTF-16 (Big Endian)"
+    13193 "Codering eerste bestand / UTF-32"
+    13194 "Codering eerste bestand / UTF-32 (Big Endian)"
+    13195 "Codering tweede bestand / Automatisch"
+    13196 "Codering tweede bestand / Geen invoer conversie"
+    13197 "Codering tweede bestand / Automatische invoer conversie"
+    13198 "Codering tweede bestand / UTF-8"
+    13199 "Codering tweede bestand / UTF-16"
+    13200 "Codering tweede bestand / UTF-16 (Big Endian)"
+    13201 "Codering tweede bestand / UTF-32"
+    13202 "Codering tweede bestand / UTF-32 (Big Endian)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_FIRST "Codering eerste bestand"
+    IDS_ACTION_ENCODING_SECOND "Codering tweede bestand"
+END

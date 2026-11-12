@@ -1,0 +1,129 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "connect"
+    },
+    {
+      "id": "configuration"
+    },
+    {
+      "id": "restore"
+    },
+    {
+      "id": "file-name"
+    }
+  ],
+  "actions": [
+    {
+      "id": "connect.browse-image",
+      "adapter": 1402,
+      "label": 4000,
+      "category": 1,
+      "contexts": [
+        "connect"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.browse-temporary-directory",
+      "adapter": 1402,
+      "label": 4001,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "restore.browse-target",
+      "adapter": 1402,
+      "label": 4002,
+      "category": 1,
+      "contexts": [
+        "restore"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "file-name.accept-all",
+      "adapter": 1302,
+      "label": 4003,
+      "category": 1,
+      "contexts": [
+        "file-name"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connect.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1,
+      "contexts": [
+        "connect"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "restore.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1,
+      "contexts": [
+        "restore"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "file-name.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1,
+      "contexts": [
+        "file-name"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "main.undelete",
+      "menuCommand": 1,
+      "label": 65,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 85,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "main.restore-encrypted",
+      "menuCommand": 2,
+      "label": 67,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

@@ -29,6 +29,8 @@ class CAutomationMenuExtInterface : public CPluginInterfaceForMenuExtAbstract
 protected:
     /// True if the script popup menu should be opened from next BuildMenu.
     bool m_bDeferredPopup;
+    std::uint64_t m_popupOrigin = 0;
+    std::uint64_t m_scriptMenuGeneration = 1;
 
     int ExecuteScriptMenu();
 

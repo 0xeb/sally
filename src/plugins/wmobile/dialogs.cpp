@@ -431,8 +431,13 @@ CChangeAttrDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HCreatedTime = GetDlgItem(HWindow, IDC_ATTR_CREATED_TIME);
         HAccessedDate = GetDlgItem(HWindow, IDC_ATTR_ACCESSED_DATE);
         HAccessedTime = GetDlgItem(HWindow, IDC_ATTR_ACCESSED_TIME);
-        break;
+        const auto result = CCommonDialog::DialogProc(uMsg, wParam, lParam);
+        m_actions.Initialize(HWindow, LangStr(sally::wmobile_actions::PaletteLabel).c_str());
+        return result;
     }
+    case WM_DESTROY:
+        m_actions.Window.Close();
+        break;
     case WM_COMMAND:
     {
         if (HIWORD(wParam) == BN_CLICKED)
@@ -469,28 +474,8 @@ CChangeAttrDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 break;
             }
             case IDC_ATTR_CURRENT:
-            {
-                SYSTEMTIME st;
-                GetLocalTime(&st); // fetch the current time
-
-                SYSTEMTIME dummy;
-                if (DateTime_GetSystemtime(HModifiedDate, &dummy) == GDT_VALID)
-                {
-                    DateTime_SetSystemtime(HModifiedDate, GDT_VALID, &st);
-                    DateTime_SetSystemtime(HModifiedTime, GDT_VALID, &st);
-                }
-                if (DateTime_GetSystemtime(HCreatedDate, &dummy) == GDT_VALID)
-                {
-                    DateTime_SetSystemtime(HCreatedDate, GDT_VALID, &st);
-                    DateTime_SetSystemtime(HCreatedTime, GDT_VALID, &st);
-                }
-                if (DateTime_GetSystemtime(HAccessedDate, &dummy) == GDT_VALID)
-                {
-                    DateTime_SetSystemtime(HAccessedDate, GDT_VALID, &st);
-                    DateTime_SetSystemtime(HAccessedTime, GDT_VALID, &st);
-                }
+                if (m_actions.Window.Route(IDC_ATTR_CURRENT)) return TRUE;
                 break;
-            }
             }
         }
         break;

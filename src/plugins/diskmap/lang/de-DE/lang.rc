@@ -118,3 +118,27 @@ BEGIN
     IDS_DISKMAP_EMPTY_TITLE,         "Nichts anzuzeigen..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...dieser Ordner enthält keine Dateien zum Abbilden"
 END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Datei öffnen"
+    4001 "Fokus im Dateifenster"
+    4002 "Abbrechen"
+    4003 "Aktualisieren"
+    4004 "Beenden"
+    4005 "Vergrößern"
+    4006 "Verkleinern"
+    4007 "Originalgröße"
+    4008 "Protokollfenster..."
+    4009 "Über..."
+    4010 "Bestätigung beim Beenden mit ESC-Taste"
+    4011 "Verzeichnisse hervorheben"
+    4012 "QuickInfo anzeigen"
+    4013 "QuickInfo Pfadformat: Absoluter Pfad"
+    4014 "QuickInfo Pfadformat: Relativer Pfad"
+    4015 "QuickInfo Pfadformat: Dateiname"
+    4016 "Im Dateifenster öffnen"
+    4017 "Verzeichnis wechseln"
+    4090 "Befehlspalette"
+END

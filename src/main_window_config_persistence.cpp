@@ -4,6 +4,7 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "command_actions_native.h"
 
 #include "ui/IPrompter.h"
 #include "ui/UnicodeHistoryUtils.h"
@@ -2033,10 +2034,12 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
                          Configuration.RecycleMasks.GetMasksString(), -1);
                 SetValueW(actKey, CONFIG_SAVEONEXIT_REG_W, REG_DWORD,
                          &Configuration.AutoSave, sizeof(DWORD));
+                const auto findDisplay = Configuration.FindDisplay.Read();
+                const DWORD showGrepErrors = findDisplay.ShowErrors, findFullRow = findDisplay.FullRowSelect;
                 SetValueW(actKey, CONFIG_SHOWGREPERRORS_REG_W, REG_DWORD,
-                         &Configuration.ShowGrepErrors, sizeof(DWORD));
+                         &showGrepErrors, sizeof(DWORD));
                 SetValueW(actKey, CONFIG_FINDFULLROW_REG_W, REG_DWORD,
-                         &Configuration.FindFullRowSelect, sizeof(DWORD));
+                         &findFullRow, sizeof(DWORD));
                 SetValueW(actKey, CONFIG_FINDFILETYPEMODE_REG_W, REG_DWORD,
                          &Configuration.FindFileTypeMode, sizeof(DWORD));
                 SetValueW(actKey, CONFIG_MINBEEPWHENDONE_REG_W, REG_DWORD,
@@ -2059,6 +2062,8 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
                 }
                 sally::configuration::RegistryWriteMonitor::Record(
                     Sally::ShellProfiles::SaveShortcuts(gRegistry, actKey, Configuration.CommandShellShortcuts));
+                sally::configuration::RegistryWriteMonitor::Record(
+                    sally::commands::MainActions(*this).Save(actKey));
                 //      SetValue(actKey, CONFIG_FASTDIRMOVE_REG, REG_DWORD,
                 //               &Configuration.FastDirectoryMove, sizeof(DWORD));
                 SetValueW(actKey, CONFIG_SORTUSESLOCALE_REG_W, REG_DWORD,
@@ -2982,6 +2987,7 @@ BOOL CMainWindow::LoadConfig(
         HKEY actKey;
         BOOL ret = TRUE;
 
+        MarkUserMenuChanged();
         IfExistSetSplashScreenText(LoadStrW(IDS_STARTUP_CONFIG));
 
         Configuration.ConfigVersion = 1; // this configuration is from version 1.52 or older
@@ -3004,6 +3010,7 @@ BOOL CMainWindow::LoadConfig(
         //---  editors
 
         LoadEditors(salamander, SALAMANDER_EDITORS_REG, EditorMasks);
+        MarkFileChoicesChanged();
 
         //---  colors
         if (OpenKey(salamander, SALAMANDER_CUSTOMCOLORS_REG, actKey))
@@ -3658,16 +3665,19 @@ BOOL CMainWindow::LoadConfig(
                 Configuration.RecycleMasks.SetMasksString(recycleMasks.c_str());
             GetValueW(actKey, CONFIG_SAVEONEXIT_REG_W, REG_DWORD,
                      &Configuration.AutoSave, sizeof(DWORD));
+            const auto findDisplay = Configuration.FindDisplay.Read();
+            DWORD showGrepErrors = findDisplay.ShowErrors, findFullRow = findDisplay.FullRowSelect;
             GetValueW(actKey, CONFIG_SHOWGREPERRORS_REG_W, REG_DWORD,
-                     &Configuration.ShowGrepErrors, sizeof(DWORD));
+                     &showGrepErrors, sizeof(DWORD));
             GetValueW(actKey, CONFIG_FINDFULLROW_REG_W, REG_DWORD,
-                     &Configuration.FindFullRowSelect, sizeof(DWORD));
+                     &findFullRow, sizeof(DWORD));
             GetValueW(actKey, CONFIG_FINDFILETYPEMODE_REG_W, REG_DWORD,
                      &Configuration.FindFileTypeMode, sizeof(DWORD));
             if (Configuration.FindFileTypeMode < 0 || Configuration.FindFileTypeMode > 2)
                 Configuration.FindFileTypeMode = 0;
             if (Configuration.ConfigVersion <= 6)
-                Configuration.ShowGrepErrors = FALSE; // force FALSE so we don't annoy users unnecessarily (others do it this way too)
+                showGrepErrors = FALSE; // preserve the old-profile default
+            Configuration.FindDisplay.Set(showGrepErrors != 0, findFullRow != 0);
             GetValueW(actKey, CONFIG_MINBEEPWHENDONE_REG_W, REG_DWORD,
                      &Configuration.MinBeepWhenDone, sizeof(DWORD));
             GetValueW(actKey, CONFIG_CLOSESHELL_REG_W, REG_DWORD,
@@ -3738,6 +3748,8 @@ BOOL CMainWindow::LoadConfig(
                      &Configuration.TabsOpenAtEnd, sizeof(DWORD));
             GetValueW(actKey, CONFIG_TABKEYSTC_REG_W, REG_DWORD,
                      &Configuration.TabKeysTotalCommander, sizeof(DWORD));
+            if (!sally::commands::MainActions(*this).Load(actKey).success)
+                TRACE_E("Named keyboard settings could not be loaded; stored generation retained.");
             GetValueW(actKey, CONFIG_SINGLECLICK_REG_W, REG_DWORD,
                      &Configuration.SingleClick, sizeof(DWORD));
             //      GetValue(actKey, CONFIG_SHOWTIPOFTHEDAY_REG, REG_DWORD,

@@ -14,6 +14,8 @@
 	Configuration dialog box.
 */
 
+#include "command_actions.h"
+
 #ifdef _MSC_VER
 #pragma once
 #endif
@@ -24,6 +26,9 @@ protected:
     INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 private:
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    sally::plugin_actions::ActionState::Fields CaptureActions();
+    bool InitializeActions();
     void OnCommand(int nCmd);
 
     void EnableControls();

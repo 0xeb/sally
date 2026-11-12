@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 МБ (CD-R)"
  IDS_TOOLONGNAME2, "Невозможно завершить операцию. Слишком длинное имя файла."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Палитра команд"
+    IDS_ACTION_CONFIGURE "&Настройка..."
+    IDS_ACTION_UP "&Вверх"
+    IDS_ACTION_DOWN "В&низ"
+    IDS_ACTION_ADD "&Добавить..."
+    IDS_ACTION_REMOVE "&Убрать"
+END

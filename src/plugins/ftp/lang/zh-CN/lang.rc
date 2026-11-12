@@ -20,7 +20,7 @@ LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 IDD_CFGGENERAL DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "常规"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "连接到服务器后显示欢迎消息窗口(&W)",IDC_WELCOMEMESSAGE,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,5,5,155,12
@@ -43,7 +43,7 @@ END
 IDD_CFGDEFAULTS DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "默认值"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,104,9,227,1
     LTEXT           "默认为连接使用高级选项",IDC_STATIC_2,5,5,97,8
@@ -89,7 +89,7 @@ END
 IDD_CFGCONFIRMATIONS DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "确认"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "显示消息 ""你正在离开服务器。你想断开连接还是保持连接？""(&S)",IDC_ALWAYSNOTCLOSE,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,5,5,262,12
@@ -108,7 +108,7 @@ END
 IDD_CFGADVANCED DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "高级"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "内存缓存大小限制(&S):",IDC_STATIC_1,5,7,84,8
     EDITTEXT        IDE_MEMCACHESIZELIMIT,107,5,28,12,ES_AUTOHSCROLL | WS_GROUP
@@ -135,7 +135,7 @@ END
 IDD_CFGLOGS DIALOGEX 23, 39, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "日志"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "KB",IDC_STATIC_1,195,23,11,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,108,12,223,1
@@ -154,7 +154,7 @@ END
 IDD_CONNECT DIALOGEX 23, 72, 422, 164
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "连接到 FTP 服务器"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LISTBOX         IDL_BOOKMARKS,7,7,167,129,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     LTEXT           "地址(&A):",IDT_HOSTADDRESS,188,9,33,8
@@ -185,7 +185,7 @@ END
 IDD_CONNECTADVANCED DIALOGEX 22, 28, 319, 301
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "高级选项"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "代理服务器(&P):",IDC_STATIC_1,7,10,58,8
     COMBOBOX        IDC_PROXYSERVER,75,8,179,89,CBS_DROPDOWNLIST | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -241,7 +241,7 @@ END
 IDD_RENAMEDLG DIALOGEX 10, 24, 227, 64
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "重命名书签"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDT_SUBJECT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,10,9,207,8
     EDITTEXT        IDE_NAME,10,19,208,12,ES_AUTOHSCROLL
@@ -252,7 +252,7 @@ END
 IDD_NEWBOOKMARKDLG DIALOGEX 10, 24, 227, 78
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "新建书签"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "书签名称(&N):",IDT_NEWNAME,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,10,9,207,8
     EDITTEXT        IDE_NAME,10,19,208,12,ES_AUTOHSCROLL
@@ -264,7 +264,7 @@ END
 IDD_ENTERSTRDLG DIALOGEX 10, 24, 243, 82
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "输入用户名"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDT_CONNECTINGTOAS,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,9,8,227,8
     LTEXT           "用户名(&U):",IDT_STRING,9,23,223,8
@@ -276,7 +276,7 @@ END
 IDD_LOGINERRORDLG DIALOGEX 10, 24, 264, 165
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "连接到服务器错误"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "用户名(&U):",IDC_STATIC_1,7,55,40,8
     EDITTEXT        IDE_USERNAME,48,53,210,12,ES_AUTOHSCROLL | WS_GROUP
@@ -299,7 +299,7 @@ END
 IDD_LOGINERRORDLGEX DIALOGEX 10, 24, 267, 195
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "连接到 FTP 服务器错误"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "用户名(&U):",IDC_STATIC_1,7,55,40,8
     EDITTEXT        IDE_USERNAME,66,53,195,12,ES_AUTOHSCROLL | WS_GROUP
@@ -326,7 +326,7 @@ END
 IDD_WELCOMEMSGDLG DIALOGEX 10, 24, 396, 170
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "欢迎消息"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     EDITTEXT        IDE_WELCOMEMSG,5,5,386,141,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL | WS_HSCROLL | WS_GROUP
     DEFPUSHBUTTON   "关闭",IDOK,141,152,50,14,WS_GROUP
@@ -337,7 +337,7 @@ IDD_LOGSDLG DIALOGEX 17, 51, 396, 165
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "FTP 日志"
 MENU IDM_LOGSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDC_MENULINE,"Static",SS_ETCHEDHORZ | WS_GROUP,0,0,396,1
     COMBOBOX        IDC_LISTOFLOGS,5,5,386,104,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -347,7 +347,7 @@ END
 IDD_SENDCOMMANDDLG DIALOGEX 10, 24, 285, 100
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "发送 FTP 命令"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "命令(&C):",IDC_STATIC_1,9,9,39,8
     COMBOBOX        IDC_FTPCOMMAND,9,19,267,90,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -366,7 +366,7 @@ END
 IDD_LISTWAITDLG DIALOGEX 10, 24, 357, 91
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 客户端"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "",IDT_ACTION,9,9,341,16
     LTEXT           "路径:",IDT_PATHONFTP1,9,27,22,8
@@ -383,7 +383,7 @@ END
 IDD_CFGSERVERTYPES DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "服务器"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "支持的服务器类型(&S):",IDC_STATIC_1,5,5,95,8
     LISTBOX         IDL_SUPPORTEDSERVERS,5,15,268,197,LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -397,7 +397,7 @@ END
 IDD_EDITSERVERTYPE DIALOGEX 22, 28, 421, 241
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "编辑服务器类型"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "自动检测条件(&A):",IDC_STATIC_1,7,7,80,8
     EDITTEXT        IDE_AUTODETECTCOND,7,17,390,12,ES_AUTOHSCROLL | WS_GROUP
@@ -420,7 +420,7 @@ END
 IDD_EDITSRVTYCOLUMN DIALOGEX 58, 53, 239, 136
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "编辑列"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "标识符(&I):",IDC_STATIC_1,11,12,39,8
     EDITTEXT        IDE_COL_ID,52,10,177,12,ES_AUTOHSCROLL | WS_GROUP
@@ -443,7 +443,7 @@ END
 IDD_SRVTYPETESTPARSER DIALOGEX 30, 34, 410, 262
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "解析器测试"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "原始列表(&R):",IDC_STATIC_1,7,7,57,8
     EDITTEXT        IDE_PARSER_RAWLIST,7,17,395,83,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL | ES_WANTRETURN | WS_VSCROLL | WS_GROUP
@@ -459,7 +459,7 @@ END
 
 IDD_OPERATIONDLG DIALOGEX 25, 31, 398, 268
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     RTEXT           "",IDT_OPSOURCETITLE,5,8,42,8
     CONTROL         "",IDT_OPSOURCETEXT,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,51,8,342,8
@@ -500,7 +500,7 @@ END
 
 IDD_COPYMOVEDLG DIALOGEX 10, 24, 244, 64
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDT_TGTPATHSUBJECT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,10,9,226,8
     COMBOBOX        IDC_TGTPATH,10,19,225,130,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -514,7 +514,7 @@ END
 IDD_CONFIRMDELETEDLG DIALOGEX 10, 24, 331, 61
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "确认删除"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "是(&Y)",IDOK,112,39,50,14,WS_GROUP
     PUSHBUTTON      "否(&N)",IDCANCEL,169,39,50,14
@@ -527,7 +527,7 @@ END
 IDD_CHANGEATTRSDLG DIALOGEX 10, 24, 278, 200
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "改变属性"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDT_CHATTRSUBJECT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,7,10,264,8
     GROUPBOX        " 所有者 ",IDC_STATIC_1,7,26,84,51,WS_GROUP
@@ -562,7 +562,7 @@ END
 IDD_CFGOPERATIONS DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "操作 1"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,104,9,233,1
     LTEXT           "从 FTP 服务器复制和移动",IDC_STATIC_2,5,5,97,8
@@ -597,7 +597,7 @@ END
 IDD_CFGOPERATIONS2 DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "操作 2"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,104,9,233,1
     LTEXT           "从 FTP 服务器复制和移动",IDC_STATIC_2,5,5,97,8
@@ -619,7 +619,7 @@ END
 
 IDD_SOLVEITEMERRDETAILED DIALOGEX 10, 24, 327, 136
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,45,88,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SCRD_SKIP,107,88,50,14
@@ -642,7 +642,7 @@ END
 
 IDD_SOLVEITEMERRDETAILEDEX DIALOGEX 10, 24, 345, 136
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "详细",IDOK,10,88,50,14,WS_GROUP
     PUSHBUTTON      "恢复(&R)",CM_SIED_RESUME,65,88,50,14
@@ -667,7 +667,7 @@ END
 
 IDD_SOLVEITEMERRDETAILED2 DIALOGEX 10, 24, 327, 147
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,45,101,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SCRD_SKIP,107,101,50,14
@@ -691,7 +691,7 @@ END
 IDD_SOLVEITEMERRDETAILED3 DIALOGEX 10, 24, 279, 146
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "用备用名称创建目标目录错误"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,21,101,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SCRD_SKIP,83,101,50,14
@@ -715,7 +715,7 @@ END
 IDD_SOLVEITEMERRDETAILED3EX DIALOGEX 10, 24, 345, 146
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "用备用名称创建目标目录错误"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,10,101,50,14,WS_GROUP
     PUSHBUTTON      "恢复(&R)",CM_SIED_RESUME,65,101,50,14
@@ -740,7 +740,7 @@ END
 
 IDD_SOLVEITEMERRSIMPLE DIALOGEX 10, 24, 328, 117
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,46,70,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SCRD_SKIP,108,70,50,14
@@ -761,7 +761,7 @@ END
 
 IDD_SOLVEITEMERRSIMPLEEX DIALOGEX 10, 24, 373, 116
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,9,70,55,14,WS_GROUP
     PUSHBUTTON      "覆盖(&O)",CM_SIED_OVERWRITE,69,70,55,14
@@ -785,7 +785,7 @@ END
 IDD_SOLVEITEMERRASCIITR DIALOGEX 16, 27, 344, 118
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "为二进制内容文件设置 ASCII 传输模式"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "使用二进制模式",IDOK,13,70,78,14,WS_GROUP
     PUSHBUTTON      "忽略(&I)",CM_SATR_IGNORE,101,70,50,14
@@ -808,7 +808,7 @@ END
 IDD_SOLVEITEMERRUNKATTR DIALOGEX 10, 24, 327, 117
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "一些已经存在的属性不能被保留"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "忽略",IDOK,45,70,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SCRD_SKIP,107,70,50,14
@@ -830,7 +830,7 @@ END
 IDD_SOLVEITEMSETNEWATTR DIALOGEX 10, 24, 278, 190
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "设置新属性"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     GROUPBOX        " 所有者 ",IDC_STATIC_1,7,56,84,51,WS_GROUP
     GROUPBOX        " 组 ",IDC_STATIC_2,97,56,84,51,WS_GROUP
@@ -864,7 +864,7 @@ END
 IDD_SOLVELOWMEMORYERR DIALOGEX 10, 24, 283, 90
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "没有足够的系统资源来完成操作"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,23,46,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SCRD_SKIP,85,46,50,14
@@ -881,7 +881,7 @@ END
 
 IDD_SOLVEITEMSIMPLEERR DIALOGEX 10, 24, 333, 93
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "删除",IDOK,48,46,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SISE_SKIP,110,46,50,14
@@ -898,7 +898,7 @@ END
 
 IDD_SOLVESERVERCMDERR DIALOGEX 10, 24, 283, 124
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,23,82,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SSCD_SKIP,85,82,50,14
@@ -917,7 +917,7 @@ END
 
 IDD_SOLVESERVERCMDERR2 DIALOGEX 10, 24, 284, 148
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,24,106,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SSCD_SKIP,86,106,50,14
@@ -940,7 +940,7 @@ END
 
 IDD_SOLVESERVERCMDERR2EX DIALOGEX 10, 24, 345, 148
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,10,106,50,14,WS_GROUP
     PUSHBUTTON      "恢复(&R)",CM_SSCD_RESUME,65,106,50,14
@@ -965,7 +965,7 @@ END
 
 IDD_SOLVESERVERCMDERR3 DIALOGEX 10, 24, 283, 112
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "重试",IDOK,23,70,50,14,WS_GROUP
     PUSHBUTTON      "跳过(&S)",IDB_SSCD_SKIP,85,70,50,14
@@ -983,7 +983,7 @@ END
 IDD_VIEWERRASCIITRFORBINFILE DIALOGEX 25, 38, 332, 79
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 客户端"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     DEFPUSHBUTTON   "使用二进制模式",IDOK,70,57,78,14,WS_GROUP
     PUSHBUTTON      "忽略(&I)",IDIGNORE,155,57,50,14
@@ -1002,7 +1002,7 @@ END
 IDD_PROXYSERVER DIALOGEX 10, 24, 231, 231
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "添加代理服务器"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "名称(&N):",IDC_STATIC_1,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,7,10,33,8
     EDITTEXT        IDE_PRXSRV_NAME,49,8,174,12,ES_AUTOHSCROLL
@@ -1030,7 +1030,7 @@ END
 IDD_CERTIFICATE DIALOGEX 10, 24, 270, 120
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "服务器标识问题"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "该服务器提供的证书具有以下问题:",IDC_STATIC_1,
                     "Static",SS_LEFTNOWORDWRAP | WS_GROUP,7,9,258,8
@@ -2374,3 +2374,284 @@ STRINGTABLE
  IDS_RENAMENAME_CANNOTENCODE, "新名称包含此连接的文本编码无法表示的字符，因此无法在服务器上重命名该项目。"
  IDS_LOGSIZEOUTOFRANGE, "日志大小限制必须介于 1 和 %u KB 之间。"
 }
+
+// Named action labels reuse the native translated command captions.
+STRINGTABLE
+BEGIN
+    50000 "默认值"
+    50002 "连接到 FTP 服务器"
+    50010 "高级选项"
+    50013 "服务器"
+    50023 "编辑服务器类型"
+    50030 "解析器测试"
+    50033 "欢迎消息"
+    50035 "FTP 日志"
+    50001 "添加..."
+    50003 "高级..."
+    50004 "新建..."
+    50005 "重命名..."
+    50006 "移除..."
+    50007 "复制到..."
+    50008 "上移"
+    50009 "下移"
+    50011 "添加..."
+    50012 "浏览..."
+    50014 "新建..."
+    50015 "编辑..."
+    50016 "上移"
+    50017 "下移"
+    50018 "复制到..."
+    50019 "重命名..."
+    50020 "移除..."
+    50021 "从文件导入..."
+    50022 "导出到文件..."
+    50024 "新建..."
+    50025 "编辑..."
+    50026 "移除..."
+    50027 "上移"
+    50028 "下移"
+    50029 "测试解析器..."
+    50031 "解析原始列表"
+    50032 "从文件读取原始列表..."
+    50034 "保存为"
+    50036 "复制"
+    50037 "复制全部"
+    50038 "另存为..."
+    50039 "全部另存为..."
+    50040 "清除..."
+    50041 "移除..."
+    50042 "移除全部..."
+    50043 "总是为活动面板显示日志"
+    50990 "命令面板"
+END
+
+STRINGTABLE
+BEGIN
+    50100 "FTP 客户端"
+    50101 "详细>>"
+    50102 "错误>>"
+    50104 "暂停 / 恢复"
+    50105 "连接: 解决错误"
+    50106 "连接: 添加"
+    50107 "连接: 停止"
+    50108 "连接: 暂停 / 恢复"
+    50109 "操作: 解决错误"
+    50110 "操作: 重试"
+    50111 "操作: 跳过"
+    50112 "服务器标识问题"
+    50113 "查看证书"
+    50114 "接受证书"
+    50115 "连接到服务器错误"
+    50116 "重试"
+    50117 "连接到 FTP 服务器错误"
+    50118 "重试"
+    50119 "FTP 客户端"
+    50120 "重试"
+    50121 "跳过"
+    50122 "FTP 客户端"
+    50123 "重试"
+    50124 "恢复"
+    50125 "覆盖"
+    50126 "跳过"
+    50127 "FTP 客户端"
+    50128 "重试"
+    50129 "跳过"
+    50130 "用备用名称创建目标目录错误"
+    50131 "重试"
+    50132 "跳过"
+    50133 "用备用名称创建目标目录错误"
+    50134 "重试"
+    50135 "恢复"
+    50136 "覆盖"
+    50137 "跳过"
+    50138 "FTP 客户端"
+    50139 "重试"
+    50140 "跳过"
+    50141 "FTP 客户端"
+    50142 "重试"
+    50143 "覆盖"
+    50144 "覆盖全部"
+    50145 "跳过"
+    50146 "为二进制内容文件设置 ASCII 传输模式"
+    50147 "使用二进制模式"
+    50148 "忽略"
+    50149 "跳过"
+    50150 "一些已经存在的属性不能被保留"
+    50151 "忽略"
+    50152 "跳过"
+    50153 "设置新属性"
+    50154 "设置新属性"
+    50155 "没有足够的系统资源来完成操作"
+    50156 "重试"
+    50157 "跳过"
+    50158 "FTP 客户端"
+    50159 "删除"
+    50160 "跳过"
+    50161 "FTP 客户端"
+    50162 "重试"
+    50163 "跳过"
+    50164 "FTP 客户端"
+    50165 "重试"
+    50166 "跳过"
+    50167 "FTP 客户端"
+    50168 "重试"
+    50169 "恢复"
+    50170 "覆盖"
+    50171 "跳过"
+    50172 "FTP 客户端"
+    50173 "重试"
+    50174 "跳过"
+    50175 "添加代理服务器"
+    50176 "3xx: (仅当服务器需要密码/帐户时发送)"
+    50177 "代理地址"
+    50178 "代理端口"
+    50179 "代理用户名"
+    50180 "代理密码"
+    50181 "地址"
+    50182 "端口"
+    50183 "用户名"
+    50184 "密码"
+    50185 "帐户"
+    50186 "插入 / 规则开头"
+    50187 "插入 / 规则结尾"
+    50188 "插入 / 行注释"
+    50189 "插入 / 跳过 / 空格(如果有)"
+    50190 "插入 / 跳过 / 空格(至少一个)"
+    50191 "插入 / 跳过 / 精确个数的空格"
+    50192 "插入 / 跳过 / 空格和行结束符(至少一个)"
+    50193 "插入 / 跳过 / 行剩余部分(至少一个字符)"
+    50194 "插入 / 跳过 / 单词"
+    50195 "插入 / 跳过 / 精确个数的字符"
+    50196 "插入 / 跳过 / 直到搜索字符串末尾的所有字符"
+    50197 "插入 / 跳过 / 直到最近数字的所有字符"
+    50198 "插入 / 分配到列 / 行剩余部分(至少一个字符)"
+    50199 "插入 / 分配到列 / 单词"
+    50200 "插入 / 分配到列 / 数字"
+    50201 "插入 / 分配到列 / 正数"
+    50202 "插入 / 分配到列 / 有分隔号的数字"
+    50203 "插入 / 分配到列 / 三字母月(英语, 德语)"
+    50204 "插入 / 分配到列 / 三字母月(用户定义)"
+    50205 "插入 / 分配到列 / 文本月份（德语）"
+    50206 "插入 / 分配到列 / 文本月份（用户定义）"
+    50207 "插入 / 分配到列 / 月份（数字）"
+    50208 "插入 / 分配到列 / 日（数字）"
+    50209 "插入 / 分配到列 / 年份（数字）"
+    50210 "插入 / 分配到列 / 时间"
+    50211 "插入 / 分配到列 / 年或时间"
+    50212 "插入 / 分配到列 / 精确个数的字符"
+    50213 "插入 / 分配到列 / 直到搜索字符串末尾的所有字符"
+    50214 "插入 / 分配到列 / 直到搜索字符串之前的所有字符"
+    50215 "插入 / 分配到列 / Unix 链接(分隔链接名和目标)"
+    50216 "插入 / 分配到列 / Unix 设备"
+    50217 "插入 / 分配到列 / 表达式"
+    50218 "插入 / 删除列中的空白 / 开头"
+    50219 "插入 / 删除列中的空白 / 结尾"
+    50220 "插入 / 删除列中的空白 / 开头和结尾"
+    50221 "插入 / 状态变量和表达式运算符 / 是第一个非空行"
+    50222 "插入 / 状态变量和表达式运算符 / 是最后一个非空行"
+    50223 "插入 / 状态变量和表达式运算符 / 下个字符"
+    50224 "插入 / 状态变量和表达式运算符 / 下个单词"
+    50225 "插入 / 状态变量和表达式运算符 / 行剩余部分"
+    50226 "插入 / 状态变量和表达式运算符 / 等于"
+    50227 "插入 / 状态变量和表达式运算符 / 不等于"
+    50228 "插入 / 状态变量和表达式运算符 / 字符串相等(不区分大小写)"
+    50229 "插入 / 状态变量和表达式运算符 / 字符串不相等(不区分大小写)"
+    50230 "插入 / 状态变量和表达式运算符 / 子字符串在字符串中"
+    50231 "插入 / 状态变量和表达式运算符 / 子字符串不在字符串中"
+    50232 "插入 / 状态变量和表达式运算符 / 字符串以字符串结尾"
+    50233 "插入 / 状态变量和表达式运算符 / 字符串不以字符串结尾"
+    50234 "插入 / 其它 / 继续仅当"
+    50235 "插入 / 其它 / 添加字符串到列"
+    50236 "插入 / 其它 / 回退指定数量的字符"
+    50237 "插入 / 其它 / 剪切列中字符串结尾"
+END
+
+STRINGTABLE
+BEGIN
+    50300 "重试"
+    50301 "使用备选名称"
+    50302 "使用存在的目录"
+    50303 "恢复"
+    50304 "恢复或覆盖"
+    50305 "重试"
+    50306 "使用备选名称"
+    50307 "使用存在的目录"
+    50308 "恢复或覆盖"
+    50309 "重试"
+    50310 "使用备选名称"
+    50311 "使用存在的目录"
+    50312 "恢复"
+    50313 "恢复或覆盖"
+    50314 "重试"
+    50315 "使用备选名称"
+    50316 "使用存在的目录"
+    50317 "恢复"
+    50318 "恢复或覆盖"
+    50319 "重试"
+    50320 "使用备选名称"
+    50321 "使用存在的目录"
+    50322 "恢复或覆盖"
+    50323 "重试"
+    50324 "使用备选名称"
+    50325 "使用存在的目录"
+    50326 "恢复"
+    50327 "恢复或覆盖"
+    50328 "重试"
+    50329 "使用备选名称"
+    50330 "使用存在的目录"
+    50331 "恢复"
+    50332 "恢复或覆盖"
+    50333 "重试"
+    50334 "使用备选名称"
+    50335 "使用存在的目录"
+    50336 "恢复"
+    50337 "恢复或覆盖"
+    50338 "重试"
+    50339 "设置新属性..."
+    50340 "重试"
+    50341 "标记为已删除"
+    50342 "使用备选名称"
+    50343 "恢复或覆盖"
+    50344 "减小文件大小并尝试再次恢复"
+    50345 "标记文件为成功上传"
+    50346 "标记为已删除"
+END
+
+STRINGTABLE
+BEGIN
+    50360 "编辑..."
+    50361 "删除..."
+    50362 "上移"
+    50363 "下移"
+    50364 "编辑..."
+    50365 "删除..."
+    50366 "上移"
+    50367 "下移"
+END
+
+STRINGTABLE
+BEGIN
+    50368 "发送 FTP 命令"
+END
+
+STRINGTABLE
+BEGIN
+    50369 "在面板中显示"
+END
+
+STRINGTABLE
+BEGIN
+    50370 "传输模式: 自动"
+    50371 "传输模式: ASCII"
+    50372 "传输模式: 二进制"
+    50373 "连接到 FTP 服务器..."
+    50374 "管理书签..."
+    50375 "显示日志..."
+    50376 "刷新"
+    50377 "添加书签..."
+    50378 "发送 FTP 命令..."
+    50379 "显示 Raw 列表..."
+    50380 "列出隐藏的文件和目录 (Unix)"
+    50381 "显示证书..."
+    50382 "断开..."
+END

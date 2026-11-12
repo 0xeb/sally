@@ -130,14 +130,17 @@ public:
 
 // ****************************************************************************
 
+#include "focus_requests.h"
+#include "../shared/actions/MainTargetOrigin.h"
+
 class CPluginInterfaceForMenuExt : public CPluginInterfaceForMenuExtAbstract
 {
     // used to focus items from a non-main thread
-    std::wstring Path;
-    std::wstring Name;
+    sally::regedt_actions::FocusRequests Focus;
 
 public:
-    BOOL PostFocusCommand(const wchar_t* path, const wchar_t* name);
+    void CancelFocusRequests() { Focus.Clear(); }
+    BOOL PostFocusCommand(const wchar_t* path, const wchar_t* name, sally::plugin_actions::MainTargetOrigin* destination = nullptr);
 
     virtual DWORD WINAPI GetMenuItemState(int id, DWORD eventMask);
     virtual BOOL WINAPI ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander, HWND parent,

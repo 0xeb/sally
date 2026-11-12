@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -40,7 +40,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "&Elément",IDC_STATIC_1,6,6,30,8,NOT WS_GROUP
     COMBOBOX        IDC_ITEMS,6,16,155,82,CBS_DROPDOWNLIST | WS_TABSTOP
-    LTEXT           "Nombre de lignes:",IDC_STATIC_2,169,38,64,8,NOT WS_GROUP
+    LTEXT           "Numéros de ligne :",IDC_STATIC_2,169,38,64,8,NOT WS_GROUP
     LTEXT           "Texte:",IDC_STATIC_3,236,38,24,8,NOT WS_GROUP
     RTEXT           "",IDS_DESCRIPTION1,11,51,150,8,NOT WS_GROUP
     RTEXT           "",IDS_DESCRIPTION2,11,67,150,8,NOT WS_GROUP
@@ -208,7 +208,7 @@ BEGIN
         MENUITEM "Différence &suivante\tAlt+Flèche Bas", CM_NEXTDIFF
         MENUITEM "D&ernière différence\tAlt+Fin",   CM_LASTDIFF
         MENUITEM SEPARATOR
-        MENUITEM "&Montrer le caret\tF2",             CM_SHOWCARET
+        MENUITEM "Afficher le curseur de texte (&M)\tF2",             CM_SHOWCARET
         MENUITEM SEPARATOR
         MENUITEM "Maximiser la vue du fichier de &gauche\tCtrl+,", CM_MAXLEFTVIEW
         MENUITEM "M&aximiser la vue du fichier droit\tCtrl+.", CM_MAXRIGHTVIEW
@@ -316,10 +316,10 @@ STRINGTABLE
   IDS_COMMONTEXT, "Texte non modifié"
   IDS_SELECTEDTEXT, "Texte sélectionné"
   IDS_CHANGEDTEXT, "Texte modifié"
-  IDS_FOCUSEDCHANGE, "Texte modifié dans la différence notée"
-  IDS_FOCUSEDFRAME, "Cadre autour de la différence notée"
+  IDS_FOCUSEDCHANGE, "Texte modifié dans la différence active"
+  IDS_FOCUSEDFRAME, "Cadre autour de la différence active"
   IDS_FOCUSEDCHANGE2, "Ciblé sur la différence"
-  IDS_COMMONFOCUSED, "Texte inchangé dans la différence ciblée"
+  IDS_COMMONFOCUSED, "Texte inchangé dans la différence active"
   IDS_COMMONFOCUSED2, "Inchangé + ciblé"
   IDS_COMMONCOLORS, "Couleurs communes"
   IDS_RIGHTCOLORS, "Couleurs du panneau droit"
@@ -374,3 +374,149 @@ STRINGTABLE
   IDS_ERROR_COPY_FAILED "Impossible de copier le texte sélectionné dans le presse-papiers."
   IDS_LOWMEM_TRY_BINARY "La comparaison en mode texte a échoué car la mémoire disponible est insuffisante ou les fichiers sont trop gros. Vous pourriez essayer la comparaison binaire."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_CM_EXIT "Quitter"
+    IDS_ACTION_CM_MAXIMIZE "Agrandir ou restaurer la fenêtre"
+    IDS_ACTION_CM_VIEW_HORIZONTAL "Vue horizontale"
+    IDS_ACTION_CM_COPY "Copier"
+    IDS_ACTION_CM_FIRSTDIFF "Première différence"
+    IDS_ACTION_CM_PREVDIFF "Différence précédente"
+    IDS_ACTION_CM_NEXTDIFF "Différence suivante"
+    IDS_ACTION_CM_LASTDIFF "Dernière différence"
+    IDS_ACTION_CM_SELECTALL "Tout sélectionner"
+    IDS_ACTION_CM_COMPARE "Comparer..."
+    IDS_ACTION_CM_RECOMPARE "Recomparer"
+    IDS_ACTION_CM_ONLYDIFFERENCES "Montrer seulement les différences"
+    IDS_ACTION_CM_OPTIONS "Configuration..."
+    IDS_ACTION_CM_SHOWWHITESPACE "Montrer les espaces vides"
+    IDS_ACTION_CM_SHOWCARET "Afficher le curseur de texte"
+    IDS_ACTION_CM_CBACTIVATE "Activer la liste des différences"
+    IDS_ACTION_CM_SWITCHWINDOW "Changer de panneau de fichier"
+    IDS_ACTION_CM_HELP "Table des matières"
+    IDS_ACTION_CM_ABOUT "A propos"
+    IDS_ACTION_CM_DETAILDIFF "Différences détaillées"
+    IDS_ACTION_CM_MAXLEFTVIEW "Agrandir la vue du premier fichier"
+    IDS_ACTION_CM_MAXRIGHTVIEW "Agrandir la vue du second fichier"
+    IDS_ACTION_CM_SAMESIZEVIEW "Volets de vue de fichiers égaux"
+    IDS_ACTION_CM_CYCLEVIEW "Parcourir les vues de fichiers vers l’avant"
+    IDS_ACTION_CM_ANTICYCLEVIEW "Parcourir les vues de fichiers vers l’arrière"
+    IDS_ACTION_CM_HELPKEYBOARD "Raccourcis clavier"
+    IDS_ACTION_CM_AUTOCOPY "Copie auto de la sélection dans le presse-papiers"
+    IDS_ACTION_CM_WORDWRAP "Retour à la ligne"
+END
+
+STRINGTABLE
+BEGIN
+    13100 "Palette de commandes"
+    13101 "Palette de commandes"
+    13102 "Palette de commandes"
+    13103 "Palette de commandes"
+    13104 "Palette de commandes"
+    13105 "Sélectionnez le premier fichier"
+    13106 "Sélectionnez le second fichier"
+    13107 "&Avancé..."
+    13108 "Police personnalisée..."
+    13109 "Police automatique"
+    13110 "Par &défaut"
+    13111 "Couleurs communes / Texte non modifié / Numéros de ligne : / Couleur personnalisée du texte..."
+    13112 "Couleurs communes / Texte non modifié / Numéros de ligne : / Couleur automatique du texte"
+    13113 "Couleurs communes / Texte non modifié / Numéros de ligne : / Couleur personnalisée du fond..."
+    13114 "Couleurs communes / Texte non modifié / Numéros de ligne : / Couleur automatique du fond"
+    13115 "Couleurs communes / Texte non modifié / Texte: / Couleur personnalisée du texte..."
+    13116 "Couleurs communes / Texte non modifié / Texte: / Couleur automatique du texte"
+    13117 "Couleurs communes / Texte non modifié / Texte: / Couleur personnalisée du fond..."
+    13118 "Couleurs communes / Texte non modifié / Texte: / Couleur automatique du fond"
+    13119 "Couleurs communes / Texte sélectionné / Texte: / Couleur personnalisée du texte..."
+    13120 "Couleurs communes / Texte sélectionné / Texte: / Couleur automatique du texte"
+    13121 "Couleurs communes / Texte sélectionné / Texte: / Couleur personnalisée du fond..."
+    13122 "Couleurs communes / Texte sélectionné / Texte: / Couleur automatique du fond"
+    13123 "Couleurs du panneau gauche / Texte modifié / Numéros de ligne : / Couleur personnalisée du texte..."
+    13124 "Couleurs du panneau gauche / Texte modifié / Numéros de ligne : / Couleur automatique du texte"
+    13125 "Couleurs du panneau gauche / Texte modifié / Numéros de ligne : / Couleur personnalisée du fond..."
+    13126 "Couleurs du panneau gauche / Texte modifié / Numéros de ligne : / Couleur automatique du fond"
+    13127 "Couleurs du panneau gauche / Texte modifié / Texte: / Couleur personnalisée du texte..."
+    13128 "Couleurs du panneau gauche / Texte modifié / Texte: / Couleur automatique du texte"
+    13129 "Couleurs du panneau gauche / Texte modifié / Texte: / Couleur personnalisée du fond..."
+    13130 "Couleurs du panneau gauche / Texte modifié / Texte: / Couleur automatique du fond"
+    13131 "Couleurs du panneau gauche / Texte modifié dans la différence active / Numéros de ligne : / Couleur personnalisée du texte..."
+    13132 "Couleurs du panneau gauche / Texte modifié dans la différence active / Numéros de ligne : / Couleur automatique du texte"
+    13133 "Couleurs du panneau gauche / Texte modifié dans la différence active / Numéros de ligne : / Couleur personnalisée du fond..."
+    13134 "Couleurs du panneau gauche / Texte modifié dans la différence active / Numéros de ligne : / Couleur automatique du fond"
+    13135 "Couleurs du panneau gauche / Texte modifié dans la différence active / Texte: / Couleur personnalisée du texte..."
+    13136 "Couleurs du panneau gauche / Texte modifié dans la différence active / Texte: / Couleur automatique du texte"
+    13137 "Couleurs du panneau gauche / Texte modifié dans la différence active / Texte: / Couleur personnalisée du fond..."
+    13138 "Couleurs du panneau gauche / Texte modifié dans la différence active / Texte: / Couleur automatique du fond"
+    13139 "Couleurs du panneau gauche / Texte inchangé dans la différence active / Texte: / Couleur personnalisée du texte..."
+    13140 "Couleurs du panneau gauche / Texte inchangé dans la différence active / Texte: / Couleur automatique du texte"
+    13141 "Couleurs du panneau gauche / Texte inchangé dans la différence active / Texte: / Couleur personnalisée du fond..."
+    13142 "Couleurs du panneau gauche / Texte inchangé dans la différence active / Texte: / Couleur automatique du fond"
+    13143 "Couleurs du panneau gauche / Cadre autour de la différence active / Numéros de ligne : / Couleur personnalisée..."
+    13144 "Couleurs du panneau gauche / Cadre autour de la différence active / Numéros de ligne : / Couleur automatique"
+    13145 "Couleurs du panneau gauche / Cadre autour de la différence active / Texte: / Couleur personnalisée..."
+    13146 "Couleurs du panneau gauche / Cadre autour de la différence active / Texte: / Couleur automatique"
+    13147 "Couleurs du panneau droit / Texte modifié / Numéros de ligne : / Couleur personnalisée du texte..."
+    13148 "Couleurs du panneau droit / Texte modifié / Numéros de ligne : / Couleur automatique du texte"
+    13149 "Couleurs du panneau droit / Texte modifié / Numéros de ligne : / Couleur personnalisée du fond..."
+    13150 "Couleurs du panneau droit / Texte modifié / Numéros de ligne : / Couleur automatique du fond"
+    13151 "Couleurs du panneau droit / Texte modifié / Texte: / Couleur personnalisée du texte..."
+    13152 "Couleurs du panneau droit / Texte modifié / Texte: / Couleur automatique du texte"
+    13153 "Couleurs du panneau droit / Texte modifié / Texte: / Couleur personnalisée du fond..."
+    13154 "Couleurs du panneau droit / Texte modifié / Texte: / Couleur automatique du fond"
+    13155 "Couleurs du panneau droit / Texte modifié dans la différence active / Numéros de ligne : / Couleur personnalisée du texte..."
+    13156 "Couleurs du panneau droit / Texte modifié dans la différence active / Numéros de ligne : / Couleur automatique du texte"
+    13157 "Couleurs du panneau droit / Texte modifié dans la différence active / Numéros de ligne : / Couleur personnalisée du fond..."
+    13158 "Couleurs du panneau droit / Texte modifié dans la différence active / Numéros de ligne : / Couleur automatique du fond"
+    13159 "Couleurs du panneau droit / Texte modifié dans la différence active / Texte: / Couleur personnalisée du texte..."
+    13160 "Couleurs du panneau droit / Texte modifié dans la différence active / Texte: / Couleur automatique du texte"
+    13161 "Couleurs du panneau droit / Texte modifié dans la différence active / Texte: / Couleur personnalisée du fond..."
+    13162 "Couleurs du panneau droit / Texte modifié dans la différence active / Texte: / Couleur automatique du fond"
+    13163 "Couleurs du panneau droit / Texte inchangé dans la différence active / Texte: / Couleur personnalisée du texte..."
+    13164 "Couleurs du panneau droit / Texte inchangé dans la différence active / Texte: / Couleur automatique du texte"
+    13165 "Couleurs du panneau droit / Texte inchangé dans la différence active / Texte: / Couleur personnalisée du fond..."
+    13166 "Couleurs du panneau droit / Texte inchangé dans la différence active / Texte: / Couleur automatique du fond"
+    13167 "Couleurs du panneau droit / Cadre autour de la différence active / Numéros de ligne : / Couleur personnalisée..."
+    13168 "Couleurs du panneau droit / Cadre autour de la différence active / Numéros de ligne : / Couleur automatique"
+    13169 "Couleurs du panneau droit / Cadre autour de la différence active / Texte: / Couleur personnalisée..."
+    13170 "Couleurs du panneau droit / Cadre autour de la différence active / Texte: / Couleur automatique"
+    13171 "Encodage du premier fichier / Automatique"
+    13172 "Encodage du premier fichier / Pas de conversion d'entrée"
+    13173 "Encodage du premier fichier / Conversion d'entrée automatique"
+    13174 "Encodage du premier fichier / UTF-8"
+    13175 "Encodage du premier fichier / UTF-16"
+    13176 "Encodage du premier fichier / UTF-16 (Big Endian)"
+    13177 "Encodage du premier fichier / UTF-32"
+    13178 "Encodage du premier fichier / UTF-32 (Big Endian)"
+    13179 "Encodage du second fichier / Automatique"
+    13180 "Encodage du second fichier / Pas de conversion d'entrée"
+    13181 "Encodage du second fichier / Conversion d'entrée automatique"
+    13182 "Encodage du second fichier / UTF-8"
+    13183 "Encodage du second fichier / UTF-16"
+    13184 "Encodage du second fichier / UTF-16 (Big Endian)"
+    13185 "Encodage du second fichier / UTF-32"
+    13186 "Encodage du second fichier / UTF-32 (Big Endian)"
+    13187 "Encodage du premier fichier / Automatique"
+    13188 "Encodage du premier fichier / Pas de conversion d'entrée"
+    13189 "Encodage du premier fichier / Conversion d'entrée automatique"
+    13190 "Encodage du premier fichier / UTF-8"
+    13191 "Encodage du premier fichier / UTF-16"
+    13192 "Encodage du premier fichier / UTF-16 (Big Endian)"
+    13193 "Encodage du premier fichier / UTF-32"
+    13194 "Encodage du premier fichier / UTF-32 (Big Endian)"
+    13195 "Encodage du second fichier / Automatique"
+    13196 "Encodage du second fichier / Pas de conversion d'entrée"
+    13197 "Encodage du second fichier / Conversion d'entrée automatique"
+    13198 "Encodage du second fichier / UTF-8"
+    13199 "Encodage du second fichier / UTF-16"
+    13200 "Encodage du second fichier / UTF-16 (Big Endian)"
+    13201 "Encodage du second fichier / UTF-32"
+    13202 "Encodage du second fichier / UTF-32 (Big Endian)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_FIRST "Encodage du premier fichier"
+    IDS_ACTION_ENCODING_SECOND "Encodage du second fichier"
+END

@@ -9,6 +9,13 @@
 #define IDC_STATIC_1 1300
 #include "statics.rh2"   // IDs 1300 through 1339 are reserved by this include!!!
 
+#define IDS_ACTION_PALETTE 12500
+#define IDS_ACTION_ADD 12501
+#define IDS_ACTION_REMOVE 12502
+#define IDS_ACTION_UP 12503
+#define IDS_ACTION_DOWN 12504
+#define IDS_ACTION_RESET 12505
+
 // Strings
 #define IDS_PLUGIN_NAME                 10100
 #define IDS_ERR_OPEN_FILE               10101

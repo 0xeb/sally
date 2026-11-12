@@ -106,7 +106,7 @@ STRINGTABLE
  IDS_PLUGINNAME, "Darabolás és Összeillesztés"
  IDS_PLUGIN_DESCRIPTION, "Fájlok darabolása és összeillesztése."
  IDS_OPENERROR, "Fájl megnyitási hiba."
- IDS_SELECTDIR, "Válasszon egy cél mappát."
+ IDS_SELECTDIR, "Válasszon egy célmappát."
  IDS_ZEROSIZE, "Nem elég nagy a fájl a daraboláshoz."
  IDS_INSERTDISK, "Helyezzen be egy formázott lemezt."
  IDS_FIXEDNOSENSE, "Az Automatikus beállításnak nincs értelme rögzített meghajtón.\nAkarja folytatni?"
@@ -122,7 +122,7 @@ STRINGTABLE
  IDS_TOOLONGNAME, "Az eredeti fájl neve túl hosszú és a létrehozandó parancsfájl talán nem fog néhány rendszeren működni. Folytatja?"
  IDS_ADDFILTER, "Minden fájl (*.*)"
  IDS_ADDTITLE, "Részleges fájl hozzáadása"
- IDS_BROWSETITLE, "Válaszon cél fájlt"
+ IDS_BROWSETITLE, "Válasszon célfájlt"
  IDS_CRCERROR, "CRC hiba.\n\nA részleges fájlok sérültek, nem teljesek vagy rossz sorrendbe\nlettek rendezve. A kimeneti fájl valószínűleg érvénytelen."
  IDS_PROCESSING, "Feldolgozás"
  IDS_ZEROFILES, "Nincs mit összeilleszteni."
@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 MB (CD-R)"
  IDS_TOOLONGNAME2, "A művelet nem fejezhető be, mert a fájlnév túl hosszú."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Parancspaletta"
+    IDS_ACTION_CONFIGURE "&Beállítás..."
+    IDS_ACTION_UP "&Fel"
+    IDS_ACTION_DOWN "&Le"
+    IDS_ACTION_ADD "Hozzá&ad..."
+    IDS_ACTION_REMOVE "Tö&röl"
+END

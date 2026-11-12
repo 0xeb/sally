@@ -63,10 +63,10 @@ BEGIN
     IDS_LINE                "Linie:\t%u\r\n"
     IDS_COLUMN              "Coloana:\t%u\r\n"
     IDS_ERROR               "Eroare:\t%s"
-    IDS_RUNFOCUSED          "Ruleaza Script Focused"
+    IDS_RUNFOCUSED          "Rulează scriptul focalizat"
     IDS_PROGRESSTITLE       "Progresul Operatiunei"
     IDS_SOURCE              "Sursa:\t%s\r\n"
-    IDS_SCRIPTPOPUPMENU     "Deschide Meniul Scriptului"
+    IDS_SCRIPTPOPUPMENU     "Deschide meniul scripturilor"
     IDS_MENUEMPTY           "(fara script)"
     IDS_LOADERRFMT          "Eroare in a executa script '%s'.\r\n%s"
     IDS_UNKERROR            "Eroare necunoscuta."
@@ -107,4 +107,17 @@ BEGIN
     IDS_ABORTTIP            "Anuleaza script care ruleaza\tCtrl+Break"
     IDS_MAINWINDOWLOCKED    "Fereastra Sally este blocata de plugin Automation. Va rugam terminati de rulat scriptul."
     IDS_ENGINECREATEFAIL    "Esuare in initializarea motorului de script."
+END
+
+STRINGTABLE
+BEGIN
+    4000 "Adaugă dosar de scripturi"
+    4001 "Editează dosarul de scripturi"
+    4002 "Elimină dosarul de scripturi din listă"
+    4003 "Mută dosarul de scripturi în sus"
+    4004 "Mută dosarul de scripturi în jos"
+    4005 "Răsfoiește dosarele de scripturi"
+    4006 "Inserează variabila dosarului Sally"
+    4007 "Inserează o variabilă de mediu"
+    4090 "Paletă de comenzi"
 END

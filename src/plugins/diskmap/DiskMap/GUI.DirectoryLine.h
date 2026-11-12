@@ -43,7 +43,8 @@ protected:
     HFONT _hfont;
 
     HICON _hicon;
-    INT_PTR _id; //icon ID
+    UINT_PTR _id; // opaque icon request ticket
+    std::shared_ptr<diskmap::IconTarget> IconOwner = std::make_shared<diskmap::IconTarget>();
 
     CStringFormatter* _sFormatter;
 
@@ -561,6 +562,10 @@ protected:
             size_t l = buff.length();
             if (l > 0)
             {
+                const bool managed = _connector && _connector->HasActions();
+                const int level = this->_nodeCount - this->_mouseNode - 1;
+                if (managed && !_connector->BeginActionMenu(buff, level, true)) return;
+                struct MenuScope { CViewConnectorBase* Owner; ~MenuScope() { if (Owner) Owner->EndActionMenu(); } } menuScope{managed ? _connector : nullptr};
                 int icmd = 0;
                 int gotolevel = this->_nodeCount - this->_mouseNode - 1;
 #ifdef SALAMANDER
@@ -575,6 +580,12 @@ protected:
 #else
                 icmd = this->_shellmenu->ShowDirMenu(buff.c_str(), xPos, yPos, gotolevel > 0);
 #endif
+                if (managed)
+                {
+                    const unsigned command = icmd == IDM_GOTO ? sally::diskmap_actions::DirectoryParent : icmd == IDM_OPEN ? sally::diskmap_actions::DirectoryPanel : 0;
+                    if (command) _connector->SubmitActionMenu(command);
+                    return;
+                }
                 if (icmd == IDM_GOTO)
                 {
                     this->_connector->DM_ZoomOut(gotolevel);
@@ -602,6 +613,7 @@ protected:
 
     void OnDestroy()
     {
+        diskmap::IconMailbox::Close(IconOwner);
         if (this->_hicon)
             DestroyIcon(this->_hicon);
         this->_hicon = NULL;
@@ -645,6 +657,7 @@ public:
     }
     ~CDirectoryLine()
     {
+        diskmap::IconMailbox::Close(IconOwner);
         if (this->_sFormatter)
             delete this->_sFormatter;
         this->_sFormatter = NULL;
@@ -681,9 +694,10 @@ public:
 
     BOOL SetPath(CZString const* path)
     {
-        this->_id++;
-
-        CZIconLoader::BeginAsyncLoadIcon(path, SHGFI_SMALLICON | SHGFI_ADDOVERLAYS, this->_hWnd, WM_APP_ICONLOADED, (void*)this->_id)->SetSelfDelete(TRUE);
+        IconOwner->Window = this->_hWnd;
+        this->_id = diskmap::IconMailbox::Begin(IconOwner);
+        if (_id && !CZIconLoader::BeginOwnedIcon(path, SHGFI_SMALLICON | SHGFI_ADDOVERLAYS, IconOwner, _id, WM_APP_ICONLOADED))
+            diskmap::IconMailbox::Take(IconOwner, _id);
 
         this->_path.assign(path->GetString(), path->GetLength());
         this->_rootLen = static_cast<int>(this->_path.length());
@@ -724,7 +738,7 @@ public:
         this->UpdateValues();
         return TRUE;
     }
-    void OnIconLoad(HICON hicon, INT_PTR id)
+    void OnIconLoad(HICON hicon, UINT_PTR id)
     {
         if (id == this->_id)
         {
@@ -887,7 +901,7 @@ public:
             return this->OnContextMenu((HWND)wParam, (short)LOWORD(lParam), (short)HIWORD(lParam)), 0;
 
         case WM_APP_ICONLOADED:
-            return this->OnIconLoad((HICON)wParam, (INT_PTR)lParam), 0;
+            return this->OnIconLoad(diskmap::IconMailbox::Take(IconOwner, static_cast<UINT_PTR>(wParam)), static_cast<UINT_PTR>(wParam)), 0;
 
         case WM_SIZE:
             return this->OnSize(wParam, (short)LOWORD(lParam), (short)HIWORD(lParam)), 0;

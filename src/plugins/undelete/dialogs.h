@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
-class CSnapshotProgressDlg : public CDialog
+class CSnapshotProgressDlg : public CActionDialog
 {
 protected:
     CGUIProgressBarAbstract* ProgressBar;
@@ -21,7 +22,7 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-class CCopyProgressDlg : public CDialog
+class CCopyProgressDlg : public CActionDialog
 {
 protected:
     CGUIProgressBarAbstract *ProgressBar1, *ProgressBar2;
@@ -45,7 +46,7 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-class CConnectDialog : public CDialog
+class CConnectDialog : public CActionDialog
 {
 public:
     CConnectDialog(HWND parent, int panel);
@@ -68,7 +69,7 @@ public:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-class CFileNameDialog : public CDialog
+class CFileNameDialog : public CActionDialog
 {
 public:
     CFileNameDialog(HWND parent, std::wstring& filename);
@@ -82,7 +83,7 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-class CConfigDialog : public CDialog
+class CConfigDialog : public CActionDialog
 {
 public:
     CConfigDialog(HWND parent);
@@ -92,7 +93,7 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-class CRestoreDialog : public CDialog
+class CRestoreDialog : public CActionDialog
 {
 public:
     CRestoreDialog(HWND parent);

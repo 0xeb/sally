@@ -31,3 +31,10 @@ STRINGTABLE
  IDS_SVG_LIGHT, "&Világos"
  IDS_SVG_DARK, "&Sötét"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Parancspaletta"
+    IDS_COMMAND_REFRESH "F&rissítés"
+    IDS_COMMAND_CLOSE "&Kilépés"
+END

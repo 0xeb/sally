@@ -13,6 +13,7 @@
 #include "logo.h"
 #include "darkmode.h"
 #include "common/unicode/helpers.h"
+#include "common/DialogFont.h"
 
 static void FillRectWithColor(HDC hDC, const RECT* rect, COLORREF color)
 {
@@ -119,7 +120,30 @@ CMessageBox::CMessageBox(HWND parent, DWORD flags, const wchar_t* title, CTrunca
 
 CMessageBox::~CMessageBox()
 {
-    // std::string members auto-destroyed
+    if (LocalizedFont) HANDLES(DeleteObject(LocalizedFont));
+}
+
+void CMessageBox::SetupLocalizedFont()
+{
+    const auto original = reinterpret_cast<HFONT>(SendMessageW(HWindow, WM_GETFONT, 0, 0));
+    LOGFONTW description{};
+    if (!original || GetObjectW(original, sizeof(description), &description) != sizeof(description)) return;
+    const auto selected = Sally::Appearance::LocalizedDialogFont(description, LanguageID);
+    if (selected.lfCharSet == description.lfCharSet && wcscmp(selected.lfFaceName, description.lfFaceName) == 0) return;
+    const auto font = HANDLES(CreateFontIndirectW(&selected));
+    if (!font) return;
+
+    const auto previous = LocalizedFont;
+    LocalizedFont = font;
+    // The neutral resource supplies the original size/weight. Assign its
+    // selected-language face before truncation, hyperlink creation or layout.
+    SendMessageW(HWindow, WM_SETFONT, reinterpret_cast<WPARAM>(font), FALSE);
+    EnumChildWindows(HWindow, [](HWND child, LPARAM value) -> BOOL
+    {
+        SendMessageW(child, WM_SETFONT, static_cast<WPARAM>(value), FALSE);
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(font));
+    if (previous) HANDLES(DeleteObject(previous));
 }
 
 void CMessageBox::Transfer(CTransferInfo& ti)
@@ -427,8 +451,17 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case WM_GETFONT:
+        if (LocalizedFont)
+        {
+            SetWindowLongPtrW(HWindow, DWLP_MSGRESULT, reinterpret_cast<LONG_PTR>(LocalizedFont));
+            return TRUE;
+        }
+        break;
+
     case WM_INITDIALOG:
     {
+        SetupLocalizedFont();
         // unmask individual parts of the flag
         DWORD flagsType = Flags & MSGBOXEX_TYPEMASK;
         DWORD flagsIcon = Flags & MSGBOXEX_ICONMASK;

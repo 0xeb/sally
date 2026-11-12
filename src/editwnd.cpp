@@ -13,6 +13,8 @@
 #include "plugins.h"
 #include "fileswnd.h"
 #include "editwnd.h"
+#include "command_actions_context.h"
+#include "command_actions_native.h"
 #include "stswnd.h"
 #include "darkmode.h"
 #include "common/CommandShellService.h"
@@ -340,12 +342,15 @@ BSHandlerSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
         break;
     }
 
-    case WM_DESTROY:
+    case WM_NCDESTROY:
     {
-        // clean up the stored OldWndProc
-        // W forms, matching AttachBackspaceHandler's install.
+        // Keep the entire subclass chain through WM_NCDESTROY. Autocomplete
+        // and common-controls subclasses installed above us release their COM
+        // references there. Restoring our predecessor at WM_DESTROY bypassed
+        // that cleanup and leaked one suggestion source per Copy dialog.
         WNDPROC currentWndProc = (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
-        SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)OldWndProc);
+        if (currentWndProc == BSHandlerSubclassProc)
+            SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)OldWndProc);
 
         RemovePropA(hwnd, BACKSPACE_SUBCLASSPROC);
         break;
@@ -480,6 +485,15 @@ LRESULT
 CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CEditLine::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN)
+    {
+        MSG input{}; input.hwnd = HWindow; input.message = uMsg; input.wParam = wParam; input.lParam = lParam;
+        if (sally::commands::MainActionTextInputProtected(MainWindow, input))
+        {
+            SkipCharacter = FALSE;
+            return CWindow::WindowProc(uMsg, wParam, lParam); // Native editing retains priority over command-line navigation shortcuts.
+        }
+    }
     switch (uMsg)
     {
     case WM_CHAR:
@@ -664,6 +678,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SETFOCUS:
     {
+        sally::commands::TrackActionTextComposition(HWindow);
         SelChangeDisabled = TRUE;
         LRESULT res = CWindow::WindowProc(uMsg, wParam, lParam);
         SelChangeDisabled = FALSE;
@@ -786,15 +801,6 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (wParam == VK_SHIFT && firstPress && panel->Dirs->Count + panel->Files->Count > 0)
         {
             panel->SelectItems = !panel->GetSel(panel->FocusedIndex);
-        }
-
-        // Ctrl+Shift+Down opened the command line from the panel; it also goes back
-        if (wParam == VK_DOWN && controlPressed && shiftPressed && !altPressed &&
-            !MainWindow->EditWindow->Dropped())
-        {
-            if (firstPress) // a held key stays here instead of flipping between panel and command line
-                MainWindow->FocusPanel(MainWindow->GetActivePanel());
-            return 0;
         }
 
         if (MainWindow->EditWindow->Dropped())

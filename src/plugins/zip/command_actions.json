@@ -1,0 +1,536 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "pack"
+    },
+    {
+      "id": "configuration"
+    },
+    {
+      "id": "volume"
+    },
+    {
+      "id": "sfx"
+    },
+    {
+      "id": "texts"
+    },
+    {
+      "id": "favorites"
+    },
+    {
+      "id": "create-sfx"
+    },
+    {
+      "id": "comment"
+    },
+    {
+      "id": "preview"
+    }
+  ],
+  "actions": [
+    {
+      "id": "pack.advanced",
+      "adapter": 105,
+      "label": 12510,
+      "category": 1007,
+      "contexts": [
+        "pack"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "pack.configuration",
+      "adapter": 109,
+      "label": 12511,
+      "category": 1007,
+      "contexts": [
+        "pack"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults",
+      "adapter": 113,
+      "label": 12512,
+      "category": 1007,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "volume.browse",
+      "adapter": 141,
+      "label": 12513,
+      "category": 1007,
+      "contexts": [
+        "volume"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "create-sfx.advanced",
+      "adapter": 105,
+      "label": 12514,
+      "category": 1007,
+      "contexts": [
+        "create-sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "texts.reset",
+      "adapter": 198,
+      "label": 12515,
+      "category": 1007,
+      "contexts": [
+        "texts"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "favorites.rename",
+      "adapter": 212,
+      "label": 12516,
+      "category": 1007,
+      "contexts": [
+        "favorites"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "favorites.remove",
+      "adapter": 213,
+      "label": 12517,
+      "category": 1007,
+      "contexts": [
+        "favorites"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "favorites.remove-all",
+      "adapter": 214,
+      "label": 12518,
+      "category": 1007,
+      "contexts": [
+        "favorites"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-menu",
+      "adapter": 200,
+      "label": 12519,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.wait-for",
+      "adapter": 192,
+      "label": 12520,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.texts",
+      "adapter": 191,
+      "label": 12521,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.icon",
+      "adapter": 160,
+      "label": 12522,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.export",
+      "adapter": 401,
+      "label": 12523,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 69,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.import",
+      "adapter": 402,
+      "label": 12524,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 73,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.preview",
+      "adapter": 403,
+      "label": 12525,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 86,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.reset-all",
+      "adapter": 404,
+      "label": 12526,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 82,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "sfx.reset-values",
+      "adapter": 405,
+      "label": 12527,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 82,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.reset-texts",
+      "adapter": 406,
+      "label": 12528,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 84,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.add-favorite",
+      "adapter": 407,
+      "label": 12529,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 65,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.favorites",
+      "adapter": 408,
+      "label": 12530,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 70,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.last-used",
+      "adapter": 409,
+      "label": 12531,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [
+        {
+          "context": "sfx",
+          "key": 76,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "sfx.manage-favorites",
+      "adapter": 411,
+      "label": 12532,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-temporary",
+      "adapter": 861,
+      "label": 12533,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-program-files",
+      "adapter": 862,
+      "label": 12534,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-windows",
+      "adapter": 863,
+      "label": 12535,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-system",
+      "adapter": 864,
+      "label": 12536,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-environment",
+      "adapter": 865,
+      "label": 12537,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "sfx.directory-registry",
+      "adapter": 866,
+      "label": 12538,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comment.save",
+      "adapter": 851,
+      "label": 12539,
+      "category": 1007,
+      "contexts": [
+        "comment"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "pack.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "pack"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "volume.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "volume"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "sfx.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "sfx"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "texts.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "texts"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "favorites.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "favorites"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "create-sfx.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "create-sfx"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "comment.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "comment"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "preview.about",
+      "adapter": 122,
+      "label": 12540,
+      "category": 1007,
+      "contexts": [
+        "preview"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "preview.website",
+      "adapter": 119,
+      "label": 12541,
+      "category": 1007,
+      "contexts": [
+        "preview"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "preview.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1007,
+      "contexts": [
+        "preview"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "main.comment",
+      "menuCommand": 4,
+      "label": 1132,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.create-sfx",
+      "menuCommand": 1,
+      "label": 1117,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.test",
+      "menuCommand": 3,
+      "label": 1118,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

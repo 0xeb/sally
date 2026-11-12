@@ -252,7 +252,14 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
         OS<wchar_t>::OS_ReleaseLibraryData();
         return NULL;
     }
-    InitializeWinLib(L"Undelete" /* DO NOT TRANSLATE! */, DLLInstance);
+    if (!InitializeWinLib(L"Undelete" /* DO NOT TRANSLATE! */, DLLInstance))
+    {
+        ReleaseWinLib(DLLInstance);
+        ReleaseFS();
+        OS<wchar_t>::OS_ReleaseLibraryData();
+        return NULL;
+    }
+    sally::undelete_actions::Calls().Resume();
     SetupWinLibHelp(HTMLHelpCallback);
 
     InitIconOverlays();
@@ -297,6 +304,7 @@ void WINAPI CPluginInterface::About(HWND parent)
 BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
+    if (!sally::undelete_actions::Calls().Release(force != FALSE)) return FALSE;
     ReleaseFS();
     OS<wchar_t>::OS_ReleaseLibraryData();
     ReleaseWinLib(DLLInstance);
@@ -398,7 +406,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
     case CMD_RESTORE_ENCRYPTED:
     {
         CRestoreDialog dlg(parent);
-        if (dlg.Execute() == IDCANCEL)
+        if (dlg.Execute() != IDOK)
             return FALSE;
         return RestoreEncryptedFiles(dlg.TargetPath.c_str(), parent);
         // SalamanderGeneral->SalMessageBox(parent, "Not implemented yet.", "Restore", MB_OK | MB_ICONINFORMATION);

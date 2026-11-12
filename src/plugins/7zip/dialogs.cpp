@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -580,12 +580,29 @@ CExtOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         EnableWindow(GetDlgItem(HWindow, IDC_NA_CONFIRMPASSWORD_TXT), FALSE);
 
         CompressParamsDlg.HWindow = HWindow;
+        if (!NamedActions.Initialize(HWindow, [this] {
+            // Password text stays in its native edit/model. Notifications below
+            // invalidate its origin without copying secrets into action state.
+            auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow,
+                {IDC_SHOW_CONFIG, IDC_NA_ARCHIVE, IDC_NA_ENCRYPTFILES, IDC_NA_NOTAGAIN, IDC_CFG_COMPRESS_LEVEL,
+                 IDC_CFG_COMPRESS_METHOD, IDC_CFG_DICT_SIZE, IDC_CFG_WORD_SIZE, IDC_CFG_SOLID_ARCHIVE});
+            fields.push_back({20000, 0, Archive});
+            return fields;
+        })) { EndDialog(HWindow, IDCANCEL); return FALSE; }
 
         break; // request focus from DefDlgProc
     }
 
+    case WM_DESTROY:
+        NamedActions.Window.Close();
+        break;
     case WM_COMMAND:
     {
+        if (NamedActions.Route(LOWORD(wParam))) return TRUE;
+        if (NamedActions.Busy() && (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)) return TRUE;
+        if (HIWORD(wParam) == EN_CHANGE &&
+            (LOWORD(wParam) == IDC_NA_PASSWORD || LOWORD(wParam) == IDC_NA_CONFIRMPASSWORD))
+            NamedActions.Window.Invalidate();
         if (LOWORD(wParam) == IDOK)
         {
             // validate passwords
@@ -624,7 +641,9 @@ CExtOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 CConfig draft = Config;
                 draft.ShowExtendedOptions = !GetNotAgain();
-                if (EditConfiguration(HWindow, draft))
+                const BOOL accepted = EditConfiguration(HWindow, draft);
+                if (!NamedActions.Continuation()) return TRUE;
+                if (accepted)
                 {
                     NotAgain = !draft.ShowExtendedOptions;
                     // This flag belongs to the parent pack dialog until its OK.

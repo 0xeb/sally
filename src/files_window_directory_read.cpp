@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 
 #include "cfgdlg.h"
 #include "plugins.h"
@@ -76,6 +77,8 @@ BOOL IsFilePlaceholderW(WIN32_FIND_DATAW const* findData)
 BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory()");
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
 
     //  TRACE_I("ReadDirectory: begin");
 
@@ -1763,6 +1766,8 @@ void SortFilesAndDirectories(CFilesArray* files, CFilesArray* dirs, CSortType so
 void CFilesWindow::SortDirectory(CFilesArray* files, CFilesArray* dirs)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::SortDirectory()");
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
 
     if (files == NULL)
         files = Files;

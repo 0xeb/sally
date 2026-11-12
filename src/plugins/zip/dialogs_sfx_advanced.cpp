@@ -30,9 +30,8 @@
 #include "prevsfx.h"
 
 #include "iosfxset.h"
+#include <algorithm>
 
-TIndirectArray2<CFavoriteSfx> Favorities(8);
-CFavoriteSfx LastUsedSfxSet;
 
 //******************************************************************************
 //
@@ -40,41 +39,57 @@ CFavoriteSfx LastUsedSfxSet;
 //
 
 INT_PTR WINAPI AdvancedSEDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
-    CALL_STACK_MESSAGE4("AdvancedSEDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
-                        lParam);
-    static CAdvancedSEDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto dlg = reinterpret_cast<CAdvancedSEDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        SalamanderGUI->ArrangeHorizontalLines(hDlg);
-        dlg = (CAdvancedSEDialog*)lParam;
+        dlg = reinterpret_cast<CAdvancedSEDialog*>(lParam);
+        if (!dlg || !dlg->Admission) return FALSE;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
+        SalamanderGUI->ArrangeHorizontalLines(hDlg);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_ADVANCEDSE, [dlg](unsigned command) {
+                return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
+            })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
+        return result;
     }
+    if (!dlg) return FALSE;
+    if (dlg->NamedActions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (uMsg == WM_COMMAND && dlg->NamedActions.Route(LOWORD(wParam))) return TRUE;
+    const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+        dlg->Dlg = nullptr;
+    }
+    return result;
+}
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    else if (IsWindow(hDlg)) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }
 
 int CAdvancedSEDialog::Proceed()
 {
+    if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::Proceed()");
 
     EnableWindow(Parent, FALSE);
 
-    CreateDialogParam(HLanguage, MAKEINTRESOURCE(IDD_ADVANCEDSE),
+    const auto owner = CreateDialogParam(HLanguage, MAKEINTRESOURCE(IDD_ADVANCEDSE),
                       Parent, AdvancedSEDlgProc, (LPARAM)this);
-    if (!Dlg)
-        return -1;
-
-    MSG msg;
-    while (GetMessageW(&msg, NULL, 0, 0)) // && IsWindow(Dlg))
+    if (!owner) { EnableWindow(Parent, TRUE); return -1; }
+    MSG msg{}; bool quit = false;
+    while (IsWindow(owner))
     {
-        if (!TranslateAccelerator(Dlg, Accel, &msg) &&
+        const auto result = GetMessageW(&msg, NULL, 0, 0);
+        if (result <= 0) { quit = result == 0; break; }
+        if (!NamedActions.HandleKey(msg) &&
+            (sally::plugin_actions::GetConnection() || !TranslateAccelerator(owner, Accel, &msg)) &&
             !IsDialogMessage(Dlg, &msg))
         {
             TranslateMessage(&msg);
@@ -82,8 +97,9 @@ int CAdvancedSEDialog::Proceed()
         }
     }
 
+    if (IsWindow(owner)) DestroyWindow(owner);
     EnableWindow(Parent, TRUE);
-
+    if (quit) PostQuitMessage(static_cast<int>(msg.wParam));
     return Result;
 }
 
@@ -96,6 +112,9 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
         return OnInit(wParam, lParam);
+    case WM_ENTERMENULOOP:
+        if (!NamedActions.Busy()) CreateFavoritesMenu();
+        break;
     case WM_COMMAND:
         switch (LOWORD(wParam))
         {
@@ -163,8 +182,8 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         default:
         {
-            if (LOWORD(wParam) >= CM_SFX_FAVORITE &&
-                LOWORD(wParam) < CM_SFX_FAVORITE + Favorities.Count)
+            if (LOWORD(wParam) >= sally::zip_actions::FavoriteCommandFirst &&
+                LOWORD(wParam) < sally::zip_actions::FavoriteCommandFirst + FavoriteMenuSnapshot.size())
                 return OnFavoriteOption(LOWORD(wParam));
         }
         }
@@ -193,6 +212,7 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     */
 
     case WM_DESTROY:
+        if (DraftIcons) { DestroyIcons(DraftIcons, DraftIconsCount); DraftIcons = nullptr; DraftIconsCount = 0; }
         if (SpecDirMenu)
             DestroyMenu(SpecDirMenu);
         if (LargeIcon)
@@ -200,7 +220,7 @@ CAdvancedSEDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (SmallIcon)
             DestroyIcon(SmallIcon);
         SubClassSmallIcon(IDC_EXEICON, false);
-        PostQuitMessage(0);
+
         break;
 
     case WM_USER_GETICON:
@@ -399,7 +419,8 @@ BOOL CAdvancedSEDialog::OnSpecDir(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     {
         RECT r;
         GetWindowRect(hwndCtl, &r);
-        TrackPopupMenuEx(SpecDirMenuPopup, TPM_LEFTALIGN | TPM_TOPALIGN, r.right, r.top, Dlg, NULL);
+        const auto command = NamedActions.TrackMenu(SpecDirMenuPopup, TPM_LEFTALIGN | TPM_TOPALIGN, r.right, r.top);
+        if (command) OnSpecDirMenu(static_cast<WORD>(command));
     }
     return TRUE;
 }
@@ -472,32 +493,26 @@ BOOL CAdvancedSEDialog::OnRemove(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     return TRUE;
 }
 
-BOOL CAdvancedSEDialog::OnWaitFor(WORD wNotifyCode, WORD wID, HWND hwndCtl)
+BOOL CAdvancedSEDialog::OnWaitFor(WORD, WORD, HWND)
 {
-    CALL_STACK_MESSAGE3("CAdvancedSEDialog::OnWaitFor(0x%X, 0x%X, )",
-                        wNotifyCode, wID);
-    WaitForDialog(Dlg, TmpSfxSettings.WaitFor, _countof(TmpSfxSettings.WaitFor));
+    char staged[sizeof(TmpSfxSettings.WaitFor)]; // frozen SFX byte-field adapter
+    memcpy(staged, TmpSfxSettings.WaitFor, sizeof(staged));
+    const auto result = WaitForDialog(Dlg, staged, sizeof(staged));
+    if (!NamedActions.Continuation()) return TRUE;
+    if (result == IDOK) memcpy(TmpSfxSettings.WaitFor, staged, sizeof(staged));
     return TRUE;
 }
-
-BOOL CAdvancedSEDialog::OnTexts(WORD wNotifyCode, WORD wID, HWND hwndCtl)
+BOOL CAdvancedSEDialog::OnTexts(WORD, WORD, HWND)
 {
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnText()");
-    LRESULT i = SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_GETCURSEL, 0, 0);
-    if (i != CB_ERR)
-    {
-        CSfxLang* lang = (CSfxLang*)SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_GETITEMDATA, i, 0);
-        if ((LRESULT)lang != CB_ERR)
-        {
-            CSfxTextsDialog dlg(Dlg, &TmpSfxSettings, lang);
-            dlg.Proceed();
-        }
-        else
-            TRACE_E("nepodarilo se ziskat aktualni jazyk z comboboxu");
-    }
-    else
-        TRACE_E("nepodarilo se ziskat aktualni jazyk z comboboxu");
-
+    const auto index = SendDlgItemMessageW(Dlg, IDC_LANGUAGE, CB_GETCURSEL, 0, 0);
+    if (index == CB_ERR) return TRUE;
+    const auto language = reinterpret_cast<CSfxLang*>(SendDlgItemMessageW(Dlg, IDC_LANGUAGE, CB_GETITEMDATA, index, 0));
+    if (!language || reinterpret_cast<LRESULT>(language) == CB_ERR) return TRUE;
+    auto staged = TmpSfxSettings;
+    CSfxTextsDialog dialog(Dlg, &staged, language);
+    const auto result = dialog.Proceed();
+    if (!NamedActions.Continuation()) return TRUE;
+    if (result == IDOK) TmpSfxSettings = std::move(staged);
     return TRUE;
 }
 
@@ -539,90 +554,27 @@ static BOOL PickIconPathOwned(FPickIconDlg picker, HWND owner, std::wstring& pat
     return TRUE;
 }
 
-BOOL CAdvancedSEDialog::OnChangeIcon(WORD wNotifyCode, WORD wID, HWND hwndCtl)
+BOOL CAdvancedSEDialog::OnChangeIcon(WORD, WORD, HWND)
 {
-    CALL_STACK_MESSAGE3("CAdvancedSEDialog::OnChangeIcon(0x%X, 0x%X, )",
-                        wNotifyCode, wID);
-    int errorID = 0;
-    HINSTANCE Shell32DLL = LoadLibraryW(L"shell32.dll");
-    if (Shell32DLL)
+    HMODULE shell = LoadLibraryW(L"shell32.dll");
+    if (!shell) return TRUE;
+    struct Library { HMODULE Value; ~Library() { FreeLibrary(Value); } } library{shell};
+    const auto picker = reinterpret_cast<FPickIconDlg>(GetProcAddress(shell, reinterpret_cast<LPCSTR>(62)));
+    if (!picker) return TRUE;
+    auto candidate = TmpSfxSettings;
+    std::wstring file = ZipTextToWide(candidate.IconFile);
+    DWORD index = candidate.IconIndex;
+    const bool selected = PickIconPathOwned(picker, Dlg, file, index);
+    if (!selected) { NamedActions.Continuation(); return TRUE; }
+    std::wstring expanded;
+    if (SPLExpandEnvironmentStringsOwned(file.c_str(), expanded)) file = std::move(expanded);
+    if (!CopyWideToZipText(file.c_str(), candidate.IconFile, _countof(candidate.IconFile)))
     {
-        FPickIconDlg PickIconDlg = (FPickIconDlg)GetProcAddress(Shell32DLL, (LPCSTR)62); // Min: XP (shell32.dll version 6.0)
-        if (PickIconDlg)
-        {
-            std::wstring file = ZipTextToWide(TmpSfxSettings.IconFile);
-            DWORD index = TmpSfxSettings.IconIndex;
-            if (PickIconPathOwned(PickIconDlg, Dlg, file, index))
-            {
-                std::wstring expanded;
-                if (SPLExpandEnvironmentStringsOwned(file.c_str(), expanded))
-                    file = std::move(expanded);
-
-                std::string encodedFile;
-                if (!TryWideToZipText(file.c_str(), encodedFile) ||
-                    encodedFile.size() >= _countof(TmpSfxSettings.IconFile))
-                    errorID = IDS_TOOLONGNAME;
-
-                HICON iconLarge, iconSmall;
-                CIcon* icons;
-                int count;
-                if (!errorID)
-                    switch (LoadIcons(file.c_str(), index, &icons, &count))
-                {
-                case 1:
-                    errorID = IDS_ERROPENICO;
-                    break;
-                case 2:
-                    errorID = IDS_ERRLOADLIB;
-                    break;
-                case 3:
-                    errorID = IDS_ERRLOADLIB2;
-                    break;
-                case 4:
-                    errorID = IDS_ERRLOADICON;
-                    break;
-                }
-                if (!errorID)
-                {
-                    if (ExtractIconExW(file.c_str(), index, &iconLarge, &iconSmall, 1))
-                    {
-                        lstrcpyA(TmpSfxSettings.IconFile, encodedFile.c_str());
-                        TmpSfxSettings.IconIndex = index;
-                        if (SmallIcon)
-                            DestroyIcon(SmallIcon);
-                        if (LargeIcon)
-                            DestroyIcon(LargeIcon);
-                        SmallIcon = iconSmall;
-                        LargeIcon = iconLarge;
-                        if (PackOptions->Icons)
-                            DestroyIcons(PackOptions->Icons, PackOptions->IconsCount);
-                        PackOptions->Icons = icons;
-                        PackOptions->IconsCount = count;
-                        InvalidateRect(GetDlgItem(Dlg, IDC_EXEICON), NULL, TRUE);
-                        UpdateWindow(GetDlgItem(Dlg, IDC_EXEICON));
-                    }
-                    else
-                    {
-                        DestroyIcons(icons, count);
-                        errorID = IDS_ERRLOADICON;
-                    }
-                }
-            }
-        }
-        else
-            errorID = IDS_ERRGETPROCADDRESS;
+        SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_TOOLONGNAME).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
+        return TRUE;
     }
-    else
-        errorID = IDS_ERRLAODSHELLDLL;
-    if (errorID)
-    {
-        int e = GetLastError();
-        const std::wstring message = FormatZipErrorMessage(errorID, e);
-        SalamanderGeneral->SalMessageBox(Dlg, message.c_str(),
-                                         LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
-    }
-    if (Shell32DLL)
-        FreeLibrary(Shell32DLL);
+    candidate.IconIndex = index;
+    LoadFavSettings(&candidate);
     return TRUE;
 }
 
@@ -702,7 +654,12 @@ BOOL CAdvancedSEDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         }
 
         PackOptions->SfxSettings = TmpSfxSettings;
-
+        if (DraftIcons)
+        {
+            if (PackOptions->Icons) DestroyIcons(PackOptions->Icons, PackOptions->IconsCount);
+            PackOptions->Icons = DraftIcons; PackOptions->IconsCount = DraftIconsCount;
+            DraftIcons = nullptr; DraftIconsCount = 0;
+        }
         EndDialog(IDOK);
     }
 
@@ -854,31 +811,6 @@ int CompareMenuItems(char* name1, char* name2)
 */
 }
 
-void SortFavoriteSettings(int left, int right)
-{
-    CALL_STACK_MESSAGE_NONE
-    int i = left, j = right;
-    char* pivot = Favorities[(i + j) / 2]->Name;
-    do
-    {
-        while (CompareMenuItems(Favorities[i]->Name, pivot) < 0 && i < right)
-            i++;
-        while (CompareMenuItems(pivot, Favorities[j]->Name) < 0 && j > left)
-            j--;
-        if (i <= j)
-        {
-            CFavoriteSfx* tmp = Favorities[i];
-            Favorities[i] = Favorities[j];
-            Favorities[j] = tmp;
-            i++;
-            j--;
-        }
-    } while (i <= j); // do they have to match?
-    if (left < j)
-        SortFavoriteSettings(left, j);
-    if (i < right)
-        SortFavoriteSettings(i, right);
-}
 
 BOOL CAdvancedSEDialog::InitMenu()
 {
@@ -901,7 +833,7 @@ BOOL CAdvancedSEDialog::InitMenu()
     CreateFavoritesMenu();
 
     MENUITEMINFOW mi;
-    if (!*LastUsedSfxSet.Name)
+    if (!sally::zip_actions::LastUsed().Read()->Value)
     {
         memset(&mi, 0, sizeof(mi));
         mi.cbSize = sizeof(mi);
@@ -927,84 +859,30 @@ BOOL CAdvancedSEDialog::InitMenu()
 
 BOOL CAdvancedSEDialog::CreateFavoritesMenu()
 {
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::CreateFavoritesMenu()");
-    MENUITEMINFOW mi;
+    const auto snapshot = sally::zip_actions::SortedFavorites();
+    FavoriteMenuSnapshot = snapshot.Values;
+    NamedActions.SetFavorites(snapshot);
+    MENUITEMINFOW info{}; info.cbSize = sizeof(info); info.fMask = MIIM_SUBMENU;
     if (FavoritiesMenu)
     {
-        // remove the submenu from the 'Favorities' item
-        memset(&mi, 0, sizeof(mi));
-        mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_SUBMENU;
-        mi.hSubMenu = NULL;
-        SetMenuItemInfoW(Menu, CM_SFX_FAVORITIES, FALSE, &mi);
+        SetMenuItemInfoW(Menu, CM_SFX_FAVORITIES, FALSE, &info);
         DestroyMenu(FavoritiesMenu);
     }
     FavoritiesMenu = CreatePopupMenu();
-    if (!FavoritiesMenu)
+    if (!FavoritiesMenu) return FALSE;
+    for (std::size_t i = 0; i < FavoriteMenuSnapshot.size(); ++i)
     {
-        TRACE_E("Nedostali jsme FavoritiesMenu ve funkci InitMenu.");
-        return FALSE;
+        auto label = ZipTextToWide(FavoriteMenuSnapshot[i].Value.Name);
+        AppendMenuW(FavoritiesMenu, MF_STRING, sally::zip_actions::FavoriteCommandFirst + i, label.c_str());
     }
-    if (Favorities.Count == 0)
-    {
-        memset(&mi, 0, sizeof(mi));
-        mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_STATE;
-        mi.fType = MFT_STRING;
-        mi.fState = MFS_DISABLED;
-        mi.wID = CM_SFX_FAVORITE;
-        // Named local: LangStr returns by value, so dwTypeData pointed at a
-        // freed buffer by the time lstrlenW and InsertMenuItemW read it below.
-        std::wstring emptyLabelW = LangStr(IDS_EMPTY);
-        mi.dwTypeData = const_cast<LPWSTR>(emptyLabelW.c_str());
-        mi.cch = lstrlenW(mi.dwTypeData);
-        InsertMenuItemW(FavoritiesMenu, 0, TRUE, &mi);
-    }
+    if (FavoriteMenuSnapshot.empty()) AppendMenuW(FavoritiesMenu, MF_STRING | MF_GRAYED, sally::zip_actions::FavoriteCommandFirst, LangStr(IDS_EMPTY).c_str());
     else
     {
-        SortFavoriteSettings(0, Favorities.Count - 1);
-        int i;
-        for (i = 0; i < Favorities.Count; i++)
-        {
-            CFavoriteSfx* fav;
-
-            fav = Favorities[i];
-            memset(&mi, 0, sizeof(mi));
-            mi.cbSize = sizeof(mi);
-            mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_DATA;
-            mi.fType = MFT_STRING;
-            mi.wID = CM_SFX_FAVORITE + i;
-            mi.dwItemData = (ULONG_PTR)fav;
-            // fav->Name is a narrow registry field, so it bridges here. The
-            // holder must outlive the call below - mi.dwTypeData borrows, it does not copy.
-            std::wstring favNameW = ZipTextToWide(fav->Name);
-            mi.dwTypeData = favNameW.data();
-            mi.cch = (UINT)favNameW.size();
-            InsertMenuItemW(FavoritiesMenu, i, TRUE, &mi);
-        }
-        memset(&mi, 0, sizeof(mi));
-        mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE;
-        mi.fType = MFT_SEPARATOR;
-        InsertMenuItemW(FavoritiesMenu, Favorities.Count /*i++*/, TRUE, &mi);
-
-        memset(&mi, 0, sizeof(mi));
-        mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE | MIIM_ID;
-        mi.fType = MFT_STRING;
-        mi.wID = CM_SFX_MANAGE;
-        mi.dwTypeData = const_cast<LPWSTR>(LangStr(IDS_MANAGE).c_str());
-        mi.cch = lstrlenW(mi.dwTypeData);
-        InsertMenuItemW(FavoritiesMenu, Favorities.Count + 1 /*i*/, TRUE, &mi);
+        AppendMenuW(FavoritiesMenu, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(FavoritiesMenu, MF_STRING, CM_SFX_MANAGE, LangStr(IDS_MANAGE).c_str());
     }
-
-    // assign the submenu to the 'Favorities' item
-    memset(&mi, 0, sizeof(mi));
-    mi.cbSize = sizeof(mi);
-    mi.fMask = MIIM_SUBMENU;
-    mi.hSubMenu = FavoritiesMenu;
-    SetMenuItemInfoW(Menu, CM_SFX_FAVORITIES, FALSE, &mi);
-
+    info.hSubMenu = FavoritiesMenu;
+    SetMenuItemInfoW(Menu, CM_SFX_FAVORITIES, FALSE, &info);
     return TRUE;
 }
 
@@ -1044,8 +922,9 @@ BOOL CAdvancedSEDialog::OnImport()
     ofn.lpstrDefExt = L"set";
 
     std::vector<std::wstring> selectedFiles;
-    if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) &&
-        !selectedFiles.empty())
+    const bool selected = SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) && !selectedFiles.empty();
+    if (!NamedActions.Continuation(true)) return TRUE;
+    if (selected)
     {
         const std::wstring& selectedFile = selectedFiles[0];
         CFile* file;
@@ -1245,13 +1124,16 @@ BOOL CAdvancedSEDialog::OnExport()
     ofn.lpstrDefExt = L"set";
 
     std::wstring fileNameW;
-    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileNameW))
+    const bool selected = SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileNameW);
+    if (!NamedActions.Continuation(true)) return TRUE;
+    if (selected)
     {
         // test whether it already exists
         if (SalamanderGeneral->SalGetFileAttributes(fileNameW.c_str()) == 0xFFFFFFFF ||
             SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_EXPORTOVEWRITE).c_str(), LoadStrW(IDS_PLUGINNAME).c_str(),
                                               MB_YESNO | MB_ICONQUESTION) == IDYES)
         {
+            if (!NamedActions.Continuation()) return TRUE;
             CFile* file;
             int ret = PackObject->CreateCFile(&file, fileNameW.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
                                               CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, PE_NOSKIP, NULL,
@@ -1291,6 +1173,7 @@ BOOL CAdvancedSEDialog::OnPreview()
 {
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnPreview()");
     CSfxSettings settings;
+    char about[SE_MAX_ABOUT]{};
 
     if (!GetSettings(&settings))
         return TRUE;
@@ -1307,7 +1190,7 @@ BOOL CAdvancedSEDialog::OnPreview()
             if (strcmp(TmpSfxSettings.Vendor, lang->Vendor) != 0 || strcmp(TmpSfxSettings.WWW, lang->WWW) != 0)
                 sprintf(buffer, "%s\r\n%s\r\n\r\n", lang->Vendor, lang->WWW);
             strcat_s(buffer, lang->AboutLicenced);
-            lstrcpynA(PackOptions->About, buffer, SE_MAX_ABOUT);
+            lstrcpynA(about, buffer, SE_MAX_ABOUT);
         }
     }
 
@@ -1353,7 +1236,7 @@ BOOL CAdvancedSEDialog::OnPreview()
         const std::wstring aboutButton1 = LangStr(IDS_SFXABOUTBTN1);
         const std::wstring aboutButton2 = LangStr(IDS_SFXABOUTBTN2);
         data.Settings = &settings;
-        data.About = PackOptions->About;
+        data.About = about;
         data.AboutButton1 = aboutButton1.c_str();
         data.AboutButton2 = aboutButton2.c_str();
         data.LargeIcon = LargeIcon;
@@ -1365,7 +1248,8 @@ BOOL CAdvancedSEDialog::OnPreview()
             HGLOBAL hGlobal = LoadResource(sfxHInstance, hrsrc);
             if (hGlobal != NULL)
             {
-                INT_PTR ret2 = DialogBoxIndirectParam(HLanguage, (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
+                INT_PTR ret2 = IDCANCEL;
+                if (data.Admission && NamedActions.Continuation()) ret2 = DialogBoxIndirectParam(HLanguage, (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
                                                       (LPARAM)&data);
                 if (ret2 == 0 || ret2 == -1)
                     TRACE_E("DialogBoxIndirectParam failed");
@@ -1386,203 +1270,59 @@ BOOL CAdvancedSEDialog::OnPreview()
     return TRUE;
 }
 
-BOOL CAdvancedSEDialog::OnResetAll()
+BOOL CAdvancedSEDialog::ResetSettings(bool values, bool texts)
 {
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnResetAll()");
-    OnResetValues();
-    OnResetTexts();
-
+    auto candidate = TmpSfxSettings;
+    if (!values && !GetSettings(&candidate)) return TRUE;
+    auto language = values ? DefLanguage : CurrentSfxLang;
+    if (!language) return TRUE;
+    if (values)
+    {
+        candidate.Flags = DefOptions.SfxSettings.Flags;
+        *candidate.Command = 0;
+        lstrcpyA(candidate.TargetDir, DefOptions.SfxSettings.TargetDir);
+        candidate.MBoxStyle = DefOptions.SfxSettings.MBoxStyle;
+        *candidate.MBoxTitle = 0;
+        candidate.SetMBoxText("");
+        *candidate.WaitFor = 0;
+        lstrcpyA(candidate.SfxFile, language->FileName.c_str());
+        std::wstring module;
+        if (!SPLGetModuleFileNameOwned(DLLInstance, module) ||
+            !CopyWideToZipText(module.c_str(), candidate.IconFile, _countof(candidate.IconFile))) return TRUE;
+        candidate.IconIndex = -IDI_SFXICON;
+    }
+    if (texts)
+    {
+        candidate.MBoxStyle = MB_OK;
+        candidate.SetMBoxText("");
+        *candidate.MBoxTitle = 0;
+        lstrcpyA(candidate.Text, language->DlgText);
+        lstrcpyA(candidate.Title, language->DlgTitle);
+        lstrcpyA(candidate.ExtractBtnText, language->ButtonText);
+        lstrcpyA(candidate.Vendor, language->Vendor);
+        lstrcpyA(candidate.WWW, language->WWW);
+    }
+    if (LoadFavSettings(&candidate)) ResetValueControls();
     return TRUE;
 }
-
-BOOL CAdvancedSEDialog::OnResetValues()
-{
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnResetValues()");
-
-    // we cannot directly use TmpSfxSettings = DefOptions.SfxSetting, because it would overwrite
-    // the icon, which might then become invalid
-    TmpSfxSettings.Flags = DefOptions.SfxSettings.Flags;
-    *TmpSfxSettings.Command = 0;
-    lstrcpyA(TmpSfxSettings.TargetDir, DefOptions.SfxSettings.TargetDir);
-    TmpSfxSettings.MBoxStyle = DefOptions.SfxSettings.MBoxStyle;
-    *TmpSfxSettings.MBoxTitle = 0;
-    TmpSfxSettings.SetMBoxText("");
-    *TmpSfxSettings.WaitFor = 0;
-
-    if (!DefLanguage)
-    {
-        //MessageBox(Dlg, LangStr(IDS_NODEFSFX), LangStr(IDS_ERROR), MB_OK | MB_ICONEXCLAMATION);
-        TRACE_E("Neni naloudena DefLanguage pro sfx advanced dialog a je volano reset values.");
-    }
-    else
-    {
-        CurrentSfxLang = DefLanguage;
-        wchar_t langName[128];
-        if (GetLocaleInfoW(MAKELCID(MAKELANGID(DefLanguage->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
-        {
-            wchar_t* c = wcschr(langName, L' ');
-            if (c)
-                *c = 0;
-            if (SendDlgItemMessageW(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, reinterpret_cast<LPARAM>(langName)) == CB_ERR)
-            {
-                SendDlgItemMessageW(Dlg, IDC_LANGUAGE, CB_SETCURSEL, 0, 0);
-            }
-        }
-        lstrcpyA(TmpSfxSettings.SfxFile, DefLanguage->FileName.c_str());
-
-        HICON iconLarge, iconSmall;
-        CIcon* icons;
-        int count;
-        std::wstring fileW;
-        int errorID = 0;
-        if (!SPLGetModuleFileNameOwned(DLLInstance, fileW) ||
-            !CopyWideToZipText(fileW.c_str(), TmpSfxSettings.IconFile,
-                               _countof(TmpSfxSettings.IconFile)))
-            errorID = IDS_TOOLONGNAME;
-        if (!errorID)
-            switch (LoadIcons(fileW.c_str(), -IDI_SFXICON, &icons, &count))
-        {
-        case 1:
-            errorID = IDS_ERROPENICO;
-            break;
-        case 2:
-            errorID = IDS_ERRLOADLIB;
-            break;
-        case 3:
-            errorID = IDS_ERRLOADLIB2;
-            break;
-        case 4:
-            errorID = IDS_ERRLOADICON;
-            break;
-        }
-        if (!errorID)
-        {
-            if (ExtractIconExW(fileW.c_str(), -IDI_SFXICON, &iconLarge, &iconSmall, 1))
-            {
-                TmpSfxSettings.IconIndex = -IDI_SFXICON;
-                if (SmallIcon)
-                    DestroyIcon(SmallIcon);
-                if (LargeIcon)
-                    DestroyIcon(LargeIcon);
-                SmallIcon = iconSmall;
-                LargeIcon = iconLarge;
-                if (PackOptions->Icons)
-                    DestroyIcons(PackOptions->Icons, PackOptions->IconsCount);
-                PackOptions->Icons = icons;
-                PackOptions->IconsCount = count;
-                InvalidateRect(GetDlgItem(Dlg, IDC_EXEICON), NULL, TRUE);
-                UpdateWindow(GetDlgItem(Dlg, IDC_EXEICON));
-            }
-            else
-            {
-                DestroyIcons(icons, count);
-                errorID = IDS_ERRLOADICON;
-            }
-        }
-        if (errorID)
-        {
-            int e = GetLastError();
-            const std::wstring message = FormatZipErrorMessage(errorID, e);
-            SalamanderGeneral->SalMessageBox(Dlg, message.c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
-        }
-    }
-
-    ResetValueControls();
-
-    return TRUE;
-}
-
-BOOL CAdvancedSEDialog::OnResetTexts()
-{
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnResetTexts()");
-    LRESULT i = SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_GETCURSEL, 0, 0);
-    if (i != CB_ERR)
-    {
-        CSfxLang* lang = (CSfxLang*)SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_GETITEMDATA, i, 0);
-        if ((LRESULT)lang != CB_ERR)
-        {
-            TmpSfxSettings.MBoxStyle = MB_OK;
-            TmpSfxSettings.SetMBoxText("");
-            *TmpSfxSettings.MBoxTitle = 0;
-            lstrcpyA(TmpSfxSettings.Text, lang->DlgText);
-            lstrcpyA(TmpSfxSettings.Title, lang->DlgTitle);
-            lstrcpyA(TmpSfxSettings.ExtractBtnText, lang->ButtonText);
-            lstrcpyA(TmpSfxSettings.Vendor, lang->Vendor);
-            lstrcpyA(TmpSfxSettings.WWW, lang->WWW);
-        }
-    }
-
-    return TRUE;
-}
+BOOL CAdvancedSEDialog::OnResetAll() { return ResetSettings(true, true); }
+BOOL CAdvancedSEDialog::OnResetValues() { return ResetSettings(true, false); }
+BOOL CAdvancedSEDialog::OnResetTexts() { return ResetSettings(false, true); }
 
 BOOL CAdvancedSEDialog::OnAddFavorite()
 {
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnAddFavorite()");
-    if (!FavoritiesMenu)
-        return TRUE;
-    CFavoriteSfx* newFav = new CFavoriteSfx;
-
-    if (!newFav)
-    {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_LOWMEM).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
-        return TRUE;
-    }
-
-    if (!GetSettings(&newFav->Settings))
-    {
-        delete newFav;
-        return TRUE;
-    }
-
-    //lstrcpyA(newFav->Settings.IconFile, TmpSfxSettings.IconFile);
-    //newFav->Settings.IconIndex = TmpSfxSettings.IconIndex;
-
-    *newFav->Name = 0;
-    CRenFavDialog renFav(Dlg, newFav->Name, false);
-
-    if (renFav.Proceed() != IDOK)
-    {
-        delete newFav;
-        return TRUE;
-    }
-
-    /*
-  // find the index at which we will insert it
-  int index;
-  for (index = 0; index < Favorities.Count; index++)
-  {
-    if (CompareMenuItems(newFav->Name, Favorities[index]->Name) < 0) break;
-  }
-  */
-
-    if (!Favorities.Add(newFav))
-    {
-        delete newFav;
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_LOWMEM).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
-        return TRUE;
-    }
-    // sorting happens in CreateFavoritiesMenu
-    //SortFavoriteSettings(0, Favorities.Count - 1);
-
-    CreateFavoritesMenu();
-
-    /*
-  // remove "empty" if we are adding the first item
-  if (Favorities.Count == 1) DeleteMenu(FavoritiesMenu, 0, MF_BYPOSITION);
-
-  MENUITEMINFO mi;
-
-  memset(&mi, 0, sizeof(mi));
-  mi.cbSize = sizeof(mi);
-  mi.fMask = MIIM_TYPE | MIIM_ID | MIIM_DATA;
-  mi.fType = MFT_STRING;
-  mi.wID = CM_SFX_FAVORITE + Favorities.Count - 1;
-  mi.dwItemData = (ULONG_PTR) newFav;
-  mi.dwTypeData = newFav->Name;
-  mi.cch = lstrlenA(mi.dwTypeData);
-  InsertMenuItem(FavoritiesMenu, index, TRUE, &mi);
-  */
-
+    const auto before = sally::zip_actions::Favorites().Read();
+    auto values = before->Values;
+    sally::zip_actions::Favorite candidate;
+    if (!GetSettings(&candidate.Value.Settings)) return TRUE;
+    CRenFavDialog dialog(Dlg, candidate.Value.Name, false);
+    const auto result = dialog.Proceed();
+    if (!NamedActions.Continuation()) return TRUE;
+    if (result != IDOK) return TRUE;
+    candidate.Identity = sally::zip_actions::FavoriteSettings::NewIdentity();
+    if (candidate.Identity.empty()) return TRUE;
+    values.push_back(std::move(candidate));
+    if (sally::zip_actions::Favorites().Commit(before->Generation, std::move(values))) CreateFavoritesMenu();
     return TRUE;
 }
 
@@ -1627,142 +1367,81 @@ BOOL CAdvancedSEDialog::OnFavorities()
     p.y = 10;
 
     ClientToScreen(Dlg, &p);
-    TrackPopupMenuEx(FavoritiesMenu, TPM_LEFTALIGN | TPM_TOPALIGN, p.x, p.y, Dlg, NULL);
+    const auto command = NamedActions.TrackMenu(FavoritiesMenu, TPM_LEFTALIGN | TPM_TOPALIGN, p.x, p.y);
+    if (command == CM_SFX_MANAGE) OnManageFavorities();
+    else if (command) OnFavoriteOption(static_cast<WORD>(command));
 
     return TRUE;
 }
 
 BOOL CAdvancedSEDialog::OnFavoriteOption(WORD itemID)
 {
-    CALL_STACK_MESSAGE2("CAdvancedSEDialog::OnFavoriteOption(0x%X)", itemID);
-    MENUITEMINFO mi;
-
-    mi.cbSize = sizeof(MENUITEMINFO);
-    mi.fMask = MIIM_DATA;
-    if (!GetMenuItemInfo(FavoritiesMenu, itemID, FALSE, &mi))
-    {
-        TRACE_E("Nejde ziskat item data vubrane polozky z menu favorities.");
-        return TRUE;
-    }
-    CFavoriteSfx* fav = (CFavoriteSfx*)mi.dwItemData;
-
-    if (LoadFavSettings(&fav->Settings))
-    {
-        ResetValueControls();
-    }
-
+    const auto index = static_cast<unsigned>(itemID - sally::zip_actions::FavoriteCommandFirst);
+    if (index >= FavoriteMenuSnapshot.size()) return TRUE;
+    const auto selected = FavoriteMenuSnapshot[index];
+    const auto current = sally::zip_actions::Favorites().Read();
+    const auto found = std::find_if(current->Values.begin(), current->Values.end(), [&](const auto& row) { return row.Identity == selected.Identity; });
+    if (found == current->Values.end()) return TRUE;
+    // The menu owns the selected settings; no native item borrows a global object.
+    auto settings = selected.Value.Settings;
+    if (LoadFavSettings(&settings)) ResetValueControls();
     return TRUE;
 }
 
 BOOL CAdvancedSEDialog::OnLastUsed()
 {
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnLastUsed()");
-    if (*LastUsedSfxSet.Name)
+    const auto source = sally::zip_actions::LastUsed().Read();
+    if (source->Value)
     {
-        if (LoadFavSettings(&LastUsedSfxSet.Settings))
-        {
-            ResetValueControls();
-        }
+        auto settings = *source->Value;
+        if (LoadFavSettings(&settings)) ResetValueControls();
     }
     return TRUE;
 }
 
-BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* sfxSettings)
+BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* settings)
 {
-    CALL_STACK_MESSAGE1("CAdvancedSEDialog::LoadFavSettings()");
-    CSfxLang* lang = NULL;
-    int i;
-    for (i = 0; i < SfxLanguages->Count; i++)
+    const auto candidate = *settings;
+    CSfxLang* language = nullptr;
+    if (SfxLanguages) for (int i = 0; i < SfxLanguages->Count; ++i)
+        if (!lstrcmpiA((*SfxLanguages)[i]->FileName.c_str(), candidate.SfxFile)) { language = (*SfxLanguages)[i]; break; }
+    if (!language)
     {
-        lang = (*SfxLanguages)[i];
-        if (lstrcmpiA(lang->FileName.c_str(), sfxSettings->SfxFile) == 0)
-            break;
-        lang = NULL;
-    }
-    if (!lang)
-    {
-        const std::wstring message = SPLFormatStringOwned(
-            LangStr(IDS_NOLANGFILE).c_str(), ZipTextToWide(sfxSettings->SfxFile).c_str());
+        const auto message = SPLFormatStringOwned(LangStr(IDS_NOLANGFILE).c_str(), ZipTextToWide(candidate.SfxFile).c_str());
         SalamanderGeneral->SalMessageBox(Dlg, message.c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
-
-    wchar_t langName[128];
-    if (GetLocaleInfoW(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+    CIcon* icons = nullptr;
+    int count = 0;
+    HICON largeIcon = nullptr, smallIcon = nullptr;
+    const auto file = ZipTextToWide(candidate.IconFile);
+    const auto loaded = LoadIcons(file.c_str(), candidate.IconIndex, &icons, &count);
+    if (loaded || !ExtractIconExW(file.c_str(), candidate.IconIndex, &largeIcon, &smallIcon, 1))
     {
-        wchar_t* c = wcschr(langName, L' ');
-        if (c)
-            *c = 0;
-        CurrentSfxLang = lang;
-        SendDlgItemMessageW(Dlg, IDC_LANGUAGE, CB_SELECTSTRING, -1, reinterpret_cast<LPARAM>(langName));
-    }
-
-    TmpSfxSettings.Flags = sfxSettings->Flags;
-    lstrcpyA(TmpSfxSettings.Command, sfxSettings->Command);
-    lstrcpyA(TmpSfxSettings.SfxFile, sfxSettings->SfxFile);
-    lstrcpyA(TmpSfxSettings.Text, sfxSettings->Text);
-    lstrcpyA(TmpSfxSettings.Title, sfxSettings->Title);
-    TmpSfxSettings.MBoxStyle = sfxSettings->MBoxStyle;
-    TmpSfxSettings.SetMBoxText(sfxSettings->MBoxText.c_str());
-    lstrcpyA(TmpSfxSettings.MBoxTitle, sfxSettings->MBoxTitle);
-    lstrcpyA(TmpSfxSettings.TargetDir, sfxSettings->TargetDir);
-    lstrcpyA(TmpSfxSettings.ExtractBtnText, sfxSettings->ExtractBtnText);
-    lstrcpyA(TmpSfxSettings.Vendor, sfxSettings->Vendor);
-    lstrcpyA(TmpSfxSettings.WWW, sfxSettings->WWW);
-    lstrcpyA(TmpSfxSettings.WaitFor, sfxSettings->WaitFor);
-
-    HICON iconLarge, iconSmall;
-    CIcon* icons;
-    int count;
-    int errorID = 0;
-    const std::wstring iconFile = ZipTextToWide(sfxSettings->IconFile);
-    switch (LoadIcons(iconFile.c_str(), sfxSettings->IconIndex, &icons, &count))
-    {
-    case 1:
-        errorID = IDS_ERROPENICO;
-        break;
-    case 2:
-        errorID = IDS_ERRLOADLIB;
-        break;
-    case 3:
-        errorID = IDS_ERRLOADLIB2;
-        break;
-    case 4:
-        errorID = IDS_ERRLOADICON;
-        break;
-    }
-    if (!errorID)
-    {
-        if (ExtractIconExW(iconFile.c_str(), sfxSettings->IconIndex,
-                           &iconLarge, &iconSmall, 1))
-        {
-            lstrcpyA(TmpSfxSettings.IconFile, sfxSettings->IconFile);
-            TmpSfxSettings.IconIndex = sfxSettings->IconIndex;
-            if (SmallIcon)
-                DestroyIcon(SmallIcon);
-            if (LargeIcon)
-                DestroyIcon(LargeIcon);
-            SmallIcon = iconSmall;
-            LargeIcon = iconLarge;
-            if (PackOptions->Icons)
-                DestroyIcons(PackOptions->Icons, PackOptions->IconsCount);
-            PackOptions->Icons = icons;
-            PackOptions->IconsCount = count;
-            InvalidateRect(GetDlgItem(Dlg, IDC_EXEICON), NULL, TRUE);
-            UpdateWindow(GetDlgItem(Dlg, IDC_EXEICON));
-        }
-        else
-        {
-            DestroyIcons(icons, count);
-            errorID = IDS_ERRLOADICON;
-        }
-    }
-    if (errorID)
-    {
-        int err = GetLastError();
-        const std::wstring message = FormatZipErrorMessage(errorID, err);
+        if (icons) DestroyIcons(icons, count);
+        if (largeIcon) DestroyIcon(largeIcon);
+        if (smallIcon) DestroyIcon(smallIcon);
+        const unsigned errors[] = {IDS_ERRLOADICON, IDS_ERROPENICO, IDS_ERRLOADLIB, IDS_ERRLOADLIB2, IDS_ERRLOADICON};
+        const auto message = FormatZipErrorMessage(errors[loaded <= 4 ? loaded : 0], GetLastError());
         SalamanderGeneral->SalMessageBox(Dlg, message.c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
     }
+    if (!NamedActions.Continuation())
+    {
+        DestroyIcons(icons, count); DestroyIcon(largeIcon); DestroyIcon(smallIcon);
+        return FALSE;
+    }
+    TmpSfxSettings = candidate;
+    CurrentSfxLang = language;
+    const auto combo = GetDlgItem(Dlg, IDC_LANGUAGE);
+    for (LRESULT i = 0, n = SendMessageW(combo, CB_GETCOUNT, 0, 0); i < n; ++i)
+        if (reinterpret_cast<CSfxLang*>(SendMessageW(combo, CB_GETITEMDATA, i, 0)) == language)
+        { SendMessageW(combo, CB_SETCURSEL, i, 0); break; }
+    if (SmallIcon) DestroyIcon(SmallIcon);
+    if (LargeIcon) DestroyIcon(LargeIcon);
+    if (DraftIcons) DestroyIcons(DraftIcons, DraftIconsCount);
+    SmallIcon = smallIcon; LargeIcon = largeIcon; DraftIcons = icons; DraftIconsCount = count;
+    InvalidateRect(GetDlgItem(Dlg, IDC_EXEICON), nullptr, TRUE);
     return TRUE;
 }
 
@@ -1772,28 +1451,43 @@ BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* sfxSettings)
 //
 
 INT_PTR WINAPI SfxTextsDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
-    CALL_STACK_MESSAGE4("SfxTextsDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
-                        lParam);
-    static CSfxTextsDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto dlg = reinterpret_cast<CSfxTextsDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        SalamanderGUI->ArrangeHorizontalLines(hDlg);
-        dlg = (CSfxTextsDialog*)lParam;
+        dlg = reinterpret_cast<CSfxTextsDialog*>(lParam);
+        if (!dlg || !dlg->Admission) return FALSE;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
+        SalamanderGUI->ArrangeHorizontalLines(hDlg);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_SFXTEXTS, [dlg](unsigned command) {
+                return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
+            })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
+        return result;
     }
+    if (!dlg) return FALSE;
+    if (dlg->NamedActions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (uMsg == WM_COMMAND && dlg->NamedActions.Route(LOWORD(wParam))) return TRUE;
+    const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+        dlg->Dlg = nullptr;
+    }
+    return result;
+}
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    else if (IsWindow(hDlg)) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }
 
 INT_PTR CSfxTextsDialog::Proceed()
 {
+    if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CSfxTextsDialog::Proceed()");
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_SFXTEXTS),
                           Parent, SfxTextsDlgProc, (LPARAM)this);
@@ -2062,28 +1756,43 @@ BOOL CSfxTextsDialog::OnReset()
 //
 
 INT_PTR WINAPI ManageFavoritiesDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
-    CALL_STACK_MESSAGE4("ManageFavoritiesDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg,
-                        wParam, lParam);
-    static CManageFavoritiesDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto dlg = reinterpret_cast<CManageFavoritiesDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        SalamanderGUI->ArrangeHorizontalLines(hDlg);
-        dlg = (CManageFavoritiesDialog*)lParam;
+        dlg = reinterpret_cast<CManageFavoritiesDialog*>(lParam);
+        if (!dlg || !dlg->Admission) return FALSE;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
+        SalamanderGUI->ArrangeHorizontalLines(hDlg);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_MANFAVS, [dlg](unsigned command) {
+                return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
+            })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
+        return result;
     }
+    if (!dlg) return FALSE;
+    if (dlg->NamedActions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (uMsg == WM_COMMAND && dlg->NamedActions.Route(LOWORD(wParam))) return TRUE;
+    const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+        dlg->Dlg = nullptr;
+    }
+    return result;
+}
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    else if (IsWindow(hDlg)) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }
 
 INT_PTR CManageFavoritiesDialog::Proceed()
 {
+    if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CManageFavoritiesDialog::Proceed()");
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_MANFAVS),
                           Parent, ManageFavoritiesDlgProc, (LPARAM)this);
@@ -2124,23 +1833,27 @@ INT_PTR CManageFavoritiesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lPa
     return FALSE;
 }
 
-BOOL CManageFavoritiesDialog::OnInit(WPARAM wParam, LPARAM lParam)
+void CManageFavoritiesDialog::RefreshFavorites(const std::wstring& selected)
 {
-    CALL_STACK_MESSAGE1("CManageFavoritiesDialog::OnInit");
-
-    HWND wnd = GetDlgItem(Dlg, IDC_FAVORITIES);
-
-    int i;
-    for (i = 0; i < Favorities.Count; i++)
+    auto snapshot = sally::zip_actions::SortedFavorites();
+    FavoriteListGeneration = snapshot.Generation;
+    FavoriteListSnapshot = std::move(snapshot.Values);
+    if (NamedActions.Window.Connected()) NamedActions.PublishFavorites();
+    const auto list = GetDlgItem(Dlg, IDC_FAVORITIES);
+    SendMessageW(list, LB_RESETCONTENT, 0, 0);
+    unsigned index = 0;
+    for (std::size_t i = 0; i < FavoriteListSnapshot.size(); ++i)
     {
-        // Name stays a persisted narrow field; the listbox is wide.
-        SendMessageW(wnd, LB_ADDSTRING, 0,
-                     reinterpret_cast<LPARAM>(ZipTextToWide(Favorities[i]->Name).c_str()));
+        const auto& row = FavoriteListSnapshot[i];
+        const auto label = ZipTextToWide(row.Value.Name);
+        SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
+        if (row.Identity == selected) index = static_cast<unsigned>(i);
     }
-    SendMessage(wnd, LB_SETCURSEL, 0, 0);
-
-    CenterDlgToParent();
-    return TRUE;
+    if (!FavoriteListSnapshot.empty()) SendMessageW(list, LB_SETCURSEL, index, 0);
+}
+BOOL CManageFavoritiesDialog::OnInit(WPARAM, LPARAM)
+{
+    RefreshFavorites(); CenterDlgToParent(); return TRUE;
 }
 
 BOOL CManageFavoritiesDialog::OnFavorities(WORD wNotifyCode, WORD wID, HWND hwndCtl)
@@ -2172,74 +1885,44 @@ BOOL CManageFavoritiesDialog::OnFavorities(WORD wNotifyCode, WORD wID, HWND hwnd
 
 BOOL CManageFavoritiesDialog::OnRenameFavorite()
 {
-    CALL_STACK_MESSAGE1("CManageFavoritiesDialog::OnRenameFavorite()");
-    HWND wnd = GetDlgItem(Dlg, IDC_FAVORITIES);
-    int i = (int)SendMessage(wnd, LB_GETCARETINDEX, 0, 0);
-    if (i != LB_ERR && i >= 0 && i < Favorities.Count)
-    {
-        CRenFavDialog renFav(Dlg, Favorities[i]->Name, true);
-
-        if (renFav.Proceed() == IDOK)
-        {
-            CFavoriteSfx* fav = Favorities[i];
-            SortFavoriteSettings(0, Favorities.Count - 1);
-            SendMessage(wnd, LB_RESETCONTENT, 0, 0);
-            int j = 0;
-            for (i = 0; i < Favorities.Count; i++)
-            {
-                SendMessageW(wnd, LB_ADDSTRING, 0,
-                             reinterpret_cast<LPARAM>(ZipTextToWide(Favorities[i]->Name).c_str()));
-                if (strcmp(fav->Name, Favorities[i]->Name) == 0)
-                    j = i;
-            }
-            /*
-      SendMessage(wnd, LB_SETCARETINDEX, j, FALSE);
-      if (FavFocus) SendMessage(wnd, LB_SETCURSEL, j, 0);
-      */
-            SendMessage(wnd, LB_SETCURSEL, j, 0);
-        }
-    }
+    const auto index = SendDlgItemMessageW(Dlg, IDC_FAVORITIES, LB_GETCURSEL, 0, 0);
+    if (index < 0 || static_cast<std::size_t>(index) >= FavoriteListSnapshot.size()) return TRUE;
+    const auto selected = FavoriteListSnapshot[index];
+    const auto before = sally::zip_actions::Favorites().Read();
+    auto candidate = selected;
+    CRenFavDialog dialog(Dlg, candidate.Value.Name, true);
+    const auto result = dialog.Proceed();
+    if (!NamedActions.Continuation()) return TRUE;
+    if (result != IDOK) return TRUE;
+    auto values = before->Values;
+    const auto found = std::find_if(values.begin(), values.end(), [&](const auto& row) { return row.Identity == selected.Identity; });
+    if (found == values.end()) return TRUE;
+    found->Value = candidate.Value;
+    if (sally::zip_actions::Favorites().Commit(before->Generation, std::move(values))) RefreshFavorites(selected.Identity);
     return TRUE;
 }
-
 BOOL CManageFavoritiesDialog::OnRemoveFavorite()
 {
-    CALL_STACK_MESSAGE1("CManageFavoritiesDialog::OnRemoveFavorite()");
-    int i = (int)SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_GETCARETINDEX, 0, 0);
-    if (i != LB_ERR && i >= 0 && i < Favorities.Count)
-    {
-        wchar_t buf[500];
-        swprintf_s(buf, LangStr(IDS_REMOVEWARN).c_str(), ZipTextToWide(Favorities[i]->Name).c_str());
-        if (SalamanderGeneral->SalMessageBox(Dlg, buf, LoadStrW(IDS_REMOVEWARNTITLE).c_str(), MB_YESNO) == IDYES)
-        {
-            SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_DELETESTRING, i, 0);
-            Favorities.Delete(i);
-            if (Favorities.Count > i + 1)
-                SortFavoriteSettings(i, Favorities.Count - 1);
-        }
-        if (Favorities.Count)
-        {
-            int j = Favorities.Count > i ? i : Favorities.Count - 1;
-            /*
-      SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_SETCARETINDEX, j, FALSE);
-      if (FavFocus) SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_SETCURSEL, j, 0);
-      */
-            SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_SETCURSEL, j, 0);
-        }
-    }
+    const auto index = SendDlgItemMessageW(Dlg, IDC_FAVORITIES, LB_GETCURSEL, 0, 0);
+    if (index < 0 || static_cast<std::size_t>(index) >= FavoriteListSnapshot.size()) return TRUE;
+    const auto selected = FavoriteListSnapshot[index];
+    const auto before = sally::zip_actions::Favorites().Read();
+    const auto prompt = SPLFormatStringOwned(LangStr(IDS_REMOVEWARN).c_str(), ZipTextToWide(selected.Value.Name).c_str());
+    const auto choice = SalamanderGeneral->SalMessageBox(Dlg, prompt.c_str(), LoadStrW(IDS_REMOVEWARNTITLE).c_str(), MB_YESNO);
+    if (!NamedActions.Continuation()) return TRUE;
+    if (choice != IDYES) return TRUE;
+    auto values = before->Values;
+    values.erase(std::remove_if(values.begin(), values.end(), [&](const auto& row) { return row.Identity == selected.Identity; }), values.end());
+    if (sally::zip_actions::Favorites().Commit(before->Generation, std::move(values))) RefreshFavorites();
     return TRUE;
 }
-
 BOOL CManageFavoritiesDialog::OnRemoveAllFavorities()
 {
-    CALL_STACK_MESSAGE1("CManageFavoritiesDialog::OnRemoveAllFavorities()");
-    if (Favorities.Count &&
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_REMOVEALLWARN).c_str(),
-                                         LoadStrW(IDS_REMOVEWARNTITLE).c_str(), MB_YESNO) == IDYES)
-    {
-        SendDlgItemMessage(Dlg, IDC_FAVORITIES, LB_RESETCONTENT, 0, 0);
-        Favorities.Destroy();
-    }
+    const auto before = sally::zip_actions::Favorites().Read();
+    if (before->Values.empty()) return TRUE;
+    const auto choice = SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_REMOVEALLWARN).c_str(), LoadStrW(IDS_REMOVEWARNTITLE).c_str(), MB_YESNO);
+    if (!NamedActions.Continuation()) return TRUE;
+    if (choice == IDYES && sally::zip_actions::Favorites().Commit(before->Generation, {})) RefreshFavorites();
     return TRUE;
 }
 

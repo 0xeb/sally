@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -63,15 +63,15 @@ void CCommonPropSheetPage::NotifDlgJustCreated()
 // CConfigPageViewer
 //
 
-CConfigPageViewer::CConfigPageViewer()
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEVIEWER, IDD_CFGPAGEVIEWER, PSP_HASHELP, NULL)
+CConfigPageViewer::CConfigPageViewer(BOOL& savePosition)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEVIEWER, IDD_CFGPAGEVIEWER, PSP_HASHELP, NULL), SavePosition(savePosition)
 {
 }
 
 void CConfigPageViewer::Transfer(CTransferInfo& ti)
 {
-    ti.RadioButton(IDC_CFG_SAVEPOSONCLOSE, 1, CfgSavePosition);
-    ti.RadioButton(IDC_CFG_SETBYMAINWINDOW, 0, CfgSavePosition);
+    ti.RadioButton(IDC_CFG_SAVEPOSONCLOSE, 1, SavePosition);
+    ti.RadioButton(IDC_CFG_SETBYMAINWINDOW, 0, SavePosition);
 }
 
 //
@@ -156,10 +156,10 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
     return 0;
 }
 
-CConfigDialog::CConfigDialog(HWND parent)
+CConfigDialog::CConfigDialog(HWND parent, BOOL& savePosition, DWORD& lastPage)
     : CPropertyDialog(parent, HLanguage, LoadStr(IDS_CFG_TITLE).c_str(),
-                      LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
-                      NULL, &LastCfgPage, CenterCallback)
+                      lastPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
+                      NULL, &lastPage, CenterCallback), PageViewer(savePosition)
 {
     Add(&PageViewer);
 }

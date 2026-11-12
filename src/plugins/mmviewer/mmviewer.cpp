@@ -11,6 +11,17 @@
 #include "output.h"
 #include "renderer.h"
 #include "mmviewer.h"
+#include "../shared/actions/ThreadLifetime.h"
+#include <algorithm>
+
+#if defined(_M_IX86)
+#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
+#endif
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
+}
 #include "auxtools.h"
 #include "dialogs.h"
 #include "buffer.h"
@@ -44,7 +55,7 @@ HFONT HBoldFont = NULL;
 int FontHeight = -1;
 
 CWindowQueue ViewerWindowQueue("MMViewer Viewers"); // list of all viewer windows
-CThreadQueue ThreadQueue("MMViewer Viewers");       // list of all window threads
+sally::plugin_actions::ViewerThreadLifetime ThreadQueue;       // list of all window threads
 
 const wchar_t* CONFIG_VERSION = L"Version";
 const wchar_t* CONFIG_LOGFONT = L"LogFont";
@@ -83,17 +94,18 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
         {MNTT_PB, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         // Files
         {MNTT_PB, IDS_MENU_FILES, MNTS_B | MNTS_I | MNTS_A, CML_FILES, -1, 0, NULL},
+        {MNTT_IT, IDS_COMMAND_PALETTE, MNTS_B | MNTS_I | MNTS_A, sally::mmviewer::PaletteCommand, -1, 0, (DWORD*)vweActionsConnected},
         {MNTT_IT, IDS_MENU_FILES_OPEN, MNTS_B | MNTS_I | MNTS_A, CM_FILES_OPEN, IDX_TB_OPEN, 0, NULL},
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_FILES_EXPORT_HTML, MNTS_B | MNTS_I | MNTS_A, CM_FILES_EXPORT_HTML, IDX_TB_EXP_HTML, 0, (DWORD*)vweFileOpened},
         //{MNTT_IT,    IDS_MENU_FILES_EXPORT_XML,    MNTS_B|MNTS_I|MNTS_A, CM_FILES_EXPORT_XML,        IDX_TB_EXP_XML,             0,              (DWORD*)vweFileOpened},
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_PB, IDS_MENU_FILE_OTHER, MNTS_B | MNTS_I | MNTS_A, CML_OTHERFILES, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILE_PREV, MNTS_B | MNTS_I | MNTS_A, CM_FILE_PREV, IDX_TB_PREV, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILE_NEXT, MNTS_B | MNTS_I | MNTS_A, CM_FILE_NEXT, IDX_TB_NEXT, 0, NULL},
+        {MNTT_IT, IDS_MENU_FILE_PREV, MNTS_B | MNTS_I | MNTS_A, CM_FILE_PREV, IDX_TB_PREV, 0, (DWORD*)vweFileSource},
+        {MNTT_IT, IDS_MENU_FILE_NEXT, MNTS_B | MNTS_I | MNTS_A, CM_FILE_NEXT, IDX_TB_NEXT, 0, (DWORD*)vweFileSource},
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILE_FIRST, MNTS_B | MNTS_I | MNTS_A, CM_FILE_FIRST, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILE_LAST, MNTS_B | MNTS_I | MNTS_A, CM_FILE_LAST, -1, 0, NULL},
+        {MNTT_IT, IDS_MENU_FILE_FIRST, MNTS_B | MNTS_I | MNTS_A, CM_FILE_FIRST, -1, 0, (DWORD*)vweFileSource},
+        {MNTT_IT, IDS_MENU_FILE_LAST, MNTS_B | MNTS_I | MNTS_A, CM_FILE_LAST, -1, 0, (DWORD*)vweFileSource},
         {MNTT_PE},
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         //    {MNTT_IT,    IDS_MENU_FILES_PROPERTIES,    MNTS_B|MNTS_I|MNTS_A, CM_PROPERTIES,              IDX_TB_PROPERTIES,       0,                 (DWORD*)vweDBOpened},
@@ -149,8 +161,8 @@ CButtonData ToolBarButtons[] =
         //  {IDX_TB_PROPERTIES,  IDS_TBTT_PROPERTIES,  CM_PROPERTIES,   vweDBOpened},
         {IDX_TB_FULLSCREEN, IDS_TBTT_FULLSCREEN, CM_FULLSCREEN, vweAlwaysEnabled},
         {IDX_TB_SEPARATOR},
-        {IDX_TB_PREV, IDS_TBTT_PREV, CM_FILE_PREV, vweAlwaysEnabled},
-        {IDX_TB_NEXT, IDS_TBTT_NEXT, CM_FILE_NEXT, vweAlwaysEnabled},
+        {IDX_TB_PREV, IDS_TBTT_PREV, CM_FILE_PREV, vweFileSource},
+        {IDX_TB_NEXT, IDS_TBTT_NEXT, CM_FILE_NEXT, vweFileSource},
         {IDX_TB_TERMINATOR}};
 
 //
@@ -188,19 +200,32 @@ std::wstring LangStr(int resID)
 
 BOOL GDIInit()
 {
-    HFONT hTmpFont = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
-    LOGFONT lf;
-    GetObject(hTmpFont, sizeof(lf), &lf);
-    HNormalFont = CreateFontIndirect(&lf);
-    lf.lfWeight = FW_BOLD;
-    HBoldFont = CreateFontIndirect(&lf);
-
-    HDC hdc = GetDC(NULL);
-    TEXTMETRIC tm;
-    GetTextMetrics(hdc, &tm);
-    FontHeight = tm.tmHeight;
-    ReleaseDC(NULL, hdc);
-
+    LOGFONTW font{};
+    if (!GetObjectW(GetStockObject(DEFAULT_GUI_FONT), sizeof(font), &font)) return FALSE;
+    const auto normal = CreateFontIndirectW(&font);
+    font.lfWeight = FW_BOLD;
+    const auto bold = CreateFontIndirectW(&font);
+    const auto dc = GetDC(nullptr);
+    bool measured = false;
+    int height = 0;
+    if (normal && bold && dc)
+    {
+        const auto previous = SelectObject(dc, normal);
+        TEXTMETRICW normalMetrics{}, boldMetrics{};
+        measured = GetTextMetricsW(dc, &normalMetrics) != FALSE;
+        SelectObject(dc, bold);
+        measured = GetTextMetricsW(dc, &boldMetrics) != FALSE && measured;
+        height = (std::max)(normalMetrics.tmHeight, boldMetrics.tmHeight) + 2;
+        SelectObject(dc, previous);
+    }
+    if (dc) ReleaseDC(nullptr, dc);
+    if (!measured)
+    {
+        if (normal) DeleteObject(normal);
+        if (bold) DeleteObject(bold);
+        return FALSE;
+    }
+    HNormalFont = normal; HBoldFont = bold; FontHeight = height;
     return TRUE;
 }
 
@@ -228,13 +253,17 @@ BOOL InitViewer()
     HFONT hFont = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     GetObject(hFont, sizeof(CfgLogFont), &CfgLogFont);
 
-    GDIInit();
+    if (!GDIInit()) return FALSE;
 
     CfgSavePosition = FALSE;
     CfgWindowPlacement.length = 0;
 
     if (!InitializeWinLib(PLUGIN_NAME, DLLInstance))
+    {
+        ReleaseWinLib(DLLInstance);
+        GDIRelease();
         return FALSE;
+    }
     SetWinLibStrings(L"Invalid number!", PLUGIN_NAME);
     return TRUE;
 }
@@ -344,7 +373,7 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     }
     if (ret)
     {
-        if (!ThreadQueue.KillAll(force) && !force)
+        if (!ThreadQueue.WaitForExit(force ? 200 : 1000))
             ret = FALSE;
         else
             ReleaseViewer();
@@ -598,8 +627,10 @@ unsigned WINAPI ViewerThreadBody(void* param)
         MSG msg;
         while (GetMessageW(&msg, NULL, 0, 0))
         {
-            if ((!window->IsMenuBarMessage(&msg)) &&
-                (!TranslateAccelerator(window->HWindow, HAccel, &msg)))
+            if (!window->NamedActions.Busy() && (msg.message == WM_KEYDOWN || msg.message == WM_SYSKEYDOWN))
+                window->SynchronizeActionContext();
+            if ((!window->IsMenuBarMessage(&msg)) && !window->ProcessActionMessage(msg) &&
+                (sally::plugin_actions::GetConnection() || !TranslateAccelerator(window->HWindow, HAccel, &msg)))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -611,6 +642,11 @@ unsigned WINAPI ViewerThreadBody(void* param)
 
     TRACE_I("End");
     return 0;
+}
+
+static DWORD WINAPI ViewerThreadEntry(void* data)
+{
+    return ViewerThreadBody(data);
 }
 
 BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top, int width, int height,
@@ -639,7 +675,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         return FALSE;
     }
 
-    if (ThreadQueue.StartThread(ViewerThreadBody, &data))
+    if (ThreadQueue.Start(ViewerThreadEntry, &data))
     {
         // wait until the thread processes the passed data and returns the results
         WaitForSingleObject(data.Continue, INFINITE);
@@ -792,6 +828,8 @@ CViewerWindow::GetLock()
 
 void CViewerWindow::UpdateEnablers()
 {
+    Enablers[vweActionsConnected] = NamedActions.Ready();
+    Enablers[vweFileSource] = Renderer.SourceUid() >= 0;
     Enablers[vweFileOpened] = !Renderer.FileName.empty();
     if (ToolBar != NULL)
         ToolBar->UpdateItemsState();
@@ -850,8 +888,29 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         InsertToolBarBand();
 
         ViewerWindowQueue.Add(new CWindowQueueItem(HWindow));
+        if (!InitializeActions()) return -1;
+        UpdateEnablers();
+        RefreshActionLabels(MainMenu);
         break;
     }
+
+    case WM_USER_ENTERMENULOOP:
+        if (NamedActions.Connected())
+        {
+            NamedMenuPending = true; NamedMenuDelivered = false;
+            NamedMenuCaptured = NamedActions.CaptureMenu(NamedMenuOrigin);
+            NamedMenuActive = true;
+        }
+        return 0;
+    case WM_USER_LEAVEMENULOOP:
+        NamedMenuActive = false; NamedActions.EndMenu();
+        return 0;
+    case WM_USER_LEAVEMENULOOP2:
+        NamedMenuPending = NamedMenuCaptured = NamedMenuDelivered = false;
+        return 0;
+    case WM_USER_INITMENUPOPUP:
+        RefreshActionLabels(reinterpret_cast<CGUIMenuPopupAbstract*>(wParam));
+        return 0;
 
     case WM_ERASEBKGND:
     {
@@ -859,7 +918,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_COMMAND:
+        if (RouteAction(LOWORD(wParam))) return 0;
+        [[fallthrough]];
     case WM_SYSKEYDOWN:
+        if (uMsg == WM_SYSKEYDOWN && wParam == VK_SPACE)
+            return CWindow::WindowProc(uMsg, wParam, lParam);
         //    case WM_SYSKEYUP:
         //    case WM_KEYDOWN:
         //    case WM_KEYUP:
@@ -885,6 +948,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SIZE:
     {
+        if (NamedActions.Connected()) NamedActions.Invalidate();
         if (Renderer.HWindow != NULL && HRebar != NULL && MenuBar != NULL)
         {
             RECT r;
@@ -965,6 +1029,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        NamedActions.Close();
         if (CfgSavePosition)
         {
             CfgWindowPlacement.length = sizeof(WINDOWPLACEMENT);
@@ -1014,7 +1079,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TBGETTOOLTIP:
     {
         TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
-        lstrcpynW(tt->Buffer, SPLLoadStrOwned(SalGeneral, HLanguage, ToolBarButtons[tt->Index].ToolTipResID).c_str(), TOOLTIP_TEXT_MAX);
+        const auto command = ToolBarButtons[tt->Index].ID;
+        const auto action = sally::mmviewer::ActionForCommand(command);
+        const auto original = SPLLoadStrOwned(SalGeneral, HLanguage, action ? action->Label : ToolBarButtons[tt->Index].ToolTipResID);
+        const auto label = NamedActions.Connected() && action ? NamedActions.MenuLabel(command, original.c_str()) : original;
+        lstrcpynW(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
         SPLPrepareToolTipTextForAbiBuffer(SalamanderGUI, tt->Buffer,
                                           TOOLTIP_TEXT_MAX, FALSE);
         return TRUE;

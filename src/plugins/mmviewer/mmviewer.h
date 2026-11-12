@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
 #include "number_text.h"
 
@@ -135,6 +136,8 @@ public:
 enum CViewerWindowEnablerEnum
 {
     vweAlwaysEnabled, // zero index is reserved
+    vweActionsConnected,
+    vweFileSource,
     vweFileOpened,
     vweCount
 };
@@ -154,6 +157,18 @@ public:
     HIMAGELIST HHotToolBarImageList;  // toolbar and menu in the colored form
 
     DWORD Enablers[vweCount];
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    bool NamedExecuting = false, NamedForwardPending = false, NamedMenuActive = false;
+    bool NamedMenuPending = false, NamedMenuCaptured = false, NamedMenuDelivered = false;
+    unsigned NamedForwardCommand = 0;
+    SallyActionOriginV1 NamedMenuOrigin{};
+    bool InitializeActions();
+    bool SynchronizeActionContext();
+    bool ActionAvailable(unsigned command) const;
+    bool RouteAction(unsigned command);
+    SallyActionStatusV1 ExecuteAction(unsigned command);
+    bool ProcessActionMessage(const MSG& message);
+    void RefreshActionLabels(CGUIMenuPopupAbstract* popup);
 
 public:
     CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex);

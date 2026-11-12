@@ -1,0 +1,461 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "raw-edit"
+    },
+    {
+      "id": "configuration"
+    },
+    {
+      "id": "export"
+    },
+    {
+      "id": "find"
+    },
+    {
+      "id": "find.results",
+      "parent": "find"
+    }
+  ],
+  "actions": [
+    {
+      "id": "raw-edit.launch-editor",
+      "adapter": 167,
+      "label": 4000,
+      "category": 1000,
+      "contexts": [
+        "raw-edit"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "export.browse",
+      "adapter": 171,
+      "label": 1164,
+      "category": 1000,
+      "contexts": [
+        "export"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.editor.browse",
+      "adapter": 61001,
+      "label": 4002,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.editor.windows-directory",
+      "adapter": 61002,
+      "label": 4003,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.editor.system-directory",
+      "adapter": 61003,
+      "label": 4004,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.editor.sally-directory",
+      "adapter": 61004,
+      "label": 4005,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.editor.environment",
+      "adapter": 61030,
+      "label": 4006,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.full-name",
+      "adapter": 61101,
+      "label": 4007,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.drive",
+      "adapter": 61102,
+      "label": 4008,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.path",
+      "adapter": 61103,
+      "label": 4009,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.name",
+      "adapter": 61104,
+      "label": 4010,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.name-part",
+      "adapter": 61105,
+      "label": 4011,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.extension",
+      "adapter": 61106,
+      "label": 4012,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.full-path",
+      "adapter": 61107,
+      "label": 4013,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.windows-directory",
+      "adapter": 61108,
+      "label": 4014,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.system-directory",
+      "adapter": 61109,
+      "label": 4015,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-full-name",
+      "adapter": 61110,
+      "label": 4016,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-drive",
+      "adapter": 61111,
+      "label": 4017,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-path",
+      "adapter": 61112,
+      "label": 4018,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-name",
+      "adapter": 61113,
+      "label": 4019,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-name-part",
+      "adapter": 61114,
+      "label": 4020,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-extension",
+      "adapter": 61115,
+      "label": 4021,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-full-path",
+      "adapter": 61116,
+      "label": 4022,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-windows-directory",
+      "adapter": 61117,
+      "label": 4023,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dos-system-directory",
+      "adapter": 61118,
+      "label": 4024,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.environment",
+      "adapter": 61130,
+      "label": 4025,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.drive",
+      "adapter": 61201,
+      "label": 4026,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.path",
+      "adapter": 61202,
+      "label": 4027,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.full-path",
+      "adapter": 61203,
+      "label": 4028,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.windows-directory",
+      "adapter": 61204,
+      "label": 4029,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.system-directory",
+      "adapter": 61205,
+      "label": 4030,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.environment",
+      "adapter": 61230,
+      "label": 4031,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "find.start",
+      "adapter": 61301,
+      "label": 1090,
+      "category": 1000,
+      "contexts": [
+        "find"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "find.stop",
+      "adapter": 61302,
+      "label": 1089,
+      "category": 1000,
+      "contexts": [
+        "find"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "find.focus",
+      "adapter": 850,
+      "label": 4001,
+      "category": 1000,
+      "contexts": [
+        "find"
+      ],
+      "bindings": [
+        {
+          "context": "find.results",
+          "key": 32,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "raw-edit.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1000,
+      "contexts": [
+        "raw-edit"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "export.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1000,
+      "contexts": [
+        "export"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "find.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1000,
+      "contexts": [
+        "find"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "main.find",
+      "menuCommand": 1,
+      "label": 1102,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.new-key",
+      "menuCommand": 2,
+      "label": 1019,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.new-value",
+      "menuCommand": 3,
+      "label": 1020,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.export",
+      "menuCommand": 4,
+      "label": 1041,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

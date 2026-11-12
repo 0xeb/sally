@@ -108,3 +108,16 @@ BEGIN
     IDS_MAINWINDOWLOCKED    "Az Sally ablakot lezárta az Automation plugin. Fejezze be a szkript futtatását."
     IDS_ENGINECREATEFAIL    "A parancsértelmező inicializálása sikertelen."
 END
+
+STRINGTABLE
+BEGIN
+    4000 "Szkriptkönyvtár hozzáadása"
+    4001 "Szkriptkönyvtár szerkesztése"
+    4002 "Szkriptkönyvtár eltávolítása a listából"
+    4003 "Szkriptkönyvtár feljebb helyezése"
+    4004 "Szkriptkönyvtár lejjebb helyezése"
+    4005 "Szkriptkönyvtár tallózása"
+    4006 "Sally-könyvtár változójának beszúrása"
+    4007 "Környezeti változó beszúrása"
+    4090 "Parancspaletta"
+END

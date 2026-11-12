@@ -4,6 +4,8 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "command_actions_native.h"
+#include "command_actions_plugins.h"
 #include "common/ApplicationAppearance.h"
 #include "SallyUrls.h"
 #include "supporter/Win32SupporterUi.h"
@@ -117,7 +119,8 @@ sally::undo::Focus GetUndoFocus(CMainWindow* main, HWND target)
 {
     if (target == nullptr || !IsWindow(target) || !IsChild(main->HWindow, target))
         return sally::undo::Focus::Other;
-    if (target == main->LeftPanel->GetListBoxHWND() || target == main->RightPanel->GetListBoxHWND())
+    if ((main->LeftPanel && main->LeftPanel->ListBox && target == main->LeftPanel->GetListBoxHWND()) ||
+        (main->RightPanel && main->RightPanel->ListBox && target == main->RightPanel->GetListBoxHWND()))
         return sally::undo::Focus::Panel;
     std::vector<wchar_t> name(32);
     for (;;)
@@ -134,14 +137,19 @@ sally::undo::Focus GetUndoFocus(CMainWindow* main, HWND target)
 }
 }
 
-void CMainWindow::UpdateUndoMenu(CMenuPopup* popup)
+BOOL CMainWindow::CanUndoTarget(HWND target)
 {
     // Opening the menu never asks the shell (see UndoItemEnabled); ExecuteUndo does, on demand.
-    const auto focus = GetUndoFocus(this, UndoMenuTarget);
+    const auto focus = GetUndoFocus(this, target);
     const bool busy = HasLockedUI() || UndoInProgress || OperationsQueue.GetNumOfOperations() != 0 ||
                       ProgressDlgArray.RemoveFinishedDlgs() != 0;
-    const bool textCanUndo = focus == sally::undo::Focus::Text && SendMessageW(UndoMenuTarget, EM_CANUNDO, 0, 0) != 0;
-    popup->EnableItem(CM_UNDO, FALSE, sally::undo::UndoItemEnabled(focus, textCanUndo, busy));
+    const bool textCanUndo = focus == sally::undo::Focus::Text && SendMessageW(target, EM_CANUNDO, 0, 0) != 0;
+    return sally::undo::UndoItemEnabled(focus, textCanUndo, busy);
+}
+
+void CMainWindow::UpdateUndoMenu(CMenuPopup* popup)
+{
+    popup->EnableItem(CM_UNDO, FALSE, CanUndoTarget(UndoMenuTarget));
 }
 
 void CMainWindow::ExecuteUndo(HWND target)
@@ -1271,12 +1279,14 @@ LRESULT
 CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CMainWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    const sally::commands::MainActionTargetScope targetScope(*this, uMsg);
     if (uMsg == Sally::Appearance::RequestMessage())
         return UpdateCheck::HandleAppearanceRequest(HWindow, wParam);
     switch (uMsg)
     {
     case WM_CREATE:
     {
+        Plugins.ServiceQueue.Attach(reinterpret_cast<std::uintptr_t>(HWindow));
         Sally::Appearance::SetWindowIcon(HWindow, HInstance, Configuration.GetMainWindowIconIndex());
         SHChangeNotifyInitialize(); // request receiving Shell Notifications
 
@@ -2393,8 +2403,24 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         break;
     }
 
+    case sally::commands::MainActionDispatchMessage:
+        if (NamedActions)
+            NamedActions->Deliver();
+        return 0;
+
+    case sally::commands::MainActionTargetMessage:
+        if (NamedActions) NamedActions->DeliverTarget(wParam, lParam);
+        return 0;
+
+    case sally::commands::PluginActionMetadataMessage:
+        if (NamedActions && NamedActions->PluginService())
+            NamedActions->PluginService()->DeliverMetadata();
+        return 0;
+
     case WM_COMMAND:
     {
+        if (sally::commands::RouteMainActionCommand(*this, wParam, lParam))
+            return 0;
         if (HelpMode && (HWND)lParam == NULL && LOWORD(wParam) != CM_HELP_CONTEXT)
         {
             DWORD id = LOWORD(wParam);
@@ -2803,20 +2829,6 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             return 0;
         }
 
-        if (LOWORD(wParam) >= CM_VIEWWITH_MIN && LOWORD(wParam) <= CM_VIEWWITH_MAX)
-        {
-            activePanel->UserWorkedOnThisPath = TRUE;
-            activePanel->OnViewFileWith(LOWORD(wParam) - CM_VIEWWITH_MIN);
-            return 0;
-        }
-
-        if (LOWORD(wParam) >= CM_EDITWITH_MIN && LOWORD(wParam) <= CM_EDITWITH_MAX)
-        {
-            activePanel->UserWorkedOnThisPath = TRUE;
-            activePanel->OnEditFileWith(LOWORD(wParam) - CM_EDITWITH_MIN);
-            return 0;
-        }
-
         if (LOWORD(wParam) >= CM_DRIVEBAR_MIN && LOWORD(wParam) <= CM_DRIVEBAR_MAX)
         {
             DriveBar->Execute(LOWORD(wParam));
@@ -3202,6 +3214,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             }
 
             EndStopRefresh(); // snooper starts again now
+            if (dlg.GetRefreshPanels() && !StopRefresh && !SnooperSuspended)
+            {
+                // The refresh requests above were suspended by this command.
+                // Complete them before admitting a new palette origin, rather
+                // than letting the 200 ms resume timer mutate its destination.
+                SendMessage(LeftPanel->HWindow, WM_USER_SM_END_NOTIFY_DELAYED, 0, 0);
+                SendMessage(RightPanel->HWindow, WM_USER_SM_END_NOTIFY_DELAYED, 0, 0);
+            }
             return 0;
         }
 
@@ -4585,6 +4605,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_SWAPPANELS:
         {
+            ++ActionContextGeneration;
             // swap panels
             CFilesWindow* swap = LeftPanel;
             LeftPanel = RightPanel;
@@ -5334,6 +5355,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             break;
         }
         }
+        sally::commands::MainActions(*this).UpdateMenuLabels(*popup);
         return 0;
     }
 
@@ -5901,7 +5923,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             // and then was closed using Cancel, Salamander would lose focus from the panel.
             // The main window is disabled at the time messages like WM_ACTIVATE or WM_SETFOCUS arrive, and the focus is received by Microsoft IME-supported popups.
             BOOL enabled = (BOOL)wParam;
-            if (enabled)
+            if (enabled && (!NamedActions || !NamedActions->OwnsPaletteFocus()))
             {
                 HWND hFocused = GetFocus();
                 HWND hPanelListbox = NULL;
@@ -5932,7 +5954,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (active != WA_INACTIVE)
             BringLockedUIToolWnd();
 
-        if (active == WA_ACTIVE || active == WA_CLICKACTIVE)
+        if ((active == WA_ACTIVE || active == WA_CLICKACTIVE) && (!NamedActions || !NamedActions->OwnsPaletteFocus()))
         {
             SetWindowTitle(); // refresh an acknowledgement changed in the standalone helper
             if (!EditMode)
@@ -5956,59 +5978,27 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     }
 
     case WM_USER_POSTCMDORUNLOADPLUGIN:
-    {
-        CPluginData* data = Plugins.GetPluginData((CPluginInterfaceAbstract*)wParam);
-        if (data != NULL && data->GetLoaded())
-        {
-            if (lParam == 0)
-                data->ShouldUnload = TRUE; // set the flag to unload the plugin
-            else
-            {
-                if (lParam == 1)
-                    data->ShouldRebuildMenu = TRUE; // set the flag to rebuild the plugin menu
-                else
-                    data->Commands.Add(static_cast<DWORD>(lParam - 2)); // add full salCmd/menuCmd (plugin IDs may exceed 16 bits)
-            }
-            ExecCmdsOrUnloadMarkedPlugins = TRUE; // inform Salamander to scan all plugin data
-        }
-        else
-        {
-            // may occur while waiting for Release(force==TRUE) method of the plugin to finish
-            //        TRACE_E("Unexpected situation in WM_USER_POSTCMDORUNLOADPLUGIN.");
-        }
-        return 0;
-    }
-
     case WM_USER_POSTMENUEXTCMD:
     {
-        CPluginData* data = Plugins.GetPluginData((CPluginInterfaceAbstract*)wParam);
-        if (data != NULL && data->GetLoaded())
+        if (lParam != 0) return 0;
+        const bool immediate = uMsg == WM_USER_POSTMENUEXTCMD;
+        sally::commands::PluginServiceQueue::Request request;
+        sally::commands::PluginActionLifetime::Lease lease;
+        const auto data = Plugins.TakeServiceRequest(wParam, HWindow, immediate, request, lease);
+        if (!data) return 0;
+        if (!immediate)
+            data->QueueServiceRequest(request.Command, std::move(request.MainOrigin));
+        else if (data->GetPluginInterfaceForMenuExt()->NotEmpty())
         {
-            if (data->GetPluginInterfaceForMenuExt()->NotEmpty())
-            {
-                CALL_STACK_MESSAGE4("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d,) (%ls v. %ls)",
-                                    (int)lParam, data->DLLName.c_str(), data->Version.c_str());
-
-                // lower the thread priority to "normal" (so operations don't burden the system)
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-
-                data->GetPluginInterfaceForMenuExt()->ExecuteMenuItem(NULL, HWindow, (int)lParam, 0);
-
-                // raise the thread priority again, the operation has finished
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
-            }
-            else
-            {
-                TRACE_E("Plugin must have PluginInterfaceForMenuExt when "
-                        "calling CSalamanderGeneral::PostMenuExtCommand()!");
-            }
+            if (request.MainOrigin && (SalamanderBusy || !sally::commands::MainActions(*this).ValidateServiceOrigin(*request.MainOrigin))) return 0;
+            CALL_STACK_MESSAGE4("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d,) (%ls v. %ls)",
+                                request.Command, data->DLLName.c_str(), data->Version.c_str());
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            data->GetPluginInterfaceForMenuExt()->ExecuteMenuItem(NULL, HWindow, request.Command, 0);
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
         }
         else
-        {
-            // it must be loaded because post-menu-ext-cmd was invoked from a loaded plugin...
-            // post-unload runs during "idle", so the unload couldn't have happened yet...
-            TRACE_E("Unexpected situation in WM_USER_POSTMENUEXTCMD.");
-        }
+            TRACE_E("Plugin must have PluginInterfaceForMenuExt when calling PostMenuExtCommand().");
         return 0;
     }
 
@@ -6278,6 +6268,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         break;
     }
 
+    case sally::commands::MainUserMenuExecuteMessage:
+    {
+        const auto request = reinterpret_cast<const sally::commands::MainUserMenuExecution*>(wParam);
+        if (request) ExecuteOwnedUserMenu(request->Choice, request->Files);
+        return 0;
+    }
+
     case WM_USER_USERMENUICONS_READY:
     {
         CUserMenuIconDataArr* bkgndReaderData = (CUserMenuIconDataArr*)wParam;
@@ -6291,6 +6288,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             for (int i = 0; i < UserMenuItems->Count; i++)
                 UserMenuItems->At(i)->GetIconHandle(bkgndReaderData, TRUE);
             UserMenuIconBkgndReader.LeaveCSAfterUMIconsUpdate();
+            MarkUserMenuChanged();
             if (UMToolBar != NULL && UMToolBar->HWindow != NULL) // refresh the user menu toolbar
                 UMToolBar->CreateButtons();
         }
@@ -6389,6 +6387,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
     case WM_CLOSE:
     {
+        if (NamedActions && NamedActions->DeferClose(uMsg, wParam, lParam))
+            return 0;
         PostMessage(HWindow, WM_USER_CLOSE_MAINWND, 0, 0);
         return 0;
     }
@@ -6517,6 +6517,16 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     case WM_USER_CLOSE_MAINWND:
     case WM_USER_FORCECLOSE_MAINWND:
     {
+        if (NamedActions && NamedActions->HasActiveInvocations())
+        {
+            if (uMsg == WM_QUERYENDSESSION && !(lParam & ENDSESSION_CRITICAL))
+                return FALSE;
+            if (uMsg == WM_USER_CLOSE_MAINWND || uMsg == WM_USER_FORCECLOSE_MAINWND)
+            {
+                NamedActions->DeferClose(uMsg, wParam, lParam);
+                return 0;
+            }
+        }
         CALL_STACK_MESSAGE1("WM_USER_CLOSE_MAINWND::1");
 
         DWORD msgArrivalTime = GetTickCount(); // critical shutdown lasts 5s + 5s; if exceeded, we are killed, so we measure the time
@@ -7234,7 +7244,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         return 0;
     }
 
+    case WM_NCDESTROY:
+        Plugins.ServiceQueue.Detach(reinterpret_cast<std::uintptr_t>(HWindow));
+        break;
+
     case WM_DESTROY:
+        Plugins.ServiceQueue.Detach(reinterpret_cast<std::uintptr_t>(HWindow));
         if (!UndoInProgress) // an undo dialog still holds the shell view; it is released at exit
             gShell->ReleaseShellUndoState();
     {

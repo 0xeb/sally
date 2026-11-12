@@ -11,6 +11,8 @@
 
 BOOL CPluginFSInterface::TryCloseOrDetach(BOOL forceClose, BOOL canDetach, BOOL& detach, int reason)
 {
+    InvalidateCommandOrigin();
+    if (CommandCalls) { detach = FALSE; return FALSE; }
     detach = FALSE;
     BOOL ret = TRUE;
     BOOL close = TRUE;
@@ -118,6 +120,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
 void CPluginFSInterface::Event(int event, DWORD param)
 {
+    if (event == FSE_DETACHED || event == FSE_ATTACHED || event == FSE_OPENED) InvalidateCommandOrigin();
     switch (event)
     {
     case FSE_DETACHED:
@@ -754,13 +757,16 @@ catch (...)
 
 void CPluginFSInterface::AddBookmark(HWND parent)
 {
-    if (ControlConnection == NULL)
-        return;
+    sally::plugin_actions::ActionCallGate::Lease module(sally::ftp_actions::Calls());
+    if (!module) return;
+    CommandLease lease(*this);
+    if (ControlConnection == NULL || CommandClosePending) return;
+    const auto stillCurrent = CaptureCommandOrigin();
     std::wstring name = Host;
     std::wstring pathText;
     if (!FtpFormatWirePath(ControlConnection->GetTextCodec(), Path, Config.ConvertHexEscSeq, pathText))
         return;
-    if (CRenameDlg(parent, name, FALSE, TRUE).Execute() == IDOK)
+    if (CRenameDlg(parent, name, FALSE, TRUE).Execute() == IDOK && stillCurrent())
     {
         CFTPServer* bookmark = ControlConnection->CreateBookmark(
             name.c_str(), pathText.c_str(), static_cast<CTransferMode>(TransferMode),
@@ -781,11 +787,38 @@ void CPluginFSInterface::AddBookmark(HWND parent)
     }
 }
 
+std::function<bool()> CPluginFSInterface::CaptureCommandOrigin()
+{
+    const auto connection = ControlConnection;
+    const auto logUID = GetLogUID();
+    const auto path = Path;
+    int sourcePanel = -1;
+    const bool inPanel = SalamanderGeneral->GetPanelWithPluginFS(this, sourcePanel) != FALSE;
+    // A modal form may pump disconnect/path-change messages. Membership is
+    // checked before dereferencing this; log UIDs distinguish reused storage.
+    const auto revision = CommandRevision;
+    const auto identity = CommandIdentity;
+    return [this, connection, logUID, path, sourcePanel, inPanel, revision, identity] {
+        bool present = false;
+        for (int i = 0; i < FTPConnections.Count; ++i) if (FTPConnections[i] == this) { present = true; break; }
+        if (!present || CommandIdentity != identity || revision == UINT64_MAX || CommandRevision != revision || ControlConnection != connection || GetLogUID() != logUID || Path != path) return false;
+        int panel = -1;
+        const bool attached = SalamanderGeneral->GetPanelWithPluginFS(this, panel) != FALSE;
+        return attached == inPanel && (!attached || panel == sourcePanel);
+    };
+}
+
 void CPluginFSInterface::SendUserFTPCommand(HWND parent)
 {
-    CSendFTPCommandDlg dlg(parent);
-    if (ControlConnection != NULL && // (always true)
-        dlg.Execute() == IDOK)
+    sally::plugin_actions::ActionCallGate::Lease module(sally::ftp_actions::Calls());
+    if (!module) return;
+    CommandLease lease(*this);
+    if (!ControlConnection || CommandClosePending) return;
+    const auto connection = ControlConnection;
+    const auto logUID = GetLogUID();
+    const auto stillCurrent = CaptureCommandOrigin();
+    CSendFTPCommandDlg dlg(parent, stillCurrent);
+    if (dlg.Execute() == IDOK && stillCurrent())
     {
         // store the path for which we will report a change after the command is executed
         const std::wstring& fsName = ControlConnection->GetEncryptControlConnection() == 1 ? AssignedFSNameFTPS : AssignedFSName;
@@ -865,8 +898,8 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
         int ftpReplyCode;
         std::string ftpReply;
         std::string changePathReply;
-        while (ReconnectIfNeeded(parent, &reconnected, TRUE,
-                                 &TotalConnectAttemptNum, retryMessageToUse)) // reconnect if necessary
+        while (stillCurrent() && ReconnectIfNeeded(parent, &reconnected, TRUE,
+                                 &TotalConnectAttemptNum, retryMessageToUse) && stillCurrent()) // reconnect if necessary
         {
             BOOL run = FALSE;
             BOOL ok = TRUE;
@@ -882,6 +915,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                     run = TRUE;
                     retryMessageToUse = &nextRetryMessage;
                 }
+                if (!stillCurrent()) return;
                 if (ok && newPath != Path) // working directory on the server differs - change required
                     needChangeDir = TRUE;             // (assumption: the server returns the same working path string)
             }
@@ -897,6 +931,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                                                               User, &success,
                                                               changePathReply, NULL,
                                                               &TotalConnectAttemptNum, NULL, TRUE, NULL);
+                if (!stillCurrent()) return;
                 if (ok && !success && !Path.empty()) // send succeeded, but the server reports an error (+ignore the error for an empty path) -> user command cannot
                 {                                   // be sent (it may be tied to the current path in the panel)
                     std::wstring errText;
@@ -911,6 +946,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                     ok = FALSE;
                 }
             }
+            if (!stillCurrent()) return;
             if (ok)
             {
                 commandSent = TRUE;
@@ -920,6 +956,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                                                       TRUE, TRUE, &canRetry, &nextRetryMessage,
                                                       NULL)) // no fatal error occurred
                 {
+                    if (!stillCurrent()) return;
                     if (dlg.RefreshWorkingPath) // the Path probably changed, invalidate the Path listing cache
                         UploadListingCache.ReportUnknownChange(User.c_str(), Host.c_str(), Port, Path.c_str(), GetFTPServerPathType(Path.c_str()));
 
@@ -934,6 +971,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                             run = TRUE;
                             retryMessageToUse = &nextRetryMessage;
                         }
+                        if (!stillCurrent()) return;
                         if (ok && !notInPanel && newPath != Path)
                         { // the path changed (+otherwise everything is ok and we are in the panel ("always true")) -> change
                             // the path in the panel (assumption: the server returns the same working path string)
@@ -941,9 +979,16 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                             if (BuildUserPartText(newUserPartText, newPath.c_str()))
                             {
                                 ChangePathOnlyGetCurPathTime = GetTickCount(); // optimize ChangePath() called right after obtaining the working path
+                                struct OwnPathChange
+                                {
+                                    decltype(CommandPathAdmission)& Admission;
+                                    OwnPathChange(decltype(CommandPathAdmission)& admission, const std::wstring& fs, const std::wstring& path) : Admission(admission) { Admission.emplace(fs, path); }
+                                    ~OwnPathChange() { Admission.reset(); }
+                                } ownChange(CommandPathAdmission, fsName, newUserPartText);
                                 SalamanderGeneral->ChangePanelPathToPluginFS(
                                     panel, fsName.c_str(),
                                     newUserPartText.c_str());
+                                if (CommandClosePending || ControlConnection != connection || GetLogUID() != logUID) return;
                             }
                         }
                     }
@@ -965,6 +1010,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                 }
                 else
                 {
+                    if (!stillCurrent()) return;
                     if (dlg.RefreshWorkingPath) // the Path may have changed, invalidate the Path listing cache
                         UploadListingCache.ReportUnknownChange(User.c_str(), Host.c_str(), Port, Path.c_str(), GetFTPServerPathType(Path.c_str()));
 
@@ -986,10 +1032,15 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
 
 void CPluginFSInterface::ShowRawListing(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease module(sally::ftp_actions::Calls());
+    if (!module) return;
+    CommandLease lease(*this);
+    if (!ControlConnection || CommandClosePending) return;
     const CFtpTextCodec textCodec = ControlConnection->GetTextCodec();
-    const std::string_view listing = PathListing.has_value()
-                                         ? std::string_view(*PathListing)
-                                         : std::string_view("", 0);
+    // The viewer and its Save As dialog pump messages; own the exact original
+    // listing bytes independently of later refresh/network updates.
+    const std::string listing = PathListing.value_or(std::string{});
+    if (listing.size() > INT_MAX) return;
     std::wstring listingText;
     if (!textCodec.Decode(listing.data(), listing.size(), listingText))
         listingText = L"";
@@ -1005,6 +1056,10 @@ int CPluginFSInterface::GetLogUID()
 void CPluginFSInterface::ContextMenu(const wchar_t* fsName, HWND parent, int menuX, int menuY, int type,
                                      int panel, int selectedFiles, int selectedDirs)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::ftp_actions::Calls());
+    if (!admission) return;
+    CommandLease lease(*this);
+    sally::ftp_actions::FilesystemMenu origin(this, panel);
     if (type == fscmPathInPanel || type == fscmPanel || // menus for the current path and for the panel are identical
         type == fscmItemsInPanel)                       // the item menu will contain commands for items
     {
@@ -1077,77 +1132,11 @@ void CPluginFSInterface::ContextMenu(const wchar_t* fsName, HWND parent, int men
                     }
                 }
 
+                origin.Labels(subMenu);
                 DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                              menuX, menuY, parent, NULL);
-                if (cmd >= 5000)
-                    SalamanderGeneral->PostSalamanderCommand(cmd - 5000);
-                else
-                {
-                    switch (cmd)
-                    {
-                    case CM_DISCONNECTSRV:
-                    {
-                        GlobalDisconnectPanel = panel;
-                        SalamanderGeneral->PostMenuExtCommand(FTPCMD_DISCONNECT, TRUE); // runs later in "sal-idle"
-                        break;
-                    }
-
-                    case CM_REFRESHPATH:
-                    {
-                        SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
-                        break;
-                    }
-
-                    case CM_ADDBOOKMARK:
-                    {
-                        AddBookmark(parent);
-                        break;
-                    }
-
-                    case CM_SENDFTPCOMMAND:
-                    {
-                        SendUserFTPCommand(parent);
-                        break;
-                    }
-
-                    case CM_SHOWRAWLISTING:
-                    {
-                        ShowRawListing(parent);
-                        break;
-                    }
-
-                    case CM_LISTHIDDENFILES:
-                    {
-                        ToggleListHiddenFiles(parent);
-                        SalamanderGeneral->PostRefreshPanelFS(this, FALSE);
-                        break;
-                    }
-
-                    case CM_SHOWLOG:
-                    {
-                        GlobalShowLogUID = GetLogUID();
-                        if (GlobalShowLogUID == -1 || !Logs.HasLogWithUID(GlobalShowLogUID))
-                        {
-                            SalamanderGeneral->ShowMessageBox(SPLLoadStrOwned(SalamanderGeneral, HLanguage, Config.EnableLogging ? IDS_FSLOGUNAVAILABLE : IDS_FSHAVENOLOG).c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_FTPERRORTITLE).c_str(), MSGBOX_ERROR);
-                        }
-                        else                                                              // open the Logs window with the selected log GlobalShowLogUID
-                            SalamanderGeneral->PostMenuExtCommand(FTPCMD_SHOWLOGS, TRUE); // runs later in "sal-idle"
-                        break;
-                    }
-
-                    case CM_TRMODEAUTO:
-                    case CM_TRMODEASCII:
-                    case CM_TRMODEBINARY:
-                        SetTransferModeByMenuCmd(cmd);
-                        break;
-
-                    case CM_SHOWCERT:
-                    {
-                        ShowSecurityInfo(parent);
-                        break;
-                    }
-                    }
-                }
+                const auto deferred = origin.Defer(cmd);
+                if (deferred) SalamanderGeneral->PostMenuExtCommand(deferred, TRUE);
                 if (destroySubMenu)
                     DestroyMenu(subMenu);
             }
@@ -1177,22 +1166,12 @@ void CPluginFSInterface::SetTransferModeCheckMarksInSubMenu(HMENU menu, int subm
 
 void CPluginFSInterface::SetTransferModeByMenuCmd(int cmd)
 {
-    switch (cmd)
-    {
-    case CM_TRMODEBINARY:
-        TransferMode = trmBinary;
-        break;
-    case CM_TRMODEASCII:
-        TransferMode = trmASCII;
-        break;
-    default:
-        TransferMode = trmAutodetect;
-        break;
-    }
+    SetTransferModeByMenuCmd2(cmd == CM_TRMODEBINARY ? FTPCMD_TRMODEBINARY : cmd == CM_TRMODEASCII ? FTPCMD_TRMODEASCII : FTPCMD_TRMODEAUTO);
 }
 
 void CPluginFSInterface::SetTransferModeByMenuCmd2(int id)
 {
+    InvalidateCommandOrigin();
     switch (id)
     {
     case FTPCMD_TRMODEBINARY:
@@ -1240,8 +1219,13 @@ void CPluginFSInterface::SetShowCertStateInMenu(HMENU menu)
     }
 }
 
-void CPluginFSInterface::ToggleListHiddenFiles(HWND parent)
+bool CPluginFSInterface::ToggleListHiddenFiles(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease module(sally::ftp_actions::Calls());
+    if (!module) return false;
+    CommandLease lease(*this);
+    if (!ControlConnection || CommandClosePending) return false;
+    const auto stillCurrent = CaptureCommandOrigin();
     if (Config.HintListHiddenFiles)
     {
         MSGBOXEX_PARAMS params;
@@ -1259,8 +1243,10 @@ void CPluginFSInterface::ToggleListHiddenFiles(HWND parent)
         SalamanderGeneral->SalMessageBoxEx(&params);
         Config.HintListHiddenFiles = !doNotShowHint;
     }
-    if (ControlConnection != NULL) // "always true"
-        ControlConnection->ToggleListCommandLIST_a();
+    if (!stillCurrent()) return false;
+    InvalidateCommandOrigin();
+    ControlConnection->ToggleListCommandLIST_a();
+    return true;
 }
 
 BOOL CPluginFSInterface::IsListCommandLIST_a()

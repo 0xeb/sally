@@ -190,7 +190,10 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     SetupWinLibHelp(HTMLHelpCallback);
 
     if (!InitFS())
-        return NULL; // error
+    {
+        ReleaseWinLib(DLLInstance);
+        return NULL;
+    }
 
     // configure the basic plugin information
     salamander->SetBasicPluginData(LangStr(IDS_PLUGINNAME).c_str(),
@@ -216,12 +219,16 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 void WINAPI
 CPluginInterface::About(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::wmobile_actions::Calls());
+    if (!actionCall) return;
+
     OnAbout(parent);
 }
 
 BOOL WINAPI
 CPluginInterface::Release(HWND parent, BOOL force)
 {
+    if (!sally::wmobile_actions::Calls().Release(force != FALSE)) return FALSE;
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
     BOOL ret = TRUE;
 
@@ -248,6 +255,9 @@ CPluginInterface::Release(HWND parent, BOOL force)
 void WINAPI
 CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::wmobile_actions::Calls());
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, ,)");
 
     if (regKey != NULL) // load from the registry
@@ -259,6 +269,9 @@ CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistr
 void WINAPI
 CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::wmobile_actions::Calls());
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, ,)");
 
     DWORD v = CURRENT_CONFIG_VERSION;
@@ -268,12 +281,18 @@ CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistr
 void WINAPI
 CPluginInterface::Configuration(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::wmobile_actions::Calls());
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::Configuration()");
 }
 
 void WINAPI
 CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::wmobile_actions::Calls());
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
     // switch to icons with alpha-channel support

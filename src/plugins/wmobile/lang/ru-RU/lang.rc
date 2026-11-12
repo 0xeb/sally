@@ -43,36 +43,36 @@ BEGIN
     PUSHBUTTON      "Отмена",IDCANCEL,157,78,50,14
 END
 
-IDD_ATTRIBUTES DIALOGEX 30, 29, 187, 203
+IDD_ATTRIBUTES DIALOGEX 30, 29, 199, 203
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "Изменение атрибутов"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,87,12,94,1
+    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,87,12,106,1
     LTEXT           "Установка атрибутов",IDC_STATIC_2,9,8,76,8
     CONTROL         "&Архивный",IDC_ARCHIVE,"Button",BS_AUTO3STATE | WS_GROUP | WS_TABSTOP,16,18,48,12
     CONTROL         "&Скрытый",IDC_HIDDEN,"Button",BS_AUTO3STATE | WS_TABSTOP,89,18,45,12
     CONTROL         "Только &чтение",IDC_READONLY,"Button",BS_AUTO3STATE | WS_TABSTOP,16,30,63,12
     CONTROL         "С&истемный",IDC_SYSTEM,"Button",BS_AUTO3STATE | WS_TABSTOP,89,30,53,12
-    CONTROL         "",IDC_STATIC_3,"Static",SS_ETCHEDHORZ | WS_GROUP,111,58,70,1
+    CONTROL         "",IDC_STATIC_3,"Static",SS_ETCHEDHORZ | WS_GROUP,111,58,82,1
     LTEXT           "Изменение даты и времени",IDC_STATIC_4,9,54,100,8
     LTEXT           "Из&менен",IDC_STATIC_5,16,71,33,8
     CONTROL         "",IDC_ATTR_MODIFIED_DATE,"SysDateTimePick32",DTS_SHOWNONE | WS_TABSTOP,57,69,66,12
-    CONTROL         "",IDC_ATTR_MODIFIED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,129,69,50,12
+    CONTROL         "",IDC_ATTR_MODIFIED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,129,69,62,12
     LTEXT           "С&оздан",IDC_STATIC_6,16,87,30,8
     CONTROL         "",IDC_ATTR_CREATED_DATE,"SysDateTimePick32",DTS_SHOWNONE | WS_TABSTOP,57,85,66,12
-    CONTROL         "",IDC_ATTR_CREATED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,129,85,50,12
+    CONTROL         "",IDC_ATTR_CREATED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,129,85,62,12
     LTEXT           "От&крыт",IDC_STATIC_7,16,103,37,8
     CONTROL         "",IDC_ATTR_ACCESSED_DATE,"SysDateTimePick32",DTS_SHOWNONE | WS_TABSTOP,57,101,66,12
-    CONTROL         "",IDC_ATTR_ACCESSED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,129,101,50,12
-    PUSHBUTTON      "Установить т&екущие",IDC_ATTR_CURRENT,89,118,90,14
-    CONTROL         "",IDC_STATIC_8,"Static",SS_ETCHEDHORZ | WS_GROUP,53,141,128,1
+    CONTROL         "",IDC_ATTR_ACCESSED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,129,101,62,12
+    PUSHBUTTON      "Установить т&екущие",IDC_ATTR_CURRENT,101,118,90,14
+    CONTROL         "",IDC_STATIC_8,"Static",SS_ETCHEDHORZ | WS_GROUP,53,141,140,1
     LTEXT           "Параметры",IDC_STATIC_9,9,137,42,8
     CONTROL         "Включая вложенные &папки",IDC_RECURSESUBDIRS,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,16,147,107,12
-    CONTROL         "",IDC_STATIC_10,"Static",SS_ETCHEDHORZ | WS_GROUP,9,172,172,1
-    DEFPUSHBUTTON   "ОК",IDOK,13,181,50,14,WS_GROUP
-    PUSHBUTTON      "Отмена",IDCANCEL,69,181,50,14
-    PUSHBUTTON      "Справка",IDHELP,125,181,50,14
+    CONTROL         "",IDC_STATIC_10,"Static",SS_ETCHEDHORZ | WS_GROUP,9,172,184,1
+    DEFPUSHBUTTON   "ОК",IDOK,19,181,50,14,WS_GROUP
+    PUSHBUTTON      "Отмена",IDCANCEL,75,181,50,14
+    PUSHBUTTON      "Справка",IDHELP,131,181,50,14
 END
 
 /////////////////////////////////////////////////////////////////////////////
@@ -130,4 +130,10 @@ BEGIN
   IDS_ERR_MOVEFILETOITSELF    "Невозможно переместить папку саму в себя."
   IDS_ATTRIBUTES              "Атрибуты"
   IDS_CHANGING                "Изменение"
+END
+
+STRINGTABLE
+BEGIN
+    4000 "Установить текущие дату и время"
+    4090 "Палитра команд"
 END

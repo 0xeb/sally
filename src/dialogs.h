@@ -6,6 +6,7 @@
 #include "common/artwork/IdentityStyle.h"
 
 #include <string>
+#include <cstdint>
 
 //
 // ****************************************************************************
@@ -161,6 +162,7 @@ protected:
     // for WM_COPY:
     int ButtonsID[MESSAGEBOX_MAXBUTTONS]; // IDs of the buttons after remapping
     int BackgroundSeparator;              // Y offset dividing white/gray (Vista+)
+    HFONT LocalizedFont = nullptr;        // retained through native control teardown
 
 public:
     CMessageBox(HWND parent, DWORD flags, const wchar_t* title, const wchar_t* text,
@@ -174,6 +176,8 @@ public:
                 const wchar_t* aliasBtnNames, const wchar_t* url, const wchar_t* urlText);
 
     ~CMessageBox();
+    CMessageBox(const CMessageBox&) = delete;
+    CMessageBox& operator=(const CMessageBox&) = delete;
 
     virtual void Transfer(CTransferInfo& ti);
 
@@ -184,6 +188,7 @@ public:
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     BOOL EscapeEnabled();
+    void SetupLocalizedFont();
 };
 
 //
@@ -1077,6 +1082,8 @@ protected:
     CToolbarHeader* Header;
     CPluginData* Plugin;
     DWORD* HotKeys; // local copy of hot keys (so cancel works)
+    std::vector<DWORD> OriginalHotKeys;
+    std::uint64_t MenuGeneration = 0;
 
 public:
     CPluginKeys(HWND hParent, CPluginData* plugin);
@@ -1098,6 +1105,7 @@ protected:
     void HandleConflictWarning();
 
     virtual void Transfer(CTransferInfo& ti);
+    virtual void Validate(CTransferInfo& ti);
 };
 
 //

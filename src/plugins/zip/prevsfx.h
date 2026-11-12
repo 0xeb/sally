@@ -3,9 +3,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
 struct CPreviewInitData
 {
+    sally::plugin_actions::ActionCallGate::Lease Admission{sally::zip_actions::Calls()};
+    sally::zip_actions::DialogActions Actions;
+    bool Processing = false, AboutShown = false;
+    int Width = 0, AboutHeight = 0, Height = 0;
+    HCURSOR Hand = nullptr;
     CSfxSettings* Settings;
     // W. Unlike CSfxSettings above - which IS the SFX script's byte format -
     // these three never leave the process: prevsfx.cpp is this plugin's own preview dialog

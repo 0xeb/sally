@@ -286,6 +286,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // detect which OS we run on
     WindowsVistaAndLater = SalIsWindowsVersionOrGreater(6, 0, 0);
 
+    sally::regedt_actions::Calls().Resume();
     if (!InitDialogs())
         return NULL;
 
@@ -342,11 +343,22 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
 
+    InterfaceForMenuExt.CancelFocusRequests();
     BOOL ret = WindowQueue.Empty();
     if (!ret)
     {
         ret = WindowQueue.CloseAllWindows(force) || force;
     }
+    if (ret && !sally::regedt_actions::Threads().WaitForExit(force ? 250 : 2000, true))
+    {
+        if (force)
+        {
+            sally::regedt_actions::Calls().Release(true);
+            sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+        }
+        return FALSE;
+    }
+    if (ret && !sally::regedt_actions::Calls().Release(force != FALSE)) return FALSE;
     if (ret)
     {
         ChangeMonitor.Stop();
@@ -363,6 +375,7 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
 #endif //DUMP_MEM
         }
     }
+    if (!ret) sally::regedt_actions::Calls().Resume();
     return ret;
 }
 

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
 
 #include "mainwnd.h"
 #include "usermenu.h"
@@ -404,6 +405,7 @@ public:
                         i = last + 1;
                     }
                     MainWindow->UserMenuItems->Insert(i, item);
+                    MainWindow->MarkUserMenuChanged();
 
                     if (UserMenuIconBkgndReader.IsReadingIcons()) // icon loading in progress = must restart it, item count in user menu changed (side effect: drops just-loaded icon of the dropped file, but we ignore that)
                     {
@@ -602,7 +604,20 @@ void CUserMenuBar::OnGetToolTip(LPARAM lParam)
                 lstrcpynW(tt->Buffer, umCommand.c_str(), TOOLTIP_TEXT_MAX);
         }
         else
-            lstrcpynW(tt->Buffer, item->ItemName.c_str(), TOOLTIP_TEXT_MAX);
+        {
+            const auto label = item->ItemName.substr(0, item->ItemName.find(L'\t'));
+            lstrcpynW(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
+        }
+        if (MainWindow->NamedActions && item->Type == umitItem)
+        {
+            auto& actions = *MainWindow->NamedActions;
+            const auto keys = actions.ShortcutText(actions.ActionForCommand(tt->ID), L"core.main.panel");
+            if (!keys.empty())
+            {
+                const auto text = std::wstring(tt->Buffer) + L" (" + keys + L")";
+                lstrcpynW(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX);
+            }
+        }
     }
 }
 

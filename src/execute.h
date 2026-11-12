@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <functional>
 
 #include <vector>
 
@@ -143,7 +144,8 @@ struct CUserMenuAdvancedData // additional data used only for the User Menu: arr
 // replaceWholeText: when TRUE, replace the entire contents of the edit line; otherwise
 //                   replace only the selection
 const CExecuteItem* TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
-                                     BOOL combobox, CExecuteItem* executeItems, int filterResID = 0);
+                                     BOOL combobox, CExecuteItem* executeItems, int filterResID = 0,
+                                     const std::function<bool()>& continueInsertion = {});
 
 // Convert between literal picked paths and the destination edit syntax.
 // Template/command edits pass EIF_BROWSE_*; ordinary file/icon edits use zero.

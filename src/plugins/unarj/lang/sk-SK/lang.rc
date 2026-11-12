@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "Súbor nenájdený."
   IDS_ERROR, "Chyba"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta príkazov"
+END

@@ -67,6 +67,7 @@ public:
     virtual unsigned Body()
     {
         CALL_STACK_MESSAGE1("COperationDlgThread::Body()");
+        if (!sally::ftp_actions::RegisterUiThread()) { OperDlg->Oper->SetOperationDlg(NULL); delete OperDlg; return 0; }
 
         // 'sendWMClose': the dialog sets it to TRUE when WM_CLOSE is received
         // when a modal dialog above the operation dialog is open - once that

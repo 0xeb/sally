@@ -13,3 +13,6 @@
 #include "versinfo.rc2"
 
 IDI_LOCK ICON "lock.ico"
+
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

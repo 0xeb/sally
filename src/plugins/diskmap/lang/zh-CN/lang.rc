@@ -25,7 +25,7 @@ BEGIN
         MENUITEM "打开文件(&O)",                       IDM_FILE_OPEN
         MENUITEM "在面板中获得焦点(&F)\tF",        IDM_FILE_FOCUSINSALAMANDER
         MENUITEM SEPARATOR
-        MENUITEM "关于(&A)\tEsc",                      IDM_FILE_ABORT
+        MENUITEM "中止(&A)\tEsc",                      IDM_FILE_ABORT
         MENUITEM "刷新(&R)\tCtrl+R",            IDM_FILE_REFRESH
         MENUITEM SEPARATOR
         MENUITEM "关闭(&C)\tAlt+F4",                      IDM_FILE_EXIT
@@ -72,7 +72,7 @@ BEGIN
     IDS_PLUGIN_NAME,            "磁盘映像"
     IDS_PLUGIN_DESCRIPTION,     "用树形图显示你的磁盘上的文件。"
     IDS_PLUGIN_ABOUT,           "关于 Sally 磁盘映像插件"
-    IDS_PLUGIN_MENU,            "显示磁盘映像(&D)"
+    IDS_PLUGIN_MENU,            "显示 DiskMap(&D)"
     IDS_CLOSE_CONFIRMATION,     "你要关闭磁盘映像吗？"
     IDS_CLOSE_CONFIRMATION_CHECKBOX, "不要再次显示此消息并关闭磁盘映像不再询问"
 
@@ -117,4 +117,28 @@ BEGIN
 
     IDS_DISKMAP_EMPTY_TITLE,         "无内容可显示..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...此文件夹不包含可映射的文件"
+END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "打开文件"
+    4001 "在面板中获得焦点"
+    4002 "中止"
+    4003 "刷新"
+    4004 "关闭"
+    4005 "放大"
+    4006 "缩小"
+    4007 "取消缩放"
+    4008 "日志窗口..."
+    4009 "关于..."
+    4010 "按 ESC 时确认退出"
+    4011 "高亮文件夹"
+    4012 "显示工具提示"
+    4013 "工具提示路径格式：绝对的"
+    4014 "工具提示路径格式：相对的"
+    4015 "工具提示路径格式：文件名"
+    4016 "在面板中打开"
+    4017 "更改目录"
+    4090 "命令面板"
 END

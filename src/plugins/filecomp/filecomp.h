@@ -4,6 +4,7 @@
 
 #pragma once
 #include "filecomp_input_paths.h"
+#include <atomic>
 
 // menu ID definitions
 #define MID_COMPAREFILES 1
@@ -22,6 +23,9 @@ extern CPluginInterface PluginInterface;
 extern BOOL AlwaysOnTop;
 
 extern BOOL LoadOnStart;
+
+// Legacy Release closes its actual windows after the host pauses action dispatch.
+extern std::atomic<bool> FilecompReleaseInProgress;
 
 // ****************************************************************************
 //
@@ -81,6 +85,7 @@ public:
 // CFileCompThread
 //
 
+namespace sally::filecomp { struct RemoteInstance; }
 class CFilecompThread : public CThread
 {
 public:
@@ -89,11 +94,13 @@ public:
     CFilecompPathContext PathContext;
     BOOL DontConfirmSelection;
     std::string ReleaseEvent;
+    std::shared_ptr<sally::filecomp::RemoteInstance> RemoteOrigin;
 
     CFilecompThread(const wchar_t* file1, const wchar_t* file2,
                     BOOL dontConfirmSelection, const char* releaseEvent,
-                    const CFilecompPathContext* pathContext = nullptr)
-        : CThread(L"Filecomp Thread")
+                    const CFilecompPathContext* pathContext = nullptr,
+                    std::shared_ptr<sally::filecomp::RemoteInstance> remoteOrigin = {})
+        : CThread(L"Filecomp Thread"), RemoteOrigin(std::move(remoteOrigin))
     {
         Path1 = file1 ? file1 : L"";
         Path2 = file2 ? file2 : L"";

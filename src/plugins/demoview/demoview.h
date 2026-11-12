@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #pragma once
+#include "command_actions.h"
 
 // global data
 extern const wchar_t* PluginNameEN; // untranslated plugin name, used before the translated resources are needed and for debugging
@@ -27,10 +28,14 @@ BOOL InitViewer();
 void ReleaseViewer();
 
 // global data
-extern BOOL CfgSavePosition;               // whether to store the window position / align with the main window
-extern WINDOWPLACEMENT CfgWindowPlacement; // invalid if CfgSavePosition != TRUE
-
-extern DWORD LastCfgPage; // start page (sheet) in configuration dialog
+struct ViewerConfiguration
+{
+    BOOL SavePosition = FALSE;
+    WINDOWPLACEMENT Placement{};
+    DWORD LastPage = 0;
+};
+ViewerConfiguration ReadViewerConfiguration();
+void RememberViewerPlacement(HWND window);
 
 // [0, 0] - for open viewer windows: the plugin configuration changed
 #define WM_USER_VIEWERCFGCHNG WM_APP + 3346
@@ -127,6 +132,7 @@ class CRendererWindow : public CWindow
 {
 public:
     CViewerWindow* Viewer;
+    HFONT TextFont = nullptr;
 
 public:
     CRendererWindow();
@@ -160,6 +166,28 @@ public:
 public:
     CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex);
 
+    sally::plugin_actions::ActionCallGate::Lease ActionAdmission{sally::demo_view_actions::Calls()};
+    sally::plugin_actions::DialogActionWindow Commands;
+    std::uint64_t ActionRevision = 1;
+    unsigned ForwardedAction = 0;
+    bool ActionMenuCaptured = false, ActionMenuPending = false, ActionMenuDelivered = false;
+    SallyActionOriginV1 ActionMenuOrigin{}, ActionInputOrigin{};
+    bool ActionInputCaptured = false;
+    unsigned ActionInteractionDepth = 0;
+    bool ActionClosePending = false, ActionGuiPending = false, ActionGuiReleased = false;
+    void EndActionInteraction();
+    void ReleaseActionGui();
+    struct ActionInteraction
+    {
+        CViewerWindow& Owner;
+        explicit ActionInteraction(CViewerWindow& owner) : Owner(owner) { ++Owner.ActionInteractionDepth; }
+        ~ActionInteraction() { Owner.EndActionInteraction(); }
+    };
+    bool InitializeActions();
+    bool RouteAction(unsigned command);
+    bool ActionAvailable(unsigned command);
+    SallyActionStatusV1 ExecuteAction(unsigned command);
+    void UpdateActionMenu(CGUIMenuPopupAbstract* menu);
     HANDLE GetLock();
 
     // if 'setLock' is TRUE, set 'Lock' to the signaled state (needed after closing the file)
@@ -184,13 +212,12 @@ protected:
 };
 
 extern CWindowQueue ViewerWindowQueue; // list of all viewer windows
-extern CThreadQueue ThreadQueue;       // list of all window threads
 
 // plugin interface provided to Salamander
 extern CPluginInterface PluginInterface;
 
 // open the configuration dialog; if it already exists, display a message and return
-void OnConfiguration(HWND hParent);
+void OnConfiguration(HWND hParent, const std::function<bool()>& canCommit = {});
 
 // open the About window
 void OnAbout(HWND hParent);

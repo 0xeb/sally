@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -404,6 +404,9 @@ BOOL SafeDeleteFile(const wchar_t* fileName, BOOL& silent)
 
 void CPluginInterface::About(HWND parent)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     const std::wstring text = SPLFormatStringOwned(
         L"%ls %ls\n7za.dll %ls\n\n%ls\n%ls\n\n%ls",
         SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_PLUGINNAME).c_str(),
@@ -416,6 +419,7 @@ void CPluginInterface::About(HWND parent)
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
+    if (!sally::archive_actions::Release(force != FALSE)) return FALSE;
 
     ReleaseWinLib(DLLInstance);
 
@@ -444,6 +448,9 @@ void CPluginInterface::SetDefaultConfiguration()
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, ,)");
 
     if (regKey != NULL) // load from registry
@@ -488,6 +495,9 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
 
 void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, ,)");
 
     DWORD v = CURRENT_CONFIG_VERSION;
@@ -533,6 +543,9 @@ void ApplyConfiguration(const CConfig& accepted)
 
 void CPluginInterface::Configuration(HWND parent)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     CConfig draft = Config;
     if (EditConfiguration(parent, draft))
         ApplyConfiguration(draft);
@@ -647,6 +660,9 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
                                               CSalamanderDirectoryAbstract* dir,
                                               CPluginDataInterfaceAbstract*& pluginDataPar)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE2("CPluginInterfaceForArchiver::ListArchive(, %ls, ,)", fileName);
 
     C7zClient* client = new C7zClient();
@@ -681,6 +697,9 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                                                 CPluginDataInterfaceAbstract* pluginDataPar, const wchar_t* targetDir,
                                                 const wchar_t* archiveRoot, SalEnumSelection next, void* nextParam)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE4("CPluginInterfaceForArchiver::UnpackArchive(, %ls, , %ls, %ls, ,)", fileName, targetDir, archiveRoot);
 
     if (pluginDataPar == NULL)
@@ -755,6 +774,9 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                                                 const wchar_t* targetDir, const wchar_t* newFileName,
                                                 BOOL* renamingNotSupported)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE4("CPluginInterfaceForArchiver::UnpackOneFile(, %ls, , %ls, , %ls, ,)", fileName,
                         nameInArchive, targetDir);
 
@@ -887,6 +909,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                                                      const wchar_t* mask, const wchar_t* targetDir, BOOL delArchiveWhenDone,
                                                      CDynamicString* archiveVolumes)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE5("CPluginInterfaceForArchiver::UnpackWholeArchive(, %ls, %ls, %ls, %d,)",
                         fileName, mask, targetDir, delArchiveWhenDone);
 
@@ -976,6 +1001,9 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
                                                 const wchar_t* archiveRoot, BOOL move, const wchar_t* sourcePath,
                                                 SalEnumSelection2 next, void* nextParam)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE5("CPluginInterfaceForArchiver::PackToArchive(, %ls, %ls, %d, %ls, ,)", fileName,
                         archiveRoot, move, sourcePath);
 
@@ -1220,6 +1248,9 @@ BOOL CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbst
                                                     CPluginDataInterfaceAbstract* pluginDataPar, const wchar_t* archiveRoot,
                                                     SalEnumSelection next, void* nextParam)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE3("CPluginInterfaceForArchiver::DeleteFromArchive(, %ls, , %ls, ,)",
                         fileName, archiveRoot);
 

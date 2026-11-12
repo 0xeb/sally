@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -104,13 +104,24 @@ CUndoStackEntry::~CUndoStackEntry()
 void CRenamerDialog::Rename(BOOL validate)
 {
     CALL_STACK_MESSAGE2("CRenamerDialog::Rename(%d)", validate);
+    struct Operation { bool& Busy; bool Previous; Operation(bool& value) : Busy(value), Previous(value) { Busy = true; } ~Operation() { Busy = Previous; } } operation(NativeOperation);
     Progress = NULL;
 
     CRenameScriptEntry* script;
     int count;
     BOOL somethingToDo;
+    const bool connected = NamedActions.Connected();
+    sally::plugin_actions::DialogActionWindow::ModalOperation construction(NamedActions);
+    if (connected && !construction) return;
     if (BuildScript(script, count, validate, somethingToDo))
     {
+        if (connected && !construction.Finish())
+        {
+            NamedRejected = true;
+            delete[] script;
+            if (Progress) { EnableWindow(HWindow, TRUE); DestroyWindow(Progress->HWindow); }
+            return;
+        }
         if (validate || !somethingToDo)
         {
             if (Progress)
@@ -188,6 +199,7 @@ BOOL CRenamerDialog::BuildScript(CRenameScriptEntry*& script, int& count,
 {
     CALL_STACK_MESSAGE4("CRenamerDialog::BuildScript(, %d, %d, %d)", count,
                         validate, somethingToDo);
+    struct Operation { bool& Busy; bool Previous; Operation(bool& value) : Busy(value), Previous(value) { Busy = true; } ~Operation() { Busy = Previous; } } operation(NativeOperation);
     BOOL ret = FALSE;
     CRenameScriptEntry* tmpScript = NULL;
     script = NULL;
@@ -586,6 +598,7 @@ void CRenamerDialog::ExecuteScript(CRenameScriptEntry* script, int count)
 void CRenamerDialog::Undo()
 {
     CALL_STACK_MESSAGE1("CRenamerDialog::Undo()");
+    struct Operation { bool& Busy; bool Previous; Operation(bool& value) : Busy(value), Previous(value) { Busy = true; } ~Operation() { Busy = Previous; } } operation(NativeOperation);
     Undoing = TRUE;
     SkipAllOverwrite = SkipAllMove = SkipAllDeleteErr = SkipAllBadWrite =
         SkipAllBadRead = SkipAllOpenOut = SkipAllOpenIn =

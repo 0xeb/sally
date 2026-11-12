@@ -6,6 +6,9 @@
 
 #include <string>
 #include <vector>
+#include <memory>
+
+namespace sally::commands { struct ActionGeneration; }
 
 #include "common/UserMenuConditions.h"
 
@@ -185,6 +188,7 @@ public:
 
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    virtual void PostItemCommand(int index);
 
     void DrawDropDown(HDC hDC, int x, int y, BOOL grayed);
     void DrawItem(int index);
@@ -310,10 +314,10 @@ enum CBottomTBStateEnum
     btbsCtrl,
     btbsShift,
     btbsCtrlShift,
-    //  btbsCtrlAlt,
     btbsAltShift,
-    //  btbsCtrlAltShift,
     btbsMenu,
+    btbsCtrlAlt,
+    btbsCtrlAltShift,
     btbsCount
 };
 
@@ -337,6 +341,18 @@ public:
 
 protected:
     CBottomTBStateEnum State;
+    std::shared_ptr<const sally::commands::ActionGeneration> HintGeneration;
+    std::wstring HintContext;
+    std::vector<std::wstring> ActionIds = std::vector<std::wstring>(12);
+    std::vector<std::wstring> HintTexts = std::vector<std::wstring>(12);
+    DWORD ActionEnablers[12] = {};
+    bool UpdatingAvailability = false;
+    virtual void PostItemCommand(int index) override;
+
+public:
+    virtual void WINAPI UpdateItemsState() override;
+
+protected:
 
     // internal function called from InitDataFromResources
     static BOOL InitDataResRow(CBottomTBStateEnum state, int textResID);

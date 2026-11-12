@@ -41,8 +41,13 @@ CRendererWindow::~CRendererWindow()
 void CRendererWindow::OnFileOpen()
 {
     std::wstring fileName;
-    if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_VIEWERFILTER).c_str(), fileName, NULL, FALSE))
+    const auto before = ContentGeneration;
+    if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_VIEWERFILTER).c_str(), fileName, NULL, FALSE) && before == ContentGeneration)
+    {
+        if (sally::plugin_actions::GetConnection()) EnumFilesSourceUID = EnumFilesCurrentIndex = -1;
+        if (Viewer) Viewer->SynchronizeActionContext();
         OpenFile(fileName.c_str());
+    }
 }
 
 BOOL CRendererWindow::OpenFile(const wchar_t* name)
@@ -50,6 +55,8 @@ BOOL CRendererWindow::OpenFile(const wchar_t* name)
     // if an error occurs during OpenFile, the background will be repainted
     InvalidateRect(HWindow, NULL, TRUE);
 
+    ++ContentGeneration;
+    if (Viewer) Viewer->NamedActions.Invalidate();
     Output.DestroyItems();
 
     CParserInterface* parser;
@@ -109,6 +116,7 @@ BOOL CRendererWindow::OpenFile(const wchar_t* name)
     PostMessage(HWindow, WM_SIZE, 0, 0);
 
     Viewer->UpdateEnablers();
+    if (Viewer->NamedActions.Connected()) Viewer->NamedActions.RefreshInputs();
 
     return (result == preOK);
 }
@@ -224,6 +232,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
 
     case CM_FILES_EXPORT_HTML:
     {
+        const auto sourceGeneration = ContentGeneration;
         std::wstring fname = FileName;
         const std::wstring extOwner = LangStr(IDS_HTMLEXT);
         const wchar_t* ext = extOwner.c_str();
@@ -232,7 +241,7 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
             fname.resize(dot);
         fname += ext;
 
-        if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_HTMLEXPFILTER).c_str(), fname, ext, TRUE))
+        if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_HTMLEXPFILTER).c_str(), fname, ext, TRUE) && sourceGeneration == ContentGeneration)
         {
             int r;
             if ((r = ExportToHTML(fname.c_str(), Output)) > 0)
@@ -418,6 +427,7 @@ CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
     {
+        if (Viewer && Viewer->RouteAction(LOWORD(wParam))) return 0;
         LRESULT res = OnCommand(wParam, lParam);
         Viewer->UpdateEnablers();
         return res;

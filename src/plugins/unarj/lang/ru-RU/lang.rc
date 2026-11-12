@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "Файл не найден."
   IDS_ERROR, "Ошибка"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Палитра команд"
+END

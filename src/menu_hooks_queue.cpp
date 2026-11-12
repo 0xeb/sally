@@ -69,6 +69,26 @@ void CMenuWindowQueue::Remove(HWND hWindow)
     HANDLES(LeaveCriticalSection(&DataCriticalSection));
 }
 
+HWND CMenuWindowQueue::FindTrackingPopup(HWND rootOwner, DWORD thread)
+{
+    HWND found = NULL;
+    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    for (int index = Data.Count - 1; index >= 0; --index)
+    {
+        const auto window = Data[index];
+        // Known native class identifier probe; no arbitrary path/text storage.
+        wchar_t className[32]{};
+        if (GetWindowThreadProcessId(window, NULL) == thread && GetAncestor(window, GA_ROOTOWNER) == rootOwner &&
+            IsWindowVisible(window) && GetClassNameW(window, className, _countof(className)) && wcscmp(className, WC_POPUPMENU) == 0)
+        {
+            found = window; break;
+        }
+    }
+    // These Win32 identity reads do not call a window procedure or provider.
+    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    return found;
+}
+
 void CMenuWindowQueue::DispatchCloseMenu()
 {
     CALL_STACK_MESSAGE1("CMenuWindowQueue::DispatchCloseMenu()");

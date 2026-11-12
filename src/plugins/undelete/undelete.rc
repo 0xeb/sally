@@ -72,3 +72,8 @@ LANGUAGE LANG_NEUTRAL,SUBLANG_NEUTRAL
 
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
+
+// Optional declarative actions; read without running the provider.
+#include "../shared/spl_actions.h"
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

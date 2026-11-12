@@ -1,8 +1,13 @@
 ﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
 #include "windows_terminal_ui.h"
+#include "plugins.h"
+#include "fileswnd.h"
+#include "mainwnd.h"
+#include "command_actions_native.h"
 
 #define NONE 0x00
 #define CONTROL 0x01
@@ -16,6 +21,19 @@ BOOL IsSalHotKey(WORD hotKey)
 {
     if (IsAssignedCommandShellShortcut(hotKey))
         return TRUE;
+    if (MainWindow && MainWindow->NamedActions)
+    {
+        auto& actions = *MainWindow->NamedActions;
+        if (actions.Reserved(hotKey))
+            return TRUE;
+        if (actions.OwnsMigratedChord(hotKey))
+            return FALSE;
+    }
+    return IsLegacySalHotKey(hotKey);
+}
+
+BOOL IsLegacySalHotKey(WORD hotKey)
+{
     BYTE vk = LOBYTE(hotKey);
     //TRACE_I("vk="<<std::hex<<(WORD)vk);
     BYTE hk_mods = HIBYTE(hotKey);

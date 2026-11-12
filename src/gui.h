@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <functional>
+
 //****************************************************************************
 //
 // CProgressBar
@@ -332,6 +334,7 @@ protected:
     HIMAGELIST HHotImageList;
     HIMAGELIST HGrayImageList;
 #endif
+    std::function<std::wstring(unsigned)> ActionTooltip;
     DWORD ButtonMask;   // used buttons
     HWND HNotifyWindow; // where I send commands
     WORD UIState;       // display of accelerators
@@ -342,6 +345,7 @@ public:
     void EnableToolbar(DWORD enableMask);
     void CheckToolbar(DWORD checkMask);
     void SetNotifyWindow(HWND hWnd) { HNotifyWindow = hWnd; }
+    void SetActionTooltip(std::function<std::wstring(unsigned)> tooltip) { ActionTooltip = std::move(tooltip); }
 
 protected:
 #ifdef TOOLBARHDR_USE_SVG

@@ -537,7 +537,22 @@ void TTextFileViewWindow<CChar>::Paint()
 {
     CALL_STACK_MESSAGE1("CTextFileViewWindow::Paint()");
     PAINTSTRUCT ps;
-    HDC dc = BeginPaint(HWindow, &ps);
+    HDC destination = BeginPaint(HWindow, &ps);
+    HPALETTE oldPalette = UsePalette ? SelectPalette(destination, Palette, FALSE) : nullptr;
+    {
+        // Present the new controller's complete frame, including the area below
+        // its final row. A short text result must replace the previous hex frame.
+        FileCompPaintBuffer buffer(destination, Width, Height);
+        PaintFrame(buffer.Get());
+        if (!buffer.Present()) PaintFrame(destination);
+    }
+    if (UsePalette) SelectPalette(destination, oldPalette, FALSE);
+    EndPaint(HWindow, &ps);
+}
+
+template <class CChar>
+void TTextFileViewWindow<CChar>::PaintFrame(HDC dc)
+{
     HPALETTE oldPalette;
     if (UsePalette)
         oldPalette = SelectPalette(dc, Palette, FALSE);
@@ -1075,7 +1090,6 @@ void TTextFileViewWindow<CChar>::Paint()
     SelectObject(dc, oldFont);
     if (UsePalette)
         SelectPalette(dc, oldPalette, FALSE);
-    EndPaint(HWindow, &ps);
 }
 
 // Explicit template instantiations

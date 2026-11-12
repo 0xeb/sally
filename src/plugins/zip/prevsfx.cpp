@@ -26,15 +26,16 @@
 #include "common.h"
 #include "prevsfx.h"
 
-WNDPROC OrigLinkControlProc;
+
 
 #define PGC_FONT RGB(0, 0, 192)
 
-LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR subclass, DWORD_PTR reference)
+try
 {
     CALL_STACK_MESSAGE4("LinkControlProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
                         lParam);
-    static HCURSOR hand;
+    const auto data = reinterpret_cast<CPreviewInitData*>(reference);
 
     switch (uMsg)
     {
@@ -75,46 +76,43 @@ LRESULT CALLBACK LinkControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     }
 
     case WM_SETCURSOR:
-        SetCursor(hand);
+        SetCursor(data->Hand);
         return TRUE;
 
     case WM_LBUTTONDOWN:
     {
-        wchar_t link[2048];
-        GetWindowTextW(hWnd, link, _countof(link));
-        ShellExecuteW(hWnd, L"open", link, NULL, NULL, SW_SHOWNORMAL);
-        break;
-    }
-
-    case WM_USER_SETHCURSOR:
-    {
-        hand = (HCURSOR)wParam;
-        return TRUE;
+        SendMessageW(GetParent(hWnd), WM_COMMAND, MAKEWPARAM(IDC_WEBLINK, STN_CLICKED), reinterpret_cast<LPARAM>(hWnd));
+        return 0;
     }
     }
-    return CallWindowProcW(OrigLinkControlProc, hWnd, uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY) RemoveWindowSubclass(hWnd, LinkControlProc, subclass);
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+catch (...)
+{
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
 INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
     CALL_STACK_MESSAGE4("SfxPreviewDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
                         lParam);
-    static bool processingCommand = false;
-    static bool aboutShowed = false;
-    static int dlgWinWidth;
-    static int dlgWinAboutHeigth;
-    static int dlgWinHeigth;
-    static CPreviewInitData* data;
+    auto data = reinterpret_cast<CPreviewInitData*>(GetWindowLongPtrW(dlg, GWLP_USERDATA));
+    if (uMsg != WM_INITDIALOG && !data) return FALSE;
+    if (data && data->Actions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (data && uMsg == WM_COMMAND && data->Actions.Route(LOWORD(wParam))) return TRUE;
 
     switch (uMsg)
     {
     case WM_INITDIALOG:
     {
         SalamanderGUI->ArrangeHorizontalLines(dlg);
-        data = (CPreviewInitData*)lParam;
-        LinkControlProc(GetDlgItem(dlg, IDC_WEBLINK), WM_USER_SETHCURSOR,
-                        (WPARAM)LoadCursor(data->SfxHInstance, MAKEINTRESOURCE(IDCURSOR_HAND)), 0);
-        OrigLinkControlProc = (WNDPROC)SetWindowLongPtr(GetDlgItem(dlg, IDC_WEBLINK), GWLP_WNDPROC, (LONG_PTR)LinkControlProc);
+        data = reinterpret_cast<CPreviewInitData*>(lParam);
+        if (!data || !data->Admission) return FALSE;
+        SetWindowLongPtrW(dlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(data));
+        data->Hand = LoadCursor(data->SfxHInstance, MAKEINTRESOURCE(IDCURSOR_HAND));
+        SetWindowSubclass(GetDlgItem(dlg, IDC_WEBLINK), LinkControlProc, 1, reinterpret_cast<DWORD_PTR>(data));
         if (data->SmallIcon)
             SendMessage(dlg, WM_SETICON, ICON_BIG, (LPARAM)data->SmallIcon);
         if (data->LargeIcon)
@@ -145,24 +143,47 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 
         RECT r;
         GetWindowRect(dlg, &r);
-        dlgWinWidth = r.right - r.left;
-        dlgWinAboutHeigth = r.bottom - r.top;
+        data->Width = r.right - r.left;
+        data->AboutHeight = r.bottom - r.top;
         RECT r2;
         GetWindowRect(GetDlgItem(dlg, IDC_SEPARATOR), &r2);
         // an application built with a newer platform toolset handles dialog sizes differently; see
         // https://social.msdn.microsoft.com/Forums/vstudio/en-US/7ca548b5-8931-41dc-ac1d-ed9aed223d7a/different-dialog-box-position-and-size-with-visual-c-2012
         // https://connect.microsoft.com/VisualStudio/feedback/details/768135/different-dialog-box-size-and-position-when-compiled-in-visual-c-2012-vs-2010-2008
-        // therefore the original logic no longer works (in VC2012+ the window is shorter than in VC2010-): dlgWinHeigth = r2.top - r.top + 1;
-        // fix: dlgWinHeigth = full window height minus the difference between the client area height and the separator position
+        // therefore the original logic no longer works (in VC2012+ the window is shorter than in VC2010-): data->Height = r2.top - r.top + 1;
+        // fix: data->Height = full window height minus the difference between the client area height and the separator position
         //         within the dialog's client area
         POINT p;
         p.x = r2.left;
         p.y = r2.top;
         ScreenToClient(dlg, &p);
         GetClientRect(dlg, &r2);
-        dlgWinHeigth = dlgWinAboutHeigth - (r2.bottom - p.y) - 2; // subtract 2 to match the original VC2010- height
+        data->Height = data->AboutHeight - (r2.bottom - p.y) - 2; // subtract 2 to match the original VC2010- height
 
-        SetWindowPos(dlg, 0, 0, 0, dlgWinWidth, dlgWinHeigth, SWP_NOMOVE | SWP_NOZORDER);
+        SetWindowPos(dlg, 0, 0, 0, data->Width, data->Height, SWP_NOMOVE | SWP_NOZORDER);
+        if (!data->Actions.Initialize(dlg, L"preview", [dlg, data](unsigned command) -> INT_PTR {
+                if (command == IDC_WEBLINK)
+                {
+                    const auto length = GetWindowTextLengthW(GetDlgItem(dlg, IDC_WEBLINK));
+                    std::wstring link(static_cast<std::size_t>(length) + 1, L'\0');
+                    link.resize(GetDlgItemTextW(dlg, IDC_WEBLINK, link.data(), static_cast<int>(link.size())));
+                    if (data->Actions.Continuation()) ShellExecuteW(dlg, L"open", link.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+                    return TRUE;
+                }
+                // Invoke the native consumer directly, bypassing the submission transport.
+                if (command == IDC_ABOUT)
+                {
+                    data->AboutShown = !data->AboutShown;
+                    SetWindowPos(dlg, nullptr, 0, 0, data->Width, data->AboutShown ? data->AboutHeight : data->Height, SWP_NOMOVE | SWP_NOZORDER);
+                    SetDlgItemTextW(dlg, IDC_ABOUT, data->AboutShown ? data->AboutButton2 : data->AboutButton1);
+                    return TRUE;
+                }
+                return FALSE;
+            }, [dlg](unsigned command) {
+                const auto control = GetDlgItem(dlg, command);
+                return control && IsWindowEnabled(control) && IsWindowVisible(control);
+            }, [data] { return sally::plugin_actions::ActionState::Fields{{70000, data->AboutShown ? 1ull : 0ull, {}}}; }))
+            PostMessageW(dlg, WM_COMMAND, IDCANCEL, 0);
         return TRUE;
     }
 
@@ -173,31 +194,47 @@ INT_PTR WINAPI SfxPreviewDlgProc(HWND dlg, UINT uMsg, WPARAM wParam, LPARAM lPar
             EndDialog(dlg, IDCANCEL);
             return FALSE;
 
+        case IDC_WEBLINK:
+        {
+            const auto link = ZipTextToWide(data->Settings->WWW);
+            ShellExecuteW(dlg, L"open", link.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            return TRUE;
+        }
         case IDC_ABOUT:
-            if (!processingCommand)
+            if (!data->Processing)
             {
-                processingCommand = true;
-                if (aboutShowed)
+                data->Processing = true;
+                if (data->AboutShown)
                 {
-                    SetWindowPos(dlg, 0, 0, 0, dlgWinWidth, dlgWinHeigth, SWP_NOMOVE | SWP_NOZORDER);
+                    SetWindowPos(dlg, 0, 0, 0, data->Width, data->Height, SWP_NOMOVE | SWP_NOZORDER);
                     SetDlgItemTextW(dlg, IDC_ABOUT, data->AboutButton1);
-                    aboutShowed = false;
+                    data->AboutShown = false;
                 }
                 else
                 {
-                    SetWindowPos(dlg, 0, 0, 0, dlgWinWidth, dlgWinAboutHeigth, SWP_NOMOVE | SWP_NOZORDER);
+                    SetWindowPos(dlg, 0, 0, 0, data->Width, data->AboutHeight, SWP_NOMOVE | SWP_NOZORDER);
                     SetDlgItemTextW(dlg, IDC_ABOUT, data->AboutButton2);
-                    aboutShowed = true;
+                    data->AboutShown = true;
                 }
-                processingCommand = false;
+                data->Processing = false;
             }
             return TRUE;
         }
         break;
 
+    case WM_NCDESTROY:
+        SetWindowLongPtrW(dlg, GWLP_USERDATA, 0);
+        return FALSE;
     case WM_DESTROY:
-        SetWindowLongPtr(GetDlgItem(dlg, IDC_WEBLINK), GWLP_WNDPROC, (LONG_PTR)OrigLinkControlProc);
+        RemoveWindowSubclass(GetDlgItem(dlg, IDC_WEBLINK), LinkControlProc, 1);
         return TRUE;
     }
+    return FALSE;
+}
+
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(dlg, GWLP_USERDATA, 0);
+    else PostMessageW(dlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }

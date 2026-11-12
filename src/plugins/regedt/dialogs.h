@@ -74,10 +74,24 @@ public:
     void EditLineW(int ctrlID, LPWSTR buffer, DWORD bufferSize, BOOL select = TRUE);
 };
 
+#include "command_actions.h"
+
 class CDialogEx : public CDialog
 {
 protected:
     HWND CenterToHWnd;
+    sally::plugin_actions::ActionCallGate::Lease ActionCall{sally::regedt_actions::Calls()};
+    sally::plugin_actions::DialogActionWindow Commands;
+    unsigned ForwardedAction = 0;
+    virtual const wchar_t* ActionContext() const;
+    void AppendEditSelections(sally::plugin_actions::ActionState::Fields& fields, std::initializer_list<unsigned> ids);
+    virtual sally::plugin_actions::ActionState::Fields ActionSnapshot();
+    virtual bool ActionAvailable(unsigned command);
+    virtual SallyActionStatusV1 ExecuteAction(unsigned command);
+    bool RouteAction(UINT message, WPARAM command);
+    virtual void OnActionInput();
+    static LRESULT CALLBACK ActionBoundaryInput(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
+    void InitializeActions();
 
 public:
     CDialogEx(int resID, HWND parent, HWND centerToHWnd, CObjectOrigin origin = ooStandard) : CDialog(HLanguage, resID, parent, origin = ooStandard) { CenterToHWnd = centerToHWnd; }
@@ -214,6 +228,8 @@ public:
 class CConfigDialog : public CDialogEx
 {
 protected:
+    SallyActionStatusV1 ExecuteAction(unsigned command) override;
+    void ShowActionMenu(unsigned button, unsigned base, MENU_TEMPLATE_ITEM* items);
 public:
     CConfigDialog(HWND parent) : CDialogEx(IDD_CONFIG, parent, parent)
     {
@@ -230,6 +246,7 @@ protected:
 class CExportDialog : public CDialogEx
 {
 protected:
+    SallyActionStatusV1 ExecuteAction(unsigned command) override;
     std::wstring& Path;
     std::wstring* File;
     BOOL* Direct;

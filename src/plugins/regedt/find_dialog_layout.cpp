@@ -371,7 +371,7 @@ void CFindDialog::StartSearch()
     }
     if (t)
     {
-        if (!t->Create(ThreadQueue))
+        if (!sally::regedt_actions::StartThread(t, SearchWorkers))
             delete t;
         else
             ok = TRUE;
@@ -531,11 +531,71 @@ void CFindDialog::Transfer(CTransferInfoEx& ti)
     }
 }
 
+void CFindDialog::OnActionInput()
+{
+    CDialogEx::OnActionInput();
+    Destination.Capture();
+}
+
+const wchar_t* CFindDialog::ActionContext() const
+{
+    const auto focus = GetFocus();
+    return List && (focus == List->HWindow || IsChild(List->HWindow, focus)) ? L"find.results" : L"find";
+}
+
+sally::plugin_actions::ActionState::Fields CFindDialog::ActionSnapshot()
+{
+    auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow,
+        {IDC_PATTERN, IDC_LOOKIN, IDC_OPTIONS, IDC_SUBDIRS, IDC_KEYS, IDC_VALUES,
+         IDC_DATA, IDC_HEX, IDC_CASE, IDC_WHOLEWORDS, IDC_REGEXP, IDC_MINTIME, IDC_MAXTIME});
+    AppendEditSelections(fields, {IDC_PATTERN, IDC_LOOKIN});
+    fields.push_back({0xeff5u, static_cast<std::uint64_t>(SearchInProgress), {}});
+    fields.push_back({0xeff6u, Destination.Token(), {}});
+    if (List)
+    {
+        auto rows = List->ActionSnapshot();
+        fields.insert(fields.end(), rows.begin(), rows.end());
+    }
+    return fields;
+}
+
+bool CFindDialog::ActionAvailable(unsigned command)
+{
+    if (command == sally::regedt_actions::FindStart) return !SearchInProgress;
+    if (command == sally::regedt_actions::FindStop) return SearchInProgress && CancelEvent && !Stopped;
+    if (command == CMD_FINDFOCUS) return List && ListView_GetSelectedCount(List->HWindow) > 0 && (!Destination.Supported() || Destination.Token());
+    return CDialogEx::ActionAvailable(command);
+}
+
+SallyActionStatusV1 CFindDialog::ExecuteAction(unsigned command)
+{
+    if (!ActionAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
+    if (command == sally::regedt_actions::FindStart)
+    {
+        if (!ValidateData() || !TransferData(ttDataFromWindow)) return SALLY_ACTION_UNAVAILABLE;
+        StartSearch();
+        return SALLY_ACTION_OK;
+    }
+    if (command == sally::regedt_actions::FindStop)
+    {
+        if (IsIconic(HWindow) && MinBeepWhenDone) MessageBeep(0);
+        StopSearch();
+        return SALLY_ACTION_OK;
+    }
+    return CDialogEx::ExecuteAction(command);
+}
+
 INT_PTR
 CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     try
     {
+    if (uMsg == WM_COMMAND && LOWORD(wParam) == IDOK && ForwardedAction != IDOK)
+    {
+        Commands.Route(SearchInProgress ? sally::regedt_actions::FindStop : sally::regedt_actions::FindStart);
+        return TRUE;
+    }
+    if (RouteAction(uMsg, wParam)) return TRUE;
     SLOW_CALL_STACK_MESSAGE4("CFindDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                              wParam, lParam);
     switch (uMsg)
@@ -740,7 +800,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                     if (ret != ERROR_FILE_NOT_FOUND)
                     {
-                        if (!InterfaceForMenuExt.PostFocusCommand(focusPathW.c_str(), data->Name.c_str()))
+                        if (!InterfaceForMenuExt.PostFocusCommand(focusPathW.c_str(), data->Name.c_str(), &Destination))
                             SG->SalMessageBox(HWindow, LoadStrW(IDS_BUSY).c_str(), LoadStrW(IDS_PLUGINNAME).c_str(),
                                               MB_ICONINFORMATION);
                     }
@@ -765,7 +825,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
             case NM_DBLCLK:
             {
-                PostMessage(HWindow, WM_COMMAND, CMD_FINDFOCUS, 0);
+                Commands.Route(CMD_FINDFOCUS);
                 break;
             }
 
@@ -876,8 +936,8 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     break;
                 }
                 }
-                if (cmd != 0)
-                    PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                if (cmd != 0 && !Commands.Connected())
+                    Commands.Route(cmd);
             }
             }
         }
@@ -886,6 +946,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_TIMER:
     {
+        if (wParam == 60991) { PostMessageW(HWindow, WM_USER_SEARCH_FINISHED, 0, 0); return TRUE; }
         if ((int)(GetTickCount() - NextUpdate) > 0 && List->GetCount() > FoundVisibleCount)
         {
             UpdateListViewItems();
@@ -929,10 +990,18 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_SEARCH_FINISHED:
     {
-        // the search has finished
+        // A completion message precedes the worker's C++/DLL return frames.
+        // Keep the dialog and its borrowed cancellation/source data until the
+        // retained kernel handle has actually signalled.
+        if (!SearchWorkers.WaitForExit(2000, true))
+        {
+            SetTimer(HWindow, 60991, 100, NULL);
+            return TRUE;
+        }
+        KillTimer(HWindow, 60991);
         SearchInProgress = FALSE;
         SetWindowTextW(GetDlgItem(HWindow, IDOK), LangStr(IDS_START).c_str());
-        CloseHandle(CancelEvent); // we will not need it anymore
+        CloseHandle(CancelEvent); CancelEvent = NULL;
         UpdateListViewItems();
         //UpdateStatusText();
         EnableControls(TRUE);
@@ -1039,9 +1108,15 @@ CFindDialogThread::Body()
 
     MSG msg;
     BOOL haveMSG = FALSE; // FALSE means GetMessageW() should be called in the loop condition
-    while (haveMSG || IsWindow(wnd) && GetMessageW(&msg, NULL, 0, 0))
+    while (IsWindow(wnd))
     {
+        if (!haveMSG && GetMessageW(&msg, NULL, 0, 0) <= 0) msg.message = WM_QUIT;
         haveMSG = FALSE;
+        if (msg.message == WM_QUIT)
+        {
+            SendMessageW(wnd, WM_CLOSE, 0, 0);
+            continue;
+        }
 
         if (!IsDialogMessage(wnd, &msg))
         {
@@ -1051,8 +1126,6 @@ CFindDialogThread::Body()
 
         if (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
         {
-            if (msg.message == WM_QUIT)
-                break;      // equivalent to GetMessageW() returning FALSE
             haveMSG = TRUE; // we have a message; process it without calling GetMessageW()
         }
         else // if there is no message in the queue, perform idle processing
@@ -1069,7 +1142,19 @@ CFindDialogThread::Body()
     catch (...)
     {
         if (wnd && IsWindow(wnd))
-            DestroyWindow(wnd);
+        {
+            SendMessageW(wnd, WM_CLOSE, 0, 0);
+            // An exception must preserve the same owner-thread teardown as a
+            // normal close. No DLL/thread exit may race a borrowed FindDialog.
+            MSG cleanup{};
+            while (IsWindow(wnd))
+            {
+                const auto status = GetMessageW(&cleanup, NULL, 0, 0);
+                if (status <= 0 || cleanup.message == WM_QUIT) { SendMessageW(wnd, WM_CLOSE, 0, 0); continue; }
+                TranslateMessage(&cleanup); DispatchMessageW(&cleanup);
+            }
+            WindowQueue.Remove(wnd);
+        }
         else
             delete dlg;
         Error(IDS_LOWMEM);

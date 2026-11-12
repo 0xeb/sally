@@ -1,0 +1,295 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "viewer"
+    }
+  ],
+  "actions": [
+    {
+      "id": "viewer.open",
+      "adapter": 1501,
+      "label": 4020,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 79,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "viewer.close",
+      "adapter": 1502,
+      "label": 4021,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.cut",
+      "adapter": 1521,
+      "label": 4022,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 88,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 46,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.copy",
+      "adapter": 1522,
+      "label": 4023,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 67,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 9
+        }
+      ]
+    },
+    {
+      "id": "viewer.paste",
+      "adapter": 1523,
+      "label": 4024,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 86,
+          "modifiers": 1
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 2
+        },
+        {
+          "context": "viewer",
+          "key": 45,
+          "modifiers": 10
+        }
+      ]
+    },
+    {
+      "id": "viewer.configuration",
+      "adapter": 1526,
+      "label": 4025,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.about",
+      "adapter": 1531,
+      "label": 4026,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.next",
+      "adapter": 61801,
+      "label": 4000,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 32,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.previous",
+      "adapter": 61802,
+      "label": 4001,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 32,
+          "modifiers": 2
+        }
+      ]
+    },
+    {
+      "id": "viewer.filter-1",
+      "adapter": 1550,
+      "label": 4010,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-2",
+      "adapter": 1551,
+      "label": 4011,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-3",
+      "adapter": 1552,
+      "label": 4012,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-4",
+      "adapter": 1553,
+      "label": 4013,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-5",
+      "adapter": 1554,
+      "label": 4014,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-6",
+      "adapter": 1555,
+      "label": 4015,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-7",
+      "adapter": 1556,
+      "label": 4016,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-8",
+      "adapter": 1557,
+      "label": 4017,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-9",
+      "adapter": 1558,
+      "label": 4018,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.filter-10",
+      "adapter": 1559,
+      "label": 4019,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 46,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "main.clipboard-demonstration",
+      "menuCommand": 1,
+      "label": 4200,
+      "category": 46,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 84,
+          "modifiers": 3
+        }
+      ]
+    }
+  ]
+}

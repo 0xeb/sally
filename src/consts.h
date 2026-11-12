@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include "common/commands/FileActionValidation.h"
 #include <vector>
 
 #include "common/unicode/WideTextRange.h"
@@ -635,9 +636,10 @@ void RemoveEmptyDirsW(const wchar_t* dir);
 // Executes routine for opening viewer - used in CFilesWindow::ViewFile and
 // CSalamanderForViewFileOnFS::OpenViewer; further use is not expected, therefore parameters
 // and return values are not described
+using FileActionValidation = sally::commands::FileActionValidation;
 BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID, BOOL returnLock,
                  HANDLE& lock, BOOL& lockOwner, BOOL addToHistory, int enumFileNamesSourceUID,
-                 int enumFileNamesLastFileIndex);
+                 int enumFileNamesLastFileIndex, const FileActionValidation& stillValid = {});
 
 // Converts string ('str' of length 'len') to unsigned __int64 (can be preceded by
 // '+' sign; ignores white-spaces at beginning and end of string);
@@ -1076,6 +1078,7 @@ struct COpenViewerData
     const wchar_t* FileName;
     int EnumFileNamesSourceUID;
     int EnumFileNamesLastFileIndex;
+    FileActionValidation StillValid; // synchronous host-only continuation
 };
 
 // structure for WM_USER_EDITFILE and WM_USER_EDITFILEWITH. Replaces the bare 'char* name'
@@ -1083,6 +1086,7 @@ struct COpenViewerData
 struct CEditFileData
 {
     const wchar_t* FileName;
+    FileActionValidation StillValid;
 };
 
 // structure for WM_USER_FOCUSFILEW; both members are the exact wide forms,
@@ -1200,8 +1204,8 @@ struct CFocusFileDataW
 #define WM_USER_HELPHITTEST WM_APP + 172  // lResult = dwContext, lParam = MAKELONG(x,y)
 #define WM_USER_EXITHELPMODE WM_APP + 173 // [0, 0]
 
-#define WM_USER_POSTCMDORUNLOADPLUGIN WM_APP + 180 // [plug-in iface, 0, 1 or salCmd+2 or menuCmd+502] - sets ShouldUnload or ShouldRebuildMenu or adds salCmd/menuCmd to plug-in data
-#define WM_USER_POSTMENUEXTCMD WM_APP + 181        // [plug-in iface, cmdID] - post menu-ext-cmd from plug-in
+#define WM_USER_POSTCMDORUNLOADPLUGIN WM_APP + 180 // [opaque service ticket, 0] - connection-qualified deferred SDK service
+#define WM_USER_POSTMENUEXTCMD WM_APP + 181        // [opaque service ticket, 0] - connection-qualified immediate SDK callback
 
 #define WM_USER_SHOWPLUGINMSGBOX WM_APP + 185 // [0, 0] - opening msg-box about plug-in above Bug Report dialog
 
@@ -1252,7 +1256,7 @@ struct CFocusFileDataW
 
 #define WM_USER_WAKEUP_FROM_IDLE WM_APP + 411 // [0, 0] - if main thread is in IDLE, it wakes up
 
-#define WM_USER_FINDFULLROWSEL WM_APP + 412 // [0, 0] - find windows should set their list view to match Configuration.FindFullRowSelect variable
+#define WM_USER_FINDFULLROWSEL WM_APP + 412 // [0, 0] - find windows should set their list view to match the shared Find display snapshot
 
 #define WM_USER_USERMENUICONS_READY WM_APP + 415 // [bkgndReaderData, threadID] - notification for main window that reading icons for User Menu completed in thread with ID 'threadID'
 
@@ -1446,8 +1450,7 @@ extern HBRUSH HMenuSelectedTextBrush;
 extern HBRUSH HMenuHilightBrush;
 extern HBRUSH HMenuGrayTextBrush;
 
-extern HACCEL AccelTable1; // accelerators in panels and cmdline
-extern HACCEL AccelTable2; // accelerators in cmdline
+extern HACCEL AccelTable1; // native window/system controls; named actions own command shortcuts
 
 
 enum CIconSizeEnum

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 #include "common/IChangeNotifier.h"
 
 #include "cfgdlg.h"
@@ -882,14 +883,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         COpenViewerData* data = (COpenViewerData*)wParam;
         ViewFile(data->FileName, (BOOL)lParam, 0xFFFFFFFF, data->EnumFileNamesSourceUID,
-                 data->EnumFileNamesLastFileIndex);
+                 data->EnumFileNamesLastFileIndex, data->StillValid);
         return 0;
     }
 
     case WM_USER_EDITFILE:
     {
         CEditFileData* data = (CEditFileData*)wParam;
-        EditFile(data->FileName, 0xFFFFFFFF);
+        EditFile(data->FileName, 0xFFFFFFFF, data->StillValid);
         return 0;
     }
 
@@ -897,14 +898,14 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         COpenViewerData* data = (COpenViewerData*)wParam;
         ViewFile(data->FileName, FALSE, (DWORD)lParam, data->EnumFileNamesSourceUID, // FIXME_X64 - verify casting to (DWORD)
-                 data->EnumFileNamesLastFileIndex);
+                 data->EnumFileNamesLastFileIndex, data->StillValid);
         return 0;
     }
 
     case WM_USER_EDITFILEWITH:
     {
         CEditFileData* data = (CEditFileData*)wParam;
-        EditFile(data->FileName, (DWORD)lParam); // FIXME_X64 - verify casting to (DWORD)
+        EditFile(data->FileName, (DWORD)lParam, data->StillValid); // FIXME_X64 - verify casting to (DWORD)
         return 0;
     }
 
@@ -958,6 +959,8 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_SELCHANGED:
     {
+        ++ActionGeneration;
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
         int count = GetSelCount();
         if (count != 0)
         {

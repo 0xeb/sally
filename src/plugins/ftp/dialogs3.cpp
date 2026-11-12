@@ -181,7 +181,8 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_LONGNAMES | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT |
                 OFN_NOTESTFILECREATE | OFN_HIDEREADONLY;
 
-    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileName))
+    auto continuation = Actions.Checkpoint();
+    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileName) && continuation.Valid())
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         FtpRememberSelectedDirectory(fileName, ImpExpInitDir);
@@ -237,7 +238,8 @@ void CConfigPageServers::OnImportServer()
         ofn.nFilterIndex = 1;
         ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
 
-        if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) && selectedFiles.size() == 1)
+        auto continuation = Actions.Checkpoint();
+        if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) && selectedFiles.size() == 1 && continuation.Valid())
         {
             const std::wstring& fileName = selectedFiles[0];
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -423,7 +425,8 @@ CConfigPageServers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                    MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
                     params.Caption = caption.c_str();
                     params.Text = text.c_str();
-                    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
+                    auto continuation = Actions.Checkpoint();
+                    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Valid())
                     {
                         TmpServerTypeList->Delete(caret);
                         if (!TmpServerTypeList->IsGood())
@@ -465,7 +468,8 @@ CConfigPageServers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         dlg.CopyDataFromFocusedServer = TRUE;
                     while (1)
                     {
-                        if (dlg.Execute() == IDOK)
+                        auto continuation = Actions.Checkpoint();
+                        if (dlg.Execute() == IDOK && continuation.Valid())
                         {
                             std::string nameBytes;
                             if (!FtpEncodeLocalText(name.c_str(), nameBytes))
@@ -558,10 +562,12 @@ CConfigPageServers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     TPMPARAMS tpmPar;
                     tpmPar.cbSize = sizeof(tpmPar);
                     GetWindowRect(GetDlgItem(HWindow, IDB_OTHERSERVERACT), &tpmPar.rcExclude);
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    actions.Labels(subMenu);
                     DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                                  tpmPar.rcExclude.right, tpmPar.rcExclude.top, HWindow, &tpmPar);
-                    if (cmd != 0)
-                        PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                    if (!actions.Finish(cmd) && cmd != 0)
+                        SendMessage(HWindow, WM_COMMAND, cmd, 0);
                 }
                 DestroyMenu(main);
             }
@@ -972,11 +978,333 @@ void CEditServerTypeDlg::RefreshListView(BOOL onlySet, int selIndex)
     CanReadListViewChanges = TRUE;
 }
 
+void CEditRulesControlWindow::ExecuteAction(unsigned command)
+{
+    DWORD start = 0, end = 0;
+    SendMessageW(HWindow, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+    int strID = -1;
+    switch (command)
+    {
+    case CM_STRM_UNDO:
+        SendMessage(HWindow, EM_UNDO, 0, 0);
+        break;
+    case CM_STRM_CUT:
+        SendMessage(HWindow, WM_CUT, 0, 0);
+        break;
+    case CM_STRM_COPY:
+        SendMessage(HWindow, WM_COPY, 0, 0);
+        break;
+    case CM_STRM_PASTE:
+        SendMessage(HWindow, WM_PASTE, 0, 0);
+        break;
+    case CM_STRM_DELETE:
+        SendMessageW(HWindow, EM_REPLACESEL, TRUE, (LPARAM)L"");
+        break;
+    case CM_STRM_SELECTALL:
+        SendMessage(HWindow, EM_SETSEL, 0, -1);
+        break;
+
+    case CM_STRM_RULESTART:
+        strID = 0;
+        break;
+    case CM_STRM_RULEEND:
+        strID = 1;
+        break;
+    case CM_STRM_COMMENT:
+        strID = 2;
+        break;
+    case CM_STRM_STVARISFIRSTNELINE:
+        strID = 3;
+        break;
+    case CM_STRM_STVARISLASTNELINE:
+        strID = 4;
+        break;
+    case CM_STRM_STVARNEXTCHAR:
+        strID = 5;
+        break;
+    case CM_STRM_STVARNEXTWORD:
+        strID = 6;
+        break;
+    case CM_STRM_STVARRESTOFLINE:
+        strID = 7;
+        break;
+    case CM_STRM_OPEREQUAL:
+        strID = 8;
+        break;
+    case CM_STRM_OPERNOTEQUAL:
+        strID = 9;
+        break;
+    case CM_STRM_OPERSTREQUAL:
+        strID = 10;
+        break;
+    case CM_STRM_OPERSTRNOTEQUAL:
+        strID = 11;
+        break;
+    case CM_STRM_OPERISINSTR:
+        strID = 12;
+        break;
+    case CM_STRM_OPERISNOTINSTR:
+        strID = 13;
+        break;
+    case CM_STRM_OPERENDWITH:
+        strID = 14;
+        break;
+    case CM_STRM_OPERNOTENDWITH:
+        strID = 15;
+        break;
+    case CM_STRM_SKIPWSIFANY:
+        strID = 16;
+        break;
+    case CM_STRM_SKIPWS:
+        strID = 17;
+        break;
+    case CM_STRM_SKIPNUMOFWS:
+        strID = 18;
+        break;
+    case CM_STRM_SKIPWSENDEOLS:
+        strID = 19;
+        break;
+    case CM_STRM_SKIPRESTOFLINE:
+        strID = 20;
+        break;
+    case CM_STRM_ASGNRESTOFLINE:
+        strID = 21;
+        break;
+    case CM_STRM_SKIPWORD:
+        strID = 22;
+        break;
+    case CM_STRM_ASGNWORD:
+        strID = 23;
+        break;
+    case CM_STRM_ASGNNUM:
+        strID = 24;
+        break;
+    case CM_STRM_ASGNNUMWITHSEP:
+        strID = 25;
+        break;
+    case CM_STRM_ASGN3LETTERMONTH:
+        strID = 26;
+        break;
+    case CM_STRM_ASGNMONTH:
+        strID = 27;
+        break;
+    case CM_STRM_ASGNDAY:
+        strID = 28;
+        break;
+    case CM_STRM_ASGNYEAR:
+        strID = 29;
+        break;
+    case CM_STRM_ASGNTIME:
+        strID = 30;
+        break;
+    case CM_STRM_ASGNYEARORTIME:
+        strID = 31;
+        break;
+    case CM_STRM_SKIPNUMOFLETTERS:
+        strID = 32;
+        break;
+    case CM_STRM_ASGNNUMOFLETTERS:
+        strID = 33;
+        break;
+    case CM_STRM_SKIPALLTO:
+        strID = 34;
+        break;
+    case CM_STRM_ASGNALLTO:
+        strID = 35;
+        break;
+    case CM_STRM_ASGNALLUPTO:
+        strID = 36;
+        break;
+    case CM_STRM_ASGNUNIXLINK:
+        strID = 37;
+        break;
+    case CM_STRM_ASGNUNIXDEV:
+        strID = 38;
+        break;
+    case CM_STRM_IF:
+        strID = 39;
+        break;
+    case CM_STRM_ASGNEXPR:
+        strID = 40;
+        break;
+    case CM_STRM_CUTWSTRAIL:
+        strID = 41;
+        break;
+    case CM_STRM_CUTWSINIT:
+        strID = 42;
+        break;
+    case CM_STRM_CUTWSBOTH:
+        strID = 43;
+        break;
+    case CM_STRM_BACK:
+        strID = 44;
+        break;
+    case CM_STRM_ADDSTRTOCOL:
+        strID = 45;
+        break;
+    case CM_STRM_ASGN3LETMONTHGEN:
+        strID = 46;
+        break;
+    case CM_STRM_ASGNTEXTMONTH:
+        strID = 47;
+        break;
+    case CM_STRM_ASGNTEXTMONTHGEN:
+        strID = 48;
+        break;
+    case CM_STRM_ASGNPOSNUM:
+        strID = 49;
+        break;
+    case CM_STRM_CUTENDOFSTR:
+        strID = 50;
+        break;
+    case CM_STRM_SKIPALLTONUMBER:
+        strID = 51;
+        break;
+    }
+    if (strID >= 0)
+    {
+        const wchar_t* strArr[] = {
+            L"\r\n*",
+            L";\r\n",
+            L"\r\n# line comment\r\n",
+            L"first_nonempty_line",
+            L"last_nonempty_line",
+            L"next_char",
+            L"next_word",
+            L"rest_of_line",
+            L" == ",
+            L" != ",
+            L" eq ",
+            L" not_eq ",
+            L" in ",
+            L" not_in ",
+            L" end_with ",
+            L" not_end_with ",
+            L"skip_white_spaces()",
+            L"white_spaces()",
+            L"white_spaces(number)",
+            L"white_spaces_and_line_ends()",
+            L"rest_of_line()",
+            L"rest_of_line(<column-id>)",
+            L"word()",
+            L"word(<column-id>)",
+            L"number(<column-id>)",
+            L"number_with_separators(<column-id>, \"separators\")",
+            L"month_3(<column-id>)",
+            L"month(<column-id>)",
+            L"day(<column-id>)",
+            L"year(<column-id>)",
+            L"time(<column-id>)",
+            L"year_or_time(<date-column-id>, <time-column-id>)",
+            L"all(number)",
+            L"all(<column-id>, number)",
+            L"all_to(\"string\")",
+            L"all_to(<column-id>, \"string\")",
+            L"all_up_to(<column-id>, \"string\")",
+            L"unix_link(<is_dir>, <name-column-id>, <link-column-id>)",
+            L"unix_device(<column-id>)",
+            L"if(boolean-expression)",
+            L"assign(<column-id>, expression)",
+            L"cut_white_spaces_end(<column-id>)",
+            L"cut_white_spaces_start(<column-id>)",
+            L"cut_white_spaces(<column-id>)",
+            L"back(number)",
+            L"add_string_to_column(<column-id>, string-expression)",
+            L"month_3(<column-id>, \"jan feb mar apr may jun jul aug sep oct nov dec\")",
+            L"month_txt(<column-id>)",
+            L"month_txt(<column-id>, \"Jan. Feb. M\u00E4rz Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.\")",
+            L"positive_number(<column-id>)",
+            L"cut_end_of_string(<column-id>, number)",
+            L"skip_to_number()",
+        };
+        int firstFunc = 16; /* index of the first function - UPDATE!!! */
+        if (strID < 52 /* number of strings in strArr - UPDATE!!! */)
+        {
+            const wchar_t* str = strArr[strID];
+            if (start == 0 || end == 0) // if we are at the start of the edit line, skip the leading EOL
+            {
+                if (*str == L'\r')
+                    str++;
+                if (*str == L'\n')
+                    str++;
+            }
+            BOOL commaBefore = FALSE;
+            BOOL spaceBefore = FALSE;
+            BOOL commaAfter = FALSE;
+            BOOL spaceAfter = FALSE;
+            if (strID >= firstFunc)
+            {
+                spaceBefore = TRUE;
+                std::wstring text;
+                if (ReadWindowTextOwnedW(HWindow, text))
+                {
+                    DWORD pos = min(start, end);
+                    if (pos > 0 && pos <= text.size())
+                    {
+                        size_t index = pos;
+                        while (index > 0 &&
+                               (text[index - 1] == L' ' || text[index - 1] == L')'))
+                        {
+                            if (text[index - 1] == L')')
+                            {
+                                commaBefore = TRUE;
+                                break;
+                            }
+                            else
+                                spaceBefore = FALSE; // unnecessary, it's already there
+                            --index;
+                        }
+                    }
+                    pos = max(start, end);
+                    if (pos <= text.size())
+                    {
+                        const wchar_t* s = text.c_str() + pos;
+                        spaceAfter = (*s != 0 && IsCharAlphaW(*s));
+                        while (*s != 0 && (*s <= L' ' || IsCharAlphaW(*s)))
+                        {
+                            if (*s > L' ') // alpha
+                            {
+                                commaAfter = TRUE;
+                                break;
+                            }
+                            s++;
+                        }
+                    }
+                }
+            }
+            try
+            {
+                std::wstring insertion;
+                insertion.reserve(wcslen(str) + 4);
+                if (commaBefore)
+                    insertion += L',';
+                if (spaceBefore)
+                    insertion += L' ';
+                insertion += str;
+                if (commaAfter)
+                    insertion += L',';
+                if (spaceAfter)
+                    insertion += L' ';
+                SendMessageW(HWindow, EM_REPLACESEL, TRUE,
+                             reinterpret_cast<LPARAM>(insertion.c_str()));
+            }
+            catch (const std::bad_alloc&)
+            {
+                TRACE_E(LOW_MEMORY);
+            }
+        }
+    }
+}
+
 LRESULT
 CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case sally::ftp_actions::InsertScriptMessage:
+        ExecuteAction(static_cast<unsigned>(wParam));
+        return 0;
+
     case WM_GETDLGCODE: // make sure the text in the edit box is not constantly selected
     {
         LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
@@ -1004,6 +1332,8 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_CONTEXTMENU:
     {
+        auto actions = sally::ftp_actions::DialogActions::BeginMenu(GetParent(HWindow));
+        if (!actions) return 0;
         int x = GET_X_LPARAM(lParam);
         int y = GET_Y_LPARAM(lParam);
         if (x == -1 || y == -1)
@@ -1042,320 +1372,10 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 MyEnableMenuItem(subMenu, CM_STRM_DELETE, start != end);
                 DWORD len = GetWindowTextLength(HWindow);
                 MyEnableMenuItem(subMenu, CM_STRM_SELECTALL, start - end != len && end - start != len);
+                actions.Labels(subMenu);
                 DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                              x, y, HWindow, NULL);
-                int strID = -1;
-                switch (cmd)
-                {
-                case CM_STRM_UNDO:
-                    SendMessage(HWindow, EM_UNDO, 0, 0);
-                    break;
-                case CM_STRM_CUT:
-                    SendMessage(HWindow, WM_CUT, 0, 0);
-                    break;
-                case CM_STRM_COPY:
-                    SendMessage(HWindow, WM_COPY, 0, 0);
-                    break;
-                case CM_STRM_PASTE:
-                    SendMessage(HWindow, WM_PASTE, 0, 0);
-                    break;
-                case CM_STRM_DELETE:
-                    SendMessageW(HWindow, EM_REPLACESEL, TRUE, (LPARAM)L"");
-                    break;
-                case CM_STRM_SELECTALL:
-                    SendMessage(HWindow, EM_SETSEL, 0, -1);
-                    break;
-
-                case CM_STRM_RULESTART:
-                    strID = 0;
-                    break;
-                case CM_STRM_RULEEND:
-                    strID = 1;
-                    break;
-                case CM_STRM_COMMENT:
-                    strID = 2;
-                    break;
-                case CM_STRM_STVARISFIRSTNELINE:
-                    strID = 3;
-                    break;
-                case CM_STRM_STVARISLASTNELINE:
-                    strID = 4;
-                    break;
-                case CM_STRM_STVARNEXTCHAR:
-                    strID = 5;
-                    break;
-                case CM_STRM_STVARNEXTWORD:
-                    strID = 6;
-                    break;
-                case CM_STRM_STVARRESTOFLINE:
-                    strID = 7;
-                    break;
-                case CM_STRM_OPEREQUAL:
-                    strID = 8;
-                    break;
-                case CM_STRM_OPERNOTEQUAL:
-                    strID = 9;
-                    break;
-                case CM_STRM_OPERSTREQUAL:
-                    strID = 10;
-                    break;
-                case CM_STRM_OPERSTRNOTEQUAL:
-                    strID = 11;
-                    break;
-                case CM_STRM_OPERISINSTR:
-                    strID = 12;
-                    break;
-                case CM_STRM_OPERISNOTINSTR:
-                    strID = 13;
-                    break;
-                case CM_STRM_OPERENDWITH:
-                    strID = 14;
-                    break;
-                case CM_STRM_OPERNOTENDWITH:
-                    strID = 15;
-                    break;
-                case CM_STRM_SKIPWSIFANY:
-                    strID = 16;
-                    break;
-                case CM_STRM_SKIPWS:
-                    strID = 17;
-                    break;
-                case CM_STRM_SKIPNUMOFWS:
-                    strID = 18;
-                    break;
-                case CM_STRM_SKIPWSENDEOLS:
-                    strID = 19;
-                    break;
-                case CM_STRM_SKIPRESTOFLINE:
-                    strID = 20;
-                    break;
-                case CM_STRM_ASGNRESTOFLINE:
-                    strID = 21;
-                    break;
-                case CM_STRM_SKIPWORD:
-                    strID = 22;
-                    break;
-                case CM_STRM_ASGNWORD:
-                    strID = 23;
-                    break;
-                case CM_STRM_ASGNNUM:
-                    strID = 24;
-                    break;
-                case CM_STRM_ASGNNUMWITHSEP:
-                    strID = 25;
-                    break;
-                case CM_STRM_ASGN3LETTERMONTH:
-                    strID = 26;
-                    break;
-                case CM_STRM_ASGNMONTH:
-                    strID = 27;
-                    break;
-                case CM_STRM_ASGNDAY:
-                    strID = 28;
-                    break;
-                case CM_STRM_ASGNYEAR:
-                    strID = 29;
-                    break;
-                case CM_STRM_ASGNTIME:
-                    strID = 30;
-                    break;
-                case CM_STRM_ASGNYEARORTIME:
-                    strID = 31;
-                    break;
-                case CM_STRM_SKIPNUMOFLETTERS:
-                    strID = 32;
-                    break;
-                case CM_STRM_ASGNNUMOFLETTERS:
-                    strID = 33;
-                    break;
-                case CM_STRM_SKIPALLTO:
-                    strID = 34;
-                    break;
-                case CM_STRM_ASGNALLTO:
-                    strID = 35;
-                    break;
-                case CM_STRM_ASGNALLUPTO:
-                    strID = 36;
-                    break;
-                case CM_STRM_ASGNUNIXLINK:
-                    strID = 37;
-                    break;
-                case CM_STRM_ASGNUNIXDEV:
-                    strID = 38;
-                    break;
-                case CM_STRM_IF:
-                    strID = 39;
-                    break;
-                case CM_STRM_ASGNEXPR:
-                    strID = 40;
-                    break;
-                case CM_STRM_CUTWSTRAIL:
-                    strID = 41;
-                    break;
-                case CM_STRM_CUTWSINIT:
-                    strID = 42;
-                    break;
-                case CM_STRM_CUTWSBOTH:
-                    strID = 43;
-                    break;
-                case CM_STRM_BACK:
-                    strID = 44;
-                    break;
-                case CM_STRM_ADDSTRTOCOL:
-                    strID = 45;
-                    break;
-                case CM_STRM_ASGN3LETMONTHGEN:
-                    strID = 46;
-                    break;
-                case CM_STRM_ASGNTEXTMONTH:
-                    strID = 47;
-                    break;
-                case CM_STRM_ASGNTEXTMONTHGEN:
-                    strID = 48;
-                    break;
-                case CM_STRM_ASGNPOSNUM:
-                    strID = 49;
-                    break;
-                case CM_STRM_CUTENDOFSTR:
-                    strID = 50;
-                    break;
-                case CM_STRM_SKIPALLTONUMBER:
-                    strID = 51;
-                    break;
-                }
-                if (strID >= 0)
-                {
-                    const wchar_t* strArr[] = {
-                        L"\r\n*",
-                        L";\r\n",
-                        L"\r\n# line comment\r\n",
-                        L"first_nonempty_line",
-                        L"last_nonempty_line",
-                        L"next_char",
-                        L"next_word",
-                        L"rest_of_line",
-                        L" == ",
-                        L" != ",
-                        L" eq ",
-                        L" not_eq ",
-                        L" in ",
-                        L" not_in ",
-                        L" end_with ",
-                        L" not_end_with ",
-                        L"skip_white_spaces()",
-                        L"white_spaces()",
-                        L"white_spaces(number)",
-                        L"white_spaces_and_line_ends()",
-                        L"rest_of_line()",
-                        L"rest_of_line(<column-id>)",
-                        L"word()",
-                        L"word(<column-id>)",
-                        L"number(<column-id>)",
-                        L"number_with_separators(<column-id>, \"separators\")",
-                        L"month_3(<column-id>)",
-                        L"month(<column-id>)",
-                        L"day(<column-id>)",
-                        L"year(<column-id>)",
-                        L"time(<column-id>)",
-                        L"year_or_time(<date-column-id>, <time-column-id>)",
-                        L"all(number)",
-                        L"all(<column-id>, number)",
-                        L"all_to(\"string\")",
-                        L"all_to(<column-id>, \"string\")",
-                        L"all_up_to(<column-id>, \"string\")",
-                        L"unix_link(<is_dir>, <name-column-id>, <link-column-id>)",
-                        L"unix_device(<column-id>)",
-                        L"if(boolean-expression)",
-                        L"assign(<column-id>, expression)",
-                        L"cut_white_spaces_end(<column-id>)",
-                        L"cut_white_spaces_start(<column-id>)",
-                        L"cut_white_spaces(<column-id>)",
-                        L"back(number)",
-                        L"add_string_to_column(<column-id>, string-expression)",
-                        L"month_3(<column-id>, \"jan feb mar apr may jun jul aug sep oct nov dec\")",
-                        L"month_txt(<column-id>)",
-                        L"month_txt(<column-id>, \"Jan. Feb. M\u00E4rz Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.\")",
-                        L"positive_number(<column-id>)",
-                        L"cut_end_of_string(<column-id>, number)",
-                        L"skip_to_number()",
-                    };
-                    int firstFunc = 16; /* index of the first function - UPDATE!!! */
-                    if (strID < 52 /* number of strings in strArr - UPDATE!!! */)
-                    {
-                        const wchar_t* str = strArr[strID];
-                        if (start == 0 || end == 0) // if we are at the start of the edit line, skip the leading EOL
-                        {
-                            if (*str == L'\r')
-                                str++;
-                            if (*str == L'\n')
-                                str++;
-                        }
-                        BOOL commaBefore = FALSE;
-                        BOOL spaceBefore = FALSE;
-                        BOOL commaAfter = FALSE;
-                        BOOL spaceAfter = FALSE;
-                        if (strID >= firstFunc)
-                        {
-                            spaceBefore = TRUE;
-                            std::wstring text;
-                            if (ReadWindowTextOwnedW(HWindow, text))
-                            {
-                                DWORD pos = min(start, end);
-                                if (pos > 0 && pos <= text.size())
-                                {
-                                    size_t index = pos;
-                                    while (index > 0 &&
-                                           (text[index - 1] == L' ' || text[index - 1] == L')'))
-                                    {
-                                        if (text[index - 1] == L')')
-                                        {
-                                            commaBefore = TRUE;
-                                            break;
-                                        }
-                                        else
-                                            spaceBefore = FALSE; // unnecessary, it's already there
-                                        --index;
-                                    }
-                                }
-                                pos = max(start, end);
-                                if (pos <= text.size())
-                                {
-                                    const wchar_t* s = text.c_str() + pos;
-                                    spaceAfter = (*s != 0 && IsCharAlphaW(*s));
-                                    while (*s != 0 && (*s <= L' ' || IsCharAlphaW(*s)))
-                                    {
-                                        if (*s > L' ') // alpha
-                                        {
-                                            commaAfter = TRUE;
-                                            break;
-                                        }
-                                        s++;
-                                    }
-                                }
-                            }
-                        }
-                        try
-                        {
-                            std::wstring insertion;
-                            insertion.reserve(wcslen(str) + 4);
-                            if (commaBefore)
-                                insertion += L',';
-                            if (spaceBefore)
-                                insertion += L' ';
-                            insertion += str;
-                            if (commaAfter)
-                                insertion += L',';
-                            if (spaceAfter)
-                                insertion += L' ';
-                            SendMessageW(HWindow, EM_REPLACESEL, TRUE,
-                                         reinterpret_cast<LPARAM>(insertion.c_str()));
-                        }
-                        catch (const std::bad_alloc&)
-                        {
-                            TRACE_E(LOW_MEMORY);
-                        }
-                    }
-                }
+                if (!actions.Finish(cmd)) ExecuteAction(cmd);
             }
             DestroyMenu(main);
         }
@@ -1363,6 +1383,23 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     }
     return CWindow::WindowProc(uMsg, wParam, lParam);
+}
+
+void CEditServerTypeDlg::InsertCondition(unsigned index)
+{
+    const wchar_t* stringArr[] = {L" and", L" or", L" not", NULL,
+                                  L" (", L") ", NULL,
+                                  L" syst_contains(\"pattern\")",
+                                  L" welcome_contains(\"pattern\")",
+                                  L" reg_exp_in_syst(\"pattern\")",
+                                  L" reg_exp_in_welcome(\"pattern\")", NULL};
+    if (!index || index > std::size(stringArr)) return;
+    const auto text = stringArr[index - 1];
+    if (!text) return;
+    DWORD start = 0;
+    SendDlgItemMessageW(HWindow, IDE_AUTODETECTCOND, EM_GETSEL, reinterpret_cast<WPARAM>(&start), 0);
+    SendDlgItemMessageW(HWindow, IDE_AUTODETECTCOND, EM_REPLACESEL, TRUE,
+        reinterpret_cast<LPARAM>(start == 0 && text[0] == L' ' ? text + 1 : text));
 }
 
 INT_PTR
@@ -1400,6 +1437,14 @@ CEditServerTypeDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // finish initializing the dialog
         INT_PTR ret = CCenteredDialog::DialogProc(uMsg, wParam, lParam);
 
+        // Availability uses the same fixed-column policy as native moves.
+        Actions.SetAvailability([this](unsigned command) {
+            if (ParentOrigin && !ParentOrigin->Current()) return false;
+            const int row = ListView_GetNextItem(HListView, -1, LVIS_FOCUSED);
+            if (command == CM_MOVECOLUMNUP) return row > 1 && row < ColumnsData.Count && ColumnsData[row - 1]->Type != stctExt;
+            if (command == CM_MOVECOLUMNDOWN) return row > 0 && row + 1 < ColumnsData.Count && ColumnsData[row]->Type != stctExt;
+            return true;
+        });
         // enable controls
         EnableControls();
         return ret;
@@ -1407,6 +1452,12 @@ CEditServerTypeDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
     {
+        const unsigned command = LOWORD(wParam);
+        if (command > sally::ftp_actions::DetectionCommandBase && command <= sally::ftp_actions::DetectionCommandBase + 13)
+        {
+            InsertCondition(command - sally::ftp_actions::DetectionCommandBase);
+            return TRUE;
+        }
         switch (LOWORD(wParam))
         {
         case IDCANCEL:
@@ -1488,50 +1539,26 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                                   IDS_ADCSTR_SYSTCONTAINSREG, IDS_ADCSTR_WELMSGCONTAINSREG, 0};
                 // These go into the edit control, so they are UTF-16: EM_REPLACESEL
                 // resolves to the wide message.
-                const wchar_t* stringArr[] = {L" and", L" or", L" not", NULL,
-                                              L" (", L") ", NULL,
-                                              L" syst_contains(\"pattern\")",
-                                              L" welcome_contains(\"pattern\")",
-                                              L" reg_exp_in_syst(\"pattern\")",
-                                              L" reg_exp_in_welcome(\"pattern\")", NULL};
                 int* r = resIDArr;
-                const wchar_t** s = stringArr;
                 DWORD index = 1;
                 while (*r != 0)
                 {
                     if (*r != -1)
-                        AppendMenuA(menu, MF_STRING, (UINT_PTR)index, LoadStr(*r));
+                        AppendMenuW(menu, MF_STRING, (UINT_PTR)(sally::ftp_actions::DetectionCommandBase + index), LangStr(*r).c_str());
                     else
-                        AppendMenuA(menu, MF_SEPARATOR, NULL, NULL);
+                        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
                     index++;
-                    s++;
                     r++;
                 }
                 TPMPARAMS tpmPar;
                 tpmPar.cbSize = sizeof(tpmPar);
                 GetWindowRect(GetDlgItem(HWindow, IDB_ADCONDINSERT), &tpmPar.rcExclude);
+                auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                actions.Labels(menu);
                 DWORD cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                              tpmPar.rcExclude.right, tpmPar.rcExclude.top, HWindow, &tpmPar);
-                if (cmd != 0)
-                {
-                    r = resIDArr;
-                    s = stringArr;
-                    index = 1;
-                    while (*r != 0)
-                    {
-                        if (index == cmd && *r != -1 && *s != NULL) // found, insert the text
-                        {
-                            DWORD start;
-                            SendDlgItemMessageW(HWindow, IDE_AUTODETECTCOND, EM_GETSEL, (WPARAM)&start, NULL);
-                            SendDlgItemMessageW(HWindow, IDE_AUTODETECTCOND, EM_REPLACESEL, TRUE,
-                                                reinterpret_cast<LPARAM>(start == 0 && (*s)[0] == L' ' ? *s + 1 : *s));
-                            break;
-                        }
-                        index++;
-                        s++;
-                        r++;
-                    }
-                }
+                if (!actions.Finish(cmd) && cmd != 0)
+                    SendMessageW(HWindow, WM_COMMAND, cmd, 0);
                 DestroyMenu(menu);
             }
             return TRUE; // do not continue further
@@ -1571,7 +1598,8 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                                MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
                 params.Caption = caption.c_str();
                 params.Text = text.c_str();
-                if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
+                auto continuation = Actions.Checkpoint();
+                if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Valid())
                 {
                     if (ListView_DeleteItem(HListView, i))
                     {
@@ -1633,10 +1661,12 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                     TPMPARAMS tpmPar;
                     tpmPar.cbSize = sizeof(tpmPar);
                     GetWindowRect(GetDlgItem(HWindow, IDB_MOVECOLUMN), &tpmPar.rcExclude);
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    actions.Labels(subMenu);
                     DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                                  tpmPar.rcExclude.right, tpmPar.rcExclude.top, HWindow, &tpmPar);
-                    if (cmd != 0)
-                        PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                    if (!actions.Finish(cmd) && cmd != 0)
+                        SendMessage(HWindow, WM_COMMAND, cmd, 0);
                 }
                 DestroyMenu(main);
             }
@@ -1709,10 +1739,12 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                         enable = i > 0 && i + 1 < ColumnsData.Count && ColumnsData[i]->Type != stctExt;
                         MyEnableMenuItem(subMenu, CM_MOVECOLUMNDOWN, enable);
                         DWORD pos = GetMessagePos();
+                        auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                        actions.Labels(subMenu);
                         DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                                      GET_X_LPARAM(pos), GET_Y_LPARAM(pos), HWindow, NULL);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                     }
                     DestroyMenu(main);
                 }
@@ -1722,6 +1754,7 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
             case LVN_KEYDOWN:
             {
                 LPNMLVKEYDOWN nmhk = (LPNMLVKEYDOWN)nmh;
+                if (sally::ftp_actions::DialogActions::RequiresBridge(HWindow)) return FALSE; // migrated keys never fall through to legacy defaults
                 BOOL altPressed = (GetKeyState(VK_MENU) & 0x8000) != 0;
                 if (altPressed && (nmhk->wVKey == VK_UP || nmhk->wVKey == VK_DOWN))
                 {

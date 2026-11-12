@@ -1,0 +1,212 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "viewer"
+    },
+    {
+      "id": "viewer.source",
+      "parent": "viewer"
+    },
+    {
+      "id": "viewer.standalone",
+      "parent": "viewer"
+    },
+    {
+      "id": "about"
+    }
+  ],
+  "actions": [
+    {
+      "id": "viewer.palette",
+      "adapter": 18446744073709551615,
+      "label": 18000,
+      "category": 11110,
+      "contexts": [
+        "viewer",
+        "about"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "viewer.open",
+      "adapter": 10001,
+      "label": 11201,
+      "category": 11110,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 79,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "viewer.copy-all",
+      "adapter": 10006,
+      "label": 11211,
+      "category": 11110,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 65,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "viewer.export-html",
+      "adapter": 10300,
+      "label": 11290,
+      "category": 11110,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 72,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "viewer.maximize",
+      "adapter": 10014,
+      "label": 18003,
+      "category": 11110,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "context": "viewer",
+          "key": 122,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.previous",
+      "adapter": 10019,
+      "label": 11208,
+      "category": 11110,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 8,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.next",
+      "adapter": 10020,
+      "label": 11209,
+      "category": 11110,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 32,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "viewer.first",
+      "adapter": 10021,
+      "label": 11206,
+      "category": 11110,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 8,
+          "modifiers": 2
+        }
+      ]
+    },
+    {
+      "id": "viewer.last",
+      "adapter": 10022,
+      "label": 11207,
+      "category": 11110,
+      "contexts": [
+        "viewer.source"
+      ],
+      "bindings": [
+        {
+          "context": "viewer.source",
+          "key": 32,
+          "modifiers": 2
+        }
+      ]
+    },
+    {
+      "id": "viewer.about",
+      "adapter": 10005,
+      "label": 11281,
+      "category": 11110,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "viewer.exit",
+      "adapter": 10004,
+      "label": 11204,
+      "category": 11110,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "about.email",
+      "adapter": 10502,
+      "label": 18001,
+      "category": 11110,
+      "contexts": [
+        "about"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "about.website",
+      "adapter": 10503,
+      "label": 18002,
+      "category": 11110,
+      "contexts": [
+        "about"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.export-html",
+      "menuCommand": 1,
+      "label": 11126,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

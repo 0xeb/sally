@@ -2,3 +2,4 @@ LIBRARY PICTVIEW.DLL
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+EXPORTS SallyPluginConnectActionsV1

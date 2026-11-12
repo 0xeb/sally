@@ -509,6 +509,37 @@ void CSolveItemErrorDlg::Transfer(CTransferInfo& ti)
     }
 }
 
+unsigned CSolveItemErrorDlg::ActionMenuResource() const
+{
+    int menuID = IDM_DIREXISTSERRRETRY;
+    if (DlgType == sidtTgtFileAlreadyExists ||
+        DlgType == sidtUploadTgtFileAlreadyExists)
+    {
+        menuID = IDM_FILEEXISTSERRRETRY;
+    }
+    if (DlgType == sidtTransferFailedOnCreatedFile ||
+        DlgType == sidtTransferFailedOnResumedFile ||
+        DlgType == sidtUploadTransferFailedOnCreatedFile ||
+        DlgType == sidtUploadTransferFailedOnResumedFile ||
+        DlgType == sidtUploadFileAutoRenFailed ||
+        DlgType == sidtUploadStoreFileFailed)
+    {
+        menuID = IDM_TRANSFERFAILEDERRRETRY;
+    }
+    if (DlgType == sidtASCIITrModeForBinFile || DlgType == sidtUploadASCIITrModeForBinFile)
+    {
+        menuID = IDM_ASCIITRFORBINFILE;
+    }
+    if (DlgType == sidtCannotCreateTgtFile ||
+        DlgType == sidtCannotCreateTgtDir ||
+        DlgType == sidtUploadCannotCreateTgtFile ||
+        DlgType == sidtUploadCannotCreateTgtDir)
+    {
+        menuID = IDM_CANTCRFILEERRRETRY;
+    }
+    return menuID;
+}
+
 INT_PTR
 CSolveItemErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -517,6 +548,7 @@ CSolveItemErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        Actions.SetMenuResource([this] { return ActionMenuResource(); });
         FTPAttachItemRetryHint(HWindow);
         int titleID = -1;
         switch (DlgType)
@@ -586,38 +618,16 @@ CSolveItemErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDOK) // dropdown menu on the Retry button
         {
-            int menuID = IDM_DIREXISTSERRRETRY;
-            if (DlgType == sidtTgtFileAlreadyExists ||
-                DlgType == sidtUploadTgtFileAlreadyExists)
-            {
-                menuID = IDM_FILEEXISTSERRRETRY;
-            }
-            if (DlgType == sidtTransferFailedOnCreatedFile ||
-                DlgType == sidtTransferFailedOnResumedFile ||
-                DlgType == sidtUploadTransferFailedOnCreatedFile ||
-                DlgType == sidtUploadTransferFailedOnResumedFile ||
-                DlgType == sidtUploadFileAutoRenFailed ||
-                DlgType == sidtUploadStoreFileFailed)
-            {
-                menuID = IDM_TRANSFERFAILEDERRRETRY;
-            }
-            if (DlgType == sidtASCIITrModeForBinFile || DlgType == sidtUploadASCIITrModeForBinFile)
-            {
-                menuID = IDM_ASCIITRFORBINFILE;
-            }
-            if (DlgType == sidtCannotCreateTgtFile ||
-                DlgType == sidtCannotCreateTgtDir ||
-                DlgType == sidtUploadCannotCreateTgtFile ||
-                DlgType == sidtUploadCannotCreateTgtDir)
-            {
-                menuID = IDM_CANTCRFILEERRRETRY;
-            }
+            const auto menuID = ActionMenuResource();
             HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(menuID)); // we expose all commands in both variants ("join" would be missing in the situation when the directory exists + by default autorename is tried, which fails -> because of the error "already exists" looks like "cannot create")
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
+                    actions.Labels(subMenu);
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -633,8 +643,8 @@ CSolveItemErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }
@@ -748,6 +758,11 @@ void CSolveItemErrUnkAttrDlg::Transfer(CTransferInfo& ti)
     }
 }
 
+unsigned CSolveItemErrUnkAttrDlg::ActionMenuResource() const
+{
+    return IDM_UNKATTRSERRIGNORE;
+}
+
 INT_PTR
 CSolveItemErrUnkAttrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -756,6 +771,7 @@ CSolveItemErrUnkAttrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        Actions.SetMenuResource([this] { return ActionMenuResource(); });
         FTPAttachItemRetryHint(HWindow);
         SalamanderGUI->AttachButton(HWindow, IDOK, BTF_DROPDOWN);
         break;
@@ -771,6 +787,9 @@ CSolveItemErrUnkAttrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
+                    actions.Labels(subMenu);
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -786,8 +805,8 @@ CSolveItemErrUnkAttrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }
@@ -1627,6 +1646,11 @@ void CSolveItemErrorSimpleDlg::Transfer(CTransferInfo& ti)
     }
 }
 
+unsigned CSolveItemErrorSimpleDlg::ActionMenuResource() const
+{
+    return IDM_DELETEERRORRETRY;
+}
+
 INT_PTR
 CSolveItemErrorSimpleDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -1635,6 +1659,7 @@ CSolveItemErrorSimpleDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        Actions.SetMenuResource([this] { return ActionMenuResource(); });
         FTPAttachItemRetryHint(HWindow);
         int titleID = IDS_SISE_TITLE1;
         switch (DlgType)
@@ -1668,6 +1693,9 @@ CSolveItemErrorSimpleDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
+                    actions.Labels(subMenu);
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -1683,8 +1711,8 @@ CSolveItemErrorSimpleDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }
@@ -1753,6 +1781,11 @@ void CSolveServerCmdErr::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_SSCD_APPLYTOALL, *ApplyToAll);
 }
 
+unsigned CSolveServerCmdErr::ActionMenuResource() const
+{
+    return DlgType == siscdtDeleteFile || DlgType == siscdtDeleteDir ? IDM_DELETEERRORONSRVRETRY : 0;
+}
+
 INT_PTR
 CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -1761,6 +1794,7 @@ CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        Actions.SetMenuResource([this] { return ActionMenuResource(); });
         FTPAttachItemRetryHint(HWindow);
         SetWindowTextW(HWindow, SPLLoadStrOwned(SalamanderGeneral, HLanguage, TitleID).c_str());
         if (DlgType != siscdtSimple)
@@ -1780,6 +1814,9 @@ CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
+                    actions.Labels(subMenu);
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -1795,8 +1832,8 @@ CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }
@@ -1874,6 +1911,14 @@ void CSolveServerCmdErr2::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_SSCD_APPLYTOALL, *ApplyToAll);
 }
 
+unsigned CSolveServerCmdErr2::ActionMenuResource() const
+{
+    if (DlgType == siscdt2ResumeFile || DlgType == siscdt2UploadUnableToStore) return IDM_RESUMEERRORONRETRY;
+    if (DlgType == siscdt2UploadTestIfFinished) return IDM_UPLTESTIFFINISHEDONRETRY;
+    if (DlgType == siscdt2ResumeTestFailed) return IDM_RESUMETESTFAILEDONRETRY;
+    return 0;
+}
+
 INT_PTR
 CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -1882,6 +1927,7 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        Actions.SetMenuResource([this] { return ActionMenuResource(); });
         FTPAttachItemRetryHint(HWindow);
         SetWindowTextW(HWindow, SPLLoadStrOwned(SalamanderGeneral, HLanguage, TitleID).c_str());
         if (DlgType != siscdt2Simple)
@@ -1903,6 +1949,9 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
+                    actions.Labels(subMenu);
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -1918,8 +1967,8 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }

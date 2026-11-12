@@ -15,6 +15,13 @@ extern const int MIN_WIN_WIDTH;
 
 #include "common/CommandLineParser.h"
 #include "common/UserMenuConditions.h"
+#include <memory>
+#include <cstdint>
+#include <atomic>
+#include <functional>
+#include <vector>
+
+namespace sally::commands { class CoreActionHost; }
 
 // if the user disallows multiple instances, just activate the previous one
 BOOL CheckOnlyOneInstance(const sally::cmdline::CommandLineRequest* request);
@@ -28,10 +35,12 @@ void CALLBACK MessageBoxHelpCallback(LPHELPINFO helpInfo);
 //
 // ****************************************************************************
 
+class CMainWindow;
 class CEditWindow;
 class CFilesWindow;
 struct CUserMenuItem;
 class CUserMenuItems;
+namespace sally::commands { struct UserMenuChoice; struct UserMenuFile; }
 class CViewerMasks;
 class CEditorMasks;
 class CHighlightMasks;
@@ -231,21 +240,14 @@ typedef BOOL (*UM_GetNextFileName)(int index, std::wstring& path, std::wstring& 
 
 struct CUMDataFromPanel
 {
+    CMainWindow* Owner;
     CFilesWindow* Window;
-    int* Index;
-    int Count;
+    std::uint64_t Instance = 0, Generation = 0;
+    std::vector<sally::commands::UserMenuFile> Files;
+    bool Completed = false;
 
-    CUMDataFromPanel(CFilesWindow* window)
-    {
-        Count = -1;
-        Index = NULL;
-        Window = window;
-    }
-    ~CUMDataFromPanel()
-    {
-        if (Index != NULL)
-            delete[] (Index);
-    }
+    explicit CUMDataFromPanel(CFilesWindow* window);
+    ~CUMDataFromPanel();
 };
 
 BOOL GetNextFileFromPanel(int index, std::wstring& path, std::wstring& name, void* param);
@@ -256,14 +258,17 @@ struct IContextMenu2;
 class CMainWindowAncestor : public CWindow
 {
 private:
-    CFilesWindow* ActivePanel; // either LeftPanel or RightPanel
+    CFilesWindow* ActivePanel = nullptr; // either LeftPanel or RightPanel
 
 public:
+    std::uint64_t ActionContextGeneration = 1;
     // NOTE: call this only when the request cannot be handled via FocusPanel
     // and ChangePanel (useful when EditMode is TRUE). When calling, verify that
     // the panel is wide enough and so on (see FocusPanel)
     void SetActivePanel(CFilesWindow* active)
     {
+        if (ActivePanel != active)
+            ++ActionContextGeneration;
         ActivePanel = active;
     }
     CFilesWindow* GetActivePanel()
@@ -353,6 +358,7 @@ struct CDynString
 class CMainWindow : public CMainWindowAncestor
 {
 public:
+    std::unique_ptr<sally::commands::CoreActionHost> NamedActions;
     BOOL EditMode;             // the edit window is active, the rest just simulates
     BOOL EditPermanentVisible; // the edit window is always visible
     BOOL HelpMode;             // if TRUE, then Shift+F1 help mode is active
@@ -382,10 +388,28 @@ public:
     CViewTemplates ViewTemplates;
 
     CUserMenuItems* UserMenuItems;
+    const std::shared_ptr<std::atomic<std::uint64_t>> UserMenuRevision = std::make_shared<std::atomic<std::uint64_t>>(1);
+    void MarkUserMenuChanged()
+    {
+        auto revision = UserMenuRevision->load();
+        while (revision && !UserMenuRevision->compare_exchange_weak(revision,
+            revision == UINT64_MAX ? 0 : revision + 1)) {}
+        if (HWindow) PostMessageW(HWindow, WM_NULL, 0, 0);
+    }
     CViewerMasks* ViewerMasks;
     CRITICAL_SECTION ViewerMasksCS; // section used only for synchronizing access to 'ViewerMasks' (writes anywhere and reads outside the main thread)
     CViewerMasks* AltViewerMasks;
     CEditorMasks* EditorMasks;
+    // Shared data token survives the window in auxiliary readers; it contains
+    // no window/controller pointer and is changed only at mutation boundaries.
+    const std::shared_ptr<std::atomic<std::uint64_t>> FileChoicesRevision = std::make_shared<std::atomic<std::uint64_t>>(1);
+    void MarkFileChoicesChanged()
+    {
+        auto revision = FileChoicesRevision->load();
+        while (revision && !FileChoicesRevision->compare_exchange_weak(revision,
+            revision == UINT64_MAX ? 0 : revision + 1)) {}
+        if (HWindow) PostMessageW(HWindow, WM_NULL, 0, 0);
+    }
     CHighlightMasks* HighlightMasks;
 
     CDetachedFSList* DetachedFSList; // list of "detached" FS for Alt+F1/F2 (for reattachment)
@@ -520,6 +544,10 @@ public:
 
     void UserMenu(HWND parent, int itemIndex, UM_GetNextFileName getNextFile, void* data,
                   CUserMenuAdvancedData* userMenuAdvancedData);
+    void ExecuteUserMenuItem(HWND parent, CUserMenuItem& item, UM_GetNextFileName getNextFile, void* data,
+        CUserMenuAdvancedData* userMenuAdvancedData, const std::function<bool()>& valid = {});
+    void ExecuteOwnedUserMenu(const sally::commands::UserMenuChoice& choice,
+        const std::vector<sally::commands::UserMenuFile>& files);
 
     // sets the hot path 'path' with index 'index'; receives a valid path without doubled '$' or variables
     void SetUnescapedHotPath(int index, const wchar_t* path);
@@ -564,6 +592,7 @@ public:
     // confirmation that names the operation (or a note that there is nothing to undo).
     void ExecuteUndo(HWND target);
     void UpdateUndoMenu(CMenuPopup* popup);
+    BOOL CanUndoTarget(HWND target);
 
     void LayoutWindows();
     BOOL ToggleTopToolBar(BOOL storePos = TRUE);
@@ -660,11 +689,8 @@ public:
 
     // Notifies the main window that plugins have changed (loading, adding or
     // removing plugins, or any action that modifies the Plugin Bar). The method
-    // only marks the variable; the toolbar is rebuilt later in the idle handler.
-    void OnPluginsStateChanged()
-    {
-        PluginsStatesChanged = TRUE;
-    }
+    // invalidates named metadata immediately; the toolbar is rebuilt at idle.
+    void OnPluginsStateChanged();
 
     // Context Help (Shift+F1) support
     BOOL CanEnterHelpMode();

@@ -67,8 +67,8 @@ void CCommonPropSheetPage::NotifDlgJustCreated()
 // CConfigPageFirst
 //
 
-CConfigPageFirst::CConfigPageFirst()
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEFIRST, IDD_CFGPAGEFIRST, PSP_HASHELP, NULL)
+CConfigPageFirst::CConfigPageFirst(sally::demo_actions::ConfigurationValues& values)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEFIRST, IDD_CFGPAGEFIRST, PSP_HASHELP, NULL), Values(values)
 {
 }
 
@@ -91,12 +91,12 @@ void CConfigPageFirst::Transfer(CTransferInfo& ti)
     {
         HWND edit = GetDlgItem(HWindow, IDC_TESTSTRING);
         SendMessageW(edit, EM_LIMITTEXT, 0x7ffffffe, 0);
-        SetWindowTextW(edit, Str.c_str());
+        SetWindowTextW(edit, Values.Text.c_str());
         SendMessageW(edit, EM_SETSEL, 0, -1);
     }
     else
-        Str = SPLGetDlgItemTextOwned(HWindow, IDC_TESTSTRING);
-    ti.EditLine(IDC_TESTNUMBER, Number);
+        Values.Text = SPLGetDlgItemTextOwned(HWindow, IDC_TESTSTRING);
+    ti.EditLine(IDC_TESTNUMBER, Values.Number);
 
     HWND hWnd;
     if (ti.GetControl(hWnd, IDC_COMBO))
@@ -107,11 +107,11 @@ void CConfigPageFirst::Transfer(CTransferInfo& ti)
             SendMessageW(hWnd, CB_ADDSTRING, 0, (LPARAM)L"first");
             SendMessageW(hWnd, CB_ADDSTRING, 0, (LPARAM)L"second");
             SendMessageW(hWnd, CB_ADDSTRING, 0, (LPARAM)L"third");
-            SendMessageW(hWnd, CB_SETCURSEL, Selection, 0);
+            SendMessageW(hWnd, CB_SETCURSEL, Values.Selection, 0);
         }
         else // ttDataFromWindow; Transfer() called when OK is pressed (window -> data)
         {
-            Selection = (int)SendMessage(hWnd, CB_GETCURSEL, 0, 0);
+            Values.Selection = (int)SendMessage(hWnd, CB_GETCURSEL, 0, 0);
         }
     }
 }
@@ -121,18 +121,18 @@ void CConfigPageFirst::Transfer(CTransferInfo& ti)
 // CConfigPageSecond
 //
 
-CConfigPageSecond::CConfigPageSecond()
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGESECOND, 0, NULL) // second config page has no help
+CConfigPageSecond::CConfigPageSecond(sally::demo_actions::ConfigurationValues& values)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGESECOND, 0, NULL), Values(values) // second config page has no help
 {
 }
 
 void CConfigPageSecond::Transfer(CTransferInfo& ti)
 {
-    ti.CheckBox(IDC_CHECK, CheckBox);
+    ti.CheckBox(IDC_CHECK, Values.CheckBox);
 
-    ti.RadioButton(IDC_RADIO1, 10, RadioBox);
-    ti.RadioButton(IDC_RADIO2, 13, RadioBox);
-    ti.RadioButton(IDC_RADIO3, 20, RadioBox);
+    ti.RadioButton(IDC_RADIO1, 10, Values.RadioBox);
+    ti.RadioButton(IDC_RADIO2, 13, Values.RadioBox);
+    ti.RadioButton(IDC_RADIO3, 20, Values.RadioBox);
 }
 
 //
@@ -140,15 +140,15 @@ void CConfigPageSecond::Transfer(CTransferInfo& ti)
 // CConfigPageViewer
 //
 
-CConfigPageViewer::CConfigPageViewer()
-    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEVIEWER, IDD_CFGPAGEVIEWER, PSP_HASHELP, NULL)
+CConfigPageViewer::CConfigPageViewer(sally::demo_actions::ConfigurationValues& values)
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGEVIEWER, IDD_CFGPAGEVIEWER, PSP_HASHELP, NULL), Values(values)
 {
 }
 
 void CConfigPageViewer::Transfer(CTransferInfo& ti)
 {
-    ti.RadioButton(IDC_CFG_SAVEPOSONCLOSE, 1, CfgSavePosition);
-    ti.RadioButton(IDC_CFG_SETBYMAINWINDOW, 0, CfgSavePosition);
+    ti.RadioButton(IDC_CFG_SAVEPOSONCLOSE, 1, Values.SavePosition);
+    ti.RadioButton(IDC_CFG_SETBYMAINWINDOW, 0, Values.SavePosition);
 }
 
 //
@@ -233,10 +233,11 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
     return 0;
 }
 
-CConfigDialog::CConfigDialog(HWND parent)
+CConfigDialog::CConfigDialog(HWND parent, sally::demo_actions::ConfigurationValues& values)
     : CPropertyDialog(parent, HLanguage, LangStr(IDS_CFG_TITLE).c_str(),
-                      LastCfgPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
-                      NULL, &LastCfgPage, CenterCallback)
+                      values.LastPage, PSH_USECALLBACK | PSH_NOAPPLYNOW | PSH_HASHELP,
+                      NULL, &values.LastPage, CenterCallback),
+      PageFirst(values), PageSecond(values), PageViewer(values)
 {
     Add(&PageFirst);
     Add(&PageSecond);
@@ -404,7 +405,7 @@ BOOL CCtrlExampleDialog::CreateChilds()
     hl = SalamanderGUI->AttachHyperLink(HWindow, IDC_CE_HLOPEN, STF_UNDERLINE | STF_HYPERLINK_COLOR);
     if (hl == NULL)
         return FALSE;
-    hl->SetActionOpen(Sally::Urls::Repository);
+    hl->SetActionPostCommand(sally::demo_actions::OpenProject);
 
     hl = SalamanderGUI->AttachHyperLink(HWindow, IDC_CE_HLCOMMAND, STF_UNDERLINE | STF_HYPERLINK_COLOR);
     if (hl == NULL)
@@ -460,6 +461,23 @@ INT_PTR
 CCtrlExampleDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CPathDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_COMMAND)
+    {
+        auto command = static_cast<unsigned>(LOWORD(wParam));
+        if (command == IDC_LIST_HEADER)
+        {
+            if (HIWORD(wParam) == TLBHDR_MODIFY) command = sally::demo_actions::Modify;
+            else if (HIWORD(wParam) == TLBHDR_UP) command = sally::demo_actions::MoveUp;
+            else if (HIWORD(wParam) == TLBHDR_DOWN) command = sally::demo_actions::MoveDown;
+        }
+        if (ForwardedAction == command) ForwardedAction = 0;
+        else if (Commands.Connected() && sally::demo_actions::Lookup(L"controls", command))
+        {
+            if (ActionInputCaptured) { ActionInputCaptured = false; Commands.Route(command, &ActionInputOrigin); }
+            return TRUE;
+        }
+    }
+
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -607,6 +625,9 @@ CCtrlExampleDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         switch (LOWORD(wParam))
         {
+        case sally::demo_actions::OpenProject:
+            ShellExecuteW(HWindow, L"open", Sally::Urls::Repository, NULL, NULL, SW_SHOWNORMAL);
+            return 0;
         case CM_POSTEDCOMMAND:
         {
             SalamanderGeneral->SalMessageBox(HWindow, L"SOMETHING", L"Demo plugin",
@@ -680,11 +701,17 @@ CCtrlExampleDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return 0;
         }
 
+        case sally::demo_actions::Modify:
+        case sally::demo_actions::MoveUp:
+        case sally::demo_actions::MoveDown:
         case IDC_LIST_HEADER:
         {
             if (GetFocus() != GetDlgItem(HWindow, IDC_LIST))
                 SetFocus(GetDlgItem(HWindow, IDC_LIST));
-            switch (HIWORD(wParam))
+            const auto notification = LOWORD(wParam) == sally::demo_actions::Modify ? TLBHDR_MODIFY :
+                LOWORD(wParam) == sally::demo_actions::MoveUp ? TLBHDR_UP :
+                LOWORD(wParam) == sally::demo_actions::MoveDown ? TLBHDR_DOWN : HIWORD(wParam);
+            switch (notification)
             {
             case TLBHDR_MODIFY:
                 MessageBoxW(HWindow, L"Modify", L"ToolbarHeader", MB_OK);
@@ -702,5 +729,26 @@ CCtrlExampleDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     }
-    return CCommonDialog::DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_DESTROY) Commands.Close();
+    const auto result = CCommonDialog::DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_INITDIALOG) InitializeActions();
+    return result;
+}
+
+void CCtrlExampleDialog::InitializeActions()
+{
+    const auto label = LangStr(sally::demo_actions::PaletteLabel);
+    Commands.Initialize(sally::plugin_actions::GetConnection(), HWindow, L"controls", label.c_str(),
+        sally::demo_actions::Palette, sally::demo_actions::Lookup, sally::demo_actions::Adapter,
+        [this] { return sally::plugin_actions::DialogActionWindow::Controls(HWindow, {IDC_CE_HLOPEN, IDC_CE_HLCOMMAND, IDC_LIST}); },
+        [](unsigned) { return true; }, [this](unsigned command) {
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(Commands);
+            if (!modal) return SALLY_ACTION_UNAVAILABLE;
+            ForwardedAction = command; DialogProc(WM_COMMAND, command, 0); ForwardedAction = 0;
+            return SALLY_ACTION_OK;
+        });
+    Commands.TrackListSelectionWrites();
+    Commands.SetInputStarted([this] {
+        ActionInputCaptured = Commands.CaptureMenu(ActionInputOrigin); Commands.EndMenu();
+    });
 }

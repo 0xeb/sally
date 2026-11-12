@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -278,14 +278,22 @@ public:
 // CConfigDialog
 //
 
+extern LOGFONT ManualModeLogFont;
+extern BOOL UseCustomFont;
 class CConfigDialog : public CDialog
 {
 protected:
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    LOGFONT Font{};
+    BOOL CustomFont = FALSE;
+    bool NamedExecuting = false;
+    bool InitializeActions();
+    bool ActionAvailable(unsigned);
+    SallyActionStatusV1 ExecuteAction(unsigned);
+    sally::plugin_actions::ActionState::Fields ActionSnapshot();
+    void TrackActions(unsigned);
 public:
-    CConfigDialog(HWND parent) : CDialog(HLanguage, IDD_CONFIG, IDD_CONFIG, parent)
-    {
-        ;
-    }
+    CConfigDialog(HWND parent) : CDialog(HLanguage, IDD_CONFIG, IDD_CONFIG, parent), Font(ManualModeLogFont), CustomFont(UseCustomFont) {}
 
     virtual void Validate(CTransferInfo& ti);
     virtual void Transfer(CTransferInfo& ti);

@@ -511,6 +511,11 @@ public:
     // CFileData::Selected is modified
     int SelectedCount;
 
+    // Native named-action origins use identities that survive neither object
+    // destruction nor a panel state change. These are private core fields, not SDK ABI.
+    std::uint64_t ActionInstance = 0;
+    std::uint64_t ActionGeneration = 1;
+
     // helper variables used for smoother refresh (without "the panel contains no items")
     // for plug-in file systems:
     // TRUE = the listing should not be released in a standard way but only detached (objects from NewFSXXX will continue
@@ -995,7 +1000,8 @@ public:
     // file from archive: execute (edit==FALSE) or edit (edit + editWithMenuParent != NULL means
     // "edit with")
     void ExecuteFromArchive(int index, BOOL edit = FALSE, HWND editWithMenuParent = NULL,
-                            const POINT* editWithMenuPoint = NULL);
+                            const POINT* editWithMenuPoint = NULL, DWORD handlerID = 0xFFFFFFFF,
+                            const FileActionValidation& stillValid = {});
 
     void ChangeSortType(CSortType newType, BOOL reverse, BOOL force = FALSE);
 
@@ -1342,15 +1348,11 @@ public:
     // existed because 'name' could be a lossy structural mirror of an unspellable row; it no
     // longer can be, so there is nothing for a twin to correct.
     void ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, int enumFileNamesSourceUID,
-                  int enumFileNamesLastFileIndex); // name == NULL -> item under the cursor in the panel
-    void EditFile(const wchar_t* name, DWORD handlerID = 0xFFFFFFFF); // name == NULL -> item under the cursor in the panel
+                  int enumFileNamesLastFileIndex, const FileActionValidation& stillValid = {}); // name == NULL -> item under the cursor in the panel
+    void EditFile(const wchar_t* name, DWORD handlerID = 0xFFFFFFFF, const FileActionValidation& stillValid = {}); // name == NULL -> item under the cursor in the panel
     void EditNewFile();
     // fills a popup based on available viewers
     void FillViewWithMenu(CMenuPopup* popup);
-    // fills the array from which the popup is subsequently displayed
-    BOOL FillViewWithData(TDirectArray<CViewerMasksItem*>* items);
-    // displays the focused file using the viewer identified by 'index'
-    void OnViewFileWith(int index);
     // view-file-with: opens a menu to choose a viewer; name == NULL -> item under the cursor in the panel;
     // if handlerID != NULL, only the selected handler ID is returned (the viewer is not opened);
     // on error returns 0xFFFFFFFF
@@ -1359,8 +1361,6 @@ public:
 
     // fills a popup based on available editors
     void FillEditWithMenu(CMenuPopup* popup);
-    // edits the focused file using the editor identified by the variable 'index'
-    void OnEditFileWith(int index);
     // edit-file-with: opens a menu to choose an editor; name == NULL -> item under the cursor in the panel;
     // if handlerID != NULL, only the selected handler ID is returned (the editor is not opened),
     // on error returns 0xFFFFFFFF

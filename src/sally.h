@@ -1225,6 +1225,8 @@ DWORD OnKeyDownHandleSelectAll(DWORD keyCode, HWND hDialog, int editID);
 
 // returns TRUE if the hot key belongs to Salamander
 BOOL IsSalHotKey(WORD hotKey);
+// Compatibility reservations for interaction families not yet owned by actions.
+BOOL IsLegacySalHotKey(WORD hotKey);
 
 void GetNetworkDrives(DWORD& netDrives, std::wstring* netRemotePaths = NULL);
 void GetNetworkDrivesBody(DWORD& netDrives, std::wstring* netRemotePaths,

@@ -18,3 +18,6 @@ IDI_FILE2               ICON  "file2.ico"
 IDI_FILE3               ICON  "file3.ico"
 IDI_FILE4               ICON  "file4.ico"
 IDB_CHECKSUM            BITMAP "checksum.bmp"
+
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

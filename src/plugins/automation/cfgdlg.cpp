@@ -22,14 +22,12 @@ extern HINSTANCE g_hLangInst;
 extern CAutomationPluginInterface g_oAutomationPlugin;
 extern CSalamanderGeneralAbstract* SalamanderGeneral;
 
-const char CAutomationConfigDialog::SublassPropName[] = "AutCfgDlg";
 
 
 CAutomationConfigDialog::CAutomationConfigDialog(HWND hwndParent)
     : CDialog(g_hLangInst, IDD_CONFIG, IDD_CONFIG, hwndParent)
 {
     m_hwndSubclassedEdit = NULL;
-    m_pfnSubclassedEdit = NULL;
     m_pHeader = NULL;
     m_nBrowseBtnState = PBS_NORMAL;
     m_bMouseCaptured = false;
@@ -45,8 +43,13 @@ INT_PTR CAutomationConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lPa
         // Transfer variables first.
         INT_PTR res = CDialog::DialogProc(uMsg, wParam, lParam);
         OnInitDialog();
+        InitializeActions();
         return res;
     }
+
+    case WM_DESTROY:
+        m_actions.Close();
+        break;
 
     case WM_NOTIFY:
     {
@@ -180,6 +183,7 @@ BOOL CAutomationConfigDialog::OnDirListNotify(NMHDR* pnmhdr)
 
 BOOL CAutomationConfigDialog::OnDirListKeyDown(NMLVKEYDOWN* pnmkey)
 {
+    if (m_actions.Connected()) return FALSE; // Resolved/suppressed keys belong only to the action resolver.
     switch (pnmkey->wVKey)
     {
     case VK_F2:
@@ -269,8 +273,13 @@ BOOL CAutomationConfigDialog::NewDirectory()
     lvi.iItem = INT_MAX;
     lvi.state = LVIS_SELECTED;
     iSel = static_cast<int>(SendMessageW(hwndList, LVM_INSERTITEMW, 0, reinterpret_cast<LPARAM>(&lvi)));
+    if (iSel < 0) return FALSE;
     ListView_EnsureVisible(hwndList, iSel, FALSE);
-    SendMessageW(hwndList, LVM_EDITLABELW, iSel, 0);
+    if (!SendMessageW(hwndList, LVM_EDITLABELW, iSel, 0))
+    {
+        ListView_DeleteItem(hwndList, iSel);
+        return FALSE;
+    }
 
     return TRUE;
 }
@@ -373,6 +382,16 @@ void CAutomationConfigDialog::DirSelChanged()
 
 BOOL CAutomationConfigDialog::OnHeaderCommand(int nId)
 {
+    unsigned command = 0;
+    switch (nId)
+    {
+    case TLBHDR_MODIFY: command = sally::automation_actions::EditDirectory; break;
+    case TLBHDR_NEW: command = sally::automation_actions::NewDirectory; break;
+    case TLBHDR_DELETE: command = sally::automation_actions::RemoveScriptDirectory; break;
+    case TLBHDR_UP: command = sally::automation_actions::MoveUp; break;
+    case TLBHDR_DOWN: command = sally::automation_actions::MoveDown; break;
+    }
+    if (command && m_actions.Route(command)) return TRUE;
     switch (nId)
     {
     case TLBHDR_MODIFY:
@@ -399,42 +418,32 @@ BOOL CAutomationConfigDialog::OnHeaderCommand(int nId)
 
 void CAutomationConfigDialog::SubclassLabelEdit(HWND hwndEdit)
 {
-    if (!SetPropA(hwndEdit, SublassPropName, this))
-    {
-        return;
-    }
-
+    sally::plugin_actions::DialogActionWindow::ChildInputTransition inputs(m_actions);
+    if (!SetWindowSubclass(hwndEdit, LabelEditSubclassProc, 1, reinterpret_cast<DWORD_PTR>(this))) return;
     m_hwndSubclassedEdit = hwndEdit;
-    m_pfnSubclassedEdit = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
-        hwndEdit, GWLP_WNDPROC,
-        reinterpret_cast<LONG_PTR>(&LabelEditSubclassProc)));
-
     m_nBrowseBtnState = PBS_NORMAL;
     m_bMouseCaptured = false;
 }
 
 void CAutomationConfigDialog::UnsubclassLabelEdit()
 {
+    sally::plugin_actions::DialogActionWindow::ChildInputTransition inputs(m_actions);
     if (IsWindow(m_hwndSubclassedEdit))
     {
-        SetWindowLongPtrW(m_hwndSubclassedEdit, GWLP_WNDPROC,
-                         reinterpret_cast<LONG_PTR>(m_pfnSubclassedEdit));
-        SetPropA(m_hwndSubclassedEdit, SublassPropName, NULL);
+        RemoveWindowSubclass(m_hwndSubclassedEdit, LabelEditSubclassProc, 1);
     }
 
     m_hwndSubclassedEdit = NULL;
-    m_pfnSubclassedEdit = NULL;
 }
 
 LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
     HWND hwnd,
     UINT uMsg,
     WPARAM wParam,
-    LPARAM lParam)
+    LPARAM lParam, UINT_PTR subclass, DWORD_PTR data)
 {
     LRESULT res;
-    CAutomationConfigDialog* pDialog;
-    pDialog = reinterpret_cast<CAutomationConfigDialog*>(GetPropA(hwnd, SublassPropName));
+    auto* pDialog = reinterpret_cast<CAutomationConfigDialog*>(data);
     _ASSERTE(pDialog);
 
     switch (uMsg)
@@ -466,8 +475,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
     {
         NCCALCSIZE_PARAMS* nccs;
 
-        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
-                             hwnd, uMsg, wParam, lParam);
+        res = DefSubclassProc(hwnd, uMsg, wParam, lParam);
 
         nccs = reinterpret_cast<NCCALCSIZE_PARAMS*>(lParam);
         pDialog->m_rcBrowseBtn = nccs->rgrc[0];
@@ -506,8 +514,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_NCPAINT:
     {
-        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
-                             hwnd, uMsg, wParam, lParam);
+        res = DefSubclassProc(hwnd, uMsg, wParam, lParam);
 
         pDialog->DrawBrowseBtn();
 
@@ -516,8 +523,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_NCHITTEST:
     {
-        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
-                             hwnd, uMsg, wParam, lParam);
+        res = DefSubclassProc(hwnd, uMsg, wParam, lParam);
 
         if (res == HTNOWHERE && pDialog->ScreenPointInButtonRect(MAKEPOINTS(lParam)))
         {
@@ -529,8 +535,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_NCLBUTTONDOWN:
     {
-        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
-                             hwnd, uMsg, wParam, lParam);
+        res = DefSubclassProc(hwnd, uMsg, wParam, lParam);
 
         if (pDialog->ScreenPointInButtonRect(MAKEPOINTS(lParam)))
         {
@@ -545,8 +550,7 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
 
     case WM_LBUTTONUP:
     {
-        res = CallWindowProcW(pDialog->m_pfnSubclassedEdit,
-                             hwnd, uMsg, wParam, lParam);
+        res = DefSubclassProc(hwnd, uMsg, wParam, lParam);
 
         if (pDialog->m_bMouseCaptured)
         {
@@ -575,11 +579,12 @@ LRESULT CALLBACK CAutomationConfigDialog::LabelEditSubclassProc(
     }
 
     case WM_NCDESTROY:
-        SetPropA(hwnd, SublassPropName, NULL);
+        RemoveWindowSubclass(hwnd, LabelEditSubclassProc, subclass);
+        if (pDialog->m_hwndSubclassedEdit == hwnd) pDialog->m_hwndSubclassedEdit = nullptr;
         break;
     }
 
-    return CallWindowProcW(pDialog->m_pfnSubclassedEdit, hwnd, uMsg, wParam, lParam);
+    return DefSubclassProc(hwnd, uMsg, wParam, lParam);
 }
 
 void CAutomationConfigDialog::DrawBrowseBtn()
@@ -629,6 +634,7 @@ void CAutomationConfigDialog::DrawBrowseBtn()
     BitBlt(hDC, m_rcBrowseBtn.left + 1, m_rcBrowseBtn.top + 1, width, height, hMemDC, 0, 0, SRCAND);
     SelectObject(hMemDC, hOldBmp);
     DeleteDC(hMemDC);
+    DeleteObject(hMaskBmp);
 
     ReleaseDC(m_hwndSubclassedEdit, hDC);
 }
@@ -645,74 +651,136 @@ bool CAutomationConfigDialog::ScreenPointInButtonRect(POINT pt)
 
 void CAutomationConfigDialog::OnBrowseBtnClicked()
 {
-    HMENU hMenu;
-    HMENU hPopup;
-    int nId;
-    RECT rcBtnScreen;
-
-    hMenu = LoadMenu(g_hLangInst, MAKEINTRESOURCE(IDM_BROWSE));
-    _ASSERTE(hMenu);
-
-    hPopup = GetSubMenu(hMenu, 0);
-    _ASSERTE(hPopup);
-
-    rcBtnScreen = m_rcBrowseBtn;
-    MapWindowPoints(m_hwndSubclassedEdit, NULL, (POINT*)&rcBtnScreen, 2);
-
-    nId = TrackPopupMenuEx(hPopup, TPM_NONOTIFY | TPM_RETURNCMD,
-                           rcBtnScreen.right, rcBtnScreen.top,
-                           m_hwndSubclassedEdit, NULL);
-
-    DestroyMenu(hMenu);
-
-    switch (nId)
+    SallyActionOriginV1 origin{};
+    if (!m_actions.CaptureMenu(origin)) return;
+    struct PopupScope
     {
-    case ID_BROWSE:
+        sally::plugin_actions::DialogActionWindow& Actions;
+        HMENU Menu = nullptr;
+        ~PopupScope() { if (Menu) DestroyMenu(Menu); Actions.EndMenu(); }
+    } scope{m_actions};
+    const auto menu = scope.Menu = LoadMenuW(g_hLangInst, MAKEINTRESOURCEW(IDM_BROWSE));
+    if (!menu) return;
+    const auto popup = GetSubMenu(menu, 0);
+    for (const auto command : {ID_BROWSE, ID_SALDIR, ID_ENVVAR})
     {
-        const std::wstring initialDirectory =
-            SPLGetWindowTextOwned(m_hwndSubclassedEdit);
-
-        m_bBrowsing = true;
-
-        HWND hwndList = GetDlgItem(HWindow, IDC_DIRLIST);
-        int iSel = ListView_GetNextItem(hwndList, -1, LVNI_ALL | LVNI_SELECTED);
-
-        std::wstring selectedDirectory;
-        if (SPLGetTargetDirectoryOwned(
-                SalamanderGeneral, HWindow, HWindow,
-                SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRTITLE).c_str(),
-                SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRDESCR).c_str(),
-                selectedDirectory, FALSE, initialDirectory.c_str()))
-        {
-            LVITEMW lvi = {
-                0,
-            };
-            lvi.iSubItem = 0;
-            lvi.pszText = const_cast<wchar_t*>(selectedDirectory.c_str());
-            SendMessageW(hwndList, LVM_SETITEMTEXTW, iSel, reinterpret_cast<LPARAM>(&lvi));
-            ListView_SetColumnWidth(hwndList, 0, LVSCW_AUTOSIZE);
-        }
-        else
-        {
-            if (sally::automation::GetListViewItemTextOwned(hwndList, iSel).empty())
-                DeleteDirectory();
-        }
-
-        m_bBrowsing = false;
-
-        DirSelChanged();
-
-        break;
+        const int length = GetMenuStringW(popup, command, nullptr, 0, MF_BYCOMMAND);
+        std::wstring label(static_cast<size_t>(length) + 1, L'\0');
+        label.resize(GetMenuStringW(popup, command, label.data(), static_cast<int>(label.size()), MF_BYCOMMAND));
+        label = m_actions.MenuLabel(command, label.c_str());
+        ModifyMenuW(popup, command, MF_BYCOMMAND | MF_STRING, command, label.c_str());
     }
+    RECT button = m_rcBrowseBtn;
+    MapWindowPoints(m_hwndSubclassedEdit, nullptr, reinterpret_cast<POINT*>(&button), 2);
+    const auto command = TrackPopupMenuEx(popup, TPM_NONOTIFY | TPM_RETURNCMD,
+        button.right, button.top, m_hwndSubclassedEdit, nullptr);
+    DestroyMenu(menu); scope.Menu = nullptr;
+    m_actions.EndMenu();
+    if (command) m_actions.Route(command, &origin);
+}
 
-    case ID_SALDIR:
-        InsertVariable(L"$(SalDir)");
-        break;
-
-    case ID_ENVVAR:
-        InsertVariable(L"$[]", 2);
-        break;
+void CAutomationConfigDialog::BrowseDirectory()
+{
+    const auto list = GetDlgItem(HWindow, IDC_DIRLIST);
+    const int selected = ListView_GetNextItem(list, -1, LVNI_SELECTED);
+    if (selected < 0) return;
+    const std::wstring initial = IsWindow(m_hwndSubclassedEdit) ? SPLGetWindowTextOwned(m_hwndSubclassedEdit) :
+        sally::automation::GetListViewItemTextOwned(list, selected);
+    // End the native label editor before opening the picker. Cancellation must
+    // not delete its empty row until the original list generation is revalidated.
+    struct BrowsingScope { bool& Flag; ~BrowsingScope() { Flag = false; } } browsing{m_bBrowsing};
+    m_bBrowsing = true;
+    SendMessageW(list, LVM_CANCELEDITLABEL, 0, 0);
+    m_actions.Observe();
+    sally::plugin_actions::DialogActionWindow::ModalOperation operation(m_actions);
+    if (!operation) { m_bBrowsing = false; return; }
+    std::wstring directory;
+    const bool accepted = SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
+        SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRTITLE).c_str(),
+        SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRDESCR).c_str(), directory, FALSE, initial.c_str());
+    const bool current = operation.Finish();
+    m_bBrowsing = false;
+    if (!current) return;
+    if (accepted)
+    {
+        LVITEMW item{}; item.pszText = directory.data();
+        SendMessageW(list, LVM_SETITEMTEXTW, selected, reinterpret_cast<LPARAM>(&item));
+        ListView_SetColumnWidth(list, 0, LVSCW_AUTOSIZE);
     }
+    else if (sally::automation::GetListViewItemTextOwned(list, selected).empty()) DeleteDirectory();
+    DirSelChanged();
+}
+
+void CAutomationConfigDialog::InitializeActions()
+{
+    using namespace sally::automation_actions;
+    const auto label = SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, PaletteLabel);
+    m_actions.TrackListSelectionWrites();
+    m_actions.TrackEditSelectionWrites();
+    m_actions.Initialize(sally::plugin_actions::GetConnection(), HWindow, L"configuration", label.c_str(), Palette,
+        Lookup, Adapter, [this] { return ActionSnapshot(); },
+        [this](unsigned command) { return ActionAvailable(command); },
+        [this](unsigned command) { return ExecuteAction(command); }, false,
+        [this](HWND focus, unsigned key, bool control, bool shift, bool alt) {
+            if (focus != GetDlgItem(HWindow, IDC_DIRLIST) || IsWindow(m_hwndSubclassedEdit)) return false;
+            return (!alt && (key == VK_INSERT || key == VK_DELETE || key == VK_F2)) ||
+                (alt && (key == VK_UP || key == VK_DOWN));
+        });
+}
+
+sally::plugin_actions::ActionState::Fields CAutomationConfigDialog::ActionSnapshot()
+{
+    auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow, {IDC_ENABLEDBG});
+    const auto list = GetDlgItem(HWindow, IDC_DIRLIST);
+    const int count = ListView_GetItemCount(list);
+    for (int i = 0; i < count; ++i)
+        fields.push_back({static_cast<unsigned>(i), ListView_GetItemState(list, i, LVIS_SELECTED | LVIS_FOCUSED),
+            sally::automation::GetListViewItemTextOwned(list, i)});
+    if (!m_bBrowsing && IsWindow(m_hwndSubclassedEdit))
+    {
+        DWORD start = 0, end = 0;
+        SendMessageW(m_hwndSubclassedEdit, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+        fields.push_back({IDC_DIRLIST, static_cast<std::uint64_t>(start) | (static_cast<std::uint64_t>(end) << 32),
+            SPLGetWindowTextOwned(m_hwndSubclassedEdit)});
+    }
+    return fields;
+}
+
+bool CAutomationConfigDialog::ActionAvailable(unsigned command)
+{
+    using namespace sally::automation_actions;
+    if (m_bBrowsing) return false;
+    const auto list = GetDlgItem(HWindow, IDC_DIRLIST);
+    const int selected = ListView_GetNextItem(list, -1, LVNI_SELECTED);
+    if (command == Browse || command == SallyDirectory || command == Environment) return selected >= 0;
+    if (IsWindow(m_hwndSubclassedEdit)) return false; // Preserve native inline text editing.
+    if (command == sally::automation_actions::NewDirectory) return true;
+    if (selected < 0) return false;
+    if (command == MoveUp) return selected > 0;
+    if (command == MoveDown) return selected + 1 < ListView_GetItemCount(list);
+    return command == sally::automation_actions::EditDirectory || command == RemoveScriptDirectory;
+}
+
+SallyActionStatusV1 CAutomationConfigDialog::ExecuteAction(unsigned command)
+{
+    using namespace sally::automation_actions;
+    BOOL success = TRUE;
+    switch (command)
+    {
+    case sally::automation_actions::NewDirectory: success = this->NewDirectory(); break;
+    case sally::automation_actions::EditDirectory: success = this->EditDirectory(); break;
+    case RemoveScriptDirectory: success = DeleteDirectory(); break;
+    case MoveUp: success = MoveDirectory(-1); break;
+    case MoveDown: success = MoveDirectory(1); break;
+    case Browse: BrowseDirectory(); break;
+    case SallyDirectory: case Environment:
+        if (!IsWindow(m_hwndSubclassedEdit) && !this->EditDirectory()) return SALLY_ACTION_UNAVAILABLE;
+        if (!IsWindow(m_hwndSubclassedEdit)) return SALLY_ACTION_UNAVAILABLE;
+        InsertVariable(command == SallyDirectory ? L"$(SalDir)" : L"$[]", command == SallyDirectory ? -1 : 2);
+        break;
+    default: return SALLY_ACTION_MISSING;
+    }
+    return success ? SALLY_ACTION_OK : SALLY_ACTION_UNAVAILABLE;
 }
 
 void CAutomationConfigDialog::InsertVariable(PCWSTR pszVar, int nCaretPos)

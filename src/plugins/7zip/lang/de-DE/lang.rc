@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "1 oder mehrere Verzeichnisse können nicht zu der Liste hinzugefügt werden. Der Gesamtpfad ist zu lang.\nMöglicherweise fehlen einige Verzeichnisse oder Dateien in der Archivliste."
   IDS_NAMEISTOOLONG,          "Der Name ""%s"" des vollständigen Pfades ist zu lang.\n\nPfad: %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Befehlspalette"
+    IDS_ACTION_CONFIGURE "&Konfigurieren..."
+END

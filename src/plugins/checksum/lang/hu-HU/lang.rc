@@ -97,7 +97,7 @@ STRINGTABLE
  IDS_VERIFYING "Ellenőrzés..."
  IDS_OK "OK"
  IDS_CORRUPT "Sérült"
- IDS_MENU_CALCULATE "Ellenőrtőösszeg számo&lása..."
+ IDS_MENU_CALCULATE "Ellenőrzőösszeg számo&lása..."
  IDS_MENU_VERIFY "Ellenőrzőösszegek &vizsgálata..."
  IDS_CONFIG_CONFLICT "A beállítás már meg van nyitva."
  IDS_CONFIG_CHANGES_EFFECT "A módosítások az 'Ellenőrzőösszeg számítása' ablak következő megnyitásakor lépnek életbe."
@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "A művelet nem fejezhető be, mert a fájlnév túl hosszú."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Parancspaletta"
+    IDS_ACTION_SAVE "Menté&s..."
+    IDS_ACTION_CONFIGURE "&Beállítás..."
+    IDS_ACTION_FOCUS "&Fókusz"
+END

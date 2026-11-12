@@ -323,3 +323,44 @@ STRINGTABLE
   IDS_COPYPATH, "Copiar ruta completa como texto"
   IDS_BUSY, "Sally está ocupado. El comando pedido no puede ser ejecutado, inténtelo más tarde."
 }
+
+STRINGTABLE
+BEGIN
+    4000 "Lanzar editor"
+    4001 "Mostrar en la ventana principal"
+    4090 "Paleta de comandos"
+END
+
+STRINGTABLE
+BEGIN
+    4002 "Comando: Hojear..."
+    4003 "Comando: Directorio Windows"
+    4004 "Comando: Directorio System"
+    4005 "Comando: Directorio de Sally"
+    4006 "Comando: Variable de entorno"
+    4007 "Argumentos: Nombre completo"
+    4008 "Argumentos: Unidad"
+    4009 "Argumentos: Ruta"
+    4010 "Argumentos: Nombre"
+    4011 "Argumentos: Parte de nombre"
+    4012 "Argumentos: Parte de extensión"
+    4013 "Argumentos: Ruta completa"
+    4014 "Argumentos: Directorio Windows"
+    4015 "Argumentos: Directorio System"
+    4016 "Argumentos: Nombre completo DOS"
+    4017 "Argumentos: Unidad DOS"
+    4018 "Argumentos: Ruta DOS"
+    4019 "Argumentos: Nombre DOS"
+    4020 "Argumentos: Parte de nombre DOS"
+    4021 "Argumentos: Parte de extensión DOS"
+    4022 "Argumentos: Ruta completa DOS"
+    4023 "Argumentos: Directorio Windows DOS"
+    4024 "Argumentos: Directorio System DOS"
+    4025 "Argumentos: Variable de entorno"
+    4026 "Directorio inicial: Unidad"
+    4027 "Directorio inicial: Ruta"
+    4028 "Directorio inicial: Ruta completa"
+    4029 "Directorio inicial: Directorio Windows"
+    4030 "Directorio inicial: Directorio System"
+    4031 "Directorio inicial: Variable de entorno"
+END

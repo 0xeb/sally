@@ -11,6 +11,8 @@
 //****************************************************************************
 
 #pragma once
+#include "command_actions.h"
+#include "configuration_state.h"
 
 //****************************************************************************
 //
@@ -21,7 +23,11 @@
 
 class CCommonDialog : public CDialog
 {
+protected:
+    sally::plugin_actions::ActionCallGate::Lease Admission{sally::demo_actions::Calls()};
 public:
+    INT_PTR Execute() { return Admission ? CDialog::Execute() : -1; }
+    HWND Create() { return Admission ? CDialog::Create() : nullptr; }
     CCommonDialog(HINSTANCE hInstance, int resID, HWND hParent, CObjectOrigin origin = ooStandard);
     CCommonDialog(HINSTANCE hInstance, int resID, int helpID, HWND hParent, CObjectOrigin origin = ooStandard);
 
@@ -38,6 +44,7 @@ protected:
 
 class CCommonPropSheetPage : public CPropSheetPage
 {
+    sally::plugin_actions::ActionCallGate::Lease Admission{sally::demo_actions::Calls()};
 public:
     CCommonPropSheetPage(const wchar_t* title, HINSTANCE modul, int resID,
                          DWORD flags /* = PSP_USETITLE*/, HICON icon,
@@ -59,8 +66,9 @@ protected:
 
 class CConfigPageFirst : public CCommonPropSheetPage
 {
+    sally::demo_actions::ConfigurationValues& Values;
 public:
-    CConfigPageFirst();
+    explicit CConfigPageFirst(sally::demo_actions::ConfigurationValues& values);
 
     virtual void Validate(CTransferInfo& ti); // prevent any portion of the data transfer when an error occurs
     virtual void Transfer(CTransferInfo& ti);
@@ -73,8 +81,9 @@ public:
 
 class CConfigPageSecond : public CCommonPropSheetPage
 {
+    sally::demo_actions::ConfigurationValues& Values;
 public:
-    CConfigPageSecond();
+    explicit CConfigPageSecond(sally::demo_actions::ConfigurationValues& values);
 
     virtual void Transfer(CTransferInfo& ti);
 };
@@ -86,8 +95,9 @@ public:
 
 class CConfigPageViewer : public CCommonPropSheetPage
 {
+    sally::demo_actions::ConfigurationValues& Values;
 public:
-    CConfigPageViewer();
+    explicit CConfigPageViewer(sally::demo_actions::ConfigurationValues& values);
 
     virtual void Transfer(CTransferInfo& ti);
 };
@@ -100,12 +110,14 @@ public:
 class CConfigDialog : public CPropertyDialog
 {
 protected:
+    sally::plugin_actions::ActionCallGate::Lease Admission{sally::demo_actions::Calls()};
     CConfigPageFirst PageFirst;
     CConfigPageSecond PageSecond;
     CConfigPageViewer PageViewer;
 
 public:
-    CConfigDialog(HWND parent);
+    CConfigDialog(HWND parent, sally::demo_actions::ConfigurationValues& values);
+    INT_PTR Execute() { return Admission ? CPropertyDialog::Execute() : -1; }
 };
 
 //
@@ -143,6 +155,11 @@ public:
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     BOOL CreateChilds();
+    sally::plugin_actions::DialogActionWindow Commands;
+    unsigned ForwardedAction = 0;
+    SallyActionOriginV1 ActionInputOrigin{};
+    bool ActionInputCaptured = false;
+    void InitializeActions();
 
 protected:
     BOOL TimerStarted;

@@ -44,8 +44,91 @@ static void CopyListViewTextW(NMLVDISPINFOW* item, const wchar_t* text)
 //  CSFVMD5Dialog
 //
 
+bool CSFVMD5Dialog::InitializeActions()
+{
+    if (!sally::plugin_actions::GetConnection()) return true;
+    const auto label = SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_ACTION_PALETTE);
+    Destination.Capture();
+    const bool initialized = NamedActions.Initialize(sally::plugin_actions::GetConnection(), HWindow, ActionContext, label.c_str(),
+        sally::checksum_actions::PaletteCommand, sally::checksum_actions::Command, sally::checksum_actions::Adapter,
+        [this] {
+            const auto focus = GetFocus();
+            if (focus && IsChild(HWindow, focus)) NamedFocus = focus;
+            auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow,
+                {IDC_BUTTON_SAVE, IDC_BUTTON_CONFIGURE, IDC_BUTTON_FOCUS});
+            fields.push_back({10000, ResultsGeneration.load(), {}});
+            fields.push_back({10001, static_cast<std::uint32_t>(ListView_GetNextItem(hList, -1, LVNI_SELECTED)), {}});
+            fields.push_back({10002, static_cast<std::uint32_t>(ListView_GetItemCount(hList)), {}});
+            fields.push_back({10003, bThreadRunning ? 1ull : 0ull, {}});
+            fields.push_back({10004, ReadingDirectories ? 1ull : 0ull, {}});
+            fields.push_back({10005, reinterpret_cast<std::uintptr_t>(NamedFocus), {}});
+            fields.push_back({10006, static_cast<std::uint32_t>(ScrollIndex), {}});
+            fields.push_back({10007, Destination.Token(), {}});
+            return fields;
+        }, [this](unsigned command) { return !ForwardCommand && NamedAvailable(command); },
+        [this](unsigned command) {
+            if (ForwardCommand || !NamedAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
+            struct Invocation
+            {
+                CSFVMD5Dialog& Owner;
+                ~Invocation() { Owner.ForwardCommand = 0; Owner.ForwardConsumed = false; Owner.NamedActions.Invalidate(); }
+            } invocation{*this};
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions);
+            if (!modal) return SALLY_ACTION_UNAVAILABLE;
+            ForwardCommand = command; ForwardConsumed = false;
+            SendMessageW(HWindow, WM_COMMAND, command, reinterpret_cast<LPARAM>(GetDlgItem(HWindow, command)));
+            return SALLY_ACTION_OK;
+        }, false, [this](HWND window, unsigned key, bool control, bool, bool) {
+            if (window != hList) return false;
+            return key == VK_DELETE || (control && (key == 'C' || key == 'M' || key == '1' || key == '2' || key == '5'));
+        });
+    NamedActions.SetInputStarted([this] { Destination.Capture(); });
+    return initialized;
+}
+bool CSFVMD5Dialog::RouteNamed(unsigned command)
+{
+    if (!sally::plugin_actions::GetConnection() || !sally::checksum_actions::Command(ActionContext, command)) return false;
+    if (ForwardCommand == command && !ForwardConsumed) { ForwardConsumed = true; return false; }
+    if (ForwardCommand) return true;
+    return NamedActions.Route(command);
+}
+std::wstring CCalculateDialog::SelectedDigest(eHASH_TYPE type)
+{
+    const int row = ListView_GetNextItem(hList, -1, LVNI_SELECTED);
+    if (row < 0 || row >= FileList.Count || (bThreadRunning && row >= ScrollIndex)) return {};
+    int column = 2;
+    for (int i = 0; i < HT_COUNT; ++i) if (HashInfo[i].bCalculate)
+    {
+        if (i == type)
+        {
+            auto text = GetItemTextOwnedW(row, column);
+            return checksum::IsDigestText(type, text) ? text : std::wstring{};
+        }
+        ++column;
+    }
+    return {};
+}
+bool CCalculateDialog::NamedAvailable(unsigned command)
+{
+    if (ReadingDirectories) return false;
+    if (command == IDC_BUTTON_SAVE) return !bThreadRunning && IsWindowEnabled(GetDlgItem(HWindow, command));
+    if (command == IDC_BUTTON_CONFIGURE) return true;
+    if (NamedFocus != hList) return false;
+    if (command == sally::checksum_actions::RemoveCommand)
+        return !bThreadRunning && ListView_GetNextItem(hList, -1, LVNI_SELECTED) >= 0;
+    if (command >= sally::checksum_actions::CopyCommand && command < sally::checksum_actions::CopyCommand + HT_COUNT)
+        return !SelectedDigest(static_cast<eHASH_TYPE>(command - sally::checksum_actions::CopyCommand)).empty();
+    return false;
+}
+bool CVerifyDialog::NamedAvailable(unsigned command)
+{
+    const int row = ListView_GetNextItem(hList, -1, LVNI_SELECTED);
+    return (!Destination.Supported() || Destination.Token()) && command == IDC_BUTTON_FOCUS && row >= 0 && row < fileList.Count && fileList[row]->bFileExist;
+}
+
 CSFVMD5Dialog::CSFVMD5Dialog(int id, HWND parent, BOOL alwaysOnTop) : CDialog(HLanguage, id, NULL), hParent(parent), FileList(1000, 1000)
 {
+    ActionContext = id == IDD_CALCULATE ? L"calculate" : L"verify";
     HANDLES(InitializeCriticalSection(&DataCS));
     hThread = NULL;
     iThreadID = 0;
@@ -64,6 +147,8 @@ CSFVMD5Dialog::CSFVMD5Dialog(int id, HWND parent, BOOL alwaysOnTop) : CDialog(HL
 
 CSFVMD5Dialog::~CSFVMD5Dialog()
 {
+    FocusSource->Alive = false;
+    NamedActions.Close();
     HANDLES(DeleteCriticalSection(&DataCS));
 }
 
@@ -194,6 +279,7 @@ void CSFVMD5Dialog::OnThreadEnd()
     ShowWindow(GetDlgItem(HWindow, IDC_LABEL), SW_HIDE);
     ShowWindow(GetDlgItem(HWindow, IDC_PROGRESS), SW_HIDE);
     bThreadRunning = FALSE;
+    NamedActions.Invalidate();
     if (ScrollIndex < FileList.Count) // the worker already stopped counting (it may still be running), no sync needed
     {                                 // update the last "calculated" item so it does not remain calculating / verifying ...
         SetRowsDirty(ScrollIndex, ScrollIndex);
@@ -229,6 +315,7 @@ void CSFVMD5Dialog::SetItemTextAndIcon(int row, int col, const wchar_t* text, in
     }
     if (icon != -1)
         item->IconIndex = icon;
+    ResultsGeneration.fetch_add(1);
 }
 
 std::wstring CSFVMD5Dialog::GetItemTextOwnedW(int row, int col)
@@ -279,6 +366,7 @@ void CSFVMD5Dialog::DeleteItem(int index)
     if (index >= 0 && index < FileList.Count)
     {
         FileList.Delete(index);
+        ResultsGeneration.fetch_add(1);
         if (index >= FileList.Count)
             index = FileList.Count - 1;
         ListView_SetItemCountEx(hList, FileList.Count, 0);
@@ -331,6 +419,7 @@ INT_PTR CSFVMD5Dialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
 
         SetForegroundWindow(HWindow);
+        if (!InitializeActions()) { EndDialog(HWindow, IDCANCEL); return FALSE; }
 
         SetTimer(HWindow, IDT_UPDATEUI, IDT_UPDATESUI_PERIOD, NULL);
         break;
@@ -409,8 +498,24 @@ INT_PTR CSFVMD5Dialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             case LVN_ITEMCHANGED:
             {
                 LPNMLISTVIEW nmhi = (LPNMLISTVIEW)nmh;
+                if ((nmhi->uOldState ^ nmhi->uNewState) & (LVIS_SELECTED | LVIS_FOCUSED))
+                {
+                    FocusSource->Invalidate();
+                    NamedActions.Invalidate();
+                }
                 if (!(nmhi->uOldState & LVIS_SELECTED) && nmhi->uNewState & LVIS_SELECTED)
                     bScrollToItem = FALSE; // user changed the selection -> disable autoscroll
+                break;
+            }
+            case LVN_ODSTATECHANGED:
+            {
+                const auto* change = reinterpret_cast<const NMLVODSTATECHANGE*>(nmh);
+                if ((change->uOldState ^ change->uNewState) & (LVIS_SELECTED | LVIS_FOCUSED))
+                {
+                    FocusSource->Invalidate();
+                    NamedActions.Invalidate();
+                }
+                break;
             }
             }
         }
@@ -458,6 +563,7 @@ INT_PTR CSFVMD5Dialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        FocusSource->Alive = false;
         if (hThread != NULL) // if we started the thread, close it and wait for it
         {
             bTerminateThread = TRUE;
@@ -856,6 +962,7 @@ void CCalculateDialog::DeleteItem(int index)
 BOOL CCalculateDialog::GetSaveFileName(std::wstring& fileName)
 {
     CALL_STACK_MESSAGE1("CCalculateDialog::GetSaveFileName()");
+    SaveHashType = Config.HashType;
 
     // obtain the default name; are all names identical?
     std::wstring file1 = GetItemTextOwnedW(0, 0);
@@ -906,7 +1013,7 @@ BOOL CCalculateDialog::GetSaveFileName(std::wstring& fileName)
         if (HashInfo[j].bCalculate)
         {
             ind++;
-            if (HashInfo[j].Type == Config.HashType)
+            if (HashInfo[j].Type == SaveHashType)
                 ofn.nFilterIndex = ind; // 1-based index
             filterW.append(SPLLoadStrOwned(SalamanderGeneral, HLanguage, HashInfo[j].idSaveAsFilter).c_str());
         }
@@ -940,7 +1047,8 @@ BOOL CCalculateDialog::GetSaveFileName(std::wstring& fileName)
                 ind2--;
             }
         }
-        Config.HashType = (eHASH_TYPE)HashType;
+        if (HashType < 0 || HashType >= HT_COUNT || !HashInfo[HashType].bCalculate) return FALSE;
+        SaveHashType = (eHASH_TYPE)HashType;
         if (ofn.nFileExtension != 0 && ofn.nFileExtension <= fileName.size() &&
             fileName[ofn.nFileExtension] == L'\0')
         { // The filename ends with '.'
@@ -948,9 +1056,9 @@ BOOL CCalculateDialog::GetSaveFileName(std::wstring& fileName)
         }
         else if (ofn.nFileExtension > fileName.size() ||
                  _wcsicmp(fileName.c_str() + ofn.nFileExtension,
-                          HashInfo[Config.HashType].sSaveAsExt + 1))
+                          HashInfo[SaveHashType].sSaveAsExt + 1))
         { // The user did not enter any extension -> use the default one
-            fileName += HashInfo[Config.HashType].sSaveAsExt;
+            fileName += HashInfo[SaveHashType].sSaveAsExt;
         }
         FILE* f = NULL;
         _wfopen_s(&f, fileName.c_str(), L"r");
@@ -962,11 +1070,13 @@ BOOL CCalculateDialog::GetSaveFileName(std::wstring& fileName)
                                                  MB_YESNOCANCEL | MB_ICONQUESTION))
         {
         case IDYES:
+            Config.HashType = SaveHashType;
             return TRUE;
         case IDCANCEL:
             return FALSE;
         }
     }
+    Config.HashType = SaveHashType;
     return TRUE;
 }
 
@@ -974,8 +1084,9 @@ void CCalculateDialog::SaveHashes()
 {
     CALL_STACK_MESSAGE1("CCalculateDialog::SaveHashes()");
 
+    const auto generation = ResultsGeneration.load();
     std::wstring filename;
-    if (GetSaveFileName(filename))
+    if (GetSaveFileName(filename) && generation == ResultsGeneration.load() && !bThreadRunning)
     {
         FILE* f = NULL;
         if (_wfopen_s(&f, filename.c_str(), L"w") != 0 || f == NULL)
@@ -991,7 +1102,7 @@ void CCalculateDialog::SaveHashes()
         int j;
         for (j = 0; j < HT_COUNT; j++)
         {
-            if (Config.HashType == HashInfo[j].Type)
+            if (SaveHashType == HashInfo[j].Type)
                 break;
             if (HashInfo[j].bCalculate)
                 colInd++;
@@ -1017,14 +1128,14 @@ void CCalculateDialog::SaveHashes()
                 warn = TRUE;
                 continue;
             }
-            if (Config.HashType != HT_CRC)
+            if (SaveHashType != HT_CRC)
                 ConvertPath(nameUtf8.data(), '\\', '/');
             // CRC precedes filename, but hashes follow filename
             // Unix-based md5sum has this format:
             //  <128bit checksum><space><binary-flag><filename>
             //  where <binary-flag> is either <space> (text mode default) or * (binary mode -b option).
             //  -> We write 2 spaces
-            fprintf(f, "%s  %s\n", (Config.HashType == HT_CRC) ? nameUtf8.c_str() : hash.c_str(), (Config.HashType == HT_CRC) ? hash.c_str() : nameUtf8.c_str());
+            fprintf(f, "%s  %s\n", (SaveHashType == HT_CRC) ? nameUtf8.c_str() : hash.c_str(), (SaveHashType == HT_CRC) ? hash.c_str() : nameUtf8.c_str());
         }
 
         fclose(f);
@@ -1046,6 +1157,15 @@ void CCalculateDialog::OnContextMenu(int x, int y, eHASH_TYPE forceCopyHash)
     if (focIndex == -1)
         return;
 
+    const bool connected = sally::plugin_actions::GetConnection() != nullptr;
+    if (connected && forceCopyHash != HT_COUNT) { RouteNamed(sally::checksum_actions::CopyCommand + forceCopyHash); return; }
+    SallyActionOriginV1 origin{};
+    if (connected && !NamedActions.CaptureMenu(origin)) return;
+    struct MenuScope
+    {
+        sally::plugin_actions::DialogActionWindow& Window;
+        ~MenuScope() { Window.EndMenu(); }
+    } menuScope{NamedActions};
     CGUIMenuPopupAbstract* popup = SalamanderGUI->CreateMenuPopup();
     if (popup == NULL)
         return;
@@ -1087,10 +1207,11 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
             std::wstring digestText = GetItemTextOwnedW(focIndex, 2 + column);
             if (checksum::IsDigestText(HashInfo[i].Type, digestText))
             { // Check if the values have been calculated
-                mii.ID = column + 1;
+                mii.ID = connected ? sally::checksum_actions::CopyCommand + i : column + 1;
                 copyValues[column] = std::move(digestText);
-                const std::wstring menuText = SPLLoadStrOwned(
+                std::wstring menuText = SPLLoadStrOwned(
                     SalamanderGeneral, HLanguage, HashInfo[i].idContextMenu);
+                if (connected) menuText = NamedActions.MenuLabel(mii.ID, menuText.c_str());
                 mii.String = const_cast<wchar_t*>(menuText.c_str());
                 popup->InsertItem(-1, TRUE, &mii);
                 if (forceCopyHash != HT_COUNT && forceCopyHash == i)
@@ -1107,8 +1228,9 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
 
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
     mii.Type = MENU_TYPE_STRING;
-    const std::wstring removeItemText =
+    std::wstring removeItemText =
         SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_REMOVEITEM);
+    if (connected) removeItemText = NamedActions.MenuLabel(CM_REMOVEITEM, removeItemText.c_str());
     mii.String = const_cast<wchar_t*>(removeItemText.c_str());
     mii.ID = CM_REMOVEITEM;
     mii.State = bThreadRunning ? MENU_STATE_GRAYED : 0;
@@ -1119,7 +1241,12 @@ MENU_TEMPLATE_ITEM CalculateDialogMenu[] =
         id = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON, x, y, HWindow, NULL);
     else
         id = forcedHashIndex;
-    if (id == CM_REMOVEITEM)
+    if (connected)
+    {
+        NamedActions.EndMenu();
+        if (id) NamedActions.Route(id, &origin);
+    }
+    else if (id == CM_REMOVEITEM)
     {
         DeleteItem(focIndex);
     }
@@ -1182,7 +1309,7 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         EnableButtons(FALSE);
 
-        ModelessQueue.Add(new CWindowQueueItem(HWindow));
+        if (!sally::checksum_actions::RegisterDialog(HWindow)) { EndDialog(HWindow, IDCANCEL); return FALSE; }
 
         HWND hProgress = GetDlgItem(HWindow, IDC_PROGRESS);
         SendMessage(hProgress, PBM_SETRANGE, 0, MAKELPARAM(0, 1024));
@@ -1262,6 +1389,8 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
     {
+        if (RouteNamed(LOWORD(wParam))) return TRUE;
+        if (NamedActions.Busy() && LOWORD(wParam) == IDC_BUTTON_CLOSE) return TRUE;
         switch (LOWORD(wParam))
         {
         case IDC_BUTTON_CLOSE:
@@ -1279,6 +1408,20 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     EndDialog(HWindow, 0);
             }
             return TRUE; // we do not want the base dialog proc
+        }
+
+        case sally::checksum_actions::RemoveCommand:
+            DeleteItem(ListView_GetNextItem(hList, -1, LVNI_SELECTED));
+            break;
+        case sally::checksum_actions::CopyCommand:
+        case sally::checksum_actions::CopyCommand + 1:
+        case sally::checksum_actions::CopyCommand + 2:
+        case sally::checksum_actions::CopyCommand + 3:
+        case sally::checksum_actions::CopyCommand + 4:
+        {
+            const auto text = SelectedDigest(static_cast<eHASH_TYPE>(LOWORD(wParam) - sally::checksum_actions::CopyCommand));
+            if (!text.empty()) SalamanderGeneral->CopyTextToClipboard(text.c_str(), -1, FALSE, nullptr);
+            break;
         }
 
         case IDC_BUTTON_SAVE:
@@ -1378,6 +1521,7 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     GetListViewContextMenuPos(hList, &p);
                     OnContextMenu(p.x, p.y);
                 }
+                if (sally::plugin_actions::GetConnection()) break;
                 WORD wVKey = ((LPNMLVKEYDOWN)lParam)->wVKey;
                 if (!bThreadRunning && wVKey == VK_DELETE)
                 {
@@ -1421,6 +1565,7 @@ INT_PTR CCalculateDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        FocusSource->Alive = false;
         SaveSizes(Config.CalcDlgWidths, SizeOf(columns), HashInfo);
         break;
     }
@@ -1829,7 +1974,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ShowWindow(GetDlgItem(HWindow, IDC_LABEL_RESULT), SW_HIDE);
         nMissing = nCorrupt = nSkipped = 0;
         bCanceled = FALSE;
-        ModelessQueue.Add(new CWindowQueueItem(HWindow));
+        if (!sally::checksum_actions::RegisterDialog(HWindow)) { EndDialog(HWindow, IDCANCEL); return FALSE; }
         SetWindowTextW(HWindow, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_VERIFYTITLE).c_str()); // provisional title (avoid empty caption if an error pops up)
 
         PostMessage(HWindow, WM_USER_STARTWORK, 0, 0);
@@ -1864,6 +2009,8 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
     {
+        if (RouteNamed(LOWORD(wParam))) return TRUE;
+        if (NamedActions.Busy() && LOWORD(wParam) == IDC_BUTTON_CLOSE) return TRUE;
         switch (LOWORD(wParam))
         {
         case IDCANCEL:
@@ -1888,10 +2035,15 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             if (SalamanderGeneral->SalamanderIsNotBusy(NULL))
             {
-                Focus_Path = fileList[i]->fileName;
-                SalamanderGeneral->PostMenuExtCommand(CMD_FOCUSFILE, TRUE);
-                Sleep(500);       // switching to another window happens, so this Sleep should not hurt anything
-                Focus_Path.clear(); // after 0.5 seconds we no longer want the focus (handles hitting the start of Salamander's BUSY mode)
+                const auto command = sally::checksum_actions::QueueFocus(FocusSource, fileList[i]->fileName);
+                if (command)
+                {
+                    if (Destination.Supported())
+                    {
+                        if (!Destination.Post(command)) sally::checksum_actions::TakeFocus(command);
+                    }
+                    else SalamanderGeneral->PostMenuExtCommand(command, TRUE);
+                }
             }
             else
                 SalamanderGeneral->SalMessageBox(HWindow, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_BUSY).c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_VERIFYTITLE).c_str(), MB_ICONINFORMATION);
@@ -2013,6 +2165,7 @@ INT_PTR CVerifyDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        FocusSource->Alive = false;
         SaveSizes(Config.VerDlgWidths, SizeOf(columns));
         break;
     }

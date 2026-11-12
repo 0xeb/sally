@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -19,6 +19,15 @@
 #include <process.h>
 #include <objbase.h>
 #include <stdio.h>
+#include "../shared/actions/ActionEndpoint.h"
+#include "../shared/actions/ActionState.h"
+#include "../shared/actions/DialogActionWindow.h"
+#include "../shared/actions/DynamicActionPublisher.h"
+#include "encoding_actions.h"
+#include <mutex>
+#include <atomic>
+#include <algorithm>
+#include <map>
 
 #if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)

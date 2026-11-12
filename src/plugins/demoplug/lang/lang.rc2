@@ -37,7 +37,7 @@ STRINGTABLE
  IDS_MENU_FILES_OPEN,        "&Open\tCtrl+O"
  IDS_MENU_FILES_EXIT,        "E&xit"
  IDS_MENU_EDIT,              "&Edit"
- IDS_MENU_EDIT_CUT,          "&Cut\tCtrl+X"
+ IDS_MENU_EDIT_CUT,          "Cu&t\tCtrl+X"
  IDS_MENU_EDIT_COPY,         "&Copy\tCtrl+C"
  IDS_MENU_EDIT_PASTE,        "&Paste\tCtrl+V"
  IDS_MENU_VIEW,              "&View"

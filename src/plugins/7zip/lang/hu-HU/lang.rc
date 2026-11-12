@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "Egy vagy több fájl nem adható hozzá a listához. Túl hosszú a teljes elérési út.\nNéhány mappa vagy fájl talán hiányozni fog az archívum listájából."
   IDS_NAMEISTOOLONG,          "A(z) ""%s"" név túl hosszú a teljes elérési úttal.\n\nElérés: %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Parancspaletta"
+    IDS_ACTION_CONFIGURE "&Beállítás..."
+END

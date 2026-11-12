@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "LocalizedPropertySheet.h"
 //#include <windows.h>
 #ifdef _MSC_VER
 #include <crtdbg.h>
@@ -138,7 +139,7 @@ BOOL InitializeWinLib(LPCWSTR pluginName, HINSTANCE dllInstance)
     if (!CWindow::RegisterUniversalClass(dllInstance))
     {
         DWORD err = GetLastError();
-        TRACE_C("Registration of the universal window has failed. Error=" << err);
+        TRACE_E("Registration of the universal window has failed. Error=" << err);
         return FALSE;
     }
     return TRUE;
@@ -749,6 +750,9 @@ CPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case sally::ui::PropertySheetLanguageFontMessage:
+        if (ParentDialog && ParentDialog->LanguageFont) ParentDialog->LanguageFont->Apply(Parent);
+        return TRUE;
     case WM_INITDIALOG:
     {
         ParentDialog->HWindow = Parent;
@@ -890,6 +894,7 @@ CPropSheetPage::CPropSheetPageProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
                 return TRUE;
             }
             PluginDarkMode_ApplyTitleBar(hwndDlg);
+            PostMessageW(hwndDlg, sally::ui::PropertySheetLanguageFontMessage, 0, 0);
             dlg->NotifDlgJustCreated(); // introduced as a place to adjust dialog layout
         }
         break;
@@ -975,8 +980,13 @@ CPropertyDialog::Execute()
             At(i)->ParentDialog = this;
         }
         psh.pfnCallback = Callback;
+        sally::ui::PropertySheetLanguageFont font;
+        const auto previous = LanguageFont;
+        LanguageFont = (Flags & PSH_MODELESS) ? nullptr : &font;
+        struct Restore { sally::ui::PropertySheetLanguageFont*& Target; sally::ui::PropertySheetLanguageFont* Previous;
+            ~Restore() { Target = Previous; } } restore{LanguageFont, previous};
         INT_PTR ret = PropertySheetW(&psh);
-        delete pages;
+        delete[] pages;
         return ret;
     }
     else

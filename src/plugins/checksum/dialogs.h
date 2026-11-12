@@ -5,6 +5,8 @@
 #pragma once
 
 #include <string>
+#include <atomic>
+#include "command_actions.h"
 
 class CCRCMD5Thread;
 class CCalculateThread;
@@ -52,6 +54,17 @@ protected:
     std::wstring GetItemTextOwnedW(int row, int col);
     void IncreaseProgress(const CQuadWord& delta);
     virtual void DeleteItem(int index);
+    virtual bool NamedAvailable(unsigned command) { return false; }
+    bool RouteNamed(unsigned command);
+    bool InitializeActions();
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    sally::plugin_actions::MainTargetOrigin Destination;
+    std::atomic<std::uint64_t> ResultsGeneration{1};
+    HWND NamedFocus = nullptr;
+    unsigned ForwardCommand = 0;
+    bool ForwardConsumed = false;
+    const wchar_t* ActionContext = nullptr;
+    std::shared_ptr<sally::checksum_actions::FocusSource> FocusSource = std::make_shared<sally::checksum_actions::FocusSource>();
     void ScrollToItem(int i);
     void AddFileListItem(const wchar_t* name, CQuadWord size, BOOL fileExist);
     void SetRowsDirty(int firstRow, int lastRow);
@@ -136,6 +149,8 @@ protected:
     BOOL AddDir(const std::wstring& path, size_t root, BOOL* ignoreAll);
     BOOL GetFileList();
     virtual void OnThreadEnd();
+    bool NamedAvailable(unsigned command) override;
+    std::wstring SelectedDigest(eHASH_TYPE type);
     void EnableButtons(BOOL bEnable);
     virtual void DeleteItem(int index);
     BOOL GetSaveFileName(std::wstring& fileName);
@@ -148,6 +163,7 @@ protected:
     std::wstring SourcePath;
     SHashInfo HashInfo[HT_COUNT];
     DWORD RefreshCounter;
+    eHASH_TYPE SaveHashType = HT_MD5;
 
     friend class CCalculateThread;
 };
@@ -176,6 +192,7 @@ protected:
     BOOL AnalyzeSourceFile();
     BOOL LoadSourceFile();
     virtual void OnThreadEnd();
+    bool NamedAvailable(unsigned command) override;
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     TIndirectArray<FILEINFO> fileList;

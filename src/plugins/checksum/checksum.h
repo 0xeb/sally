@@ -84,10 +84,6 @@ INT_PTR OnConfiguration(HWND hParent);
 #define CMD_CALCULATE 1
 #define CMD_VERIFY 2
 
-// focus handling from the Verify dialog
-#define CMD_FOCUSFILE 99
-extern std::wstring Focus_Path;
-
 #define DUMP_MEM_OBJECTS
 
 #if defined(DUMP_MEM_OBJECTS) && defined(_DEBUG)

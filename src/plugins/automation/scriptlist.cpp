@@ -320,6 +320,8 @@ HRESULT CScriptInfo::LoadOleStringFromFile(PCWSTR pszFileName, __out LPOLESTR& s
 
 bool CScriptInfo::ExecuteWorker(EXECUTION_INFO* info)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return false;
     HRESULT hr = S_OK;
 
     CALL_STACK_MESSAGE2("CScriptInfo::ExecuteWorker() (file name = \"%ls\")", m_szFileName.c_str());
@@ -589,7 +591,13 @@ void CScriptInfo::ScriptEnter()
     {
         m_pExecInfo->pAbortPalette = new CScriptAbortPalette(this);
         hwndPalette = m_pExecInfo->pAbortPalette->GetHwnd();
-        _ASSERTE(IsWindow(hwndPalette));
+        if (!IsWindow(hwndPalette))
+        {
+            delete m_pExecInfo->pAbortPalette;
+            m_pExecInfo->pAbortPalette = nullptr;
+            AbortScript();
+            return;
+        }
 
         // Make the main window inaccessible, since the script may display
         // modeless window and the user can unload the whole plugin from
@@ -599,6 +607,7 @@ void CScriptInfo::ScriptEnter()
         // For example unpack script is starting several command prompt windows
         // so WS_EX_TOPMOST toolbar is better accessible.
         SalamanderGeneral->LockMainWindow(TRUE, NULL, SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_MAINWINDOWLOCKED).c_str());
+        m_bMainWindowLocked = true;
     }
 }
 
@@ -607,7 +616,8 @@ void CScriptInfo::ScriptLeave()
     if (m_pExecInfo != NULL)
     {
         // Enable the main window again.
-        SalamanderGeneral->LockMainWindow(FALSE, NULL, NULL);
+        if (m_bMainWindowLocked) SalamanderGeneral->LockMainWindow(FALSE, NULL, NULL);
+        m_bMainWindowLocked = false;
 
         delete m_pExecInfo->pAbortPalette;
         m_pExecInfo->pAbortPalette = NULL;

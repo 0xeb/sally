@@ -13,31 +13,28 @@
 #include "7zip.rh2"
 #include "lang\lang.rh"
 
-WNDPROC OldProgressDlgProc;
-
-CSalamanderForOperationsAbstract* Salamander;
-
-BOOL CALLBACK SubClassedProgressDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT Dispatch7ZipProgress(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, CSalamanderForOperationsAbstract* operations)
 {
     if (WM_7ZIP == uMsg)
     {
+        if (!operations && (wParam == WM_7ZIP_PROGRESS || wParam == WM_7ZIP_SETTOTAL || wParam == WM_7ZIP_ADDTEXT)) return E_ABORT;
         switch (wParam)
         {
         case WM_7ZIP_PROGRESS:
-            if (!Salamander->ProgressSetSize(*(CQuadWord*)lParam, CQuadWord(-1, -1), TRUE))
+            if (!operations->ProgressSetSize(*(CQuadWord*)lParam, CQuadWord(-1, -1), TRUE))
             { // Canceled by the user
-                Salamander->ProgressDialogAddText(LangStr(IDS_CANCELING_OPERATION).c_str(), FALSE);
-                Salamander->ProgressEnableCancel(FALSE);
+                operations->ProgressDialogAddText(LangStr(IDS_CANCELING_OPERATION).c_str(), FALSE);
+                operations->ProgressEnableCancel(FALSE);
                 return E_ABORT;
             }
             return S_OK;
 
         case WM_7ZIP_SETTOTAL:
-            Salamander->ProgressSetTotalSize(*(CQuadWord*)lParam, CQuadWord(-1, -1));
+            operations->ProgressSetTotalSize(*(CQuadWord*)lParam, CQuadWord(-1, -1));
             return S_OK;
 
         case WM_7ZIP_ADDTEXT:
-            Salamander->ProgressDialogAddText((wchar_t*)lParam, TRUE); // delayed paint, to avoid slow down by frequent refresh
+            operations->ProgressDialogAddText((wchar_t*)lParam, TRUE); // delayed paint, to avoid slow down by frequent refresh
             return S_OK;
 
         case WM_7ZIP_CREATEFILE:
@@ -84,7 +81,22 @@ BOOL CALLBACK SubClassedProgressDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
         return 0;
     }
 
-    return (BOOL)CallWindowProc(OldProgressDlgProc, hWnd, uMsg, wParam, lParam);
+    return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+}
+
+namespace
+{
+struct TaskProgressState
+{
+    CSalamanderForOperationsAbstract* Operations = nullptr;
+    bool Live = true;
+};
+LRESULT CALLBACK TaskProgress(HWND window, UINT message, WPARAM low, LPARAM high, UINT_PTR, DWORD_PTR value)
+{
+    const auto& state = *reinterpret_cast<TaskProgressState*>(value);
+    if (!state.Live || message != WM_7ZIP) return DefSubclassProc(window, message, low, high);
+    return Dispatch7ZipProgress(window, message, low, high, state.Operations);
+}
 }
 
 //
@@ -105,19 +117,62 @@ DWORD WINAPI DecompressThreadProc(LPVOID lpParameter)
     return SalamanderDebug->CallWithCallStack(DecompressThreadProcBody, lpParameter);
 }
 
-HRESULT LaunchAndDo7ZipTask(LPTHREAD_START_ROUTINE threadProc, LPVOID args)
+namespace
 {
+std::atomic_bool TaskActive{false};
+}
+HRESULT LaunchAndDo7ZipTask(CSalamanderForOperationsAbstract* operations, LPTHREAD_START_ROUTINE threadProc,
+                           LPVOID args, decltype(&CreateThread) creator)
+{
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return E_ABORT;
+    if (TaskActive.exchange(true)) return E_UNEXPECTED;
+    struct TaskScope
+    {
+        HWND Window = nullptr;
+        std::unique_ptr<TaskProgressState> State;
+        ~TaskScope()
+        {
+            if (State) State->Live = false;
+            if (Window && IsWindow(Window) && State)
+            {
+                const auto id = reinterpret_cast<UINT_PTR>(State.get());
+                if (!RemoveWindowSubclass(Window, TaskProgress, id))
+                {
+                    DWORD_PTR retained = 0;
+                    if (GetWindowSubclass(Window, TaskProgress, id, &retained) && retained == reinterpret_cast<DWORD_PTR>(State.get()))
+                    {
+                        // A retained native layer must never use expired operation
+                        // state or point into an unmapped provider.
+                        sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+                        State.release();
+                    }
+                }
+            }
+            TaskActive = false;
+        }
+    } scope;
+    if (!operations || !threadProc || !creator) return E_INVALIDARG;
+    scope.Window = operations->ProgressGetHWND();
+    if (!scope.Window || !IsWindow(scope.Window)) return E_INVALIDARG;
+    scope.State = std::make_unique<TaskProgressState>();
+    scope.State->Operations = operations;
+    SetLastError(ERROR_SUCCESS);
+    if (!SetWindowSubclass(scope.Window, TaskProgress, reinterpret_cast<UINT_PTR>(scope.State.get()), reinterpret_cast<DWORD_PTR>(scope.State.get())))
+    {
+        const DWORD error = GetLastError();
+        return HRESULT_FROM_WIN32(error ? error : ERROR_GEN_FAILURE);
+    }
     DWORD threadId;
     HANDLE hThread;
 
-    OldProgressDlgProc = (WNDPROC)GetWindowLongPtr(Salamander->ProgressGetHWND(), GWLP_WNDPROC);
-    SetWindowLongPtr(Salamander->ProgressGetHWND(), GWLP_WNDPROC, (LONG_PTR)SubClassedProgressDlgProc);
-
-    hThread = ::CreateThread(NULL, 0, threadProc, args, 0, &threadId);
+    SetLastError(ERROR_SUCCESS);
+    hThread = creator(NULL, 0, threadProc, args, 0, &threadId);
 
     if (!hThread)
     {
-        return GetLastError();
+        const DWORD error = GetLastError();
+        return HRESULT_FROM_WIN32(error ? error : ERROR_GEN_FAILURE);
     }
 
     for (;;)
@@ -145,8 +200,7 @@ HRESULT LaunchAndDo7ZipTask(LPTHREAD_START_ROUTINE threadProc, LPVOID args)
 
 HRESULT DoDecompress(CSalamanderForOperationsAbstract* salamander, CDecompressParamObject* dpo)
 {
-    Salamander = salamander;
-    HRESULT result = LaunchAndDo7ZipTask(DecompressThreadProc, dpo);
+    HRESULT result = LaunchAndDo7ZipTask(salamander, DecompressThreadProc, dpo);
 
     if (result == E_STOPEXTRACTION)
     {
@@ -188,9 +242,7 @@ DWORD WINAPI UpdateThreadProc(LPVOID lpParameter)
 
 HRESULT DoUpdate(CSalamanderForOperationsAbstract* salamander, CUpdateParamObject* upo)
 {
-    Salamander = salamander;
-
-    return LaunchAndDo7ZipTask(UpdateThreadProc, upo);
+    return LaunchAndDo7ZipTask(salamander, UpdateThreadProc, upo);
 }
 
 ////////////////////////////////

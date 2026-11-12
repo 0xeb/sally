@@ -55,4 +55,5 @@ public:
     void PolytextLengthFixup(typename std::vector<POLYTEXT>::iterator begin,
                              typename std::vector<POLYTEXT>::iterator end);
     virtual void Paint();
+    void PaintFrame(HDC dc);
 };

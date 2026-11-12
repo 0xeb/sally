@@ -383,7 +383,7 @@ BEGIN
         MENUITEM "&Añadir a preferidos...\tCtrl+A", CM_SFX_ADD
         MENUITEM "&Preferidos\tCtrl+F",          CM_SFX_FAVORITIES
         MENUITEM SEPARATOR
-        MENUITEM "&Ultimo usado\tCtrl+L",          CM_SFX_LASTUSED
+        MENUITEM "Último &usado\tCtrl+L",          CM_SFX_LASTUSED
     END
 END
 
@@ -498,7 +498,7 @@ STRINGTABLE
   IDS_MULTISTORED, "No se pueden crear archivos multivolumen usando el método de almacenar (nivel de compresión 0)."
   IDS_CHDISKTEXT2, "Inserte el disco con el volumen número %d o localice el fichero en el disco."
   IDS_ZIPARCHIVES, "Archivos ZIP (*.zip; *.z*; *.pk3; *.jar)"
-  IDS_BROWSEARCHIVETITLE, "Seleccione el fichero con el archivo"
+  IDS_BROWSEARCHIVETITLE, "Seleccione el archivo comprimido"
   IDS_ZIPARCHIVESEXTS, "*.zip;*.z*;*.pk3;*.jar"
   IDS_ERRMULTIVOL, "La operación deseada no es admitida para archivos multivolumen. Estos sólo pueden ser listados y descomprimidos.\n\nNota: Si este no es un archivo multivolumen, los datos del fichero tienen formato desconocido o están alterados."
   IDS_MISSLHSIG, "Formato de datos incorrecto. Falta la firma de cabecera de fichero local."
@@ -544,7 +544,7 @@ STRINGTABLE
   IDS_SFXABOUTBTN1, "&Acerca de >>"
   IDS_SFXABOUTBTN2, "<< &Acerca de"
   IDS_MENUCREATESFX, "Crear archivo &autoextraíble (.exe)..."
-  IDS_MENUTEST, "Archivo de &prueba"
+  IDS_MENUTEST, "Com&probar archivo comprimido"
   IDS_MENUREPAIR, "&Reparar archivo dañado"
   IDS_CONTINUE, "La última operación no acabó bien. ¿Continuar con el siguiente fichero?"
   IDS_NOARCHIVETYPED, "Falta el nombre del fichero archivo."
@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";Se este modo se comporta como p.ej. algunas versiones de Install Shield.\r\n;Esta opción se ignora a menos que 'remove_temp' se ponga a 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;requiere privilegios administrativos para ejecutarse en Windows Vista o posterior\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta de comandos"
+    IDS_ACTION_FAVORITE_PREFIX "Preferidos: "
+    IDS_ACTION_PACK_ADVANCED "Avanzado..."
+    IDS_ACTION_PACK_CONFIGURATION "Configurar..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Disponer por omisión"
+    IDS_ACTION_VOLUME_BROWSE "Seleccione el archivo comprimido"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Avanzado..."
+    IDS_ACTION_TEXTS_RESET "Reiniciar"
+    IDS_ACTION_FAVORITES_RENAME "Cambiar nombre"
+    IDS_ACTION_FAVORITES_REMOVE "Quitar"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Quitar todos"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Extraer a"
+    IDS_ACTION_SFX_WAIT_FOR "Esperar..."
+    IDS_ACTION_SFX_TEXTS "Textos..."
+    IDS_ACTION_SFX_ICON "Cambiar Icono..."
+    IDS_ACTION_SFX_EXPORT "Exportar ajustes..."
+    IDS_ACTION_SFX_IMPORT "Importar ajustes..."
+    IDS_ACTION_SFX_PREVIEW "Previsualización de diálogo SFX..."
+    IDS_ACTION_SFX_RESET_ALL "Reiniciar todo"
+    IDS_ACTION_SFX_RESET_VALUES "Reiniciar valores"
+    IDS_ACTION_SFX_RESET_TEXTS "Reiniciar textos"
+    IDS_ACTION_SFX_ADD_FAVORITE "Añadir a preferidos..."
+    IDS_ACTION_SFX_FAVORITES "Preferidos"
+    IDS_ACTION_SFX_LAST_USED "Último usado"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Gestionar..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Directorio temporal"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Ficheros de programas"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Directorio de Windows"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Directorio de sistema"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Variable de entorno"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Entrada del registro"
+    IDS_ACTION_COMMENT_SAVE "Guardar"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "Acerca de"
+    IDS_ACTION_PREVIEW_WEBSITE "Sitio web"
+END

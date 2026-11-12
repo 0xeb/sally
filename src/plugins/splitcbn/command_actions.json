@@ -1,0 +1,216 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "split"
+    },
+    {
+      "id": "combine"
+    }
+  ],
+  "actions": [
+    {
+      "id": "split.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1,
+      "contexts": [
+        "split"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "combine.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "split.browse-directory",
+      "adapter": 1001,
+      "label": 3,
+      "category": 1,
+      "contexts": [
+        "split"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "split.configure",
+      "adapter": 1007,
+      "label": 12501,
+      "category": 1,
+      "contexts": [
+        "split"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "combine.move-up",
+      "adapter": 1001,
+      "label": 12502,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "combine.move-down",
+      "adapter": 1002,
+      "label": 12503,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "combine.add",
+      "adapter": 1003,
+      "label": 12504,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "combine.remove",
+      "adapter": 1004,
+      "label": 12505,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": [
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 0
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 1
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 3
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 4
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 5
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 6
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 7
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 8
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 9
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 10
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 11
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 12
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 13
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 14
+        },
+        {
+          "context": "combine",
+          "key": 46,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "combine.browse-target",
+      "adapter": 1006,
+      "label": 19,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "combine.crc",
+      "adapter": 1005,
+      "label": 29,
+      "category": 1,
+      "contexts": [
+        "combine"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.split",
+      "menuCommand": 1,
+      "label": 63,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.combine",
+      "menuCommand": 2,
+      "label": 64,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

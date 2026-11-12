@@ -8,6 +8,8 @@
 #include <wrl.h>
 #include <WebView2.h>
 #include "svg_background.h"
+#include "command_actions.h"
+#include "../shared/actions/ThreadLifetime.h"
 
 using Microsoft::WRL::ComPtr;
 using Microsoft::WRL::Callback;
@@ -78,6 +80,8 @@ class CWebView2Host
     HWND m_failureView = nullptr;
     std::wstring m_initializationFailure;
     bool m_oleInitialized = false;
+    bool m_composing = false;
+    std::uint64_t m_documentGeneration = 1;
 
     bool ShowInitializationFailure(const wchar_t* stage, HRESULT result);
     void UpdateFailureText();
@@ -91,6 +95,12 @@ class CWebView2Host
     SvgBackground m_svgBackground = SvgBackground::Checkerboard;
 
 public:
+    std::function<bool(unsigned, LPARAM)> NamedKey;
+    bool Composing() const { return m_composing; }
+    std::uint64_t DocumentGeneration() const { return m_documentGeneration; }
+
+    ~CWebView2Host() { Close(); }
+
     // Synchronously creates WebView2 (pumps messages until ready).
     // Shows a native diagnostic view if browser initialization fails.
     bool Create(HWND hwndParent);
@@ -179,9 +189,15 @@ public:
     HWND HWindow;                                    // viewer window handle
     HANDLE Lock;                                     // 'lock' object or NULL
     static CViewerWindowQueue ViewerWindowQueue;     // list of all viewer windows
-    static CThreadQueue ThreadQueue;                 // list of all window threads
+    static sally::plugin_actions::ViewerThreadLifetime ThreadQueue;                 // list of all window threads
 
     CWebView2Host m_viewer;
+    sally::webviewer::ViewerActions NamedActions;
+    std::wstring SourcePath;
+    sally::webviewer::MenuOrigin NamedMenu;
+    bool ProcessActionMessage(const MSG& message);
+    SallyActionStatusV1 ExecuteAction(unsigned command);
+    void RefreshDocument();
 
 public:
     CViewerMainWindow();

@@ -3142,6 +3142,7 @@ void CFTPProxyServerList::EditProxyServer(HWND parent, HWND combo, BOOL addDefau
 
 void CFTPProxyServerList::DeleteProxyServer(HWND parent, HWND combo, BOOL addDefault)
 {
+    auto continuation = sally::ftp_actions::DialogActions::ParentCheckpoint(parent);
     int sel = (int)SendMessage(combo, CB_GETCURSEL, 0, 0);
     if (sel != CB_ERR)
     {
@@ -3162,7 +3163,7 @@ void CFTPProxyServerList::DeleteProxyServer(HWND parent, HWND combo, BOOL addDef
             BOOL del = (SalamanderGeneral->SalMessageBox(parent, prompt.c_str(),
                                                          SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_FTPPLUGINTITLE).c_str(),
                                                          MB_YESNO | MSGBOXEX_ESCAPEENABLED |
-                                                             MB_ICONQUESTION) == IDYES);
+                                                             MB_ICONQUESTION) == IDYES && continuation.Current());
             if (del && index >= 0 && index < Count)
             {
                 SendMessage(combo, CB_DELETESTRING, sel, 0);

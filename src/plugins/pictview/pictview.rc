@@ -72,3 +72,7 @@ LANGUAGE LANG_NEUTRAL,SUBLANG_NEUTRAL
 
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
+
+#include "spl_actions.h"
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

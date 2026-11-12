@@ -7,6 +7,8 @@
 #include "bitmap.h"
 #include "toolbar.h"
 #include "mainwnd.h"
+#include "command_actions_native.h"
+#include "common/commands/CommandSearch.h"
 //#include "usermenu.h"
 #include "cfgdlg.h"
 #include "plugins.h"
@@ -413,6 +415,57 @@ void GetSVGIconsMainToolbar(CSVGIcon** svgIcons, int* svgIconsCount)
     }
     *svgIcons = SVGIcons;
     *svgIconsCount = TBBE_TERMINATOR;
+}
+
+std::vector<sally::commands::CoreMenuAction> sally::commands::CoreToolBarActions()
+{
+    struct Identity { unsigned Command; const wchar_t* Name; };
+    static const Identity additional[] = {
+        {CM_LEFTNAME, L"core.left.sort-name"}, {CM_RIGHTNAME, L"core.right.sort-name"},
+        {CM_LEFTEXT, L"core.left.sort-extension"}, {CM_RIGHTEXT, L"core.right.sort-extension"},
+        {CM_LEFTSIZE, L"core.left.sort-size"}, {CM_RIGHTSIZE, L"core.right.sort-size"},
+        {CM_LEFTTIME, L"core.left.sort-time"}, {CM_RIGHTTIME, L"core.right.sort-time"},
+        {CM_ACTIVEPARENTDIR, L"core.panel.parent-directory"}, {CM_ACTIVEROOTDIR, L"core.panel.root-directory"},
+        {CM_LEFT_CHANGEDIR, L"core.left.change-directory"}, {CM_RIGHT_CHANGEDIR, L"core.right.change-directory"},
+        {CM_OPEN_IN_OTHER_PANEL, L"core.panel.open-in-other"}, {CM_OPEN_IN_OTHER_PANEL_ACT, L"core.panel.focus-in-other"},
+        {CM_ACTIVE_AS_OTHER, L"core.panel.use-other-path"},
+        {CM_ACTIVE_SMARTMODE, L"core.panel.smart-columns"},
+        {CM_LEFT_SMARTMODE, L"core.left.smart-columns"}, {CM_RIGHT_SMARTMODE, L"core.right.smart-columns"},
+    };
+    std::vector<CoreMenuAction> result;
+    const auto add = [&](unsigned command, unsigned text, DWORD* enabler, CorePanelTarget side)
+    {
+        if (!command) return;
+        const wchar_t* id = CoreMainMenuActionId(command);
+        if (!id)
+            for (const auto& row : additional) if (row.Command == command) { id = row.Name; break; }
+        if (!id) return; // popup-only transports and protected native navigation are not invented commands
+        const auto found = std::find_if(result.begin(), result.end(), [&](const auto& row) { return row.Command == command; });
+        if (found != result.end())
+        {
+            if (side != CorePanelTarget::Active) found->PanelTarget = side;
+            return;
+        }
+        result.push_back({id, command, text, static_cast<std::uint32_t>(side == CorePanelTarget::Left ? IDS_MENU_LEFT :
+            side == CorePanelTarget::Right ? IDS_MENU_RIGHT : IDS_MENU_CMD), enabler, side});
+    };
+    for (const auto& button : ToolBarButtons)
+    {
+        add(button.ID, button.ToolTipResID, button.Enabler, CorePanelTarget::Active);
+        add(button.LeftID, button.ToolTipResID, button.LeftEnabler, CorePanelTarget::Left);
+        add(button.RightID, button.ToolTipResID, button.RightEnabler, CorePanelTarget::Right);
+    }
+    // Both native smart-column command numbers call ToggleSmartColumnMode.
+    // Share the existing profile identity instead of creating a second action.
+    for (auto& row : result)
+        if (row.Command == CM_ACTIVE_SMARTMODE) row.CanonicalCommand = CM_TOGGLEELASTICSMART;
+    result.push_back({L"core.panel.smart-columns", CM_TOGGLEELASTICSMART, IDS_TBTT_SMARTMODE, IDS_MENU_CMD, nullptr});
+    // Attribute sorting has a real native submenu implementation but no current
+    // toolbar icon. Keep it in the same sorting family with its own localized label.
+    result.push_back({L"core.panel.sort-attributes", CM_ACTIVEATTR, IDS_TBTT_SORTBYATTR, IDS_MENU_CMD, nullptr});
+    result.push_back({L"core.left.sort-attributes", CM_LEFTATTR, IDS_TBTT_SORTBYATTR, IDS_MENU_LEFT, nullptr, CorePanelTarget::Left});
+    result.push_back({L"core.right.sort-attributes", CM_RIGHTATTR, IDS_TBTT_SORTBYATTR, IDS_MENU_RIGHT, nullptr, CorePanelTarget::Right});
+    return result;
 }
 
 //****************************************************************************
@@ -1162,7 +1215,7 @@ void CMainToolBar::OnGetToolTip(LPARAM lParam)
     CALL_STACK_MESSAGE2("CMainToolBar::OnGetToolTip(0x%IX)", lParam);
     TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
     int tbbeIndex = tt->CustomData;
-    if (tbbeIndex < TBBE_TERMINATOR)
+    if (tbbeIndex >= 0 && tbbeIndex < TBBE_TERMINATOR)
     {
         lstrcpyW(tt->Buffer, LoadStrW(ToolBarButtons[tbbeIndex].ToolTipResID));
         if (tbbeIndex == TBBE_CLIPBOARD_PASTE)
@@ -1182,6 +1235,19 @@ void CMainToolBar::OnGetToolTip(LPARAM lParam)
                     p = tt->Buffer + wcslen(tt->Buffer);
                 // whole chain wide: buffer, formatter, format string and LoadStr
                 swprintf(p, 100, L" (%ls)%ls", LoadStrW(IDS_PASTE_CHANGE_DIRECTORY), tail);
+            }
+        }
+        if (MainWindow && MainWindow->HWindow == HNotifyWindow)
+        {
+            auto& host = sally::commands::MainActions(*MainWindow);
+            const auto id = host.ActionForCommand(tt->ID);
+            if (!id.empty())
+            {
+                std::wstring text(tt->Buffer);
+                text.resize(text.find(L'\t') == std::wstring::npos ? text.size() : text.find(L'\t'));
+                const auto keys = host.ShortcutText(id, host.ShortcutContext());
+                if (!keys.empty()) text += L"\t" + keys;
+                lstrcpynW(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX); // frozen tooltip ABI
             }
         }
         PrepareToolTipTextForAbiBuffer(tt->Buffer, TOOLTIP_TEXT_MAX, FALSE);
@@ -1246,12 +1312,18 @@ void CMainToolBar::SetType(CMainToolBarType type)
 // CBottomToolBar
 //
 
-#define BOTTOMTB_TEXT_MAX 15 // maximum string length for one key
+namespace
+{
+std::wstring BottomHintDisplayText(const std::wstring& label)
+{
+    return sally::commands::DisplayActionText(label);
+}
+}
+
 struct CBottomTBData
 {
     DWORD Index;
-    BYTE TextLen;                 // number of characters in 'Text' variable
-    wchar_t Text[BOTTOMTB_TEXT_MAX]; // text without terminator
+    std::wstring Text;
 };
 
 CBottomTBData BottomTBData[btbsCount][12] =
@@ -1361,6 +1433,9 @@ CBottomTBData BottomTBData[btbsCount][12] =
             {TBBE_TERMINATOR},          // F11
             {TBBE_TERMINATOR},          // F12
         },
+        // Configurable Ctrl+Alt rows have no legacy defaults or resource captions.
+        {{TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}},
+        {{TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}, {TBBE_TERMINATOR}},
 };
 
 CBottomToolBar::CBottomToolBar(HWND hNotifyWindow, CObjectOrigin origin)
@@ -1382,54 +1457,31 @@ CBottomToolBar::CBottomToolBar(HWND hNotifyWindow, CObjectOrigin origin)
 BOOL CBottomToolBar::InitDataResRow(CBottomTBStateEnum state, int textResID)
 {
     CALL_STACK_MESSAGE2("CBottomToolBar::InitDataResRow(, %d)", textResID);
-    wchar_t buff[BOTTOMTB_TEXT_MAX * 12];
-    lstrcpynW(buff, LoadStrW(textResID), BOTTOMTB_TEXT_MAX * 12);
-
-    int index = 0;
-    const wchar_t* begin = buff;
-    const wchar_t* end;
-    do
+    const std::wstring text = LoadStrW(textResID);
+    size_t begin = 0;
+    for (int index = 0; index < 12; ++index)
     {
-        end = begin;
-        while (*end != 0 && *end != ',')
-            end++;
-        if (index < 12)
+        const auto end = text.find(L',', begin);
+        if ((index < 11) != (end != std::wstring::npos))
         {
-            int count = (int)(end - begin);
-            if (count > BOTTOMTB_TEXT_MAX)
-            {
-                TRACE_E("Bottom Toolbar text state:" << state << " index:" << index << " exceeds " << BOTTOMTB_TEXT_MAX << " chars");
-                count = BOTTOMTB_TEXT_MAX;
-            }
-            if (BottomTBData[state][index].Index == TBBE_TERMINATOR)
-                count = 0;
-            BottomTBData[state][index].TextLen = count;
-            if (count > 0)
-                wmemcpy(BottomTBData[state][index].Text, begin, count); // 'count' is characters
-            begin = end + 1;
+            TRACE_E("Bottom Toolbar resource does not contain exactly 12 items: " << textResID);
+            return FALSE;
         }
-        else
-        {
-            TRACE_E("Bottom Toolbar text state:" << state << " index:" << index << " exceeds array range");
-        }
-        index++;
-    } while (*end != 0);
-    if (index != 12)
-    {
-        TRACE_E("Bottom Toolbar text state:" << state << " does not contains all 12 items.");
-        return FALSE;
+        auto& item = BottomTBData[state][index];
+        item.Text = item.Index == TBBE_TERMINATOR ? std::wstring{} : text.substr(begin, end - begin);
+        if (end != std::wstring::npos) begin = end + 1;
     }
     return TRUE;
 }
 
-CBottomTBStateEnum BottomTBStates[btbsCount] = {btbsNormal, btbsAlt, btbsCtrl, btbsShift, btbsCtrlShift, btbsAltShift, btbsMenu};
+CBottomTBStateEnum BottomTBStates[btbsMenu + 1] = {btbsNormal, btbsAlt, btbsCtrl, btbsShift, btbsCtrlShift, btbsAltShift, btbsMenu};
 
 BOOL CBottomToolBar::InitDataFromResources()
 {
     CALL_STACK_MESSAGE1("CBottomToolBar::InitDataFromResources()");
-    int res[btbsCount] = {IDS_BTBTEXTS, IDS_BTBTEXTS_A, IDS_BTBTEXTS_C, IDS_BTBTEXTS_S, IDS_BTBTEXTS_CS, IDS_BTBTEXTS_AS, IDS_BTBTEXTS_MENU};
+    int res[btbsMenu + 1] = {IDS_BTBTEXTS, IDS_BTBTEXTS_A, IDS_BTBTEXTS_C, IDS_BTBTEXTS_S, IDS_BTBTEXTS_CS, IDS_BTBTEXTS_AS, IDS_BTBTEXTS_MENU};
     int i;
-    for (i = 0; i < btbsCount; i++)
+    for (i = 0; i <= btbsMenu; i++)
     {
         if (!InitDataResRow(BottomTBStates[i], res[i]))
             return FALSE;
@@ -1455,12 +1507,12 @@ BOOL CBottomToolBar::SetMaxItemWidths()
     int i;
     for (i = 0; i < 12; i++)
     {
-        WORD maxWidth = 0;
+        int maxWidth = 0;
         int j;
         for (j = 0; j < btbsCount; j++)
         {
-            const wchar_t* text = BottomTBData[j][i].Text;
-            int textLen = BottomTBData[j][i].TextLen;
+            const wchar_t* text = BottomTBData[j][i].Text.c_str();
+            int textLen = static_cast<int>(BottomTBData[j][i].Text.size());
 
             RECT r;
             r.left = 0;
@@ -1470,14 +1522,18 @@ BOOL CBottomToolBar::SetMaxItemWidths()
             DrawTextW(CacheBitmap->HMemDC, text, textLen,
                      &r, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
             if (r.right > maxWidth)
-                maxWidth = (WORD)r.right;
+                maxWidth = r.right;
         }
+        RECT current{};
+        DrawTextW(CacheBitmap->HMemDC, HintTexts[i].c_str(), static_cast<int>(HintTexts[i].size()),
+                  &current, DT_NOCLIP | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
+        if (current.right > maxWidth) maxWidth = current.right;
         // The cap is now font-sized, so use the real image width and the gap above
         // instead of the old hard-coded 17px glyph and 1px separator.
-        maxWidth = (WORD)(3 + ImageWidth + Padding.ButtonIconText + maxWidth + 3);
+        maxWidth = (std::min)(0xffff, 3 + ImageWidth + Padding.ButtonIconText + maxWidth + 3);
         TLBI_ITEM_INFO2 tii;
         tii.Mask = TLBI_MASK_WIDTH;
-        tii.Width = maxWidth;
+        tii.Width = static_cast<WORD>(maxWidth);
         if (!SetItemInfo2(i, TRUE, &tii))
         {
             if (hOldFont != NULL)
@@ -1516,14 +1572,21 @@ BOOL CBottomToolBar::CreateWnd(HWND hParent)
 BOOL CBottomToolBar::SetState(CBottomTBStateEnum state)
 {
     CALL_STACK_MESSAGE1("CBottomToolBar::SetState()");
-    if (State == state)
+    if (GetCapture() == HWindow && DownIndex >= 0) return TRUE; // retain the pressed identity until mouse-up
+    auto* host = MainWindow && MainWindow->HWindow == HNotifyWindow ? &sally::commands::MainActions(*MainWindow) : nullptr;
+    const auto generation = host ? host->Generation() : nullptr;
+    const auto context = host ? host->ShortcutContext() : std::wstring{};
+    if (State == state && HintGeneration == generation && HintContext == context)
         return TRUE;
     if (Items.Count != 12)
     {
         TRACE_E("Items.Count != 12");
         return FALSE;
     }
-    BOOL empty = state == btbsCount;
+    BOOL empty = state < btbsNormal || state >= btbsCount;
+    const unsigned modifiers[] = {0, sally::commands::Alt, sally::commands::Control, sally::commands::Shift,
+        sally::commands::Control | sally::commands::Shift, sally::commands::Alt | sally::commands::Shift, 0,
+        sally::commands::Control | sally::commands::Alt, sally::commands::Control | sally::commands::Alt | sally::commands::Shift};
     int i;
     for (i = 0; i < 12; i++)
     {
@@ -1531,22 +1594,59 @@ BOOL CBottomToolBar::SetState(CBottomTBStateEnum state)
         tii.Mask = TLBI_MASK_TEXT | TLBI_MASK_TEXTLEN | TLBI_MASK_ID | TLBI_MASK_ENABLER |
                    TLBI_MASK_STATE | TLBI_MASK_CUSTOMDATA;
         tii.State = 0; // enable command - UpdateItemsState() will be called, which disables what is needed
-        wchar_t emptyBuff[] = L"";
-        tii.Text = empty ? emptyBuff : BottomTBData[state][i].Text;
-        tii.TextLen = empty ? 0 : BottomTBData[state][i].TextLen;
-        int btIndex = BottomTBData[state][i].Index;
+        const int btIndex = empty ? TBBE_TERMINATOR : BottomTBData[state][i].Index;
         tii.CustomData = btIndex;
         tii.ID = 0;
         tii.Enabler = NULL;
+        ActionIds[i].clear();
+        HintTexts[i] = empty ? std::wstring{} : BottomTBData[state][i].Text;
         if (!empty && btIndex != TBBE_TERMINATOR)
         {
             tii.ID = ToolBarButtons[btIndex].ID;
             tii.Enabler = ToolBarButtons[btIndex].Enabler;
         }
+        // Native menu navigation has priority. Ordinary rows use exactly the
+        // keyboard resolver, including explicit suppression and plugin actions.
+        if (!empty && state != btbsMenu && generation && generation->Bindings)
+        {
+            const auto resolved = generation->Bindings->Resolve(generation->Catalogue->Graph(), context,
+                {static_cast<std::uint16_t>(VK_F1 + i), static_cast<std::uint16_t>(modifiers[state])});
+            if (resolved.Kind == sally::commands::ResolutionKind::Suppressed)
+            {
+                tii.ID = 0;
+                tii.Enabler = NULL;
+                HintTexts[i].clear();
+            }
+            else if (resolved.Kind == sally::commands::ResolutionKind::Resolved)
+            {
+                ActionIds[i] = resolved.ActionId;
+                const auto action = generation->Catalogue->Find(resolved.ActionId);
+                // Prefer the existing short localized caption wherever this
+                // action already has one, even after moving it to another F key.
+                HintTexts[i].clear();
+                for (int row = 0; row < btbsMenu && HintTexts[i].empty(); ++row)
+                    for (int key = 0; key < 12 && HintTexts[i].empty(); ++key)
+                    {
+                        const auto& candidate = BottomTBData[row][key];
+                        if (candidate.Index != TBBE_TERMINATOR &&
+                            host->ActionForCommand(ToolBarButtons[candidate.Index].ID) == resolved.ActionId)
+                            HintTexts[i] = candidate.Text;
+                    }
+                if (HintTexts[i].empty() && action) HintTexts[i] = BottomHintDisplayText(host->Label(*action));
+                tii.ID = i + 1; // private slot marker; PostItemCommand submits the owned identity
+                tii.Enabler = &ActionEnablers[i];
+                tii.CustomData = TBBE_TERMINATOR;
+            }
+        }
+        tii.Text = HintTexts[i].data();
+        tii.TextLen = static_cast<int>(HintTexts[i].size());
         if (!SetItemInfo2(i, TRUE, &tii))
             return FALSE;
     }
     State = state;
+    HintGeneration = generation;
+    HintContext = context;
+    SetMaxItemWidths();
 
     POINT p;
     GetCursorPos(&p);
@@ -1561,12 +1661,57 @@ BOOL CBottomToolBar::SetState(CBottomTBStateEnum state)
     return TRUE;
 }
 
+void CBottomToolBar::PostItemCommand(int index)
+{
+    if (index >= 0 && index < 12 && !ActionIds[index].empty())
+    {
+        if (MainWindow && MainWindow->HWindow == HNotifyWindow)
+            sally::commands::MainActions(*MainWindow).PostToolbarAction(ActionIds[index], HWindow);
+        return;
+    }
+    CToolBar::PostItemCommand(index);
+}
+
+void CBottomToolBar::UpdateItemsState()
+{
+    if (UpdatingAvailability) return;
+    UpdatingAvailability = true;
+    struct Reset { bool& Flag; ~Reset() { Flag = false; } } reset{UpdatingAvailability};
+    if (MainWindow && MainWindow->HWindow == HNotifyWindow)
+    {
+        auto& host = sally::commands::MainActions(*MainWindow);
+        const auto origin = host.Capture();
+        // Query may pump provider code and rebuild bindings; retain the names
+        // separately, and never enable a replacement row using an old response.
+        const auto ids = ActionIds;
+        const auto generation = HintGeneration;
+        const auto availability = host.QueryMany(ids, origin);
+        if (generation == HintGeneration && generation == host.Generation() && ids == ActionIds)
+            for (int i = 0; i < 12; ++i) ActionEnablers[i] = availability[i].Enabled;
+        else
+            for (auto& enabled : ActionEnablers) enabled = FALSE;
+    }
+    CToolBar::UpdateItemsState();
+}
+
 void CBottomToolBar::OnGetToolTip(LPARAM lParam)
 {
     CALL_STACK_MESSAGE2("CBottomToolBar::OnGetToolTip(0x%IX)", lParam);
     TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
+    if (tt->Index >= 0 && tt->Index < 12 && !ActionIds[tt->Index].empty() &&
+        MainWindow && MainWindow->HWindow == HNotifyWindow)
+    {
+        auto& host = sally::commands::MainActions(*MainWindow);
+        const auto generation = host.Generation();
+        const auto action = generation->Catalogue->Find(ActionIds[tt->Index]);
+        std::wstring text = action ? BottomHintDisplayText(host.Label(*action)) : std::wstring{};
+        const auto keys = host.ShortcutText(ActionIds[tt->Index], HintContext);
+        if (!keys.empty()) text += L" (" + keys + L")";
+        lstrcpynW(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX); // frozen tooltip ABI
+        return;
+    }
     int tbbeIndex = tt->CustomData;
-    if (tbbeIndex < TBBE_TERMINATOR)
+    if (tbbeIndex >= 0 && tbbeIndex < TBBE_TERMINATOR)
     {
         lstrcpyW(tt->Buffer, LoadStrW(ToolBarButtons[tbbeIndex].ToolTipResID));
         PrepareToolTipTextForAbiBuffer(tt->Buffer, TOOLTIP_TEXT_MAX, TRUE);

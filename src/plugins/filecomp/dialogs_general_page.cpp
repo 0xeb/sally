@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -165,6 +165,7 @@ CPropPageGeneral::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CPropPageGeneral::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                         wParam, lParam);
+    if (uMsg == WM_COMMAND && NamedActions && NamedActions->Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -178,6 +179,29 @@ CPropPageGeneral::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         switch (LOWORD(wParam))
         {
+        case CM_CUSTOMFONT:
+        {
+            LOGFONT staged = LogFont;
+            CHOOSEFONT cf{sizeof(cf)};
+            cf.hwndOwner = HWindow; cf.lpLogFont = &staged;
+            cf.Flags = CF_NOVERTFONTS | CF_FIXEDPITCHONLY | CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT | CF_ENABLEHOOK;
+            cf.lpfnHook = ComDlgHookProc;
+            if (NamedActions)
+            {
+                sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions->Window);
+                if (!modal) return TRUE;
+                const auto selected = ChooseFont(&cf);
+                if (!modal.Finish()) return TRUE;
+                if (selected) { LogFont = staged; UseViewerFont = FALSE; }
+            }
+            else if (ChooseFont(&cf)) { LogFont = staged; UseViewerFont = FALSE; }
+            LoadControls(FALSE);
+            return TRUE;
+        }
+        case CM_AUTOFONT:
+            LogFont = Configuration->InternalViewerFont; UseViewerFont = TRUE;
+            LoadControls(FALSE);
+            return TRUE;
         case IDB_FONT:
         {
             HMENU hMenu, hSubMenu;
@@ -193,38 +217,22 @@ CPropPageGeneral::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TPMPARAMS tpmPar;
             tpmPar.cbSize = sizeof(tpmPar);
             tpmPar.rcExclude = r;
-            switch (TrackPopupMenuEx(hSubMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_RETURNCMD, r.right, r.top, HWindow, &tpmPar))
-            {
-            case CM_CUSTOMFONT:
-            {
-                CHOOSEFONT cf;
-                LOGFONT logFont = LogFont;
-                memset(&cf, 0, sizeof(CHOOSEFONT));
-                cf.lStructSize = sizeof(CHOOSEFONT);
-                cf.hwndOwner = HWindow;
-                cf.hDC = NULL;
-                cf.lpLogFont = &logFont;
-                cf.iPointSize = 10;
-                cf.Flags = CF_NOVERTFONTS | CF_FIXEDPITCHONLY | CF_SCREENFONTS |
-                           CF_INITTOLOGFONTSTRUCT | CF_ENABLEHOOK;
-                cf.lpfnHook = ComDlgHookProc;
-                if (ChooseFont(&cf) != 0)
+            SallyActionOriginV1 origin{};
+            const bool connected = NamedActions && NamedActions->Window.Connected();
+            if (connected && !NamedActions->Window.CaptureMenu(origin)) { DestroyMenu(hMenu); return TRUE; }
+            if (NamedActions)
+                for (unsigned command : {CM_CUSTOMFONT, CM_AUTOFONT})
                 {
-                    LogFont = logFont;
-                    UseViewerFont = FALSE;
+                    MENUITEMINFOW info{sizeof(info)}; info.fMask = MIIM_STRING;
+                    const auto text = NamedActions->Window.MenuLabel(command,
+                        LangStr(command == CM_CUSTOMFONT ? 13108 : 13109).c_str());
+                    info.dwTypeData = const_cast<wchar_t*>(text.c_str());
+                    SetMenuItemInfoW(hSubMenu, command, FALSE, &info);
                 }
-                break;
-            }
-
-            case CM_AUTOFONT:
-            {
-                LogFont = Configuration->InternalViewerFont;
-                UseViewerFont = TRUE;
-                break;
-            }
-            }
+            const auto command = TrackPopupMenuEx(hSubMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_RETURNCMD, r.right, r.top, HWindow, &tpmPar);
             DestroyMenu(hMenu);
-            LoadControls(FALSE);
+            if (connected) { NamedActions->Window.EndMenu(); if (command) NamedActions->Window.Route(command, &origin); }
+            else if (command) SendMessageW(HWindow, WM_COMMAND, command, 0);
             return 0;
         }
         }
@@ -240,31 +248,16 @@ CPropPageGeneral::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 // helper object for centering the configuration dialog over its parent
-class CCenteredPropertyWindow : public CWindow
+static LRESULT CALLBACK CenterPropertyWindow(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
-protected:
-    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+    if (message == WM_WINDOWPOSCHANGING && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW))
     {
-        switch (uMsg)
-        {
-        case WM_WINDOWPOSCHANGING:
-        {
-            WINDOWPOS* pos = (WINDOWPOS*)lParam;
-            if (pos->flags & SWP_SHOWWINDOW)
-                CenterWindow(HWindow);
-            break;
-        }
-
-        case WM_APP + 1000: // we should detach from the dialog (centering is done)
-        {
-            DetachWindow();
-            delete this; // a bit of a hack, but nothing will touch 'this' anymore so it's fine
-            return 0;
-        }
-        }
-        return CWindow::WindowProc(uMsg, wParam, lParam);
+        CenterWindow(window);
+        RemoveWindowSubclass(window, CenterPropertyWindow, id);
     }
-};
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, CenterPropertyWindow, id);
+    return DefSubclassProc(window, message, wParam, lParam);
+}
 
 #ifndef LPDLGTEMPLATEEX
 #include <pshpack1.h>
@@ -290,17 +283,8 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
     CALL_STACK_MESSAGE3("CenterCallback(, 0x%X, 0x%IX)", uMsg, lParam);
     if (uMsg == PSCB_INITIALIZED) // attach to the dialog
     {
-        CCenteredPropertyWindow* wnd = new CCenteredPropertyWindow;
-        if (wnd != NULL)
-        {
-            wnd->AttachToWindow(HWindow);
-            if (wnd->HWindow == NULL)
-                delete wnd; // the window is not attached, delete it right here
-            else
-            {
-                PostMessage(wnd->HWindow, WM_APP + 1000, 0, 0); // detach CCenteredPropertyWindow from the dialog
-            }
-        }
+        // Preserve other subclass owners installed by active action endpoints.
+        SetWindowSubclass(HWindow, CenterPropertyWindow, 0x46434350, 0);
     }
     if (uMsg == PSCB_PRECREATE) // remove the '?' button from the property sheet header
     {
@@ -328,4 +312,14 @@ CConfigurationDialog::CConfigurationDialog(HWND parent, CConfiguration* configur
     Add(&Page3); // Colors
 
     *changeFlag = 0;
+}
+
+sally::plugin_actions::ActionState::Fields CPropPageGeneral::ActionFields() const
+{
+    auto fields = CCommonPropSheetPage::ActionFields();
+    fields.push_back({10000, static_cast<std::uint32_t>(LogFont.lfHeight), LogFont.lfFaceName});
+    fields.push_back({10001, static_cast<std::uint32_t>(LogFont.lfWeight), {}});
+    fields.push_back({10002, UseViewerFont ? 1ull : 0ull, {}});
+    fields.push_back({10003, static_cast<std::uint64_t>(LogFont.lfItalic | (LogFont.lfCharSet << 8)), {}});
+    return fields;
 }

@@ -25,8 +25,8 @@ BEGIN
     CONTROL         "List1",IDC_LIST_FILES,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_NOSORTHEADER | LVS_OWNERDATA | WS_CLIPSIBLINGS | WS_BORDER | WS_TABSTOP,5,5,340,54
     LTEXT           "Calculeaza:",IDC_LABEL,5,68,40,8,WS_CLIPSIBLINGS
     CONTROL         "Progres1",IDC_PROGRESS,"msctls_progress32",PBS_SMOOTH | WS_CLIPSIBLINGS | WS_BORDER,48,68,107,8
-    PUSHBUTTON      "Con&figureaza...",IDC_BUTTON_CONFIGURE,162,65,63,14,WS_CLIPSIBLINGS
-    PUSHBUTTON      "&Salveaza...",IDC_BUTTON_SAVE,230,65,55,14,WS_CLIPSIBLINGS
+    PUSHBUTTON      "Con&figurează...",IDC_BUTTON_CONFIGURE,162,65,63,14,WS_CLIPSIBLINGS
+    PUSHBUTTON      "&Salvează...",IDC_BUTTON_SAVE,230,65,55,14,WS_CLIPSIBLINGS
     DEFPUSHBUTTON   "S&top",IDC_BUTTON_CLOSE,290,65,55,14,WS_CLIPSIBLINGS
     LTEXT           "indiciu clipboard",IDC_LABEL_HINT,5,68,57,8,WS_CLIPSIBLINGS
 END
@@ -39,7 +39,7 @@ BEGIN
     LTEXT           "Verificare:",IDC_LABEL,5,68,37,8,WS_CLIPSIBLINGS
     CONTROL         "Progres1",IDC_PROGRESS,"msctls_progress32",PBS_SMOOTH | WS_CLIPSIBLINGS | WS_BORDER,45,68,98,8
     LTEXT           "",IDC_LABEL_RESULT,5,68,140,8,WS_CLIPSIBLINGS
-    PUSHBUTTON      "&Focus",IDC_BUTTON_FOCUS,149,65,50,14,WS_CLIPSIBLINGS
+    PUSHBUTTON      "&Focalizează",IDC_BUTTON_FOCUS,149,65,50,14,WS_CLIPSIBLINGS
     DEFPUSHBUTTON   "&Stop",IDC_BUTTON_CLOSE,205,65,50,14,WS_CLIPSIBLINGS
 END
 
@@ -75,12 +75,12 @@ STRINGTABLE
  IDS_CALCULATING "Calculez..."
  IDS_CANCELED "Anulat"
  IDS_HINT "Da click dreapta pe un obiect pentru a copia checksum in clipboard."
- IDS_COPYTOCBOARD_CRC "Copie valoare &CRC in Clipboard\tCtrl+C"
- IDS_COPYTOCBOARD_MD5 "Copie &MD5 Checksum in Clipboard\tCtrl+M"
- IDS_COPYTOCBOARD_SHA1 "Copie SHA-&1 Checksum in Clipboard\tCtrl+1"
- IDS_COPYTOCBOARD_SHA256 "Copie SHA-&256 Checksum in Clipboard\tCtrl+2"
- IDS_COPYTOCBOARD_SHA512 "Copie SHA-&512 Checksum in Clipboard\tCtrl+5"
- IDS_REMOVEITEM "&Elimina obiect\tSterge"
+ IDS_COPYTOCBOARD_CRC "Copiază valoarea &CRC în clipboard\tCtrl+C"
+ IDS_COPYTOCBOARD_MD5 "Copiază suma de control &MD5 în clipboard\tCtrl+M"
+ IDS_COPYTOCBOARD_SHA1 "Copiază suma de control SHA-&1 în clipboard\tCtrl+1"
+ IDS_COPYTOCBOARD_SHA256 "Copiază suma de control SHA-&256 în clipboard\tCtrl+2"
+ IDS_COPYTOCBOARD_SHA512 "Copiază suma de control SHA-&512 în clipboard\tCtrl+5"
+ IDS_REMOVEITEM "&Elimină elementul\tSterge"
  IDS_SAVE_TITLE  "Salveaza fisier Checksum"
  IDS_SAVE_FILTER_CRC  "Fisiere SFV (*.sfv)|*.sfv|"
  IDS_SAVE_FILTER_MD5  "Fisiere MD5 (*.md5)|*.md5|"
@@ -97,8 +97,8 @@ STRINGTABLE
  IDS_VERIFYING "Verific..."
  IDS_OK "OK"
  IDS_CORRUPT "Corupt"
- IDS_MENU_CALCULATE "&Calculez Checksums..."
- IDS_MENU_VERIFY "&Verific Checksums..."
+ IDS_MENU_CALCULATE "&Calculează sumele de control..."
+ IDS_MENU_VERIFY "&Verifică sumele de control..."
  IDS_CONFIG_CONFLICT "Configurarea e deja deschisa."
  IDS_CONFIG_CHANGES_EFFECT "Schimbarile vor avea efect cand fereastra ""Calculeaza Checksums"" este deschisa data viitoare."
  IDS_ALLOK "Toate fisierele OK"
@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "Nu pot termina operatiunea din cauza numelui prea lung."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_SAVE "&Salvează..."
+    IDS_ACTION_CONFIGURE "Con&figurează..."
+    IDS_ACTION_FOCUS "&Focalizează"
+END

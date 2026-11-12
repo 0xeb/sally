@@ -341,3 +341,15 @@ STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Imposible inicializar extensiones de Windows"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paleta de comandos"
+    IDS_ACTION_ABOUT_MAIL "Escribir al autor"
+    IDS_ACTION_ABOUT_WEB "Sitio web del autor"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Maximizar o restaurar la ventana"
+END

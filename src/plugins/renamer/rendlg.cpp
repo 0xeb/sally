@@ -43,6 +43,8 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
 
         // File
         {MNTT_PB, IDS_MENU_FILE, MNTS_ALL, CMD_FILEPOPUP, -1, 0, NULL},
+        {MNTT_IT, IDS_ACTION_PALETTE, MNTS_ALL, sally::renamer_actions::PaletteCommand, -1, 0, NULL},
+        {MNTT_SP, -1, MNTS_ALL, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_RENAME, MNTS_ALL, IDOK, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_VALIDATE, MNTS_ALL, CMD_VALIDATE, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_UNDO, MNTS_ALL, CMD_UNDO, -1, 0, NULL},
@@ -686,7 +688,7 @@ BOOL GetRESubExp(HWND parent, char* buffer)
 }
 
 CRenamerDialog::CRenamerDialog(HWND parent)
-    : CDialog(HLanguage, IDD_RENAME, IDD_RENAME, parent),
+    : CDialog(HLanguage, IDD_RENAME, IDD_RENAME, parent, ooStatic),
       RenamedFiles(32, 64),
       NotRenamedFiles(32, 64),
       SourceFiles(32, 64),
@@ -778,6 +780,12 @@ BOOL CRenamerDialog::Init()
     if (MainMenu == NULL)
         return FALSE;
     MainMenu->LoadFromTemplate(HLanguage, MenuTemplate, NULL, NULL, NULL);
+    if (!sally::plugin_actions::GetConnection())
+    {
+        // The optional service is absent on older hosts.
+        const auto commands = MainMenu->GetSubMenu(CMD_FILEPOPUP, FALSE);
+        if (commands) commands->RemoveItemsRange(0, 1);
+    }
 
     MenuBar = SalGUI->CreateMenuBar(MainMenu, HWindow);
     if (MenuBar == NULL)
@@ -1252,7 +1260,7 @@ void CRenamerDialog::ReloadSourceFiles()
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
         {
-            if (!IsMenuBarMessage(&msg) && !IsDialogMessage(HWindow, &msg))
+            if (!ProcessActionMessage(msg) && !IsMenuBarMessage(&msg) && !IsDialogMessage(HWindow, &msg))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -1372,7 +1380,7 @@ BOOL CRenamerDialog::LoadSubdir(std::wstring& path, const wchar_t* subdir)
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
         {
-            if (!IsMenuBarMessage(&msg) && !IsDialogMessage(HWindow, &msg))
+            if (!ProcessActionMessage(msg) && !IsMenuBarMessage(&msg) && !IsDialogMessage(HWindow, &msg))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -1622,45 +1630,18 @@ void CRenamerDialog::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_PATHPART, RenamerOptions.IncludePath);
 }
 
-INT_PTR
-CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+INT_PTR CRenamerDialog::NativeCommand(WPARAM wParam, LPARAM lParam)
 {
-    SLOW_CALL_STACK_MESSAGE4("CRenamerDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
-                             wParam, lParam);
-    switch (uMsg)
-    {
-    case WM_INITDIALOG:
-    {
-        if (AlwaysOnTop)
-            SetWindowPos(HWindow, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-        DialogStackPush(HWindow);
-        if (!Init())
-            PostMessage(HWindow, WM_CLOSE, 0, 0);
-        return TRUE;
-    }
-
-    case WM_SIZE:
-    {
-        LayoutControls();
-        break;
-    }
-
-    case WM_GETMINMAXINFO:
-    {
-        LPMINMAXINFO lpmmi = (LPMINMAXINFO)lParam;
-        lpmmi->ptMinTrackSize.x = MinDlgW;
-        lpmmi->ptMinTrackSize.y = MinDlgH;
-        break;
-    }
-
-    case WM_COMMAND:
-    {
         switch (LOWORD(wParam))
         {
         case CMD_VALIDATE:
         {
             TransferDontSaveHistory = TRUE;
-            BOOL ret = ValidateData() && TransferData(ttDataFromWindow);
+            const bool connected = NamedActions.Connected();
+            sally::plugin_actions::DialogActionWindow::ModalOperation validation(NamedActions);
+            BOOL ret = (!connected || validation) && ValidateData();
+            if (connected && !validation.Finish()) { NamedRejected = true; ret = FALSE; }
+            if (ret) ret = TransferData(ttDataFromWindow);
             TransferDontSaveHistory = FALSE;
             if (!ret)
                 return TRUE;
@@ -1670,8 +1651,11 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDOK:
         {
-            if (!ValidateData() || !TransferData(ttDataFromWindow))
-                return TRUE;
+            const bool connected = NamedActions.Connected();
+            sally::plugin_actions::DialogActionWindow::ModalOperation validation(NamedActions);
+            if ((connected && !validation) || !ValidateData()) return TRUE;
+            if (connected && !validation.Finish()) { NamedRejected = true; return TRUE; }
+            if (!TransferData(ttDataFromWindow)) return TRUE;
             // store the options
             LastOptions = RenamerOptions;
             strcpy(LastMask, Mask);
@@ -1708,9 +1692,12 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case CMD_UNDO:
         {
-            if (UndoStack.Count &&
+            const bool connected = NamedActions.Connected();
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions);
+            if (UndoStack.Count && (!connected || modal) &&
                 SG->SalMessageBox(HWindow, LangStr(IDS_UNDOQUEST).c_str(),
-                                  LangStr(IDS_QUESTION).c_str(), MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES)
+                                  LangStr(IDS_QUESTION).c_str(), MB_YESNO | MB_ICONQUESTION | MSGBOXEX_ESCAPEENABLED) == IDYES &&
+                (!connected || modal.Finish()))
             {
                 Undo();
             }
@@ -1801,6 +1788,7 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDB_NEWNAME:
         {
+            if (NamedActions.Connected()) { TrackSyntax(IDB_NEWNAME); return TRUE; }
             RECT r;
             char buffer[1024];
             GetWindowRect((HWND)lParam, &r);
@@ -1811,6 +1799,7 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDB_SEARCH:
         {
+            if (NamedActions.Connected()) { TrackSyntax(IDB_SEARCH); return TRUE; }
             RECT r;
             char buffer[1024];
             GetWindowRect((HWND)lParam, &r);
@@ -1827,6 +1816,7 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDB_REPLACE:
         {
+            if (NamedActions.Connected()) { TrackSyntax(IDB_REPLACE); return TRUE; }
             RECT r;
             char buffer[1024];
             GetWindowRect((HWND)lParam, &r);
@@ -1875,9 +1865,11 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (ExportToTempFile())
                 {
-                    if (ExecuteEditor(TempFile.c_str()) &&
+                    const bool connected = NamedActions.Connected();
+                    sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions);
+                    if ((!connected || modal) && ExecuteEditor(TempFile.c_str()) &&
                         SG->SalMessageBox(HWindow, LangStr(IDS_EXTEDIT).c_str(),
-                                          LangStr(IDS_PLUGINNAME).c_str(), MB_OKCANCEL | MB_ICONINFORMATION) == IDOK)
+                                          LangStr(IDS_PLUGINNAME).c_str(), MB_OKCANCEL | MB_ICONINFORMATION) == IDOK && (!connected || modal.Finish()))
                     {
                         ImportFromTempFile();
                         Preview->Update(TRUE);
@@ -1898,7 +1890,9 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 char command[4096];
                 command[0] = 0;
-                if (CCommandDialog(HWindow, command).Execute() == IDOK)
+                const bool connected = NamedActions.Connected();
+                sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions);
+                if ((!connected || modal) && CCommandDialog(HWindow, command).Execute() == IDOK && (!connected || modal.Finish()))
                 {
                     if (ExecuteCommand(command))
                     {
@@ -2055,8 +2049,53 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         }
 
+    return CDialog::DialogProc(WM_COMMAND, wParam, lParam);
+}
+
+INT_PTR
+CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    SLOW_CALL_STACK_MESSAGE4("CRenamerDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
+                             wParam, lParam);
+    switch (uMsg)
+    {
+    case WM_INITDIALOG:
+    {
+        if (AlwaysOnTop)
+            SetWindowPos(HWindow, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        DialogStackPush(HWindow);
+        if (!Init() || !InitializeActions())
+            PostMessage(HWindow, WM_CLOSE, 0, 0);
+        return TRUE;
+    }
+
+    case WM_APP + 0x347:
+        NamedActions.Observe();
+        return TRUE;
+    case WM_SIZE:
+    {
+        LayoutControls();
         break;
     }
+
+    case WM_GETMINMAXINFO:
+    {
+        LPMINMAXINFO lpmmi = (LPMINMAXINFO)lParam;
+        lpmmi->ptMinTrackSize.x = MinDlgW;
+        lpmmi->ptMinTrackSize.y = MinDlgH;
+        break;
+    }
+
+    case WM_COMMAND:
+        if (NamedExecuting || NativeOperation)
+        {
+            const auto command = LOWORD(wParam);
+            // Script entries retain pointers into SourceFiles through pumped
+            // progress/confirmation loops. Retire edits; never reload that model.
+            if (command == IDC_SUBDIRS || command == IDC_MANUAL || command == IDCANCEL) return TRUE;
+        }
+        if (RouteAction(LOWORD(wParam))) return TRUE;
+        return NativeCommand(wParam, lParam);
 
     case WM_NOTIFY:
     {
@@ -2158,8 +2197,22 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         TRACE_I("enter menu");
         UpdateMenuItems();
+        sally::renamer_actions::RefreshLabels(NamedActions, L"rename", MainMenu);
+        if (NamedActions.Connected() && !NamedMenuActive)
+        {
+            NamedMenuPending = true; NamedMenuDelivered = false;
+            NamedMenuCaptured = NamedActions.CaptureMenu(NamedMenuOrigin);
+            NamedMenuActive = true;
+        }
         break;
     }
+
+    case WM_USER_LEAVEMENULOOP:
+        if (NamedMenuActive) { NamedActions.EndMenu(); NamedMenuActive = false; }
+        return 0;
+    case WM_USER_LEAVEMENULOOP2:
+        NamedMenuActive = NamedMenuPending = NamedMenuCaptured = NamedMenuDelivered = false;
+        return 0;
 
     case WM_USER_BUTTONDROPDOWN:
     {
@@ -2180,7 +2233,15 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 flags |= MENU_TRACK_SELECT;
             }
 
-            popup->Track(flags, r.left, r.bottom, HWindow, &r);
+            sally::renamer_actions::RefreshLabels(NamedActions, L"rename", popup);
+            SallyActionOriginV1 origin{};
+            const bool connected = NamedActions.Connected();
+            if (!connected || NamedActions.CaptureMenu(origin))
+            {
+                const auto command = popup->Track(flags | MENU_TRACK_RETURNCMD | MENU_TRACK_NONOTIFY, r.left, r.bottom, HWindow, &r);
+                if (connected) NamedActions.EndMenu();
+                if (command) { if (connected) NamedActions.Route(command, &origin); else NativeCommand(command, 0); }
+            }
 
             SalGUI->DestroyMenuPopup(popup);
         }
@@ -2245,6 +2306,7 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_CLOSE:
     {
+        if (NamedExecuting || NativeOperation || NamedActions.Interacting()) return TRUE;
         if (SG->IsCriticalShutdown() && !IsWindowEnabled(HWindow))
         { // close all dialogs above this dialog in order (send them WM_CLOSE and then send it here again)
             SG->CloseAllOwnedEnabledDialogs(HWindow);
@@ -2262,6 +2324,7 @@ CRenamerDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        NamedActions.Close();
         Destroy();
         DialogStackPop();
         break;
@@ -2281,7 +2344,6 @@ void CRenamerDialog::NotifDlgJustCreated()
 //
 
 CRenamerDialogThread::CRenamerDialogThread()
-    : CThread(L"CRenamerDialogThread")
 {
     CALL_STACK_MESSAGE1("CRenamerDialogThread::CRenamerDialogThread()");
     Dialog = new CRenamerDialog(NULL);
@@ -2289,14 +2351,18 @@ CRenamerDialogThread::CRenamerDialogThread()
         Error(IDS_LOWMEM);
 }
 
-HANDLE
-CRenamerDialogThread::Create(CThreadQueue& queue)
+bool CRenamerDialogThread::Create()
 {
-    CALL_STACK_MESSAGE1("CRenamerDialogThread::Create()");
-    if (!Dialog)
-        return NULL;
-
-    return CThread::Create(queue);
+    return Dialog && sally::renamer_actions::Threads.Start(Entry, this);
+}
+DWORD WINAPI CRenamerDialogThread::Entry(void* value)
+{
+    return SalamanderDebug->CallWithCallStack(Run, value);
+}
+unsigned WINAPI CRenamerDialogThread::Run(void* value)
+{
+    std::unique_ptr<CRenamerDialogThread> owner(static_cast<CRenamerDialogThread*>(value));
+    return owner->Body();
 }
 
 unsigned
@@ -2306,6 +2372,9 @@ CRenamerDialogThread::Body()
     // SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
     // we no longer want the Dialog to be deallocated in the destructor
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return 0;
+    std::unique_ptr<CRenamerDialog> owner(Dialog);
     CRenamerDialog* dlg = Dialog;
     Dialog = NULL;
 
@@ -2313,7 +2382,6 @@ CRenamerDialogThread::Body()
     if (!wnd)
     {
         TRACE_E("Failed to create CRenamerDialog");
-        delete dlg;
         return 0;
     }
     dlg->SetZeroOnDestroy(&dlg); // the pointer will be cleared during WM_DESTROY
@@ -2336,8 +2404,8 @@ CRenamerDialogThread::Body()
             if (msg.message == WM_QUIT)
                 break; // equivalent to the situation where GetMessageW() returns FALSE
 
-            if (!dlg->IsMenuBarMessage(&msg) &&
-                !TranslateAccelerator(wnd, HAccels, &msg) &&
+            if (dlg && !dlg->ProcessActionMessage(msg) && !dlg->IsMenuBarMessage(&msg) &&
+                (sally::plugin_actions::GetConnection() || !TranslateAccelerator(wnd, HAccels, &msg)) &&
                 !IsDialogMessage(wnd, &msg))
             {
                 TranslateMessage(&msg);
@@ -2355,6 +2423,7 @@ CRenamerDialogThread::Body()
         }
     }
 
+    if (IsWindow(wnd)) DestroyWindow(wnd); // WM_QUIT must unwind native ownership before the controller.
     WindowQueue.Remove(wnd);
 
     return 0;

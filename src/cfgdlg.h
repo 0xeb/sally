@@ -9,6 +9,7 @@
 #include "common/Win32LongPathSetting.h"
 #include "common/ShellProfileSettings.h"
 #include "common/artwork/IdentityStyle.h"
+#include "common/find/FindDisplayOptions.h"
 #include <functional>
 #include <utility>
 
@@ -191,12 +192,11 @@ struct CConfiguration
 {
     // ConfigVersion - version number of the loaded configuration (see comment in main_window_config_persistence.cpp)
     DWORD ConfigVersion;
+    sally::find::FindDisplayOptions FindDisplay;
 
     int IncludeDirs,            // select/deselect (*, +, -) directories as well
         AutoSave,               // save on exit
         CloseShell,             // close the shell after launching the command line
-        ShowGrepErrors,         // should the Find Files dialog show error messages?
-        FindFullRowSelect,      // enable full row select in the Find dialog
         FindFileTypeMode,       // last-used Type filter (All/Files/Folders) in the Find dialog
         MinBeepWhenDone,        // beep when processing ends in an inactive window
         ClearReadOnly,          // remove the read-only flag during CD-ROM operations

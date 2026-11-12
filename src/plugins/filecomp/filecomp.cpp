@@ -5,7 +5,17 @@
 #include "precomp.h"
 #include "copy_command.h"
 #include "SallyUrls.h"
+#include "../shared/actions/ThreadLifetime.h"
 #include "common/LegacyLogFontImport.h" // ImportLegacyLogFont
+
+#if defined(_M_IX86)
+#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
+#endif
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
+}
 
 #pragma comment(lib, "uxtheme.lib")
 
@@ -140,40 +150,45 @@ LoadOrSaveConfiguration(BOOL load, HKEY regKey, CSalamanderRegistryAbstract* reg
         PluginInterface.SaveConfiguration((HWND)param, regKey, registry);
 }
 
+std::atomic<bool> FilecompReleaseInProgress{false};
+
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
-
-    BOOL ret = CRemoteComparator::Terminate(force) || force;
-    if (ret)
+    if (FilecompReleaseInProgress.exchange(true)) return FALSE;
+    struct ReleaseScope
     {
-        ret = MainWindowQueue.Empty();
-        if (!ret)
+        ~ReleaseScope() { FilecompReleaseInProgress.store(false); }
+    } releaseScope;
+    const bool hadRemote = CRemoteComparator::IsCreated();
+    CRemoteComparator::Quiesce();
+    BOOL ret = MainWindowQueue.Empty() || MainWindowQueue.CloseAllWindows(force);
+    const bool remoteStopAttempted = ret != FALSE;
+    // A user's refusal to close a comparison must leave remote service running.
+    if (ret) ret = CRemoteComparator::Terminate(force);
+    // Queue handles remain owned until the actual OS thread has exited,
+    // including its final C++/trace cleanup. Never terminate live workers.
+    if (ret) ret = ThreadQueue.KillAll(FALSE, force ? 200 : 1000);
+    if (!ret)
+    {
+        if (force)
         {
-            ret = MainWindowQueue.CloseAllWindows(force) || force;
+            if (!remoteStopAttempted) CRemoteComparator::Terminate(TRUE);
+            sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
         }
-        if (ret)
-        {
-            if (!ThreadQueue.KillAll(force) && !force)
-                ret = FALSE;
-            else
-            {
-                //SG->CallLoadOrSaveConfiguration(FALSE, LoadOrSaveConfiguration, parent);
-
-                ReleaseDialogs();
-                ReleaseLCUtils();
-                MappedFontFactory.Free();
-                if (hNormalizDll)
-                    FreeLibrary(hNormalizDll);
-
-#ifdef DUMP_MEM
-                _CrtMemDumpAllObjectsSince(&___CrtMemState);
-#endif //DUMP_MEM
-            }
-        }
+        else if (hadRemote)
+            CRemoteComparator::CreateRemoteComparator();
+        return FALSE;
     }
+    ReleaseDialogs();
+    ReleaseLCUtils();
+    MappedFontFactory.Free();
+    if (hNormalizDll) FreeLibrary(hNormalizDll);
+#ifdef DUMP_MEM
+    _CrtMemDumpAllObjectsSince(&___CrtMemState);
+#endif
     _CrtCheckMemory();
-    return ret;
+    return TRUE;
 }
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
@@ -686,6 +701,7 @@ CFilecompThread::Body()
     CALL_STACK_MESSAGE1("CFilecompThread::CThreadBody()");
     BOOL succes = FALSE;
     BOOL dialogBox = TRUE;
+    std::unique_ptr<CMainWindow> comparisonOwner;
     HWND wnd;
     CCompareOptions options = DefCompareOptions;
 
@@ -715,9 +731,10 @@ CFilecompThread::Body()
 
     while (1)
     {
-        if (!MainWindowQueue.Add(new CWindowQueueItem(wnd)))
+        if (!(RemoteOrigin ? CRemoteComparator::RegisterWindow(RemoteOrigin, wnd) :
+                             MainWindowQueue.Add(new CWindowQueueItem(wnd)) != FALSE))
         {
-            TRACE_E("Low memory");
+            TRACE_I("Comparison window registration refused or unavailable.");
             DestroyWindow(wnd);
             break;
         }
@@ -725,8 +742,16 @@ CFilecompThread::Body()
         MSG msg;
         while (IsWindow(wnd) && GetMessageW(&msg, NULL, 0, 0))
         {
-            if (!dialogBox && !filecomp::TranslateCopyAwareAccelerator(wnd, HAccels, &msg, IDC_DIFFLIST) ||
-                dialogBox && !IsDialogMessage(wnd, &msg))
+            auto* comparison = dialogBox ? nullptr : static_cast<CMainWindow*>(WindowsManager.GetWindowPtr(wnd));
+            if (!dialogBox && !comparison) break;
+            if (comparison && sally::plugin_actions::GetConnection() && !comparison->NamedActions.Connected() && !comparison->InitializeActions())
+            {
+                PostMessageW(wnd, WM_CLOSE, 0, 0);
+                continue;
+            }
+            if ((!dialogBox && !comparison->ProcessActionMessage(msg) &&
+                 (sally::plugin_actions::GetConnection() || !filecomp::TranslateCopyAwareAccelerator(wnd, HAccels, &msg, IDC_DIFFLIST))) ||
+                (dialogBox && !IsDialogMessage(wnd, &msg)))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -750,9 +775,10 @@ CFilecompThread::Body()
                    workRect.top - monitorRect.top);
 
         // if the main window is minimized, keep the File Comparator restored instead
-        CMainWindow* win = new CMainWindow(
+        comparisonOwner.reset(new CMainWindow(
             Path1.c_str(), Path2.c_str(), &options,
-            wp.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOW, &PathContext);
+            wp.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOW, &PathContext));
+        CMainWindow* win = comparisonOwner.get();
         if (!win)
         {
             Error(HWND(NULL), IDS_LOWMEM);

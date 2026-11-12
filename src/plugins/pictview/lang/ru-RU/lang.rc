@@ -1033,3 +1033,67 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "подавление эффекта красных глаз"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "Функция вспышки отсутствует"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Масштаб 6%"
+    IDS_PV_ZOOM_12 "Масштаб 12%"
+    IDS_PV_ZOOM_25 "Масштаб 25%"
+    IDS_PV_ZOOM_50 "Масштаб 50%"
+    IDS_PV_ZOOM_75 "Масштаб 75%"
+    IDS_PV_ZOOM_100 "Масштаб 100%"
+    IDS_PV_ZOOM_125 "Масштаб 125%"
+    IDS_PV_ZOOM_150 "Масштаб 150%"
+    IDS_PV_ZOOM_200 "Масштаб 200%"
+    IDS_PV_ZOOM_400 "Масштаб 400%"
+    IDS_PV_ZOOM_600 "Масштаб 600%"
+    IDS_PV_ZOOM_800 "Масштаб 800%"
+    IDS_PV_ZOOM_1000 "Масштаб 1000%"
+    IDS_PV_ZOOM_1600 "Масштаб 1600%"
+    IDS_PV_HIST_OTHER_CHANNELS "Другие каналы"
+    IDS_PV_COMMAND_PALETTE "Палитра команд"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "&Группировать отмеченные"
+    IDS_PV_METADATA_HIGHLIGHT "&Отметить"
+    IDS_PV_METADATA_COPY "&Копировать"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Обзор... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "О&бзор... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Об&зор... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Обзо&р... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Обзор&... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "&Свойства"
+    IDS_PV_PRINT_SETUP "&Настройка..."
+    IDS_PV_PRINT_CENTER "&Центрировать"
+    IDS_PV_PRINT_FIT "По размеру л&иста"
+    IDS_PV_PRINT_ASPECT "&Сохранить пропорции"
+    IDS_PV_PRINT_BOX "Г&раница"
+    IDS_PV_PRINT_SELECTION "Пе&чать выделенной области"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Оконный режим: &Фон"
+    IDS_PV_COLOR_1_CUSTOM "Оконный режим: &Фон — &Выбрать цвет..."
+    IDS_PV_COLOR_1_AUTOMATIC "Оконный режим: &Фон — Цвет по &умолчанию"
+    IDS_PV_COLOR_2_MENU "Оконный режим: &Прозрачный"
+    IDS_PV_COLOR_2_CUSTOM "Оконный режим: &Прозрачный — &Выбрать цвет..."
+    IDS_PV_COLOR_2_AUTOMATIC "Оконный режим: &Прозрачный — Цвет по &умолчанию"
+    IDS_PV_COLOR_3_MENU "Полноэкранный режим: Ф&он"
+    IDS_PV_COLOR_3_CUSTOM "Полноэкранный режим: Ф&он — &Выбрать цвет..."
+    IDS_PV_COLOR_3_AUTOMATIC "Полноэкранный режим: Ф&он — Цвет по &умолчанию"
+    IDS_PV_COLOR_4_MENU "Полноэкранный режим: П&розрачный"
+    IDS_PV_COLOR_4_CUSTOM "Полноэкранный режим: П&розрачный — &Выбрать цвет..."
+    IDS_PV_COLOR_4_AUTOMATIC "Полноэкранный режим: П&розрачный — Цвет по &умолчанию"
+END

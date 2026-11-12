@@ -1,0 +1,24 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [],
+  "actions": [
+    {
+      "id": "main.test-command",
+      "menuCommand": 1,
+      "label": 4200,
+      "category": 46,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 77,
+          "modifiers": 3
+        }
+      ]
+    }
+  ]
+}

@@ -365,6 +365,30 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // also restore the text in the resources:  IDS_OPERDLGCONFIRMCANCEL, "Do you really want to cancel operation?\n\nNote: use Hide button to close window without cancelling operation."
         ShowWindow(GetDlgItem(HWindow, IDB_HIDE), SW_HIDE);
 
+        // Stable operation/item/worker identities exclude continuously changing
+        // progress and owner-data display strings from captured action targets.
+        Actions.SetSnapshot([this] {
+            using sally::plugin_actions::ActionState;
+            ActionState::Fields fields{{0, static_cast<std::uint64_t>(Oper->GetUID()), {}},
+                {IDL_OPERATIONS, static_cast<std::uint64_t>(FocusedItemUID), {}},
+                {IDB_SHOWDETAILS, static_cast<std::uint64_t>(SimpleLook), {}},
+                {IDB_PAUSERESUME, static_cast<std::uint64_t>(PauseButtonIsResume), {}},
+                {IDB_OPCONSPAUSERESUME, static_cast<std::uint64_t>(ConPauseButtonIsResume), {}},
+                {IDB_OPOPERSSHOWONLYERR, static_cast<std::uint64_t>(ShowOnlyErrors), {}}};
+            const int focused = ListView_GetNextItem(ConsListView, -1, LVIS_FOCUSED);
+            fields.push_back({IDL_CONNECTIONS, static_cast<std::uint64_t>(WorkersList->GetWorkerID(focused)), {}});
+            for (int row = 0; row < WorkersList->GetCount(); ++row)
+                fields.push_back({IDL_CONNECTIONS, static_cast<std::uint64_t>(WorkersList->GetWorkerID(row)), {}});
+            for (const unsigned command : {IDB_SHOWDETAILS, IDB_SHOWERRORS, IDB_HIDE, IDB_PAUSERESUME,
+                     IDB_OPCONSSOLVEERROR, IDB_OPCONSADD, IDB_OPCONSSTOP, IDB_OPCONSPAUSERESUME,
+                     IDB_OPOPERSSOLVEERROR, IDB_OPOPERSRETRY, IDB_OPOPERSSKIP})
+            {
+                const auto button = GetDlgItem(HWindow, command);
+                fields.push_back({command, (IsWindowEnabled(button) ? 1ull : 0ull) | (IsWindowVisible(button) ? 2ull : 0ull), {}});
+            }
+            return fields;
+        });
+
         if (preventSystemFromSettingFocus)
         {
             CDialog::DialogProc(uMsg, wParam, lParam);
@@ -746,12 +770,13 @@ COperationDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         }
                         HWND focus = GetForegroundWindow() == HWindow ? GetFocus() : NULL;
                         DlgWillCloseIfOpFinWithSkips = FALSE;
+                        auto continuation = Actions.Checkpoint();
                         int res = SalamanderGeneral->SalMessageBox(HWindow, question.c_str(),
                                                                    TitleText.c_str(),
                                                                    MB_YESNO | MSGBOXEX_ESCAPEENABLED |
                                                                        MSGBOXEX_SILENT | MB_ICONQUESTION);
                         CorrectLookOfPrevFocusedDisabledButton(focus);
-                        if (res == IDYES)
+                        if (res == IDYES && continuation.Valid())
                         {
                             int operUID = Oper->GetUID();
                             FTPOperationsList.StopWorkers(HWindow, operUID, index); // stop the selected worker

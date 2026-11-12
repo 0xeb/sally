@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";Takto se chovají např. některé verze programu Install Shield.\r\n;Tato volba je ignorována pokud 'remove_temp' není nastaven na 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;požadovat práva administrátora na OS Windows Vista nebo pozdějším\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta příkazů"
+    IDS_ACTION_FAVORITE_PREFIX "Oblíbené: "
+    IDS_ACTION_PACK_ADVANCED "Pokročilé..."
+    IDS_ACTION_PACK_CONFIGURATION "Konfigurace..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Výchozí"
+    IDS_ACTION_VOLUME_BROWSE "Výběr archivu"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Pokročilé..."
+    IDS_ACTION_TEXTS_RESET "Resetovat"
+    IDS_ACTION_FAVORITES_RENAME "Přejmenovat"
+    IDS_ACTION_FAVORITES_REMOVE "Odstranit"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Odstranit vše"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Extrahovat do"
+    IDS_ACTION_SFX_WAIT_FOR "Počkat na..."
+    IDS_ACTION_SFX_TEXTS "Texty..."
+    IDS_ACTION_SFX_ICON "Změnit ikonu..."
+    IDS_ACTION_SFX_EXPORT "Exportovat nastavení..."
+    IDS_ACTION_SFX_IMPORT "Importovat nastavení..."
+    IDS_ACTION_SFX_PREVIEW "Náhled SFX Dialogového okna..."
+    IDS_ACTION_SFX_RESET_ALL "Resetovat vše"
+    IDS_ACTION_SFX_RESET_VALUES "Resetovat hodnoty"
+    IDS_ACTION_SFX_RESET_TEXTS "Resetovat texty"
+    IDS_ACTION_SFX_ADD_FAVORITE "Přidat k oblíbeným..."
+    IDS_ACTION_SFX_FAVORITES "Oblíbené"
+    IDS_ACTION_SFX_LAST_USED "Naposledy použité"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Upravit..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Dočasný adresář"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Program Files"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Adresář Windows"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Systémový adresář"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Proměnná prostředí"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Hodnota z registru"
+    IDS_ACTION_COMMENT_SAVE "Uložit"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "O programu"
+    IDS_ACTION_PREVIEW_WEBSITE "Webová stránka"
+END

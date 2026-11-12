@@ -15,7 +15,7 @@ class CPluginInterface : public CPluginInterfaceAbstract
 public:
     virtual void WINAPI About(HWND parent);
 
-    virtual BOOL WINAPI Release(HWND parent, BOOL force) { return TRUE; }
+    virtual BOOL WINAPI Release(HWND parent, BOOL force);
 
     virtual void WINAPI LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry);
     virtual void WINAPI SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry);

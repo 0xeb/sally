@@ -10,6 +10,10 @@
 #include <commdlg.h>
 #include <crtdbg.h>
 #include <ostream>
+#include <memory>
+#include <optional>
+#include <functional>
+#include <mutex>
 #include <commctrl.h>
 #include <shlobj.h>
 #include <stdio.h>

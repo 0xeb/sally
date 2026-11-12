@@ -4,6 +4,7 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "command_actions_native.h"
 #include "windows_terminal_ui.h"
 #include "tabwnd.h"
 #include "SallyUrls.h"
@@ -366,7 +367,6 @@ CShares Shares;
 std::wstring DefaultDir['Z' - 'A' + 1];
 
 HACCEL AccelTable1 = NULL;
-HACCEL AccelTable2 = NULL;
 
 HINSTANCE NtDLL = NULL;             // handle to ntdll.dll
 HINSTANCE Shell32DLL = NULL;        // handle to shell32.dll (icons)
@@ -4275,6 +4275,9 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     MainWindow->FocusLeftPanel();
                 }
 
+                if (!sally::commands::MainActions(*MainWindow).RefreshPluginMenus())
+                    TRACE_E("Plugin action catalogue could not be initialized.");
+
                 if (Configuration.ReloadEnvVariables)
                     InitEnvironmentVariablesDifferences();
 
@@ -4298,7 +4301,6 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     IdleCheckClipboard = TRUE; // let clipboard be checked too
 
                     AccelTable1 = HANDLES(LoadAccelerators(HInstance, MAKEINTRESOURCE(IDA_MAINACCELS1)));
-                    AccelTable2 = HANDLES(LoadAccelerators(HInstance, MAKEINTRESOURCE(IDA_MAINACCELS2)));
 
                     MainWindow->CanClose = TRUE; // only now we allow closing main window
                     // so that files don't pop up gradually (as their icons are loading)
@@ -4416,10 +4418,12 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     BOOL haveMSG = FALSE; // FALSE if GetMessageW() should be called in loop condition
                     while (haveMSG || GetMessageW(&msg, NULL, 0, 0))
                     {
+                        sally::commands::MainActionTargetScope targetDispatch(MainWindow);
                         haveMSG = FALSE;
                         if (msg.message != WM_USER_SHOWWINDOW && msg.message != WM_USER_WAKEUP_FROM_IDLE && /*msg.message != WM_USER_SETPATHS &&*/
                             msg.message != WM_QUERYENDSESSION && msg.message != WM_USER_SALSHEXT_PASTE &&
-                            msg.message != WM_USER_CLOSE_MAINWND && msg.message != WM_USER_FORCECLOSE_MAINWND)
+                            msg.message != WM_USER_CLOSE_MAINWND && msg.message != WM_USER_FORCECLOSE_MAINWND &&
+                            msg.message != sally::commands::MainActionTargetMessage)
                         { // except for "connect", "shutdown", "do-paste" and "close-main-wnd" messages, all others begin BUSY mode
                             SalamanderBusy = TRUE;
                             LastSalamanderIdleTime = GetTickCount();
@@ -4452,11 +4456,10 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                             if ((wnd == NULL || !wnd->Is(otDialog) ||
                                  !IsDialogMessage(wnd->HWindow, &msg)) &&
                                 !TranslateCommandShellShortcut(MainWindow, msg) &&
-                                !TranslateTabKeyProfile(MainWindow, msg) &&
+                                !sally::commands::TranslateMainActionShortcut(MainWindow, msg) &&
                                 (MainWindow == NULL || !MainWindow->CaptionIsActive || // added "!MainWindow->CaptionIsActive" so accelerators are not translated in modeless plugin windows (F7 in "FTP Logs" is not great)
                                  MainWindow->QuickRenameWindowActive() ||
-                                 !TranslateAccelerator(MainWindow->HWindow, AccelTable1, &msg) &&
-                                     (MainWindow->EditMode || !TranslateAccelerator(MainWindow->HWindow, AccelTable2, &msg))))
+                                 !TranslateAccelerator(MainWindow->HWindow, AccelTable1, &msg)))
                             {
                                 TranslateMessage(&msg);
                                 DispatchMessageW(&msg);
@@ -4551,28 +4554,26 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                 {
                                     int cmd;
                                     CPluginData* data;
-                                    Plugins.GetCmdAndUnloadMarkedPlugins(MainWindow->HWindow, &cmd, &data);
+                                    std::shared_ptr<const sally::commands::Origin> origin;
+                                    Plugins.GetCmdAndUnloadMarkedPlugins(MainWindow->HWindow, &cmd, &data, &origin);
                                     ExecCmdsOrUnloadMarkedPlugins = (cmd != -1);
                                     if (cmd >= 0 && cmd < 500) // execute a Salamander command at the plug-in's request
                                     {
                                         int wmCmd = GetWMCommandFromSalCmd(cmd);
-                                        if (wmCmd != -1)
+                                        if (wmCmd != -1 && origin)
                                         {
-                                            // generate WM_COMMAND and process it immediately
-                                            msg.hwnd = MainWindow->HWindow;
-                                            msg.message = WM_COMMAND;
-                                            msg.wParam = (DWORD)LOWORD(wmCmd); // truncate the high WORD (0 - cmd from menu)
-                                            msg.lParam = 0;
-                                            msg.time = GetTickCount();
-                                            GetCursorPos(&msg.pt);
-
-                                            haveMSG = TRUE; // we have a message, process it (without calling GetMessageW())
+                                            auto& actions = sally::commands::MainActions(*MainWindow);
+                                            const auto action = actions.ActionForCommand(wmCmd);
+                                            if (!action.empty()) actions.Invoke(action, *origin);
                                         }
+                                        goto TEST_IDLE;
                                     }
                                     else
                                     {
                                         if (cmd >= 500 && cmd < 1000500) // execute menuExt command at the plug-in's request
                                         {
+                                            if (origin && !sally::commands::MainActions(*MainWindow).ValidateServiceOrigin(*origin)) goto TEST_IDLE;
+                                            auto focusHold = origin ? sally::commands::MainActions(*MainWindow).HoldPaletteFocus() : std::shared_ptr<void>{};
                                             int id = cmd - 500;
                                             SalamanderBusy = TRUE; // about to execute a menu command - we are "busy" again
                                             LastSalamanderIdleTime = GetTickCount();
@@ -4608,6 +4609,16 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                             {                                               // if Salamander is started, we can mark it as NOT BUSY
                                                 SalamanderBusy = FALSE;
                                             }
+                                            // Activation is held while a captured service callback runs,
+                                            // so it cannot change the destination's context mid-delivery.
+                                            // If that callback brought Main forward, complete the ordinary
+                                            // panel-focus restoration after releasing the guard. Preserve
+                                            // any child/control focus explicitly chosen by the callback.
+                                            focusHold.reset();
+                                            if (origin && MainWindow && GetForegroundWindow() == MainWindow->HWindow &&
+                                                (GetFocus() == NULL || GetFocus() == MainWindow->HWindow) && !MainWindow->EditMode &&
+                                                IsWindowEnabled(MainWindow->HWindow) && MainWindow->GetActivePanel())
+                                                MainWindow->FocusPanel(MainWindow->GetActivePanel());
                                             CannotCloseSalMainWnd = FALSE;
                                             goto TEST_IDLE; // try "idle" again (e.g. to process another posted command/unload)
                                         }

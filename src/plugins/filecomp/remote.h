@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -9,19 +9,25 @@
 // CRemoteComparator
 //
 
+namespace sally::filecomp { struct RemoteInstance; }
+
 class CRemoteComparator : public CThread, public CMessageListener
 {
 public:
-    CRemoteComparator();
+    explicit CRemoteComparator(std::shared_ptr<sally::filecomp::RemoteInstance> instance);
     ~CRemoteComparator();
     static void CreateRemoteComparator();
     static BOOL Terminate(BOOL force);
+    static bool IsCreated();
+    static void Quiesce();
+    static bool RegisterWindow(const std::shared_ptr<sally::filecomp::RemoteInstance>& instance, HWND window);
 
 protected:
-    CMessageCenter MessageCenter;
-    static BOOL Created;
-    static HANDLE RemoteComparatorThread; // NOTE: thread handle intended only for use inside ThreadQueue
-    static HANDLE TerminateEvent;
+    std::unique_ptr<CMessageCenter> MessageCenter;
+    std::shared_ptr<sally::filecomp::RemoteInstance> Instance;
+    bool Registered = false;
+    static void StartLocked();
+    bool AcceptingRequests() const;
     virtual unsigned Body();
     virtual void RecieveMessage(const CMessage* message);
 };

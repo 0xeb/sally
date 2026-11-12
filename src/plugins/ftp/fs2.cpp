@@ -513,6 +513,13 @@ BOOL CPluginFSInterface::ChangePathBytes(int currentFSNameIndex, std::wstring& f
                                          std::string* cutFileName, BOOL* pathWasCut,
                                          BOOL forceRefresh, int mode)
 {
+    InvalidateCommandOrigin();
+    if (CommandCalls)
+    {
+        if (!CommandPathAdmission || CommandPathAdmission->first != fsName ||
+            CommandPathAdmission->second != (userPartW ? userPartW : L"")) return FALSE;
+        CommandPathAdmission.reset(); // one exact synchronous path change owned by this command
+    }
     if (forceRefresh && RefreshPanelOnActivation)
         RefreshPanelOnActivation = FALSE;
 
@@ -704,6 +711,7 @@ BOOL CPluginFSInterface::ChangePathBytes(int currentFSNameIndex, std::wstring& f
             User.swap(connectionUser);
             Path.clear();
             TargetPanelPath.swap(stagedTargetPanelPath);
+            sally::ftp_actions::CaptureTargetPanelPath();
             TransferMode = stagedTransferMode;
             ClearHostFromListingCacheIfFirstCon(Host.c_str(), Port, User.c_str());
         }
@@ -858,9 +866,7 @@ BOOL CPluginFSInterface::ChangePathBytes(int currentFSNameIndex, std::wstring& f
 
         if (ret && !TargetPanelPath.empty())
         {
-            TargetPanelPathPanel = SalamanderGeneral->GetSourcePanel();
-            TargetPanelPathPanel = (TargetPanelPathPanel == PANEL_RIGHT) ? PANEL_LEFT : PANEL_RIGHT;
-            SalamanderGeneral->PostMenuExtCommand(FTPCMD_CHANGETGTPANELPATH, TRUE); // send later in "idle"
+            sally::ftp_actions::PostTargetPanelPath();
         }
         if (!ret)
             TargetPanelPath.clear();           // the connection failed, no path change in the target panel

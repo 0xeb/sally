@@ -108,3 +108,16 @@ BEGIN
     IDS_MAINWINDOWLOCKED    "La ventana de Sally está bloqueada por el plugin de automatización. Finalice el script en ejecución."
     IDS_ENGINECREATEFAIL    "No se pudo inicializar el motor de scripting."
 END
+
+STRINGTABLE
+BEGIN
+    4000 "Añadir directorio de scripts"
+    4001 "Editar directorio de scripts"
+    4002 "Quitar directorio de scripts de la lista"
+    4003 "Subir directorio de scripts"
+    4004 "Bajar directorio de scripts"
+    4005 "Buscar directorio de scripts"
+    4006 "Insertar variable del directorio de Sally"
+    4007 "Insertar variable de entorno"
+    4090 "Paleta de comandos"
+END

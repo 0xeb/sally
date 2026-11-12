@@ -65,6 +65,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
                                                  int id, DWORD eventMask)
 {
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d, 0x%X)", id, eventMask);
+    if (sally::ftp_actions::DeliverTargetPanelPath(static_cast<unsigned>(id)) ||
+        sally::ftp_actions::DeliverFilesystemCommand(static_cast<unsigned>(id))) return FALSE;
     switch (id)
     {
     case FTPCMD_CONNECTFTPSERVER:
@@ -176,8 +178,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         CPluginFSInterfaceAbstract* fs = SalamanderGeneral->GetPanelPluginFS(PANEL_SOURCE);
         if (fs != NULL) // it is our FS; otherwise it would be NULL
         {
-            ((CPluginFSInterface*)fs)->ToggleListHiddenFiles(parent);
-            SalamanderGeneral->PostRefreshPanelFS(fs, FALSE);
+            if (((CPluginFSInterface*)fs)->ToggleListHiddenFiles(parent))
+                SalamanderGeneral->PostRefreshPanelFS(fs, FALSE);
         }
         return FALSE; // do not uncheck
     }

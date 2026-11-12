@@ -31,6 +31,11 @@ public:
 class CViewConnectorBase
 {
 public:
+    virtual void ActionStateChanged() {}
+    virtual bool HasActions() const { return false; }
+    virtual bool BeginActionMenu(const std::wstring&, int, bool) { return false; }
+    virtual bool SubmitActionMenu(unsigned) { return false; }
+    virtual void EndActionMenu() {}
     virtual BOOL DM_ZoomOut(int level) = 0;
     virtual BOOL DL_SetSubPath(CZString const* path) = 0;
     virtual BOOL DL_SetDiskSize(INT64 size) = 0;

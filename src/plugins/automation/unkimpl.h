@@ -13,11 +13,13 @@
 */
 
 #pragma once
+#include "action_lifetime.h"
 
 /// Provides the basic infrastructure to implement IUnknown.
 class CUnknownImpl : public IUnknown
 {
 protected:
+    sally::plugin_actions::ActionCallGate::Lease m_actionLifetime{sally::automation_actions::Calls()};
     LONG m_cRef;
 
     // http://blogs.msdn.com/oldnewthing/archive/2005/09/28/474855.aspx
@@ -35,6 +37,7 @@ protected:
 public:
     CUnknownImpl()
     {
+        if (!m_actionLifetime) throw _com_error(E_UNEXPECTED);
         m_cRef = 1;
     }
 

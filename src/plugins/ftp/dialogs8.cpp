@@ -81,8 +81,8 @@ void HistoryComboBox(HWND hWindow, CTransferInfo& ti, int ctrlID, std::wstring& 
 // CSendFTPCommandDlg
 //
 
-CSendFTPCommandDlg::CSendFTPCommandDlg(HWND parent)
-    : CCenteredDialog(HLanguage, IDD_SENDCOMMANDDLG, IDD_SENDCOMMANDDLG, parent)
+CSendFTPCommandDlg::CSendFTPCommandDlg(HWND parent, std::function<bool()> stillCurrent)
+    : CCenteredDialog(HLanguage, IDD_SENDCOMMANDDLG, IDD_SENDCOMMANDDLG, parent), StillCurrent(std::move(stillCurrent))
 {
     ChangePathInPanel = TRUE;
     RefreshWorkingPath = TRUE;
@@ -93,6 +93,19 @@ CSendFTPCommandDlg::CSendFTPCommandDlg(HWND parent)
 CSendFTPCommandDlg::~CSendFTPCommandDlg()
 {
     FTPSecureWipe(Command);
+}
+
+BOOL CSendFTPCommandDlg::ValidateData()
+{
+    if (StillCurrent && !StillCurrent()) return FALSE;
+    if (!CCenteredDialog::ValidateData()) return FALSE;
+    return !StillCurrent || StillCurrent();
+}
+
+BOOL CSendFTPCommandDlg::TransferData(CTransferType type)
+{
+    if (type == ttDataFromWindow && StillCurrent && !StillCurrent()) return FALSE;
+    return CCenteredDialog::TransferData(type);
 }
 
 void CSendFTPCommandDlg::Validate(CTransferInfo& ti)
@@ -198,7 +211,8 @@ CSendFTPCommandDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HWND passwdEdit = GetDlgItem(HWindow, IDE_FTPCOMMAND_PASSWD);
 
             // we must swap the current texts between the edit and the combo
-            const std::wstring text = SPLGetWindowTextOwned(secret ? edit : passwdEdit);
+            std::wstring text = SPLGetWindowTextOwned(secret ? edit : passwdEdit);
+            CFTPSecureWideStringGuard textGuard(text);
             if (SetWindowTextW(!secret ? edit : passwdEdit, text.c_str()))
             {
                 EnableControls();
@@ -232,6 +246,8 @@ CServersListbox::CServersListbox(CConfigPageServers* dlg, int ctrlID)
 
 void CServersListbox::OpenContextMenu(int curSel, int menuX, int menuY)
 {
+    auto actions = sally::ftp_actions::DialogActions::BeginMenu(ParentDlg->HWindow);
+    if (!actions) return;
     HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SERVERSACTIONS));
     if (main != NULL)
     {
@@ -246,8 +262,10 @@ void CServersListbox::OpenContextMenu(int curSel, int menuX, int menuY)
             MyEnableMenuItem(subMenu, CM_EXPORTSERVER, count != 0);
             MyEnableMenuItem(subMenu, IDB_MOVESERVERUP, curSel > 0);
             MyEnableMenuItem(subMenu, IDB_MOVESERVERDOWN, curSel + 1 < count);
+            actions.Labels(subMenu);
             DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                          menuX, menuY, HWindow, NULL);
+            if (actions.Finish(cmd)) cmd = 0;
             if (cmd != 0)
                 PostMessage(ParentDlg->HWindow, WM_COMMAND, cmd, 0);
         }
@@ -258,6 +276,9 @@ void CServersListbox::OpenContextMenu(int curSel, int menuX, int menuY)
 LRESULT
 CServersListbox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (sally::ftp_actions::DialogActions::RequiresBridge(ParentDlg->HWindow) && (uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN) &&
+        (wParam == VK_INSERT || wParam == VK_F2 || wParam == VK_DELETE ||
+         ((GetKeyState(VK_MENU) & 0x8000) && (wParam == VK_UP || wParam == VK_DOWN)))) return 0;
     switch (uMsg)
     {
     case WM_KEYDOWN:
@@ -785,6 +806,8 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -798,6 +821,7 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         EnableMenuItem(subMenu, CM_MOVEUPPROXYSRV, MF_BYCOMMAND | ((sel != CB_ERR && count != CB_ERR ? sel > fixedItems : FALSE) ? MF_ENABLED : MF_DISABLED | MF_GRAYED));
                         EnableMenuItem(subMenu, CM_MOVEDOWNPROXYSRV, MF_BYCOMMAND | ((sel != CB_ERR && count != CB_ERR ? sel >= fixedItems && sel + 1 < count : FALSE) ? MF_ENABLED : MF_DISABLED | MF_GRAYED));
 
+                        actions.Labels(subMenu);
                         salMenu->SetTemplateMenu(subMenu);
 
                         RECT r;
@@ -810,8 +834,8 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }
@@ -828,10 +852,11 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             const std::wstring initDir = SPLGetDlgItemTextOwned(HWindow, IDE_TARGETPATH);
             const std::wstring title = SPLGetWindowTextOwned(HWindow);
             std::wstring path;
+            auto continuation = Actions.Checkpoint();
             if (SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
                                            title.c_str(),
                                            SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_SELECTTARGETDIR).c_str(),
-                                           path, FALSE, initDir.c_str()))
+                                           path, FALSE, initDir.c_str()) && continuation.Valid())
             {
                 SetDlgItemTextW(HWindow, IDE_TARGETPATH, path.c_str());
             }
@@ -1792,11 +1817,107 @@ void CProxyServerDlg::EnableControls(BOOL initScriptText, BOOL initProxyPort)
     EnableWindow(GetDlgItem(HWindow, IDE_PRXSRV_PASSWD_LOCKED), FALSE);
 }
 
+void CProxyScriptControlWindow::ExecuteAction(unsigned command)
+{
+    DWORD start = 0, end = 0;
+    SendMessageW(HWindow, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+    int strID = -1;
+    switch (command)
+    {
+    case CM_PSS_UNDO:
+        SendMessage(HWindow, EM_UNDO, 0, 0);
+        break;
+    case CM_PSS_CUT:
+        SendMessage(HWindow, WM_CUT, 0, 0);
+        break;
+    case CM_PSS_COPY:
+        SendMessage(HWindow, WM_COPY, 0, 0);
+        break;
+    case CM_PSS_PASTE:
+        SendMessage(HWindow, WM_PASTE, 0, 0);
+        break;
+    case CM_PSS_DELETE:
+        SendMessageW(HWindow, EM_REPLACESEL, TRUE, (LPARAM)L"");
+        break;
+    case CM_PSS_SELECTALL:
+        SendMessage(HWindow, EM_SETSEL, 0, -1);
+        break;
+
+    case CM_PSS_3XX:
+        strID = 0;
+        break;
+    case CM_PSS_PROXYHOST:
+        strID = 1;
+        break;
+    case CM_PSS_PROXYPORT:
+        strID = 2;
+        break;
+    case CM_PSS_PROXYUSER:
+        strID = 3;
+        break;
+    case CM_PSS_PROXYPASSWD:
+        strID = 4;
+        break;
+    case CM_PSS_HOST:
+        strID = 5;
+        break;
+    case CM_PSS_PORT:
+        strID = 6;
+        break;
+    case CM_PSS_USER:
+        strID = 7;
+        break;
+    case CM_PSS_PASSWD:
+        strID = 8;
+        break;
+    case CM_PSS_ACCOUNT:
+        strID = 9;
+        break;
+    }
+    if (strID >= 0)
+    {
+        const wchar_t* strArr[] = {
+            L"\r\n3xx:",
+            L"$(ProxyHost)",
+            L"$(ProxyPort)",
+            L"$(ProxyUser)",
+            L"$(ProxyPassword)",
+            L"$(Host)",
+            L"$(Port)",
+            L"$(User)",
+            L"$(Password)",
+            L"$(Account)",
+        };
+        if (strID < 10 /* number of strings in strArr - UPDATE !!! */)
+        {
+            const wchar_t* str = strArr[strID];
+            std::wstring text;
+            if (ReadWindowTextOwnedW(HWindow, text))
+            {                                                                                     // skip an inserted EOL
+                DWORD pos = min(start, end);
+                if (pos <= text.size() &&
+                    (pos == 0 || pos >= 2 && text[pos - 2] == L'\r' && text[pos - 1] == L'\n')) // start of the line
+                {                                                                                     // skip an inserted EOL
+                    if (*str == L'\r')
+                        str++;
+                    if (*str == L'\n')
+                        str++;
+                }
+                SendMessageW(HWindow, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(str));
+            }
+        }
+    }
+}
+
 LRESULT
 CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case sally::ftp_actions::InsertScriptMessage:
+        ExecuteAction(static_cast<unsigned>(wParam));
+        return 0;
+
     case WM_GETDLGCODE: // ensure the text in the edit box is not constantly selected
     {
         LRESULT ret = CWindow::WindowProc(uMsg, wParam, lParam);
@@ -1824,6 +1945,8 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_CONTEXTMENU:
     {
+        auto actions = sally::ftp_actions::DialogActions::BeginMenu(GetParent(HWindow));
+        if (!actions) return 0;
         int x = GET_X_LPARAM(lParam);
         int y = GET_Y_LPARAM(lParam);
         if (x == -1 || y == -1)
@@ -1864,94 +1987,10 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 MyEnableMenuItem(subMenu, CM_PSS_DELETE, canModify && start != end);
                 DWORD len = GetWindowTextLength(HWindow);
                 MyEnableMenuItem(subMenu, CM_PSS_SELECTALL, start - end != len && end - start != len);
+                actions.Labels(subMenu);
                 DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                              x, y, HWindow, NULL);
-                int strID = -1;
-                switch (cmd)
-                {
-                case CM_PSS_UNDO:
-                    SendMessage(HWindow, EM_UNDO, 0, 0);
-                    break;
-                case CM_PSS_CUT:
-                    SendMessage(HWindow, WM_CUT, 0, 0);
-                    break;
-                case CM_PSS_COPY:
-                    SendMessage(HWindow, WM_COPY, 0, 0);
-                    break;
-                case CM_PSS_PASTE:
-                    SendMessage(HWindow, WM_PASTE, 0, 0);
-                    break;
-                case CM_PSS_DELETE:
-                    SendMessageW(HWindow, EM_REPLACESEL, TRUE, (LPARAM)L"");
-                    break;
-                case CM_PSS_SELECTALL:
-                    SendMessage(HWindow, EM_SETSEL, 0, -1);
-                    break;
-
-                case CM_PSS_3XX:
-                    strID = 0;
-                    break;
-                case CM_PSS_PROXYHOST:
-                    strID = 1;
-                    break;
-                case CM_PSS_PROXYPORT:
-                    strID = 2;
-                    break;
-                case CM_PSS_PROXYUSER:
-                    strID = 3;
-                    break;
-                case CM_PSS_PROXYPASSWD:
-                    strID = 4;
-                    break;
-                case CM_PSS_HOST:
-                    strID = 5;
-                    break;
-                case CM_PSS_PORT:
-                    strID = 6;
-                    break;
-                case CM_PSS_USER:
-                    strID = 7;
-                    break;
-                case CM_PSS_PASSWD:
-                    strID = 8;
-                    break;
-                case CM_PSS_ACCOUNT:
-                    strID = 9;
-                    break;
-                }
-                if (strID >= 0)
-                {
-                    const wchar_t* strArr[] = {
-                        L"\r\n3xx:",
-                        L"$(ProxyHost)",
-                        L"$(ProxyPort)",
-                        L"$(ProxyUser)",
-                        L"$(ProxyPassword)",
-                        L"$(Host)",
-                        L"$(Port)",
-                        L"$(User)",
-                        L"$(Password)",
-                        L"$(Account)",
-                    };
-                    if (strID < 10 /* number of strings in strArr - UPDATE !!! */)
-                    {
-                        const wchar_t* str = strArr[strID];
-                        std::wstring text;
-                        if (ReadWindowTextOwnedW(HWindow, text))
-                        {                                                                                     // skip an inserted EOL
-                            DWORD pos = min(start, end);
-                            if (pos <= text.size() &&
-                                (pos == 0 || pos >= 2 && text[pos - 2] == L'\r' && text[pos - 1] == L'\n')) // start of the line
-                            {                                                                                     // skip an inserted EOL
-                                if (*str == L'\r')
-                                    str++;
-                                if (*str == L'\n')
-                                    str++;
-                            }
-                            SendMessageW(HWindow, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(str));
-                        }
-                    }
-                }
+                if (!actions.Finish(cmd)) ExecuteAction(cmd);
             }
             DestroyMenu(main);
         }

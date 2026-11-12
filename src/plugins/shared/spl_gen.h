@@ -4567,7 +4567,9 @@ inline BOOL SPLSafeGetOpenFileNamesOwned(
         return FALSE;
     const std::wstring first(begin, firstEnd);
     const wchar_t* next = firstEnd + 1;
-    if (next == end || *next == L'\0')
+    // A single-selection dialog only promises one terminating NUL. Bytes
+    // after it may still contain the longer initial filename.
+    if (!(ofn->Flags & OFN_ALLOWMULTISELECT) || next == end || *next == L'\0')
         staged.push_back(first);
     else
     {

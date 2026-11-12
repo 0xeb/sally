@@ -1181,7 +1181,8 @@ BEGIN
     LTEXT           "Choisissez l’interpréteur de commandes pour chaque raccourci.",IDC_STATIC_1,2,4,264,8
     LTEXT           "Vous pouvez consulter la liste des raccorucis clavier dans",IDC_STATIC_2,2,17,196,8
     LTEXT           "l'aide",IDC_KEYBOARD_SHORTCUTS,198,17,19,8,WS_TABSTOP
-    LTEXT           "Il est possible de définir des raccourcis clavier pour les commandes de modules :\r  1. Dans le menu Modules, appeler le gestionnaire de modules.\r  2. Choisir le module concerné.\r  3. Tapper la touche du clavier correspondante",IDC_STATIC_3,2,31,282,32
+    PUSHBUTTON      "Raccourcis des &commandes...",IDC_ACTION_KEYBOARD,2,33,200,14
+    LTEXT           "Choisissez une commande et un raccourci. Capturez une combinaison, puis utilisez Ajouter ou Remplacer. Échanger ne modifie que les raccourcis sélectionnés.",IDC_STATIC_3,2,51,282,24
     GROUPBOX        "Interpréteur de commandes",IDC_SHELL_GROUP,2,76,295,149
     LTEXT           "Interpréteur par &défaut :",IDC_SHELL_DEFAULT_LABEL,10,91,103,8
     COMBOBOX        IDC_SHELL_DEFAULT,116,88,171,110,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -1357,10 +1358,10 @@ END
 
 IDD_FINDIGNORE DIALOGEX 67, 38, 315, 182
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Ignorer une liste de répertoire"
+CAPTION "Liste des répertoires ignorés"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Répertoires à sauter lors de la recherche:",IDC_FFI_NAMESLABEL,6,11,113,8
+    LTEXT           "&Répertoires à ignorer lors de la recherche :",IDC_FFI_NAMESLABEL,6,11,302,8
     LISTBOX         IDC_FFI_NAMES,6,21,302,112,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Pour indiquer le chemin d'accès dans le répertoire racine (UNC ou local) insérer une barre oblique inverse au commencement.",IDC_STATIC_1,6,136,302,8
     LTEXT           "Les chemins indiqués vont être sautés lors de la recherche.",IDC_STATIC_2,6,146,302,8
@@ -1372,10 +1373,10 @@ END
 
 IDD_FINDSETTINGS DIALOGEX 67, 38, 310, 216
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Gestionnaire de paramètrages"
+CAPTION "Gestionnaire de paramétrages"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Noms des paramétrages:",IDC_FFS_NAMESLABEL,7,11,60,8
+    LTEXT           "&Noms des paramétrages :",IDC_FFS_NAMESLABEL,7,11,296,8
     LISTBOX         IDC_FFS_NAMES,7,21,296,92,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Nom:",IDC_STATIC_1,7,116,41,8
     LTEXT           "",IDC_FFS_NAMED,49,116,255,8
@@ -1390,7 +1391,7 @@ BEGIN
     CONTROL         "&Charger ce paramétrage lorsque la fenêtre du dialogue Recherche est ouverte",IDC_FFS_AUTOLOAD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,175,282,12
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,6,191,299,1
-    PUSHBUTTON      "&Ajouter actuel",IDC_FFS_ADD,7,197,50,14
+    PUSHBUTTON      "&Ajouter les paramètres actuels",IDC_FFS_ADD,7,197,126,14
     PUSHBUTTON      "OK",IDOK,141,197,50,14
     PUSHBUTTON      "Annuler",IDCANCEL,197,197,50,14
     PUSHBUTTON      "Aide",IDHELP,253,197,50,14
@@ -2417,7 +2418,7 @@ STRINGTABLE
  IDS_FFMENU_FILES,          "&Fichiers"
  IDS_FFMENU_FILES_OPEN,     "&Ouvrir\tEntrée"
  IDS_FFMENU_FILES_OPENSEL,  "O&uvrir toute la sélection\tMaj+Entrée"
- IDS_FFMENU_FILES_FOCUS,    "&Aire de saisie\tEspace"
+ IDS_FFMENU_FILES_FOCUS,    "&Focaliser\tEspace"
  IDS_FFMENU_FILES_HIDE,     "&Cacher\tCtrl+H"
  IDS_FFMENU_FILES_HIDE_DUP, "Cacher les noms e&n double\tCtrl+Maj+H"
  IDS_FFMENU_FILES_VIEW,     "&Visionner\tF3"
@@ -2432,12 +2433,12 @@ STRINGTABLE
  IDS_FFMENU_FILES_LOAD_RESULTS, "C&harger les résultats..."
  IDS_FFMENU_FILES_CLOSE,    "&Quitter\tAlt+F4"
  IDS_FFMENU_FILES_FIND,     "Co&mmandes"
- IDS_FFMENU_FIND_NOW,       "&Sommaire de l'aide\tCtrl+F"
+ IDS_FFMENU_FIND_NOW,       "&Rechercher maintenant\tCtrl+F"
  IDS_FFMENU_FIND_INTERSECT, "&Intersection avec les objets déjà trouvés\tCtrl+I"
  IDS_FFMENU_FIND_SUBTRACT,  "S&oustraction des objets déjà trouvés\tCtrl+S"
  IDS_FFMENU_FIND_APPEND,    "&Ajouter aux objets déjà trouvés\tCtrl+W"
  IDS_FFMENU_FIND_DUPLICATES,"Recherche des fichiers en &double...\tCtrl+D"
- IDS_FFMENU_OPT_ERRORS,     "Afficher le journal de recer&che...\tCtrl+L"
+ IDS_FFMENU_OPT_ERRORS,     "Afficher le journal de recher&che...\tCtrl+L"
 
  IDS_FFMENU_EDIT,              "&Éditer"
  IDS_FFMENU_EDIT_CUT,          "Coup&er\tCtrl+X"
@@ -2461,7 +2462,7 @@ STRINGTABLE
  IDS_FFMENU_OPT_FULLROWSEL, "&Sélection sur ligne entière"
  IDS_FFMENU_OPT_ONEINSTANCE,"Pas plus d'une fenêtre de recherche à la &fois"
  IDS_FFMENU_OPT_ADD,        "Aj&outer objet courant\tCtrl+N"
- IDS_FFMENU_OPT_MANAGE,     "&Manage...\tCtrl+M"
+ IDS_FFMENU_OPT_MANAGE,     "&Gérer...\tCtrl+M"
  IDS_FFMENU_OPT_IGNORE,     "&Ignorer la liste des répertoires...\tCtrl+G"
 
  IDS_FFMENU_HELP,           "Ai&de"
@@ -3014,6 +3015,7 @@ STRINGTABLE
  IDS_TBTT_SORTBYEXT,           "Tri par extension\tCtrl+F4"
  IDS_TBTT_SORTBYSIZE,          "Tri par taille\tCtrl+F6"
  IDS_TBTT_SORTBYDATE,          "Tri par date\tCtrl+F5"
+ IDS_TBTT_SORTBYATTR "Trier par attributs"
  IDS_TBTT_PARENTDIR,           "Répertoire parent\tretour arrière"
  IDS_TBTT_ROOTDIR,             "Répertoire racine\tMaj+retour arrière"
  IDS_TBTT_FILTER,              "Filtre\tCtrl+F12"
@@ -3043,8 +3045,8 @@ STRINGTABLE
  IDS_TBTT_CONTEXTHELP,         "Qu'es acò ?\tShift+F1"
  IDS_TBTT_CHANGEDRIVE,         "Changer de lecteur"
  IDS_TBTT_EDIT,                "Éditer\tF4"
- IDS_TBTT_OPENINOTHER_A        "Focaliser sur un fichier dans l'autre panneau"
- IDS_TBTT_OPENINOTHER          "Ouvrir un fichier dans l'autre panneau"
+ IDS_TBTT_OPENINOTHER_A        "Afficher l’élément courant dans l’autre panneau et activer ce panneau"
+ IDS_TBTT_OPENINOTHER          "Ouvrir l’élément courant dans l’autre panneau"
  IDS_TBTT_ASOTHERPANEL         "Aller au répertoire de l'autre panneau"
  IDS_TBTT_HIDE_SELECTED        "Cacher les fichiers sélectionnés"
  IDS_TBTT_HIDE_UNSELECTED      "Cacher les fichiers non sélectionnés"
@@ -4297,4 +4299,135 @@ BEGIN
     IDS_UM_FOLDERMASK_CUE "Photos;src  (vide = tout dossier)"
     IDS_UM_SHOWWHEN_FILE_HINT "si %s"
     IDS_UM_SHOWWHEN_FOLDER_HINT "dans %s"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MINIMIZE "Réduire la fenêtre"
+    IDS_ACTION_BUSY "Terminez ou annulez d’abord l’action en cours."
+    IDS_ACTION_UNAVAILABLE "Cette commande n’est pas disponible pour la sélection ou l’emplacement actuel."
+    IDS_ACTION_STALE "Le panneau ou l’onglet d’origine a changé. Rouvrez la palette de commandes."
+    IDS_ACTION_LOAD_ERROR "Impossible de charger les paramètres du clavier. Les paramètres enregistrés ont été conservés. Vérifiez-les dans Configuration > Clavier."
+    IDS_FIND_PRESETS_CHANGED "Les paramètres de recherche enregistrés ont été modifiés dans une autre fenêtre. Vos modifications n’ont pas été appliquées."
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_SEARCH "&Rechercher des commandes :"
+    IDS_ACTION_AVAILABLE_ONLY "&Disponibles uniquement"
+    IDS_ACTION_RUN "&Exécuter"
+    IDS_ACTION_CANCEL "Annuler"
+    IDS_ACTION_COMMAND "Commande"
+    IDS_ACTION_SHORTCUT "Raccourci"
+    IDS_ACTION_PROVIDER "Fournisseur"
+    IDS_ACTION_DETAIL_FORMAT "%s : %s"
+    IDS_ACTION_NO_RESULTS "Aucune commande correspondante."
+    IDS_ACTION_PALETTE_HINT "Tapez pour rechercher. Haut/Bas pour sélectionner, Entrée pour exécuter, Échap pour fermer."
+    IDS_ACTION_INVERT_ALL "Inverser la sélection (dossiers inclus)"
+    IDS_KEY_TITLE "Raccourcis clavier"
+    IDS_KEY_EDIT "Modifier le racc&ourci..."
+    IDS_KEY_ADD "&Ajouter"
+    IDS_KEY_REPLACE "Remp&lacer"
+    IDS_KEY_REMOVE "&Supprimer"
+    IDS_KEY_RESET "Ré&initialiser"
+    IDS_KEY_RECORD "Enregistrer une &touche"
+    IDS_KEY_SWAP "Éc&hanger les raccourcis sélectionnés"
+    IDS_KEY_APPLY "A&ppliquer"
+    IDS_KEY_SAVE "&Enregistrer"
+    IDS_KEY_BINDINGS "Raccourcis"
+    IDS_KEY_CONTEXT "Contexte"
+    IDS_KEY_PRESS "Appuyez sur un raccourci. Échap annule la capture."
+    IDS_KEY_DRAFT "Les modifications du brouillon sont appliquées avec Appliquer ou Enregistrer."
+    IDS_KEY_APPLIED "Modifications appliquées. Annuler conservera ces modifications."
+    IDS_KEY_CONFLICT "Ce raccourci est attribué à :"
+    IDS_KEY_MULTI "Plusieurs raccourcis sont en conflit. Supprimez-les explicitement ou choisissez un autre raccourci."
+    IDS_KEY_RESERVED "Ce raccourci est réservé à la navigation, à la saisie, à un interpréteur de commandes ou à un outil dans ce contexte."
+    IDS_KEY_SAVE_FAILED "Impossible d’enregistrer les paramètres. Votre brouillon a été conservé."
+    IDS_KEY_CHANGED "La liste des commandes ou les paramètres appliqués ont changé. Le brouillon est conservé ; rouvrez l’éditeur avant d’appliquer."
+    IDS_KEY_INVALID "Cette modification n’a pas pu être attribuée. Résolvez les conflits ou choisissez un autre raccourci."
+    IDS_KEY_HINT "Choisissez une commande et un raccourci. Capturez une combinaison, puis utilisez Ajouter ou Remplacer. Échanger ne modifie que les raccourcis sélectionnés."
+    IDS_KEY_CONTEXT_MAIN "Fenêtre principale"
+    IDS_KEY_CONTEXT_PANEL "Panneaux principaux"
+    IDS_KEY_CONTEXT_TEXT "Champs de texte principaux"
+    IDS_KEY_CONTEXT_COMMANDLINE "Ligne de commande"
+    IDS_KEY_CONTEXT_FIND "Recherche"
+    IDS_KEY_CONTEXT_RESULTS "Résultats de recherche"
+    IDS_KEY_CONTEXT_VIEWER "Visionneuse interne"
+    IDS_KEY_CONTEXT_PLUGIN "Fenêtre de module"
+    IDS_KEY_OPEN "Raccourcis des &commandes..."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_0 "Ouvrir..."
+    IDS_ACTION_VIEWER_1 "Mettre à jour"
+    IDS_ACTION_VIEWER_2 "Fichier précédent"
+    IDS_ACTION_VIEWER_3 "Fichier suivant"
+    IDS_ACTION_VIEWER_4 "Fichier sélectionné précédent"
+    IDS_ACTION_VIEWER_5 "Fichier sélectionné suivant"
+    IDS_ACTION_VIEWER_6 "Premier fichier"
+    IDS_ACTION_VIEWER_7 "Dernier fichier"
+    IDS_ACTION_VIEWER_8 "Quitter"
+    IDS_ACTION_VIEWER_9 "Copier"
+    IDS_ACTION_VIEWER_10 "Copier dans un fichier..."
+    IDS_ACTION_VIEWER_11 "Tout sélectionner"
+    IDS_ACTION_VIEWER_12 "Rechercher..."
+    IDS_ACTION_VIEWER_13 "Rechercher suivant"
+    IDS_ACTION_VIEWER_14 "Rechercher précédent"
+    IDS_ACTION_VIEWER_15 "Sélectionner automatiquement le mode d’affichage"
+    IDS_ACTION_VIEWER_16 "Hexadécimal"
+    IDS_ACTION_VIEWER_17 "Texte"
+    IDS_ACTION_VIEWER_18 "Définir le mode d’affichage actuel par défaut"
+    IDS_ACTION_VIEWER_19 "Plein écran"
+    IDS_ACTION_VIEWER_20 "Aller à décalage..."
+    IDS_ACTION_VIEWER_21 "Retour automatique à la ligne"
+    IDS_ACTION_VIEWER_22 "Configuration..."
+    IDS_ACTION_VIEWER_23 "Copie automatique de la sélection dans le presse-papiers"
+    IDS_ACTION_VIEWER_24 "Sommaire de l’aide du visionneur"
+    IDS_ACTION_VIEWER_25 "Aide sur les raccourcis clavier"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_RUN "Lancer la recherche"
+    IDS_ACTION_VIEWER_FIND_FORWARD "Sens de recherche : Vers l’avant"
+    IDS_ACTION_VIEWER_FIND_BACKWARD "Sens de recherche : Vers l’arrière"
+    IDS_ACTION_VIEWER_FIND_WORDS "Recherche : Mots entiers uniquement"
+    IDS_ACTION_VIEWER_FIND_CASE "Recherche : Respecter la casse"
+    IDS_ACTION_VIEWER_FIND_REGEX "Recherche : Expression régulière"
+    IDS_ACTION_VIEWER_FIND_HEX "Recherche : Saisie hexadécimale"
+    IDS_ACTION_VIEWER_OFFSET_RUN "Aller au décalage saisi"
+    IDS_ACTION_VIEWER_OFFSET_HEX "Décalage : Saisie hexadécimale"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_HELP "Recherche : Aide"
+    IDS_ACTION_VIEWER_OFFSET_HELP "Aller au décalage : Aide"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_ADVANCED "Ava&ncé..."
+    IDS_ACTION_FIND_PATTERNS "Expression rationnel&le..."
+    IDS_ACTION_FIND_CRITERIA "Options avancées"
+    IDS_ACTION_FIND_CRITERIA_RESET "RA&Z"
+    IDS_ACTION_FIND_SETTINGS "Gestionnaire de paramétrages"
+    IDS_ACTION_FIND_ADD_CURRENT "&Ajouter les paramètres actuels"
+    IDS_ACTION_FIND_IGNORE_LIST "Liste des répertoires ignorés"
+    IDS_ACTION_FIND_IGNORE_RESET "RA&Z..."
+    IDS_ACTION_FIND_LOG "Journal de recherche"
+    IDS_ACTION_FIND_LOG_FOCUS "&Atteindre"
+    IDS_ACTION_FIND_LOG_IGNORE "&Ignorer..."
+    IDS_ACTION_FIND_DUPLICATES "Recherche de doublons parmi les fichiers"
+    IDS_ACTION_FIND_HELP "Aide"
+    IDS_ACTION_FIND_LIST_NEW "Nouveau"
+    IDS_ACTION_FIND_LIST_RENAME "Renommer"
+    IDS_ACTION_FIND_LIST_DELETE "Supprimer"
+    IDS_ACTION_FIND_LIST_UP "Monter"
+    IDS_ACTION_FIND_LIST_DOWN "Descendre"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_SETTINGS_NAMES "&Noms des paramétrages :"
+    IDS_ACTION_FIND_IGNORE_NAMES "&Répertoires à ignorer lors de la recherche :"
+    IDS_ACTION_FIND_IGNORE_CHANGED "La liste des répertoires ignorés a été modifiée dans une autre fenêtre. Vos modifications n’ont pas été appliquées."
 END

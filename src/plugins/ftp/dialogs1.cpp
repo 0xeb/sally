@@ -42,6 +42,7 @@ CCenteredDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 void CCenteredDialog::NotifDlgJustCreated()
 {
+    CActionDialog::NotifDlgJustCreated();
     SalamanderGUI->ArrangeHorizontalLines(HWindow);
 }
 
@@ -52,6 +53,7 @@ void CCenteredDialog::NotifDlgJustCreated()
 
 void CCommonPropSheetPage::NotifDlgJustCreated()
 {
+    Actions.Attach(HWindow, ResID, true);
     SalamanderGUI->ArrangeHorizontalLines(HWindow);
 }
 
@@ -462,6 +464,8 @@ CConfigPageDefaults::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 HMENU subMenu = GetSubMenu(main, 0);
                 if (subMenu != NULL)
                 {
+                    auto actions = sally::ftp_actions::DialogActions::BeginMenu(HWindow);
+                    if (!actions) { DestroyMenu(main); return TRUE; }
                     CGUIMenuPopupAbstract* salMenu = SalamanderGUI->CreateMenuPopup();
                     if (salMenu != NULL)
                     {
@@ -475,6 +479,7 @@ CConfigPageDefaults::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         EnableMenuItem(subMenu, CM_MOVEUPPROXYSRV, MF_BYCOMMAND | ((sel != CB_ERR && count != CB_ERR ? sel > fixedItems : FALSE) ? MF_ENABLED : MF_DISABLED | MF_GRAYED));
                         EnableMenuItem(subMenu, CM_MOVEDOWNPROXYSRV, MF_BYCOMMAND | ((sel != CB_ERR && count != CB_ERR ? sel >= fixedItems && sel + 1 < count : FALSE) ? MF_ENABLED : MF_DISABLED | MF_GRAYED));
 
+                        actions.Labels(subMenu);
                         salMenu->SetTemplateMenu(subMenu);
 
                         RECT r;
@@ -487,8 +492,8 @@ CConfigPageDefaults::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             flags |= MENU_TRACK_SELECT;
                         }
                         DWORD cmd = salMenu->Track(flags, r.left, r.bottom, HWindow, &r);
-                        if (cmd != 0)
-                            PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                        if (!actions.Finish(cmd) && cmd != 0)
+                            SendMessage(HWindow, WM_COMMAND, cmd, 0);
                         SalamanderGUI->DestroyMenuPopup(salMenu);
                     }
                 }
@@ -678,6 +683,8 @@ void CBookmarksListbox::MoveUpDown(BOOL moveUp)
 
 void CBookmarksListbox::OpenContextMenu(int curSel, int menuX, int menuY)
 {
+    auto actions = sally::ftp_actions::DialogActions::BeginMenu(ParentDlg->HWindow);
+    if (!actions) return;
     HMENU main = LoadMenu(HLanguage,
                           MAKEINTRESOURCE(ParentDlg->AddBookmarkMode == 0 ? IDM_SRVCONTEXTMENU : IDM_SRVCONTEXTMENU2));
     if (main != NULL)
@@ -689,8 +696,10 @@ void CBookmarksListbox::OpenContextMenu(int curSel, int menuX, int menuY)
             MyEnableMenuItem(subMenu, IDB_REMOVEBOOKMARK, curSel > 0);
             MyEnableMenuItem(subMenu, CM_MOVEUPBOOKMARK, curSel > 1);
             MyEnableMenuItem(subMenu, CM_MOVEDOWNBOOKMARK, curSel > 0 && curSel < ParentDlg->TmpFTPServerList.Count);
+            actions.Labels(subMenu);
             DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                          menuX, menuY, HWindow, NULL);
+            if (actions.Finish(cmd)) cmd = 0;
             if (cmd == CM_MOVEUPBOOKMARK || cmd == CM_MOVEDOWNBOOKMARK)
             {
                 MoveUpDown(cmd == CM_MOVEUPBOOKMARK);
@@ -708,8 +717,15 @@ void CBookmarksListbox::OpenContextMenu(int curSel, int menuX, int menuY)
 LRESULT
 CBookmarksListbox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (sally::ftp_actions::DialogActions::RequiresBridge(ParentDlg->HWindow) && (uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN) &&
+        (wParam == VK_INSERT || wParam == VK_F2 || wParam == VK_DELETE ||
+         ((GetKeyState(VK_MENU) & 0x8000) && (wParam == VK_UP || wParam == VK_DOWN)))) return 0;
     switch (uMsg)
     {
+    case sally::ftp_actions::MoveBookmarkMessage:
+        MoveUpDown(wParam != 0);
+        return TRUE;
+
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
     {
@@ -1331,6 +1347,11 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         switch (LOWORD(wParam))
         {
+        case CM_MOVEUPBOOKMARK:
+        case CM_MOVEDOWNBOOKMARK:
+            SendDlgItemMessageW(HWindow, IDL_BOOKMARKS, sally::ftp_actions::MoveBookmarkMessage, LOWORD(wParam) == CM_MOVEUPBOOKMARK, 0);
+            return TRUE;
+
         case IDOK: // to deliver EN_KILLFOCUS even when Enter (default button = Connect) is pressed
         case IDB_CLOSE:
         {
@@ -1542,7 +1563,8 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                FALSE);
                 if (LOWORD(wParam) == CM_COPYSRVTO)
                     dlg.CopyDataFromFocusedServer = TRUE;
-                if (dlg.Execute() == IDOK)
+                auto continuation = Actions.Checkpoint();
+                if (dlg.Execute() == IDOK && continuation.Valid())
                 {
                     if (LOWORD(wParam) == IDB_NEWBOOKMARK || LOWORD(wParam) == CM_COPYSRVTO) // new/copy to
                     {
@@ -1605,8 +1627,9 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 if (i > 0) // quick connect cannot be deleted (should always be false)
                 {
+                    auto continuation = Actions.Checkpoint();
                     if (ShowMessage(HWindow, prompt.c_str(), LangStr(IDS_FTPPLUGINTITLE).c_str(),
-                                    MB_YESNO | MB_ICONQUESTION) == IDYES)
+                                    MB_YESNO | MB_ICONQUESTION) == IDYES && continuation.Valid())
                     {
                         TmpFTPServerList.Delete(i - 1);
                         RefreshList();

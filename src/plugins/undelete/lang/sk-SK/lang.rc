@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Chyba pri obnovovaní súboru %s"
     IDS_SELECTVOLUME, "Vyberte zväzok alebo obraz disku."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Obraz disku: Prechádzať..."
+    4001 "Vyberte alternatívny dočasný adresár"
+    4002 "Výber cieľového adresára"
+    4003 "Potvrdiť poškodený názov súboru (Všetko)"
+    4090 "Paleta príkazov"
+END

@@ -7,6 +7,12 @@
 #endif
 
 #include "viewer.h"
+#include "command_actions.h"
+#include "viewer_modal_origin.h"
+#include "copy_to_path_resolver.h"
+#include "thread_lifetime.h"
+#include "load_mailbox.h"
+#include "recent_actions.h"
 
 #include "configuration_dialog.h"
 #include "engine/wic_engine.h"
@@ -48,6 +54,7 @@
 #include <dxgi1_2.h>
 #include <objidl.h>
 #include <shobjidl.h>
+#include <shlobj.h>
 #include <windowsx.h>
 #include <wrl/client.h>
 
@@ -72,8 +79,6 @@ namespace
 constexpr wchar_t ViewerClassName[] = L"SallyPictViewViewerWindow";
 constexpr uint64_t MaxInputFileBytes = 1024ull * 1024ull * 1024ull;
 constexpr UINT WM_PICTVIEW_LOAD_IMAGE = WM_APP + 0x220;
-constexpr UINT WM_PICTVIEW_LOAD_COMPLETE = WM_APP + 0x221;
-constexpr UINT WM_PICTVIEW_LOAD_PROGRESS = WM_APP + 0x224; // wParam percent, lParam load sequence
 constexpr UINT WM_PICTVIEW_REFRESH_MAIN_MENU = WM_APP + 0x222;
 constexpr UINT WM_PICTVIEW_HOST_EVENT = WM_APP + 0x223;
 constexpr UINT_PTR AnimationTimerId = 1;
@@ -86,6 +91,7 @@ constexpr UINT_PTR CaptureTimerId = 2;
 constexpr UINT_PTR CursorTimerId = 3;   // hides the cursor in full screen
 constexpr UINT_PTR EdgeScrollTimerId = 4; // scrolls while a selection is dragged past the edge
 constexpr UINT_PTR MarqueeTimerId = 5;    // moves the selection outline while a selection is shown
+constexpr UINT_PTR LoadResultTimerId = 6; // owner-thread mailbox drain while decoding
 constexpr UINT FullScreenCursorDelayMs = 3000;
 constexpr UINT EdgeScrollIntervalMs = 50;
 constexpr UINT MarqueeIntervalMs = 100;
@@ -93,6 +99,39 @@ constexpr int CaptureHotKeyId = 0x7057;
 constexpr int MinimumManualZoomPercent = 1;
 constexpr int MaximumManualZoomPercent = 1600; // as the old PictView (and Photoshop)
 const wchar_t OpenImagePatterns[] = L"*.bmp;*.dib;*.gif;*.ico;*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.tif;*.tiff;*.wdp;*.jxr;*.dds";
+
+// An explicit Recent Directory must override the shell's remembered folder.
+// OPENFILENAME::lpstrInitialDir is only a suggestion on current Windows.
+HRESULT ChooseImageFromRecentDirectory(HWND owner, const std::wstring& directory, std::wstring& selectedPath)
+{
+    ComPtr<IFileOpenDialog> dialog;
+    HRESULT result = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
+    if (FAILED(result)) return result;
+    DWORD options = 0;
+    if (FAILED(result = dialog->GetOptions(&options)) ||
+        FAILED(result = dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST | FOS_NOCHANGEDIR)))
+        return result;
+    ComPtr<IShellItem> folder;
+    if (FAILED(result = SHCreateItemFromParsingName(directory.c_str(), nullptr, IID_PPV_ARGS(&folder))) ||
+        FAILED(result = dialog->SetFolder(folder.Get()))) return result;
+    std::wstring patterns = OpenImagePatterns;
+    if (const std::wstring extra = GetAdditionalOpenMasks(); !extra.empty()) patterns += L";" + extra;
+    const COMDLG_FILTERSPEC filters[] = {
+        {ViewerText(IDS_PV_IMAGE_FILES), patterns.c_str()}, {ViewerText(IDS_PV_ALL_FILES), L"*.*"}};
+    if (FAILED(result = dialog->SetFileTypes(static_cast<UINT>(std::size(filters)), filters)) ||
+        FAILED(result = dialog->SetFileTypeIndex(1)) ||
+        FAILED(result = dialog->SetTitle(ViewerText(IDS_PV_OPEN_IMAGE))) ||
+        FAILED(result = dialog->Show(owner))) return result;
+    ComPtr<IShellItem> chosen;
+    if (FAILED(result = dialog->GetResult(&chosen))) return result;
+    PWSTR path = nullptr;
+    result = chosen->GetDisplayName(SIGDN_FILESYSPATH, &path);
+    const std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> owned(path, CoTaskMemFree);
+    if (FAILED(result)) return result;
+    if (!path || !*path) return E_FAIL;
+    selectedPath = path;
+    return S_OK;
+}
 
 // Runs the Open or Save common dialog with a name buffer that grows on demand. comdlg32 has no
 // path ceiling of its own: when the name does not fit it fails with FNERR_BUFFERTOOSMALL (and the
@@ -145,6 +184,8 @@ constexpr int StatusIconIds[] = {IDI_SB_CURSOR, IDI_SB_SIZE, IDI_SB_ANCHOR, IDI_
 // WM_COMMAND all use them, as the old viewer did.
 enum ViewerCommand
 {
+    CmdCommandPalette = CMD_COMMAND_PALETTE,
+    CmdPageUpPreference = 60001, CmdPageDownPreference = 60002,
     CmdOpen = CMD_OPEN,
     CmdSaveAs = CMD_SAVEAS,
     CmdReload = CMD_RELOAD,
@@ -259,6 +300,7 @@ ZoomMode ZoomModeFromPreference(ViewerDefaultZoomMode mode)
 enum ViewerEnabler
 {
     vweAlwaysEnabled, // index 0 means "no enabler"
+    vweActionsAvailable,
     vweFileOpened,
     vweFileOpened2, // opened from a file (not clipboard or capture)
     vwePaste,
@@ -423,6 +465,7 @@ MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
 
     // Tools
     {MNTT_PB, IDS_MENU_TOOLS, MenuSkill, CML_TOOLS, -1, 0, nullptr},
+    {MNTT_IT, IDS_PV_COMMAND_PALETTE, MenuSkill, CmdCommandPalette, -1, 0, PV_ENABLER(vweActionsAvailable)},
     {MNTT_IT, IDS_MENU_TOOLS_HAND, MenuSkill, CmdToolHand, IDX_TB_HAND, 0, PV_ENABLER(vweFileOpened)},
     {MNTT_IT, IDS_MENU_TOOLS_ZOOM, MenuSkill, CmdToolZoom, IDX_TB_ZOOM, 0, PV_ENABLER(vweFileOpened)},
     {MNTT_IT, IDS_MENU_TOOLS_SELECT, MenuSkill, CmdToolSelect, IDX_TB_SELECT, 0, PV_ENABLER(vweFileOpened)},
@@ -522,7 +565,7 @@ const ToolbarButton ToolbarButtons[] = {
 };
 
 // The zoom button's drop-down presets, in hundredths of a percent.
-constexpr int ZoomPresets[] = {600, 1200, 2500, 5000, 7500, 10000, 12500, 15000, 20000, 40000, 60000, 80000, 100000, 160000};
+constexpr auto& ZoomPresets = ViewerZoomPresets;
 
 constexpr UINT_PTR RebarBandMenu = 1;
 constexpr UINT_PTR RebarBandToolbar = 2;
@@ -554,6 +597,9 @@ int CopyToLastIndex = 0;
 std::mutex RecentHistoryMutex;
 std::array<std::wstring, ViewerRecentHistoryEntryCount> RecentFiles;
 std::array<std::wstring, ViewerRecentHistoryEntryCount> RecentDirectories;
+std::uint64_t RecentHistoryEpoch = 1;
+RecentActionCatalog RecentActions;
+RecentActionPublisher RecentPublisher;
 std::mutex ViewerPreferencesMutex;
 ViewerPreferences GlobalViewerPreferences;
 std::mutex HistogramPreferencesMutex;
@@ -664,6 +710,46 @@ private:
 };
 
 ViewerWindowList ViewerWindows;
+
+std::pair<ViewerRecentHistory, std::uint64_t> RecentHistoryWithGeneration()
+{
+    std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+    return {{RecentFiles, RecentDirectories}, RecentHistoryEpoch};
+}
+std::uint64_t CurrentRecentHistoryEpoch()
+{
+    std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+    return RecentHistoryEpoch;
+}
+void AdvanceRecentHistoryEpoch() // RecentHistoryMutex held
+{
+    if (RecentHistoryEpoch != UINT64_MAX) ++RecentHistoryEpoch;
+}
+bool RecentPathIsCurrent(const RecentAction& action)
+{
+    std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+    const auto& entries = action.Kind == RecentActionKind::File ? RecentFiles : RecentDirectories;
+    return std::find(entries.begin(), entries.end(), action.Path) != entries.end();
+}
+void RebuildRecentActions()
+{
+    std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+    std::vector<RecentActionInput> input;
+    for (const auto& path : RecentFiles) if (!path.empty()) input.push_back({RecentActionKind::File, path});
+    for (const auto& path : RecentDirectories) if (!path.empty()) input.push_back({RecentActionKind::Directory, path});
+    RecentActions.Replace(input);
+}
+void RecentHistoryChanged() noexcept
+{
+    try
+    {
+        RebuildRecentActions();
+        for (const auto window : ViewerWindows.Snapshot())
+            PostMessageW(window, WM_PICTVIEW_REFRESH_MAIN_MENU, 0, 0);
+    }
+    catch (...) {} // no partial model publication; old rows revalidate actual membership
+}
+
 
 std::wstring LastWin32ErrorText(const wchar_t* action, DWORD error)
 {
@@ -2518,8 +2604,8 @@ ViewerMetadataDetailsPreferences SanitizeMetadataDetailsPreferences(ViewerMetada
 constexpr int HistogramSeparatorHeight = 3;
 constexpr int HistogramToneBandHeight = 16;
 constexpr DWORD HistogramCmdChannelButton = 100;
-constexpr DWORD HistogramCmdFirstChannel = 101; // + ViewerHistogramChannel
-constexpr DWORD HistogramCmdOtherChannels = 106;
+constexpr DWORD HistogramCmdFirstChannel = HistogramFirstChannelCommand; // + ViewerHistogramChannel
+constexpr DWORD HistogramCmdOtherChannels = HistogramOtherChannelsCommand;
 constexpr int IDX_TB_OTHERCHANNELS = 28;
 constexpr int IDX_TB_FIRSTCHANNEL = 29; // + ViewerHistogramChannel: luminosity, red, green, blue, RGB
 
@@ -2534,6 +2620,10 @@ struct HistogramWindowState
     HIMAGELIST HotImages = nullptr;
     std::wstring ChannelText;
     int FrameWidth = 0; // window width minus the chart width
+    HWND Window = nullptr;
+    std::shared_ptr<const ActionConnection> Connection;
+    std::uint64_t Endpoint = 0, Epoch = 1;
+    bool MenuActive = false;
 };
 
 UINT HistogramChannelTextId(ViewerHistogramChannel channel)
@@ -2696,6 +2786,13 @@ void StoreHistogramPreferencesFromWindow(HWND hwnd, HistogramWindowState* state)
 
 void HistogramCommand(HWND hwnd, HistogramWindowState* state, DWORD command)
 {
+    if (state->Epoch == UINT64_MAX) return;
+    ++state->Epoch;
+    if (command == HistogramCloseCommand)
+    {
+        PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        return;
+    }
     if (command >= HistogramCmdFirstChannel && command < HistogramCmdFirstChannel + 5)
         state->Channel = static_cast<ViewerHistogramChannel>(command - HistogramCmdFirstChannel);
     else if (command == HistogramCmdOtherChannels)
@@ -2704,6 +2801,127 @@ void HistogramCommand(HWND hwnd, HistogramWindowState* state, DWORD command)
         return;
     UpdateHistogramToolbar(state);
     InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+// The viewer thread owns these states until its message loop has unwound, even
+// when a nested palette closes the HWND with provider callbacks still leased.
+SallyActionStatusV1 SALLY_ACTION_CALL CaptureHistogramActions(void* data, SallyActionStateV1* result) noexcept
+{
+    const auto& state = *static_cast<HistogramWindowState*>(data);
+    if (!result || result->Size < sizeof(*result) || result->Version != SALLY_ACTIONS_ABI_V1) return SALLY_ACTION_INVALID_ARGUMENT;
+    if (!state.Window || state.Epoch == UINT64_MAX) return SALLY_ACTION_QUIESCING;
+    std::fill(std::begin(result->Values), std::end(result->Values), 0);
+    result->Values[0] = state.Epoch;
+    result->Values[1] = static_cast<std::uint64_t>(state.Channel);
+    result->Values[2] = state.ShowOtherChannels;
+    return SALLY_ACTION_OK;
+}
+SallyActionStatusV1 SALLY_ACTION_CALL QueryHistogramAction(void* data, std::uint64_t adapter,
+    const SallyActionOriginV1*, SallyActionQueryV1* query) noexcept
+{
+    const auto& state = *static_cast<HistogramWindowState*>(data);
+    const auto action = HistogramActionForAdapter(adapter);
+    if (!action || !query) return SALLY_ACTION_MISSING;
+    query->Flags = state.Window && IsWindowEnabled(state.Window) && !state.MenuActive && !GetCapture() ? SALLY_ACTION_AVAILABLE : 0;
+    if ((action->Command >= HistogramCmdFirstChannel && action->Command < HistogramCmdFirstChannel + 5 &&
+         action->Command - HistogramCmdFirstChannel == static_cast<unsigned>(state.Channel)) ||
+        (action->Command == HistogramCmdOtherChannels && state.ShowOtherChannels)) query->Flags |= SALLY_ACTION_CHECKED;
+    query->ReasonLength = 0;
+    return SALLY_ACTION_OK;
+}
+SallyActionStatusV1 SALLY_ACTION_CALL ExecuteHistogramAction(void* data, std::uint64_t adapter,
+    const SallyActionOriginV1*) noexcept
+{
+    try
+    {
+        auto& state = *static_cast<HistogramWindowState*>(data);
+        SallyActionQueryV1 query{};
+        const auto status = QueryHistogramAction(data, adapter, nullptr, &query);
+        if (status != SALLY_ACTION_OK) return status;
+        if (!(query.Flags & SALLY_ACTION_AVAILABLE)) return SALLY_ACTION_UNAVAILABLE;
+        const auto action = HistogramActionForAdapter(adapter);
+        if (action->Command == CMD_COMMAND_PALETTE) return SALLY_ACTION_UNSUPPORTED; // explicit palette metadata uses the host service
+        HistogramCommand(state.Window, &state, action->Command);
+        return SALLY_ACTION_OK;
+    }
+    catch (const std::bad_alloc&) { return SALLY_ACTION_OUT_OF_MEMORY; }
+    catch (...) { return SALLY_ACTION_INTERNAL_ERROR; }
+}
+void SALLY_ACTION_CALL HistogramBindingsChanged(void* data, std::uint64_t) noexcept
+{
+    const auto& state = *static_cast<HistogramWindowState*>(data);
+    if (state.Window) InvalidateRect(state.Window, nullptr, FALSE);
+}
+void InitializeHistogramActions(HWND hwnd, HistogramWindowState& state)
+{
+    state.Window = hwnd;
+    state.Connection = GetActionConnection();
+    if (!state.Connection) return;
+    SallyActionEndpointV1 endpoint{};
+    endpoint.Size = sizeof(endpoint); endpoint.Version = SALLY_ACTIONS_ABI_V1;
+    endpoint.Window = reinterpret_cast<std::uintptr_t>(hwnd);
+    endpoint.Context = ActionText(L"histogram");
+    endpoint.UserData = &state;
+    endpoint.Capture = CaptureHistogramActions;
+    endpoint.Query = QueryHistogramAction;
+    endpoint.Execute = ExecuteHistogramAction;
+    endpoint.BindingsChanged = HistogramBindingsChanged;
+    endpoint.CallbackOriginSize = sizeof(SallyActionOriginV1);
+    state.Connection->Host.RegisterEndpoint(state.Connection->Connection, &endpoint, &state.Endpoint);
+}
+bool CaptureHistogramOrigin(HistogramWindowState& state, std::uint32_t source, SallyActionOriginV1& origin)
+{
+    origin = {};
+    origin.Size = sizeof(origin); origin.Version = SALLY_ACTIONS_ABI_V1;
+    return state.Connection && state.Endpoint && state.Connection->Host.CaptureOrigin(
+        state.Connection->Connection, state.Endpoint, source, &origin) == SALLY_ACTION_OK;
+}
+bool RouteHistogramCommand(HistogramWindowState& state, unsigned command, std::uint32_t source,
+    const SallyActionOriginV1* captured = nullptr)
+{
+    const auto action = HistogramActionForCommand(command);
+    if (!action || !state.Connection) return false;
+    if (state.MenuActive) return true; // reject raw commands pumped while the menu owns input
+    SallyActionOriginV1 origin{};
+    if (captured) origin = *captured;
+    else if (!CaptureHistogramOrigin(state, source, origin)) return true;
+    state.Connection->Host.InvokeAction(state.Connection->Connection, state.Endpoint, ActionText(action->Id), &origin);
+    return true;
+}
+bool RouteHistogramKey(HistogramWindowState& state, WPARAM key, LPARAM flags)
+{
+    if (!state.Connection) return false;
+    SallyActionInputV1 input{};
+    input.Size = sizeof(input); input.Version = SALLY_ACTIONS_ABI_V1;
+    input.Key.VirtualKey = static_cast<std::uint16_t>(key);
+    input.Key.Modifiers = (GetKeyState(VK_CONTROL) < 0 ? SALLY_ACTION_MOD_CONTROL : 0) |
+        (GetKeyState(VK_SHIFT) < 0 ? SALLY_ACTION_MOD_SHIFT : 0) |
+        (GetKeyState(VK_MENU) < 0 ? SALLY_ACTION_MOD_ALT : 0) | ((flags & (1ll << 24)) ? SALLY_ACTION_MOD_EXTENDED : 0);
+    if (GetCapture() || state.MenuActive) input.Flags |= SALLY_ACTION_INPUT_PROTECTED;
+    if (GetKeyState(VK_RMENU) < 0 && GetKeyState(VK_CONTROL) < 0) input.Flags |= SALLY_ACTION_INPUT_ALTGR;
+    if (flags & (1ll << 30)) input.Flags |= SALLY_ACTION_INPUT_REPEAT;
+    std::uint32_t disposition = SALLY_ACTION_SUPPRESSED;
+    state.Connection->Host.HandleKey(state.Connection->Connection, state.Endpoint, &input, &disposition);
+    return true; // the connected resolver owns all migrated keys, including explicit unbinding
+}
+std::wstring HistogramShortcut(const HistogramWindowState& state, const ViewerActionDefinition& action)
+{
+    if (!state.Connection || !state.Endpoint) return {};
+    auto& host = state.Connection->Host;
+    std::uint32_t required = 0; std::uint64_t generation = 0;
+    if (host.FormatShortcut(state.Connection->Connection, ActionText(action.Id), ActionText(L"histogram"),
+        nullptr, 0, &required, &generation) != SALLY_ACTION_BUFFER_TOO_SMALL || !required) return {};
+    std::wstring result(required, L'\0');
+    return host.FormatShortcut(state.Connection->Connection, ActionText(action.Id), ActionText(L"histogram"),
+        reinterpret_cast<std::uint16_t*>(result.data()), required, &required, &generation) == SALLY_ACTION_OK ? result : std::wstring{};
+}
+std::wstring HistogramActionLabel(const HistogramWindowState& state, const ViewerActionDefinition& action, bool tooltip)
+{
+    std::wstring text = ViewerText(action.Label);
+    const auto tab = text.find(L'\t'); if (tab != std::wstring::npos) text.resize(tab);
+    const auto shortcut = HistogramShortcut(state, action);
+    if (!shortcut.empty()) text += tooltip ? L" (" + shortcut + L")" : L"\t" + shortcut;
+    return text;
 }
 
 bool CreateHistogramToolbar(HWND hwnd, HistogramWindowState* state)
@@ -2749,6 +2967,7 @@ bool CreateHistogramToolbar(HWND hwnd, HistogramWindowState* state)
 
 void ShowHistogramChannelMenu(HWND hwnd, HistogramWindowState* state, int index)
 {
+    if (!state || state->MenuActive || !state->Toolbar || !HostGui) return;
     RECT rect = {};
     state->Toolbar->GetItemRect(index, rect);
     MENU_TEMPLATE_ITEM menu[] = {
@@ -2758,18 +2977,48 @@ void ShowHistogramChannelMenu(HWND hwnd, HistogramWindowState* state, int index)
         {MNTT_IT, IDS_HIST_MENU_RED, MenuSkill, HistogramCmdFirstChannel + 1, IDX_TB_FIRSTCHANNEL + 1, 0, nullptr},
         {MNTT_IT, IDS_HIST_MENU_GREEN, MenuSkill, HistogramCmdFirstChannel + 2, IDX_TB_FIRSTCHANNEL + 2, 0, nullptr},
         {MNTT_IT, IDS_HIST_MENU_BLUE, MenuSkill, HistogramCmdFirstChannel + 3, IDX_TB_FIRSTCHANNEL + 3, 0, nullptr},
+        {MNTT_SP, -1, MenuSkill, 0, -1, 0, nullptr},
+        {MNTT_IT, IDS_PV_HIST_OTHER_CHANNELS, MenuSkill, HistogramCmdOtherChannels, IDX_TB_OTHERCHANNELS, 0, nullptr},
+        {MNTT_SP, -1, MenuSkill, 0, -1, 0, nullptr},
+        {MNTT_IT, IDS_PV_COMMAND_PALETTE, MenuSkill, CMD_COMMAND_PALETTE, -1, 0, nullptr},
         {MNTT_PE, 0, 0, 0, -1, 0, nullptr},
     };
     CGUIMenuPopupAbstract* popup = HostGui->CreateMenuPopup();
-    if (popup == nullptr)
-        return;
+    if (popup == nullptr) return;
+    SallyActionOriginV1 origin{};
+    const bool captured = CaptureHistogramOrigin(*state, SALLY_ACTION_SOURCE_MENU, origin);
+    DWORD command = 0;
     if (popup->LoadFromTemplate(ModuleInstance, menu, nullptr, state->HotImages, nullptr))
     {
-        const DWORD command = popup->Track(MENU_TRACK_RETURNCMD, rect.left, rect.bottom, hwnd, &rect);
-        if (command != 0)
-            PostMessageW(hwnd, WM_COMMAND, command, 0);
+        if (state->Connection)
+        {
+            for (int i = 0; i < popup->GetItemCount(); ++i)
+            {
+                MENU_ITEM_INFO item{}; item.Mask = MENU_MASK_ID;
+                if (!popup->GetItemInfo(i, TRUE, &item)) continue;
+                const auto action = HistogramActionForCommand(item.ID);
+                if (!action) continue;
+                auto label = HistogramActionLabel(*state, *action, false);
+                item.Mask = MENU_MASK_STRING; item.String = label.data();
+                popup->SetItemInfo(i, TRUE, &item);
+            }
+        }
+        else popup->RemoveItemsRange(popup->GetItemCount() - 2, popup->GetItemCount() - 1);
+        popup->CheckItem(HistogramCmdFirstChannel + static_cast<DWORD>(state->Channel), FALSE, TRUE);
+        popup->CheckItem(HistogramCmdOtherChannels, FALSE, state->ShowOtherChannels);
+        state->MenuActive = true;
+        command = popup->Track(MENU_TRACK_RETURNCMD, rect.left, rect.bottom, hwnd, &rect);
     }
     HostGui->DestroyMenuPopup(popup);
+    state->MenuActive = false;
+    if (command)
+    {
+        if (state->Connection)
+        {
+            if (captured) RouteHistogramCommand(*state, command, SALLY_ACTION_SOURCE_MENU, &origin);
+        }
+        else HistogramCommand(hwnd, state, command);
+    }
 }
 
 LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -2788,9 +3037,10 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     case WM_CREATE:
         if (state == nullptr || !CreateHistogramToolbar(hwnd, state))
         {
-            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); // the caller still owns the state
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); // retained by the viewer thread
             return -1;
         }
+        InitializeHistogramActions(hwnd, *state);
         return 0;
 
     case WM_SIZING:
@@ -2821,7 +3071,8 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     case WM_COMMAND:
         if (state != nullptr)
         {
-            HistogramCommand(hwnd, state, LOWORD(wParam));
+            if (!RouteHistogramCommand(*state, LOWORD(wParam), SALLY_ACTION_SOURCE_TOOLBAR))
+                HistogramCommand(hwnd, state, LOWORD(wParam));
             return 0;
         }
         break;
@@ -2829,6 +3080,12 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     case WM_KEYDOWN:
         if (state != nullptr)
         {
+            if (wParam == VK_ESCAPE)
+            {
+                PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                return 0;
+            }
+            if (RouteHistogramKey(*state, wParam, lParam)) return 0;
             DWORD command = 0;
             switch (wParam)
             {
@@ -2871,7 +3128,9 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             const UINT textId = tooltip->ID == HistogramCmdOtherChannels
                                     ? IDS_HIST_TIP_OTHERCHANELS
                                     : IDS_HIST_TIP_LUMINOSITY + static_cast<UINT>(state->Channel);
-            std::wstring text = ViewerText(textId);
+            const auto action = HistogramActionForCommand(tooltip->ID == HistogramCmdOtherChannels
+                ? HistogramCmdOtherChannels : HistogramCmdFirstChannel + static_cast<DWORD>(state->Channel));
+            std::wstring text = state->Connection && action ? HistogramActionLabel(*state, *action, true) : ViewerText(textId);
             if (text.size() >= TOOLTIP_TEXT_MAX)
                 text.resize(TOOLTIP_TEXT_MAX - 1);
             std::copy(text.begin(), text.end(), tooltip->Buffer);
@@ -2902,6 +3161,8 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         return 0;
 
     case WM_DESTROY:
+        if (state && state->Connection && state->Endpoint)
+            state->Connection->Host.UnregisterEndpoint(state->Connection->Connection, state->Endpoint);
         StoreHistogramPreferencesFromWindow(hwnd, state);
         if (state != nullptr && state->Toolbar != nullptr && HostGui != nullptr)
         {
@@ -2911,7 +3172,7 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         return 0;
 
     case WM_NCDESTROY:
-        delete state;
+        if (state) state->Window = nullptr; // callback storage is owned by the outer viewer-thread lifetime
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
         break;
     }
@@ -2937,11 +3198,19 @@ bool EnsureHistogramWindowClass()
     return HistogramClassAtom != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
 }
 
-bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST grayImages, HIMAGELIST hotImages)
+bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST grayImages, HIMAGELIST hotImages,
+    std::vector<std::unique_ptr<HistogramWindowState>>& windows)
 {
     if (!EnsureHistogramWindowClass())
         return false;
 
+    // Reclaim closed endpoints only after the host confirms every callback lease drained.
+    windows.erase(std::remove_if(windows.begin(), windows.end(), [](const auto& retired) {
+        if (retired->Window) return false;
+        if (!retired->Connection || !retired->Endpoint) return true;
+        const auto status = retired->Connection->Host.UnregisterEndpoint(retired->Connection->Connection, retired->Endpoint);
+        return status == SALLY_ACTION_OK || status == SALLY_ACTION_MISSING;
+    }), windows.end());
     const ViewerHistogramPreferences preferences = GetHistogramPreferences();
     std::unique_ptr<HistogramWindowState> state = std::make_unique<HistogramWindowState>();
     state->Levels = ComputeHistogramLevels(histogram);
@@ -2952,12 +3221,13 @@ bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST
     state->HotImages = hotImages;
 
     HistogramWindowState* raw = state.get();
+    windows.push_back(std::move(state));
     HWND hwnd = CreateWindowExW(0, HistogramWindowClassName, ViewerText(IDS_HIST_HISTOGRAM),
                                 WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME, 0, 0, 100, 100, owner, nullptr,
                                 ModuleInstance, raw);
     if (hwnd == nullptr)
         return false;
-    state.release();
+    // The viewer retains the state beyond HWND destruction until leases drain.
 
     // The window is sized around the remembered chart size.
     RECT window = {};
@@ -2998,15 +3268,6 @@ bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST
     return true;
 }
 
-struct ViewerLoadRequest
-{
-    HWND Target = nullptr;
-    std::wstring Path;
-    std::shared_ptr<CancellationSource> Cancellation;
-    bool ApplyExifOrientation = true;
-    LPARAM Sequence = 0; // tells this load's progress from a cancelled one's
-};
-
 struct ViewerLoadResult
 {
     std::wstring Path;
@@ -3017,6 +3278,15 @@ struct ViewerLoadResult
     ImageSurface Surface;
     bool Success = false;
     bool Canceled = false;
+};
+
+struct ViewerLoadRequest
+{
+    std::wstring Path;
+    std::shared_ptr<CancellationSource> Cancellation;
+    bool ApplyExifOrientation = true;
+    std::uint64_t Sequence = 0;
+    std::shared_ptr<ViewerLoadMailbox<ViewerLoadResult>> Mailbox;
 };
 
 DWORD WINAPI ViewerLoadWorkerProc(void* param)
@@ -3070,8 +3340,8 @@ DWORD WINAPI ViewerLoadWorkerProc(void* param)
                         DecodeOptions decodeOptions;
                         decodeOptions.ApplyOrientation = request->ApplyExifOrientation;
                         decodeOptions.KeepPaletteIndices = true; // the pipette shows the index
-                        decodeOptions.Progress = [target = request->Target, sequence = request->Sequence](uint32_t percent) {
-                            PostMessageW(target, WM_PICTVIEW_LOAD_PROGRESS, percent, sequence);
+                        decodeOptions.Progress = [mailbox = request->Mailbox, sequence = request->Sequence](uint32_t percent) {
+                            mailbox->PublishProgress(sequence, percent);
                         };
                         DecodeFrameResult decoded = open.Document->DecodeFrame(0, decodeOptions, cancellation);
                         if (!decoded.Succeeded())
@@ -3091,12 +3361,7 @@ DWORD WINAPI ViewerLoadWorkerProc(void* param)
         }
     }
 
-    HWND target = request->Target;
-    if (target != nullptr && IsWindow(target) &&
-        PostMessageW(target, WM_PICTVIEW_LOAD_COMPLETE, 0, reinterpret_cast<LPARAM>(result.get())))
-    {
-        result.release();
-    }
+    request->Mailbox->Publish(request->Sequence, std::move(result));
     return 0;
 }
 
@@ -3125,7 +3390,7 @@ public:
         m_fullScreenTransparentColor = preferences.FullScreenTransparentColor;
     }
 
-    ~ViewerWindow() = default;
+    ~ViewerWindow() { m_focusSource->Alive = false; m_loadMailbox->Close(); }
 
     HWND Hwnd() const { return m_hwnd; }
 
@@ -3152,7 +3417,7 @@ public:
         m_pendingLoadClearsSourceNavigation = false;
         m_hasPendingSourceFile = false;
         m_displayName = FileNameFromPath(m_pendingLoadPath);
-        m_loading = true;
+        m_loadState.Loading = true;
     }
 
     void SetSourceNavigation(ViewerSourceNavigation sourceNavigation)
@@ -3189,8 +3454,338 @@ public:
     }
 
 private:
+    void PauseActionAnimation()
+    {
+        if (m_actionAnimationPauses++ == 0 && m_hwnd) KillTimer(m_hwnd, AnimationTimerId);
+    }
+    void ResumeActionAnimation()
+    {
+        if (!m_actionAnimationPauses || --m_actionAnimationPauses != 0) return;
+        // m_animationPlaying is the current user intent. Frame/animation commands
+        // may change it while timers are suspended; never restore an old intent.
+        if (!m_animationPlaying || !m_hwnd || m_loadState.Loading || !CanAnimate()) return;
+        if (!ScheduleAnimationTimer()) m_animationPlaying = false;
+        UpdateStatus();
+        UpdateCommands();
+    }
+    void TouchActions()
+    {
+        if (m_actionEpoch != UINT64_MAX) ++m_actionEpoch;
+        m_focusSource->Generation.store(m_actionEpoch);
+        if (m_actionEpoch == UINT64_MAX) m_focusSource->Alive = false;
+    }
+    void CaptureMainDestination()
+    {
+        m_mainDestination.Capture(); TouchActions();
+    }
+    void SyncActionContext()
+    {
+        if (!m_actionConnection || !m_actionEndpoint) return;
+        const bool source = HasSourceNavigation();
+        if (source != m_actionSourceContext && m_actionConnection->Host.SetContext(m_actionConnection->Connection,
+            m_actionEndpoint, ActionText(source ? L"viewer.source" : L"viewer.standalone")) == SALLY_ACTION_OK)
+            m_actionSourceContext = source;
+    }
+    bool CaptureActions(std::uint32_t source, SallyActionOriginV1& origin)
+    {
+        if (!m_actionConnection || !m_actionEndpoint) return false;
+        SyncActionContext();
+        origin = {};
+        origin.Size = sizeof(origin); origin.Version = SALLY_ACTIONS_ABI_V1;
+        return m_actionConnection->Host.CaptureOrigin(m_actionConnection->Connection, m_actionEndpoint, source, &origin) == SALLY_ACTION_OK;
+    }
+    void SynchronizeRecentActions(bool retryRejected = false) noexcept
+    {
+        if (!m_actionConnection || !m_actionEndpoint || !m_actionConnection->Host.ReplaceDynamicActions) return;
+        try
+        {
+            RebuildRecentActions();
+            RecentPublisher.Synchronize(m_actionConnection->Host, m_actionConnection->Connection,
+                m_actionEndpoint, RecentActions.Read(), retryRejected,
+                ViewerText(IDS_MENU_FILE_FILES), ViewerText(IDS_MENU_FILE_DIRS));
+        }
+        catch (...) {}
+    }
+    bool RecentActionAvailable(const RecentAction& action, bool menuPreview = false) const
+    {
+        return !m_loadState.Loading && !m_capturePending && (!GetCapture() || (menuPreview && m_actionMenuActive)) && IsWindowEnabled(m_hwnd) &&
+            !action.Path.empty() && action.Path.find(L'\0') == std::wstring::npos && RecentPathIsCurrent(action);
+    }
+    void ExecuteRecentAction(const RecentAction& action)
+    {
+        if (!RecentActionAvailable(action)) return;
+        const auto path = action.Path; // own the parameter before any dialog/message pump
+        TouchActions();
+        if (action.Kind == RecentActionKind::File)
+            QueueFileLoad(path, !m_surface.Pixels.empty(), true);
+        else
+        {
+            if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+            {
+                RemoveRecentDirectory(path);
+                OpenAnotherFile();
+            }
+            else OpenAnotherFile(path);
+        }
+    }
+    bool RouteRecentCommand(unsigned command)
+    {
+        const bool recent = (command >= CmdRecentFileFirst && command <= CmdRecentFileLast) ||
+            (command >= CmdRecentDirectoryFirst && command <= CmdRecentDirectoryLast);
+        if (!recent) return false;
+        // A raw ordinal without the original popup never becomes an action.
+        if (m_actionPopupActive || m_actionMenuActive || !m_actionMenuPending || m_actionMenuDelivered) return true;
+        const auto found = m_recentMenu.find(command);
+        if (found == m_recentMenu.end() || found->second.first != CurrentRecentHistoryEpoch()) return true;
+        const auto captured = found->second.second;
+        if (!RecentActionAvailable(captured)) return true;
+        m_actionMenuDelivered = true;
+        if (m_actionConnection && m_actionConnection->Host.ReplaceDynamicActions)
+        {
+            if (m_actionMenuOriginValid && !captured.Id.empty())
+            {
+                auto origin = m_actionMenuOrigin;
+                m_actionConnection->Host.InvokeAction(m_actionConnection->Connection, m_actionEndpoint,
+                    ActionText(captured.Id.c_str()), &origin);
+            }
+        }
+        else ExecuteRecentAction(captured); // older hosts still use the captured path, never today's ordinal
+        return true;
+    }
+    void InitializeActions()
+    {
+        m_actionConnection = GetActionConnection();
+        if (!m_actionConnection) return; // older hosts retain the existing defaults
+        CaptureMainDestination();
+        m_actionSourceContext = HasSourceNavigation();
+        SallyActionEndpointV1 endpoint{};
+        endpoint.Size = sizeof(endpoint); endpoint.Version = SALLY_ACTIONS_ABI_V1;
+        endpoint.Window = reinterpret_cast<std::uintptr_t>(m_hwnd);
+        endpoint.Context = ActionText(m_actionSourceContext ? L"viewer.source" : L"viewer.standalone");
+        endpoint.UserData = this;
+        endpoint.Capture = CaptureActionState;
+        endpoint.Query = QueryAction;
+        endpoint.Execute = ExecuteAction;
+        endpoint.BindingsChanged = ActionBindingsChanged;
+        endpoint.CallbackOriginSize = sizeof(SallyActionOriginV1);
+        m_actionConnection->Host.RegisterEndpoint(m_actionConnection->Connection, &endpoint, &m_actionEndpoint);
+        SynchronizeRecentActions();
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL CaptureActionState(void* data, SallyActionStateV1* state) noexcept
+    {
+        try
+        {
+            auto& viewer = *static_cast<ViewerWindow*>(data);
+            if (!state || state->Size < sizeof(*state) || state->Version != SALLY_ACTIONS_ABI_V1) return SALLY_ACTION_INVALID_ARGUMENT;
+            if (viewer.m_actionCapturedSourcePath != viewer.m_sourceNavigation.CurrentPath || viewer.m_actionCapturedPath != viewer.m_path)
+            {
+                viewer.TouchActions();
+                viewer.m_actionCapturedSourcePath = viewer.m_sourceNavigation.CurrentPath;
+                viewer.m_actionCapturedPath = viewer.m_path;
+            }
+            const auto recentEpoch = CurrentRecentHistoryEpoch();
+            if (viewer.m_actionRecentEpoch != recentEpoch)
+            {
+                viewer.m_actionRecentEpoch = recentEpoch;
+                viewer.TouchActions();
+            }
+            if (viewer.m_actionEpoch == UINT64_MAX || recentEpoch == UINT64_MAX || !viewer.m_hwnd) return SALLY_ACTION_QUIESCING;
+            state->Values[0] = viewer.m_actionEpoch;
+            state->Values[1] = static_cast<std::uint64_t>(viewer.m_loadSequence);
+            state->Values[2] = static_cast<std::uint64_t>(viewer.m_sourceNavigation.SourceUID);
+            state->Values[3] = static_cast<std::uint64_t>(viewer.m_sourceNavigation.CurrentIndex);
+            state->Values[4] = (viewer.m_loadState.Loading ? 1u : 0u) | (viewer.m_sourceSelection.Selected() ? 2u : 0u) |
+                (viewer.m_capturePending ? 4u : 0u) | (GetCapture() == viewer.m_hwnd ? 8u : 0u);
+            state->Values[5] = viewer.m_currentFrame;
+            state->Values[6] = GetClipboardSequenceNumber();
+            state->Values[7] = static_cast<std::uint64_t>(viewer.m_tool);
+            return SALLY_ACTION_OK;
+        }
+        catch (const std::bad_alloc&) { return SALLY_ACTION_OUT_OF_MEMORY; }
+        catch (...) { return SALLY_ACTION_INTERNAL_ERROR; }
+    }
+    bool ActionAvailable(unsigned command) const
+    {
+        if (m_capturePending || GetCapture() || !IsWindowEnabled(m_hwnd)) return false;
+        if (command == CmdCommandPalette) return !m_loadState.Loading && m_actionEndpoint != 0;
+        if (command == CmdFocusSourceFile) return !m_loadState.Loading && HasSourceFocus();
+        if (command == CmdToggleSourceSelection || command == CmdToggleSourceSelectionAndPrev || command == CmdToggleSourceSelectionAndNext)
+            return !m_loadState.Loading && HasSourceSelection() && (command == CmdToggleSourceSelection || HasSourceNavigation());
+        if (command >= CmdPrevSourceFile && command <= CmdNextSourceFile) return !m_loadState.Loading && HasSourceNavigation();
+        if (command == CmdPrevSelectedSourceFile || command == CmdNextSelectedSourceFile || command == CmdFirstSourceFile || command == CmdLastSourceFile)
+            return !m_loadState.Loading && HasSourceNavigation();
+        for (const auto& row : MainMenuTemplate)
+            if (row.RowType == MNTT_IT && row.ID == command)
+            {
+                const auto index = reinterpret_cast<std::uintptr_t>(row.Enabler);
+                return !index || (index < vweCount && ActionEnablerState(static_cast<ViewerEnabler>(index)));
+            }
+        return !m_loadState.Loading && !m_surface.Pixels.empty();
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL QueryAction(void* data, std::uint64_t adapter,
+        const SallyActionOriginV1*, SallyActionQueryV1* query) noexcept
+    {
+        if (!query) return SALLY_ACTION_INVALID_ARGUMENT;
+        const auto& viewer = *static_cast<ViewerWindow*>(data);
+        const auto snapshot = RecentActions.Read();
+        if (const auto recent = snapshot->Find(adapter))
+        {
+            query->Flags = viewer.RecentActionAvailable(*recent) ? SALLY_ACTION_AVAILABLE : 0;
+            query->ReasonLength = 0;
+            return SALLY_ACTION_OK;
+        }
+        const auto action = ViewerActionForAdapter(adapter);
+        if (!action) return SALLY_ACTION_MISSING;
+        query->Flags = viewer.ActionAvailable(action->Command) ? SALLY_ACTION_AVAILABLE : 0;
+        if (action->Command == CmdToggleSourceSelection && viewer.m_sourceSelection.Selected()) query->Flags |= SALLY_ACTION_CHECKED;
+        if (action->ZoomHundredths && viewer.m_zoomMode == ZoomMode::Manual &&
+            std::abs(viewer.m_manualZoom * 10000.0 - action->ZoomHundredths) < 0.01) query->Flags |= SALLY_ACTION_CHECKED;
+        query->ReasonLength = 0; // the host supplies its localized unavailable explanation
+        return SALLY_ACTION_OK;
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL ExecuteAction(void* data, std::uint64_t adapter,
+        const SallyActionOriginV1* origin) noexcept
+    {
+        try
+        {
+            auto& viewer = *static_cast<ViewerWindow*>(data);
+            const auto snapshot = RecentActions.Read();
+            if (const auto recent = snapshot->Find(adapter))
+            {
+                if (!viewer.RecentActionAvailable(*recent)) return SALLY_ACTION_UNAVAILABLE;
+                viewer.ExecuteRecentAction(*recent);
+                return SALLY_ACTION_OK;
+            }
+            const auto action = ViewerActionForAdapter(adapter);
+            if (!action) return SALLY_ACTION_MISSING;
+            if (!viewer.ActionAvailable(action->Command)) return SALLY_ACTION_UNAVAILABLE;
+            if (action->Command == CmdCommandPalette)
+            {
+                viewer.PauseActionAnimation();
+                const auto status = viewer.m_actionConnection->Host.ShowPalette(viewer.m_actionConnection->Connection, viewer.m_actionEndpoint, origin);
+                viewer.ResumeActionAnimation();
+                return status;
+            }
+            const auto modifiers = origin && origin->Size >= sizeof(SallyActionOriginV1) ? origin->InputModifiers : 0;
+            if (action->ZoomHundredths)
+            {
+                viewer.SetManualZoomPercent(static_cast<double>(action->ZoomHundredths) / 100.0);
+            }
+            else if (action->Command == CmdPageUpPreference || action->Command == CmdPageDownPreference)
+            {
+                viewer.TouchActions();
+                const bool shift = (modifiers & SALLY_ACTION_MOD_SHIFT) != 0;
+                const bool previous = action->Command == CmdPageUpPreference;
+                if (!shift && !GetViewerPreferences().PageUpDownScrolls) viewer.NavigatePageUpDownPreference(previous);
+                else if (!viewer.HandlePanKey(previous ? VK_PRIOR : VK_NEXT, shift)) viewer.ChangeFrame(previous ? -1 : 1);
+            }
+            else if (action->Command == CmdDeleteFile)
+            {
+                viewer.TouchActions();
+                viewer.DeleteCurrentFile((modifiers & SALLY_ACTION_MOD_SHIFT) == 0);
+            }
+            else viewer.HandleCommand(action->Command);
+            return SALLY_ACTION_OK;
+        }
+        catch (const std::bad_alloc&) { return SALLY_ACTION_OUT_OF_MEMORY; }
+        catch (...) { return SALLY_ACTION_INTERNAL_ERROR; }
+    }
+    static void SALLY_ACTION_CALL ActionBindingsChanged(void* data, std::uint64_t) noexcept
+    {
+        const auto& viewer = *static_cast<ViewerWindow*>(data);
+        PostMessageW(viewer.m_hwnd, WM_PICTVIEW_REFRESH_MAIN_MENU, 0, 0);
+    }
+    static std::uint32_t ActionSelectionModifiers()
+    {
+        return (GetKeyState(VK_CONTROL) < 0 ? SALLY_ACTION_MOD_CONTROL : 0) |
+            (GetKeyState(VK_SHIFT) < 0 ? SALLY_ACTION_MOD_SHIFT : 0) |
+            (GetKeyState(VK_MENU) < 0 ? SALLY_ACTION_MOD_ALT : 0);
+    }
+    bool RouteActionCommand(unsigned command, LPARAM control)
+    {
+        if (RouteRecentCommand(command)) return true;
+        const auto action = ViewerActionForCommand(command);
+        if (!action || !m_actionConnection) return false;
+        if (m_actionPopupActive || m_actionMenuActive || (m_actionMenuPending && (m_actionMenuDelivered || !m_actionMenuOriginValid))) return true;
+        // Retained menu origins cannot survive a second metadata submission.
+        // The menu-entry boundary already synchronized before capturing them.
+        if (command == CmdCommandPalette && !m_actionMenuPending) SynchronizeRecentActions(true);
+        SallyActionOriginV1 origin{};
+        if (!control && m_actionMenuOriginValid) origin = m_actionMenuOrigin;
+        else
+        {
+            if (!CaptureActions(control ? SALLY_ACTION_SOURCE_TOOLBAR : SALLY_ACTION_SOURCE_MENU, origin)) return true;
+            origin.InputModifiers = ActionSelectionModifiers();
+        }
+        if (m_actionMenuPending) m_actionMenuDelivered = true;
+        m_actionConnection->Host.InvokeAction(m_actionConnection->Connection, m_actionEndpoint, ActionText(action->Id), &origin);
+        return true; // a connected but quiesced/unbound family never reaches the old handler
+    }
+    bool HandleActionKey(WPARAM key, LPARAM flags)
+    {
+        if (m_actionPopupActive) return true;
+        if (!m_actionConnection || key == VK_ESCAPE) return false;
+        if (!m_actionEndpoint) return true;
+        SyncActionContext();
+        if (GetKeyState(VK_CONTROL) >= 0 && (key == VK_LEFT || key == VK_RIGHT || key == VK_UP || key == VK_DOWN || key == VK_HOME || key == VK_END) &&
+            HandlePanKey(key, GetKeyState(VK_SHIFT) < 0)) { TouchActions(); return true; }
+        SallyActionInputV1 input{};
+        input.Size = sizeof(input); input.Version = SALLY_ACTIONS_ABI_V1;
+        input.Key.VirtualKey = static_cast<std::uint16_t>(key);
+        input.Key.Modifiers = (GetKeyState(VK_CONTROL) < 0 ? SALLY_ACTION_MOD_CONTROL : 0) |
+            (GetKeyState(VK_SHIFT) < 0 ? SALLY_ACTION_MOD_SHIFT : 0) |
+            (GetKeyState(VK_MENU) < 0 ? SALLY_ACTION_MOD_ALT : 0) | ((flags & (1ll << 24)) ? SALLY_ACTION_MOD_EXTENDED : 0);
+        if (GetCapture() || m_capturePending) input.Flags |= SALLY_ACTION_INPUT_PROTECTED;
+        if (GetKeyState(VK_RMENU) < 0 && GetKeyState(VK_CONTROL) < 0) input.Flags |= SALLY_ACTION_INPUT_ALTGR;
+        if (flags & (1ll << 30)) input.Flags |= SALLY_ACTION_INPUT_REPEAT;
+        std::uint32_t disposition = SALLY_ACTION_SUPPRESSED;
+        const auto status = m_actionConnection->Host.HandleKey(m_actionConnection->Connection, m_actionEndpoint, &input, &disposition);
+        if (input.Flags & (SALLY_ACTION_INPUT_PROTECTED | SALLY_ACTION_INPUT_ALTGR))
+            return true;
+        return status != SALLY_ACTION_OK || disposition != SALLY_ACTION_UNHANDLED;
+    }
+    std::wstring ActionShortcut(const ViewerActionDefinition& action) { return ActionShortcut(action.Id); }
+    std::wstring ActionShortcut(const wchar_t* id)
+    {
+        if (!m_actionConnection || !m_actionEndpoint) return {};
+        std::uint32_t required = 0; std::uint64_t generation = 0;
+        const auto context = ActionText(m_actionSourceContext ? L"viewer.source" : L"viewer.standalone");
+        auto& host = m_actionConnection->Host;
+        const auto status = host.FormatShortcut(m_actionConnection->Connection, ActionText(id), context, nullptr, 0, &required, &generation);
+        if (status != SALLY_ACTION_BUFFER_TOO_SMALL || !required) return {};
+        std::wstring text(required, L'\0');
+        return host.FormatShortcut(m_actionConnection->Connection, ActionText(id), context,
+            reinterpret_cast<std::uint16_t*>(text.data()), required, &required, &generation) == SALLY_ACTION_OK ? text : std::wstring{};
+    }
+    void UpdateActionMenuLabels(CGUIMenuPopupAbstract* popup)
+    {
+        if (!m_actionConnection || !m_actionEndpoint || !popup) return;
+        for (int index = 0; index < popup->GetItemCount(); ++index)
+        {
+            MENU_ITEM_INFO item{}; item.Mask = MENU_MASK_ID;
+            if (!popup->GetItemInfo(index, TRUE, &item)) continue;
+            const auto action = ViewerActionForCommand(item.ID);
+            if (!action) continue;
+            std::wstring label = ViewerText(action->Label);
+            const auto tab = label.find(L'\t'); if (tab != std::wstring::npos) label.resize(tab);
+            const auto shortcut = ActionShortcut(*action);
+            if (!shortcut.empty()) label += L"\t" + shortcut;
+            item.Mask = MENU_MASK_STRING; item.String = label.data();
+            popup->SetItemInfo(index, TRUE, &item);
+        }
+    }
     LRESULT WindowProc(UINT msg, WPARAM wParam, LPARAM lParam)
     {
+        if (!m_actionMenuActive && !m_actionPopupActive &&
+            (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN || msg == WM_CONTEXTMENU ||
+             msg == WM_USER_ENTERMENULOOP || msg == WM_USER_TBDROPDOWN ||
+             (msg == WM_PARENTNOTIFY && (LOWORD(wParam) == WM_LBUTTONDOWN || LOWORD(wParam) == WM_RBUTTONDOWN)))) CaptureMainDestination();
+        if (msg == WM_PICTVIEW_LOAD_IMAGE || msg == WM_DROPFILES ||
+            msg == WM_PICTVIEW_HOST_EVENT || msg == WM_HSCROLL || msg == WM_VSCROLL || msg == WM_SIZE ||
+            msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP || msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL ||
+            (msg == WM_MOUSEMOVE && GetCapture() == m_hwnd) ||
+            (msg == WM_TIMER && ((wParam == AnimationTimerId && m_animationPlaying && !m_actionAnimationPauses) || wParam == CaptureTimerId || wParam == EdgeScrollTimerId)) || msg == WM_HOTKEY)
+            TouchActions();
         switch (msg)
         {
         case WM_CREATE:
@@ -3198,23 +3793,13 @@ private:
                 return -1;
             UpdateTitle();
             UpdateStatus();
+            InitializeActions();
+            if (m_actionConnection) AddClipboardFormatListener(m_hwnd);
             UpdateCommands();
             return 0;
 
         case WM_PICTVIEW_LOAD_IMAGE:
             LoadPendingImage();
-            return 0;
-
-        case WM_PICTVIEW_LOAD_PROGRESS:
-            if (m_loading && lParam == m_loadSequence && wParam != m_loadPercent)
-            {
-                m_loadPercent = static_cast<UINT>(wParam);
-                UpdateStatus();
-            }
-            return 0;
-
-        case WM_PICTVIEW_LOAD_COMPLETE:
-            CompletePendingImageLoad(reinterpret_cast<ViewerLoadResult*>(lParam));
             return 0;
 
         case WM_HSCROLL:
@@ -3226,6 +3811,10 @@ private:
             if (m_capturePending && wParam != SIZE_MINIMIZED)
                 CancelPendingScreenCapture(); // the user brought the viewer back, as before
             Layout();
+            // Fit zoom depends on the restored/resized content rectangle. Capture
+            // installs its surface while minimized, before this layout is known.
+            if (wParam != SIZE_MINIMIZED)
+                UpdateStatus();
             InvalidateRect(m_hwnd, nullptr, TRUE);
             return 0;
 
@@ -3242,7 +3831,7 @@ private:
             break;
 
         case WM_COMMAND:
-            HandleCommand(LOWORD(wParam));
+            if (!RouteActionCommand(LOWORD(wParam), lParam)) HandleCommand(LOWORD(wParam));
             return 0;
 
         case WM_NOTIFY:
@@ -3250,10 +3839,18 @@ private:
                 return 0;
             break;
 
+        case WM_ENABLE:
+            if (m_actionConnection)
+            {
+                if (!wParam) PauseActionAnimation();
+                else ResumeActionAnimation();
+            }
+            break;
+
         case WM_ACTIVATE:
             if (LOWORD(wParam) == WA_INACTIVE && HostGeneral != nullptr)
                 HostGeneral->SkipOneActivateRefresh(); // leaving the viewer does not refresh Sally's panels
-            if (LOWORD(wParam) != WA_INACTIVE && !m_loading)
+            if (LOWORD(wParam) != WA_INACTIVE && !m_loadState.Loading)
                 m_sourceSelection.Refresh(m_sourceNavigation); // the selection may have changed in Sally meanwhile
             UpdateCommands();
             break;
@@ -3274,6 +3871,23 @@ private:
         case WM_USER_TBGETTOOLTIP:
             return HandleToolbarTooltip(reinterpret_cast<TOOLBAR_TOOLTIP*>(lParam)) ? TRUE : FALSE;
 
+        case WM_USER_ENTERMENULOOP:
+            SynchronizeRecentActions(true);
+            m_recentMenu.clear();
+            PauseActionAnimation();
+            m_actionMenuActive = true; m_actionMenuPending = true; m_actionMenuDelivered = false;
+            m_actionMenuOriginValid = CaptureActions(SALLY_ACTION_SOURCE_MENU, m_actionMenuOrigin);
+            return 0;
+        case WM_USER_LEAVEMENULOOP:
+            if (m_actionMenuOriginValid) m_actionMenuOrigin.InputModifiers = ActionSelectionModifiers();
+            m_actionMenuActive = false;
+            return 0;
+        case WM_USER_LEAVEMENULOOP2:
+            m_actionMenuActive = false; m_actionMenuPending = false; m_actionMenuDelivered = false;
+            m_actionMenuOriginValid = false;
+            m_recentMenu.clear();
+            ResumeActionAnimation();
+            return 0;
         case WM_USER_INITMENUPOPUP:
             HandleInitMenuPopup(reinterpret_cast<CGUIMenuPopupAbstract*>(wParam), HIWORD(lParam));
             return 0;
@@ -3341,7 +3955,7 @@ private:
             break;
 
         case WM_KEYDOWN:
-            if (HandleKeyDown(wParam))
+            if (HandleActionKey(wParam, lParam) || ((!m_actionConnection || wParam == VK_ESCAPE) && HandleKeyDown(wParam)))
                 return 0;
             break;
 
@@ -3370,6 +3984,11 @@ private:
             return 0;
 
         case WM_TIMER:
+            if (wParam == LoadResultTimerId)
+            {
+                DrainImageLoadMailbox();
+                return 0;
+            }
             if (wParam == AnimationTimerId)
             {
                 AdvanceAnimationFrame();
@@ -3410,6 +4029,10 @@ private:
             }
             break;
 
+        case WM_CLIPBOARDUPDATE:
+            UpdateCommands();
+            return 0;
+
         case WM_PICTVIEW_REFRESH_MAIN_MENU:
             RefreshMainMenu();
             return 0;
@@ -3423,6 +4046,11 @@ private:
             return 0;
 
         case WM_DESTROY:
+            m_focusSource->Alive = false;
+            if (m_actionConnection) RemoveClipboardFormatListener(m_hwnd);
+            if (m_actionConnection && m_actionEndpoint)
+                m_actionConnection->Host.UnregisterEndpoint(m_actionConnection->Connection, m_actionEndpoint);
+            m_actionEndpoint = 0;
             DestroyFrame();
             StopAnimation();
             StopPendingScreenCapture();
@@ -3708,36 +4336,56 @@ private:
         return false;
     }
 
-    void FillRecentHistoryMenu(CGUIMenuPopupAbstract* popup, const std::array<std::wstring, ViewerRecentHistoryEntryCount>& entries,
-                               int firstCommand)
+    void FillRecentHistoryMenu(CGUIMenuPopupAbstract* popup, RecentActionKind kind, int firstCommand)
     {
         popup->RemoveAllItems();
-
-        MENU_ITEM_INFO item = {};
+        const auto history = RecentHistoryWithGeneration();
+        const auto& entries = kind == RecentActionKind::File ? history.first.Files : history.first.Directories;
+        const auto snapshot = RecentActions.Read();
+        const bool connected = m_actionConnection && m_actionConnection->Host.ReplaceDynamicActions;
+        MENU_ITEM_INFO item{};
         item.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING | MENU_MASK_STATE;
         item.Type = MENU_TYPE_STRING;
-
         bool any = false;
         for (std::size_t i = 0; i < entries.size(); ++i)
         {
-            if (entries[i].empty())
-                continue;
-            std::wstring text = L"&";
-            text += std::to_wstring(i < 9 ? i + 1 : 0);
-            text += L" ";
-            text += entries[i];
-            item.String = text.data();
-            item.ID = static_cast<DWORD>(firstCommand + static_cast<int>(i));
-            item.State = 0;
+            const auto command = static_cast<unsigned>(firstCommand + static_cast<int>(i));
+            m_recentMenu.erase(command);
+            if (entries[i].empty()) continue;
+            RecentAction captured{kind, {}, entries[i], DisplayRecentPath(entries[i]), 0};
+            if (const auto action = snapshot->Find(kind, entries[i])) captured = *action;
+            m_recentMenu.emplace(command, std::make_pair(history.second, captured));
+            std::wstring text = L"&" + std::to_wstring(i < 9 ? i + 1 : 0) + L" ";
+            for (const auto unit : DisplayRecentPath(captured.Path))
+            {
+                text += unit;
+                if (unit == L'&') text += L'&'; // path ampersands are data, not menu mnemonics
+            }
+            if (connected && !captured.Id.empty())
+            {
+                const auto shortcut = ActionShortcut(captured.Id.c_str());
+                if (!shortcut.empty()) text += L"\t" + shortcut;
+            }
+            bool published = !connected;
+            if (connected && !captured.Id.empty())
+            {
+                std::uint32_t required = 0;
+                std::uint64_t generation = 0;
+                const auto status = m_actionConnection->Host.FormatShortcut(m_actionConnection->Connection,
+                    ActionText(captured.Id.c_str()), ActionText(L"viewer"), nullptr, 0, &required, &generation);
+                published = status == SALLY_ACTION_OK || status == SALLY_ACTION_BUFFER_TOO_SMALL;
+            }
+            item.String = text.data(); item.ID = command;
+            // A popup's own modal capture must not grey its items. Execution
+            // still checks capture again after the menu has released it.
+            item.State = RecentActionAvailable(captured, true) && published ? 0 : MENU_STATE_GRAYED;
             popup->InsertItem(0xFFFFFFFF, TRUE, &item);
             any = true;
         }
         if (!any)
         {
             std::wstring empty = ViewerText(IDS_EMPTY);
-            item.String = empty.data();
-            item.ID = static_cast<DWORD>(firstCommand);
-            item.State = MENU_STATE_GRAYED;
+            item.String = empty.data(); item.ID = static_cast<DWORD>(firstCommand); item.State = MENU_STATE_GRAYED;
             popup->InsertItem(0xFFFFFFFF, TRUE, &item);
         }
     }
@@ -3751,11 +4399,11 @@ private:
         switch (popupId)
         {
         case CML_RECENTFILES:
-            FillRecentHistoryMenu(popup, GetRecentHistory().Files, CmdRecentFileFirst);
+            FillRecentHistoryMenu(popup, RecentActionKind::File, CmdRecentFileFirst);
             break;
 
         case CML_RECENTDIRS:
-            FillRecentHistoryMenu(popup, GetRecentHistory().Directories, CmdRecentDirectoryFirst);
+            FillRecentHistoryMenu(popup, RecentActionKind::Directory, CmdRecentDirectoryFirst);
             break;
 
         case CML_FILE:
@@ -3780,39 +4428,56 @@ private:
             popup->CheckItem(CmdToggleSourceSelection, FALSE, m_sourceSelection.Selected() ? TRUE : FALSE);
             break;
         }
+        UpdateActionMenuLabels(popup);
     }
 
     void HandleToolbarDropDown(HWND toolbar, int index)
     {
-        if (m_toolbar == nullptr || HostGui == nullptr || m_toolbar->GetHWND() != toolbar)
+        if (m_actionPopupActive || m_actionMenuActive || m_toolbar == nullptr || HostGui == nullptr || m_toolbar->GetHWND() != toolbar)
             return;
-
-        TLBI_ITEM_INFO2 info = {};
+        TLBI_ITEM_INFO2 info{};
         info.Mask = TLBI_MASK_ID;
-        if (!m_toolbar->GetItemInfo2(static_cast<DWORD>(index), TRUE, &info) || info.ID != static_cast<DWORD>(CmdZoomTo))
-            return;
-
-        RECT rect = {};
-        m_toolbar->GetItemRect(index, rect);
-
+        if (!m_toolbar->GetItemInfo2(static_cast<DWORD>(index), TRUE, &info) || info.ID != static_cast<DWORD>(CmdZoomTo)) return;
+        m_actionPopupActive = true;
         CGUIMenuPopupAbstract* popup = HostGui->CreateMenuPopup();
-        if (popup == nullptr)
-            return;
-
-        MENU_ITEM_INFO item = {};
+        if (!popup) { m_actionPopupActive = false; return; }
+        const bool connected = m_actionConnection != nullptr;
+        if (connected) PauseActionAnimation();
+        SallyActionOriginV1 origin{};
+        const bool captured = CaptureActions(SALLY_ACTION_SOURCE_MENU, origin);
+        m_actionMenuActive = true;
+        RECT rect{};
+        m_toolbar->GetItemRect(index, rect);
+        MENU_ITEM_INFO item{};
         item.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING;
         item.Type = MENU_TYPE_STRING;
-        for (std::size_t i = 0; i < std::size(ZoomPresets); ++i)
+        for (const int hundredths : ZoomPresets)
         {
-            std::wstring text = FormatZoomPresetPercent(ZoomPresets[i]);
-            item.String = text.data();
-            item.ID = static_cast<DWORD>(i + 1);
+            const auto action = ViewerActionForCommand(ViewerZoomPresetCommand(hundredths));
+            if (!action) continue;
+            auto text = FormatZoomPresetPercent(hundredths);
+            if (connected)
+            {
+                const auto shortcut = ActionShortcut(*action);
+                if (!shortcut.empty()) text += L"\t" + shortcut;
+            }
+            item.String = text.data(); item.ID = action->Command;
             popup->InsertItem(0xFFFFFFFF, TRUE, &item);
         }
         const DWORD choice = popup->Track(MENU_TRACK_RETURNCMD, rect.left, rect.bottom, m_hwnd, &rect);
         HostGui->DestroyMenuPopup(popup);
-        if (choice >= 1 && choice <= std::size(ZoomPresets))
-            SetManualZoomPercent(static_cast<double>(ZoomPresets[choice - 1]) / 100.0);
+        m_actionPopupActive = false;
+        m_actionMenuActive = false;
+        if (const auto action = ViewerActionForCommand(choice); action && action->ZoomHundredths)
+        {
+            if (connected)
+            {
+                if (captured) m_actionConnection->Host.InvokeAction(m_actionConnection->Connection, m_actionEndpoint, ActionText(action->Id), &origin);
+            }
+            else SetManualZoomPercent(static_cast<double>(action->ZoomHundredths) / 100.0);
+        }
+        m_actionMenuPending = false; m_actionMenuDelivered = false; m_actionMenuOriginValid = false;
+        if (connected) ResumeActionAnimation();
     }
 
     static std::wstring FormatZoomPresetPercent(int hundredths)
@@ -3830,6 +4495,7 @@ private:
 
     void RefreshMainMenu()
     {
+        SynchronizeRecentActions();
         UpdateCommands();
     }
 
@@ -4711,7 +5377,7 @@ private:
             path.resize(DragQueryFileW(drop, 0, path.data(), length + 1));
         }
         DragFinish(drop);
-        if (!path.empty() && !m_loading && (GetFileAttributesW(path.c_str()) & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        if (!path.empty() && !m_loadState.Loading && (GetFileAttributesW(path.c_str()) & FILE_ATTRIBUTE_DIRECTORY) == 0)
             QueueFileLoad(std::move(path), !m_surface.Pixels.empty(), true);
     }
 
@@ -4725,7 +5391,7 @@ private:
             return true;
         }
 
-        if (m_loading)
+        if (m_loadState.Loading)
         {
             SetCursor(LoadStockCursor(32514));
             return true;
@@ -4756,7 +5422,7 @@ private:
 
     void SetActiveTool(ViewerTool tool)
     {
-        if (m_loading || m_surface.Pixels.empty())
+        if (m_loadState.Loading || m_surface.Pixels.empty())
             return;
 
         if (GetCapture() == m_hwnd)
@@ -5108,7 +5774,7 @@ private:
 
     bool HandlePanKey(WPARAM key, bool shift)
     {
-        if (m_surface.Pixels.empty() || m_loading || !CanPan())
+        if (m_surface.Pixels.empty() || m_loadState.Loading || !CanPan())
             return false;
 
         const int viewWidth = std::max<LONG>(1, m_content.right - m_content.left);
@@ -5163,7 +5829,7 @@ private:
 
     void PanByWheel(int delta, bool horizontal)
     {
-        if (m_surface.Pixels.empty() || m_loading || !CanPan())
+        if (m_surface.Pixels.empty() || m_loadState.Loading || !CanPan())
             return;
 
         const int viewWidth = std::max<LONG>(1, m_content.right - m_content.left);
@@ -5250,7 +5916,7 @@ private:
 
     void ZoomAtClientPoint(int x, int y, double factor)
     {
-        if (m_surface.Pixels.empty() || m_loading)
+        if (m_surface.Pixels.empty() || m_loadState.Loading)
             return;
 
         uint32_t imageX = 0;
@@ -5270,7 +5936,7 @@ private:
 
     void ZoomToSelection()
     {
-        if (!HasCropSelection() || m_surface.Pixels.empty() || m_loading)
+        if (!HasCropSelection() || m_surface.Pixels.empty() || m_loadState.Loading)
             return;
 
         const RECT selection = m_selectionImage;
@@ -5321,7 +5987,7 @@ private:
     void HandleLeftButtonDown(WPARAM keys, int x, int y)
     {
         SetFocus(m_hwnd);
-        if (m_surface.Pixels.empty() || m_loading)
+        if (m_surface.Pixels.empty() || m_loadState.Loading)
             return;
 
         const bool control = (keys & MK_CONTROL) != 0 || GetKeyState(VK_CONTROL) < 0;
@@ -5362,18 +6028,7 @@ private:
 
     void HandleCommand(int command)
     {
-        if (command >= CmdRecentFileFirst && command <= CmdRecentFileLast)
-        {
-            OpenRecentFile(static_cast<std::size_t>(command - CmdRecentFileFirst));
-            return;
-        }
-
-        if (command >= CmdRecentDirectoryFirst && command <= CmdRecentDirectoryLast)
-        {
-            OpenRecentDirectory(static_cast<std::size_t>(command - CmdRecentDirectoryFirst));
-            return;
-        }
-
+        TouchActions();
         switch (command)
         {
         case CmdOpen:
@@ -5632,6 +6287,7 @@ private:
 
     bool HandleKeyDown(WPARAM key)
     {
+        TouchActions(); // only the still-unmigrated/older-host handler owns this path
         const bool control = GetKeyState(VK_CONTROL) < 0;
         const bool shift = GetKeyState(VK_SHIFT) < 0;
         const bool plain = !control && !shift;
@@ -5734,8 +6390,16 @@ private:
                 CancelDrag();
             else if (m_tool == ViewerTool::Pipette)
                 HandleCommand(CmdToolHand);
-            else if (m_loading)
+            else if (m_loadState.Loading)
+            {
                 CancelPendingImageLoad();
+                m_pendingLoadPath.clear();
+                m_pendingLoadPreserveImage = false;
+                m_pendingLoadClearsSourceNavigation = false;
+                m_hasPendingSourceFile = false;
+                m_pendingSourceFile = ViewerSourceFile();
+                FinishCanceledImageLoad();
+            }
             else
                 PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
             return true;
@@ -6080,6 +6744,7 @@ private:
     {
         if (m_hwnd == nullptr || !m_animationPlaying)
             return false;
+        if (m_actionAnimationPauses) return true;
 
         KillTimer(m_hwnd, AnimationTimerId);
         return SetTimer(m_hwnd, AnimationTimerId, FrameDelayMilliseconds(m_currentFrame), nullptr) != 0;
@@ -6087,7 +6752,7 @@ private:
 
     void AdvanceAnimationFrame()
     {
-        if (!m_animationPlaying)
+        if (!m_animationPlaying || m_actionAnimationPauses)
             return;
 
         const uint32_t count = FrameCount();
@@ -6171,7 +6836,7 @@ private:
 
     void SetMaximumZoom()
     {
-        if (m_surface.Pixels.empty() || m_loading)
+        if (m_surface.Pixels.empty() || m_loadState.Loading)
             return;
 
         m_zoomMode = ZoomMode::Manual;
@@ -6183,9 +6848,10 @@ private:
 
     void SetManualZoomPercent(double percent)
     {
-        if (m_surface.Pixels.empty() || m_loading)
+        if (m_surface.Pixels.empty() || m_loadState.Loading)
             return;
         percent = (std::max)(static_cast<double>(MinimumManualZoomPercent), (std::min)(percent, static_cast<double>(MaximumManualZoomPercent)));
+        TouchActions();
         m_zoomMode = ZoomMode::Manual;
         m_manualZoom = percent / 100.0;
         ClampPanOffsets();
@@ -6196,7 +6862,7 @@ private:
 
     void PromptZoomTo()
     {
-        if (m_surface.Pixels.empty() || m_loading)
+        if (m_surface.Pixels.empty() || m_loadState.Loading)
             return;
 
         RECT content = m_content;
@@ -6265,7 +6931,8 @@ private:
 
     bool HasSourceFocus() const
     {
-        return m_sourceNavigation.FocusCurrentFile != nullptr && !FocusPath().empty();
+        return (m_sourceNavigation.FocusCurrentFile || m_sourceNavigation.FocusCurrentFileAtOrigin) && !FocusPath().empty() &&
+            (!m_sourceNavigation.FocusCurrentFileAtOrigin || !m_mainDestination.Supported() || m_mainDestination.Token());
     }
 
     bool CanDeleteCurrentFile() const
@@ -6301,7 +6968,7 @@ private:
 
     void NavigateSourceFile(ViewerSourceNavigationMode mode)
     {
-        if (m_loading || !HasSourceNavigation())
+        if (m_loadState.Loading || !HasSourceNavigation())
             return;
 
         ViewerSourceFile sourceFile;
@@ -6341,7 +7008,7 @@ private:
 
     bool ToggleSourceSelection()
     {
-        if (m_loading || !HasSourceSelection())
+        if (m_loadState.Loading || !HasSourceSelection())
             return false;
 
         bool sourceBusy = false;
@@ -6367,7 +7034,7 @@ private:
 
     void RenameCurrentFile()
     {
-        if (m_loading || !CanRenameCurrentFile())
+        if (m_loadState.Loading || !CanRenameCurrentFile())
             return;
 
         if (m_fullScreen)
@@ -6447,19 +7114,20 @@ private:
 
     void CopyCurrentFileTo()
     {
-        if (m_loading || !CanCopyCurrentFileTo())
+        if (m_loadState.Loading || !CanCopyCurrentFileTo())
             return;
 
         if (m_fullScreen)
             ToggleFullScreen();
 
+        const ViewerModalOrigin origin{m_path, reinterpret_cast<std::uintptr_t>(m_hwnd), m_loadSequence};
         std::wstring targetPath;
         if (m_hostActions.ChooseCopyTargetPath != nullptr)
         {
             bool canceled = false;
             if (!m_hostActions.ChooseCopyTargetPath(m_hostActions.Context,
                                                     m_hwnd,
-                                                    m_path.c_str(),
+                                                    origin.SourcePath.c_str(),
                                                     targetPath,
                                                     canceled) ||
                 canceled ||
@@ -6470,15 +7138,19 @@ private:
         }
         else
         {
-            if (!PromptForCopyToTargetPath(m_hwnd, m_path, targetPath))
+            if (!PromptForCopyToTargetPath(m_hwnd, origin.SourcePath, targetPath))
                 return;
         }
+
+        if (!origin.Current(m_path, reinterpret_cast<std::uintptr_t>(m_hwnd), m_loadSequence,
+                m_hwnd && IsWindow(m_hwnd) && IsWindowEnabled(m_hwnd) && !m_loadState.Loading && CanCopyCurrentFileTo()))
+            return;
 
         bool copied = false;
         bool canceled = false;
         if (!m_hostActions.CopyFile(m_hostActions.Context,
                                     m_hwnd,
-                                    m_path.c_str(),
+                                    origin.SourcePath.c_str(),
                                     targetPath.c_str(),
                                     copied,
                                     canceled))
@@ -6494,7 +7166,7 @@ private:
 
     void DeleteCurrentFile(bool recycle)
     {
-        if (m_loading || !CanDeleteCurrentFile())
+        if (m_loadState.Loading || !CanDeleteCurrentFile())
             return;
 
         if (m_fullScreen)
@@ -6533,16 +7205,18 @@ private:
 
     void FocusSourceFile()
     {
-        if (m_loading || !HasSourceFocus())
+        if (m_loadState.Loading || !HasSourceFocus())
             return;
 
         bool sourceBusy = false;
         if (m_fullScreen)
             ToggleFullScreen();
 
-        if (!m_sourceNavigation.FocusCurrentFile(m_sourceNavigation.Context,
-                                                 FocusPath().c_str(),
-                                                 sourceBusy))
+        const bool focused = m_sourceNavigation.FocusCurrentFileAtOrigin ?
+            m_sourceNavigation.FocusCurrentFileAtOrigin(m_sourceNavigation.Context, FocusPath().c_str(), &m_mainDestination, m_focusSource, sourceBusy) :
+            m_sourceNavigation.FocusCurrentFile(m_sourceNavigation.Context, FocusPath().c_str(), sourceBusy);
+        if (!m_focusSource->Alive.load()) return;
+        if (!focused)
         {
             if (sourceBusy)
                 ViewerMessageBox(m_hwnd, ViewerText(IDS_SAL_IS_BUSY), MB_OK | MB_ICONINFORMATION); // as the old viewer did
@@ -6602,7 +7276,7 @@ private:
 
     void SetAsWallpaper(ViewerWallpaperMode mode)
     {
-        if (m_loading)
+        if (m_loadState.Loading)
             return;
 
         if (WallpaperNeedsSurface(mode) && m_surface.Pixels.empty())
@@ -6734,9 +7408,13 @@ private:
         const std::wstring directory = DirectoryFromPath(path);
         {
             std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+            const auto oldFiles = RecentFiles;
+            const auto oldDirectories = RecentDirectories;
             AddRecentEntry(RecentFiles, path);
             AddRecentEntry(RecentDirectories, directory);
+            if (oldFiles != RecentFiles || oldDirectories != RecentDirectories) AdvanceRecentHistoryEpoch();
         }
+        RecentHistoryChanged();
         RefreshMainMenu();
     }
 
@@ -6755,7 +7433,7 @@ private:
 
     void OpenAnotherFile(const std::wstring& initialDirectory = std::wstring())
     {
-        if (m_loading)
+        if (m_loadState.Loading)
             return;
 
         std::wstring selectedPath;
@@ -6773,9 +7451,20 @@ private:
                 return;
             }
         }
+        else if (!initialDirectory.empty())
+        {
+            const HRESULT result = ChooseImageFromRecentDirectory(m_hwnd, initialDirectory, selectedPath);
+            if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED)) return;
+            if (FAILED(result))
+            {
+                ViewerMessageBox(m_hwnd, FormatViewerText(IDS_PV_FILE_DIALOG_FAILED, static_cast<DWORD>(result)).c_str(),
+                                 MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+                return;
+            }
+        }
         else
         {
-            const std::wstring initialDir = initialDirectory.empty() ? DirectoryFromPath(m_path) : initialDirectory;
+            const std::wstring initialDir = DirectoryFromPath(m_path);
             selectedPath = initialDirectory.empty() ? FileNameFromPath(m_path) : std::wstring();
 
             OPENFILENAMEW ofn = {};
@@ -6815,40 +7504,9 @@ private:
         QueueFileLoad(std::move(selectedPath), !m_surface.Pixels.empty(), true);
     }
 
-    void OpenRecentFile(std::size_t index)
-    {
-        if (m_loading || index >= ViewerRecentHistoryEntryCount)
-            return;
-
-        const ViewerRecentHistory history = GetRecentHistory();
-        if (history.Files[index].empty())
-            return;
-
-        QueueFileLoad(history.Files[index], !m_surface.Pixels.empty(), true);
-    }
-
-    void OpenRecentDirectory(std::size_t index)
-    {
-        if (m_loading || index >= ViewerRecentHistoryEntryCount)
-            return;
-
-        const ViewerRecentHistory history = GetRecentHistory();
-        if (history.Directories[index].empty())
-            return;
-
-        const std::wstring directory = history.Directories[index];
-        if (GetFileAttributesW(directory.c_str()) == INVALID_FILE_ATTRIBUTES)
-        {
-            RemoveRecentDirectory(directory);
-            OpenAnotherFile();
-            return;
-        }
-        OpenAnotherFile(directory);
-    }
-
     void ReloadFromFile()
     {
-        if (m_loading || m_path.empty())
+        if (m_loadState.Loading || m_path.empty())
             return;
 
         StopAnimation(false);
@@ -6861,7 +7519,7 @@ private:
 
     void ShowHistogram()
     {
-        if (m_surface.Pixels.empty() || m_loading)
+        if (m_surface.Pixels.empty() || m_loadState.Loading)
             return;
 
         ImageHistogramResult histogram = ComputeSurfaceHistogram(m_surface);
@@ -6871,7 +7529,7 @@ private:
             return;
         }
 
-        if (!ShowHistogramWindow(m_hwnd, histogram.Histogram, m_grayImages, m_hotImages))
+        if (!ShowHistogramWindow(m_hwnd, histogram.Histogram, m_grayImages, m_hotImages, m_histograms))
             ViewerMessageBox(m_hwnd, ViewerText(IDS_PV_UNABLE_TO_OPEN_THE_HISTOGRAM), MB_OK | MB_ICONERROR);
     }
 
@@ -6987,7 +7645,7 @@ private:
 
     void BeginScreenCaptureWorkflow()
     {
-        if (m_loading)
+        if (m_loadState.Loading)
             return;
 
         if (m_capturePending)
@@ -7044,7 +7702,7 @@ private:
 
     void PerformScreenCapture()
     {
-        if (m_loading)
+        if (m_loadState.Loading)
             return;
 
         const bool hideViewerForCapture = m_captureScope == ViewerCaptureScope::Desktop ||
@@ -7081,7 +7739,7 @@ private:
 
     void PasteImageFromClipboard()
     {
-        if (m_loading)
+        if (m_loadState.Loading)
             return;
 
         if (!ClipboardContainsImage())
@@ -7483,7 +8141,7 @@ private:
 
     bool CanShowMetadataDetails() const
     {
-        return !m_loading && !m_surface.Pixels.empty() && !CurrentExif().empty();
+        return !m_loadState.Loading && !m_surface.Pixels.empty() && !CurrentExif().empty();
     }
 
     void ShowMetadataDetails()
@@ -7730,6 +8388,11 @@ private:
             return;
         }
 
+        const ViewerModalOrigin origin{m_path, reinterpret_cast<std::uintptr_t>(m_hwnd), m_loadSequence};
+        const auto sourceCurrent = [this, &origin] {
+            return origin.Current(m_path, reinterpret_cast<std::uintptr_t>(m_hwnd), m_loadSequence,
+                m_hwnd && IsWindow(m_hwnd) && IsWindowEnabled(m_hwnd) && !m_loadState.Loading && !m_surface.Pixels.empty(), false);
+        };
         ViewerPreferences savePreferences = GetViewerPreferences();
         DWORD filterIndex = ClampSaveFilterIndex(savePreferences.LastSaveFilterIndex);
         ImageSaveFormat suggestedFormat = SaveFormatFromFilterIndex(filterIndex);
@@ -7769,6 +8432,7 @@ private:
             if (!PromptForSaveAs(m_hwnd, request) || request.FileName.empty())
                 return;
 
+            if (!sourceCurrent()) return;
             outputPath = std::move(request.FileName);
             filterIndex = request.FilterIndex;
             rotation = request.Rotation;
@@ -7781,6 +8445,7 @@ private:
             SetViewerPreferences(options);
         }
 
+        if (!sourceCurrent()) return;
         ImageSaveFormat format = SaveFormatFromPathOrFilter(outputPath, filterIndex);
         if (!PathHasExtension(outputPath))
         {
@@ -7811,6 +8476,7 @@ private:
         if (!SaveFormatPreservesAlpha(format) && SurfaceHasAlpha() && !ConfirmAlphaLoss(outputPath))
             return;
 
+        if (!sourceCurrent()) return;
         SaveOptions options;
         options.Format = format;
         if (const ImageFrameInfo* frame = CurrentFrameInfo(); frame != nullptr && frame->DpiX > 0 && frame->DpiY > 0)
@@ -7865,6 +8531,11 @@ private:
         if (m_surface.Pixels.empty())
             return;
 
+        const ViewerModalOrigin origin{m_path, reinterpret_cast<std::uintptr_t>(m_hwnd), m_loadSequence};
+        const auto sourceCurrent = [this, &origin] {
+            return origin.Current(m_path, reinterpret_cast<std::uintptr_t>(m_hwnd), m_loadSequence,
+                m_hwnd && IsWindow(m_hwnd) && IsWindowEnabled(m_hwnd) && !m_loadState.Loading && !m_surface.Pixels.empty(), false);
+        };
         ImageSurface selectedSurface;
         std::wstring outputError;
         const ImageSurface* outputSurface = SurfaceForOutput(selectedSurface, outputError);
@@ -7907,6 +8578,7 @@ private:
         request.Settings.Selection = request.SelectionImage != nullptr;
         if (!PromptForPrint(m_hwnd, request))
             return;
+        if (!sourceCurrent()) { if (request.Printer) DeleteDC(request.Printer); return; }
         sessionSettings = request.Settings;
 
         HDC printer = request.Printer;
@@ -7936,6 +8608,7 @@ private:
         bool success = false;
         if (StartDocW(printer, &docInfo) > 0)
         {
+            if (!sourceCurrent()) { AbortDoc(printer); DeleteDC(printer); return; }
             if (StartPage(printer) > 0)
             {
                 BITMAPINFO bitmapInfo = {};
@@ -8040,13 +8713,23 @@ private:
 
     void ShowContextMenu(int x, int y)
     {
-        if (HostGui == nullptr)
+        if (HostGui == nullptr || m_actionMenuActive || m_actionPopupActive)
             return;
 
         UpdateCommands();
+        m_actionPopupActive = true;
         CGUIMenuPopupAbstract* popup = HostGui->CreateMenuPopup();
-        if (popup == nullptr)
-            return;
+        if (popup == nullptr) { m_actionPopupActive = false; return; }
+        const bool connected = m_actionConnection && m_actionEndpoint;
+        if (connected) PauseActionAnimation();
+        SallyActionOriginV1 origin{};
+        const bool captured = CaptureActions(SALLY_ACTION_SOURCE_MENU, origin);
+        if (connected)
+        {
+            m_actionMenuActive = true; m_actionMenuPending = true; m_actionMenuDelivered = false;
+            m_actionMenuOrigin = origin; m_actionMenuOriginValid = captured;
+        }
+        DWORD command = 0;
         if (popup->LoadFromTemplate(ModuleInstance, ContextMenuTemplate, m_enablers, m_grayImages, m_hotImages))
         {
             if (x == -1 && y == -1)
@@ -8059,11 +8742,24 @@ private:
             }
             popup->CheckItem(CmdFullScreen, FALSE, m_fullScreen ? TRUE : FALSE);
             popup->CheckItem(CmdToggleSourceSelection, FALSE, m_sourceSelection.Selected() ? TRUE : FALSE);
-            const DWORD command = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON, x, y, m_hwnd, nullptr);
-            if (command != 0)
-                PostMessageW(m_hwnd, WM_COMMAND, MAKEWPARAM(command, 0), 0);
+            UpdateActionMenuLabels(popup);
+            command = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON, x, y, m_hwnd, nullptr);
         }
         HostGui->DestroyMenuPopup(popup);
+        m_actionPopupActive = false;
+        m_actionMenuActive = false;
+        if (command && m_actionConnection && ViewerActionForCommand(command))
+        {
+            if (captured)
+            {
+                const auto action = ViewerActionForCommand(command);
+                origin.InputModifiers = ActionSelectionModifiers();
+                m_actionConnection->Host.InvokeAction(m_actionConnection->Connection, m_actionEndpoint, ActionText(action->Id), &origin);
+            }
+        }
+        else if (command) PostMessageW(m_hwnd, WM_COMMAND, MAKEWPARAM(command, 0), 0);
+        m_actionMenuPending = false; m_actionMenuDelivered = false; m_actionMenuOriginValid = false;
+        if (connected) ResumeActionAnimation();
     }
 
     int CurrentZoomPercent() const
@@ -8115,7 +8811,7 @@ private:
     {
         std::wstring text;
         int zoomPercent = 0;
-        if (m_loading)
+        if (m_loadState.Loading)
         {
             text = m_loadPercent > 0 ? FormatViewerText(IDS_PV_LOADING_PERCENT, m_loadPercent) : std::wstring(ViewerText(IDS_PV_LOADING));
         }
@@ -8149,30 +8845,42 @@ private:
         m_toolbar->SetItemInfo2(static_cast<DWORD>(CmdZoomTo), FALSE, &item);
     }
 
-    void UpdateCommands()
+    bool ActionEnablerState(ViewerEnabler enabler) const
     {
         const bool hasImage = !m_surface.Pixels.empty();
-        const bool canUseImage = hasImage && !m_loading;
-        const bool canNavigateSource = !m_loading && HasSourceNavigation();
+        const bool canUseImage = hasImage && !m_loadState.Loading;
+        const bool canNavigateSource = !m_loadState.Loading && HasSourceNavigation();
+        switch (enabler)
+        {
+        case vweAlwaysEnabled: return true;
+        case vweActionsAvailable: return m_actionConnection && m_actionEndpoint;
+        case vweFileOpened: return canUseImage;
+        case vweFileOpened2: return canUseImage && !m_path.empty();
+        case vwePaste: return !m_loadState.Loading && ClipboardContainsImage();
+        case vwePrevPage: return canUseImage && m_currentFrame > 0;
+        case vweNextPage: return canUseImage && m_currentFrame + 1 < FrameCount();
+        case vweMorePages: return canUseImage && FrameCount() > 1;
+        case vweImgInfoAvailable: return canUseImage;
+        case vweImgExifAvailable: return CanShowMetadataDetails();
+        case vweNotLoading: return !m_loadState.Loading;
+        case vweSelSrcFile: return !m_loadState.Loading && HasSourceSelection();
+        case vweNextFile: return canNavigateSource;
+        case vwePrevFile: return canNavigateSource;
+        case vweNextSelFile: return canNavigateSource;
+        case vwePrevSelFile: return canNavigateSource;
+        case vweFirstFile: return canNavigateSource;
+        case vweSelection: return canUseImage && HasCropSelection();
+        case vweAnimation: return canUseImage && CanAnimate();
+        case vweFocusFile: return !m_loadState.Loading && HasSourceFocus();
+        default: return false;
+        }
+    }
 
-        m_enablers[vweFileOpened] = canUseImage;
-        m_enablers[vweFileOpened2] = canUseImage && !m_path.empty();
-        m_enablers[vwePaste] = !m_loading && ClipboardContainsImage();
-        m_enablers[vwePrevPage] = canUseImage && m_currentFrame > 0;
-        m_enablers[vweNextPage] = canUseImage && m_currentFrame + 1 < FrameCount();
-        m_enablers[vweMorePages] = canUseImage && FrameCount() > 1;
-        m_enablers[vweImgInfoAvailable] = canUseImage;
-        m_enablers[vweImgExifAvailable] = CanShowMetadataDetails();
-        m_enablers[vweNotLoading] = !m_loading;
-        m_enablers[vweSelSrcFile] = !m_loading && HasSourceSelection();
-        m_enablers[vweNextFile] = canNavigateSource;
-        m_enablers[vwePrevFile] = canNavigateSource;
-        m_enablers[vweNextSelFile] = canNavigateSource;
-        m_enablers[vwePrevSelFile] = canNavigateSource;
-        m_enablers[vweFirstFile] = canNavigateSource;
-        m_enablers[vweSelection] = canUseImage && HasCropSelection();
-        m_enablers[vweAnimation] = canUseImage && CanAnimate();
-        m_enablers[vweFocusFile] = !m_loading && HasSourceFocus();
+    void UpdateCommands()
+    {
+        SyncActionContext();
+        for (unsigned index = 0; index < vweCount; ++index)
+            m_enablers[index] = ActionEnablerState(static_cast<ViewerEnabler>(index));
 
         if (m_toolbar != nullptr)
         {
@@ -8220,8 +8928,8 @@ private:
 
         StopAnimation(false);
         CancelPendingImageLoad();
-        m_loading = true;
-        m_loadPreservesImage = preserveDisplayedImage;
+        m_loadState.Loading = true;
+        m_loadState.PreservesImage = preserveDisplayedImage;
         m_activeLoadPath = path;
         if (!preserveDisplayedImage)
         {
@@ -8243,17 +8951,19 @@ private:
 
         m_loadCancellation = std::make_shared<CancellationSource>();
         std::unique_ptr<ViewerLoadRequest> request = std::make_unique<ViewerLoadRequest>();
-        request->Target = m_hwnd;
         request->Path = m_activeLoadPath;
         request->Cancellation = m_loadCancellation;
         request->ApplyExifOrientation = m_applyExifOrientation;
-        request->Sequence = ++m_loadSequence;
+        request->Mailbox = m_loadMailbox;
+        request->Sequence = m_loadSequence = m_loadMailbox->Begin();
         m_loadPercent = 0;
 
-        HANDLE thread = CreateThread(nullptr, 0, ViewerLoadWorkerProc, request.get(), 0, nullptr);
-        if (thread == nullptr)
+        if (!m_loadSequence || !SetTimer(m_hwnd, LoadResultTimerId, 50, nullptr) ||
+            !ViewerThreads().Start(ViewerLoadWorkerProc, request.get()))
         {
-            m_loading = false;
+            KillTimer(m_hwnd, LoadResultTimerId);
+            m_loadMailbox->Cancel();
+            m_loadState.Loading = false;
             m_loadCancellation.reset();
             m_activeLoadPath.clear();
             m_activeLoadClearsSourceNavigation = false;
@@ -8264,7 +8974,7 @@ private:
                 DestroyWindow(m_hwnd);
             else
             {
-                m_loadPreservesImage = false;
+                m_loadState.PreservesImage = false;
                 UpdateStatus();
                 UpdateCommands();
             }
@@ -8272,36 +8982,38 @@ private:
         }
 
         request.release();
-        CloseHandle(thread);
     }
 
-    void CompletePendingImageLoad(ViewerLoadResult* rawResult)
+    void DrainImageLoadMailbox()
     {
-        std::unique_ptr<ViewerLoadResult> result(rawResult);
+        auto update = m_loadMailbox->Take(m_loadSequence);
+        if (update.ProgressChanged && m_loadState.Loading && update.Progress != m_loadPercent)
+        {
+            m_loadPercent = update.Progress;
+            UpdateStatus();
+        }
+        if (update.Completion)
+        {
+            KillTimer(m_hwnd, LoadResultTimerId);
+            TouchActions();
+            CompletePendingImageLoad(std::move(update.Completion));
+        }
+    }
+
+    void CompletePendingImageLoad(std::unique_ptr<ViewerLoadResult> result)
+    {
         if (result == nullptr)
             return;
 
         if (result->Path != m_activeLoadPath)
             return;
 
-        m_loading = false;
+        m_loadState.Loading = false;
         m_loadCancellation.reset();
 
         if (result->Canceled)
         {
-            if (!m_loadPreservesImage)
-                DestroyWindow(m_hwnd);
-            else
-            {
-                m_loadPreservesImage = false;
-                m_activeLoadPath.clear();
-                m_activeLoadClearsSourceNavigation = false;
-                m_hasActiveSourceFile = false;
-                m_activeSourceFile = ViewerSourceFile();
-                UpdateStatus();
-                UpdateCommands();
-                InvalidateRect(m_hwnd, nullptr, TRUE);
-            }
+            FinishCanceledImageLoad();
             return;
         }
 
@@ -8310,11 +9022,11 @@ private:
             RemoveRecentFile(result->Path); // an entry that no longer opens leaves the list
             if (!result->ErrorText.empty())
                 ViewerMessageBox(m_hwnd, result->ErrorText.c_str(), MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
-            if (!m_loadPreservesImage)
+            if (!m_loadState.PreservesImage)
                 DestroyWindow(m_hwnd);
             else
             {
-                m_loadPreservesImage = false;
+                m_loadState.PreservesImage = false;
                 m_activeLoadPath.clear();
                 m_activeLoadClearsSourceNavigation = false;
                 m_hasActiveSourceFile = false;
@@ -8355,7 +9067,7 @@ private:
         m_panX = 0;
         m_panY = 0;
         m_animationPlaying = false;
-        m_loadPreservesImage = false;
+        m_loadState.PreservesImage = false;
         ClearSelection();
         ClearPipetteSample();
 
@@ -8378,8 +9090,29 @@ private:
             StartAnimation();
     }
 
+    void FinishCanceledImageLoad()
+    {
+        TouchActions();
+        m_loadCancellation.reset();
+        if (m_loadState.FinishCanceled() == CanceledLoadDisposition::CloseViewer)
+        {
+            DestroyWindow(m_hwnd);
+            return;
+        }
+        m_activeLoadPath.clear();
+        m_activeLoadClearsSourceNavigation = false;
+        m_hasActiveSourceFile = false;
+        m_activeSourceFile = ViewerSourceFile();
+        UpdateTitle();
+        UpdateStatus();
+        UpdateCommands();
+        InvalidateRect(m_hwnd, nullptr, TRUE);
+    }
+
     void CancelPendingImageLoad()
     {
+        if (m_hwnd) KillTimer(m_hwnd, LoadResultTimerId);
+        m_loadMailbox->Cancel();
         if (m_loadCancellation != nullptr)
         {
             m_loadCancellation->Cancel();
@@ -8418,6 +9151,18 @@ private:
     RECT m_content = {};
     std::wstring m_path;
     std::wstring m_activeLoadPath;
+    std::vector<std::unique_ptr<HistogramWindowState>> m_histograms;
+    std::shared_ptr<const ActionConnection> m_actionConnection;
+    std::uint64_t m_actionEndpoint = 0, m_actionEpoch = 1, m_actionRecentEpoch = 0;
+    std::map<unsigned, std::pair<std::uint64_t, RecentAction>> m_recentMenu;
+    bool m_actionSourceContext = false, m_actionMenuOriginValid = false;
+    bool m_actionMenuActive = false, m_actionMenuPending = false, m_actionMenuDelivered = false;
+    bool m_actionPopupActive = false; // spans provider construction/track/destruction, independent of menu-loop notifications
+    unsigned m_actionAnimationPauses = 0;
+    sally::plugin_actions::MainTargetOrigin m_mainDestination;
+    std::shared_ptr<ViewerFocusSource> m_focusSource = std::make_shared<ViewerFocusSource>();
+    SallyActionOriginV1 m_actionMenuOrigin{};
+    std::wstring m_actionCapturedSourcePath, m_actionCapturedPath;
     std::wstring m_displayName;
     std::unique_ptr<ImageEngine> m_engine;
     ComPtr<IStream> m_sourceStream;
@@ -8465,7 +9210,7 @@ private:
     COLORREF m_fullScreenBackgroundColor = RGB(0, 0, 0);
     COLORREF m_transparentColor = RGB(255, 255, 255);
     COLORREF m_fullScreenTransparentColor = RGB(255, 255, 255);
-    bool m_loading = false;
+    ViewerLoadOwnerState m_loadState;
     bool m_animationPlaying = false;
     bool m_surfaceModified = false;
     bool m_quarterTurned = false; // the surface is turned a quarter against the file's pixel grid
@@ -8486,12 +9231,12 @@ private:
     ViewerSourceFile m_pendingSourceFile;
     bool m_hasPendingSourceFile = false;
     bool m_activeLoadClearsSourceNavigation = false;
-    LPARAM m_loadSequence = 0; // counts loads; progress of an older one is ignored
+    std::uint64_t m_loadSequence = 0; // private mailbox generation, never a window message payload
     UINT m_loadPercent = 0;    // of the load running, 0 until its first band
     ViewerSourceFile m_activeSourceFile;
     bool m_hasActiveSourceFile = false;
-    bool m_loadPreservesImage = false;
     std::shared_ptr<CancellationSource> m_loadCancellation;
+    const std::shared_ptr<ViewerLoadMailbox<ViewerLoadResult>> m_loadMailbox = std::make_shared<ViewerLoadMailbox<ViewerLoadResult>>();
     LONG_PTR m_savedStyle = 0;
     LONG_PTR m_savedExStyle = 0;
     WINDOWPLACEMENT m_savedPlacement = {};
@@ -8895,6 +9640,9 @@ bool InitializeViewer(HINSTANCE instance, CSalamanderGeneralAbstract* general, C
     HostGeneral = general;
     HostGui = gui;
     InitializeDialogs(instance, general, gui);
+    if (general && !InitializeCopyToPathResolver(instance, [general](std::wstring& path, int& error, const std::wstring& source) {
+        return SPLSalGetFullNameOwned(general, path, &error, source.c_str()) != FALSE;
+    })) return false;
 
     INITCOMMONCONTROLSEX commonControls = {};
     commonControls.dwSize = sizeof(commonControls);
@@ -8916,11 +9664,14 @@ bool InitializeViewer(HINSTANCE instance, CSalamanderGeneralAbstract* general, C
     wc.lpszClassName = ViewerClassName;
 
     ViewerClassAtom = RegisterClassExW(&wc);
-    return ViewerClassAtom != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+    const bool registered = ViewerClassAtom != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+    if (!registered) ReleaseCopyToPathResolver();
+    return registered;
 }
 
 void ReleaseViewer()
 {
+    ReleaseCopyToPathResolver();
     if (Services().ReleaseViewers)
         Services().ReleaseViewers();
 
@@ -8950,41 +9701,47 @@ bool AnyViewerWindowOpen()
 
 void RemoveRecentFile(const std::wstring& path)
 {
-    ViewerRecentHistory history = GetRecentHistory();
-    if (RemoveRecentEntry(history.Files, path))
-        SetRecentHistory(history);
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+        changed = RemoveRecentEntry(RecentFiles, path);
+        if (changed) AdvanceRecentHistoryEpoch();
+    }
+    if (changed) RecentHistoryChanged();
 }
 
 void RemoveRecentDirectory(const std::wstring& path)
 {
-    ViewerRecentHistory history = GetRecentHistory();
-    if (RemoveRecentEntry(history.Directories, path))
-        SetRecentHistory(history);
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+        changed = RemoveRecentEntry(RecentDirectories, path);
+        if (changed) AdvanceRecentHistoryEpoch();
+    }
+    if (changed) RecentHistoryChanged();
 }
 
 bool CloseAllViewerWindows(bool force)
 {
+    bool handled = false;
+    bool result = true;
     if (Services().CloseAllViewers)
+        handled = Services().CloseAllViewers(force, result);
+    if (!handled)
     {
-        bool result = true;
-        if (Services().CloseAllViewers(force, result))
-            return result;
+        for (HWND hwnd : ViewerWindows.Snapshot())
+            PostMessageW(hwnd, WM_CLOSE, 0, 0);
     }
 
-    const std::vector<HWND> windows = ViewerWindows.Snapshot();
-    for (HWND hwnd : windows)
-        PostMessageW(hwnd, WM_CLOSE, 0, 0);
-
-    const DWORD start = GetTickCount();
-    const DWORD waitMs = force ? 5000u : 1000u;
-    while (!ViewerWindows.Empty())
-    {
-        if (GetTickCount() - start >= waitMs)
-            break;
-        Sleep(50);
-    }
-
-    return ViewerWindows.Empty();
+    // WM_DESTROY removes the window before the UI thread has unwound its
+    // viewer/COM destructors. Decoder workers can outlive that window too.
+    const bool drained = ViewerThreads().WaitForExit(force ? 5000u : 1000u);
+    result = result && drained && ViewerWindows.Empty();
+    // Historical hosts may ignore a forced-release refusal. Keep the module
+    // mapped for the rest of this process if any worker could still use it.
+    if (force && !result)
+        ViewerThreadLifetime::RetainModuleUntilExit();
+    return result;
 }
 
 
@@ -9006,27 +9763,25 @@ void SetCopyToHistory(const ViewerCopyToHistory& history)
 
 ViewerRecentHistory GetRecentHistory()
 {
-    std::lock_guard<std::mutex> lock(RecentHistoryMutex);
-    ViewerRecentHistory history;
-    history.Files = RecentFiles;
-    history.Directories = RecentDirectories;
-    return history;
+    return RecentHistoryWithGeneration().first;
 }
 
 void SetRecentHistory(const ViewerRecentHistory& history)
 {
-    std::lock_guard<std::mutex> lock(RecentHistoryMutex);
-    RecentFiles = history.Files;
-    RecentDirectories = history.Directories;
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(RecentHistoryMutex);
+        changed = RecentFiles != history.Files || RecentDirectories != history.Directories;
+        RecentFiles = history.Files;
+        RecentDirectories = history.Directories;
+        if (changed) AdvanceRecentHistoryEpoch();
+    }
+    if (changed) RecentHistoryChanged();
 }
 
 void ClearRecentHistory()
 {
     SetRecentHistory(ViewerRecentHistory{});
-
-    const std::vector<HWND> windows = ViewerWindows.Snapshot();
-    for (HWND hwnd : windows)
-        PostMessageW(hwnd, WM_PICTVIEW_REFRESH_MAIN_MENU, 0, 0);
 }
 
 ViewerPreferences GetViewerPreferences()
@@ -9184,11 +9939,9 @@ BOOL OpenViewerWindowWithStartup(ViewerStartupAction startupAction,
     if (data.Continue == nullptr)
         return FALSE;
 
-    HANDLE thread = CreateThread(nullptr, 0, ViewerThreadProc, &data, 0, nullptr);
-    if (thread != nullptr)
+    if (ViewerThreads().Start(ViewerThreadProc, &data))
     {
         WaitForSingleObject(data.Continue, INFINITE);
-        CloseHandle(thread);
     }
     else
     {

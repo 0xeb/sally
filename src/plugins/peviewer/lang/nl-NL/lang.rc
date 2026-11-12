@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "Uitzondering opgetreden.\n\nGeopend bestand: %s\n\nAls u er zeker van bent dat dit bestand niet is beschadigd, maak dan a.u.b. een issue aan op https://github.com/0xeb/sally/issues en voeg dit bestand toe.\nWij zullen uw probleem reproduceren en het voor u oplossen. Alvast bedankt voor uw medewerking!"
  IDS_HIDDEN_SECTIONS, "Geen geselecteerde Portable Executable sectie werd in plugin configuratie gevonden.\nGebruik menu Opties > Plugin Configuratie > Portable Executable Viewer\nin Sally hoofdvenster om zichtbare secties te installeren."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+    IDS_ACTION_ADD "&Toevoegen"
+    IDS_ACTION_REMOVE "&Verwijderen"
+    IDS_ACTION_UP "Om&hoog"
+    IDS_ACTION_DOWN "Om&laag"
+    IDS_ACTION_RESET "Re&set"
+END

@@ -1225,6 +1225,8 @@ CHexFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     case WM_COMMAND:
     {
+        auto* owner = static_cast<CMainWindow*>(WindowsManager.GetWindowPtr(GetParent(HWindow)));
+        if (owner && owner->RouteAction(LOWORD(wParam))) return 0;
         switch (LOWORD(wParam))
         {
         case CM_SELECTALL:

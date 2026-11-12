@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include "command_actions.h"
 
 //****************************************************************************
 //
@@ -15,6 +16,7 @@
 
 class CCommonDialog : public CDialog
 {
+    sally::plugin_actions::ActionCallGate::Lease m_actionLifetime{sally::wmobile_actions::Calls()};
 public:
     CCommonDialog(HINSTANCE hInstance, int resID, HWND hParent, CObjectOrigin origin = ooStandard);
     CCommonDialog(HINSTANCE hInstance, int resID, int helpID, HWND hParent, CObjectOrigin origin = ooStandard);
@@ -95,6 +97,7 @@ protected:
 class CChangeAttrDialog : public CCommonDialog
 {
 private:
+    sally::wmobile_actions::AttributeCommands m_actions;
     // handles for the TimeDate controls
     HWND HModifiedDate;
     HWND HModifiedTime;

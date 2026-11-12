@@ -28,13 +28,11 @@ CPluginInterfaceForThumbLoader InterfaceForThumbLoader;
 const wchar_t* PluginNameEN = L"DemoPlug"; // untranslated plugin name, used before the translated resources are needed and for debugging
 const wchar_t* PluginNameShort = L"DEMOPLUG"; // plugin name (short form, without spaces)
 
-std::wstring Str(L"default");
-int Number = 0;
-int Selection = 1; // "second" in configuration dialog
-BOOL CheckBox = FALSE;
-int RadioBox = 13;                        // radio 2 in configuration dialog
-BOOL CfgSavePosition = FALSE;             // store the window position / align to the main window
-WINDOWPLACEMENT CfgWindowPlacement = {0}; // invalid unless CfgSavePosition == TRUE
+sally::demo_actions::ConfigurationState& sally::demo_actions::Configuration()
+{
+    static ConfigurationState state;
+    return state;
+}
 int Size2FixedWidth = 0;                  // Size2 column (archiver): low/high word -> left/right panel: FixedWidth
 int Size2Width = 0;                       // Size2 column (archiver): low/high word -> left/right panel: Width
 int CreatedFixedWidth = 0;                // Created column (FS): low/high word -> left/right panel: FixedWidth
@@ -46,7 +44,6 @@ int AccessedWidth = 0;                    // Accessed column (FS): low/high word
 int DFSTypeFixedWidth = 0;                // DFS Type column (FS): low/high word -> left/right panel: FixedWidth
 int DFSTypeWidth = 0;                     // DFS Type column (FS): low/high word -> left/right panel: Width
 
-DWORD LastCfgPage = 0; // start page (sheet) in configuration dialog
 
 const wchar_t* CONFIG_KEY = L"test key";
 const wchar_t* CONFIG_STR = L"test string";
@@ -119,25 +116,31 @@ std::wstring LangStr(int resID)
     return SPLLoadStrOwned(SalamanderGeneral, HLanguage, resID);
 }
 
-void OnConfiguration(HWND hParent)
+SallyActionStatusV1 OnConfiguration(HWND hParent, const std::function<bool()>& canCommit)
 {
-    static BOOL InConfiguration = FALSE;
-    if (InConfiguration)
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_actions::Calls());
+    if (!admission) return SALLY_ACTION_QUIESCING;
+    auto& configuration = sally::demo_actions::Configuration();
+    if (!configuration.BeginEdit())
     {
         SalamanderGeneral->SalMessageBox(hParent, LangStr(IDS_CFG_ALREADY_OPENED).c_str(), LangStr(IDS_PLUGINNAME).c_str(),
                                          MB_ICONINFORMATION | MB_OK);
-        return;
+        return SALLY_ACTION_UNAVAILABLE;
     }
-    InConfiguration = TRUE;
-    if (CConfigDialog(hParent).Execute() == IDOK)
-    {
-        ViewerWindowQueue.BroadcastMessage(WM_USER_VIEWERCFGCHNG, 0, 0);
-    }
-    InConfiguration = FALSE;
+    struct EndEdit { sally::demo_actions::ConfigurationState& State; ~EndEdit() { State.EndEdit(); } } end{configuration};
+    auto draft = configuration.Read();
+    const auto result = CConfigDialog(hParent, draft.Values).Execute();
+    configuration.RememberPage(draft.Values.LastPage);
+    if (result != IDOK) return result == IDCANCEL ? SALLY_ACTION_OK : SALLY_ACTION_UNAVAILABLE;
+    if ((canCommit && !canCommit()) || !configuration.Commit(draft)) return SALLY_ACTION_STALE_ORIGIN;
+    ViewerWindowQueue.BroadcastMessage(WM_USER_VIEWERCFGCHNG, 0, 0);
+    return SALLY_ACTION_OK;
 }
 
 void OnAbout(HWND hParent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_actions::Calls());
+    if (!admission) return;
     const std::wstring text = SPLFormatStringOwned(
         L"%s %s\n\n%s\n\n%s", LangStr(IDS_PLUGINNAME).c_str(),
         DEMOPLUG_WIDEN(VERSINFO_VERSION), DEMOPLUG_WIDEN(VERSINFO_COPYRIGHT),
@@ -565,8 +568,16 @@ CPluginInterface::Release(HWND parent, BOOL force)
     }
     if (ret)
     {
-        if (!ThreadQueue.KillAll(force) && !force)
-            ret = FALSE;
+        if (!sally::demo_actions::Threads().WaitForExit(force ? 250 : 2000, true))
+        {
+            if (force)
+            {
+                sally::demo_actions::Calls().Release(true);
+                sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+            }
+            return FALSE;
+        }
+        if (!sally::demo_actions::Calls().Release(force != FALSE)) return FALSE;
         else
         {
             // test CallLoadOrSaveConfiguration
@@ -593,8 +604,12 @@ CPluginInterface::Release(HWND parent, BOOL force)
 void WINAPI
 CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, ,)");
 
+    auto loaded = sally::demo_actions::Configuration().Read();
+    auto& values = loaded.Values;
     if (regKey != NULL) // load from the registry
     {
         if (!registry->GetValue(regKey, CONFIG_VERSION, REG_DWORD, &ConfigVersion, sizeof(DWORD)))
@@ -603,14 +618,14 @@ CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistr
         HKEY actKey;
         if (registry->OpenKey(regKey, CONFIG_KEY, actKey))
         {
-            SPLRegistryGetStringOwned(registry, actKey, CONFIG_STR, Str);
+            SPLRegistryGetStringOwned(registry, actKey, CONFIG_STR, values.Text);
             registry->CloseKey(actKey);
         }
 
-        registry->GetValue(regKey, CONFIG_NUMBER, REG_DWORD, &Number, sizeof(DWORD));
+        registry->GetValue(regKey, CONFIG_NUMBER, REG_DWORD, &values.Number, sizeof(DWORD));
 
-        registry->GetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &CfgSavePosition, sizeof(DWORD));
-        registry->GetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &CfgWindowPlacement, sizeof(WINDOWPLACEMENT));
+        registry->GetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &values.SavePosition, sizeof(DWORD));
+        registry->GetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &values.Placement, sizeof(WINDOWPLACEMENT));
 
         registry->GetValue(regKey, CONFIG_SIZE2FIXEDWIDTH, REG_DWORD, &Size2FixedWidth, sizeof(DWORD));
         registry->GetValue(regKey, CONFIG_SIZE2WIDTH, REG_DWORD, &Size2Width, sizeof(DWORD));
@@ -622,28 +637,32 @@ CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistr
         registry->GetValue(regKey, CONFIG_ACCESSEDWIDTH, REG_DWORD, &AccessedWidth, sizeof(DWORD));
         registry->GetValue(regKey, CONFIG_DFSTYPEFIXEDWIDTH, REG_DWORD, &DFSTypeFixedWidth, sizeof(DWORD));
         registry->GetValue(regKey, CONFIG_DFSTYPEWIDTH, REG_DWORD, &DFSTypeWidth, sizeof(DWORD));
+        sally::demo_actions::Configuration().Replace(loaded);
     }
 }
 
 void WINAPI
 CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, ,)");
 
+    const auto values = sally::demo_actions::Configuration().Read().Values;
     DWORD v = CURRENT_CONFIG_VERSION;
     registry->SetValue(regKey, CONFIG_VERSION, REG_DWORD, &v, sizeof(DWORD));
 
     HKEY actKey;
     if (registry->CreateKey(regKey, CONFIG_KEY, actKey))
     {
-        SPLRegistrySetString(registry, actKey, CONFIG_STR, Str);
+        SPLRegistrySetString(registry, actKey, CONFIG_STR, values.Text);
         registry->CloseKey(actKey);
     }
 
-    registry->SetValue(regKey, CONFIG_NUMBER, REG_DWORD, &Number, sizeof(DWORD));
+    registry->SetValue(regKey, CONFIG_NUMBER, REG_DWORD, &values.Number, sizeof(DWORD));
 
-    registry->SetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &CfgSavePosition, sizeof(DWORD));
-    registry->SetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &CfgWindowPlacement, sizeof(WINDOWPLACEMENT));
+    registry->SetValue(regKey, CONFIG_SAVEPOS, REG_DWORD, &values.SavePosition, sizeof(DWORD));
+    registry->SetValue(regKey, CONFIG_WNDPLACEMENT, REG_BINARY, &values.Placement, sizeof(WINDOWPLACEMENT));
     registry->SetValue(regKey, CONFIG_SIZE2FIXEDWIDTH, REG_DWORD, &Size2FixedWidth, sizeof(DWORD));
     registry->SetValue(regKey, CONFIG_SIZE2WIDTH, REG_DWORD, &Size2Width, sizeof(DWORD));
     registry->SetValue(regKey, CONFIG_CREATEDFIXEDWIDTH, REG_DWORD, &CreatedFixedWidth, sizeof(DWORD));
@@ -666,6 +685,8 @@ CPluginInterface::Configuration(HWND parent)
 void WINAPI
 CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
     // basic section:

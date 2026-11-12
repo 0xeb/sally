@@ -21,6 +21,13 @@
 //  STRINGS
 //
 
+#define IDS_ACTION_PALETTE              12500
+#define IDS_ACTION_CONFIGURE            12501
+#define IDS_ACTION_UP                   12502
+#define IDS_ACTION_DOWN                 12503
+#define IDS_ACTION_ADD                  12504
+#define IDS_ACTION_REMOVE               12505
+
 #define IDS_PLUGINNAME                  1
 #define IDS_OPENERROR                   2
 #define IDS_SELECTDIR                   3

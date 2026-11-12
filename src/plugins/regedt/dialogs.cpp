@@ -283,6 +283,7 @@ INT_PTR
 CDialogEx::Execute()
 {
     CALL_STACK_MESSAGE1("CDialogEx::Execute()");
+    if (!ActionCall) return -1;
     Modal = TRUE;
 
     //  if (HaveForMicrosoftSanfSerif)
@@ -311,6 +312,7 @@ CDialogEx::Execute()
 HWND CDialogEx::Create()
 {
     CALL_STACK_MESSAGE1("CDialogEx::Create()");
+    if (!ActionCall) return NULL;
     Modal = FALSE;
 
     //  if (HaveForMicrosoftSanfSerif)
@@ -356,7 +358,105 @@ CDialogEx::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_DESTROY) Commands.Close();
+    const auto result = CDialog::DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_INITDIALOG) InitializeActions();
+    return result;
+}
+
+const wchar_t* CDialogEx::ActionContext() const
+{
+    switch (ResID)
+    {
+    case IDD_RAWEDITVAL: return L"raw-edit";
+    case IDD_CONFIG: return L"configuration";
+    case IDD_EXPORT: return L"export";
+    case IDD_SEARCH: return L"find";
+    default: return nullptr;
+    }
+}
+
+sally::plugin_actions::ActionState::Fields CDialogEx::ActionSnapshot()
+{
+    auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow,
+        {IDE_NAME, IDE_DATA, IDC_TYPE, IDR_HEX, IDR_DEC, IDE_COMMAND, IDE_ARGUMENTS,
+         IDE_INITDIR, IDE_FILE, IDC_DIRECT, IDB_EDIT, IDB_BROWSE});
+    AppendEditSelections(fields, {IDE_NAME, IDE_DATA, IDE_COMMAND, IDE_ARGUMENTS, IDE_INITDIR, IDE_FILE});
+    return fields;
+}
+
+void CDialogEx::AppendEditSelections(sally::plugin_actions::ActionState::Fields& fields, std::initializer_list<unsigned> ids)
+{
+    for (const auto id : ids)
+    {
+        auto control = GetDlgItem(HWindow, id);
+        wchar_t type[32]{}; GetClassNameW(control, type, 32);
+        if (!_wcsicmp(type, L"ComboBox"))
+        {
+            COMBOBOXINFO combo{}; combo.cbSize = sizeof(combo);
+            control = GetComboBoxInfo(control, &combo) ? combo.hwndItem : nullptr;
+            GetClassNameW(control, type, 32);
+        }
+        if (_wcsicmp(type, L"Edit")) continue;
+        DWORD first = 0, last = 0;
+        SendMessageW(control, EM_GETSEL, reinterpret_cast<WPARAM>(&first), reinterpret_cast<LPARAM>(&last));
+        fields.push_back({0x10000u + id, (static_cast<std::uint64_t>(first) << 32) | last, {}});
+    }
+}
+
+bool CDialogEx::ActionAvailable(unsigned command)
+{
+    const auto control = GetDlgItem(HWindow, command);
+    return !control || IsWindowEnabled(control);
+}
+
+SallyActionStatusV1 CDialogEx::ExecuteAction(unsigned command)
+{
+    ForwardedAction = command;
+    SendMessageW(HWindow, WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(HWindow, command)));
+    ForwardedAction = 0;
+    return SALLY_ACTION_OK;
+}
+
+bool CDialogEx::RouteAction(UINT message, WPARAM command)
+{
+    if (message != WM_COMMAND) return false;
+    const auto id = LOWORD(command);
+    if (ForwardedAction == id) { ForwardedAction = 0; return false; }
+    return Commands.Route(id);
+}
+
+void CDialogEx::OnActionInput() { Commands.SetContext(ActionContext()); }
+
+LRESULT CALLBACK CDialogEx::ActionBoundaryInput(HWND window, UINT message, WPARAM command, LPARAM parameter, UINT_PTR id, DWORD_PTR data)
+{
+    auto& self = *reinterpret_cast<CDialogEx*>(data);
+    try
+    {
+        if (message == WM_NCLBUTTONDOWN || message == WM_NCRBUTTONDOWN || message == WM_INITMENUPOPUP) self.OnActionInput();
+    }
+    catch (...) { self.Commands.Close(); }
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, ActionBoundaryInput, id);
+    return DefSubclassProc(window, message, command, parameter);
+}
+
+void CDialogEx::InitializeActions()
+{
+    const auto context = ActionContext();
+    if (!context || !ActionCall) return;
+    Commands.SetInputStarted([this] { OnActionInput(); });
+    OnActionInput();
+    Commands.TrackEditSelectionWrites();
+    Commands.TrackListSelectionWrites();
+    Commands.Initialize(sally::plugin_actions::GetConnection(), HWindow, context,
+        LoadStrW(sally::regedt_actions::PaletteLabel).c_str(), sally::regedt_actions::Palette,
+        sally::regedt_actions::Lookup, sally::regedt_actions::Adapter,
+        [this] { return ActionSnapshot(); }, [this](unsigned command) { return ActionAvailable(command); },
+        [this](unsigned command) { return ExecuteAction(command); }, false,
+        [this](HWND input, unsigned key, bool control, bool shift, bool alt) {
+            return key == VK_SPACE && !control && !shift && !alt && !_wcsicmp(ActionContext(), L"find.results");
+        });
+    if (!SetWindowSubclass(HWindow, ActionBoundaryInput, reinterpret_cast<UINT_PTR>(this), reinterpret_cast<DWORD_PTR>(this))) Commands.Close();
 }
 
 void CDialogEx::NotifDlgJustCreated()
@@ -806,6 +906,7 @@ void CRawEditValDialog::Transfer(CTransferInfoEx& ti)
 INT_PTR
 CRawEditValDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (RouteAction(uMsg, wParam)) return TRUE;
     CALL_STACK_MESSAGE4("CRawEditValDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                         wParam, lParam);
     switch (uMsg)
@@ -925,9 +1026,72 @@ void CConfigDialog::Transfer(CTransferInfoEx& ti)
     }
 }
 
+void CConfigDialog::ShowActionMenu(unsigned button, unsigned base, MENU_TEMPLATE_ITEM* items)
+{
+    SallyActionOriginV1 origin{};
+    if (!Commands.CaptureMenu(origin)) return;
+    struct MenuScope
+    {
+        sally::plugin_actions::DialogActionWindow& Actions;
+        CGUIMenuPopupAbstract* Menu = nullptr;
+        ~MenuScope() { Actions.EndMenu(); if (Menu) SalGUI->DestroyMenuPopup(Menu); }
+    } scope{Commands};
+    const auto menu = scope.Menu = SalGUI->CreateMenuPopup();
+    if (!menu || !menu->LoadFromTemplate(HLanguage, items, NULL, NULL, NULL)) return;
+    for (auto row = items; row->RowType != MNTT_PE; ++row)
+    {
+        if (row->RowType != MNTT_IT) continue;
+        const auto command = base + row->ID;
+        auto label = Commands.MenuLabel(command, LoadStrW(row->TextResID).c_str());
+        MENU_ITEM_INFO info{}; info.Mask = MENU_MASK_STRING; info.String = label.data();
+        menu->SetItemInfo(row->ID, FALSE, &info);
+    }
+    RECT bounds{}; GetWindowRect(GetDlgItem(HWindow, button), &bounds);
+    const auto command = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
+        bounds.right, bounds.top, HWindow, NULL);
+    Commands.EndMenu();
+    if (command) Commands.Route(base + command, &origin);
+}
+
+SallyActionStatusV1 CConfigDialog::ExecuteAction(unsigned command)
+{
+    using namespace sally::regedt_actions;
+    unsigned index = 0; int target = 0; const wchar_t* variable = nullptr;
+    if (command > EditorBase && command <= EditorBase + 30)
+    {
+        index = command - EditorBase; target = IDE_COMMAND;
+        if (index == 1)
+        {
+            auto path = SPLGetDlgItemTextOwned(HWindow, IDE_COMMAND);
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(Commands);
+            if (!modal) return SALLY_ACTION_UNAVAILABLE;
+            const bool accepted = ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_EXEFILES).c_str(), path) != FALSE;
+            if (!modal.Finish()) return SALLY_ACTION_STALE_ORIGIN;
+            if (accepted) SetDlgItemTextW(HWindow, IDE_COMMAND, path.c_str());
+            return SALLY_ACTION_OK;
+        }
+        if (index >= 2 && index <= 4) variable = ExpCommandVariables[index - 2].Name;
+    }
+    else if (command > ArgumentsBase && command <= ArgumentsBase + 30)
+    {
+        index = command - ArgumentsBase; target = IDE_ARGUMENTS;
+        if (index >= 1 && index <= 18) variable = ExpArgumentsVariables[index - 1].Name;
+    }
+    else if (command > DirectoryBase && command <= DirectoryBase + 30)
+    {
+        index = command - DirectoryBase; target = IDE_INITDIR;
+        if (index >= 1 && index <= 5) variable = ExpInitDirVariables[index - 1].Name;
+    }
+    if (!target || (!variable && index != 30)) return SALLY_ACTION_MISSING;
+    const std::wstring value = index == 30 ? L"$[]" : L"$(" + std::wstring(variable) + L")";
+    SendDlgItemMessageW(HWindow, target, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(value.c_str()));
+    return SALLY_ACTION_OK;
+}
+
 INT_PTR
 CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (RouteAction(uMsg, wParam)) return TRUE;
     CALL_STACK_MESSAGE4("CConfigDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                         wParam, lParam);
     switch (uMsg)
@@ -966,42 +1130,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                     {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
 
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            if (cmd > 0)
-            {
-                if (cmd == 1)
-                {
-                    std::wstring path = SPLGetDlgItemTextOwned(HWindow, IDE_COMMAND);
-                    if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_EXEFILES).c_str(), path))
-                        SetDlgItemTextW(HWindow, IDE_COMMAND, path.c_str());
-                }
-                else if (cmd == 30)
-                {
-                    SendDlgItemMessageW(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM)L"$[]");
-                }
-                else
-                {
-                    // double-check just to be sure
-                    if (cmd < 30)
-                    {
-                        std::wstring var = L"$(" + std::wstring(ExpCommandVariables[cmd - 2].Name) + L")";
-                        SendDlgItemMessageW(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM)var.c_str());
-                    }
-                }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
+            ShowActionMenu(IDB_BROWSE, sally::regedt_actions::EditorBase, templ);
             return TRUE;
         }
 
@@ -1048,36 +1177,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                     {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
 
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            if (cmd > 0)
-            {
-                if (cmd == 30)
-                {
-                    SendDlgItemMessageW(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM)L"$[]");
-                }
-                else
-                {
-                    // double-check just to be sure
-                    if (cmd < 19)
-                    {
-                        std::wstring var = L"$(" + std::wstring(ExpArgumentsVariables[cmd - 1].Name) + L")";
-                        SendDlgItemMessageW(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM)var.c_str());
-                    }
-                }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
+            ShowActionMenu(IDB_ARGHELP, sally::regedt_actions::ArgumentsBase, templ);
             return TRUE;
         }
 
@@ -1099,36 +1199,7 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {MNTT_IT, IDS_EXP_ENVVAR, MNTS_ALL, 30, -1, 0, NULL},
                     {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
 
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            if (cmd > 0)
-            {
-                if (cmd == 30)
-                {
-                    SendDlgItemMessageW(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM)L"$[]");
-                }
-                else
-                {
-                    // double-check just to be sure
-                    if (cmd < 6)
-                    {
-                        std::wstring var = L"$(" + std::wstring(ExpInitDirVariables[cmd - 1].Name) + L")";
-                        SendDlgItemMessageW(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM)var.c_str());
-                    }
-                }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
+            ShowActionMenu(IDB_INITDIRHELP, sally::regedt_actions::DirectoryBase, templ);
             return TRUE;
         }
         }
@@ -1175,35 +1246,26 @@ void CExportDialog::Transfer(CTransferInfoEx& ti)
         *File = SPLGetDlgItemTextOwned(HWindow, IDE_FILE);
 }
 
+SallyActionStatusV1 CExportDialog::ExecuteAction(unsigned command)
+{
+    if (command != IDB_BROWSE) return SALLY_ACTION_MISSING;
+    auto path = SPLGetDlgItemTextOwned(HWindow, IDE_FILE);
+    if (!path.empty() && path.back() == L'\\') path.pop_back();
+    sally::plugin_actions::DialogActionWindow::ModalOperation modal(Commands);
+    if (!modal) return SALLY_ACTION_UNAVAILABLE;
+    const bool accepted = ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_REGFILES).c_str(), path, TRUE) != FALSE;
+    if (!modal.Finish()) return SALLY_ACTION_STALE_ORIGIN;
+    if (accepted)
+    {
+        SPLSalPathAddExtensionOwned(SG, path, L".reg");
+        SetDlgItemTextW(HWindow, IDE_FILE, path.c_str());
+    }
+    return SALLY_ACTION_OK;
+}
+
 INT_PTR
 CExportDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    CALL_STACK_MESSAGE4("CExportDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
-                        wParam, lParam);
-    switch (uMsg)
-    {
-    case WM_COMMAND:
-    {
-        switch (LOWORD(wParam))
-        {
-        case IDB_BROWSE:
-        {
-            std::wstring path = SPLGetDlgItemTextOwned(HWindow, IDE_FILE);
-            if (!path.empty() && path.back() == L'\\')
-                path.pop_back();
-            if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_REGFILES).c_str(), path, TRUE))
-            {
-                // scan back to the first '.' or '\\', exactly as pre-unicode's
-                // SalPathAddExtension did; find_last_of returns npos when the
-                // character is absent, so comparing the two positions directly
-                // gets both the no-extension and the no-separator case wrong
-                SPLSalPathAddExtensionOwned(SG, path, L".reg");
-                SetDlgItemTextW(HWindow, IDE_FILE, path.c_str());
-            }
-            return TRUE;
-        }
-        }
-    }
-    }
+    if (RouteAction(uMsg, wParam)) return TRUE;
     return CDialogEx::DialogProc(uMsg, wParam, lParam);
 }

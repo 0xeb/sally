@@ -1181,7 +1181,8 @@ BEGIN
     LTEXT           "Выберите командную оболочку для каждого сочетания клавиш.",IDC_STATIC_1,2,4,264,8
     LTEXT           "Полный перечень клавиатурных сочетаний см. в",IDC_STATIC_2,2,17,196,8
     LTEXT           "справке",IDC_KEYBOARD_SHORTCUTS,198,17,48,8,WS_TABSTOP
-    LTEXT           "Вы можете определить клавиатурные сочетания для команд модулей:\r  1. В меню ""Модули"" выберите пункт ""Диспетчер модулей""\r  2. Выберите модуль\r  3. Нажмите кнопку ""Клавиатура""",IDC_STATIC_3,2,31,282,32
+    PUSHBUTTON      "Сочетания для &команд...",IDC_ACTION_KEYBOARD,2,33,200,14
+    LTEXT           "Выберите команду и назначение. Запишите одно сочетание и нажмите Добавить или Заменить. Обмен меняет только выбранные назначения.",IDC_STATIC_3,2,51,282,24
     GROUPBOX        "Командная оболочка",IDC_SHELL_GROUP,2,76,295,149
     LTEXT           "Оболочка по &умолчанию:",IDC_SHELL_DEFAULT_LABEL,10,91,103,8
     COMBOBOX        IDC_SHELL_DEFAULT,116,88,171,110,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -1360,7 +1361,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPT
 CAPTION "Пропускаемые папки"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "Не осуществлять поиск в &папках:",IDC_FFI_NAMESLABEL,6,11,113,8
+    LTEXT           "Не осуществлять поиск в &папках:",IDC_FFI_NAMESLABEL,6,11,302,8
     LISTBOX         IDC_FFI_NAMES,6,21,302,112,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Для указания пути в корневой папке (UNC или локальной) вставьте в начало одну обратную косую черту.",IDC_STATIC_1,6,136,302,8
     LTEXT           "Поиск в отмеченных путях осуществляться не будет.",IDC_STATIC_2,6,146,302,8
@@ -1375,7 +1376,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPT
 CAPTION "Профили поиска"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Профили:",IDC_FFS_NAMESLABEL,7,11,60,8
+    LTEXT           "&Профили:",IDC_FFS_NAMESLABEL,7,11,296,8
     LISTBOX         IDC_FFS_NAMES,7,21,296,92,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Имя:",IDC_STATIC_1,7,116,41,8
     LTEXT           "",IDC_FFS_NAMED,49,116,255,8
@@ -1390,7 +1391,7 @@ BEGIN
     CONTROL         "&Использовать данный профиль по умолчанию",IDC_FFS_AUTOLOAD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,175,282,12
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,6,191,299,1
-    PUSHBUTTON      "Со&хранить текущий",IDC_FFS_ADD,7,197,50,14
+    PUSHBUTTON      "Со&хранить текущий",IDC_FFS_ADD,7,197,126,14
     PUSHBUTTON      "ОК",IDOK,141,197,50,14
     PUSHBUTTON      "Отмена",IDCANCEL,197,197,50,14
     PUSHBUTTON      "Справка",IDHELP,253,197,50,14
@@ -2332,7 +2333,7 @@ STRINGTABLE
  IDS_MENU_CMD_DRIVEINFO,     "С&ведения о диске...\tCtrl+F1"
  IDS_MENU_CMD_FINDFILE,      "Поиск &файлов и папок...\tAlt+F7"
  IDS_MENU_CMD_FILELIST,      "&Создать список файлов...\tCtrl+M"
- IDS_MENU_CMD_FILEHISTORY,   "Пере&чень открытых файлы\tAlt+F11"
+ IDS_MENU_CMD_FILEHISTORY,   "Пере&чень открытых файлов\tAlt+F11"
  IDS_MENU_CMD_DIRHISTORY,    "Перече&нь рабочих папок\tAlt+F12"
  IDS_MENU_CMD_CONNECTNET,    "По&дключить сетевой диск...\tF11"
  IDS_MENU_CMD_DISCONNECTNET, "&Отключить сетевой диск...\tF12"
@@ -3014,6 +3015,7 @@ STRINGTABLE
  IDS_TBTT_SORTBYEXT,           "Упорядочить по расширению\tCtrl+F4"
  IDS_TBTT_SORTBYSIZE,          "Упорядочить по размеру\tCtrl+F6"
  IDS_TBTT_SORTBYDATE,          "Упорядочить по дате\tCtrl+F5"
+ IDS_TBTT_SORTBYATTR "Упорядочить по атрибутам"
  IDS_TBTT_PARENTDIR,           "Родительская папка\tBackspace"
  IDS_TBTT_ROOTDIR,             "Корневая папка\tShift+Backspace"
  IDS_TBTT_FILTER,              "Фильтр\tCtrl+F12"
@@ -3069,7 +3071,7 @@ STRINGTABLE
  IDS_TBTT_OPENFONTS,           "Открыть Шрифты"
  IDS_TBTT_OPENMYDOC,           "Открыть Мои документы"
 
- IDS_TBTT_SMARTMODE,           "Сокращенный режим\tCtrl+N"
+ IDS_TBTT_SMARTMODE,           "Интеллектуальный режим столбцов\tCtrl+N"
 
  IDS_TBTT_CONVERT,             "Преобразовать\tCtrl+K"
 
@@ -4297,4 +4299,135 @@ BEGIN
     IDS_UM_FOLDERMASK_CUE "Фото;src  (пусто = любая папка)"
     IDS_UM_SHOWWHEN_FILE_HINT "если %s"
     IDS_UM_SHOWWHEN_FOLDER_HINT "в %s"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MINIMIZE "Свернуть окно"
+    IDS_ACTION_BUSY "Сначала завершите или отмените текущее действие."
+    IDS_ACTION_UNAVAILABLE "Эта команда недоступна для текущего выделения или расположения."
+    IDS_ACTION_STALE "Исходная панель или вкладка изменилась. Откройте палитру команд ещё раз."
+    IDS_ACTION_LOAD_ERROR "Не удалось загрузить настройки клавиатуры. Сохранённые настройки оставлены без изменений. Проверьте их в разделе Настройка > Клавиатура."
+    IDS_FIND_PRESETS_CHANGED "Сохранённые настройки поиска изменены в другом окне. Ваши изменения не применены."
+    IDS_ACTION_PALETTE "Палитра команд"
+    IDS_ACTION_SEARCH "&Поиск команд:"
+    IDS_ACTION_AVAILABLE_ONLY "Только &доступные"
+    IDS_ACTION_RUN "&Выполнить"
+    IDS_ACTION_CANCEL "Отмена"
+    IDS_ACTION_COMMAND "Команда"
+    IDS_ACTION_SHORTCUT "Сочетание клавиш"
+    IDS_ACTION_PROVIDER "Поставщик"
+    IDS_ACTION_DETAIL_FORMAT "%s: %s"
+    IDS_ACTION_NO_RESULTS "Подходящих команд нет."
+    IDS_ACTION_PALETTE_HINT "Введите текст для поиска. Вверх/Вниз — выбор, Enter — выполнение, Esc — закрытие."
+    IDS_ACTION_INVERT_ALL "Обратить выделение (включая папки)"
+    IDS_KEY_TITLE "Сочетания клавиш"
+    IDS_KEY_EDIT "Изменить &сочетание..."
+    IDS_KEY_ADD "&Добавить"
+    IDS_KEY_REPLACE "&Заменить"
+    IDS_KEY_REMOVE "&Удалить"
+    IDS_KEY_RESET "С&бросить"
+    IDS_KEY_RECORD "Записать &клавиши"
+    IDS_KEY_SWAP "Обменять выбранное со&четание"
+    IDS_KEY_APPLY "При&менить"
+    IDS_KEY_SAVE "&Сохранить"
+    IDS_KEY_BINDINGS "Назначения"
+    IDS_KEY_CONTEXT "Контекст"
+    IDS_KEY_PRESS "Нажмите одно сочетание. Esc отменяет запись."
+    IDS_KEY_DRAFT "Изменения черновика вступают в силу после нажатия «Применить» или «Сохранить»."
+    IDS_KEY_APPLIED "Изменения применены. Отмена сохранит эти применённые изменения."
+    IDS_KEY_CONFLICT "Это сочетание назначено команде:"
+    IDS_KEY_MULTI "Конфликтуют несколько назначений. Удалите их явно или выберите другое сочетание."
+    IDS_KEY_RESERVED "В этом контексте сочетание зарезервировано для навигации, редактирования, оболочки или инструмента."
+    IDS_KEY_SAVE_FAILED "Не удалось сохранить настройки. Черновик сохранён."
+    IDS_KEY_CHANGED "Список команд или применённые настройки изменились. Черновик сохранён; перед применением заново откройте редактор."
+    IDS_KEY_INVALID "Не удалось назначить это изменение. Устраните конфликты или выберите другое сочетание."
+    IDS_KEY_HINT "Выберите команду и назначение. Запишите одно сочетание и нажмите Добавить или Заменить. Обмен меняет только выбранные назначения."
+    IDS_KEY_CONTEXT_MAIN "Главное окно"
+    IDS_KEY_CONTEXT_PANEL "Основные панели"
+    IDS_KEY_CONTEXT_TEXT "Текстовые поля главного окна"
+    IDS_KEY_CONTEXT_COMMANDLINE "Командная строка"
+    IDS_KEY_CONTEXT_FIND "Поиск"
+    IDS_KEY_CONTEXT_RESULTS "Результаты поиска"
+    IDS_KEY_CONTEXT_VIEWER "Встроенный просмотрщик"
+    IDS_KEY_CONTEXT_PLUGIN "Окно модуля"
+    IDS_KEY_OPEN "Сочетания для &команд..."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_0 "Открыть..."
+    IDS_ACTION_VIEWER_1 "Обновить"
+    IDS_ACTION_VIEWER_2 "Предыдущий файл"
+    IDS_ACTION_VIEWER_3 "Следующий файл"
+    IDS_ACTION_VIEWER_4 "Предыдущий выделенный файл"
+    IDS_ACTION_VIEWER_5 "Следующий выделенный файл"
+    IDS_ACTION_VIEWER_6 "Первый файл"
+    IDS_ACTION_VIEWER_7 "Последний файл"
+    IDS_ACTION_VIEWER_8 "Выход"
+    IDS_ACTION_VIEWER_9 "Копировать"
+    IDS_ACTION_VIEWER_10 "Копировать в файл..."
+    IDS_ACTION_VIEWER_11 "Выделить все"
+    IDS_ACTION_VIEWER_12 "Найти..."
+    IDS_ACTION_VIEWER_13 "Найти следующее"
+    IDS_ACTION_VIEWER_14 "Найти предыдущее"
+    IDS_ACTION_VIEWER_15 "Автоматически выбирать режим просмотра"
+    IDS_ACTION_VIEWER_16 "Шестнадцатеричный режим"
+    IDS_ACTION_VIEWER_17 "Текст"
+    IDS_ACTION_VIEWER_18 "Использовать текущий режим просмотра по умолчанию"
+    IDS_ACTION_VIEWER_19 "Во весь экран"
+    IDS_ACTION_VIEWER_20 "Переход по смещению..."
+    IDS_ACTION_VIEWER_21 "Перенос"
+    IDS_ACTION_VIEWER_22 "Настройка..."
+    IDS_ACTION_VIEWER_23 "Автоматически копировать выделенное в буфер"
+    IDS_ACTION_VIEWER_24 "Содержание справки просмотрщика"
+    IDS_ACTION_VIEWER_25 "Справка по сочетаниям клавиш"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_RUN "Начать поиск"
+    IDS_ACTION_VIEWER_FIND_FORWARD "Направление поиска: Вперёд"
+    IDS_ACTION_VIEWER_FIND_BACKWARD "Направление поиска: Назад"
+    IDS_ACTION_VIEWER_FIND_WORDS "Поиск: Только слова целиком"
+    IDS_ACTION_VIEWER_FIND_CASE "Поиск: Учитывать регистр"
+    IDS_ACTION_VIEWER_FIND_REGEX "Поиск: Регулярное выражение"
+    IDS_ACTION_VIEWER_FIND_HEX "Поиск: Шестнадцатеричный ввод"
+    IDS_ACTION_VIEWER_OFFSET_RUN "Перейти к введённому смещению"
+    IDS_ACTION_VIEWER_OFFSET_HEX "Смещение: Шестнадцатеричный ввод"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_HELP "Поиск: Справка"
+    IDS_ACTION_VIEWER_OFFSET_HELP "Переход по смещению: Справка"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_ADVANCED "Дополнител&ьно..."
+    IDS_ACTION_FIND_PATTERNS "&Регулярное выражение..."
+    IDS_ACTION_FIND_CRITERIA "Дополнительные параметры"
+    IDS_ACTION_FIND_CRITERIA_RESET "С&брос"
+    IDS_ACTION_FIND_SETTINGS "Профили поиска"
+    IDS_ACTION_FIND_ADD_CURRENT "Со&хранить текущий"
+    IDS_ACTION_FIND_IGNORE_LIST "Пропускаемые папки"
+    IDS_ACTION_FIND_IGNORE_RESET "&Сброс..."
+    IDS_ACTION_FIND_LOG "Журнал поиска"
+    IDS_ACTION_FIND_LOG_FOCUS "&Перейти"
+    IDS_ACTION_FIND_LOG_IGNORE "П&ропустить..."
+    IDS_ACTION_FIND_DUPLICATES "Поиск дубликатов файлов"
+    IDS_ACTION_FIND_HELP "Справка"
+    IDS_ACTION_FIND_LIST_NEW "Создать"
+    IDS_ACTION_FIND_LIST_RENAME "Переименовать"
+    IDS_ACTION_FIND_LIST_DELETE "Удалить"
+    IDS_ACTION_FIND_LIST_UP "Переместить вверх"
+    IDS_ACTION_FIND_LIST_DOWN "Переместить вниз"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_SETTINGS_NAMES "&Профили:"
+    IDS_ACTION_FIND_IGNORE_NAMES "Не осуществлять поиск в &папках:"
+    IDS_ACTION_FIND_IGNORE_CHANGED "Список пропускаемых каталогов изменён в другом окне. Ваши изменения не применены."
 END

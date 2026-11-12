@@ -11,6 +11,8 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "command_actions.h"
+#include "../shared/LocalizedPropertySheet.h"
 
 #define IDX_TB_TERMINATOR -2
 #define IDX_TB_SEPARATOR -1
@@ -53,6 +55,8 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
         // Help
         {MNTT_PB, IDS_MENU_HELP, MNTS_B | MNTS_I | MNTS_A, CML_VIEWER_HELP, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_HELP_ABOUT, MNTS_B | MNTS_I | MNTS_A, CM_VIEWER_ABOUT, -1, 0, NULL},
+        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
+        {MNTT_IT, sally::demo_view_actions::PaletteLabel, MNTS_B | MNTS_I | MNTS_A, sally::demo_view_actions::Palette, -1, 0, NULL},
         {MNTT_PE},
 
         {MNTT_PE}, // terminator
@@ -87,7 +91,6 @@ CButtonData ToolBarButtons[] =
         {IDX_TB_TERMINATOR}};
 
 CWindowQueue ViewerWindowQueue("DemoView Viewers"); // list of all viewer windows
-CThreadQueue ThreadQueue("DemoView Viewers");       // list of all window threads
 
 HACCEL ViewerAccels = NULL; // accelerators for the viewer
 
@@ -99,10 +102,14 @@ void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
 BOOL InitViewer()
 {
     if (!InitializeWinLib(PluginNameEN, DLLInstance))
+    {
+        ReleaseWinLib(DLLInstance);
         return FALSE;
+    }
+    sally::demo_view_actions::Calls().Resume();
     SetWinLibStrings(LoadStr(IDS_INVALID_NUM).c_str(), LoadStr(IDS_PLUGINNAME).c_str());
     SetupWinLibHelp(HTMLHelpCallback);
-    ViewerAccels = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELERATORS));
+    ViewerAccels = LoadAcceleratorsW(DLLInstance, MAKEINTRESOURCEW(IDA_ACCELERATORS));
     return TRUE;
 }
 
@@ -156,6 +163,15 @@ public:
     }
 
     virtual unsigned Body();
+    void CompleteStartup(BOOL success)
+    {
+        if (!Continue) return;
+        if (!success && ReturnLock && Lock && *Lock) { CloseHandle(*Lock); *Lock = NULL; }
+        if (!success && ReturnLock && LockOwner) *LockOwner = FALSE;
+        if (Success) *Success = success;
+        const auto event = Continue; Continue = NULL; Lock = NULL; LockOwner = NULL; Success = NULL;
+        SetEvent(event);
+    }
 };
 
 unsigned
@@ -164,9 +180,25 @@ CViewerThread::Body()
     CALL_STACK_MESSAGE1("CViewerThread::Body()");
     TRACE_I("Begin");
 
-    CViewerWindow* window = new CViewerWindow(EnumFilesSourceUID, EnumFilesCurrentIndex);
+    // sample application crash
+    //  int *p = 0;
+    //  *p = 0;       // ACCESS VIOLATION !
+
+    struct Startup { CViewerThread& Owner; ~Startup() { Owner.CompleteStartup(FALSE); } } startup{*this};
+    struct DeleteWindow
+    {
+        void operator()(CViewerWindow* window) const
+        {
+            if (window && window->HWindow && IsWindow(window->HWindow)) DestroyWindow(window->HWindow);
+            if (window) window->ReleaseActionGui();
+            delete window;
+        }
+    };
+    std::unique_ptr<CViewerWindow, DeleteWindow> owned(new CViewerWindow(EnumFilesSourceUID, EnumFilesCurrentIndex));
+    CViewerWindow* window = owned.get();
     if (window != NULL)
     {
+        if (!window->ActionAdmission) return 0;
         if (ReturnLock)
         {
             *Lock = window->GetLock();
@@ -175,11 +207,12 @@ CViewerThread::Body()
         CALL_STACK_MESSAGE1("ViewerThreadBody::CreateWindowEx");
         if (!ReturnLock || *Lock != NULL)
         {
-            if (CfgSavePosition && CfgWindowPlacement.length != 0)
+            const auto configuration = ReadViewerConfiguration();
+            if (configuration.SavePosition && configuration.Placement.length != 0)
             {
-                WINDOWPLACEMENT place = CfgWindowPlacement;
-                // GetWindowPlacement respects the Taskbar, so if the Taskbar is at the top or on the left,
-                // the values are shifted by its dimensions. Apply a correction.
+                WINDOWPLACEMENT place = configuration.Placement;
+                // GetWindowPlacement respects the taskbar so if it sits at the top or left,
+                // the coordinates are offset by its size; correct them.
                 RECT monitorRect;
                 RECT workRect;
                 SalamanderGeneral->MultiMonGetClipRectByRect(&place.rcNormalPosition, &workRect, &monitorRect);
@@ -192,6 +225,9 @@ CViewerThread::Body()
                 Height = place.rcNormalPosition.bottom - place.rcNormalPosition.top;
                 ShowCmd = place.showCmd;
             }
+
+            // NOTE: on an existing window/dialog the top-most state is easy to apply:
+            //   SetWindowPos(HWindow, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 
             if (window->CreateEx(AlwaysOnTop ? WS_EX_TOPMOST : 0,
                                  CWINDOW_CLASSNAME2,
@@ -214,21 +250,16 @@ CViewerThread::Body()
             }
             else
             {
-                if (ReturnLock && *Lock != NULL)
-                    HANDLES(CloseHandle(*Lock));
+                if (ReturnLock && *Lock != NULL) { HANDLES(CloseHandle(*Lock)); *Lock = NULL; }
             }
         }
     }
 
     CALL_STACK_MESSAGE1("ViewerThreadBody::SetEvent");
     BOOL openFile = *Success;
-    SetEvent(Continue); // let the main thread continue; the following variables are invalid from now on:
-    Continue = NULL;    // clearing is unnecessary, just for clarity
-    Lock = NULL;        // clearing is unnecessary, just for clarity
-    LockOwner = NULL;   // clearing is unnecessary, just for clarity
-    Success = NULL;     // clearing is unnecessary, just for clarity
+    CompleteStartup(openFile);
 
-    // if everything succeeded, open the requested file in the window
+    // if everything went well, open the requested file in the window
     if (openFile)
     {
         CALL_STACK_MESSAGE1("ViewerThreadBody::OpenFile");
@@ -237,18 +268,22 @@ CViewerThread::Body()
         CALL_STACK_MESSAGE1("ViewerThreadBody::message-loop");
         // message loop
         MSG msg;
-        while (GetMessage(&msg, NULL, 0, 0))
+        while (window->HWindow && IsWindow(window->HWindow) && GetMessageW(&msg, NULL, 0, 0) > 0)
         {
-            if (!window->IsMenuBarMessage(&msg) &&
-                !TranslateAccelerator(window->HWindow, ViewerAccels, &msg))
+            if (msg.message == WM_CLOSE && msg.hwnd == window->HWindow)
+            {
+                DispatchMessageW(&msg); continue;
+            }
+            CViewerWindow::ActionInteraction interaction(*window);
+            if (!window->IsMenuBarMessage(&msg) && !window->Commands.HandleMessage(msg) &&
+                (window->Commands.Connected() || !TranslateAccelerator(window->HWindow, ViewerAccels, &msg)))
             {
                 TranslateMessage(&msg);
-                DispatchMessage(&msg);
+                DispatchMessageW(&msg);
             }
         }
     }
-    if (window != NULL)
-        delete window;
+    owned.reset();
 
     TRACE_I("End");
     return 0;
@@ -260,32 +295,25 @@ CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top, int 
                                     BOOL* lockOwner, CSalamanderPluginViewerData* viewerData,
                                     int enumFilesSourceUID, int enumFilesCurrentIndex)
 {
-    HANDLE contEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
-    if (contEvent == NULL)
+    if (returnLock)
     {
-        TRACE_E("Unable to create Continue event.");
-        return FALSE;
+        if (!lock || !lockOwner) return FALSE;
+        *lock = NULL; *lockOwner = FALSE;
     }
-
-    // 'viewerData' is not used in DemoView; otherwise we would need to pass the values (not by reference)
-    // to the viewer thread...
+    HANDLE event = CreateEventW(NULL, FALSE, FALSE, NULL);
+    if (!event) return FALSE;
+    struct CloseEvent { HANDLE Event; ~CloseEvent() { CloseHandle(Event); } } close{event};
     BOOL success = FALSE;
-    CViewerThread* t = new CViewerThread(name, left, top, width, height,
-                                         showCmd, alwaysOnTop, returnLock, lock,
-                                         lockOwner, contEvent, &success,
-                                         enumFilesSourceUID, enumFilesCurrentIndex);
-    if (t != NULL)
+    try
     {
-        if (t->Create(ThreadQueue) != NULL) // the thread has started
-        {
-            t = NULL;                                 // redundant nulling, just for order (the pointer may already be deallocated)
-            WaitForSingleObject(contEvent, INFINITE); // wait until the thread processes the passed data and returns results
-        }
-        else
-            delete t; // on failure we need to deallocate the thread object
+        std::unique_ptr<CViewerThread> thread(new CViewerThread(name, left, top, width, height,
+            showCmd, alwaysOnTop, returnLock, lock, lockOwner, event, &success,
+            enumFilesSourceUID, enumFilesCurrentIndex));
+        if (!sally::demo_view_actions::StartThread(thread.get())) return FALSE;
+        thread.release();
+        return WaitForSingleObject(event, INFINITE) == WAIT_OBJECT_0 && success;
     }
-    HANDLES(CloseHandle(contEvent));
-    return success;
+    catch (...) { return FALSE; }
 }
 
 //
@@ -296,22 +324,46 @@ CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top, int 
 CRendererWindow::CRendererWindow()
     : CWindow(ooStatic)
 {
+    try
+    {
+        const auto language = sally::ui::ProcessDialogLanguage();
+        // Filenames can use any script, independently of the UI language.
+        // Select the system UI font instead of the raster DC default, keeping
+        // the same owned font for painting and font/row-metric queries.
+        const auto font = Sally::Appearance::LocalizedDialogFont(Sally::Appearance::SystemDialogFont(0), language);
+        TextFont = HANDLES(CreateFontIndirectW(&font));
+    }
+    catch (...) {} // retain the native default if font discovery fails
 }
 
 CRendererWindow::~CRendererWindow()
 {
+    if (TextFont) HANDLES(DeleteObject(TextFont));
 }
 
 void CRendererWindow::OnContextMenu(const POINT* p)
 {
-    CGUIMenuPopupAbstract* popup = SalamanderGUI->CreateMenuPopup();
-    if (popup != NULL)
+    CViewerWindow::ActionInteraction interaction(*Viewer);
+    const bool connected = Viewer->Commands.Connected();
+    SallyActionOriginV1 origin{};
+    if (connected && !Viewer->Commands.CaptureMenu(origin)) return;
+    auto* popup = SalamanderGUI->CreateMenuPopup();
+    if (!popup) { Viewer->Commands.EndMenu(); return; }
+    struct Scope
     {
-        popup->LoadFromTemplate(HLanguage, PopupMenuTemplate, Viewer->Enablers, Viewer->HGrayToolBarImageList,
-                                Viewer->HHotToolBarImageList);
-        popup->SetStyle(MENU_POPUP_UPDATESTATES);
-        popup->Track(MENU_TRACK_RIGHTBUTTON, p->x, p->y, HWindow, NULL);
-        SalamanderGUI->DestroyMenuPopup(popup);
+        CViewerWindow& Viewer; CGUIMenuPopupAbstract* Popup;
+        ~Scope() { Viewer.Commands.EndMenu(); SalamanderGUI->DestroyMenuPopup(Popup); }
+    } scope{*Viewer, popup};
+    popup->LoadFromTemplate(HLanguage, PopupMenuTemplate, Viewer->Enablers, Viewer->HGrayToolBarImageList,
+        Viewer->HHotToolBarImageList);
+    popup->SetStyle(MENU_POPUP_UPDATESTATES); Viewer->UpdateActionMenu(popup);
+    const auto command = popup->Track(MENU_TRACK_RIGHTBUTTON | MENU_TRACK_RETURNCMD | MENU_TRACK_NONOTIFY,
+        p->x, p->y, HWindow, NULL);
+    Viewer->Commands.EndMenu();
+    if (command)
+    {
+        if (connected) Viewer->Commands.Route(command, &origin);
+        else SendMessageW(Viewer->HWindow, WM_COMMAND, command, 0);
     }
 }
 
@@ -320,6 +372,8 @@ CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+    case WM_GETFONT:
+        return reinterpret_cast<LRESULT>(TextFont);
     case WM_PAINT:
     {
         PAINTSTRUCT ps;
@@ -328,7 +382,9 @@ CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             SetBkColor(hDC, (COLORREF)GetSysColor(COLOR_WINDOW));
             SetTextColor(hDC, (COLORREF)GetSysColor(COLOR_WINDOWTEXT));
+            const auto previous = TextFont ? SelectObject(hDC, TextFont) : nullptr;
             TextOutW(hDC, 10, 10, Viewer->Name.c_str(), static_cast<int>(Viewer->Name.size()));
+            if (previous) SelectObject(hDC, previous);
         }
         HANDLES(EndPaint(HWindow, &ps));
         return 0;
@@ -378,6 +434,7 @@ BOOL CViewerWindow::IsMenuBarMessage(CONST MSG* lpMsg)
 {
     if (MenuBar == NULL)
         return FALSE;
+    ActionInteraction interaction(*this);
     return MenuBar->IsMenuBarMessage(lpMsg);
 }
 
@@ -524,12 +581,20 @@ void FillMenuFilter(CGUIMenuPopupAbstract* popup, int cmdFirst, int filterCount)
 LRESULT
 CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (uMsg == WM_CLOSE && (ActionInteractionDepth || Commands.Interacting()))
+    {
+        ActionClosePending = true; return 0;
+    }
+    if (uMsg == WM_EXITMENULOOP && ActionClosePending && !ActionInteractionDepth)
+    {
+        ActionClosePending = false; PostMessageW(HWindow, WM_CLOSE, 0, 0);
+    }
     switch (uMsg)
     {
     case WM_CREATE:
     {
         InitializeGraphics();
-        DragAcceptFiles(HWindow, TRUE); // allow opening files via drag and drop
+        DragAcceptFiles(HWindow, TRUE); // drag&drop open file
         MainMenu = SalamanderGUI->CreateMenuPopup();
         if (MainMenu == NULL)
             return -1;
@@ -543,7 +608,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         RECT r;
         GetClientRect(HWindow, &r);
-        HRebar = CreateWindowEx(WS_EX_TOOLWINDOW, REBARCLASSNAME, "",
+        HRebar = CreateWindowEx(WS_EX_TOOLWINDOW, REBARCLASSNAME, L"",
                                 WS_VISIBLE | /*WS_BORDER |  */ WS_CHILD |
                                     WS_CLIPCHILDREN | WS_CLIPSIBLINGS |
                                     RBS_VARHEIGHT | CCS_NODIVIDER |
@@ -557,7 +622,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         Renderer.CreateEx(WS_EX_STATICEDGE /*WS_EX_CLIENTEDGE*/,
                           CWINDOW_CLASSNAME2,
-                          "",
+                          L"",
                           WS_VISIBLE | WS_CHILD | WS_VSCROLL | WS_HSCROLL | WS_CLIPSIBLINGS,
                           0,
                           0,
@@ -573,7 +638,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ToolBar->CreateWnd(HRebar);
         FillToolBar();
         InsertToolBarBand();
-        ViewerWindowQueue.Add(new CWindowQueueItem(HWindow));
+        if (!ViewerWindowQueue.Add(new CWindowQueueItem(HWindow)) || !InitializeActions()) return -1;
         break;
     }
 
@@ -584,30 +649,11 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
-        DragAcceptFiles(HWindow, FALSE); // allow opening files via drag and drop
-        if (CfgSavePosition)
-        {
-            CfgWindowPlacement.length = sizeof(WINDOWPLACEMENT);
-            GetWindowPlacement(HWindow, &CfgWindowPlacement);
-        }
-        if (MenuBar != NULL)
-        {
-            SalamanderGUI->DestroyMenuBar(MenuBar);
-            MenuBar = NULL;
-        }
-        if (MainMenu != NULL)
-        {
-            SalamanderGUI->DestroyMenuPopup(MainMenu);
-            MainMenu = NULL;
-        }
-        if (ToolBar != NULL)
-        {
-            SalamanderGUI->DestroyToolBar(ToolBar);
-            ToolBar = NULL;
-        }
-
-        if (Renderer.HWindow != NULL)
-            DestroyWindow(Renderer.HWindow);
+        Commands.Close();
+        DragAcceptFiles(HWindow, FALSE); // drag&drop open file
+        RememberViewerPlacement(HWindow);
+        if (ActionInteractionDepth) ActionGuiPending = true;
+        else ReleaseActionGui();
 
         ViewerWindowQueue.Remove(HWindow);
 
@@ -616,21 +662,19 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             SetEvent(Lock);
             Lock = NULL;
         }
-        ReleaseGraphics();
         PostQuitMessage(0);
         break;
     }
 
-    case WM_DROPFILES: // allow opening files via drag and drop
+    case WM_DROPFILES: // drag&drop open file
     {
-        UINT drag;
-        drag = DragQueryFile((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // determine how many files were dropped onto the window
+        const UINT drag = DragQueryFileW((HDROP)wParam, 0xFFFFFFFF, NULL, 0); // how many files were dropped
         if (drag > 0)
         {
             const UINT length = DragQueryFileW((HDROP)wParam, 0, NULL, 0);
-            std::wstring path(length, L'\0');
-            if (DragQueryFileW((HDROP)wParam, 0, path.data(), length + 1) == length)
-                OpenFile(path.c_str());
+            std::vector<wchar_t> path((size_t)length + 1, L'\0');
+            if (DragQueryFileW((HDROP)wParam, 0, path.data(), (UINT)path.size()) == length)
+                OpenFile(path.data());
         }
         DragFinish((HDROP)wParam);
         break;
@@ -661,9 +705,9 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HDWP hdwp = HANDLES(BeginDeferWindowPos(2));
             if (hdwp != NULL)
             {
-                // +4: without this offset the last four pixels of the rebar failed to repaint while resizing the window.
-                // I could not track down the cause even after spending several hours on it (Salamander itself works fine).
-                // Leave the workaround in place for now and revisit once we rediscover the root cause.
+                // +4: when widening the window the last four pixels refused to repaint
+                // in the rebar; even after hours I could not find the cause; Salamander handles it fine;
+                // this workaround suffices for now; maybe I will remember the cause later
                 hdwp = HANDLES(DeferWindowPos(hdwp, HRebar, NULL,
                                               0, 0, r.right + 4, rebarHeight,
                                               SWP_NOACTIVATE | SWP_NOZORDER));
@@ -679,16 +723,27 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SYSCOLORCHANGE:
     {
-        // colors should be remapped here
+        // color remapping should happen here
         TRACE_I("CViewerWindow::WindowProc - WM_SYSCOLORCHANGE");
         break;
     }
 
     case WM_USER_VIEWERCFGCHNG:
     {
-        // plugin configuration changes should take effect here
+        if (ActionRevision != UINT64_MAX) ++ActionRevision;
+        Commands.Invalidate();
+        // configuration changes of the plugin should take effect here
         TRACE_I("CViewerWindow::WindowProc - config has changed");
         InvalidateRect(HWindow, NULL, TRUE);
+        return 0;
+    }
+
+    case WM_USER_SETTINGCHANGE:
+    {
+        if (MenuBar != NULL)
+            MenuBar->SetFont();
+        if (ToolBar != NULL)
+            ToolBar->SetFont();
         return 0;
     }
 
@@ -696,7 +751,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (!LOWORD(wParam))
         {
-            // prevent the main window from refreshing when switching away from the viewer
+            // keeps the main window from refreshing when leaving the viewer
             SalamanderGeneral->SkipOneActivateRefresh();
         }
         break;
@@ -721,31 +776,31 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return 0;
         }
 
-        if (wParam == VK_SPACE)
+        if (!Commands.Connected() && wParam == VK_SPACE)
         {
             if (!ctrlPressed && !altPressed)
             {
                 BOOL ok = FALSE;
                 BOOL srcBusy = FALSE;
                 BOOL noMoreFiles = FALSE;
-                std::wstring fileNameW;
-                if (shiftPressed) // legacy hot-key: use Backspace (keys + commands in the menu see PictView, menu File/Other Files)
+                std::wstring fileName;
+                if (shiftPressed) // obsolete hotkey: use Backspace instead (see PictView, File/Other Files for the key bindings)
                 {
                     ok = SPLGetAdjacentFileNameForViewerOwned(
                         SalamanderGeneral, TRUE, EnumFilesSourceUID,
-                        &EnumFilesCurrentIndex, Name.c_str(), FALSE,
-                        TRUE, fileNameW, &noMoreFiles, &srcBusy);
+                        &EnumFilesCurrentIndex, Name.c_str(), FALSE, TRUE,
+                        fileName, &noMoreFiles, &srcBusy);
                 }
                 else
                 {
                     ok = SPLGetAdjacentFileNameForViewerOwned(
                         SalamanderGeneral, FALSE, EnumFilesSourceUID,
-                        &EnumFilesCurrentIndex, Name.c_str(), FALSE,
-                        TRUE, fileNameW, &noMoreFiles, &srcBusy);
+                        &EnumFilesCurrentIndex, Name.c_str(), FALSE, TRUE,
+                        fileName, &noMoreFiles, &srcBusy);
                 }
 
                 if (ok)
-                    OpenFile(fileNameW.c_str()); // we have a new name
+                    OpenFile(fileName.c_str()); // use the new name
                 else
                 {
                     if (noMoreFiles)
@@ -769,8 +824,24 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
+        /*
+    case WM_USER_ENTERMENULOOP: TRACE_I("enter loop"); break;
+    case WM_USER_LEAVEMENULOOP: TRACE_I("leave loop"); break;
+    case WM_USER_LEAVEMENULOOP2: TRACE_I("leave loop2"); break;
+    case WM_USER_UNINITMENUPOPUP : TRACE_I("uninit popup"); break;
+    case WM_USER_CONTEXTMENU: TRACE_I("context menu"); break;
+    */
+
+    case WM_USER_ENTERMENULOOP:
+        ActionMenuCaptured = ActionMenuPending = ActionMenuDelivered = false;
+        break;
+    case WM_USER_LEAVEMENULOOP:
+    case WM_USER_LEAVEMENULOOP2:
+        Commands.EndMenu(); ActionMenuPending = ActionMenuCaptured;
+        break;
     case WM_USER_INITMENUPOPUP:
     {
+        if (Commands.Connected() && !ActionMenuCaptured) ActionMenuCaptured = Commands.CaptureMenu(ActionMenuOrigin);
         CGUIMenuPopupAbstract* popup = (CGUIMenuPopupAbstract*)wParam;
         WORD popupID = HIWORD(lParam);
         switch (popupID)
@@ -781,11 +852,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
         }
         }
+        UpdateActionMenu(popup);
         return 0;
     }
 
     case WM_USER_TBDROPDOWN:
     {
+        ActionInteraction interaction(*this);
         if (ToolBar != NULL && ToolBar->GetHWND() == (HWND)wParam)
         {
             int index = (int)lParam;
@@ -801,22 +874,29 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
             case CM_VIEWER_FILTER:
             {
+                const bool connected = Commands.Connected(); SallyActionOriginV1 origin{};
+                if (connected && !Commands.CaptureMenu(origin)) break;
+                struct EndMenu { sally::plugin_actions::DialogActionWindow& Commands; ~EndMenu() { Commands.EndMenu(); } } end{Commands};
                 CGUIMenuPopupAbstract* popup = SalamanderGUI->CreateMenuPopup();
                 if (popup != NULL)
                 {
                     FillMenuFilter(popup, CM_FILTER_FIRST, FILTER_COUNT);
+                    UpdateActionMenu(popup);
 
-                    // use the Windows popup menu
+                    // using windows popup menu
                     HMENU hMenu = CreatePopupMenu();
                     popup->FillMenuHandle(hMenu);
                     TPMPARAMS tpm;
                     tpm.cbSize = sizeof(tpm);
                     tpm.rcExclude = r;
-                    DWORD flags = TPM_LEFTALIGN | TPM_VERTICAL;
-                    TrackPopupMenuEx(hMenu, flags, r.left, r.bottom, HWindow, &tpm);
+                    DWORD flags = TPM_LEFTALIGN | TPM_RETURNCMD | TPM_NONOTIFY;
+                    flags |= TPM_VERTICAL;
+                    const auto command = TrackPopupMenuEx(hMenu, flags, r.left, r.bottom, HWindow, &tpm);
+                    Commands.EndMenu();
+                    if (command) { if (connected) Commands.Route(command, &origin); else SendMessageW(HWindow, WM_COMMAND, command, 0); }
                     DestroyMenu(hMenu);
 
-                    // use the Salamander popup menu
+                    // using Salamander popup menu
                     //               popup->Track(0, r.left, r.bottom, HWindow, &r);
 
                     SalamanderGUI->DestroyMenuPopup(popup);
@@ -828,52 +908,27 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
-    case WM_USER_SETTINGCHANGE:
-    {
-        if (MenuBar != NULL)
-            MenuBar->SetFont();
-        if (ToolBar != NULL)
-            ToolBar->SetFont();
-        return 0;
-    }
-
     case WM_COMMAND:
     {
+        if (RouteAction(LOWORD(wParam))) return 0;
         if (LOWORD(wParam) >= CM_FILTER_FIRST && LOWORD(wParam) <= CM_FILTER_LAST)
         {
-            const std::wstring text = SPLFormatStringOwned(L"%ls %d", LoadStr(IDS_FILTER).c_str(),
-                                                            LOWORD(wParam) - CM_FILTER_FIRST + 1);
-            SalamanderGeneral->SalMessageBox(HWindow, text.c_str(), LoadStr(IDS_PLUGINNAME).c_str(), MB_ICONINFORMATION | MB_OK);
+            const std::wstring message = SPLFormatStringOwned(
+                L"%s %d", LoadStr(IDS_FILTER).c_str(), LOWORD(wParam) - CM_FILTER_FIRST + 1);
+            SalamanderGeneral->SalMessageBox(HWindow, message.c_str(), LoadStr(IDS_PLUGINNAME).c_str(), MB_ICONINFORMATION | MB_OK);
             return 0;
         }
 
         switch (LOWORD(wParam))
         {
         case CM_VIEWER_OPEN:
-        {
-            OPENFILENAMEW ofn;
-            memset(&ofn, 0, sizeof(ofn));
-            ofn.lStructSize = sizeof(ofn);
-            ofn.hwndOwner = HWindow;
-            std::wstring filter = LoadStr(IDS_DMV_FILES_FILTER);
-            std::replace(filter.begin(), filter.end(), L'|', L'\0');
-            filter.push_back(L'\0');
-            ofn.lpstrFilter = filter.c_str();
-            ofn.nFilterIndex = 1;
-            std::wstring curDir = Name;
-            SPLCutDirectoryOwned(SalamanderGeneral, curDir);
-            ofn.lpstrInitialDir = !curDir.empty() ? curDir.c_str() : NULL;
-            ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
-
-            std::vector<std::wstring> selectedFiles;
-            if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) &&
-                selectedFiles.size() == 1)
-                OpenFile(selectedFiles[0].c_str());
+            ExecuteAction(CM_VIEWER_OPEN);
             break;
-        }
 
         case CM_VIEWER_CUT:
         {
+            if (!Enablers[vweCut])
+                break;
             SalamanderGeneral->SalMessageBox(HWindow, L"TODO: Cut", LoadStr(IDS_PLUGINNAME).c_str(), MB_ICONINFORMATION | MB_OK);
             Enablers[vwePaste] = TRUE;
             UpdateEnablers();
@@ -890,6 +945,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case CM_VIEWER_PASTE:
         {
+            if (!Enablers[vwePaste])
+                break;
             SalamanderGeneral->SalMessageBox(HWindow, L"TODO: Paste", LoadStr(IDS_PLUGINNAME).c_str(), MB_ICONINFORMATION | MB_OK);
             Enablers[vwePaste] = FALSE; // it's OK only if it was Cut (Copy should not change it)
             UpdateEnablers();
@@ -923,7 +980,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (ToolBar != NULL && hToolBar == ToolBar->GetHWND())
         {
             TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
-            lstrcpy(tt->Buffer, LoadStr(ToolBarButtons[tt->Index].ToolTipResID).c_str());
+            const auto tooltip = Commands.MenuLabel(ToolBarButtons[tt->Index].ID, LoadStr(ToolBarButtons[tt->Index].ToolTipResID).c_str());
+            lstrcpynW(tt->Buffer, tooltip.c_str(), TOOLTIP_TEXT_MAX);
             SPLPrepareToolTipTextForAbiBuffer(SalamanderGUI, tt->Buffer,
                                               TOOLTIP_TEXT_MAX, FALSE);
         }
@@ -946,9 +1004,12 @@ void CViewerWindow::OpenFile(const wchar_t* name, BOOL setLock)
     if (setLock && Lock != NULL)
     {
         SetEvent(Lock);
-        Lock = NULL; // from now on it's up to the disk cache
+        Lock = NULL; // from here on only the disk cache is responsible
     }
-    Name.assign(name != NULL ? name : L"");
+    Name = name != NULL ? name : L"";
+    if (ActionRevision != UINT64_MAX) ++ActionRevision;
+    Commands.Invalidate();
+    SetWindowTextW(Renderer.HWindow, Name.c_str()); // accessible name reflects the actual rendered source
     InvalidateRect(HWindow, NULL, TRUE);
     InvalidateRect(Renderer.HWindow, NULL, TRUE);
 }

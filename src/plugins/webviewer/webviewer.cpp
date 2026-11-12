@@ -18,6 +18,15 @@
 #include <stdarg.h>
 #include <atomic>
 
+#if defined(_M_IX86)
+#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
+#endif
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
+}
+
 // plugin interface object, its methods are called from Salamander
 CPluginInterface PluginInterface;
 // CPluginInterface portion for the viewer
@@ -26,7 +35,7 @@ CPluginInterfaceForViewer InterfaceForViewer;
 const wchar_t* WINDOW_CLASSNAME = L"Web Viewer Class";
 ATOM AtomObject = 0;                                               // window "property" with a pointer to the object
 CViewerWindowQueue CViewerMainWindow::ViewerWindowQueue;           // list of all viewer windows
-CThreadQueue CViewerMainWindow::ThreadQueue("WebViewer Viewers");  // list of all window threads
+sally::plugin_actions::ViewerThreadLifetime CViewerMainWindow::ThreadQueue;  // list of all window threads
 
 HINSTANCE DLLInstance = NULL; // handle to the SPL module - language-independent resources
 HINSTANCE HLanguage = NULL;   // handle to the module with language-dependent resources (this DLL)
@@ -148,7 +157,9 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     }
     if (ret)
     {
-        if (!CViewerMainWindow::ThreadQueue.KillAll(force) && !force)
+        // Refuse a timeout even on forced release. Each worker also owns a
+        // module reference through its final COM/C++ destructors and OS exit.
+        if (!CViewerMainWindow::ThreadQueue.WaitForExit(force ? 200 : 1000))
             ret = FALSE;
         else
             ReleaseViewer();
@@ -510,6 +521,29 @@ bool CWebView2Host::Create(HWND hwndParent)
     if (FAILED(initResult) || m_webview == nullptr)
         return ShowInitializationFailure(initStage, FAILED(initResult) ? initResult : E_POINTER);
 
+    EventRegistrationToken inputToken{}, startingToken{};
+    m_webview->add_NavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(
+        [this](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs*) -> HRESULT
+        {
+            ++m_documentGeneration; m_composing = false;
+            return S_OK;
+        }).Get(), &startingToken);
+    m_webview->add_WebMessageReceived(Callback<ICoreWebView2WebMessageReceivedEventHandler>(
+        [this](ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT
+        {
+            LPWSTR value = nullptr;
+            if (SUCCEEDED(args->TryGetWebMessageAsString(&value)) && value)
+            {
+                if (!wcscmp(value, L"sally-input:composition:start")) { m_composing = true; ++m_documentGeneration; }
+                else if (!wcscmp(value, L"sally-input:composition:end")) { m_composing = false; ++m_documentGeneration; }
+            }
+            CoTaskMemFree(value);
+            return S_OK;
+        }).Get(), &inputToken);
+    m_webview->AddScriptToExecuteOnDocumentCreated(
+        LR"JS((()=>{document.addEventListener('compositionstart',()=>chrome.webview.postMessage('sally-input:composition:start'),true);document.addEventListener('compositionend',()=>chrome.webview.postMessage('sally-input:composition:end'),true);})())JS",
+        nullptr);
+
     // Register accelerator key handler — WebView2 swallows keyboard input,
     // so we must use this event to intercept Escape, Ctrl+R, etc.
     EventRegistrationToken accelToken;
@@ -527,7 +561,17 @@ bool CWebView2Host::Create(HWND hwndParent)
                 UINT key;
                 args->get_VirtualKey(&key);
 
-                if (m_svgFile && (key == VK_F10 || key == VK_MENU))
+                COREWEBVIEW2_PHYSICAL_KEY_STATUS physical{};
+                args->get_PhysicalKeyStatus(&physical);
+                const LPARAM flags = (physical.IsExtendedKey ? (1ll << 24) : 0) |
+                    (physical.WasKeyDown ? (1ll << 30) : 0);
+                if (NamedKey && NamedKey(key, flags))
+                {
+                    args->put_Handled(TRUE);
+                    return S_OK;
+                }
+
+                if (key == VK_F10 || key == VK_MENU)
                 {
                     args->put_Handled(TRUE);
                     PostMessageW(m_hwndParent, WM_SYSCOMMAND, SC_KEYMENU, 0);
@@ -541,7 +585,8 @@ bool CWebView2Host::Create(HWND hwndParent)
                     return S_OK;
                 }
 
-                if (key == 'R' && (GetKeyState(VK_CONTROL) & 0x8000) != 0)
+                if (key == 'R' && (GetKeyState(VK_CONTROL) & 0x8000) != 0 &&
+                    !sally::plugin_actions::GetConnection())
                 {
                     args->put_Handled(TRUE);
                     // Post a custom message to the parent to trigger refresh
@@ -743,6 +788,7 @@ unsigned WINAPI ThreadViewerMessageLoop(void* param)
     CTVData* data = (CTVData*)param;
 
     CViewerMainWindow* window = new CViewerMainWindow;
+    if (window) window->SourcePath = data->Name;
     if (window != NULL)
     {
         window->m_viewer.SetSvgFile(IsSvgFile(data->Name));
@@ -788,6 +834,8 @@ unsigned WINAPI ThreadViewerMessageLoop(void* param)
             CALL_STACK_MESSAGE1("ThreadViewerMessageLoop::delete-window");
             if (data->ReturnLock && *data->Lock != NULL)
                 CloseHandle(*data->Lock);
+            window->NamedActions.Close();
+            window->m_viewer.Close();
             delete window;
             window = NULL;
         }
@@ -820,8 +868,11 @@ unsigned WINAPI ThreadViewerMessageLoop(void* param)
         MSG msg;
         while (GetMessageW(&msg, NULL, 0, 0))
         {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+            if (!window->ProcessActionMessage(msg))
+            {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
         }
     }
 
@@ -830,6 +881,11 @@ unsigned WINAPI ThreadViewerMessageLoop(void* param)
 
     TRACE_I("End");
     return 0;
+}
+
+static DWORD WINAPI ViewerThreadEntry(void* data)
+{
+    return ThreadViewerMessageLoop(data);
 }
 
 enum FileFormatEnum
@@ -905,7 +961,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         return FALSE;
     }
 
-    if (CViewerMainWindow::ThreadQueue.StartThread(ThreadViewerMessageLoop, &data))
+    if (CViewerMainWindow::ThreadQueue.Start(ViewerThreadEntry, &data))
     {
         // wait until the thread processes the passed data and returns results
         WaitForSingleObject(data.Continue, INFINITE);
@@ -1084,30 +1140,65 @@ CViewerMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
+        m_viewer.NamedKey = [this](unsigned key, LPARAM flags) { if (!NamedMenu.IsActive()) NamedMenu.Clear(); return NamedActions.HandleKey(key, flags, m_viewer.Composing()); };
         if (!m_viewer.Create(HWindow))
             return -1;
+        HMENU menu = CreateMenu();
+        HMENU view = CreatePopupMenu();
+        AppendMenuW(view, MF_STRING, sally::webviewer::RefreshCommand, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_COMMAND_REFRESH).c_str());
+        AppendMenuW(view, MF_STRING, sally::webviewer::PaletteCommand, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_COMMAND_PALETTE).c_str());
+        AppendMenuW(view, MF_STRING, sally::webviewer::CloseCommand, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_COMMAND_CLOSE).c_str());
         if (m_viewer.IsSvg())
         {
-            HMENU menu = CreateMenu();
-            HMENU view = CreatePopupMenu();
             HMENU background = CreatePopupMenu();
             AppendMenuW(background, MF_STRING, CM_SVG_CHECKERBOARD, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_SVG_CHECKERBOARD).c_str());
             AppendMenuW(background, MF_STRING, CM_SVG_LIGHT, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_SVG_LIGHT).c_str());
             AppendMenuW(background, MF_STRING, CM_SVG_DARK, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_SVG_DARK).c_str());
             AppendMenuW(view, MF_POPUP, (UINT_PTR)background, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_SVG_BACKGROUND).c_str());
-            AppendMenuW(menu, MF_POPUP, (UINT_PTR)view, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_VIEW).c_str());
-            SetMenu(HWindow, menu);
         }
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)view, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_VIEW).c_str());
+        SetMenu(HWindow, menu);
+        if (!NamedActions.Initialize(HWindow, m_viewer.IsSvg() ? L"viewer.svg" : L"viewer",
+            [this] { return sally::webviewer::ViewerActions::Fields{
+                {1, m_viewer.DocumentGeneration(), SourcePath},
+                {2, static_cast<std::uint64_t>(m_viewer.GetSvgBackground()), {}},
+                {3, m_viewer.Composing() ? 1ull : 0ull, {}}}; },
+            [this](unsigned command) { return IsWindowVisible(HWindow) && IsWindowEnabled(HWindow) && !m_viewer.Composing() &&
+                (command == sally::webviewer::CloseCommand || command == sally::webviewer::PaletteCommand ||
+                (command == sally::webviewer::RefreshCommand ? m_viewer.GetWebView() != nullptr : m_viewer.IsSvg())); },
+            [this](unsigned command) { return ExecuteAction(command); })) return -1;
+        NamedActions.UpdateMenu(menu);
+        if (!NamedActions.Connected()) EnableMenuItem(menu, sally::webviewer::PaletteCommand, MF_BYCOMMAND | MF_GRAYED);
         return 0;
     }
 
+    case WM_ENTERMENULOOP:
+    {
+        SallyActionOriginV1 origin{};
+        const bool captured = NamedActions.CaptureMenu(origin);
+        NamedMenu.Begin(NamedActions, captured, origin);
+        break;
+    }
+
+    case WM_EXITMENULOOP:
+        NamedMenu.End(NamedActions);
+        break;
+
     case WM_INITMENUPOPUP:
+        NamedActions.UpdateMenu(GetMenu(HWindow));
         if (m_viewer.IsSvg())
             CheckMenuRadioItem((HMENU)wParam, CM_SVG_CHECKERBOARD, CM_SVG_DARK,
                                CM_SVG_CHECKERBOARD + static_cast<unsigned>(m_viewer.GetSvgBackground()), MF_BYCOMMAND);
         break;
 
+    case sally::webviewer::DeliverActions:
+        NamedActions.Deliver();
+        return 0;
+
     case WM_COMMAND:
+        if (NamedActions.Connected() && NamedMenu.Route(NamedActions, LOWORD(wParam))) return 0;
+        if (LOWORD(wParam) == sally::webviewer::RefreshCommand) { RefreshDocument(); return 0; }
+        if (LOWORD(wParam) == sally::webviewer::CloseCommand) { PostMessageW(HWindow, WM_CLOSE, 0, 0); return 0; }
         if (m_viewer.IsSvg() && LOWORD(wParam) >= CM_SVG_CHECKERBOARD && LOWORD(wParam) <= CM_SVG_DARK)
         {
             const unsigned background = LOWORD(wParam) - CM_SVG_CHECKERBOARD;
@@ -1120,6 +1211,8 @@ CViewerMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         TRACE_I("CViewerMainWindow::WindowProc WM_DESTROY");
+        NamedActions.Close();
+        m_viewer.NamedKey = {};
         if (Lock != NULL)
         {
             SetEvent(Lock);
@@ -1157,6 +1250,38 @@ CViewerMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_APP + 1: // Ctrl+R refresh (posted by AcceleratorKeyPressed handler)
     {
+        RefreshDocument();
+        return 0;
+    }
+
+    }
+    return DefWindowProcW(HWindow, uMsg, wParam, lParam);
+}
+
+bool CViewerMainWindow::ProcessActionMessage(const MSG& message)
+{
+    if (!NamedMenu.IsActive() && (message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN ||
+        message.message == WM_LBUTTONDOWN || message.message == WM_RBUTTONDOWN)) NamedMenu.Clear();
+    return (message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN) &&
+        (message.hwnd == HWindow || IsChild(HWindow, message.hwnd)) &&
+        NamedActions.HandleKey(message.wParam, message.lParam, m_viewer.Composing());
+}
+SallyActionStatusV1 CViewerMainWindow::ExecuteAction(unsigned command)
+{
+    if (command == sally::webviewer::RefreshCommand) RefreshDocument();
+    else if (command == sally::webviewer::CloseCommand) PostMessageW(HWindow, WM_CLOSE, 0, 0);
+    else if (command >= CM_SVG_CHECKERBOARD && command <= CM_SVG_DARK && m_viewer.IsSvg())
+    {
+        const unsigned background = command - CM_SVG_CHECKERBOARD;
+        SvgBackgroundPreference.store(background);
+        m_viewer.SetSvgBackground(ValidateSvgBackground(background));
+    }
+    else return SALLY_ACTION_UNAVAILABLE;
+    return SALLY_ACTION_OK;
+}
+void CViewerMainWindow::RefreshDocument()
+{
+    NamedActions.Invalidate();
         const std::wstring& mdPath = m_viewer.GetMarkdownPath();
         if (!mdPath.empty())
         {
@@ -1171,11 +1296,6 @@ CViewerMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             m_viewer.GetWebView()->Reload();
         }
-        return 0;
-    }
-
-    }
-    return DefWindowProcW(HWindow, uMsg, wParam, lParam);
 }
 
 HANDLE
@@ -1214,11 +1334,12 @@ CViewerMainWindow::ViewerMainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPA
         break;
     }
 
-    case WM_DESTROY: // last message - detach the object from the window
+    case WM_NCDESTROY: // also delivered when CREATE or endpoint registration fails
     {
         wnd = (CViewerMainWindow*)GetPropW(hwnd, (LPCWSTR)(ULONG_PTR)AtomObject);
         if (wnd != NULL)
         {
+            wnd->NamedActions.Close();
             LRESULT res = wnd->WindowProc(uMsg, wParam, lParam);
             ViewerWindowQueue.Remove(hwnd);
             RemovePropW(hwnd, (LPCWSTR)(ULONG_PTR)AtomObject);
@@ -1235,7 +1356,15 @@ CViewerMainWindow::ViewerMainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPA
     }
     }
     if (wnd != NULL)
-        return wnd->WindowProc(uMsg, wParam, lParam);
+    {
+        try { return wnd->WindowProc(uMsg, wParam, lParam); }
+        catch (...)
+        {
+            wnd->NamedActions.Invalidate();
+            if (uMsg == WM_CREATE) return -1;
+            return DefWindowProcW(hwnd, uMsg, wParam, lParam);
+        }
+    }
     else
         return DefWindowProcW(hwnd, uMsg, wParam, lParam);
 }

@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -7,6 +7,14 @@
 #include "common/widepath.h"
 #include "common/find/FindDialogSeed.h"
 #include "common/find/FindShellVerb.h"
+#include "common/commands/ActionDispatcher.h"
+#include "common/commands/UserMenuActions.h"
+#include "common/commands/SavedFindActions.h"
+#include <atomic>
+#include <mutex>
+struct CFindIgnoreSnapshot;
+namespace sally::commands { class NativeActionContext; class MainActionTargets; class NativePluginActionService; struct FindDialogActionSource; }
+namespace sally::plugin_actions { class DialogActionWindow; }
 
 // structure for adding messages to the Find Log; sent as the message parameter
 // of WM_USER_ADDLOG; parameters will be copied into the log data (can be deallocated after returning)
@@ -46,8 +54,8 @@ extern wchar_t* FindLookInHistory[FIND_LOOKIN_HISTORY_SIZE];
 #define FIND_GREP_HISTORY_SIZE 30 // number of remembered strings
 extern wchar_t* FindGrepHistory[FIND_GREP_HISTORY_SIZE];
 
-extern BOOL FindManageInUse; // is the Manage dialog open?
-extern BOOL FindIgnoreInUse; // is the Ignore dialog open?
+extern std::atomic<BOOL> FindManageInUse; // shared admission across Find UI threads
+extern std::atomic<BOOL> FindIgnoreInUse;
 
 BOOL InitializeFind();
 void ReleaseFind();
@@ -57,7 +65,6 @@ void ClearFindHistory(BOOL dataOnly);
 
 DWORD WINAPI GrepThreadF(void* ptr); // body of the grep thread
 
-extern HACCEL FindDialogAccelTable;
 
 class CFoundFilesListView;
 class CFindDialog;
@@ -147,6 +154,7 @@ public:
 
 struct CGrepData
 {
+    std::shared_ptr<const CFindIgnoreSnapshot> IgnoreSnapshot; // pinned before the worker starts, shared across search roots
     BOOL FindDuplicates; // do we search for duplicates?
     DWORD FindDupFlags;  // FIND_DUPLICATES_xxx; meaningful only if 'FindDuplicates' is TRUE
     int Refine;          // 0: search new data, 1 & 2: search within found data; 1: intersect with old data; 2: subtract from old data
@@ -238,10 +246,9 @@ public:
 
 public:
     CFindOptionsItem();
-    // WARNING! Once the object contains allocated data the code for moving items
-    // in the Options Manager stops working because temporary items get destroyed
 
     CFindOptionsItem& operator=(const CFindOptionsItem& s);
+    sally::commands::SavedFindDefinition ActionDefinition() const;
 
     // builds name of the item (ItemName) based on NamedText and LookInText
     void BuildItemName();
@@ -256,10 +263,16 @@ public:
 // CFindOptions
 //
 
+struct CFindOptionsSnapshot
+{
+    std::uint64_t Revision = 1;
+    std::vector<CFindOptionsItem> Items;
+    std::vector<sally::commands::SavedFindAction> Actions;
+};
 class CFindOptions
 {
-protected:
-    TIndirectArray<CFindOptionsItem> Items;
+    struct Impl;
+    std::shared_ptr<Impl> State;
 
 public:
     CFindOptions();
@@ -267,15 +280,12 @@ public:
     BOOL Save(HKEY hKey);                   // saves the entire array
     BOOL Load(HKEY hKey, DWORD cfgVersion); // loads the entire array
 
-    BOOL Load(CFindOptions& source);
-
-    int GetCount() { return Items.Count; }
+    std::shared_ptr<const CFindOptionsSnapshot> Read() const;
+    bool Replace(std::vector<CFindOptionsItem> items, std::uint64_t expectedRevision);
+    // Callback leases remove only their own subscription. Callbacks run outside
+    // the store lock and must only notify owner-thread services, never touch UI.
+    std::shared_ptr<void> Watch(std::function<void()> changed);
     BOOL Add(CFindOptionsItem* item);
-    CFindOptionsItem* At(int i) { return Items[i]; }
-    void Delete(int i) { Items.Delete(i); }
-
-    // clears previous inserted items and fills in the new ones
-    void InitMenu(CMenuPopup* popup, BOOL enabled, int originalCount);
 };
 
 //*********************************************************************************
@@ -310,13 +320,26 @@ public:
 // 1. A global object holding the list of paths editable in the Find/Options/Ignore Directory List
 // 2. A temporary copy used for searching -- contains only Enabled items which are
 //    adjusted (backslashes added) and classified (CFindIgnoreItem::Type set)
+struct CFindIgnoreSnapshot
+{
+    std::uint64_t Revision = 1;
+    std::vector<CFindIgnoreItem> Items;
+};
 class CFindIgnore
 {
 protected:
-    TIndirectArray<CFindIgnoreItem> Items;
+    // At()/GetCount() expose only the owning dialog's private draft. Global
+    // callers use immutable Read/Replace or AddUnique; no mutable item escapes.
+    std::unique_ptr<TIndirectArray<CFindIgnoreItem>> Items;
+    mutable std::mutex Mutex;
+    std::uint64_t Revision = 1;
+    BOOL AddLocked(BOOL enabled, const wchar_t* path);
 
 public:
     CFindIgnore();
+    std::shared_ptr<const CFindIgnoreSnapshot> Read() const;
+    std::uint64_t Version() const;
+    bool Replace(const std::vector<CFindIgnoreItem>& items, std::uint64_t expectedRevision);
 
     BOOL Save(HKEY hKey);                   // saves the entire array
     BOOL Load(HKEY hKey, DWORD cfgVersion); // loads the entire array
@@ -326,6 +349,7 @@ public:
     // copies items from 'source' and prepares them for search
     // returns TRUE on success, otherwise FALSE
     BOOL Prepare(CFindIgnore* source);
+    BOOL Prepare(const std::shared_ptr<const CFindIgnoreSnapshot>& source);
 
     // returns TRUE if the list contains an item matching the 'path'
     // only items with 'Enabled' == TRUE are evaluated
@@ -340,13 +364,13 @@ protected:
     void DeleteAll();
     void Reset(); // clears existing items and adds default values
 
-    BOOL Load(CFindIgnore* source);
+    BOOL Load(const std::shared_ptr<const CFindIgnoreSnapshot>& source);
 
-    int GetCount() { return Items.Count; }
+    int GetCount() { return Items->Count; }
     BOOL Add(BOOL enabled, const wchar_t* path);
     BOOL Set(int index, BOOL enabled, const wchar_t* path);
-    CFindIgnoreItem* At(int i) { return Items[i]; }
-    void Delete(int i) { Items.Delete(i); }
+    CFindIgnoreItem* At(int i) { return (*Items)[i]; }
+    void Delete(int i);
     BOOL Move(int srcIndex, int dstIndex);
 
     friend class CFindIgnoreDialog;
@@ -381,11 +405,14 @@ class CFindAdvancedDialog: public CCommonDialog
 // CFindManageDialog
 //
 
+class CFindOptionsDraft;
 class CFindManageDialog : public CCommonDialog
 {
 protected:
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
     CEditListBox* EditLB;
-    CFindOptions* FO;
+    CFindOptionsDraft* FO;
     const CFindOptionsItem* CurrenOptionsItem;
 
 public:
@@ -409,9 +436,12 @@ protected:
 class CFindIgnoreDialog : public CCommonDialog
 {
 protected:
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
     CEditListBox* EditLB;
     CFindIgnore* IgnoreList; // our working copy of the data
     CFindIgnore* GlobalIgnoreList;
+    std::uint64_t BaseRevision = 0;
     BOOL DisableNotification;
     HICON HChecked;
     HICON HUnchecked;
@@ -439,6 +469,8 @@ class CFindDuplicatesDialog : public CCommonDialog
 {
 public:
     // the settings will be remembered for the duration of Salamander's run
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
     static BOOL SameName;
     static BOOL SameSize;
     static BOOL SameContent;
@@ -501,11 +533,16 @@ public:
 class CFindLogDialog : public CCommonDialog
 {
 protected:
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
+    std::shared_ptr<sally::commands::MainActionTargets> ActionTargets;
+    sally::commands::Origin ActionOpening;
     CFindLog* Log;
     HWND HListView;
 
 public:
-    CFindLogDialog(HWND hParent, CFindLog* log);
+    CFindLogDialog(HWND hParent, CFindLog* log,
+        std::shared_ptr<sally::commands::MainActionTargets> targets = {}, sally::commands::Origin opening = {});
 
     virtual void Transfer(CTransferInfo& ti);
 
@@ -583,6 +620,11 @@ protected:
     TIndirectArray<CFoundFilesData> DataForRefine;
 
 public:
+    std::atomic<std::uint64_t> ActionGeneration{1};
+    // Set on the Find owner before its search worker starts; calls only the
+    // thread-safe dispatcher generation notification, never UI/plugin code.
+    std::function<void()> ActionInvalidator;
+    void MarkActionDataChanged();
     int EnumFileNamesSourceUID; // UID of the source for name enumeration in viewers
 
 public:
@@ -607,6 +649,8 @@ public:
 
     // interface for Data
     CFoundFilesData* At(int index);
+    bool CopyFocusIdentity(int index, std::wstring& path, std::wstring& name, bool filesOnly = false);
+    bool CopySelectedIdentities(const std::vector<int>& indices, std::vector<sally::commands::UserMenuFile>& files);
     void DestroyMembers();
     int GetCount();
     int Add(CFoundFilesData* item);
@@ -790,10 +834,30 @@ protected:
     std::wstring FindNowText;
 
 public:
-    CStateOfFindCloseQueryEnum StateOfFindCloseQuery; // main thread asks the Find thread whether the window can close; unsynchronized, used only during shutdown, more than enough...
+    std::atomic<CStateOfFindCloseQueryEnum> StateOfFindCloseQuery; // main/Find owner shutdown handshake
 
 public:
-    CFindDialog(HWND hCenterAgainst, const wchar_t* initPath);
+    CFindDialog(HWND hCenterAgainst, const wchar_t* initPath,
+        std::shared_ptr<sally::commands::ActionDispatcher> dispatcher = {});
+    std::shared_ptr<sally::commands::ActionDispatcher> ActionService;
+    std::shared_ptr<sally::commands::NativePluginActionService> WindowActionService;
+    std::shared_ptr<sally::commands::FindDialogActionSource> DialogActionSource;
+    std::shared_ptr<sally::commands::MainActionTargets> ActionTargets;
+    std::unique_ptr<sally::commands::NativeActionContext> NamedActions;
+    std::shared_ptr<void> SavedFindObserver;
+    std::shared_ptr<const CFindOptionsSnapshot> SavedFindMenuSnapshot;
+    std::uint64_t ActionStateGeneration = 1;
+    std::uint64_t SavedFindRevision = 0;
+    std::uint64_t IgnoreFindRevision = 0;
+    std::uint64_t FindDisplayRevision = 0;
+    std::array<std::wstring, 3> ActionInputText;
+    std::uint64_t ActionInputFlags = 0;
+    bool ActionChoiceMenuActive = false;
+    bool TranslateActionShortcut(const MSG& message);
+    sally::commands::Availability QueryAction(unsigned command);
+    std::array<std::uint64_t, 8> CaptureActionState();
+    void MarkActionStateChanged();
+    std::function<bool()> CaptureFormContinuation();
     ~CFindDialog();
 
     virtual void Validate(CTransferInfo& ti);
@@ -807,6 +871,11 @@ public:
     const wchar_t* GetName(int index);
     const wchar_t* GetPath(int index);
     void UpdateInternalViewerData();
+    bool OnFocusFile(const sally::commands::Origin& origin);
+    bool OnOpenFile(unsigned command, const sally::commands::Origin& origin, const std::wstring& choice = {});
+    bool OnOpenWith(unsigned command, const sally::commands::Origin& origin);
+    bool OnUserMenu(const sally::commands::Origin& origin);
+    bool OnUserMenuChoice(const std::wstring& choice, const sally::commands::Origin& origin);
 
     BOOL IsSearchInProgress() { return SearchInProgress; }
 
@@ -838,7 +907,9 @@ protected:
     void SetContentVisible(BOOL visible);
     void UpdateAdvancedText();
 
-    void LoadControls(int index); // loads the item from Items[index] into the dialog
+    void LoadControls(const CFindOptionsItem& item);
+    bool ApplySavedFind(const std::wstring& id, const sally::commands::Origin& origin);
+    void PopulateSavedFindMenu(CMenuPopup& menu);
 
     void StartSearch(WORD command);
     void StopSearch();
@@ -874,6 +945,8 @@ protected:
     // creates a context menu for the selected items and calls ContextMenuInvoke for the specified lpVerb;
     // returns what happened (errors are already reported to the user)
     sally::find::ShellVerbOutcome InvokeContextMenu(const wchar_t* lpVerb);
+    // The owning UI adapter creates providers from an already-owned selection.
+    virtual IContextMenu2* CreateSelectionContextMenu(const std::wstring& prefix, const std::vector<std::wstring>& names);
 
     void OnCutOrCopy(BOOL cut);
     void OnDrag(BOOL rightMouseButton);
@@ -899,7 +972,7 @@ protected:
 
     BOOL DoYouWantToStopSearching();
 
-    void SetFullRowSelect(BOOL fullRow);
+    void SetFullRowSelect();
 
     friend class CFoundFilesListView;
 };

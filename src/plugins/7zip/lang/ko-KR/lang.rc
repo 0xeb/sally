@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_CONFIGURATION DIALOGEX 23, 38, 220, 200
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "7-Zip 설정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "패널 설정",IDC_STATIC_1,5,6,37,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,44,10,173,1
@@ -50,7 +50,7 @@ END
 IDD_NEWARCHIVE DIALOGEX 27, 37, 290, 224
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "새 압축 파일 만들기"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "압축 파일:",IDC_STATIC_1,16,7,31,8
     LTEXT           "",IDC_NA_ARCHIVE,48,7,233,8
@@ -83,7 +83,7 @@ END
 IDD_ENTERPASSWORD DIALOGEX 6, 15, 257, 87
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "7-Zip 암호 입력"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     ICON            "",IDC_LOCK_ICON,16,12,20,20
     LTEXT           "이 파일은 암호화되어 있습니다. 해독할 암호를 입력하십시오.",IDC_STATIC_1,48,12,204,8
@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "하나 이상의 디렉터리를 목록에 추가할 수 없습니다. 전체 경로가 너무 깁니다.\n압축 파일 목록에 일부 디렉터리나 파일이 표시되지 않을 수 있습니다."
   IDS_NAMEISTOOLONG,          "전체 경로를 포함한 이름 ""%s""이(가) 너무 깁니다.\n\n경로: %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "명령 팔레트"
+    IDS_ACTION_CONFIGURE "설정(&O)..."
+END

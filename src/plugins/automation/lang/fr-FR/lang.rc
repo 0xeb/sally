@@ -108,3 +108,16 @@ BEGIN
     IDS_MAINWINDOWLOCKED    "La fenêtre Sally est bloquée par le module Automatisation. Veuillez terminer le script en, cours d'exécution."
     IDS_ENGINECREATEFAIL    "Echec du lancement du moteur de scripting."
 END
+
+STRINGTABLE
+BEGIN
+    4000 "Ajouter un dossier de scripts"
+    4001 "Modifier le dossier de scripts"
+    4002 "Retirer le dossier de scripts de la liste"
+    4003 "Monter le dossier de scripts"
+    4004 "Descendre le dossier de scripts"
+    4005 "Parcourir les dossiers de scripts"
+    4006 "Insérer la variable du dossier de Sally"
+    4007 "Insérer une variable d’environnement"
+    4090 "Palette de commandes"
+END

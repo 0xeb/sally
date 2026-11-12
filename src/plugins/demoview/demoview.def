@@ -2,3 +2,5 @@ LIBRARY DEMOVIEW.DLL
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+
+    SallyPluginConnectActionsV1

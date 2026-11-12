@@ -1,10 +1,12 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include "csv_config.h"
+#include "../shared/actions/ActionEndpoint.h"
+#include "../shared/actions/ActionState.h"
 
 #define SizeOf(x) (sizeof(x) / sizeof(x[0]))
 
@@ -83,6 +85,7 @@ enum CViewerWindowEnablerEnum
     vweNextSelFile,
     vweFirstFile,
     vweLastFile,
+    vweActions,
     vweCount
 };
 
@@ -106,6 +109,20 @@ public:
     DWORD Enablers[vweCount];
     BOOL IsSrcFileSelected; // valid only if Enablers[vweSelSrcFile]==TRUE: TRUE/FALSE source file is selected/unselected
 
+    sally::plugin_actions::ActionEndpoint NamedActions;
+    sally::plugin_actions::ActionState NamedState;
+    bool NamedReadFailed = false, NamedExecuting = false, NamedForwardPending = false, NamedContextValid = false;
+    unsigned NamedForwardCommand = 0;
+    bool NamedMenuActive = false, NamedMenuPending = false, NamedMenuDelivered = false, NamedMenuCaptured = false;
+    bool NamedPopupActive = false, NamedComposing = false;
+    std::shared_ptr<const sally::dbviewer::EncodingSnapshot> EncodingMenu;
+    bool NamedEncodingReady = false;
+    bool SynchronizeEncodingActions(bool retry = false) noexcept;
+    const sally::dbviewer::EncodingAction* EncodingForAdapter(std::uint64_t adapter) const;
+    bool EncodingAvailable(const sally::dbviewer::EncodingAction& action);
+    bool ApplyCodingCommand(unsigned command);
+    SallyActionOriginV1 NamedMenuOrigin{};
+
 public:
     CViewerWindow(int enumFilesSourceUID, int enumFilesCurrentIndex);
 
@@ -114,6 +131,21 @@ public:
 
     void UpdateRowNumberOnToolBar(int cur, int tot);
     void UpdateEnablers();
+    bool InitializeActions();
+    bool SynchronizeActionContext() noexcept;
+    bool ProcessActionMessage(const MSG& message);
+    bool RouteActionCommand(unsigned command);
+    void ObserveActions() noexcept;
+    void ObserveRendererInput(UINT message);
+    void RefreshActionLabels(CGUIMenuPopupAbstract* popup) noexcept;
+    void TrackActionContextMenu(const POINT& point);
+    bool ActionAvailable(unsigned command);
+
+protected:
+    static SallyActionStatusV1 SALLY_ACTION_CALL CaptureNamedAction(void*, SallyActionStateV1*);
+    static SallyActionStatusV1 SALLY_ACTION_CALL QueryNamedAction(void*, std::uint64_t, const SallyActionOriginV1*, SallyActionQueryV1*);
+    static SallyActionStatusV1 SALLY_ACTION_CALL ExecuteNamedAction(void*, std::uint64_t, const SallyActionOriginV1*);
+    static void SALLY_ACTION_CALL NamedBindingsChanged(void*, std::uint64_t);
 
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);

@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_CFGGENERAL DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "일반"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "연결 후 서버의 환영 메시지 창 표시(&W)",IDC_WELCOMEMESSAGE,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,5,5,155,12
@@ -43,7 +43,7 @@ END
 IDD_CFGDEFAULTS DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "기본값"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,104,9,227,1
     LTEXT           "연결의 기본 고급 옵션",IDC_STATIC_2,5,5,97,8
@@ -89,7 +89,7 @@ END
 IDD_CFGCONFIRMATIONS DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "확인 메시지"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         """서버를 떠납니다. 연결을 끊으시겠습니까, 아니면 유지하시겠습니까?"" 메시지 표시(&S)",IDC_ALWAYSNOTCLOSE,
                     "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,5,5,262,12
@@ -108,7 +108,7 @@ END
 IDD_CFGADVANCED DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "고급"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "메모리 캐시 크기 제한(&S):",IDC_STATIC_1,5,7,84,8
     EDITTEXT        IDE_MEMCACHESIZELIMIT,107,5,28,12,ES_AUTOHSCROLL | WS_GROUP
@@ -135,7 +135,7 @@ END
 IDD_CFGLOGS DIALOGEX 23, 39, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "로그"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "KB",IDC_STATIC_1,195,23,11,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,108,12,223,1
@@ -154,7 +154,7 @@ END
 IDD_CONNECT DIALOGEX 23, 72, 422, 164
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 서버에 연결"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LISTBOX         IDL_BOOKMARKS,7,7,167,129,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_GROUP | WS_TABSTOP
     LTEXT           "주소(&A):",IDT_HOSTADDRESS,188,9,33,8
@@ -185,7 +185,7 @@ END
 IDD_CONNECTADVANCED DIALOGEX 22, 28, 319, 301
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "고급 옵션"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "프록시 서버(&P):",IDC_STATIC_1,7,10,58,8
     COMBOBOX        IDC_PROXYSERVER,75,8,179,89,CBS_DROPDOWNLIST | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -241,7 +241,7 @@ END
 IDD_RENAMEDLG DIALOGEX 10, 24, 227, 64
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "책갈피 이름 바꾸기"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDT_SUBJECT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,10,9,207,8
     EDITTEXT        IDE_NAME,10,19,208,12,ES_AUTOHSCROLL
@@ -252,7 +252,7 @@ END
 IDD_NEWBOOKMARKDLG DIALOGEX 10, 24, 227, 78
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "새 책갈피"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "책갈피 이름(&N):",IDT_NEWNAME,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,10,9,207,8
     EDITTEXT        IDE_NAME,10,19,208,12,ES_AUTOHSCROLL
@@ -264,7 +264,7 @@ END
 IDD_ENTERSTRDLG DIALOGEX 10, 24, 243, 82
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "사용자 이름 입력"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDT_CONNECTINGTOAS,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,9,8,227,8
     LTEXT           "사용자 이름(&U):",IDT_STRING,9,23,223,8
@@ -276,7 +276,7 @@ END
 IDD_LOGINERRORDLG DIALOGEX 10, 24, 264, 165
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 서버 연결 오류"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "사용자 이름(&U):",IDC_STATIC_1,7,55,40,8
     EDITTEXT        IDE_USERNAME,48,53,210,12,ES_AUTOHSCROLL | WS_GROUP
@@ -299,7 +299,7 @@ END
 IDD_LOGINERRORDLGEX DIALOGEX 10, 24, 267, 195
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 서버 연결 오류"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "사용자 이름(&U):",IDC_STATIC_1,7,55,40,8
     EDITTEXT        IDE_USERNAME,66,53,195,12,ES_AUTOHSCROLL | WS_GROUP
@@ -326,7 +326,7 @@ END
 IDD_WELCOMEMSGDLG DIALOGEX 10, 24, 396, 170
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "환영 메시지"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     EDITTEXT        IDE_WELCOMEMSG,5,5,386,141,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY | WS_VSCROLL | WS_HSCROLL | WS_GROUP
     DEFPUSHBUTTON   "닫기",IDOK,141,152,50,14,WS_GROUP
@@ -337,7 +337,7 @@ IDD_LOGSDLG DIALOGEX 17, 51, 396, 165
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "FTP 로그"
 MENU IDM_LOGSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDC_MENULINE,"Static",SS_ETCHEDHORZ | WS_GROUP,0,0,396,1
     COMBOBOX        IDC_LISTOFLOGS,5,5,386,104,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -347,7 +347,7 @@ END
 IDD_SENDCOMMANDDLG DIALOGEX 10, 24, 285, 100
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 명령 보내기"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "명령(&C):",IDC_STATIC_1,9,9,39,8
     COMBOBOX        IDC_FTPCOMMAND,9,19,267,90,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -366,7 +366,7 @@ END
 IDD_LISTWAITDLG DIALOGEX 10, 24, 357, 91
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 클라이언트"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "",IDT_ACTION,9,9,341,16
     LTEXT           "경로:",IDT_PATHONFTP1,9,27,22,8
@@ -383,7 +383,7 @@ END
 IDD_CFGSERVERTYPES DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "서버"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "지원되는 서버 유형(&S):",IDC_STATIC_1,5,5,95,8
     LISTBOX         IDL_SUPPORTEDSERVERS,5,15,268,197,LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -397,7 +397,7 @@ END
 IDD_EDITSERVERTYPE DIALOGEX 22, 28, 421, 241
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "서버 유형 편집"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "자동 감지 조건(&A):",IDC_STATIC_1,7,7,80,8
     EDITTEXT        IDE_AUTODETECTCOND,7,17,390,12,ES_AUTOHSCROLL | WS_GROUP
@@ -420,7 +420,7 @@ END
 IDD_EDITSRVTYCOLUMN DIALOGEX 58, 53, 239, 136
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "열 편집"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "식별자(&I):",IDC_STATIC_1,11,12,39,8
     EDITTEXT        IDE_COL_ID,52,10,177,12,ES_AUTOHSCROLL | WS_GROUP
@@ -443,7 +443,7 @@ END
 IDD_SRVTYPETESTPARSER DIALOGEX 30, 34, 410, 262
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "파서 테스트"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "원시 목록(&R):",IDC_STATIC_1,7,7,57,8
     EDITTEXT        IDE_PARSER_RAWLIST,7,17,395,83,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL | ES_WANTRETURN | WS_VSCROLL | WS_GROUP
@@ -459,7 +459,7 @@ END
 
 IDD_OPERATIONDLG DIALOGEX 25, 31, 398, 268
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     RTEXT           "",IDT_OPSOURCETITLE,5,8,42,8
     CONTROL         "",IDT_OPSOURCETEXT,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,51,8,342,8
@@ -500,7 +500,7 @@ END
 
 IDD_COPYMOVEDLG DIALOGEX 10, 24, 244, 64
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDT_TGTPATHSUBJECT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,10,9,226,8
     COMBOBOX        IDC_TGTPATH,10,19,225,130,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_GROUP | WS_TABSTOP
@@ -514,7 +514,7 @@ END
 IDD_CONFIRMDELETEDLG DIALOGEX 10, 24, 331, 61
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "삭제 확인"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "예(&Y)",IDOK,112,39,50,14,WS_GROUP
     PUSHBUTTON      "아니요(&N)",IDCANCEL,169,39,50,14
@@ -527,7 +527,7 @@ END
 IDD_CHANGEATTRSDLG DIALOGEX 10, 24, 278, 200
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "특성 변경"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDT_CHATTRSUBJECT,"Static",SS_LEFTNOWORDWRAP | SS_NOPREFIX | WS_GROUP,7,10,264,8
     GROUPBOX        " 소유자 ",IDC_STATIC_1,7,26,84,51,WS_GROUP
@@ -562,7 +562,7 @@ END
 IDD_CFGOPERATIONS DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "작업 1"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,104,9,233,1
     LTEXT           "FTP 서버에서 복사 및 이동",IDC_STATIC_2,5,5,97,8
@@ -597,7 +597,7 @@ END
 IDD_CFGOPERATIONS2 DIALOGEX 37, 31, 339, 218
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "작업 2"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,104,9,233,1
     LTEXT           "FTP 서버로 복사 및 이동",IDC_STATIC_2,5,5,97,8
@@ -619,7 +619,7 @@ END
 
 IDD_SOLVEITEMERRDETAILED DIALOGEX 10, 24, 327, 136
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,45,88,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SCRD_SKIP,107,88,50,14
@@ -642,7 +642,7 @@ END
 
 IDD_SOLVEITEMERRDETAILEDEX DIALOGEX 10, 24, 345, 136
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,10,88,50,14,WS_GROUP
     PUSHBUTTON      "이어서 하기(&R)",CM_SIED_RESUME,65,88,50,14
@@ -667,7 +667,7 @@ END
 
 IDD_SOLVEITEMERRDETAILED2 DIALOGEX 10, 24, 327, 147
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,45,101,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SCRD_SKIP,107,101,50,14
@@ -691,7 +691,7 @@ END
 IDD_SOLVEITEMERRDETAILED3 DIALOGEX 10, 24, 279, 146
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "대체 이름으로 대상 디렉터리를 만드는 중 오류"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,21,101,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SCRD_SKIP,83,101,50,14
@@ -715,7 +715,7 @@ END
 IDD_SOLVEITEMERRDETAILED3EX DIALOGEX 10, 24, 345, 146
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "대체 이름으로 대상 디렉터리를 만드는 중 오류"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,10,101,50,14,WS_GROUP
     PUSHBUTTON      "이어서 하기(&R)",CM_SIED_RESUME,65,101,50,14
@@ -740,7 +740,7 @@ END
 
 IDD_SOLVEITEMERRSIMPLE DIALOGEX 10, 24, 328, 117
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,46,70,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SCRD_SKIP,108,70,50,14
@@ -761,7 +761,7 @@ END
 
 IDD_SOLVEITEMERRSIMPLEEX DIALOGEX 10, 24, 373, 116
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,9,70,55,14,WS_GROUP
     PUSHBUTTON      "덮어쓰기(&O)",CM_SIED_OVERWRITE,69,70,55,14
@@ -785,7 +785,7 @@ END
 IDD_SOLVEITEMERRASCIITR DIALOGEX 16, 27, 344, 118
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "이진 내용 파일에 ASCII 전송 모드가 설정됨"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "이진 모드 사용",IDOK,13,70,78,14,WS_GROUP
     PUSHBUTTON      "무시(&I)",CM_SATR_IGNORE,101,70,50,14
@@ -808,7 +808,7 @@ END
 IDD_SOLVEITEMERRUNKATTR DIALOGEX 10, 24, 327, 117
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "기존 특성 중 일부를 유지할 수 없음"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "무시",IDOK,45,70,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SCRD_SKIP,107,70,50,14
@@ -830,7 +830,7 @@ END
 IDD_SOLVEITEMSETNEWATTR DIALOGEX 10, 24, 278, 190
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "새 특성 설정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     GROUPBOX        " 소유자 ",IDC_STATIC_1,7,56,84,51,WS_GROUP
     GROUPBOX        " 그룹 ",IDC_STATIC_2,97,56,84,51,WS_GROUP
@@ -864,7 +864,7 @@ END
 IDD_SOLVELOWMEMORYERR DIALOGEX 10, 24, 283, 90
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "작업을 완료하기 위한 시스템 리소스 부족"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,23,46,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SCRD_SKIP,85,46,50,14
@@ -881,7 +881,7 @@ END
 
 IDD_SOLVEITEMSIMPLEERR DIALOGEX 10, 24, 333, 93
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "삭제",IDOK,48,46,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SISE_SKIP,110,46,50,14
@@ -898,7 +898,7 @@ END
 
 IDD_SOLVESERVERCMDERR DIALOGEX 10, 24, 283, 124
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,23,82,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SSCD_SKIP,85,82,50,14
@@ -917,7 +917,7 @@ END
 
 IDD_SOLVESERVERCMDERR2 DIALOGEX 10, 24, 284, 148
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,24,106,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SSCD_SKIP,86,106,50,14
@@ -940,7 +940,7 @@ END
 
 IDD_SOLVESERVERCMDERR2EX DIALOGEX 10, 24, 345, 148
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,10,106,50,14,WS_GROUP
     PUSHBUTTON      "이어서 하기(&R)",CM_SSCD_RESUME,65,106,50,14
@@ -965,7 +965,7 @@ END
 
 IDD_SOLVESERVERCMDERR3 DIALOGEX 10, 24, 283, 112
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "다시 시도",IDOK,23,70,50,14,WS_GROUP
     PUSHBUTTON      "건너뛰기(&S)",IDB_SSCD_SKIP,85,70,50,14
@@ -983,7 +983,7 @@ END
 IDD_VIEWERRASCIITRFORBINFILE DIALOGEX 25, 38, 332, 79
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "FTP 클라이언트"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     DEFPUSHBUTTON   "이진 모드 사용",IDOK,70,57,78,14,WS_GROUP
     PUSHBUTTON      "무시(&I)",IDIGNORE,155,57,50,14
@@ -1002,7 +1002,7 @@ END
 IDD_PROXYSERVER DIALOGEX 10, 24, 231, 231
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "프록시 서버 추가"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "이름(&N):",IDC_STATIC_1,"Static",SS_LEFTNOWORDWRAP | WS_GROUP,7,10,33,8
     EDITTEXT        IDE_PRXSRV_NAME,49,8,174,12,ES_AUTOHSCROLL
@@ -1030,7 +1030,7 @@ END
 IDD_CERTIFICATE DIALOGEX 10, 24, 270, 120
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "서버 ID 문제"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     CONTROL         "서버가 제공한 인증서에 다음 문제가 있습니다.",IDC_STATIC_1,
                     "Static",SS_LEFTNOWORDWRAP | WS_GROUP,7,9,258,8
@@ -2374,3 +2374,284 @@ STRINGTABLE
  IDS_RENAMENAME_CANNOTENCODE, "새 이름에 이 연결의 텍스트 인코딩으로 표현할 수 없는 문자가 있으므로 서버에서 항목 이름을 바꿀 수 없습니다."
  IDS_LOGSIZEOUTOFRANGE, "로그 크기 제한은 1에서 %u KB 사이여야 합니다."
 }
+
+// Named action labels reuse the native translated command captions.
+STRINGTABLE
+BEGIN
+    50000 "기본값"
+    50002 "FTP 서버에 연결"
+    50010 "고급 옵션"
+    50013 "서버"
+    50023 "서버 유형 편집"
+    50030 "파서 테스트"
+    50033 "환영 메시지"
+    50035 "FTP 로그"
+    50001 "추가..."
+    50003 "고급..."
+    50004 "새로 만들기..."
+    50005 "이름 바꾸기..."
+    50006 "제거..."
+    50007 "다른 이름으로 복사..."
+    50008 "위로 이동"
+    50009 "아래로 이동"
+    50011 "추가..."
+    50012 "찾아보기..."
+    50014 "새로 만들기..."
+    50015 "편집..."
+    50016 "위로 이동"
+    50017 "아래로 이동"
+    50018 "다른 이름으로 복사..."
+    50019 "이름 바꾸기..."
+    50020 "제거..."
+    50021 "파일에서 가져오기..."
+    50022 "파일로 내보내기..."
+    50024 "새로 만들기..."
+    50025 "편집..."
+    50026 "제거..."
+    50027 "위로 이동"
+    50028 "아래로 이동"
+    50029 "파서 테스트..."
+    50031 "원시 목록 구문 분석"
+    50032 "파일에서 원시 목록 읽기..."
+    50034 "다른 이름으로 저장"
+    50036 "복사"
+    50037 "모두 복사"
+    50038 "다른 이름으로 저장..."
+    50039 "모두 다른 이름으로 저장..."
+    50040 "지우기..."
+    50041 "제거..."
+    50042 "모두 제거..."
+    50043 "항상 활성 패널의 로그 표시"
+    50990 "명령 팔레트"
+END
+
+STRINGTABLE
+BEGIN
+    50100 "FTP 클라이언트"
+    50101 "자세히 >>"
+    50102 "오류 >>"
+    50104 "일시 중지 / 다시 시작"
+    50105 "연결: 오류 해결"
+    50106 "연결: 추가"
+    50107 "연결: 중지"
+    50108 "연결: 일시 중지 / 다시 시작"
+    50109 "작업: 오류 해결"
+    50110 "작업: 다시 시도"
+    50111 "작업: 건너뛰기"
+    50112 "서버 ID 문제"
+    50113 "인증서 보기"
+    50114 "인증서 수락"
+    50115 "FTP 서버 연결 오류"
+    50116 "다시 시도"
+    50117 "FTP 서버 연결 오류"
+    50118 "다시 시도"
+    50119 "FTP 클라이언트"
+    50120 "다시 시도"
+    50121 "건너뛰기"
+    50122 "FTP 클라이언트"
+    50123 "다시 시도"
+    50124 "이어서 하기"
+    50125 "덮어쓰기"
+    50126 "건너뛰기"
+    50127 "FTP 클라이언트"
+    50128 "다시 시도"
+    50129 "건너뛰기"
+    50130 "대체 이름으로 대상 디렉터리를 만드는 중 오류"
+    50131 "다시 시도"
+    50132 "건너뛰기"
+    50133 "대체 이름으로 대상 디렉터리를 만드는 중 오류"
+    50134 "다시 시도"
+    50135 "이어서 하기"
+    50136 "덮어쓰기"
+    50137 "건너뛰기"
+    50138 "FTP 클라이언트"
+    50139 "다시 시도"
+    50140 "건너뛰기"
+    50141 "FTP 클라이언트"
+    50142 "다시 시도"
+    50143 "덮어쓰기"
+    50144 "모두 덮어쓰기"
+    50145 "건너뛰기"
+    50146 "이진 내용 파일에 ASCII 전송 모드가 설정됨"
+    50147 "이진 모드 사용"
+    50148 "무시"
+    50149 "건너뛰기"
+    50150 "기존 특성 중 일부를 유지할 수 없음"
+    50151 "무시"
+    50152 "건너뛰기"
+    50153 "새 특성 설정"
+    50154 "새 특성 설정"
+    50155 "작업을 완료하기 위한 시스템 리소스 부족"
+    50156 "다시 시도"
+    50157 "건너뛰기"
+    50158 "FTP 클라이언트"
+    50159 "삭제"
+    50160 "건너뛰기"
+    50161 "FTP 클라이언트"
+    50162 "다시 시도"
+    50163 "건너뛰기"
+    50164 "FTP 클라이언트"
+    50165 "다시 시도"
+    50166 "건너뛰기"
+    50167 "FTP 클라이언트"
+    50168 "다시 시도"
+    50169 "이어서 하기"
+    50170 "덮어쓰기"
+    50171 "건너뛰기"
+    50172 "FTP 클라이언트"
+    50173 "다시 시도"
+    50174 "건너뛰기"
+    50175 "프록시 서버 추가"
+    50176 "3xx:(서버가 암호/계정을 요구할 때만 보냄)"
+    50177 "프록시 주소"
+    50178 "프록시 포트"
+    50179 "프록시 사용자 이름"
+    50180 "프록시 암호"
+    50181 "주소"
+    50182 "포트"
+    50183 "사용자 이름"
+    50184 "암호"
+    50185 "계정"
+    50186 "삽입 / 규칙 시작"
+    50187 "삽입 / 규칙 끝"
+    50188 "삽입 / 줄 주석"
+    50189 "삽입 / 건너뛰기 / 공백(있는 경우)"
+    50190 "삽입 / 건너뛰기 / 공백(하나 이상)"
+    50191 "삽입 / 건너뛰기 / 정확한 개수의 공백"
+    50192 "삽입 / 건너뛰기 / 공백 및 줄 끝(하나 이상)"
+    50193 "삽입 / 건너뛰기 / 줄의 나머지(한 문자 이상)"
+    50194 "삽입 / 건너뛰기 / 단어"
+    50195 "삽입 / 건너뛰기 / 정확한 개수의 문자"
+    50196 "삽입 / 건너뛰기 / 검색한 문자열의 끝까지 모든 문자"
+    50197 "삽입 / 건너뛰기 / 가장 가까운 숫자까지 모든 문자"
+    50198 "삽입 / 열에 할당 / 줄의 나머지(한 문자 이상)"
+    50199 "삽입 / 열에 할당 / 단어"
+    50200 "삽입 / 열에 할당 / 숫자"
+    50201 "삽입 / 열에 할당 / 양수"
+    50202 "삽입 / 열에 할당 / 구분 기호가 있는 숫자"
+    50203 "삽입 / 열에 할당 / 세 글자 월(영어, 독일어)"
+    50204 "삽입 / 열에 할당 / 세 글자 월(사용자 정의)"
+    50205 "삽입 / 열에 할당 / 텍스트 월(독일어)"
+    50206 "삽입 / 열에 할당 / 텍스트 월(사용자 정의)"
+    50207 "삽입 / 열에 할당 / 월 숫자"
+    50208 "삽입 / 열에 할당 / 일 숫자"
+    50209 "삽입 / 열에 할당 / 연도 숫자"
+    50210 "삽입 / 열에 할당 / 시간"
+    50211 "삽입 / 열에 할당 / 연도 또는 시간"
+    50212 "삽입 / 열에 할당 / 정확한 개수의 문자"
+    50213 "삽입 / 열에 할당 / 검색한 문자열의 끝까지 모든 문자"
+    50214 "삽입 / 열에 할당 / 검색한 문자열 앞까지 모든 문자"
+    50215 "삽입 / 열에 할당 / Unix 링크(링크 이름과 대상 분리)"
+    50216 "삽입 / 열에 할당 / Unix 장치"
+    50217 "삽입 / 열에 할당 / 식"
+    50218 "삽입 / 열의 공백 잘라내기 / 앞"
+    50219 "삽입 / 열의 공백 잘라내기 / 뒤"
+    50220 "삽입 / 열의 공백 잘라내기 / 앞과 뒤"
+    50221 "삽입 / 식의 상태 변수 및 연산자 / 비어 있지 않은 첫 줄임"
+    50222 "삽입 / 식의 상태 변수 및 연산자 / 비어 있지 않은 마지막 줄임"
+    50223 "삽입 / 식의 상태 변수 및 연산자 / 다음 문자"
+    50224 "삽입 / 식의 상태 변수 및 연산자 / 다음 단어"
+    50225 "삽입 / 식의 상태 변수 및 연산자 / 줄의 나머지"
+    50226 "삽입 / 식의 상태 변수 및 연산자 / 같음"
+    50227 "삽입 / 식의 상태 변수 및 연산자 / 같지 않음"
+    50228 "삽입 / 식의 상태 변수 및 연산자 / 문자열 같음(대/소문자 구분 안 함)"
+    50229 "삽입 / 식의 상태 변수 및 연산자 / 문자열 같지 않음(대/소문자 구분 안 함)"
+    50230 "삽입 / 식의 상태 변수 및 연산자 / 부분 문자열이 문자열에 있음"
+    50231 "삽입 / 식의 상태 변수 및 연산자 / 부분 문자열이 문자열에 없음"
+    50232 "삽입 / 식의 상태 변수 및 연산자 / 문자열이 문자열로 끝남"
+    50233 "삽입 / 식의 상태 변수 및 연산자 / 문자열이 문자열로 끝나지 않음"
+    50234 "삽입 / 기타 / 다음 경우에만 계속"
+    50235 "삽입 / 기타 / 열에 문자열 추가"
+    50236 "삽입 / 기타 / 지정한 문자 수만큼 뒤로 이동"
+    50237 "삽입 / 기타 / 열에서 문자열 끝 잘라내기"
+END
+
+STRINGTABLE
+BEGIN
+    50300 "다시 시도"
+    50301 "대체 이름 사용"
+    50302 "기존 디렉터리 사용"
+    50303 "이어서 하기"
+    50304 "이어서 하기 또는 덮어쓰기"
+    50305 "다시 시도"
+    50306 "대체 이름 사용"
+    50307 "기존 디렉터리 사용"
+    50308 "이어서 하기 또는 덮어쓰기"
+    50309 "다시 시도"
+    50310 "대체 이름 사용"
+    50311 "기존 디렉터리 사용"
+    50312 "이어서 하기"
+    50313 "이어서 하기 또는 덮어쓰기"
+    50314 "다시 시도"
+    50315 "대체 이름 사용"
+    50316 "기존 디렉터리 사용"
+    50317 "이어서 하기"
+    50318 "이어서 하기 또는 덮어쓰기"
+    50319 "다시 시도"
+    50320 "대체 이름 사용"
+    50321 "기존 디렉터리 사용"
+    50322 "이어서 하기 또는 덮어쓰기"
+    50323 "다시 시도"
+    50324 "대체 이름 사용"
+    50325 "기존 디렉터리 사용"
+    50326 "이어서 하기"
+    50327 "이어서 하기 또는 덮어쓰기"
+    50328 "다시 시도"
+    50329 "대체 이름 사용"
+    50330 "기존 디렉터리 사용"
+    50331 "이어서 하기"
+    50332 "이어서 하기 또는 덮어쓰기"
+    50333 "다시 시도"
+    50334 "대체 이름 사용"
+    50335 "기존 디렉터리 사용"
+    50336 "이어서 하기"
+    50337 "이어서 하기 또는 덮어쓰기"
+    50338 "다시 시도"
+    50339 "새 특성 설정..."
+    50340 "다시 시도"
+    50341 "삭제된 것으로 표시"
+    50342 "대체 이름 사용"
+    50343 "이어서 하기 또는 덮어쓰기"
+    50344 "파일 크기를 줄이고 다시 이어서 하기"
+    50345 "파일을 성공적으로 업로드된 것으로 표시"
+    50346 "삭제된 것으로 표시"
+END
+
+STRINGTABLE
+BEGIN
+    50360 "편집..."
+    50361 "삭제..."
+    50362 "위로 이동"
+    50363 "아래로 이동"
+    50364 "편집..."
+    50365 "삭제..."
+    50366 "위로 이동"
+    50367 "아래로 이동"
+END
+
+STRINGTABLE
+BEGIN
+    50368 "FTP 명령 보내기"
+END
+
+STRINGTABLE
+BEGIN
+    50369 "패널에 표시"
+END
+
+STRINGTABLE
+BEGIN
+    50370 "전송 모드: 자동"
+    50371 "전송 모드: ASCII"
+    50372 "전송 모드: 이진"
+    50373 "FTP 서버에 연결..."
+    50374 "책갈피 구성..."
+    50375 "로그 표시..."
+    50376 "새로 고침"
+    50377 "책갈피 추가..."
+    50378 "FTP 명령 보내기..."
+    50379 "원시 목록 표시..."
+    50380 "숨김 파일 및 디렉터리 표시(Unix)"
+    50381 "인증서 표시..."
+    50382 "연결 끊기..."
+END

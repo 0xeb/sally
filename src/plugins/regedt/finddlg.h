@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -102,11 +102,13 @@ protected:
     TIndirectArray<CFoundFilesData> Data;
     CCS DataCriticalSection; // critical section for accessing the data
     CFindDialog* SearchDialog;
+    std::uint64_t ActionRevision = 1;
 
 public:
     CFoundFilesListView(CFindDialog* searchDialog);
     virtual ~CFoundFilesListView();
 
+    sally::plugin_actions::ActionState::Fields ActionSnapshot();
     void StoreItemsState();
     void RestoreItemsState();
 
@@ -164,6 +166,13 @@ class CComboboxEdit: public CWindow
 class CFindDialog : public CDialogEx
 {
 protected:
+    sally::plugin_actions::ActionState::Fields ActionSnapshot() override;
+    bool ActionAvailable(unsigned command) override;
+    SallyActionStatusV1 ExecuteAction(unsigned command) override;
+    const wchar_t* ActionContext() const override;
+    void OnActionInput() override;
+    sally::plugin_actions::MainTargetOrigin Destination;
+    sally::plugin_actions::ViewerThreadLifetime SearchWorkers;
     std::wstring LookInInit;
 
     // layout parameters
@@ -225,6 +234,17 @@ public:
     void UpdateStatusText(BOOL searchFinished = FALSE);
     void OnEnterIdle();
 
+    void SetResultFocus(bool focused, HWND next = nullptr)
+    {
+        // Retain the last child context while another UI thread owns focus,
+        // including the main-owned shortcut editor. Only a transfer to a real
+        // control in this Find window changes its active child context.
+        if (!focused && (!next || (next != HWindow && !IsChild(HWindow, next)))) return;
+        const auto root = next ? GetAncestor(next, GA_ROOT) : nullptr;
+        if (!focused && (Commands.Interacting() || !IsWindowEnabled(HWindow) ||
+            (root && GetPropW(root, SALLY_ACTION_PALETTE_OWNER_PROPERTY) == HWindow))) return;
+        Commands.SetContext(focused ? L"find.results" : L"find");
+    }
     void StartSearch();
     void StopSearch();
     virtual void Validate(CTransferInfoEx& ti);

@@ -121,3 +121,8 @@ STRINGTABLE
   IDS_USER_ABORT, "Prerušené užívateľom."
   IDS_ERROR, "Chyba"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta príkazov"
+END

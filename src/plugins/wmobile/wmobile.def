@@ -2,3 +2,5 @@ LIBRARY WMOBILE.DLL
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+
+EXPORTS SallyPluginConnectActionsV1

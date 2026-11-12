@@ -39,7 +39,7 @@ BEGIN
     LTEXT           "Controleren van:",IDC_LABEL,5,68,58,8,WS_CLIPSIBLINGS
     CONTROL         "Voortgang1",IDC_PROGRESS,"msctls_progress32",PBS_SMOOTH | WS_CLIPSIBLINGS | WS_BORDER,67,68,76,8
     LTEXT           "",IDC_LABEL_RESULT,5,68,140,8,WS_CLIPSIBLINGS
-    PUSHBUTTON      "&Selectie",IDC_BUTTON_FOCUS,149,65,50,14,WS_CLIPSIBLINGS
+    PUSHBUTTON      "Be&stand tonen",IDC_BUTTON_FOCUS,149,65,50,14,WS_CLIPSIBLINGS
     DEFPUSHBUTTON   "S&toppen",IDC_BUTTON_CLOSE,205,65,50,14,WS_CLIPSIBLINGS
 END
 
@@ -97,7 +97,7 @@ STRINGTABLE
  IDS_VERIFYING "Controleren van..."
  IDS_OK "OK"
  IDS_CORRUPT "Beschadigd"
- IDS_MENU_CALCULATE "&Berekenen controlesommen..."
+ IDS_MENU_CALCULATE "Controlesommen &berekenen..."
  IDS_MENU_VERIFY "&Controleren van controlesommen..."
  IDS_CONFIG_CONFLICT "De configuratie is reeds geopend."
  IDS_CONFIG_CHANGES_EFFECT "De wijzigingen zijn de eerst volgende keer van kracht wanneer u kiest voor 'Berekenen controllesommen'."
@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "Kan bewerking niet afmaken omdat de naam te lang is."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+    IDS_ACTION_SAVE "&Opslaan..."
+    IDS_ACTION_CONFIGURE "Con&figureren..."
+    IDS_ACTION_FOCUS "Be&stand tonen"
+END

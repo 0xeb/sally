@@ -20,6 +20,15 @@
 #include "plugindarkmode.h"
 #include "rename_utils.h"
 #include "adapter_actions.h"
+#include "command_actions.h"
+#include "dialog_action_endpoint.h"
+#include "dialog_action_window.h"
+#include <shellapi.h>
+#include "copy_to_action_state.h"
+#include "copy_to_path_resolver.h"
+#include "metadata_action_state.h"
+#include "../../common/commands/CompositionChordGuard.h"
+#include "../../common/commands/CompositionNativeInput.h"
 #include "print_layout.h"
 #include "pictview.rh2"
 #include "lang/lang.rh"
@@ -426,9 +435,11 @@ class CCopyToDialog : public CPictViewDialog
 {
 public:
     CCopyToDialog(HWND parent, const std::wstring& sourcePath, ViewerCopyToHistory& history, std::wstring& targetPath)
-        : CPictViewDialog(IDD_COPYTO, parent, IDD_COPYTO), m_sourcePath(sourcePath), m_history(history), m_targetPath(targetPath)
+        : CPictViewDialog(IDD_COPYTO, parent, IDD_COPYTO), m_sourcePath(sourcePath), m_history(history), m_targetPath(targetPath), m_actionState(history.LastIndex, history.Targets)
     {
     }
+
+    ~CCopyToDialog() override { CloseActions(); }
 
     void Validate(CTransferInfo& ti) override
     {
@@ -448,7 +459,7 @@ public:
 
         // Sally resolves the entry: relative to the viewed file's folder, with its own messages.
         int errorTextId = 0;
-        if (!SPLSalGetFullNameOwned(DialogGeneral, directory, &errorTextId, sourceDirectory.c_str()))
+        if (!ResolveCopyToDirectory(directory, errorTextId, sourceDirectory))
         {
             std::wstring text;
             if (errorTextId == GFN_EMPTYNAMENOTALLOWED || !SPLGetGFNErrorTextOwned(DialogGeneral, errorTextId, text))
@@ -483,37 +494,303 @@ public:
 protected:
     INT_PTR DialogProc(UINT message, WPARAM wParam, LPARAM lParam) override
     {
-        if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED)
+        if (message == WM_INITDIALOG)
         {
-            EnableLines();
-            for (size_t i = 0; i < std::size(CopyToBrowseIds); ++i)
+            const auto result = CPictViewDialog::DialogProc(message, wParam, lParam);
+            m_initializing = false;
+            SyncFromControls();
+            InitializeActions();
+            return result;
+        }
+        if (message == WM_DESTROY) CloseActions();
+        if (message == WM_CLOSE && m_actionState.Browsing()) return TRUE;
+        if (message == WM_COMMAND && !m_initializing && !m_updating)
+        {
+            if (m_actionState.Browsing() && (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL || LOWORD(wParam) == IDHELP)) return TRUE;
+            if (HIWORD(wParam) == EN_CHANGE) SyncFromControls();
+            if (HIWORD(wParam) == BN_CLICKED)
             {
-                if (LOWORD(wParam) != CopyToBrowseIds[i])
-                    continue;
-                const std::wstring initial = SPLGetDlgItemTextOwned(HWindow, CopyToEditIds[i]);
-                std::wstring chosen;
-                if (SPLGetTargetDirectoryOwned(DialogGeneral, HWindow, HWindow, initial.c_str(),
-                                               ViewerText(IDS_SELECTTARGETDIR), chosen, FALSE, initial.c_str()))
-                    SetDlgItemTextW(HWindow, CopyToEditIds[i], chosen.c_str());
+                SyncFromControls();
+                EnableLines();
+                if (CopyToActionForCommand(LOWORD(wParam)))
+                {
+                    RouteCommand(LOWORD(wParam));
+                    return TRUE;
+                }
             }
+        }
+        if (message == WM_INITMENUPOPUP && reinterpret_cast<HMENU>(wParam) == GetSystemMenu(HWindow, FALSE))
+        {
+            UpdatePaletteMenu();
+            m_menuCaptured = SyncFromControls() && m_endpoint.Capture(SALLY_ACTION_SOURCE_MENU, m_menuOrigin);
+            m_menuToken = m_actionState.Capture();
+            m_systemMenuActive = true;
+        }
+        if (message == WM_UNINITMENUPOPUP) m_systemMenuActive = false;
+        if (message == WM_SYSCOMMAND)
+        {
+            const auto command = wParam & 0xfff0;
+            if (m_actionState.Browsing()) return TRUE;
+            if (command == PaletteSystemCommand)
+            {
+                m_systemMenuActive = false;
+                SyncFromControls();
+                if (m_menuCaptured && m_actionState.Matches(m_menuToken)) RouteCommand(CMD_COMMAND_PALETTE, &m_menuOrigin);
+                m_menuCaptured = false;
+                return TRUE;
+            }
+            m_menuCaptured = false;
         }
         return CPictViewDialog::DialogProc(message, wParam, lParam);
     }
 
 private:
+    static constexpr UINT_PTR ActionSubclassId = 0x50564354;
+    static constexpr UINT PaletteSystemCommand = 0xeed0;
+    static_assert(CopyToActionState::SlotCount == ViewerCopyToHistoryEntryCount, "stable action slot per native row");
+    static std::size_t Slot(unsigned command)
+    {
+        for (std::size_t i = 0; i < std::size(CopyToBrowseIds); ++i) if (CopyToBrowseIds[i] == command) return i;
+        return CopyToActionState::SlotCount;
+    }
+    bool SyncFromControls() noexcept
+    {
+        if (!m_actionState.Live() || !HWindow || !IsWindow(HWindow)) return false;
+        try
+        {
+            CopyToActionState::Targets values;
+            int selected = -1;
+            for (std::size_t i = 0; i < values.size(); ++i)
+            {
+                values[i] = SPLGetDlgItemTextOwned(HWindow, CopyToEditIds[i]);
+                if (IsDlgButtonChecked(HWindow, CopyToRadioIds[i]) == BST_CHECKED) selected = static_cast<int>(i);
+            }
+            m_actionState.Select(selected);
+            for (std::size_t i = 0; i < values.size(); ++i) m_actionState.Edit(i, std::move(values[i]));
+            m_syncFailed = false;
+            return true;
+        }
+        catch (...)
+        {
+            m_actionState.Invalidate();
+            m_syncFailed = true;
+            return false;
+        }
+    }
+    bool Available(unsigned command) const
+    {
+        if (!m_actionState.Live() || m_syncFailed || m_actionState.Browsing() || m_systemMenuActive || m_composition ||
+            !IsWindowEnabled(HWindow) || GetCapture()) return false;
+        if (command == CMD_COMMAND_PALETTE) return m_endpoint.Ready();
+        return DialogGeneral && m_actionState.CanBrowse(Slot(command));
+    }
+    SallyActionStatusV1 ExecuteCommand(unsigned command)
+    {
+        if (!Available(command)) return SALLY_ACTION_UNAVAILABLE;
+        const auto slot = Slot(command);
+        if (slot == CopyToActionState::SlotCount) return SALLY_ACTION_UNSUPPORTED;
+        const std::wstring initial = m_actionState.Target(slot);
+        const auto browse = m_actionState.Begin(slot);
+        if (!browse) return SALLY_ACTION_UNAVAILABLE;
+        struct CancelBrowse
+        {
+            CopyToActionState& State; CopyToActionState::Browse Ticket;
+            ~CancelBrowse() { State.Finish(Ticket, std::nullopt); }
+        } guard{m_actionState, *browse};
+        std::wstring chosen;
+        const bool accepted = SPLGetTargetDirectoryOwned(DialogGeneral, HWindow, HWindow, initial.c_str(),
+            ViewerText(IDS_SELECTTARGETDIR), chosen, FALSE, initial.c_str()) != FALSE;
+        if (!m_actionState.Live() || !HWindow || !IsWindow(HWindow)) return SALLY_ACTION_STALE_ORIGIN;
+        SyncFromControls(); // catches programmatic edits/radio changes during the nested picker
+        const bool applied = m_actionState.Finish(*browse, accepted ? std::optional<std::wstring>(std::move(chosen)) : std::nullopt);
+        if (applied)
+        {
+            m_updating = true;
+            const bool written = SetDlgItemTextW(HWindow, CopyToEditIds[slot], m_actionState.Target(slot).c_str()) != FALSE;
+            m_updating = false;
+            if (!written) { SyncFromControls(); return SALLY_ACTION_UNAVAILABLE; }
+        }
+        EnableLines();
+        return accepted && !applied ? SALLY_ACTION_STALE_ORIGIN : SALLY_ACTION_OK;
+    }
+    void RouteCommand(unsigned command, const SallyActionOriginV1* captured = nullptr)
+    {
+        const auto action = CopyToActionForCommand(command);
+        if (!action || m_actionState.Browsing() || m_systemMenuActive) return;
+        if (!m_endpoint.Connected()) { ExecuteCommand(command); return; }
+        SallyActionOriginV1 origin{};
+        if (captured) origin = *captured;
+        else if (!m_endpoint.Capture(SALLY_ACTION_SOURCE_DIRECT, origin)) return;
+        m_endpoint.Invoke(action->Id, origin);
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL CaptureActions(void* data, SallyActionStateV1* result)
+    {
+        auto& dialog = *static_cast<CCopyToDialog*>(data);
+        if (!result || result->Size < sizeof(*result) || result->Version != SALLY_ACTIONS_ABI_V1) return SALLY_ACTION_INVALID_ARGUMENT;
+        if (!dialog.m_actionState.Live()) return SALLY_ACTION_QUIESCING;
+        if (dialog.m_composition) return SALLY_ACTION_UNAVAILABLE;
+        if (!dialog.SyncFromControls()) return SALLY_ACTION_OUT_OF_MEMORY;
+        const auto state = dialog.m_actionState.Capture();
+        std::copy(state.begin(), state.end(), std::begin(result->Values));
+        return SALLY_ACTION_OK;
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL QueryAction(void* data, std::uint64_t adapter,
+        const SallyActionOriginV1*, SallyActionQueryV1* result)
+    {
+        const auto action = CopyToActionForAdapter(adapter);
+        if (!action) return SALLY_ACTION_MISSING;
+        if (!result || result->Size < sizeof(*result) || result->Version != SALLY_ACTIONS_ABI_V1) return SALLY_ACTION_INVALID_ARGUMENT;
+        result->Flags = static_cast<CCopyToDialog*>(data)->Available(action->Command) ? SALLY_ACTION_AVAILABLE : 0;
+        result->ReasonLength = 0;
+        return SALLY_ACTION_OK;
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL ExecuteAction(void* data, std::uint64_t adapter, const SallyActionOriginV1*)
+    {
+        const auto action = CopyToActionForAdapter(adapter);
+        return action ? static_cast<CCopyToDialog*>(data)->ExecuteCommand(action->Command) : SALLY_ACTION_MISSING;
+    }
+    static void SALLY_ACTION_CALL BindingsChanged(void* data, std::uint64_t)
+    {
+        auto& dialog = *static_cast<CCopyToDialog*>(data);
+        if (!dialog.m_systemMenuActive) dialog.UpdatePaletteMenu();
+    }
+    bool ProtectedKey(HWND window, WPARAM key) const
+    {
+        if (m_actionState.Browsing() || m_systemMenuActive || GetCapture() || GetKeyState(VK_MENU) < 0 ||
+            key == VK_ESCAPE || key == VK_RETURN || key == VK_TAB || key == VK_F1 || key == VK_APPS ||
+            (key == VK_F10 && GetKeyState(VK_SHIFT) < 0) || key == VK_PROCESSKEY || key == VK_PACKET ||
+            (key >= VK_PRIOR && key <= VK_DOWN)) return true;
+        const bool control = GetKeyState(VK_CONTROL) < 0;
+        if (!control && ((key >= '0' && key <= 'Z') || (key >= VK_NUMPAD0 && key <= VK_DIVIDE) ||
+            (key >= VK_OEM_1 && key <= VK_OEM_102) || key == VK_SPACE || key == VK_INSERT || key == VK_DELETE || key == VK_BACK)) return true;
+        if (control)
+            for (const auto edit : CopyToEditIds)
+                if (window == GetDlgItem(HWindow, edit))
+                    switch (key)
+                    {
+                    case 'A': case 'C': case 'V': case 'X': case 'Z': case 'Y':
+                    case VK_INSERT: case VK_DELETE: case VK_BACK: return true;
+                    }
+        return false;
+    }
+    static LRESULT CALLBACK ActionInput(HWND window, UINT message, WPARAM key, LPARAM flags, UINT_PTR id, DWORD_PTR value)
+    {
+        auto& dialog = *reinterpret_cast<CCopyToDialog*>(value);
+        if (message == WM_IME_STARTCOMPOSITION || message == WM_IME_ENDCOMPOSITION)
+        {
+            if (message == WM_IME_STARTCOMPOSITION) dialog.m_composition = window;
+            else if (dialog.m_composition == window) dialog.m_composition = nullptr;
+            dialog.m_actionState.Invalidate(); // Even a cancelled composition retires queued/menu origins.
+        }
+        if (sally::commands::ObserveCompositionInput(window, message, key)) return 0;
+        if (message == WM_KILLFOCUS || message == WM_INPUTLANGCHANGE)
+        {
+            dialog.m_inputKeys.Reset();
+            if (dialog.m_composition == window) { dialog.m_composition = nullptr; dialog.m_actionState.Invalidate(); }
+        }
+        const bool input = message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_KEYUP || message == WM_SYSKEYUP;
+        const bool composing = input && dialog.m_inputKeys.Protect(reinterpret_cast<std::uintptr_t>(window), static_cast<unsigned>(key),
+            message == WM_KEYDOWN || message == WM_SYSKEYDOWN, dialog.m_composition != nullptr,
+            GetKeyState(VK_CONTROL) < 0 || GetKeyState(VK_SHIFT) < 0 || GetKeyState(VK_MENU) < 0);
+        if (message == WM_GETDLGCODE && (dialog.m_composition == window || dialog.m_inputKeys.Pending() || sally::commands::CompositionTerminatorPending(window)))
+            return DefSubclassProc(window, message, key, flags) | DLGC_WANTALLKEYS;
+        if (message == WM_KEYDOWN && dialog.m_endpoint.HandleKey(key, flags, dialog.ProtectedKey(window, key) || composing, composing)) return 0;
+        if (message == WM_DESTROY)
+        {
+            RemoveWindowSubclass(window, ActionInput, id);
+            if (window == dialog.HWindow) dialog.CloseActions();
+        }
+        return DefSubclassProc(window, message, key, flags);
+    }
+    static BOOL CALLBACK AttachInput(HWND window, LPARAM value)
+    {
+        auto& dialog = *reinterpret_cast<CCopyToDialog*>(value);
+        DWORD_PTR previous = 0;
+        if ((GetWindowSubclass(window, ActionInput, ActionSubclassId, &previous) && previous != reinterpret_cast<DWORD_PTR>(&dialog)) ||
+            !SetWindowSubclass(window, ActionInput, ActionSubclassId, reinterpret_cast<DWORD_PTR>(&dialog))) dialog.m_attachFailed = true;
+        return TRUE;
+    }
+    static BOOL CALLBACK DetachInput(HWND window, LPARAM value)
+    {
+        DWORD_PTR owner = 0;
+        if (GetWindowSubclass(window, ActionInput, ActionSubclassId, &owner) && owner == static_cast<DWORD_PTR>(value))
+        {
+            RemovePropW(window, sally::commands::CompositionActiveProperty);
+            RemovePropW(window, sally::commands::CompositionTerminatorProperty);
+            RemoveWindowSubclass(window, ActionInput, ActionSubclassId);
+        }
+        return TRUE;
+    }
+    void InitializeActions() noexcept
+    {
+        try
+        {
+            if (m_endpoint.Initialize(GetActionConnection(), HWindow, L"copy-to", this, CaptureActions, QueryAction, ExecuteAction, BindingsChanged))
+            {
+                m_hooks = true;
+                AttachInput(HWindow, reinterpret_cast<LPARAM>(this));
+                EnumChildWindows(HWindow, AttachInput, reinterpret_cast<LPARAM>(this));
+                if (m_attachFailed) CloseActions();
+                else
+                {
+                    const auto menu = GetSystemMenu(HWindow, FALSE);
+                    if (menu && AppendMenuW(menu, MF_SEPARATOR, 0, nullptr))
+                        AppendMenuW(menu, MF_STRING, PaletteSystemCommand, ViewerText(IDS_PV_COMMAND_PALETTE));
+                    UpdatePaletteMenu();
+                }
+            }
+        }
+        catch (...) { CloseActions(); }
+        EnableLines();
+    }
+    void UpdatePaletteMenu() noexcept
+    {
+        try
+        {
+            if (!m_endpoint.Ready() || !HWindow) return;
+            const auto menu = GetSystemMenu(HWindow, FALSE);
+            std::wstring text = ViewerText(IDS_PV_COMMAND_PALETTE);
+            const auto shortcut = m_endpoint.Shortcut(L"viewer.command-palette");
+            if (!shortcut.empty()) text += L"\t" + shortcut;
+            ModifyMenuW(menu, PaletteSystemCommand, MF_BYCOMMAND | MF_STRING, PaletteSystemCommand, text.c_str());
+        }
+        catch (...) {}
+    }
+    void CloseActions() noexcept
+    {
+        m_actionState.Close();
+        m_endpoint.Close();
+        if (m_hooks)
+        {
+            m_hooks = false;
+            if (HWindow) EnumChildWindows(HWindow, DetachInput, reinterpret_cast<LPARAM>(this));
+            DetachInput(HWindow, reinterpret_cast<LPARAM>(this));
+        }
+        m_composition = nullptr;
+        m_inputKeys.Reset();
+        m_menuCaptured = false;
+    }
     void EnableLines()
     {
         for (size_t i = 0; i < std::size(CopyToRadioIds); ++i)
         {
             const BOOL enabled = IsDlgButtonChecked(HWindow, CopyToRadioIds[i]) == BST_CHECKED;
             EnableWindow(GetDlgItem(HWindow, CopyToEditIds[i]), enabled);
-            EnableWindow(GetDlgItem(HWindow, CopyToBrowseIds[i]), enabled);
+            EnableWindow(GetDlgItem(HWindow, CopyToBrowseIds[i]), enabled && (!m_endpoint.Connected() || m_endpoint.Ready()));
         }
     }
 
-    const std::wstring& m_sourcePath;
+    const std::wstring m_sourcePath;
     ViewerCopyToHistory& m_history;
     std::wstring& m_targetPath;
+    CopyToActionState m_actionState;
+    DialogActionEndpoint m_endpoint;
+    bool m_initializing = true, m_updating = false, m_syncFailed = false, m_hooks = false, m_attachFailed = false;
+    bool m_systemMenuActive = false, m_menuCaptured = false;
+    HWND m_composition = nullptr;
+    sally::commands::CompositionChordGuard m_inputKeys;
+    CopyToActionState::Token m_menuToken{};
+    SallyActionOriginV1 m_menuOrigin{};
 };
 
 // ------------------------------------------------------------------------------------------
@@ -545,15 +822,32 @@ protected:
                 DialogGui->AttachStaticText(HWindow, IDC_ABOUT_PVW32, STF_BOLD);
                 CGUIHyperLinkAbstract* link = DialogGui->AttachHyperLink(HWindow, IDC_ABOUT_WWW, STF_UNDERLINE | STF_HYPERLINK_COLOR);
                 if (link != nullptr)
-                    link->SetActionOpen(Sally::Urls::Website);
+                    link->SetActionPostCommand(IDC_ABOUT_WWW);
                 // Support is Sally's issue tracker; the closed engine's e-mail address went with it.
                 link = DialogGui->AttachHyperLink(HWindow, IDC_ABOUT_SUPPORT, STF_UNDERLINE | STF_HYPERLINK_COLOR);
                 if (link != nullptr)
-                    link->SetActionOpen(Sally::Urls::Issues);
+                    link->SetActionPostCommand(IDC_ABOUT_SUPPORT);
             }
         }
+        if (message == WM_INITDIALOG)
+        {
+            const auto result = CPictViewDialog::DialogProc(message, wParam, lParam);
+            m_actions.Initialize(HWindow, L"about", ViewerText(IDS_PV_COMMAND_PALETTE),
+                [this] { return DialogActionWindow::Controls(HWindow, {IDC_ABOUT_WWW, IDC_ABOUT_SUPPORT}); },
+                [](unsigned command) { return command == IDC_ABOUT_WWW || command == IDC_ABOUT_SUPPORT; },
+                [this](unsigned command)
+                {
+                    const auto url = command == IDC_ABOUT_WWW ? Sally::Urls::Website : Sally::Urls::Issues;
+                    return reinterpret_cast<INT_PTR>(ShellExecuteW(HWindow, L"open", url, nullptr, nullptr, SW_SHOWNORMAL)) > 32 ? SALLY_ACTION_OK : SALLY_ACTION_UNAVAILABLE;
+                });
+            return result;
+        }
+        if (message == WM_COMMAND && m_actions.Route(LOWORD(wParam))) return TRUE;
+        if (message == WM_DESTROY) m_actions.Close();
         return CPictViewDialog::DialogProc(message, wParam, lParam);
     }
+private:
+    DialogActionWindow m_actions;
 };
 
 // ------------------------------------------------------------------------------------------
@@ -666,15 +960,19 @@ class CExifDialog : public CPictViewDialog
 {
 public:
     CExifDialog(HWND parent, const std::vector<ImageExifEntry>& entries)
-        : CPictViewDialog(DLG_IMGEXIF, parent, DLG_IMGEXIF), m_entries(entries), m_preferences(GetMetadataDetailsPreferences())
+        : CPictViewDialog(DLG_IMGEXIF, parent, DLG_IMGEXIF), m_entries(entries), m_preferences(GetMetadataDetailsPreferences()),
+          m_actionState(m_entries.size(), m_preferences.GroupHighlights, m_preferences.HighlightedTags)
     {
     }
+
+    ~CExifDialog() override { CloseActions(); }
 
     void Transfer(CTransferInfo& ti) override
     {
         if (ti.Type == ttDataFromWindow)
         {
-            m_preferences.GroupHighlights = IsDlgButtonChecked(HWindow, IDC_IMGEXIF_GROUP) == BST_CHECKED;
+            m_preferences.GroupHighlights = m_actionState.Grouped();
+            m_preferences.HighlightedTags = m_actionState.HighlightedTags();
             m_commit = true;
         }
     }
@@ -697,6 +995,7 @@ protected:
             FillList();
             ListView_SetColumnWidth(m_list, 0, LVSCW_AUTOSIZE);
             ListView_SetColumnWidth(m_list, 1, LVSCW_AUTOSIZE_USEHEADER);
+            InitializeActions();
             break; // CPictViewDialog centers the dialog on the viewer
         }
 
@@ -713,24 +1012,13 @@ protected:
             break;
 
         case WM_COMMAND:
-            if (HIWORD(wParam) == BN_CLICKED)
+            if (HIWORD(wParam) == BN_CLICKED && MetadataActionForCommand(LOWORD(wParam)))
             {
-                switch (LOWORD(wParam))
-                {
-                case IDC_IMGEXIF_GROUP:
-                    FillList();
-                    return TRUE;
-                case IDC_IMGEXIF_HIGHLIGHT:
-                    ToggleHighlight();
-                    return TRUE;
-                case IDC_IMGEXIF_COPY:
-                {
-                    const int entry = FocusedEntry();
-                    if (entry >= 0 && DialogGeneral != nullptr)
-                        DialogGeneral->CopyTextToClipboard(m_entries[static_cast<size_t>(entry)].Value.c_str(), -1, FALSE, HWindow);
-                    return TRUE;
-                }
-                }
+                // Auto-checkboxes have already changed their visual state;
+                // restore the model before capturing one shared toggle action.
+                SyncActionControls();
+                RouteCommand(LOWORD(wParam));
+                return TRUE;
             }
             break;
 
@@ -748,6 +1036,7 @@ protected:
 
         case WM_DESTROY:
         {
+            CloseActions();
             RECT rect = {};
             GetWindowRect(HWindow, &rect);
             m_preferences.WindowWidth = rect.right - rect.left;
@@ -768,6 +1057,195 @@ protected:
     }
 
 private:
+    static constexpr UINT_PTR ActionSubclassId = 0x50564d44;
+    static bool CommandKind(unsigned command, MetadataActionKind& kind)
+    {
+        if (command == IDC_IMGEXIF_GROUP) kind = MetadataActionKind::Group;
+        else if (command == IDC_IMGEXIF_HIGHLIGHT) kind = MetadataActionKind::Highlight;
+        else if (command == IDC_IMGEXIF_COPY) kind = MetadataActionKind::Copy;
+        else return false;
+        return true;
+    }
+    bool ActionAvailable(unsigned command, bool menuPreview = false) const
+    {
+        if (!m_actionState.Live() || m_rebuilding || m_composition || (m_menuActive && !menuPreview) || !IsWindowEnabled(HWindow) || GetCapture()) return false;
+        if (command == CMD_COMMAND_PALETTE) return m_endpoint.Ready();
+        MetadataActionKind kind{};
+        return CommandKind(command, kind) && m_actionState.CanExecute(kind) &&
+            (kind != MetadataActionKind::Copy || DialogGeneral != nullptr);
+    }
+    SallyActionStatusV1 ExecuteCommand(unsigned command)
+    {
+        if (!ActionAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
+        if (command == IDC_IMGEXIF_GROUP)
+        {
+            if (m_actionState.ToggleGroup()) FillList();
+        }
+        else if (command == IDC_IMGEXIF_HIGHLIGHT) ToggleHighlight();
+        else if (command == IDC_IMGEXIF_COPY)
+        {
+            const auto value = m_entries[static_cast<size_t>(m_actionState.Focus())].Value;
+            if (!DialogGeneral->CopyTextToClipboard(value.c_str(), -1, FALSE, HWindow)) return SALLY_ACTION_UNAVAILABLE;
+        }
+        else return SALLY_ACTION_UNSUPPORTED; // palette metadata selects the host modal service
+        SyncActionControls();
+        return SALLY_ACTION_OK;
+    }
+    bool RouteCommand(unsigned command, const SallyActionOriginV1* captured = nullptr,
+        const MetadataActionState::Token* legacy = nullptr)
+    {
+        const auto action = MetadataActionForCommand(command);
+        if (!action) return false;
+        if (m_menuActive || (legacy && !m_actionState.Matches(*legacy))) return true;
+        if (!m_endpoint.Connected()) { ExecuteCommand(command); return true; }
+        SallyActionOriginV1 origin{};
+        if (captured) origin = *captured;
+        else if (!m_endpoint.Capture(SALLY_ACTION_SOURCE_DIRECT, origin)) return true;
+        m_endpoint.Invoke(action->Id, origin);
+        return true;
+    }
+    void SyncActionControls()
+    {
+        CheckDlgButton(HWindow, IDC_IMGEXIF_GROUP, m_actionState.Grouped() ? BST_CHECKED : BST_UNCHECKED);
+        const auto entry = m_actionState.Focus();
+        CheckDlgButton(HWindow, IDC_IMGEXIF_HIGHLIGHT,
+            entry >= 0 && m_actionState.Highlighted(m_entries[static_cast<size_t>(entry)].Tag) ? BST_CHECKED : BST_UNCHECKED);
+        for (const auto command : {IDC_IMGEXIF_GROUP, IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY})
+        {
+            MetadataActionKind kind{};
+            CommandKind(command, kind);
+            const bool connected = !m_endpoint.Connected() || m_endpoint.Ready();
+            EnableWindow(GetDlgItem(HWindow, command), connected && m_actionState.CanExecute(kind) &&
+                (kind != MetadataActionKind::Copy || DialogGeneral != nullptr));
+        }
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL CaptureActions(void* data, SallyActionStateV1* result)
+    {
+        auto& dialog = *static_cast<CExifDialog*>(data);
+        if (!result || result->Size < sizeof(*result) || result->Version != SALLY_ACTIONS_ABI_V1) return SALLY_ACTION_INVALID_ARGUMENT;
+        if (!dialog.m_actionState.Live() || dialog.m_rebuilding) return SALLY_ACTION_QUIESCING;
+        if (dialog.m_composition) return SALLY_ACTION_UNAVAILABLE;
+        dialog.m_actionState.SetFocus(dialog.FocusedEntry());
+        const auto values = dialog.m_actionState.Capture();
+        std::copy(values.begin(), values.end(), std::begin(result->Values));
+        return SALLY_ACTION_OK;
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL QueryAction(void* data, std::uint64_t adapter,
+        const SallyActionOriginV1*, SallyActionQueryV1* query)
+    {
+        const auto& dialog = *static_cast<CExifDialog*>(data);
+        const auto action = MetadataActionForAdapter(adapter);
+        if (!action) return SALLY_ACTION_MISSING;
+        if (!query || query->Size < sizeof(*query) || query->Version != SALLY_ACTIONS_ABI_V1) return SALLY_ACTION_INVALID_ARGUMENT;
+        query->Flags = dialog.ActionAvailable(action->Command) ? SALLY_ACTION_AVAILABLE : 0;
+        if ((action->Command == IDC_IMGEXIF_GROUP && dialog.m_actionState.Grouped()) ||
+            (action->Command == IDC_IMGEXIF_HIGHLIGHT && dialog.m_actionState.Focus() >= 0 &&
+             dialog.m_actionState.Highlighted(dialog.m_entries[static_cast<size_t>(dialog.m_actionState.Focus())].Tag)))
+            query->Flags |= SALLY_ACTION_CHECKED;
+        query->ReasonLength = 0;
+        return SALLY_ACTION_OK;
+    }
+    static SallyActionStatusV1 SALLY_ACTION_CALL ExecuteAction(void* data, std::uint64_t adapter, const SallyActionOriginV1*)
+    {
+        const auto action = MetadataActionForAdapter(adapter);
+        return action ? static_cast<CExifDialog*>(data)->ExecuteCommand(action->Command) : SALLY_ACTION_MISSING;
+    }
+    static void SALLY_ACTION_CALL BindingsChanged(void* data, std::uint64_t)
+    {
+        auto& dialog = *static_cast<CExifDialog*>(data);
+        // Menus read one current shortcut generation when they are constructed.
+        if (dialog.HWindow) InvalidateRect(dialog.HWindow, nullptr, FALSE);
+    }
+    bool ProtectedKey(HWND window, WPARAM key) const
+    {
+        const bool control = GetKeyState(VK_CONTROL) < 0;
+        const bool alt = GetKeyState(VK_MENU) < 0;
+        if (m_menuActive || GetCapture() || alt || key == VK_ESCAPE || key == VK_RETURN || key == VK_TAB ||
+            key == VK_F1 || key == VK_APPS || (key == VK_F10 && GetKeyState(VK_SHIFT) < 0) ||
+            key == VK_PROCESSKEY || key == VK_PACKET || (key >= VK_PRIOR && key <= VK_DOWN)) return true;
+        if (!control && ((key >= '0' && key <= 'Z') || (key >= VK_NUMPAD0 && key <= VK_DIVIDE) ||
+            (key >= VK_OEM_1 && key <= VK_OEM_102) || key == VK_SPACE || key == VK_BACK || key == VK_DELETE || key == VK_INSERT)) return true;
+        if (window == GetDlgItem(HWindow, IDC_IMGEXIF_INFO) && control)
+            switch (key)
+            {
+            case 'A': case 'C': case 'V': case 'X': case 'Z': case 'Y':
+            case VK_INSERT: case VK_BACK: case VK_DELETE: return true;
+            }
+        return false;
+    }
+    static LRESULT CALLBACK ActionInput(HWND window, UINT message, WPARAM key, LPARAM flags, UINT_PTR id, DWORD_PTR value)
+    {
+        auto& dialog = *reinterpret_cast<CExifDialog*>(value);
+        if (message == WM_IME_STARTCOMPOSITION || message == WM_IME_ENDCOMPOSITION)
+        {
+            if (message == WM_IME_STARTCOMPOSITION) dialog.m_composition = window;
+            else if (dialog.m_composition == window) dialog.m_composition = nullptr;
+            dialog.m_actionState.Invalidate(); // Even a cancelled composition retires queued/menu origins.
+        }
+        if (sally::commands::ObserveCompositionInput(window, message, key)) return 0;
+        if (message == WM_KILLFOCUS || message == WM_INPUTLANGCHANGE)
+        {
+            dialog.m_inputKeys.Reset();
+            if (dialog.m_composition == window) { dialog.m_composition = nullptr; dialog.m_actionState.Invalidate(); }
+        }
+        const bool input = message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_KEYUP || message == WM_SYSKEYUP;
+        const bool composing = input && dialog.m_inputKeys.Protect(reinterpret_cast<std::uintptr_t>(window), static_cast<unsigned>(key),
+            message == WM_KEYDOWN || message == WM_SYSKEYDOWN, dialog.m_composition != nullptr,
+            GetKeyState(VK_CONTROL) < 0 || GetKeyState(VK_SHIFT) < 0 || GetKeyState(VK_MENU) < 0);
+        if (message == WM_GETDLGCODE && (dialog.m_composition == window || dialog.m_inputKeys.Pending() || sally::commands::CompositionTerminatorPending(window)))
+            return DefSubclassProc(window, message, key, flags) | DLGC_WANTALLKEYS;
+        if (message == WM_KEYDOWN && dialog.m_endpoint.HandleKey(key, flags, dialog.ProtectedKey(window, key) || composing, composing)) return 0;
+        if (message == WM_DESTROY)
+        {
+            RemoveWindowSubclass(window, ActionInput, id);
+            if (window == dialog.HWindow) dialog.CloseActions();
+        }
+        return DefSubclassProc(window, message, key, flags);
+    }
+    static BOOL CALLBACK AttachInput(HWND window, LPARAM value)
+    {
+        auto& dialog = *reinterpret_cast<CExifDialog*>(value);
+        DWORD_PTR previous = 0;
+        if ((GetWindowSubclass(window, ActionInput, ActionSubclassId, &previous) && previous != reinterpret_cast<DWORD_PTR>(&dialog)) ||
+            !SetWindowSubclass(window, ActionInput, ActionSubclassId, reinterpret_cast<DWORD_PTR>(&dialog))) dialog.m_attachFailed = true;
+        return TRUE;
+    }
+    static BOOL CALLBACK DetachInput(HWND window, LPARAM value)
+    {
+        DWORD_PTR owner = 0;
+        if (GetWindowSubclass(window, ActionInput, ActionSubclassId, &owner) && owner == static_cast<DWORD_PTR>(value))
+        {
+            RemovePropW(window, sally::commands::CompositionActiveProperty);
+            RemovePropW(window, sally::commands::CompositionTerminatorProperty);
+            RemoveWindowSubclass(window, ActionInput, ActionSubclassId);
+        }
+        return TRUE;
+    }
+    void InitializeActions()
+    {
+        if (m_endpoint.Initialize(GetActionConnection(), HWindow, L"metadata", this,
+            CaptureActions, QueryAction, ExecuteAction, BindingsChanged))
+        {
+            m_hooks = true;
+            AttachInput(HWindow, reinterpret_cast<LPARAM>(this));
+            EnumChildWindows(HWindow, AttachInput, reinterpret_cast<LPARAM>(this));
+            if (m_attachFailed) CloseActions();
+        }
+        SyncActionControls();
+    }
+    void CloseActions()
+    {
+        m_actionState.Close();
+        m_endpoint.Close();
+        if (m_hooks)
+        {
+            m_hooks = false;
+            EnumChildWindows(HWindow, DetachInput, reinterpret_cast<LPARAM>(this));
+            DetachInput(HWindow, reinterpret_cast<LPARAM>(this));
+        }
+        m_composition = nullptr;
+        m_inputKeys.Reset();
+    }
     void InsertColumn(int index, UINT textId)
     {
         LVCOLUMNW column = {};
@@ -779,8 +1257,7 @@ private:
 
     bool IsHighlighted(uint16_t tag) const
     {
-        const auto& tags = m_preferences.HighlightedTags;
-        return std::find(tags.begin(), tags.end(), tag) != tags.end();
+        return m_actionState.Highlighted(tag);
     }
 
     int FocusedEntry() const
@@ -799,9 +1276,11 @@ private:
     void FillList()
     {
         const int focusedEntry = FocusedEntry();
+        struct Restore { bool& Flag; bool Before; ~Restore() { Flag = Before; } } restore{m_rebuilding, m_rebuilding};
+        m_rebuilding = true;
         SendMessageW(m_list, WM_SETREDRAW, FALSE, 0);
         ListView_DeleteAllItems(m_list);
-        const bool grouped = IsDlgButtonChecked(HWindow, IDC_IMGEXIF_GROUP) == BST_CHECKED;
+        const bool grouped = m_actionState.Grouped();
         int row = 0;
         int focusRow = 0;
         for (int pass = 0; pass < (grouped ? 2 : 1); ++pass)
@@ -829,22 +1308,16 @@ private:
             ListView_EnsureVisible(m_list, focusRow, FALSE);
         }
         SendMessageW(m_list, WM_SETREDRAW, TRUE, 0);
+        m_rebuilding = false;
+        m_actionState.SetFocus(FocusedEntry());
         ShowFocusedInfo();
+        SyncActionControls();
     }
 
     void ToggleHighlight()
     {
-        const int entry = FocusedEntry();
-        if (entry < 0)
-            return;
-        auto& tags = m_preferences.HighlightedTags;
-        const uint16_t tag = m_entries[static_cast<size_t>(entry)].Tag;
-        const auto found = std::find(tags.begin(), tags.end(), tag);
-        if (found == tags.end())
-            tags.push_back(tag);
-        else
-            tags.erase(found);
-        FillList();
+        const int entry = m_actionState.Focus();
+        if (entry >= 0 && m_actionState.ToggleHighlight(m_entries[static_cast<size_t>(entry)].Tag)) FillList();
     }
 
     void ShowFocusedInfo()
@@ -890,12 +1363,19 @@ private:
         }
 
         case LVN_ITEMCHANGED:
-            if ((reinterpret_cast<NMLISTVIEW*>(header)->uNewState & LVIS_FOCUSED) != 0)
+        {
+            const auto change = reinterpret_cast<NMLISTVIEW*>(header);
+            if (!m_rebuilding && ((change->uOldState ^ change->uNewState) & LVIS_FOCUSED))
+            {
+                m_actionState.SetFocus(FocusedEntry());
                 ShowFocusedInfo();
+                SyncActionControls();
+            }
             return false;
+        }
 
         case NM_DBLCLK:
-            PostMessageW(HWindow, WM_COMMAND, MAKEWPARAM(IDC_IMGEXIF_HIGHLIGHT, BN_CLICKED), 0);
+            RouteCommand(IDC_IMGEXIF_HIGHLIGHT);
             return false;
 
         case NM_RCLICK:
@@ -925,42 +1405,48 @@ private:
         return false;
     }
 
-    // Highlight (default), Copy, Group highlighted items - the dialog's own buttons.
+    // Every menu choice retains the original entry and generation through
+    // popup destruction. No posted raw command can retarget a later focus.
     void ShowContextMenu(int x, int y)
     {
-        if (DialogGui == nullptr || FocusedEntry() < 0)
-            return;
+        if (DialogGui == nullptr || m_menuActive || (FocusedEntry() < 0 && !m_endpoint.Ready())) return;
+        SallyActionOriginV1 origin{};
+        const bool captured = m_endpoint.Capture(SALLY_ACTION_SOURCE_MENU, origin);
+        const auto legacy = m_actionState.Capture();
+        struct MenuScope { bool& Active; ~MenuScope() { Active = false; } } scope{m_menuActive};
+        m_menuActive = true;
         CGUIMenuPopupAbstract* popup = DialogGui->CreateMenuPopup();
-        if (popup == nullptr)
-            return;
-        const int buttons[] = {IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY, 0, IDC_IMGEXIF_GROUP};
+        if (!popup) return;
+        const int buttons[] = {IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY, 0, IDC_IMGEXIF_GROUP, 0, CMD_COMMAND_PALETTE};
         for (const int button : buttons)
         {
-            MENU_ITEM_INFO item = {};
+            if (button == CMD_COMMAND_PALETTE && !m_endpoint.Ready()) break;
+            MENU_ITEM_INFO item{};
             std::wstring text;
-            if (button == 0)
-            {
-                item.Mask = MENU_MASK_TYPE;
-                item.Type = MENU_TYPE_SEPARATOR;
-            }
+            if (!button) { item.Mask = MENU_MASK_TYPE; item.Type = MENU_TYPE_SEPARATOR; }
             else
             {
-                text = SPLGetDlgItemTextOwned(HWindow, button);
+                const auto action = MetadataActionForCommand(button);
+                text = ViewerText(action->Label);
+                const auto shortcut = m_endpoint.Shortcut(action->Id);
+                if (!shortcut.empty()) text += L"\t" + shortcut;
                 item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
-                item.Type = MENU_TYPE_STRING;
-                item.String = text.data();
-                item.ID = static_cast<DWORD>(button);
+                item.Type = MENU_TYPE_STRING; item.String = text.data(); item.ID = static_cast<DWORD>(button);
                 item.State = (button == IDC_IMGEXIF_HIGHLIGHT ? MENU_STATE_DEFAULT : 0) |
-                             (IsDlgButtonChecked(HWindow, button) == BST_CHECKED ? MENU_STATE_CHECKED : 0);
+                    (button == IDC_IMGEXIF_GROUP && m_actionState.Grouped() ? MENU_STATE_CHECKED : 0) |
+                    (button == IDC_IMGEXIF_HIGHLIGHT && m_actionState.Focus() >= 0 && IsHighlighted(m_entries[static_cast<size_t>(m_actionState.Focus())].Tag) ? MENU_STATE_CHECKED : 0) |
+                    (!ActionAvailable(button, true) ? MENU_STATE_GRAYED : 0);
             }
             popup->InsertItem(0xFFFFFFFF, TRUE, &item);
         }
         const DWORD command = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON, x, y, HWindow, nullptr);
         DialogGui->DestroyMenuPopup(popup);
-        if (command == IDC_IMGEXIF_GROUP)
-            CheckDlgButton(HWindow, IDC_IMGEXIF_GROUP, IsDlgButtonChecked(HWindow, IDC_IMGEXIF_GROUP) == BST_CHECKED ? BST_UNCHECKED : BST_CHECKED);
-        if (command != 0)
-            PostMessageW(HWindow, WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), 0);
+        m_menuActive = false;
+        if (command && m_actionState.Matches(legacy))
+        {
+            if (!m_endpoint.Connected()) RouteCommand(command, nullptr, &legacy);
+            else if (captured) RouteCommand(command, &origin, &legacy);
+        }
     }
 
     // The list and the info box stretch; the buttons keep their distance to the bottom (and
@@ -1007,8 +1493,13 @@ private:
 
     static constexpr int LayoutButtons[] = {IDC_IMGEXIF_GROUP, IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY, IDOK, IDCANCEL, IDHELP};
 
-    const std::vector<ImageExifEntry>& m_entries;
+    const std::vector<ImageExifEntry> m_entries;
     ViewerMetadataDetailsPreferences m_preferences;
+    MetadataActionState m_actionState;
+    DialogActionEndpoint m_endpoint;
+    bool m_menuActive = false, m_rebuilding = false, m_hooks = false, m_attachFailed = false;
+    HWND m_composition = nullptr;
+    sally::commands::CompositionChordGuard m_inputKeys;
     HWND m_list = nullptr;
     bool m_commit = false;
     SIZE m_minimum = {};
@@ -1119,6 +1610,7 @@ struct SaveAsHookState
 {
     SaveAsRequest* Request = nullptr;
     bool Expanded = false;
+    DialogActionWindow Actions;
 };
 
 RECT ChildRect(HWND parent, HWND child)
@@ -1316,14 +1808,35 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
         UpdateSaveAsControls(dialog, *state, format);
         if (DialogGeneral != nullptr)
             DialogGeneral->MultiMonCenterWindow(GetParent(dialog), GetParent(GetParent(dialog)), FALSE);
+        state->Actions.Initialize(dialog, L"save-as", ViewerText(IDS_PV_COMMAND_PALETTE),
+            [state, dialog]
+            {
+                auto fields = DialogActionWindow::Controls(dialog, {IDC_SAVE_ADVANCED, IDC_SAVE_COMPRESSION, IDC_SAVE_ROTATION, IDC_SAVE_FLIP, IDC_SAVE_JPEG_QUALITY, IDC_SAVE_JPEG_SUBSAMPLING});
+                auto common = DialogActionWindow::Controls(GetParent(dialog), {SaveDialogTypeCombo, 1148, 1152});
+                fields.insert(fields.end(), std::make_move_iterator(common.begin()), std::make_move_iterator(common.end()));
+                fields.push_back({0, state->Expanded ? 1u : 0u, {}});
+                return fields;
+            },
+            [dialog](unsigned command) { return command == IDC_SAVE_ADVANCED && IsWindowEnabled(GetDlgItem(dialog, IDC_SAVE_ADVANCED)); },
+            [state, dialog](unsigned command)
+            {
+                if (command != IDC_SAVE_ADVANCED) return SALLY_ACTION_UNSUPPORTED;
+                const auto filter = static_cast<DWORD>(SendDlgItemMessageW(GetParent(dialog), SaveDialogTypeCombo, CB_GETCURSEL, 0, 0) + 1);
+                ToggleSaveAsOptions(dialog, *state, SaveAsFormat(*state->Request, filter));
+                state->Actions.Invalidate();
+                return SALLY_ACTION_OK;
+            }, true);
         break;
     }
 
+    case WM_DESTROY:
+        if (state) state->Actions.Close();
+        break;
     case WM_COMMAND:
         if (state != nullptr && LOWORD(wParam) == IDC_SAVE_ADVANCED)
         {
-            const DWORD filterIndex = static_cast<DWORD>(SendDlgItemMessageW(GetParent(dialog), SaveDialogTypeCombo, CB_GETCURSEL, 0, 0) + 1);
-            ToggleSaveAsOptions(dialog, *state, SaveAsFormat(*state->Request, filterIndex));
+            state->Actions.Route(IDC_SAVE_ADVANCED);
+            CheckDlgButton(dialog, IDC_SAVE_ADVANCED, state->Expanded ? BST_CHECKED : BST_UNCHECKED);
         }
         break;
 
@@ -1333,6 +1846,7 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
             break;
         const OFNOTIFYW* notify = reinterpret_cast<const OFNOTIFYW*>(lParam);
         const ImageSaveFormat format = SaveAsFormat(*state->Request, notify->lpOFN->nFilterIndex);
+        if (notify->hdr.code == CDN_INITDONE) state->Actions.RefreshInputs();
         if (notify->hdr.code == CDN_TYPECHANGE)
         {
             FillSaveAsCompression(dialog, format, state->Request->TiffCompression);
@@ -1345,6 +1859,7 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
         break;
     }
     }
+    if (state && (message == WM_COMMAND || message == WM_NOTIFY)) state->Actions.Observe();
     return FALSE;
 }
 
@@ -1359,6 +1874,16 @@ struct SavedPrinter
     std::vector<uint8_t> DevMode;
     std::vector<uint8_t> DevNames;
 } PrinterChoice;
+struct PrinterSelection
+{
+    std::vector<uint8_t> DevMode, DevNames;
+    void Publish()
+    {
+        std::lock_guard<std::mutex> lock(PrinterChoice.Lock);
+        PrinterChoice.DevMode.swap(DevMode);
+        PrinterChoice.DevNames.swap(DevNames);
+    }
+};
 
 std::vector<uint8_t> CopyGlobal(HGLOBAL handle)
 {
@@ -1368,8 +1893,8 @@ std::vector<uint8_t> CopyGlobal(HGLOBAL handle)
     const void* data = GlobalLock(handle);
     if (data != nullptr)
     {
+        struct Unlock { HGLOBAL Handle; ~Unlock() { GlobalUnlock(Handle); } } unlock{handle};
         bytes.assign(static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + GlobalSize(handle));
-        GlobalUnlock(handle);
     }
     return bytes;
 }
@@ -1427,10 +1952,21 @@ void ReportPrinterError(HWND parent, DWORD error)
 }
 
 // Runs the system print dialog: Setup... ('setup') or a silent default-printer query. On
-// success the choice is saved and a DC for it returned.
-HDC RunPrinterDialog(HWND parent, bool setup)
+// success return its DC. Setup may stage its choice until the originating modal
+// ticket is revalidated; a stale result must never change another viewer's printer.
+HDC RunPrinterDialog(HWND parent, bool setup, PrinterSelection* staged = nullptr)
 {
     PRINTDLGW dialog = {};
+    struct DialogHandles
+    {
+        PRINTDLGW& Value;
+        ~DialogHandles()
+        {
+            if (Value.hDevMode) GlobalFree(Value.hDevMode);
+            if (Value.hDevNames) GlobalFree(Value.hDevNames);
+            if (Value.hDC) DeleteDC(Value.hDC);
+        }
+    } handles{dialog};
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = parent;
     dialog.Flags = PD_RETURNDC | PD_USEDEVMODECOPIESANDCOLLATE | (setup ? PD_PRINTSETUP : PD_RETURNDEFAULT | PD_NOWARNING);
@@ -1444,23 +1980,19 @@ HDC RunPrinterDialog(HWND parent, bool setup)
     const DWORD error = chosen ? 0 : CommDlgExtendedError();
     if (chosen)
     {
-        std::lock_guard<std::mutex> lock(PrinterChoice.Lock);
-        PrinterChoice.DevMode = CopyGlobal(dialog.hDevMode);
-        PrinterChoice.DevNames = CopyGlobal(dialog.hDevNames);
+        PrinterSelection choice{CopyGlobal(dialog.hDevMode), CopyGlobal(dialog.hDevNames)};
+        if (staged) *staged = std::move(choice);
+        else choice.Publish();
     }
-    if (dialog.hDevMode != nullptr)
-        GlobalFree(dialog.hDevMode);
-    if (dialog.hDevNames != nullptr)
-        GlobalFree(dialog.hDevNames);
     if (!chosen)
     {
-        if (dialog.hDC != nullptr)
-            DeleteDC(dialog.hDC);
         if (error != 0)
             ReportPrinterError(parent, error);
         return nullptr;
     }
-    return dialog.hDC;
+    const HDC result = dialog.hDC;
+    dialog.hDC = nullptr;
+    return result;
 }
 
 // A DC for the saved printer, or for the default printer the first time.
@@ -1513,6 +2045,7 @@ public:
     }
     ~CPrintDialog()
     {
+        m_actions.Close();
         if (m_printer != nullptr)
             DeleteDC(m_printer);
     }
@@ -1550,10 +2083,26 @@ protected:
             CheckDlgButton(HWindow, IDC_PRINT_SELECTION, m_settings.Selection ? BST_CHECKED : BST_UNCHECKED);
             ShowNumbers();
             EnableControls();
-            break;
+            const auto result = CPictViewDialog::DialogProc(message, wParam, lParam);
+            m_actions.Initialize(HWindow, L"print", ViewerText(IDS_PV_COMMAND_PALETTE),
+                [this] { return DialogActionWindow::Controls(HWindow, {IDC_PRINT_PRINTER, IDC_PRINT_LEFT, IDC_PRINT_TOP, IDC_PRINT_WIDTH,
+                    IDC_PRINT_HEIGHT, IDC_PRINT_SCALE, IDC_PRINT_LEFT_UNITS, IDC_PRINT_TOP_UNITS, IDC_PRINT_WIDTH_UNITS,
+                    IDC_PRINT_HEIGHT_UNITS, IDC_PRINT_CENTER, IDC_PRINT_FIT, IDC_PRINT_ASPECT, IDC_PRINT_BOX, IDC_PRINT_SELECTION}); },
+                [this](unsigned command) { return IsWindowEnabled(GetDlgItem(HWindow, command)) != FALSE; },
+                [this](unsigned command) { return ExecutePrintAction(command); });
+            return result;
         }
 
+        case WM_DESTROY:
+            m_actions.Close();
+            break;
         case WM_COMMAND:
+            if (DialogActionForCommand(L"print", LOWORD(wParam)))
+            {
+                m_actions.Route(LOWORD(wParam));
+                ShowChecks();
+                return TRUE;
+            }
             switch (HIWORD(wParam))
             {
             case EN_UPDATE:
@@ -1572,42 +2121,6 @@ protected:
             }
             switch (LOWORD(wParam))
             {
-            case IDC_PRINT_CENTER:
-                m_settings.Center = IsDlgButtonChecked(HWindow, IDC_PRINT_CENTER) == BST_CHECKED;
-                Changed();
-                break;
-            case IDC_PRINT_FIT:
-                m_settings.Fit = IsDlgButtonChecked(HWindow, IDC_PRINT_FIT) == BST_CHECKED;
-                Changed();
-                break;
-            case IDC_PRINT_ASPECT:
-                m_settings.KeepAspect = IsDlgButtonChecked(HWindow, IDC_PRINT_ASPECT) == BST_CHECKED;
-                if (m_settings.KeepAspect)
-                    ResetSizeToScale();
-                ShowNumbers();
-                Changed();
-                break;
-            case IDC_PRINT_BOX:
-                m_settings.BoundingBox = IsDlgButtonChecked(HWindow, IDC_PRINT_BOX) == BST_CHECKED;
-                Changed();
-                break;
-            case IDC_PRINT_SELECTION:
-                m_settings.Selection = IsDlgButtonChecked(HWindow, IDC_PRINT_SELECTION) == BST_CHECKED;
-                ResetSizeToScale();
-                ShowNumbers();
-                Changed();
-                break;
-            case IDC_PRINT_SETUP:
-                if (HDC printer = RunPrinterDialog(HWindow, true))
-                {
-                    if (m_printer != nullptr)
-                        DeleteDC(m_printer);
-                    m_printer = printer;
-                    m_page = DescribePrinterPage(m_printer);
-                    SetDlgItemTextW(HWindow, IDC_PRINT_PRINTER, ChosenPrinterName().c_str());
-                    Changed();
-                }
-                break;
             case IDOK:
                 // A value still being typed counts.
                 if (HWND focus = GetFocus(); focus != nullptr && GetParent(focus) == HWindow)
@@ -1621,6 +2134,52 @@ protected:
     }
 
 private:
+    void ShowChecks()
+    {
+        CheckDlgButton(HWindow, IDC_PRINT_CENTER, m_settings.Center ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(HWindow, IDC_PRINT_FIT, m_settings.Fit ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(HWindow, IDC_PRINT_ASPECT, m_settings.KeepAspect ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(HWindow, IDC_PRINT_BOX, m_settings.BoundingBox ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(HWindow, IDC_PRINT_SELECTION, m_settings.Selection ? BST_CHECKED : BST_UNCHECKED);
+    }
+    SallyActionStatusV1 ExecutePrintAction(unsigned command)
+    {
+        switch (command)
+        {
+        case IDC_PRINT_CENTER: m_settings.Center = !m_settings.Center; break;
+        case IDC_PRINT_FIT: m_settings.Fit = !m_settings.Fit; break;
+        case IDC_PRINT_ASPECT:
+            m_settings.KeepAspect = !m_settings.KeepAspect;
+            if (m_settings.KeepAspect) ResetSizeToScale();
+            ShowNumbers();
+            break;
+        case IDC_PRINT_BOX: m_settings.BoundingBox = !m_settings.BoundingBox; break;
+        case IDC_PRINT_SELECTION:
+            m_settings.Selection = !m_settings.Selection;
+            ResetSizeToScale(); ShowNumbers();
+            break;
+        case IDC_PRINT_SETUP:
+        {
+            DialogActionWindow::ModalOperation modal(m_actions);
+            if (!modal) return SALLY_ACTION_UNAVAILABLE;
+            PrinterSelection choice;
+            HDC printer = RunPrinterDialog(HWindow, true, &choice);
+            const bool current = modal.Finish();
+            if (!current) { if (printer) DeleteDC(printer); return SALLY_ACTION_STALE_ORIGIN; }
+            if (printer)
+            {
+                if (m_printer) DeleteDC(m_printer);
+                choice.Publish();
+                m_printer = printer; m_page = DescribePrinterPage(m_printer);
+                SetDlgItemTextW(HWindow, IDC_PRINT_PRINTER, ChosenPrinterName().c_str());
+            }
+            break;
+        }
+        default: return SALLY_ACTION_UNSUPPORTED;
+        }
+        ShowChecks(); Changed();
+        return SALLY_ACTION_OK;
+    }
     const ImageSurface* PrintedImage() const
     {
         return m_settings.Selection && m_request.SelectionImage != nullptr ? m_request.SelectionImage : m_request.Image;
@@ -1744,11 +2303,13 @@ private:
 
     void Changed()
     {
+        m_actions.Invalidate();
         EnableControls();
         InvalidateRect(GetDlgItem(HWindow, IDC_PRINT_PREVIEW), nullptr, FALSE);
     }
 
     friend class CPrintPreview;
+    DialogActionWindow m_actions;
     PrintRequest& m_request;
     PrintSettings m_settings;
     HDC m_printer = nullptr;

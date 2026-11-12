@@ -26,8 +26,186 @@
 #include "cache.h"
 #include <uxtheme.h>
 #include "dialogs.h"
+#include "command_actions_native.h"
+#include "command_actions_plugins.h"
+#include "common/commands/PluginMenuActions.h"
+#include <atomic>
 
 CPlugins Plugins;
+static std::atomic<std::uint64_t> NextPluginActionInstance{1};
+
+namespace
+{
+struct PluginActionMapping
+{
+    HINSTANCE Module;
+    std::uint64_t Connection;
+    bool Unmapping;
+    PluginActionMapping* Next;
+};
+// This adapter must remain usable by global/failed-startup cleanup too. Its
+// constant-initialized roots have no C++ destructor. Nodes use the process heap
+// and are freed on ordinary unmap, or by the OS for retained mappings at exit.
+SRWLOCK ActionMappingLock = SRWLOCK_INIT;
+PluginActionMapping* ActionMappings = nullptr;
+bool AttachActionMapping(HINSTANCE module, std::uint64_t connection)
+{
+    auto node = static_cast<PluginActionMapping*>(HeapAlloc(GetProcessHeap(), 0, sizeof(PluginActionMapping)));
+    if (!node)
+        return false;
+    bool attached = true;
+    AcquireSRWLockExclusive(&ActionMappingLock);
+    for (auto owner = ActionMappings; owner; owner = owner->Next)
+        if (owner->Module == module)
+        {
+            attached = false;
+            break;
+        }
+    if (attached)
+    {
+        *node = {module, connection, false, ActionMappings};
+        ActionMappings = node;
+    }
+    ReleaseSRWLockExclusive(&ActionMappingLock);
+    if (!attached)
+        HeapFree(GetProcessHeap(), 0, node);
+    return attached;
+}
+bool ActionMappingIsUnmapping(HINSTANCE module, std::uint64_t connection)
+{
+    bool unmapping = false;
+    AcquireSRWLockShared(&ActionMappingLock);
+    for (auto owner = ActionMappings; owner; owner = owner->Next)
+        if (owner->Module == module && owner->Connection == connection)
+        {
+            unmapping = owner->Unmapping;
+            break;
+        }
+    ReleaseSRWLockShared(&ActionMappingLock);
+    return unmapping;
+}
+
+enum class ActionUnmapEntry { Untracked, Started, Busy };
+ActionUnmapEntry BeginActionUnmap(HINSTANCE module, std::uint64_t connection)
+{
+    auto result = ActionUnmapEntry::Untracked;
+    AcquireSRWLockExclusive(&ActionMappingLock);
+    for (auto owner = ActionMappings; owner; owner = owner->Next)
+        if (owner->Module == module && owner->Connection == connection)
+        {
+            result = owner->Unmapping ? ActionUnmapEntry::Busy : ActionUnmapEntry::Started;
+            owner->Unmapping = true;
+            break;
+        }
+    ReleaseSRWLockExclusive(&ActionMappingLock);
+    return result;
+}
+
+void CancelActionUnmap(HINSTANCE module, std::uint64_t connection)
+{
+    AcquireSRWLockExclusive(&ActionMappingLock);
+    for (auto owner = ActionMappings; owner; owner = owner->Next)
+        if (owner->Module == module && owner->Connection == connection)
+        {
+            owner->Unmapping = false;
+            break;
+        }
+    ReleaseSRWLockExclusive(&ActionMappingLock);
+}
+
+void DetachActionMapping(HINSTANCE module, std::uint64_t connection)
+{
+    PluginActionMapping* removed = nullptr;
+    AcquireSRWLockExclusive(&ActionMappingLock);
+    for (auto owner = &ActionMappings; *owner; owner = &(*owner)->Next)
+        if ((*owner)->Module == module && (*owner)->Connection == connection)
+        {
+            removed = *owner;
+            *owner = removed->Next;
+            break;
+        }
+    ReleaseSRWLockExclusive(&ActionMappingLock);
+    if (removed)
+        HeapFree(GetProcessHeap(), 0, removed);
+}
+}
+
+class CPluginMenuActionPause
+{
+    CPluginData& Plugin;
+public:
+    explicit CPluginMenuActionPause(CPluginData& plugin) : Plugin(plugin) { Plugin.BeginActionMenuRebuild(); }
+    ~CPluginMenuActionPause() { Plugin.HotKeysEnsureIntegrity(); }
+};
+
+class CPluginActionUnloadGuard
+{
+    const std::shared_ptr<sally::commands::PluginActionLifetime> Lifetime;
+    const std::shared_ptr<sally::commands::NativePluginActionService> Service;
+    const std::uint64_t Connection;
+    const bool OwnsPause;
+
+public:
+    sally::commands::PluginActionLifetime::Lease Lease;
+    const bool Drained;
+    explicit CPluginActionUnloadGuard(CPluginData& plugin)
+        : Lifetime(plugin.ActionLifetime), Service(plugin.ActionService), Connection(Lifetime->Read().Connection),
+          OwnsPause(Lifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Serving),
+          Drained([&]
+          {
+              if (OwnsPause && Service) Service->BeginQuiesce(Connection);
+              if (Lifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Connecting) return false;
+              const bool drained = Lifetime->Quiesce(GetCurrentThreadId(), std::chrono::milliseconds(CriticalShutdown ? 1000 : 100));
+              plugin.CancelServiceRequests();
+              return drained && (!Service || Service->Drain(Connection));
+          }())
+    {
+        if (Drained)
+            Lease = Lifetime->AcquireQuiescing(GetCurrentThreadId());
+    }
+    ~CPluginActionUnloadGuard()
+    {
+        Lease = {};
+        if (OwnsPause && Lifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Quiescing)
+        {
+            Lifetime->Restore();
+            if (Service) Service->Restore(Connection);
+        }
+    }
+};
+
+class CPluginActionLoadAttempt
+{
+    const std::shared_ptr<sally::commands::PluginActionLifetime> Lifetime;
+    CPluginData& Owner;
+
+public:
+    sally::commands::PluginActionLifetime::Lease Lease;
+    const bool Started;
+    explicit CPluginActionLoadAttempt(CPluginData& plugin)
+        : Lifetime(plugin.ActionLifetime), Owner(plugin), Started(Lifetime->BeginConnection())
+    {
+        if (Started)
+            Lease = Lifetime->AcquireConnecting(GetCurrentThreadId());
+    }
+    ~CPluginActionLoadAttempt()
+    {
+        Lease = {};
+        if (Lifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Connecting)
+        {
+            Lifetime->Quiesce(GetCurrentThreadId(), std::chrono::milliseconds(0));
+            Owner.CancelServiceRequests();
+            Lifetime->Retire();
+        }
+    }
+    bool Commit()
+    {
+        if (!Lifetime->CommitConnection()) return false;
+        if (Owner.ShouldUnload || Owner.ShouldRebuildMenu || !Owner.Commands.empty())
+            ExecCmdsOrUnloadMarkedPlugins = TRUE;
+        return true;
+    }
+};
 
 static IRegistry* GetPluginsRegistry()
 {
@@ -58,12 +236,55 @@ static PathResult GetPluginDllPathOwned(const std::wstring& dllName, std::wstrin
     return PathResult::Ok();
 }
 
+bool CPluginData::GetActionResourcePath(std::wstring& path) const
+{
+    return GetPluginDllPathOwned(DLLName, path).success;
+}
+
 // global "time" (counter) for obtaining the FS creation "time"
 DWORD CPluginFSInterfaceEncapsulation::PluginFSTime = 1; // zero is used as the "uninitialized time"
 
 // ****************************************************************************
 
 int AlreadyInPlugin = 0;
+
+thread_local CPluginSdkMenuScope* CPluginSdkMenuScope::Current = nullptr;
+
+CPluginSdkMenuScope::CPluginSdkMenuScope(const CPluginInterfaceForFSAbstract* owner)
+    : Previous(Current)
+{
+    Current = this;
+    if (GetCurrentThreadId() != MainThreadID) return;
+    const auto plugin = owner ? Plugins.GetPluginData(owner) : nullptr;
+    if (owner && !plugin) return;
+    if (plugin)
+    {
+        Lease = plugin->ActionLifetime->AcquireCurrent(GetCurrentThreadId());
+        if (!Lease) return;
+    }
+    Admitted = true;
+    try
+    {
+        if (MainWindow)
+        {
+            auto origin = sally::commands::MainActions(*MainWindow).Capture();
+            origin.Source = sally::commands::ActionSource::Menu;
+            Source = std::make_shared<const sally::commands::Origin>(std::move(origin));
+        }
+    }
+    catch (...) { TRACE_E("Unable to capture SDK menu target."); }
+}
+
+CPluginSdkMenuScope::~CPluginSdkMenuScope()
+{
+    Current = Previous;
+}
+
+std::optional<std::shared_ptr<const sally::commands::Origin>> CPluginSdkMenuScope::CurrentOrigin()
+{
+    if (!Current) return std::nullopt;
+    return Current->Source;
+}
 
 void EnterPlugin()
 {
@@ -590,6 +811,8 @@ BOOL CPluginInterfaceForFSEncapsulation::ChangeDriveMenuItemContextMenu(HWND par
                                                                         BOOL isDetachedFS, BOOL& refreshMenu,
                                                                         BOOL& closeMenu, int& postCmd, void*& postCmdParam)
 {
+    CPluginSdkMenuScope menu(Interface);
+    if (!menu) return FALSE;
     EnterPlugin();
     BOOL r = Interface->ChangeDriveMenuItemContextMenu(parent, panel, x, y, pluginFS,
                                                        pluginFSName, pluginFSNameIndex,
@@ -1127,6 +1350,7 @@ void CSalamanderConnect::AddViewer(const wchar_t* masks, BOOL force)
                     item = NULL;
                 else
                     MainWindow->ViewerMasks->ResetState();
+                MainWindow->MarkFileChoicesChanged();
                 MainWindow->LeaveViewerMasksCS();
             }
             if (item != NULL)
@@ -1217,7 +1441,12 @@ void CSalamanderConnect::ForceRemoveViewer(const wchar_t* mask)
             if (ext2[0] != 0) // mask changed
             {
                 if (wcscmp(ext2, m) != 0)
+                {
+                    MainWindow->EnterViewerMasksCS();
                     MainWindow->ViewerMasks->At(i)->Set(ext2, L"", L"", L"");
+                    MainWindow->MarkFileChoicesChanged();
+                    MainWindow->LeaveViewerMasksCS();
+                }
             }
             else // entry removed (last mask deleted)
             {
@@ -1225,6 +1454,7 @@ void CSalamanderConnect::ForceRemoveViewer(const wchar_t* mask)
                 MainWindow->ViewerMasks->Delete(i);
                 if (!MainWindow->ViewerMasks->IsGood())
                     MainWindow->ViewerMasks->ResetState();
+                MainWindow->MarkFileChoicesChanged();
                 MainWindow->LeaveViewerMasksCS();
                 i--;
             }
@@ -2039,7 +2269,7 @@ BOOL CSalamanderPluginEntry::AddFSName(const wchar_t* fsName, int* newFSNameInde
 //
 
 CPluginMenuItem::CPluginMenuItem(int iconIndex, const wchar_t* name, DWORD hotKey, DWORD stateMask,
-                                 int id, DWORD skillLevel, CPluginMenuItemType type)
+                                 int id, DWORD skillLevel, CPluginMenuItemType type, bool defaultsKnown)
 {
     Type = type;
     IconIndex = iconIndex;
@@ -2072,6 +2302,8 @@ CPluginMenuItem::CPluginMenuItem(int iconIndex, const wchar_t* name, DWORD hotKe
     ID = id;
     SUID = -1;
     HotKey = hotKey; // no hot key; the user may set one
+    ActionDefaultsKnown = defaultsKnown || (hotKey & HOTKEY_DIRTY) == 0;
+    DeclaredHotKey = ActionDefaultsKnown ? HOTKEY_GET(hotKey) : 0;
 }
 
 //
@@ -2086,7 +2318,9 @@ CPluginData::CPluginData(const wchar_t* name, const wchar_t* dllName, BOOL suppo
                          const wchar_t* description, const wchar_t* regKeyName, const wchar_t* extensions,
                          const std::vector<std::wstring>* fsNames, BOOL loadOnStart,
                          const wchar_t* pluginHomePageURL)
-    : MenuItems(10, 5), Commands(1, 5), PluginIfaceForFS(NULL, 0),
+    : ActionInstance(NextPluginActionInstance.fetch_add(1, std::memory_order_relaxed)),
+      ActionLifetime(std::make_shared<sally::commands::PluginActionLifetime>()),
+      MenuItems(10, 5), PluginIfaceForFS(NULL, 0),
       PluginIfaceForMenuExt(NULL, 0)
 {
     CALL_STACK_MESSAGE19("CPluginData::CPluginData(%ls, %ls, %d, %d, %d, %d, %d, %d, %d, %d, %d, %ls, %ls, %ls, %ls, %ls, , %d, %ls)",
@@ -2094,6 +2328,7 @@ CPluginData::CPluginData(const wchar_t* name, const wchar_t* dllName, BOOL suppo
                          supportCustomUnpack, supportConfiguration, supportLoadSave, supportViewer,
                          supportFS, supportDynMenuExt, version, copyright, description, regKeyName,
                          extensions, loadOnStart, pluginHomePageURL);
+    SalamanderGeneral.InitServiceOwner(this);
     ArcCacheHaveInfo = FALSE;
     ArcCacheOwnDelete = FALSE;
     ArcCacheCacheCopies = TRUE;
@@ -2163,13 +2398,12 @@ CPluginData::~CPluginData()
         TRACE_E("OpenedPDCounter is " << OpenedPDCounter << " - mismatch in calls to ReleasePluginDataInterface().");
     }
 #endif // _DEBUG
+    // DisposePluginRecord must finish/refuse Release while this complete SDK
+    // owner can still be retained. A destructor cannot undo a forced refusal.
     if (PluginIface.NotEmpty())
-        PluginIface.Release(NULL, TRUE);
+        TRACE_E("Plugin owner destroyed without its release boundary.");
     if (DLL != NULL)
-    {
-        TRACE_E("CPluginData::~CPluginData(): unexpected situation (2)!");
-        HANDLES(FreeLibrary(DLL));
-    }
+        TRACE_E("Plugin owner destroyed before its DLL unmap boundary.");
     // Name, DLLName, Version, Copyright, Extensions, Description, RegKeyName,
     // ChDrvMenuFSItemName, PluginHomePageURL are std::wstring (auto-destruct)
     // FSNames is std::vector<std::wstring> (auto-destruct)
@@ -2188,6 +2422,149 @@ CPluginData::~CPluginData()
         TRACE_E("CPluginData::~CPluginData(): IconOverlaysCount is not 0 or IconOverlays is not NULL, please contact Petr Solin");
 }
 
+void CPluginData::CancelServiceRequests()
+{
+    Plugins.ServiceQueue.CancelOwner(ActionInstance);
+    ClearIdleServiceRequests();
+}
+
+void CPluginData::ClearIdleServiceRequests()
+{
+    Commands.clear();
+    ShouldUnload = FALSE;
+    ShouldRebuildMenu = FALSE;
+    ServiceConnection = ServiceGeneration = 0;
+}
+
+bool CPluginData::ValidateServiceRequests()
+{
+    using Life = sally::commands::PluginActionLifetime;
+    const auto identity = ActionLifetime->Read();
+    if (ServiceConnection == identity.Connection && ServiceGeneration == identity.Generation)
+    {
+        if (identity.Status == Life::Phase::Serving) return true;
+        if (identity.Status == Life::Phase::Connecting) return false; // retain entry-point requests
+    }
+    ClearIdleServiceRequests();
+    return false;
+}
+
+bool CPluginData::QueueServiceRequest(int command, std::shared_ptr<const sally::commands::Origin> origin)
+{
+    if (command < 0 || command > 1000501) return false;
+    using Life = sally::commands::PluginActionLifetime;
+    const auto identity = ActionLifetime->Read();
+    if (identity.Status != Life::Phase::Connecting && identity.Status != Life::Phase::Serving) return false;
+    if (ServiceConnection != identity.Connection || ServiceGeneration != identity.Generation)
+    {
+        ClearIdleServiceRequests();
+        ServiceConnection = identity.Connection;
+        ServiceGeneration = identity.Generation;
+    }
+    if (command == 0) ShouldUnload = TRUE;
+    else if (command == 1) ShouldRebuildMenu = TRUE;
+    else
+    {
+        try { Commands.push_back({command - 2, std::move(origin)}); }
+        catch (...) { return false; }
+    }
+    ExecCmdsOrUnloadMarkedPlugins = TRUE;
+    return true;
+}
+
+bool CPluginData::CanDestroyActionOwner()
+{
+    const auto connection = ActionLifetime->Read().Connection;
+    if (DLL != NULL && ActionMappingIsUnmapping(DLL, connection))
+    {
+        // DLL_PROCESS_DETACH can reenter record disposal. The outer unmap must
+        // return before this embedded SDK owner can be destroyed.
+        ActionLifetime->RetainUntilExit();
+        CancelServiceRequests();
+        return false;
+    }
+    if (ActionService) ActionService->BeginQuiesce(connection);
+    const bool drained = ActionLifetime->Quiesce(GetCurrentThreadId(), std::chrono::milliseconds(0));
+    CancelServiceRequests();
+    if (drained && (!ActionService || (!ActionService->HasLiveWindows(connection) && ActionService->Drain(connection))))
+    {
+        if (PluginIface.NotEmpty())
+        {
+            auto lease = ActionLifetime->AcquireQuiescing(GetCurrentThreadId());
+            if (!ReleaseForActionUnload(NULL, TRUE))
+                return false;
+        }
+        if (DLL != NULL && !UnmapActionModule())
+            return false;
+        PluginIface.Init(NULL, 0); // destructor must not call Release twice
+        return true;
+    }
+    ActionLifetime->RetainUntilExit();
+    return false;
+}
+
+bool CPluginData::ReleaseForActionUnload(HWND parent, BOOL force)
+{
+    if (ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::RetainedUntilExit)
+        return false;
+    const bool released = ActionReleaseCompleted || !PluginIface.NotEmpty() || PluginIface.Release(parent, force);
+    if (released) ActionReleaseCompleted = true;
+    if (!released && force)
+    {
+        // A plugin can have windowless workers beyond the endpoint lease set.
+        // Forced refusal is a timeout boundary, not permission to free its SDK
+        // owner. Disposal keeps this entire record and its mapping until exit.
+        ActionLifetime->RetainUntilExit();
+        if (ActionService) ActionService->BeginQuiesce(ActionLifetime->Read().Connection);
+        CancelServiceRequests();
+        TRACE_E("Plugin refused forced release; DLL and SDK owner retained until process exit.");
+    }
+    return released && ActionLifetime->Read().Status != sally::commands::PluginActionLifetime::Phase::RetainedUntilExit;
+}
+
+bool CPluginData::UnmapActionModule(sally::commands::PluginActionLifetime::Lease* initializingLease)
+{
+    if (initializingLease)
+        *initializingLease = {};
+    const auto connection = ActionLifetime->Read().Connection;
+    if (DLL != NULL && ActionMappingIsUnmapping(DLL, connection))
+    {
+        ActionLifetime->RetainUntilExit();
+        return false;
+    }
+    if (ActionService) ActionService->BeginQuiesce(connection);
+    const bool drained = ActionLifetime->Quiesce(GetCurrentThreadId(), std::chrono::milliseconds(0));
+    CancelServiceRequests();
+    if (!drained || (ActionService && !ActionService->Disconnect(connection)) || !ActionLifetime->Retire())
+    {
+        ActionLifetime->RetainUntilExit();
+        TRACE_E("Active plugin actions prevent DLL unmapping; mapping retained until process exit.");
+        return false;
+    }
+    if (DLL != NULL)
+    {
+        const auto entry = BeginActionUnmap(DLL, connection);
+        if (entry == ActionUnmapEntry::Busy)
+        {
+            ActionLifetime->RetainUntilExit();
+            return false;
+        }
+        // No mapping lock is held across DLL_PROCESS_DETACH or its callbacks.
+        if (!HANDLES(FreeLibrary(DLL)))
+        {
+            if (entry == ActionUnmapEntry::Started) CancelActionUnmap(DLL, connection);
+            ActionLifetime->RetainUntilExit();
+            TRACE_E("Plugin DLL unmap failed; mapping retained until process exit.");
+            return false;
+        }
+        DetachActionMapping(DLL, ActionLifetime->Read().Connection);
+    }
+    DLL = NULL;
+    BuiltForVersion = 0;
+    ActionService.reset();
+    return true;
+}
+
 BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUnsupOnX64, BOOL releaseDynMenuIcons)
 {
     CALL_STACK_MESSAGE8("CPluginData::InitDLL(0x%p, %d, %d, %d, %d) (%ls v. %ls)",
@@ -2196,6 +2573,10 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
 
     if (DLL == NULL)
     {
+        CPluginActionLoadAttempt actionAttempt(*this);
+        if (!actionAttempt.Started)
+            return FALSE;
+        ActionReleaseCompleted = false;
         BOOL refreshUNCRootPaths = FALSE;
 
         // obtain the full DLL name
@@ -2220,6 +2601,13 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
         DLL = HANDLES(LoadLibraryExW(s, NULL, LOAD_WITH_ALTERED_SEARCH_PATH));
         if (waitCursor)
             SetCursor(oldCur);
+        if (DLL != NULL && !AttachActionMapping(DLL, ActionLifetime->Read().Connection))
+        {
+            // A detached owner may still be in Release or retained until exit.
+            // Do not enter the same DLL singleton through a replacement record.
+            UnmapActionModule(&actionAttempt.Lease);
+            return FALSE;
+        }
         if (DLL == NULL) // error
         {
             DWORD err = GetLastError();
@@ -2251,7 +2639,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                                                               //        if (LoadOnStart) salamander.AddLoadInfo(LOADINFO_LOADONSTART);  // "load on start" flag
 
                 // remove commands inherited from the previous load (the array should be empty anyway)
-                Commands.DestroyMembers();
+                CancelServiceRequests();
 
                 // drop icon overlays (just in case; it should already be empty)
                 ReleaseIconOverlays();
@@ -2334,7 +2722,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                 { // pull interfaces of other plugin parts
                     PluginIfaceForArchiver.Init(PluginIface.GetInterfaceForArchiver());
                     PluginIfaceForViewer.Init(PluginIface.GetInterfaceForViewer());
-                    PluginIfaceForMenuExt.Init(PluginIface.GetInterfaceForMenuExt(), BuiltForVersion);
+                    PluginIfaceForMenuExt.Init(PluginIface.GetInterfaceForMenuExt(), BuiltForVersion, ActionLifetime);
                     PluginIfaceForFS.Init(PluginIface.GetInterfaceForFS(), BuiltForVersion);
                     PluginIfaceForThumbLoader.Init(PluginIface.GetInterfaceForThumbLoader(), DLLName.c_str(), Version.c_str());
                 }
@@ -2432,6 +2820,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                     //     and set when reading the plugin configuration
                     //ShowSubmenuInPluginsBar = FALSE;  // remove the toolbar button; it will appear again only if the plugin requests it...
 
+                    BeginActionMenuRebuild();
                     // instead of destroying it, we back up the old array
                     TIndirectArray<CPluginMenuItem> oldMenuItems(max(1, MenuItems.Count), 1); // copy of the menu for hot key synchronization
                     if (!SupportDynMenuExt)                                                   // dynamic menus are not created in Connect, so we leave it for later
@@ -2485,8 +2874,11 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                         }
                         {
                             CALL_STACK_MESSAGE3("PluginIface.Release(,) (%ls v. %ls)", DLLName.c_str(), Version.c_str());
-                            PluginIface.Release(parent, TRUE);
+                            if (!ReleaseForActionUnload(parent, TRUE))
+                                return FALSE;
                         }
+                        if (!UnmapActionModule(&actionAttempt.Lease))
+                            return FALSE;
                         Plugins.EnterDataCS();
                         PluginIface.Init(NULL, 0);
                         Plugins.LeaveDataCS();
@@ -2497,9 +2889,9 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                         PluginIfaceForThumbLoader.Init(NULL, NULL, NULL);
                         SalamanderGeneral.Init(NULL);
                     }
+                    if (DLL != NULL && !UnmapActionModule(&actionAttempt.Lease))
+                        return FALSE;
                     SalamanderGeneral.Clear();
-                    HANDLES(FreeLibrary(DLL));
-                    DLL = NULL;
                     BuiltForVersion = 0;
 
                     // clear icon overlays (if the plugin even managed to set them)
@@ -2521,8 +2913,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
             }
             else // the plugin has no Salamander Plugin Entry Point ...
             {
-                HANDLES(FreeLibrary(DLL));
-                DLL = NULL;
+                UnmapActionModule(&actionAttempt.Lease);
 
                 if (!quiet)
                 {
@@ -2533,7 +2924,29 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
         }
         // inform the main window about the plugin load
         if (DLL != NULL)
+        {
+            if (MainWindow)
+            {
+                try
+                {
+                    ActionService = sally::commands::MainActions(*MainWindow).PluginService();
+                    if (ActionService) ActionService->Connect(DLLName, pluginPath, DLL, ActionLifetime,
+                        [queue = Plugins.SharedServiceQueue(), instance = ActionInstance, lifetime = ActionLifetime]
+                        (int command, std::shared_ptr<const sally::commands::Origin> source, std::uint64_t connection, std::uint64_t generation) {
+                            return CPlugins::PostServiceRequest(queue, instance, lifetime, command + 502, false, std::move(source), connection, generation);
+                        }, Name);
+                }
+                catch (...)
+                {
+                    TRACE_E("Optional action bridge connection failed; preserving the legacy plugin connection.");
+                    if (ActionService) ActionService->BeginQuiesce(ActionLifetime->Read().Connection);
+                }
+            }
+            if (!actionAttempt.Commit())
+                return FALSE;
+            if (ActionService) ActionService->Commit(ActionLifetime->Read().Connection);
             MainWindow->OnPluginsStateChanged();
+        }
 
         if (refreshUNCRootPaths && MainWindow != NULL &&
             MainWindow->LeftPanel != NULL && MainWindow->RightPanel != NULL)
@@ -2567,7 +2980,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
             PostMessage(MainWindow->HWindow, WM_USER_DRIVES_CHANGE, 0, 0);
         }
     }
-    return DLL != NULL;
+    return DLL != NULL && ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Serving;
 }
 
 std::wstring CPluginData::GetDisplayName() const
@@ -2578,7 +2991,7 @@ std::wstring CPluginData::GetDisplayName() const
 
 void CPluginData::AddMenuItem(int iconIndex, const wchar_t* name, DWORD hotKey, int id, BOOL callGetState,
                               DWORD state_or, DWORD state_and, DWORD skillLevel,
-                              CPluginMenuItemType type)
+                              CPluginMenuItemType type, bool defaultsKnown)
 {
     CALL_STACK_MESSAGE12("CPluginData::AddMenuItem(%d, %S, %u, %d, %d, 0x%X, 0x%X, 0x%X, %d) (%ls v. %ls)",
                          iconIndex, name, hotKey, id, callGetState, state_or, state_and,
@@ -2603,7 +3016,7 @@ void CPluginData::AddMenuItem(int iconIndex, const wchar_t* name, DWORD hotKey, 
     if (name == NULL)
         iconIndex = -1;
     //  if (type == pmitStartSubmenu && state != -1) id = 0;  // Petr: I don't know why this was here; anyway Shift+F1 for a disabled submenu is the only way I know (e.g. FTP Client/Transfer Mode)
-    CPluginMenuItem* item = new CPluginMenuItem(iconIndex, name, hotKey, state, id, skillLevel, type);
+    CPluginMenuItem* item = new CPluginMenuItem(iconIndex, name, hotKey, state, id, skillLevel, type, defaultsKnown);
     if (item != NULL)
     {
         MenuItems.Add(item);
@@ -2626,6 +3039,13 @@ BOOL CPluginData::GetMenuItemHotKey(int id, WORD* hotKey, std::wstring* hotKeyTe
         CPluginMenuItem* item = MenuItems[i];
         if (item->ID == id)
         {
+            if (MainWindow && MainWindow->NamedActions && MainWindow->NamedActions->HasPluginMenuAction(DLLName, id))
+            {
+                if (hotKey) *hotKey = MainWindow->NamedActions->EffectivePluginHotKey(DLLName, id);
+                if (hotKeyText)
+                    *hotKeyText = MainWindow->NamedActions->ShortcutText(sally::commands::PluginMenuActionId(DLLName, id), L"core.main.panel");
+                return TRUE;
+            }
             if (hotKey != NULL)
                 *hotKey = HOTKEY_GET(item->HotKey);
             if (hotKeyText != NULL)
@@ -2647,6 +3067,10 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
 {
     CALL_STACK_MESSAGE6("CPluginData::Remove(0x%p, %d, %d) (%ls v. %ls)",
                         parent, index, canDelPluginRegKey, DLLName.c_str(), Version.c_str());
+    CPluginMenuActionPause actionPause(*this);
+    CPluginActionUnloadGuard actionGuard(*this);
+    if (!actionGuard.Drained)
+        return FALSE;
     BOOL unloaded = !GetLoaded();
     if (!unloaded)
     {
@@ -2657,24 +3081,24 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
             DeleteManager.PluginMayBeUnloaded(parent, this);
 
             // the plugin is no longer used by Salamander; it can be unloaded
-            if (PluginIface.Release(parent, FALSE))
+            if (ReleaseForActionUnload(parent, FALSE) ||
+                ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::RetainedUntilExit)
                 unloaded = TRUE; // will be unloaded and can be removed
             else
             {
                 std::wstring msg = FormatStrW(LoadStrW(IDS_PLUGINFORCEUNLOAD), Name.c_str());
                 if (gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), msg.c_str()).type == PromptResult::kYes)
                 {
-                    PluginIface.Release(parent, TRUE);
+                    ReleaseForActionUnload(parent, TRUE);
                     unloaded = TRUE; // will be unloaded and can be removed
                 }
             }
-            if (unloaded)
+            if (unloaded && ActionLifetime->Read().Status != sally::commands::PluginActionLifetime::Phase::RetainedUntilExit)
             {
                 // unload the SPL and clean up the interfaces
+                if (DLL != NULL && !UnmapActionModule(&actionGuard.Lease))
+                    return FALSE;
                 SalamanderGeneral.Clear();
-                if (DLL != NULL)
-                    HANDLES(FreeLibrary(DLL));
-                DLL = NULL;
                 BuiltForVersion = 0;
                 Plugins.EnterDataCS();
                 PluginIface.Init(NULL, 0);
@@ -2697,6 +3121,17 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
 
     if (unloaded)
     {
+        // Release can pump messages and remove/reorder other plugin records.
+        // Resolve this owner again before changing index-based associations.
+        index = -1;
+        for (int current = 0; current < Plugins.GetCount(); ++current)
+            if (Plugins.Get(current)->ActionInstance == ActionInstance)
+            {
+                index = current;
+                break;
+            }
+        if (index < 0)
+            return TRUE; // already detached; do not adjust a replacement owner's settings
         // adjust "file viewer" - delete the records related to this plug-in + measures due to the shift of the Plugins array
         CViewerMasks* viewerMasks;
         MainWindow->EnterViewerMasksCS();
@@ -2727,6 +3162,7 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
                 }
             }
         }
+        MainWindow->MarkFileChoicesChanged();
         MainWindow->LeaveViewerMasksCS();
 
         // adjust "custom pack" - delete the records related to this plug-in + measures due to the shift of the Plugins array
@@ -2889,7 +3325,7 @@ BOOL CPluginData::Remove(HWND parent, int index, BOOL canDelPluginRegKey)
     return FALSE;
 }
 
-void CPluginData::Save(HWND parent, HKEY regKeyConfig)
+void CPluginData::Save(HWND parent, HKEY regKeyConfig, bool unloading)
 {
     CALL_STACK_MESSAGE5("CPluginData::Save(0x%p, 0x%p) (%ls v. %ls)", parent, regKeyConfig, DLLName.c_str(), Version.c_str());
     if (PluginUsesPasswordManager && !PasswordManager.CheckCredentialRevision())
@@ -2897,8 +3333,18 @@ void CPluginData::Save(HWND parent, HKEY regKeyConfig)
         sally::configuration::RegistryWriteMonitor::Record(RegistryResult::Error(GetLastError()));
         return;
     }
-    if (SupportLoadSave && InitDLL(parent))
+    // Ordinary admission stays Serving-only. The unload guard has already
+    // drained action callbacks and holds a teardown lease; saving its live
+    // interface must not call InitDLL, which correctly refuses new work then.
+    if (SupportLoadSave && (unloading ? DLL != NULL && PluginIface.NotEmpty() && !ActionReleaseCompleted : InitDLL(parent)))
     {
+        auto actionLease = unloading ? ActionLifetime->AcquireQuiescing(GetCurrentThreadId())
+                                    : ActionLifetime->AcquireCurrent(GetCurrentThreadId());
+        if (!actionLease)
+        {
+            sally::configuration::RegistryWriteMonitor::Record(RegistryResult::Error(ERROR_BUSY));
+            return;
+        }
         HKEY regKey;
         if (CreateKeyW(regKeyConfig, RegKeyName.c_str(), regKey))
         {
@@ -3081,6 +3527,18 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
     BOOL ret = FALSE;
     if (DLL != NULL)
     {
+        CPluginMenuActionPause actionPause(*this);
+        CPluginActionUnloadGuard actionGuard(*this);
+        if (!actionGuard.Drained)
+        {
+            if (CriticalShutdown)
+            {
+                ActionLifetime->RetainUntilExit();
+                TRACE_E("Plugin action shutdown timed out; DLL retained until process exit.");
+                return TRUE;
+            }
+            return FALSE;
+        }
         if (MainWindow == NULL || MainWindow->CanUnloadPlugin(parent, PluginIface.GetInterface()))
         { // the plugin is no longer used by Salamander; it can be unloaded
             BOOL skipUnload = FALSE;
@@ -3129,7 +3587,7 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                                 HKEY actKey;
                                 if (CreateKeyW(salamander, SALAMANDER_PLUGINSCONFIG, actKey))
                                 {
-                                    Save(parent, actKey);
+                                    Save(parent, actKey, true);
                                     CloseKey(actKey);
                                 }
                                 if (deleteSALAMANDER_SAVE_IN_PROGRESS)
@@ -3163,25 +3621,27 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
                 CPluginInterfaceAbstract* unloadedPlugin = PluginIface.GetInterface();
                 DeleteManager.PluginMayBeUnloaded(parent, this);
 
-                if (PluginIface.Release(parent, CriticalShutdown) || CriticalShutdown)
+                if (ReleaseForActionUnload(parent, CriticalShutdown) || CriticalShutdown ||
+                    ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::RetainedUntilExit)
                     ret = TRUE;
                 else
                 {
                     std::wstring forceMsg = FormatStrW(LoadStrW(IDS_PLUGINFORCEUNLOAD), Name.c_str());
                     if (gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), forceMsg.c_str()).type == PromptResult::kYes)
                     {
-                        PluginIface.Release(parent, TRUE);
+                        ReleaseForActionUnload(parent, TRUE);
                         ret = TRUE;
                     }
                 }
 
                 if (ret)
                 {
+                    if (ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::RetainedUntilExit)
+                        return TRUE;
                     // unload the SPL and clean up the interfaces
+                    if (DLL != NULL && !UnmapActionModule(&actionGuard.Lease))
+                        return TRUE;
                     SalamanderGeneral.Clear();
-                    if (DLL != NULL)
-                        HANDLES(FreeLibrary(DLL));
-                    DLL = NULL;
                     BuiltForVersion = 0;
                     Plugins.EnterDataCS();
                     PluginIface.Init(NULL, 0);
@@ -3221,7 +3681,7 @@ BOOL CPluginData::GetMenuItemStateType(int pluginIndex, int menuItemIndex, MENU_
             TRACE_E("PluginIfaceForMenuExt is not initialized!");
 
         //    if (state & MENU_ITEM_STATE_HIDDEN) hidden = TRUE;
-        if (state & MENU_ITEM_STATE_ENABLED)
+        if ((state & MENU_ITEM_STATE_ENABLED) && !(state & MENU_ITEM_STATE_HIDDEN))
             mii->State = 0;
         else
             mii->State = MENU_STATE_GRAYED;
@@ -3244,7 +3704,7 @@ BOOL CPluginData::GetMenuItemStateType(int pluginIndex, int menuItemIndex, MENU_
             mii->State = MENU_STATE_GRAYED;
         }
     }
-    return (mii->State != MENU_STATE_GRAYED);
+    return (mii->State & MENU_STATE_GRAYED) == 0;
 }
 
 void CPluginData::AddMenuItemsToSubmenuAux(CMenuPopup* menu, int& i, int count, DWORD mask)
@@ -3294,18 +3754,24 @@ void CPluginData::AddMenuItemsToSubmenuAux(CMenuPopup* menu, int& i, int count, 
                 menuText = item->Name;
                 mi.String = menuText.data();
 
-                if (HOTKEY_GET(item->HotKey) != 0)
+                bool managed = item->Type == pmitItemOrSeparator && MainWindow && MainWindow->NamedActions &&
+                    MainWindow->NamedActions->HasPluginMenuAction(DLLName, item->ID);
+                // SALHOTKEY_HINT advertises a different interaction (for
+                // example the active filesystem's Disconnect key). It never
+                // declared a host-menu binding. Preserve that compatibility
+                // hint until the user explicitly edits this host action.
+                if (managed && (item->HotKey & HOTKEY_HINT) &&
+                    !MainWindow->NamedActions->Settings().Overrides.count(sally::commands::PluginMenuActionId(DLLName, item->ID)))
+                    managed = false;
+                if (managed || HOTKEY_GET(item->HotKey) != 0)
                 {
-                    // if we have a hint in the text, remove it
-                    if ((item->HotKey & HOTKEY_HINT) != 0)
-                    {
-                        const std::size_t hint = menuText.find(L'\t');
-                        if (hint != std::wstring::npos)
-                            menuText.resize(hint);
-                    }
-
-                    menuText += L'\t';
-                    menuText += GetHotKeyText(LOWORD(item->HotKey));
+                    const auto hint = menuText.find(L'\t');
+                    if (hint != std::wstring::npos)
+                        menuText.resize(hint);
+                    const auto keys = managed ? MainWindow->NamedActions->ShortcutText(sally::commands::PluginMenuActionId(DLLName, item->ID), L"core.main.panel") :
+                                                GetHotKeyText(LOWORD(item->HotKey));
+                    if (!keys.empty())
+                        menuText += L'\t' + keys;
                     mi.String = menuText.data();
                 }
                 mi.ImageIndex = item->IconIndex;
@@ -3590,12 +4056,17 @@ BOOL CPluginData::BuildMenu(HWND parent, BOOL force)
     CALL_STACK_MESSAGE3("CPluginData::BuildMenu() (%ls v. %ls)", DLLName.c_str(), Version.c_str());
     if (GetLoaded() && SupportDynMenuExt && (!DynMenuWasAlreadyBuild || force))
     {
+        auto lifetimeLease = ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Connecting ?
+            ActionLifetime->AcquireConnecting(GetCurrentThreadId()) : ActionLifetime->AcquireCurrent(GetCurrentThreadId());
+        if (!lifetimeLease)
+            return FALSE;
         DynMenuWasAlreadyBuild = TRUE; // prevent needless rebuilds of the menu, especially when building the menu for Last Command and again when opening a plugin submenu containing command in the Last Command
         if (PluginDynMenuIcons != NULL)
             TRACE_E("CPluginData::BuildMenu(): PluginDynMenuIcons is not NULL, please contact Petr Solin");
         ReleasePluginDynMenuIcons(); // drop it if it exists; it's unnecessary
         if (PluginIfaceForMenuExt.NotEmpty())
         {
+            BeginActionMenuRebuild();
             // instead of destroying it, we back up the old array
             TIndirectArray<CPluginMenuItem> oldMenuItems(max(1, MenuItems.Count), 1); // copy of the menu for hot key synchronization
             oldMenuItems.Add(MenuItems.GetData(), MenuItems.Count);                   // if the copy fails, IsGood() will return FALSE
@@ -3734,11 +4205,11 @@ BOOL CPluginData::CanCloseArchive(CFilesWindow* panel, const wchar_t* archiveFil
     return ret;
 }
 
-BOOL CPluginData::CanViewFile(const wchar_t* name)
+BOOL CPluginData::CanViewFile(const wchar_t* name, const FileActionValidation& stillValid)
 {
     CALL_STACK_MESSAGE4("CPluginData::CanViewFile(%ls) (%ls v. %ls)", name, DLLName.c_str(), Version.c_str());
     BOOL ret = FALSE;
-    if (InitDLL(MainWindow->HWindow)
+    if (stillValid.PrepareProvider([&] { return InitDLL(MainWindow->HWindow) != FALSE; })
         /*&& PluginIfaceForViewer.NotEmpty()*/) // unnecessary, because downgrade is not possible and InitDLL checks the interfaces
     {
         ret = PluginIfaceForViewer.CanViewFile(name);
@@ -3749,13 +4220,13 @@ BOOL CPluginData::CanViewFile(const wchar_t* name)
 BOOL CPluginData::ViewFile(const wchar_t* name, int left, int top, int width, int height,
                            UINT showCmd, BOOL alwaysOnTop, BOOL returnLock,
                            HANDLE* lock, BOOL* lockOwner, int enumFilesSourceUID,
-                           int enumFilesCurrentIndex)
+                           int enumFilesCurrentIndex, const FileActionValidation& stillValid)
 {
     CALL_STACK_MESSAGE13("CPluginData::ViewFile(%ls, %d, %d, %d, %d, %u, %d, %d, , , %d, %d) (%ls v. %ls)",
                          name, left, top, width, height, showCmd, alwaysOnTop, returnLock,
                          enumFilesSourceUID, enumFilesCurrentIndex, DLLName.c_str(), Version.c_str());
     BOOL ret = FALSE;
-    if (InitDLL(MainWindow->HWindow)
+    if (stillValid.PrepareProvider([&] { return InitDLL(MainWindow->HWindow) != FALSE; })
         /*&& PluginIfaceForViewer.NotEmpty()*/) // unnecessary, because downgrade is impossible and InitDLL checks the interfaces
     {
         ret = PluginIfaceForViewer.ViewFile(name, left, top, width, height, showCmd, alwaysOnTop,
@@ -3946,56 +4417,22 @@ void CPluginData::HotKeysMerge(TIndirectArray<CPluginMenuItem>* oldMenuItems)
     }
 }
 
+void CPluginData::BeginActionMenuRebuild()
+{
+    ActionMenuBuilding = true;
+    ++ActionMenuGeneration;
+    sally::commands::NotifyPluginMenuActionsChanged();
+}
+
 void CPluginData::HotKeysEnsureIntegrity()
 {
     CALL_STACK_MESSAGE1("CPluginData::HotKeysEnsureIntegrity()");
-
-    int i;
-    for (i = 0; i < MenuItems.Count; i++)
-    {
-        CPluginMenuItem* item = MenuItems[i];
-        WORD hotKey = HOTKEY_GET(item->HotKey);
-        if (hotKey == 0)
-            continue;
-        BOOL dirty = HOTKEY_GETDIRTY(item->HotKey);
-        if (IsSalHotKey(hotKey))
-        {
-            // the hot key must not belong to Salamander
-            item->HotKey = 0;
-            TRACE_EW(L"CPluginData::HotKeysEnsureIntegrity() hot key is already assigned to Salamander; item:" << item->Name);
-        }
-        else
-        {
-            // the hot key must not belong to another plugin
-            int pluginIndex;
-            int menuItemIndex;
-            if (Plugins.FindHotKey(hotKey, TRUE, this, &pluginIndex, &menuItemIndex))
-            {
-                if (dirty) // if we have a predefined hot key, remove it from the competitor instead
-                    Plugins.Get(pluginIndex)->MenuItems[menuItemIndex]->HotKey = 0;
-                else
-                    item->HotKey = 0;
-            }
-        }
-        // within one menu the hot key must not be repeated
-        if (item->HotKey != 0)
-        {
-            int j;
-            for (j = 0; j < MenuItems.Count; j++)
-            {
-                if (j == i)
-                    continue;
-                CPluginMenuItem* item2 = MenuItems[j];
-                if (HOTKEY_GET(item2->HotKey) == hotKey)
-                {
-                    if (dirty)
-                        item2->HotKey = 0;
-                    else
-                        item->HotKey = 0;
-                }
-            }
-        }
-    }
+    // Preserve the exact legacy records before any conflict handling. The shared
+    // binding model imports them once and quarantines ambiguous bindings without
+    // deleting user assignments or modifying compatibility configuration.
+    ActionMenuBuilding = false;
+    ++ActionMenuGeneration;
+    sally::commands::NotifyPluginMenuActionsChanged();
 }
 
 void CPluginData::ReleasePluginDynMenuIcons()

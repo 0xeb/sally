@@ -2811,6 +2811,8 @@
 #define IDS_TAB_RENAME_PROMPT                  14290
 #define IDS_TAB_DRIVEMARK                      14291
 
+#include "common/commands/CommandActions.rh"
+
 //#define CM_TEXTS_MAX                  18000    // maximal texts id
 
 #endif // __TEXTS_RH2

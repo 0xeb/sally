@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
 class CDlgRoot
 {
 public:
+    sally::archive_actions::Call ActionCall;
     HWND Parent;
     HWND Dlg;
 
@@ -22,6 +24,7 @@ public:
 
 class CNextVolumeDialog : public CDlgRoot
 {
+    sally::archive_actions::DialogActions NamedActions;
     std::wstring* VolumePath;
     std::wstring VolumeNameW;
     std::wstring InitialVolumePathW;

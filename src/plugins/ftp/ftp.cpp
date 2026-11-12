@@ -330,6 +330,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
     // the plugin's resources (every language) are in its own DLL
     HLanguage = DLLInstance;
+    sally::ftp_actions::Calls().Resume();
 
     // get the general interface of Salamander
     SalamanderGeneral = salamander->GetSalamanderGeneral();
@@ -451,6 +452,18 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
 
+    // Ordinary refusal leaves the original runtime intact. During forced
+    // shutdown, pin active native C++ frames and retain their resources too.
+    // ReleaseFS destroys those owners and cannot run beneath a nested picker.
+    if (!sally::ftp_actions::Calls().Release(force != FALSE)) return FALSE;
+    // Dialog HWND/C++ destruction precedes the UI thread's real exit boundary.
+    // Do not let legacy auxiliary-thread termination cut through that tail.
+    if (!sally::ftp_actions::UiThreadsDrained(force ? 500 : 100))
+    {
+        if (force) sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+        else sally::ftp_actions::Calls().Resume();
+        return FALSE;
+    }
     BOOL ret = FALSE;
     if (force ||
         FTPOperationsList.IsEmpty() ||
@@ -463,7 +476,9 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
 
     if (ret)
     {
+        sally::ftp_actions::ClearTargetPanelPaths();
         ReleaseFS();
+        if (!sally::ftp_actions::Calls().Release(force != FALSE)) return FALSE;
 
         if (InterfaceForFS.GetActiveFSCount() != 0)
         {
@@ -480,6 +495,7 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
         FreeSSL();
         Config.ReleaseDataFromSalamanderGeneral();
     }
+    if (!ret) sally::ftp_actions::Calls().Resume();
     return ret;
 }
 

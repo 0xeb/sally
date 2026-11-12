@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -22,6 +22,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 {
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d, 0x%X)",
                         id, eventMask);
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
+    if (!admission) return FALSE;
     PARENT(parent);
     BOOL ret = FALSE;
     switch (id)
@@ -34,7 +36,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
             CRenamerDialogThread* t = new CRenamerDialogThread();
             if (t)
             {
-                if (!t->Create(ThreadQueue))
+                if (!t->Create())
                     delete t;
             }
             else

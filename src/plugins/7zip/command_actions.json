@@ -1,0 +1,42 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "pack"
+    }
+  ],
+  "actions": [
+    {
+      "id": "pack.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1000,
+      "contexts": [
+        "pack"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "pack.configure",
+      "adapter": 1217,
+      "label": 12501,
+      "category": 1000,
+      "contexts": [
+        "pack"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.test",
+      "menuCommand": 1,
+      "label": 1015,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

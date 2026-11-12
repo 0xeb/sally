@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -20,7 +20,7 @@ LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 IDD_COMPAREFILES DIALOGEX 10, 24, 227, 93
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "比较文件"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "比较文件(&C):",IDC_STATIC_1,10,9,207,8
     COMBOBOX        IDE_PATH1,10,19,195,130,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -36,7 +36,7 @@ END
 IDD_CFGCOLORS DIALOGEX 15, 24, 254, 221
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "颜色"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "项目(&I)",IDC_STATIC_1,6,6,28,8,NOT WS_GROUP
     COMBOBOX        IDC_ITEMS,6,16,149,82,CBS_DROPDOWNLIST | WS_TABSTOP
@@ -63,7 +63,7 @@ END
 IDD_ADVANCEDOPTIONS DIALOGEX 70, 33, 217, 286
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "高级选项"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "忽略",IDC_STATIC_1,5,6,20,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,27,10,186,1
@@ -111,7 +111,7 @@ END
 IDD_CFGGENERAL DIALOGEX 28, 34, 254, 221
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "常规"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "文件选择",IDC_STATIC_1,6,7,37,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,45,11,203,1
@@ -142,7 +142,7 @@ END
 IDD_CFGDEFOPTIONS DIALOGEX 31, 27, 254, 221
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "默认比较选项"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "忽略",IDC_STATIC_1,6,7,20,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,28,11,220,1
@@ -374,3 +374,149 @@ STRINGTABLE
   IDS_ERROR_COPY_FAILED "不能复制选中的文本到剪贴板。"
   IDS_LOWMEM_TRY_BINARY "以文本模式比较失败，因为内存不足或文件太大。你可以尝试二进制比较。"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "命令面板"
+    IDS_ACTION_CM_EXIT "退出(X)"
+    IDS_ACTION_CM_MAXIMIZE "最大化或还原窗口"
+    IDS_ACTION_CM_VIEW_HORIZONTAL "水平视图(H)"
+    IDS_ACTION_CM_COPY "复制"
+    IDS_ACTION_CM_FIRSTDIFF "第一个差异(F)"
+    IDS_ACTION_CM_PREVDIFF "上一个差异(P)"
+    IDS_ACTION_CM_NEXTDIFF "下一个差异(N)"
+    IDS_ACTION_CM_LASTDIFF "最后一个差异(L)"
+    IDS_ACTION_CM_SELECTALL "选择全部(A)"
+    IDS_ACTION_CM_COMPARE "比较..."
+    IDS_ACTION_CM_RECOMPARE "重新比较"
+    IDS_ACTION_CM_ONLYDIFFERENCES "只显示差异(D)"
+    IDS_ACTION_CM_OPTIONS "配置(C)..."
+    IDS_ACTION_CM_SHOWWHITESPACE "显示空白(W)"
+    IDS_ACTION_CM_SHOWCARET "显示插入符(S)"
+    IDS_ACTION_CM_CBACTIVATE "聚焦差异列表"
+    IDS_ACTION_CM_SWITCHWINDOW "切换文件窗格"
+    IDS_ACTION_CM_HELP "内容(C)"
+    IDS_ACTION_CM_ABOUT "关于(A)"
+    IDS_ACTION_CM_DETAILDIFF "详细差异(E)"
+    IDS_ACTION_CM_MAXLEFTVIEW "最大化第一个文件视图"
+    IDS_ACTION_CM_MAXRIGHTVIEW "最大化第二个文件视图"
+    IDS_ACTION_CM_SAMESIZEVIEW "平均文件视图(Z)"
+    IDS_ACTION_CM_CYCLEVIEW "向前切换文件视图"
+    IDS_ACTION_CM_ANTICYCLEVIEW "向后切换文件视图"
+    IDS_ACTION_CM_HELPKEYBOARD "键盘快捷键(K)"
+    IDS_ACTION_CM_AUTOCOPY "自动复制选择到剪贴板(A)"
+    IDS_ACTION_CM_WORDWRAP "自动换行(R)"
+END
+
+STRINGTABLE
+BEGIN
+    13100 "命令面板"
+    13101 "命令面板"
+    13102 "命令面板"
+    13103 "命令面板"
+    13104 "命令面板"
+    13105 "选择第一个文件"
+    13106 "选择第二个文件"
+    13107 "高级(&A)..."
+    13108 "自定义字体..."
+    13109 "自动字体"
+    13110 "恢复默认(&R)"
+    13111 "常规颜色 / 未改变的文本 / 行号: / 自定义文本颜色..."
+    13112 "常规颜色 / 未改变的文本 / 行号: / 自动文本颜色"
+    13113 "常规颜色 / 未改变的文本 / 行号: / 自定义背景色..."
+    13114 "常规颜色 / 未改变的文本 / 行号: / 自动背景色"
+    13115 "常规颜色 / 未改变的文本 / 文本: / 自定义文本颜色..."
+    13116 "常规颜色 / 未改变的文本 / 文本: / 自动文本颜色"
+    13117 "常规颜色 / 未改变的文本 / 文本: / 自定义背景色..."
+    13118 "常规颜色 / 未改变的文本 / 文本: / 自动背景色"
+    13119 "常规颜色 / 选中的文本 / 文本: / 自定义文本颜色..."
+    13120 "常规颜色 / 选中的文本 / 文本: / 自动文本颜色"
+    13121 "常规颜色 / 选中的文本 / 文本: / 自定义背景色..."
+    13122 "常规颜色 / 选中的文本 / 文本: / 自动背景色"
+    13123 "左侧面板颜色 / 改变的文本 / 行号: / 自定义文本颜色..."
+    13124 "左侧面板颜色 / 改变的文本 / 行号: / 自动文本颜色"
+    13125 "左侧面板颜色 / 改变的文本 / 行号: / 自定义背景色..."
+    13126 "左侧面板颜色 / 改变的文本 / 行号: / 自动背景色"
+    13127 "左侧面板颜色 / 改变的文本 / 文本: / 自定义文本颜色..."
+    13128 "左侧面板颜色 / 改变的文本 / 文本: / 自动文本颜色"
+    13129 "左侧面板颜色 / 改变的文本 / 文本: / 自定义背景色..."
+    13130 "左侧面板颜色 / 改变的文本 / 文本: / 自动背景色"
+    13131 "左侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自定义文本颜色..."
+    13132 "左侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自动文本颜色"
+    13133 "左侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自定义背景色..."
+    13134 "左侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自动背景色"
+    13135 "左侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自定义文本颜色..."
+    13136 "左侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自动文本颜色"
+    13137 "左侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自定义背景色..."
+    13138 "左侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自动背景色"
+    13139 "左侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自定义文本颜色..."
+    13140 "左侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自动文本颜色"
+    13141 "左侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自定义背景色..."
+    13142 "左侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自动背景色"
+    13143 "左侧面板颜色 / 用边框包围焦点的差异 / 行号: / 自定义颜色..."
+    13144 "左侧面板颜色 / 用边框包围焦点的差异 / 行号: / 自动颜色"
+    13145 "左侧面板颜色 / 用边框包围焦点的差异 / 文本: / 自定义颜色..."
+    13146 "左侧面板颜色 / 用边框包围焦点的差异 / 文本: / 自动颜色"
+    13147 "右侧面板颜色 / 改变的文本 / 行号: / 自定义文本颜色..."
+    13148 "右侧面板颜色 / 改变的文本 / 行号: / 自动文本颜色"
+    13149 "右侧面板颜色 / 改变的文本 / 行号: / 自定义背景色..."
+    13150 "右侧面板颜色 / 改变的文本 / 行号: / 自动背景色"
+    13151 "右侧面板颜色 / 改变的文本 / 文本: / 自定义文本颜色..."
+    13152 "右侧面板颜色 / 改变的文本 / 文本: / 自动文本颜色"
+    13153 "右侧面板颜色 / 改变的文本 / 文本: / 自定义背景色..."
+    13154 "右侧面板颜色 / 改变的文本 / 文本: / 自动背景色"
+    13155 "右侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自定义文本颜色..."
+    13156 "右侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自动文本颜色"
+    13157 "右侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自定义背景色..."
+    13158 "右侧面板颜色 / 焦点差异中的改变的文本 / 行号: / 自动背景色"
+    13159 "右侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自定义文本颜色..."
+    13160 "右侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自动文本颜色"
+    13161 "右侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自定义背景色..."
+    13162 "右侧面板颜色 / 焦点差异中的改变的文本 / 文本: / 自动背景色"
+    13163 "右侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自定义文本颜色..."
+    13164 "右侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自动文本颜色"
+    13165 "右侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自定义背景色..."
+    13166 "右侧面板颜色 / 焦点差异中未改变的文本 / 文本: / 自动背景色"
+    13167 "右侧面板颜色 / 用边框包围焦点的差异 / 行号: / 自定义颜色..."
+    13168 "右侧面板颜色 / 用边框包围焦点的差异 / 行号: / 自动颜色"
+    13169 "右侧面板颜色 / 用边框包围焦点的差异 / 文本: / 自定义颜色..."
+    13170 "右侧面板颜色 / 用边框包围焦点的差异 / 文本: / 自动颜色"
+    13171 "第一个文件编码 / 自动"
+    13172 "第一个文件编码 / 无输入转换"
+    13173 "第一个文件编码 / 自动输入转换"
+    13174 "第一个文件编码 / UTF-8"
+    13175 "第一个文件编码 / UTF-16"
+    13176 "第一个文件编码 / UTF-16 (Big Endian)"
+    13177 "第一个文件编码 / UTF-32"
+    13178 "第一个文件编码 / UTF-32 (Big Endian)"
+    13179 "第二个文件编码 / 自动"
+    13180 "第二个文件编码 / 无输入转换"
+    13181 "第二个文件编码 / 自动输入转换"
+    13182 "第二个文件编码 / UTF-8"
+    13183 "第二个文件编码 / UTF-16"
+    13184 "第二个文件编码 / UTF-16 (Big Endian)"
+    13185 "第二个文件编码 / UTF-32"
+    13186 "第二个文件编码 / UTF-32 (Big Endian)"
+    13187 "第一个文件编码 / 自动"
+    13188 "第一个文件编码 / 无输入转换"
+    13189 "第一个文件编码 / 自动输入转换"
+    13190 "第一个文件编码 / UTF-8"
+    13191 "第一个文件编码 / UTF-16"
+    13192 "第一个文件编码 / UTF-16 (Big Endian)"
+    13193 "第一个文件编码 / UTF-32"
+    13194 "第一个文件编码 / UTF-32 (Big Endian)"
+    13195 "第二个文件编码 / 自动"
+    13196 "第二个文件编码 / 无输入转换"
+    13197 "第二个文件编码 / 自动输入转换"
+    13198 "第二个文件编码 / UTF-8"
+    13199 "第二个文件编码 / UTF-16"
+    13200 "第二个文件编码 / UTF-16 (Big Endian)"
+    13201 "第二个文件编码 / UTF-32"
+    13202 "第二个文件编码 / UTF-32 (Big Endian)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_FIRST "第一个文件编码"
+    IDS_ACTION_ENCODING_SECOND "第二个文件编码"
+END

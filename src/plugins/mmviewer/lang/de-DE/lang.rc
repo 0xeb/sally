@@ -341,3 +341,15 @@ STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Initialisierung der Windowserweiterungen nicht möglich"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Befehlspalette"
+    IDS_ACTION_ABOUT_MAIL "E-Mail an den Autor"
+    IDS_ACTION_ABOUT_WEB "Website des Autors"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Fenster maximieren oder wiederherstellen"
+END

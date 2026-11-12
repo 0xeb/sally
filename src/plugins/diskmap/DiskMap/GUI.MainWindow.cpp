@@ -9,13 +9,26 @@ CZLocalizer* CMainWindow::s_localizer = NULL;
 
 LRESULT CMainWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+    if (message && message == sally::diskmap_actions::NativeCloseMessage())
+    {
+        if (wParam == ActionSource->Identity) SendMessageW(hWnd, WM_CLOSE, 0, 0);
+        return 0;
+    }
     if (this->_shellmenu && this->_shellmenu->HandleMenuMessage(message, wParam, lParam))
     {
         return 0;
     }
 
+    ActionMenuMessage(message, wParam, lParam);
     switch (message)
     {
+    case WM_CLOSE:
+        if (OwnedActionMenu || ActionMenuOpening || ActionMenuActive || NamedActions.Interacting() || ActionExecuting)
+        {
+            ActionClosePending = true;
+            return 0;
+        }
+        break;
         /*case WM_MOUSEWHEEL:
 		InvalidateRect(this->_hWnd, NULL, TRUE); 
 		return 0;*/

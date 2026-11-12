@@ -19,3 +19,6 @@ IDI_OK                  ICON  "ok.ico"
 IDB_SPLIT               BITMAP "splitcbn.bmp"
 
 IDC_DRAG CURSOR "drag.cur"
+
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

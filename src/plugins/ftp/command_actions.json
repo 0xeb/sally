@@ -1,0 +1,3576 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "configuration"
+    },
+    {
+      "id": "configuration.defaults",
+      "parent": "configuration"
+    },
+    {
+      "id": "connection"
+    },
+    {
+      "id": "connection.advanced"
+    },
+    {
+      "id": "configuration.servers",
+      "parent": "configuration"
+    },
+    {
+      "id": "server-type"
+    },
+    {
+      "id": "parser"
+    },
+    {
+      "id": "welcome"
+    },
+    {
+      "id": "logs"
+    },
+    {
+      "id": "connection.bookmarks",
+      "parent": "connection"
+    },
+    {
+      "id": "configuration.servers.list",
+      "parent": "configuration.servers"
+    },
+    {
+      "id": "server-type.columns",
+      "parent": "server-type"
+    },
+    {
+      "id": "operation"
+    },
+    {
+      "id": "certificate"
+    },
+    {
+      "id": "login-error"
+    },
+    {
+      "id": "login-error.proxy"
+    },
+    {
+      "id": "error.itemerrdetailed"
+    },
+    {
+      "id": "error.itemerrdetailedex"
+    },
+    {
+      "id": "error.itemerrdetailed2"
+    },
+    {
+      "id": "error.itemerrdetailed3"
+    },
+    {
+      "id": "error.itemerrdetailed3ex"
+    },
+    {
+      "id": "error.itemerrsimple"
+    },
+    {
+      "id": "error.itemerrsimpleex"
+    },
+    {
+      "id": "error.itemerrasciitr"
+    },
+    {
+      "id": "error.itemerrunkattr"
+    },
+    {
+      "id": "error.itemsetnewattr"
+    },
+    {
+      "id": "error.lowmemoryerr"
+    },
+    {
+      "id": "error.itemsimpleerr"
+    },
+    {
+      "id": "error.servercmderr"
+    },
+    {
+      "id": "error.servercmderr2"
+    },
+    {
+      "id": "error.servercmderr2ex"
+    },
+    {
+      "id": "error.servercmderr3"
+    },
+    {
+      "id": "proxy"
+    },
+    {
+      "id": "send-command"
+    }
+  ],
+  "actions": [
+    {
+      "id": "configuration.defaults.add-proxy",
+      "adapter": 532,
+      "label": 50001,
+      "category": 50000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.advanced",
+      "adapter": 570,
+      "label": 50003,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.new-bookmark",
+      "adapter": 572,
+      "label": 50004,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": [
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 0
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 8
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 1
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 9
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 2
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 10
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 3
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 11
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 4
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 12
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 5
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 13
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 6
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 14
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 7
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 45,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "connection.rename-bookmark",
+      "adapter": 573,
+      "label": 50005,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": [
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 0
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 1
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 2
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 3
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 4
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 5
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 6
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 113,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "connection.remove-bookmark",
+      "adapter": 574,
+      "label": 50006,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": [
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 0
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 8
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 1
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 9
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 10
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 3
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 11
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 4
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 12
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 5
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 13
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 6
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 14
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 7
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 46,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "connection.copy-bookmark",
+      "adapter": 1202,
+      "label": 50007,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.move-bookmark-up",
+      "adapter": 1200,
+      "label": 50008,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": [
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 4
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 12
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 5
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 13
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 6
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 14
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 7
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 38,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "connection.move-bookmark-down",
+      "adapter": 1201,
+      "label": 50009,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": [
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 4
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 12
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 5
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 13
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 6
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 14
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 7
+        },
+        {
+          "context": "connection.bookmarks",
+          "key": 40,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "connection.advanced.add-proxy",
+      "adapter": 532,
+      "label": 50011,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.advanced.browse-initial-directory",
+      "adapter": 582,
+      "label": 50012,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.servers.new",
+      "adapter": 697,
+      "label": 50014,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": [
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 0
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 8
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 1
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 9
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 2
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 10
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 3
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 11
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 4
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 12
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 5
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 13
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 6
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 14
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 7
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 45,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "configuration.servers.edit",
+      "adapter": 698,
+      "label": 50015,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.servers.move-up",
+      "adapter": 699,
+      "label": 50016,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": [
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 4
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 12
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 5
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 13
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 6
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 14
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 7
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 38,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "configuration.servers.move-down",
+      "adapter": 700,
+      "label": 50017,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": [
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 4
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 12
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 5
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 13
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 6
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 14
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 7
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 40,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "configuration.servers.copy",
+      "adapter": 1220,
+      "label": 50018,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.servers.rename",
+      "adapter": 1221,
+      "label": 50019,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": [
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 0
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 1
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 2
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 3
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 4
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 5
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 6
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 113,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "configuration.servers.remove",
+      "adapter": 1222,
+      "label": 50020,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": [
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 0
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 8
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 1
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 9
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 10
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 3
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 11
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 4
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 12
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 5
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 13
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 6
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 14
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 7
+        },
+        {
+          "context": "configuration.servers.list",
+          "key": 46,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "configuration.servers.import",
+      "adapter": 1223,
+      "label": 50021,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.servers.export",
+      "adapter": 1224,
+      "label": 50022,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.new-column",
+      "adapter": 714,
+      "label": 50024,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": [
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 0
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 8
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 1
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 9
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 2
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 10
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 3
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 11
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 4
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 12
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 5
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 13
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 6
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 14
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 7
+        },
+        {
+          "context": "server-type.columns",
+          "key": 45,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "server-type.edit-column",
+      "adapter": 715,
+      "label": 50025,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.remove-column",
+      "adapter": 716,
+      "label": 50026,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": [
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 0
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 8
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 1
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 9
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 10
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 3
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 11
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 4
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 12
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 5
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 13
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 6
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 14
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 7
+        },
+        {
+          "context": "server-type.columns",
+          "key": 46,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "server-type.move-column-up",
+      "adapter": 1225,
+      "label": 50027,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": [
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 4
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 12
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 5
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 13
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 6
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 14
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 7
+        },
+        {
+          "context": "server-type.columns",
+          "key": 38,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "server-type.move-column-down",
+      "adapter": 1226,
+      "label": 50028,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": [
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 4
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 12
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 5
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 13
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 6
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 14
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 7
+        },
+        {
+          "context": "server-type.columns",
+          "key": 40,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "server-type.test-parser",
+      "adapter": 719,
+      "label": 50029,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "parser.parse",
+      "adapter": 743,
+      "label": 50031,
+      "category": 50030,
+      "contexts": [
+        "parser"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "parser.load-listing",
+      "adapter": 744,
+      "label": 50032,
+      "category": 50030,
+      "contexts": [
+        "parser"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "welcome.save-as",
+      "adapter": 642,
+      "label": 50034,
+      "category": 50033,
+      "contexts": [
+        "welcome"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.copy",
+      "adapter": 1209,
+      "label": 50036,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.copy-all",
+      "adapter": 1210,
+      "label": 50037,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.save-as",
+      "adapter": 1207,
+      "label": 50038,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.save-all-as",
+      "adapter": 1208,
+      "label": 50039,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.clear",
+      "adapter": 1211,
+      "label": 50040,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.remove",
+      "adapter": 1212,
+      "label": 50041,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.remove-all",
+      "adapter": 1213,
+      "label": 50042,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "logs.follow-active-panel",
+      "adapter": 1216,
+      "label": 50043,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "connection.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50002,
+      "contexts": [
+        "connection"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "connection.advanced.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.servers.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50013,
+      "contexts": [
+        "configuration.servers"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "server-type.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "parser.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50030,
+      "contexts": [
+        "parser"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "welcome.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50033,
+      "contexts": [
+        "welcome"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "logs.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50035,
+      "contexts": [
+        "logs"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "operation.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "operation.showdetails",
+      "adapter": 758,
+      "label": 50101,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.showerrors",
+      "adapter": 759,
+      "label": 50102,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.pauseresume",
+      "adapter": 761,
+      "label": 50104,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opconssolveerror",
+      "adapter": 764,
+      "label": 50105,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opconsadd",
+      "adapter": 765,
+      "label": 50106,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opconsstop",
+      "adapter": 766,
+      "label": 50107,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opconspauseresume",
+      "adapter": 767,
+      "label": 50108,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opoperssolveerror",
+      "adapter": 771,
+      "label": 50109,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opopersretry",
+      "adapter": 772,
+      "label": 50110,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operation.opopersskip",
+      "adapter": 773,
+      "label": 50111,
+      "category": 50100,
+      "contexts": [
+        "operation"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "certificate.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50112,
+      "contexts": [
+        "certificate"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "certificate.certificate-view",
+      "adapter": 942,
+      "label": 50113,
+      "category": 50112,
+      "contexts": [
+        "certificate"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "certificate.accept",
+      "adapter": 1,
+      "label": 50114,
+      "category": 50112,
+      "contexts": [
+        "certificate"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "login-error.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50115,
+      "contexts": [
+        "login-error"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "login-error.retry",
+      "adapter": 1,
+      "label": 50116,
+      "category": 50115,
+      "contexts": [
+        "login-error"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "login-error.proxy.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50117,
+      "contexts": [
+        "login-error.proxy"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "login-error.proxy.retry",
+      "adapter": 1,
+      "label": 50118,
+      "category": 50117,
+      "contexts": [
+        "login-error.proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrdetailed.accept",
+      "adapter": 1,
+      "label": 50120,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.scrd-skip",
+      "adapter": 832,
+      "label": 50121,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrdetailedex.accept",
+      "adapter": 1,
+      "label": 50123,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.sied-resume",
+      "adapter": 1306,
+      "label": 50124,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.sied-overwrite",
+      "adapter": 1308,
+      "label": 50125,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.scrd-skip",
+      "adapter": 832,
+      "label": 50126,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrdetailed2.accept",
+      "adapter": 1,
+      "label": 50128,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.scrd-skip",
+      "adapter": 832,
+      "label": 50129,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrdetailed3.accept",
+      "adapter": 1,
+      "label": 50131,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.scrd-skip",
+      "adapter": 832,
+      "label": 50132,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrdetailed3ex.accept",
+      "adapter": 1,
+      "label": 50134,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.sied-resume",
+      "adapter": 1306,
+      "label": 50135,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.sied-overwrite",
+      "adapter": 1308,
+      "label": 50136,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.scrd-skip",
+      "adapter": 832,
+      "label": 50137,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrsimple.accept",
+      "adapter": 1,
+      "label": 50139,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.scrd-skip",
+      "adapter": 832,
+      "label": 50140,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrsimpleex.accept",
+      "adapter": 1,
+      "label": 50142,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.sied-overwrite",
+      "adapter": 1308,
+      "label": 50143,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.sied-overwriteall",
+      "adapter": 1309,
+      "label": 50144,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.scrd-skip",
+      "adapter": 832,
+      "label": 50145,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrasciitr.accept",
+      "adapter": 1,
+      "label": 50147,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.satr-ignore",
+      "adapter": 1321,
+      "label": 50148,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.scrd-skip",
+      "adapter": 832,
+      "label": 50149,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrunkattr.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50150,
+      "contexts": [
+        "error.itemerrunkattr"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemerrunkattr.accept",
+      "adapter": 1,
+      "label": 50151,
+      "category": 50150,
+      "contexts": [
+        "error.itemerrunkattr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrunkattr.scrd-skip",
+      "adapter": 832,
+      "label": 50152,
+      "category": 50150,
+      "contexts": [
+        "error.itemerrunkattr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemsetnewattr.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50153,
+      "contexts": [
+        "error.itemsetnewattr"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemsetnewattr.accept",
+      "adapter": 1,
+      "label": 50154,
+      "category": 50153,
+      "contexts": [
+        "error.itemsetnewattr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.lowmemoryerr.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50155,
+      "contexts": [
+        "error.lowmemoryerr"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.lowmemoryerr.accept",
+      "adapter": 1,
+      "label": 50156,
+      "category": 50155,
+      "contexts": [
+        "error.lowmemoryerr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.lowmemoryerr.scrd-skip",
+      "adapter": 832,
+      "label": 50157,
+      "category": 50155,
+      "contexts": [
+        "error.lowmemoryerr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemsimpleerr.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50158,
+      "contexts": [
+        "error.itemsimpleerr"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.itemsimpleerr.accept",
+      "adapter": 1,
+      "label": 50159,
+      "category": 50158,
+      "contexts": [
+        "error.itemsimpleerr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemsimpleerr.sise-skip",
+      "adapter": 871,
+      "label": 50160,
+      "category": 50158,
+      "contexts": [
+        "error.itemsimpleerr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50161,
+      "contexts": [
+        "error.servercmderr"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.servercmderr.accept",
+      "adapter": 1,
+      "label": 50162,
+      "category": 50161,
+      "contexts": [
+        "error.servercmderr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr.sscd-skip",
+      "adapter": 881,
+      "label": 50163,
+      "category": 50161,
+      "contexts": [
+        "error.servercmderr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50164,
+      "contexts": [
+        "error.servercmderr2"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.servercmderr2.accept",
+      "adapter": 1,
+      "label": 50165,
+      "category": 50164,
+      "contexts": [
+        "error.servercmderr2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2.sscd-skip",
+      "adapter": 881,
+      "label": 50166,
+      "category": 50164,
+      "contexts": [
+        "error.servercmderr2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.servercmderr2ex.accept",
+      "adapter": 1,
+      "label": 50168,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-resume",
+      "adapter": 1315,
+      "label": 50169,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-overwrite",
+      "adapter": 1317,
+      "label": 50170,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-skip",
+      "adapter": 881,
+      "label": 50171,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr3.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50172,
+      "contexts": [
+        "error.servercmderr3"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "error.servercmderr3.accept",
+      "adapter": 1,
+      "label": 50173,
+      "category": 50172,
+      "contexts": [
+        "error.servercmderr3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr3.sscd-skip",
+      "adapter": 881,
+      "label": 50174,
+      "category": 50172,
+      "contexts": [
+        "error.servercmderr3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "proxy.insert-script.3xx",
+      "adapter": 1340,
+      "label": 50176,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.proxyhost",
+      "adapter": 1341,
+      "label": 50177,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.proxyport",
+      "adapter": 1342,
+      "label": 50178,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.proxyuser",
+      "adapter": 1343,
+      "label": 50179,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.proxypasswd",
+      "adapter": 1344,
+      "label": 50180,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.host",
+      "adapter": 1345,
+      "label": 50181,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.port",
+      "adapter": 1346,
+      "label": 50182,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.user",
+      "adapter": 1347,
+      "label": 50183,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.passwd",
+      "adapter": 1348,
+      "label": 50184,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "proxy.insert-script.account",
+      "adapter": 1349,
+      "label": 50185,
+      "category": 50175,
+      "contexts": [
+        "proxy"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.rulestart",
+      "adapter": 1233,
+      "label": 50186,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.ruleend",
+      "adapter": 1234,
+      "label": 50187,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.comment",
+      "adapter": 1235,
+      "label": 50188,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipwsifany",
+      "adapter": 1236,
+      "label": 50189,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipws",
+      "adapter": 1237,
+      "label": 50190,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipnumofws",
+      "adapter": 1238,
+      "label": 50191,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipwsendeols",
+      "adapter": 1239,
+      "label": 50192,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skiprestofline",
+      "adapter": 1240,
+      "label": 50193,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipword",
+      "adapter": 1241,
+      "label": 50194,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipnumofletters",
+      "adapter": 1242,
+      "label": 50195,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipallto",
+      "adapter": 1243,
+      "label": 50196,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.skipalltonumber",
+      "adapter": 1284,
+      "label": 50197,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnrestofline",
+      "adapter": 1244,
+      "label": 50198,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnword",
+      "adapter": 1245,
+      "label": 50199,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnnum",
+      "adapter": 1246,
+      "label": 50200,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnposnum",
+      "adapter": 1280,
+      "label": 50201,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnnumwithsep",
+      "adapter": 1247,
+      "label": 50202,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgn3lettermonth",
+      "adapter": 1248,
+      "label": 50203,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgn3letmonthgen",
+      "adapter": 1277,
+      "label": 50204,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgntextmonth",
+      "adapter": 1278,
+      "label": 50205,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgntextmonthgen",
+      "adapter": 1279,
+      "label": 50206,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnmonth",
+      "adapter": 1249,
+      "label": 50207,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnday",
+      "adapter": 1250,
+      "label": 50208,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnyear",
+      "adapter": 1251,
+      "label": 50209,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgntime",
+      "adapter": 1252,
+      "label": 50210,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnyearortime",
+      "adapter": 1253,
+      "label": 50211,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnnumofletters",
+      "adapter": 1254,
+      "label": 50212,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnallto",
+      "adapter": 1255,
+      "label": 50213,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnallupto",
+      "adapter": 1256,
+      "label": 50214,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnunixlink",
+      "adapter": 1257,
+      "label": 50215,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnunixdev",
+      "adapter": 1258,
+      "label": 50216,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.asgnexpr",
+      "adapter": 1259,
+      "label": 50217,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.cutwsinit",
+      "adapter": 1260,
+      "label": 50218,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.cutwstrail",
+      "adapter": 1261,
+      "label": 50219,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.cutwsboth",
+      "adapter": 1262,
+      "label": 50220,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.stvarisfirstneline",
+      "adapter": 1263,
+      "label": 50221,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.stvarislastneline",
+      "adapter": 1264,
+      "label": 50222,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.stvarnextchar",
+      "adapter": 1265,
+      "label": 50223,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.stvarnextword",
+      "adapter": 1266,
+      "label": 50224,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.stvarrestofline",
+      "adapter": 1267,
+      "label": 50225,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.operequal",
+      "adapter": 1268,
+      "label": 50226,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.opernotequal",
+      "adapter": 1269,
+      "label": 50227,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.operstrequal",
+      "adapter": 1270,
+      "label": 50228,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.operstrnotequal",
+      "adapter": 1271,
+      "label": 50229,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.operisinstr",
+      "adapter": 1272,
+      "label": 50230,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.operisnotinstr",
+      "adapter": 1273,
+      "label": 50231,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.operendwith",
+      "adapter": 1281,
+      "label": 50232,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.opernotendwith",
+      "adapter": 1282,
+      "label": 50233,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.if",
+      "adapter": 1274,
+      "label": 50234,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.addstrtocol",
+      "adapter": 1276,
+      "label": 50235,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.back",
+      "adapter": 1275,
+      "label": 50236,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-rule.cutendofstr",
+      "adapter": 1283,
+      "label": 50237,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.satr-retry",
+      "adapter": 1320,
+      "label": 50300,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50301,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50302,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.sied-resume",
+      "adapter": 1306,
+      "label": 50303,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50304,
+      "category": 50119,
+      "contexts": [
+        "error.itemerrdetailed"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.satr-retry",
+      "adapter": 1320,
+      "label": 50305,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50306,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50307,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailedex.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50308,
+      "category": 50122,
+      "contexts": [
+        "error.itemerrdetailedex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.satr-retry",
+      "adapter": 1320,
+      "label": 50309,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50310,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50311,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.sied-resume",
+      "adapter": 1306,
+      "label": 50312,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed2.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50313,
+      "category": 50127,
+      "contexts": [
+        "error.itemerrdetailed2"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.satr-retry",
+      "adapter": 1320,
+      "label": 50314,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50315,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50316,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.sied-resume",
+      "adapter": 1306,
+      "label": 50317,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50318,
+      "category": 50130,
+      "contexts": [
+        "error.itemerrdetailed3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.satr-retry",
+      "adapter": 1320,
+      "label": 50319,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50320,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50321,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrdetailed3ex.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50322,
+      "category": 50133,
+      "contexts": [
+        "error.itemerrdetailed3ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.satr-retry",
+      "adapter": 1320,
+      "label": 50323,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50324,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50325,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.sied-resume",
+      "adapter": 1306,
+      "label": 50326,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimple.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50327,
+      "category": 50138,
+      "contexts": [
+        "error.itemerrsimple"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.satr-retry",
+      "adapter": 1320,
+      "label": 50328,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50329,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50330,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.sied-resume",
+      "adapter": 1306,
+      "label": 50331,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrsimpleex.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50332,
+      "category": 50141,
+      "contexts": [
+        "error.itemerrsimpleex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.satr-retry",
+      "adapter": 1320,
+      "label": 50333,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.scrd-usealtname",
+      "adapter": 1304,
+      "label": 50334,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.sdex-useexistingdir",
+      "adapter": 1305,
+      "label": 50335,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.sied-resume",
+      "adapter": 1306,
+      "label": 50336,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrasciitr.sied-resumeorovr",
+      "adapter": 1307,
+      "label": 50337,
+      "category": 50146,
+      "contexts": [
+        "error.itemerrasciitr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrunkattr.siea-retry",
+      "adapter": 1310,
+      "label": 50338,
+      "category": 50150,
+      "contexts": [
+        "error.itemerrunkattr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemerrunkattr.siea-setnewattrs",
+      "adapter": 1311,
+      "label": 50339,
+      "category": 50150,
+      "contexts": [
+        "error.itemerrunkattr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.itemsimpleerr.sise-retry",
+      "adapter": 1312,
+      "label": 50340,
+      "category": 50158,
+      "contexts": [
+        "error.itemsimpleerr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr.sscd-markasdeleted",
+      "adapter": 1313,
+      "label": 50341,
+      "category": 50161,
+      "contexts": [
+        "error.servercmderr"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-usealtname",
+      "adapter": 1314,
+      "label": 50342,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-resumeorovr",
+      "adapter": 1316,
+      "label": 50343,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-reducefilesize",
+      "adapter": 1318,
+      "label": 50344,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr2ex.sscd-markasuploaded",
+      "adapter": 1319,
+      "label": 50345,
+      "category": 50167,
+      "contexts": [
+        "error.servercmderr2ex"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "error.servercmderr3.sscd-markasdeleted",
+      "adapter": 1313,
+      "label": 50346,
+      "category": 50172,
+      "contexts": [
+        "error.servercmderr3"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.and",
+      "adapter": 62001,
+      "label": 10470,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.or",
+      "adapter": 62002,
+      "label": 10471,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.not",
+      "adapter": 62003,
+      "label": 10472,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.leftpar",
+      "adapter": 62005,
+      "label": 10473,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.rightpar",
+      "adapter": 62006,
+      "label": 10474,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.systcontains",
+      "adapter": 62008,
+      "label": 10475,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.welmsgcontains",
+      "adapter": 62009,
+      "label": 10476,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.systcontainsreg",
+      "adapter": 62010,
+      "label": 10477,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "server-type.insert-condition.welmsgcontainsreg",
+      "adapter": 62011,
+      "label": 10478,
+      "category": 50023,
+      "contexts": [
+        "server-type"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.edit-proxy",
+      "adapter": 1330,
+      "label": 50360,
+      "category": 50000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.remove-proxy",
+      "adapter": 1331,
+      "label": 50361,
+      "category": 50000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.move-proxy-up",
+      "adapter": 1332,
+      "label": 50362,
+      "category": 50000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.move-proxy-down",
+      "adapter": 1333,
+      "label": 50363,
+      "category": 50000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.advanced.edit-proxy",
+      "adapter": 1330,
+      "label": 50364,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.advanced.remove-proxy",
+      "adapter": 1331,
+      "label": 50365,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.advanced.move-proxy-up",
+      "adapter": 1332,
+      "label": 50366,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "connection.advanced.move-proxy-down",
+      "adapter": 1333,
+      "label": 50367,
+      "category": 50010,
+      "contexts": [
+        "connection.advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "send-command.palette",
+      "adapter": 18446744073709551615,
+      "label": 50990,
+      "category": 50368,
+      "contexts": [
+        "send-command"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "send-command.send",
+      "adapter": 1,
+      "label": 50368,
+      "category": 50368,
+      "contexts": [
+        "send-command"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.connect",
+      "menuCommand": 1,
+      "label": 50373,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 70,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "main.organize-bookmarks",
+      "menuCommand": 7,
+      "label": 50374,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.show-logs",
+      "menuCommand": 5,
+      "label": 50375,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.refresh",
+      "menuCommand": 13,
+      "label": 50376,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.add-bookmark",
+      "menuCommand": 3,
+      "label": 50377,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.send-command",
+      "menuCommand": 6,
+      "label": 50378,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.raw-listing",
+      "menuCommand": 9,
+      "label": 50379,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.hidden-files",
+      "menuCommand": 20,
+      "label": 50380,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.mode-auto",
+      "menuCommand": 10,
+      "label": 50370,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.mode-ascii",
+      "menuCommand": 11,
+      "label": 50371,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.mode-binary",
+      "menuCommand": 12,
+      "label": 50372,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.certificate",
+      "menuCommand": 24,
+      "label": 50381,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.disconnect-session",
+      "menuCommand": 2,
+      "label": 50382,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.show-in-panel",
+      "menuCommand": 25,
+      "label": 50369,
+      "category": 10000,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

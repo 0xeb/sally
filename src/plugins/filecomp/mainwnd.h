@@ -1,8 +1,10 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
+#include "deferred_close.h"
 
 // ****************************************************************************
 //
@@ -101,6 +103,31 @@ protected:
     UINT ShowCmd;
 
 public:
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    bool InitializeActions();
+    bool ActionAvailable(unsigned command) const;
+    bool RouteAction(unsigned command);
+    SallyActionStatusV1 ExecuteAction(unsigned command);
+    bool ProcessActionMessage(const MSG&);
+    bool DeliverActionClose(std::uintptr_t ticket);
+    void ActionMenuMessage(UINT message, WPARAM parameter, LPARAM detail);
+    void RefreshActionLabels(HMENU menu = nullptr);
+    HWND NamedFocus = nullptr;
+    std::uint64_t ConfigurationGeneration = 1;
+    HWND NamedSelectionFocus = nullptr;
+    DWORD NamedSelectionFirst = 0, NamedSelectionLast = 0;
+    bool NamedRestoringFocus = false;
+    unsigned NamedSelectionTransition = 0;
+    void CaptureComboSelection();
+    void RestoreActionFocus();
+    static LRESULT CALLBACK ComboSelectionInput(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
+    std::uint64_t ContentGeneration = 1;
+    bool NamedExecuting = false, NamedForwardPending = false;
+    unsigned NamedForwardCommand = 0;
+    bool NamedMenuActive = false, NamedMenuPending = false, NamedMenuDelivered = false, NamedMenuCaptured = false;
+    SallyActionOriginV1 NamedMenuOrigin{};
+    sally::filecomp::DeferredCloseRequest NamedClose;
+    bool NamedCloseDelivering = false, NamedCloseAccepted = false;
     CMainWindow(const wchar_t* path1, const wchar_t* path2, CCompareOptions* options, UINT showCmd,
                 const CFilecompPathContext* pathContext = nullptr);
     virtual ~CMainWindow();
@@ -122,7 +149,7 @@ public:
     //void UpdateSelection();
     void SpawnWorker(const wchar_t* path1, const wchar_t* path2, BOOL recompare,
                      const CCompareOptions& options);
-    void SetActiveFileView(CFileViewID id) { Active = id; }
+    void SetActiveFileView(CFileViewID id) { if (Active != id) NamedActions.Invalidate(); Active = id; }
     void SetWait(BOOL wait);
     int GetChangeFirstLine(int line)
     {

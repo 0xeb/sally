@@ -24,10 +24,6 @@ CPluginInterfaceForMenuExt InterfaceForMenuExt;
 
 CMyThreadQueue ThreadQueue("DiskMap Windows and Workers");
 
-BOOL Config_CloseConfirmation = TRUE;
-BOOL Config_ShowFolders = TRUE;
-BOOL Config_ShowTooltip = TRUE;
-int Config_PathFormat = 2;
 const wchar_t* CONFIG_CLOSECONFIRMATION = L"Confirm ESC Close";
 const wchar_t* CONFIG_SHOWFOLDERS = L"Highlight Folders";
 const wchar_t* CONFIG_SHOWTOOLTIP = L"Display Tooltip";
@@ -70,84 +66,52 @@ BOOL APIENTRY DllMain(HMODULE hModule,
 
 class CSalamanderCallback : public CSalamanderCallbackAbstract
 {
-    std::wstring FocusPathBuf;
-
 public:
     BOOL FocusFile(wchar_t const* fileName)
     {
-        if (SalamanderGeneral->SalamanderIsNotBusy(NULL))
-        {
-            FocusPathBuf.assign(fileName != NULL ? fileName : L"");
-            SalamanderGeneral->PostMenuExtCommand(MENUCMD_FAKE_FOCUS, TRUE);
-            Sleep(500);          // the switch to the panel happens, so this wait occurs in the viewer's inactive window and therefore does not matter
-            FocusPathBuf.clear(); // after 0.5 second we no longer care about the focus (handles the case where we hit the beginning of Salamander's BUSY mode)
-            return TRUE;
-        }
-        //TODO Error reporting
-        return FALSE;
-    }
-    BOOL DoFocusFile()
-    {
-        // focusPath is wide throughout now (TreeMap engine widened).
-        std::wstring focusPath = FocusPathBuf;
-        FocusPathBuf.clear();
-        if (!focusPath.empty()) // only if we were not unlucky (we did not hit the beginning of Salamander's BUSY mode)
-        {
-            std::wstring name;
-            if (SPLCutDirectoryOwned(SalamanderGeneral, focusPath, &name))
-            {
-                SalamanderGeneral->SkipOneActivateRefresh(); // the main window will not refresh when switching from the viewer
-                SalamanderGeneral->FocusNameInPanel(PANEL_SOURCE, focusPath.c_str(), name.c_str());
-                return TRUE;
-            }
-        }
-        return FALSE;
-    }
-    BOOL DoOpenFolder()
-    {
-        std::wstring focusPath = FocusPathBuf;
-        FocusPathBuf.clear();
-        if (!focusPath.empty()) // only if we were not unlucky (we did not hit the beginning of Salamander's BUSY mode)
-        {
-            SalamanderGeneral->SkipOneActivateRefresh(); // the main window will not refresh when switching from the viewer
-            //SalamanderGeneral->ChangePanelPath(PANEL_SOURCE, focusPath);
-            SalamanderGeneral->FocusNameInPanel(PANEL_SOURCE, focusPath.c_str(), L"");
-            return TRUE;
-        }
-        return FALSE;
+        return QueuePanel(fileName, false);
     }
     BOOL OpenFolder(wchar_t const* path)
     {
-        if (SalamanderGeneral->SalamanderIsNotBusy(NULL))
-        {
-            FocusPathBuf.assign(path != NULL ? path : L"");
-            SalamanderGeneral->PostMenuExtCommand(MENUCMD_FAKE_OPEN, TRUE);
-            Sleep(500);          // the switch to the panel happens, so this wait occurs in the viewer's inactive window and therefore does not matter
-            FocusPathBuf.clear(); // after 0.5 second we no longer care about the focus (handles the case where we hit the beginning of Salamander's BUSY mode)
-            return TRUE;
-        }
-        return FALSE;
+        return QueuePanel(path, true);
+    }
+    BOOL QueuePanel(const wchar_t* path, bool directory)
+    {
+        if (!SalamanderGeneral->SalamanderIsNotBusy(nullptr)) return FALSE;
+        const auto command = sally::diskmap_actions::QueuePanelRequest(path ? path : L"", directory);
+        if (!command) return FALSE;
+        return sally::diskmap_actions::PostPanelRequest(command);
+    }
+    BOOL DeliverPanel(unsigned command)
+    {
+        auto request = sally::diskmap_actions::TakePanelRequest(command);
+        if (!request) return FALSE;
+        std::wstring name;
+        if (!request->Directory && !SPLCutDirectoryOwned(SalamanderGeneral, request->Path, &name)) return FALSE;
+        SalamanderGeneral->SkipOneActivateRefresh();
+        SalamanderGeneral->FocusNameInPanel(PANEL_SOURCE, request->Path.c_str(), name.c_str());
+        return TRUE;
     }
     BOOL CanOpenFolder()
     {
-        return SalamanderGeneral->SalamanderIsNotBusy(NULL);
+        return SalamanderGeneral->SalamanderIsNotBusy(nullptr);
     }
     //config Properties
-    void SetCloseConfirm(BOOL value) { Config_CloseConfirmation = value; }
-    BOOL GetCloseConfirm() { return Config_CloseConfirmation; }
+    void SetCloseConfirm(BOOL value) { sally::diskmap_actions::SetPreference(IDM_OPTIONS_CONSFIRMCLOSE, value); }
+    BOOL GetCloseConfirm() { return sally::diskmap_actions::ReadPreferences().CloseConfirmation; }
 
-    void SetShowFolders(BOOL value) { Config_ShowFolders = value; }
-    BOOL GetShowFolders() { return Config_ShowFolders; }
+    void SetShowFolders(BOOL value) { sally::diskmap_actions::SetPreference(IDM_OPTIONS_SHOWFOLDERS, value); }
+    BOOL GetShowFolders() { return sally::diskmap_actions::ReadPreferences().ShowFolders; }
 
-    void SetShowTooltip(BOOL value) { Config_ShowTooltip = value; }
-    BOOL GetShowTooltip() { return Config_ShowTooltip; }
+    void SetShowTooltip(BOOL value) { sally::diskmap_actions::SetPreference(IDM_OPTIONS_SHOWTOOLTIP, value); }
+    BOOL GetShowTooltip() { return sally::diskmap_actions::ReadPreferences().ShowTooltip; }
 
-    void SetPathFormat(int value) { Config_PathFormat = value; }
-    int GetPathFormat() { return Config_PathFormat; }
+    void SetPathFormat(int value) { sally::diskmap_actions::SetPreference(IDM_PATHFORMAT_FIRST, value); }
+    int GetPathFormat() { return sally::diskmap_actions::ReadPreferences().PathFormat; }
 
     BOOL ConfirmClose(HWND parent)
     {
-        if (Config_CloseConfirmation == FALSE)
+        if (GetCloseConfirm() == FALSE)
             return TRUE;
 
         BOOL checkstate = FALSE;
@@ -296,6 +260,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
 void WINAPI CPluginInterface::About(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+    if (!admission) return;
     const std::wstring text = SPLFormatStringOwned(
         L"%s %s\n\n%s\n\n%s", LangStr(IDS_PLUGIN_NAME).c_str(),
         DISKMAP_WIDEN(VERSINFO_VERSION), DISKMAP_WIDEN(VERSINFO_COPYRIGHT),
@@ -305,6 +271,8 @@ void WINAPI CPluginInterface::About(HWND parent)
 
 void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+    if (!admission) return;
     //CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
     /* TODO */ //Petr: now it is always Windows 2000, XP, Vista (there used to be a condition for W2K+)
@@ -355,33 +323,43 @@ CPluginInterfaceForMenuExtAbstract* WINAPI CPluginInterface::GetInterfaceForMenu
 
 void WINAPI CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
-    if (regKey != NULL) //loading from the registry
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+    if (!admission) return;
+    auto settings = sally::diskmap_actions::ReadPreferences();
+    if (regKey)
     {
-        registry->GetValue(regKey, CONFIG_CLOSECONFIRMATION, REG_DWORD, &Config_CloseConfirmation, sizeof(Config_CloseConfirmation));
-        registry->GetValue(regKey, CONFIG_SHOWFOLDERS, REG_DWORD, &Config_ShowFolders, sizeof(Config_ShowFolders));
-        registry->GetValue(regKey, CONFIG_SHOWTOOLTIP, REG_DWORD, &Config_ShowTooltip, sizeof(Config_ShowTooltip));
-        registry->GetValue(regKey, CONFIG_PATHFORMAT, REG_DWORD, &Config_PathFormat, sizeof(Config_PathFormat));
+        registry->GetValue(regKey, CONFIG_CLOSECONFIRMATION, REG_DWORD, &settings.CloseConfirmation, sizeof(settings.CloseConfirmation));
+        registry->GetValue(regKey, CONFIG_SHOWFOLDERS, REG_DWORD, &settings.ShowFolders, sizeof(settings.ShowFolders));
+        registry->GetValue(regKey, CONFIG_SHOWTOOLTIP, REG_DWORD, &settings.ShowTooltip, sizeof(settings.ShowTooltip));
+        registry->GetValue(regKey, CONFIG_PATHFORMAT, REG_DWORD, &settings.PathFormat, sizeof(settings.PathFormat));
     }
+    if (settings.PathFormat < 0 || settings.PathFormat > IDM_PATHFORMAT_LAST - IDM_PATHFORMAT_FIRST) settings.PathFormat = 2;
+    sally::diskmap_actions::PublishPreferences(settings);
 }
 
 void WINAPI CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
-    registry->SetValue(regKey, CONFIG_CLOSECONFIRMATION, REG_DWORD, &Config_CloseConfirmation, sizeof(Config_CloseConfirmation));
-    registry->SetValue(regKey, CONFIG_SHOWFOLDERS, REG_DWORD, &Config_ShowFolders, sizeof(Config_ShowFolders));
-    registry->SetValue(regKey, CONFIG_SHOWTOOLTIP, REG_DWORD, &Config_ShowTooltip, sizeof(Config_ShowTooltip));
-    registry->SetValue(regKey, CONFIG_PATHFORMAT, REG_DWORD, &Config_PathFormat, sizeof(Config_PathFormat));
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+    if (!admission) return;
+    auto settings = sally::diskmap_actions::ReadPreferences();
+    registry->SetValue(regKey, CONFIG_CLOSECONFIRMATION, REG_DWORD, &settings.CloseConfirmation, sizeof(settings.CloseConfirmation));
+    registry->SetValue(regKey, CONFIG_SHOWFOLDERS, REG_DWORD, &settings.ShowFolders, sizeof(settings.ShowFolders));
+    registry->SetValue(regKey, CONFIG_SHOWTOOLTIP, REG_DWORD, &settings.ShowTooltip, sizeof(settings.ShowTooltip));
+    registry->SetValue(regKey, CONFIG_PATHFORMAT, REG_DWORD, &settings.PathFormat, sizeof(settings.PathFormat));
 }
 
 struct TThreadInfoItem
 {
     HANDLE Thread;
-    HWND MainWindow;
+    std::atomic<HWND> MainWindow{nullptr};
+    std::atomic<UINT_PTR> WindowIdentity{0};
     TThreadInfoItem* Next;
     TThreadInfoItem() { Clear(); }
     void Clear()
     {
         Thread = 0;
         MainWindow = 0;
+        WindowIdentity = 0;
         Next = NULL;
     }
 };
@@ -406,95 +384,81 @@ struct CTVData
 
 unsigned int WINAPI WindowThreadBody(void* param)
 {
-    CALL_STACK_MESSAGE1("WindowThreadBody()");
-    TraceAttachCurrentThread();
-    SetThreadNameInVCAndTrace(L"DiskMap");
-    TRACE_I("Begin");
-
-    // example of an application crash
-    //  int *p = 0;
-    //  *p = 0;       // ACCESS VIOLATION !
-
-    CTVData* data = (CTVData*)param;
-
-    CMainWindow* window = new CMainWindow(NULL);
-    if (window == NULL)
+    CTVData* data = static_cast<CTVData*>(param);
+    struct Startup
     {
-        SetEvent(data->Continue); // let the main thread continue, from this point the data are no longer valid (=NULL)
-        data = NULL;
-
-        TRACE_I("CMainWindow Failed");
-        return 1;
-    }
-
-    CoInitialize(NULL);
-
-    if (window->Create(data->Left, data->Top, data->Width, data->Height, data->AlwaysOnTop) == NULL)
+        CTVData*& Data;
+        ~Startup() { if (Data) { Data->Success = FALSE; SetEvent(Data->Continue); } }
+    } startup{data};
+    struct WindowOwner
     {
-        //TRACE_I("Notcreated");
-        // wide: same treatment as PLUGIN_NAME_EN elsewhere in this file (213) -
-        // it's consumed narrow at several other call sites, so inline the known wide literal
-        // here rather than widening the shared macro.
-        MessageBoxW(NULL, L"DiskMap window could not be created", L"DiskMap", 0);
-
-        // free the window memory
-        delete window;
-
-        CoUninitialize();
-
-        TRACE_I("End");
-        return 2;
-    }
-
-    //CALL_STACK_MESSAGE1("ViewerThreadBody::ShowWindow");
-    //TRACE_I("SetPath");
-    window->SetCallback(&SalamanderCallback);
-    window->Show(data->ShowCmd);
-    data->Success = window->SetPath(data->Name, FALSE);
-
-    TThreadInfoItem* MyThreadInfo = data->ThreadInfo;
-
-    if (MyThreadInfo != NULL)
-    {
-        MyThreadInfo->MainWindow = window->GetHandle();
-    }
-
-    //CALL_STACK_MESSAGE1("ViewerThreadBody::SetEvent");
-    SetEvent(data->Continue); // let the main thread continue, from this point the data are no longer valid (=NULL)
-    data = NULL;
-
-    // if everything succeeded, start searching for files
-    //CALL_STACK_MESSAGE1("ViewerThreadBody::OpenFile");
-    window->PopulateStart();
-
-    //CALL_STACK_MESSAGE1("ViewerThreadBody::message-loop");
-    //TRACE_I("MsgLoop");
-    // message loop
-    MSG msg;
-    while (GetMessageW(&msg, NULL, 0, 0))
-    {
-        //if (!window->IsMenuBarMessage(&msg))
-        if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+        void operator()(CMainWindow* window) const
         {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+            if (window->GetHandle()) window->Destroy();
+            delete window;
         }
-    }
-
-    if (MyThreadInfo != NULL)
+    };
+    bool initialized = false;
+    TThreadInfoItem* info = nullptr;
+    unsigned result = 1;
+    try
     {
-        // report the closed window back
-        MyThreadInfo->MainWindow = 0;
+        sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+        if (!admission) return result;
+        TraceAttachCurrentThread();
+        SetThreadNameInVCAndTrace(L"DiskMap");
+        const auto com = CoInitialize(nullptr);
+        initialized = SUCCEEDED(com);
+        if (!initialized) return result;
+        info = data->ThreadInfo;
+        std::unique_ptr<CMainWindow, WindowOwner> window(new CMainWindow(nullptr));
+        if (info)
+        {
+            window->NativeWindowRecord = &info->MainWindow;
+            info->WindowIdentity.store(window->ActionSource->Identity);
+        }
+        if (!window->Create(data->Left, data->Top, data->Width, data->Height, data->AlwaysOnTop))
+        {
+            if (initialized) { CoUninitialize(); initialized = false; }
+            return result;
+        }
+        sally::diskmap_actions::SetThreadSource(window->ActionSource);
+        window->SetCallback(&SalamanderCallback);
+        window->Show(data->ShowCmd);
+        data->Success = window->SetPath(data->Name, FALSE) && window->InitializeActions();
+        info = data->ThreadInfo;
+        if (info) info->MainWindow = window->GetHandle();
+        const bool ready = data->Success != FALSE;
+        SetEvent(data->Continue);
+        data = nullptr;
+        if (ready)
+        {
+            window->PopulateStart();
+            MSG message;
+            while (window->GetHandle() && GetMessageW(&message, nullptr, 0, 0) > 0)
+            {
+                if (!window->ProcessActionMessage(message) &&
+                    (sally::plugin_actions::GetConnection() || !TranslateAccelerator(message.hwnd, hAccelTable, &message)))
+                {
+                    TranslateMessage(&message);
+                    DispatchMessageW(&message);
+                }
+            }
+            result = 0;
+        }
+        if (info) info->MainWindow = nullptr;
+        window.reset(); // Native owners and endpoint cells close before thread admission ends.
+        if (initialized) { CoUninitialize(); initialized = false; }
     }
-
-    // free the window memory
-    delete window;
-
-    CoUninitialize();
-
-    TRACE_I("End");
-    return 0;
+    catch (...)
+    {
+        // The owning UI thread unwinds all native owners before returning to Win32.
+    }
+    if (info) info->MainWindow = nullptr;
+    if (initialized) CoUninitialize();
+    return result;
 }
+
 DWORD WINAPI WindowThreadBodyTrace(void* param)
 {
     return SalamanderDebug->CallWithCallStack(WindowThreadBody, param);
@@ -591,13 +555,22 @@ BOOL OpenDiskMapWindow(HWND parent, const wchar_t* name)
         0,                                    // use default stack size
         WindowThreadBodyTrace,                // thread function
         &data,                                // argument to thread function
-        0 /*(suspended)?CREATE_SUSPENDED:0*/, // use default creation flags
+        CREATE_SUSPENDED,                       // register before executing plugin code
         &threadId);                           // returns the thread identifier
 
     if (hThread != NULL)
     {
-        ThreadQueue.Add(hThread, threadId);
+        if (!ThreadQueue.Add(hThread, threadId))
+        {
+            TerminateThread(hThread, 1); WaitForSingleObject(hThread, INFINITE); CloseHandle(hThread);
+            CloseHandle(data.Continue); return FALSE;
+        }
         NewThreadInfo->Thread = hThread;
+        if (ResumeThread(hThread) == DWORD(-1))
+        {
+            TerminateThread(hThread, 1); ThreadQueue.WaitForExit(hThread, INFINITE);
+            NewThreadInfo->Thread = nullptr; CloseHandle(data.Continue); return FALSE;
+        }
         //TRACE_I("hThread created");
         // wait until the thread processes the provided data and returns the results
         WaitForSingleObject(data.Continue, INFINITE);
@@ -616,57 +589,51 @@ BOOL OpenDiskMapWindow(HWND parent, const wchar_t* name)
 
 BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
 {
-    //SalamanderGeneral->ShowMessageBox(L"CPluginInterface::Release", PLUGIN_NAME_EN, MSGBOX_INFO);
-    TThreadInfoItem* curThreadInfo = FirstThreadItem;
-    while (curThreadInfo != NULL)
+    const bool idle = sally::diskmap_actions::Calls().Release(force != FALSE);
+    if (!idle && !force) return FALSE;
+    for (auto* item = FirstThreadItem; item; item = item->Next)
     {
-        if (curThreadInfo->Thread != 0) // belongs to an existing thread
-        {
-            HWND threadWindow = curThreadInfo->MainWindow; // we must copy it because it can change at any time
-            if (threadWindow != 0)                         // the window still exists
-            {
-                PostMessage(threadWindow, WM_CLOSE, 0, 0);
-            }
-        }
-        if (curThreadInfo != &BaseThreadItem) // the first item cannot be deleted because it is not dynamic
-        {
-            TThreadInfoItem* tmpThreadInfo = curThreadInfo;
-            curThreadInfo = curThreadInfo->Next;
-            delete tmpThreadInfo;
-        }
-        else
-        {
-            curThreadInfo = curThreadInfo->Next;
-            BaseThreadItem.Clear();
-        }
+        const HWND window = item->MainWindow.load();
+        const auto message = sally::diskmap_actions::NativeCloseMessage();
+        const auto identity = item->WindowIdentity.load();
+        if (window && message && identity) PostMessageW(window, message, identity, 0);
     }
-
-    if (!ThreadQueue.KillAll(force) && !force)
-        return FALSE; // we cannot finish yet, threads are still running
-
+    if (force) sally::diskmap_actions::ClosePanelRequests();
+    // Never terminate an executing UI/worker frame. A forced refusal retains
+    // its module and resource owners until process exit; ordinary refusal resumes.
+    if (!idle || !ThreadQueue.KillAll(FALSE, 0))
+    {
+        if (force) sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+        else sally::diskmap_actions::Calls().Resume();
+        return FALSE;
+    }
+    sally::diskmap_actions::ClosePanelRequests();
+    auto* item = FirstThreadItem;
+    while (item)
+    {
+        auto* next = item->Next;
+        if (item != &BaseThreadItem) delete item;
+        item = next;
+    }
+    BaseThreadItem.Clear();
+    BaseThreadItem.Next = nullptr;
     DestroyAcceleratorTable(hAccelTable);
     CMainWindow::UnloadResourceStrings();
-    if (!CMainWindow::UnregisterClass())
-    {
-        //SalamanderGeneral->ShowMessageBox(L"CPluginInterface::Release failed", PLUGIN_NAME_EN, MSGBOX_INFO);
-    }
+    CMainWindow::UnregisterClass();
     return TRUE;
 }
 
 BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander, HWND parent, int id, DWORD eventMask)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+    if (!admission) return FALSE;
+    if (id >= sally::diskmap_actions::PanelRequestFirst && id <= sally::diskmap_actions::PanelRequestLast)
+    {
+        SalamanderCallback.DeliverPanel(static_cast<unsigned>(id));
+        return TRUE;
+    }
     switch (id)
     {
-    case MENUCMD_FAKE_FOCUS:
-    {
-        SalamanderCallback.DoFocusFile();
-        return TRUE;
-    }
-    case MENUCMD_FAKE_OPEN:
-    {
-        SalamanderCallback.DoOpenFolder();
-        return TRUE;
-    }
     case MENUCMD_OPEN: // example of how to process the input path to a directory/file
     {
         //TRACE_I("MENUCMD_OPEN");
@@ -705,6 +672,8 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 
 BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::diskmap_actions::Calls());
+    if (!admission) return FALSE;
     int helpID = 0;
     switch (id)
     {

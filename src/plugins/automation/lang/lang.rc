@@ -197,3 +197,16 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+STRINGTABLE
+BEGIN
+    4000 "Add script directory"
+    4001 "Edit script directory"
+    4002 "Remove script directory from list"
+    4003 "Move script directory up"
+    4004 "Move script directory down"
+    4005 "Browse for script directory"
+    4006 "Insert Sally directory variable"
+    4007 "Insert environment variable"
+    4090 "Command palette"
+END

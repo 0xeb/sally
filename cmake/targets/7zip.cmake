@@ -79,6 +79,11 @@ set_target_properties(7zwrapper PROPERTIES
 
 sal_add_plugin(NAME 7zip
   SOURCES
+    "${SEVENZIP_DIR}/command_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
     # 7za helper sources
     "${SEVENZIP_7ZA}/cpp/7zip/Common/FileStreams.cpp"
     "${SEVENZIP_7ZA}/cpp/Common/IntToString.cpp"

@@ -138,3 +138,8 @@ STRINGTABLE
   IDS_LISTINFO_PAKEDSIZE      "Сжатый"
   IDS_LISTINFO_PAKEDSIZE_DESC "Размер сжатого файла"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Палитра команд"
+END

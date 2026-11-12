@@ -118,3 +118,27 @@ BEGIN
     IDS_DISKMAP_EMPTY_TITLE,         "Nincs mit megjeleníteni..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...ez a mappa nem tartalmaz leképezhető fájlokat"
 END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Fájl megnyitása"
+    4001 "Kikeresés a panelen"
+    4002 "Megszakítás"
+    4003 "Frissítés"
+    4004 "Bezárás"
+    4005 "Nagyítás"
+    4006 "Kicsinyítés"
+    4007 "Alaphelyzet"
+    4008 "Naplózási ablak..."
+    4009 "Névjegy..."
+    4010 "ESC gombos bezárás megerősítése"
+    4011 "Mappák kiemelése"
+    4012 "Eszköztipp mutatása"
+    4013 "Eszköztipp elérési útja: Abszolút"
+    4014 "Eszköztipp elérési útja: Relatív"
+    4015 "Eszköztipp elérési útja: Fájlnév"
+    4016 "Megnyitás a panelen"
+    4017 "Mappa váltása"
+    4090 "Parancspaletta"
+END

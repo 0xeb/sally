@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -610,6 +611,8 @@ void CFilesMap::UpdatePanel()
         BYTE sel = Map[i].Selected;
         if (item->Selected != sel)
         {
+            ++Panel->ActionGeneration;
+            const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(Panel->HWindow));
             item->Dirty = 1;
             item->Selected = sel;
         }

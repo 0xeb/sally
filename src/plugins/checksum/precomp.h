@@ -12,6 +12,11 @@
 #include <crtdbg.h>
 #include <ostream>
 #include <vector>
+#include <memory>
+#include <atomic>
+#include <optional>
+#include <functional>
+#include <mutex>
 #include <commctrl.h>
 #include <shlobj.h>
 #include <stdio.h>

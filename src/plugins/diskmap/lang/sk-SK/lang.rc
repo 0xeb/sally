@@ -36,7 +36,7 @@ BEGIN
         MENUITEM "Zm&enšiť\t -",                IDM_VIEW_ZOOMOUT
         MENUITEM "&Zrušiť lupu\t Shift+Backspace",   IDM_VIEW_GOTOROOT
         MENUITEM SEPARATOR
-        MENUITEM "&Log okno...\tCtrl+L",              IDM_VIEW_LOG
+        MENUITEM "Okno protoko&lu...\tCtrl+L",              IDM_VIEW_LOG
     END
 
     POPUP "N&astavenie"
@@ -117,4 +117,28 @@ BEGIN
 
     IDS_DISKMAP_EMPTY_TITLE,         "Nič na zobrazenie..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...tento priečinok neobsahuje žiadne súbory na zmapovanie"
+END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Otvoriť súbor"
+    4001 "Ukázať v paneli"
+    4002 "Prerušiť"
+    4003 "Obnoviť"
+    4004 "Zatvoriť"
+    4005 "Zväčšiť"
+    4006 "Zmenšiť"
+    4007 "Zrušiť lupu"
+    4008 "Okno protokolu..."
+    4009 "O plugine..."
+    4010 "Potvrdiť zatvorenie cez Esc"
+    4011 "Zvýrazniť adresáre"
+    4012 "Zobraziť Tooltip"
+    4013 "Tooltip formát cesty: Absolútny"
+    4014 "Tooltip formát cesty: Relatívny"
+    4015 "Tooltip formát cesty: Názov súboru"
+    4016 "Otvoriť v paneli"
+    4017 "Zmeniť adresár"
+    4090 "Paleta príkazov"
 END

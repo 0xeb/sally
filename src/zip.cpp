@@ -22,6 +22,7 @@
 #include "dialogs.h"
 #include "darkmode.h"
 #include "mainwnd.h"
+#include "command_actions_native.h"
 #include "plugins.h"
 #include "filesbox.h"
 #include "fileswnd.h"
@@ -2012,82 +2013,38 @@ BOOL CSalamanderGeneral::SetFlagLoadOnSalamanderStart(BOOL start)
     }
 }
 
+void CSalamanderGeneral::InitServiceOwner(CPluginData* owner)
+{
+    ServiceOwner = owner;
+    ServiceInstance = owner->ActionInstance;
+    ServiceLifetime = owner->ActionLifetime;
+    ServicePosts = Plugins.SharedServiceQueue();
+    ServiceTargets = MainWindow && MainWindow->LeftPanel && MainWindow->RightPanel ?
+        sally::commands::MainActions(*MainWindow).TargetService() : nullptr;
+}
+
+void CSalamanderGeneral::PostDeferredService(int command)
+{
+    if (MainThreadID == GetCurrentThreadId())
+    {
+        // Entry-point requests stay deferred while the owner is Connecting,
+        // including when its record has not yet joined the installed list.
+        if (ServiceOwner) ServiceOwner->QueueServiceRequest(command);
+    }
+    else
+        CPlugins::PostServiceRequest(ServicePosts, ServiceInstance, ServiceLifetime, command, false);
+}
+
 void CSalamanderGeneral::PostUnloadThisPlugin()
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::PostUnloadThisPlugin()");
-    if (MainThreadID == GetCurrentThreadId())
-    { // because of calls from the entry point where Plugin is set to -1 (just to look up plugin data)
-        // before WM_USER_POSTCMDORUNLOADPLUGIN would arrive, Plugin would be reset (according to the entry point's return value)
-        CPluginData* data = Plugins.GetPluginData(Plugin);
-        if (data != NULL)
-        {
-            data->ShouldUnload = TRUE;
-            ExecCmdsOrUnloadMarkedPlugins = TRUE;
-        }
-        else
-        {
-            TRACE_E("Unexpected situation in CSalamanderGeneral::PostUnloadThisPlugin().");
-        }
-    }
-    else // outside the entry point the Plugin is certainly set...
-    {
-        if (MainWindow != NULL && MainWindow->HWindow != NULL)
-        {
-            // check for a call while the entry point is starting (Plugin is set to -1)
-            if ((INT_PTR)Plugin == -1)
-            {
-                TRACE_E("You can call CSalamanderGeneral::PostUnloadThisPlugin only from main "
-                        "thread when plugin entry-point is not finished yet!");
-            }
-            else
-            {
-                PostMessage(MainWindow->HWindow, WM_USER_POSTCMDORUNLOADPLUGIN, (WPARAM)Plugin, 0);
-            }
-        }
-        else
-        {
-            TRACE_E("Unexpected situation (2) in CSalamanderGeneral::PostUnloadThisPlugin().");
-        }
-    }
+    PostDeferredService(0);
 }
 
 void CSalamanderGeneral::PostPluginMenuChanged()
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::PostPluginMenuChanged()");
-    if (MainThreadID == GetCurrentThreadId())
-    { // because of calls from the entry point where Plugin is set to -1 (just to look up plugin data)
-        // before WM_USER_POSTCMDORUNLOADPLUGIN would arrive, Plugin would be reset (according to the entry point's return value)
-        CPluginData* data = Plugins.GetPluginData(Plugin);
-        if (data != NULL)
-        {
-            data->ShouldRebuildMenu = TRUE;
-            ExecCmdsOrUnloadMarkedPlugins = TRUE;
-        }
-        else
-        {
-            TRACE_E("Unexpected situation in CSalamanderGeneral::PostPluginMenuChanged().");
-        }
-    }
-    else // outside the entry point the Plugin is certainly set...
-    {
-        if (MainWindow != NULL && MainWindow->HWindow != NULL)
-        {
-            // check for a call while the entry point is starting (Plugin is set to -1)
-            if ((INT_PTR)Plugin == -1)
-            {
-                TRACE_E("You can call CSalamanderGeneral::PostPluginMenuChanged only from main "
-                        "thread when plugin entry-point is not finished yet!");
-            }
-            else
-            {
-                PostMessage(MainWindow->HWindow, WM_USER_POSTCMDORUNLOADPLUGIN, (WPARAM)Plugin, 1);
-            }
-        }
-        else
-        {
-            TRACE_E("Unexpected situation (2) in CSalamanderGeneral::PostPluginMenuChanged().");
-        }
-    }
+    PostDeferredService(1);
 }
 
 void CSalamanderGeneral::PostMenuExtCommand(int id, BOOL waitForSalIdle)
@@ -2100,71 +2057,10 @@ void CSalamanderGeneral::PostMenuExtCommand(int id, BOOL waitForSalIdle)
             TRACE_E("CSalamanderGeneral::PostMenuExtCommand: id is invalid (" << id << " is not in range 0-999999).");
             return;
         }
-
-        if (MainThreadID == GetCurrentThreadId())
-        { // because of calls from the entry point where Plugin is set to -1 (just to look up plugin data)
-            // before WM_USER_POSTCMDORUNLOADPLUGIN would arrive, Plugin would be reset (according to the entry point's return value)
-            CPluginData* data = Plugins.GetPluginData(Plugin);
-            if (data != NULL)
-            {
-                data->Commands.Add(500 + id); // salCmd values are in the <0, 499> range; 500 is the first free number
-                ExecCmdsOrUnloadMarkedPlugins = TRUE;
-            }
-            else
-            {
-                TRACE_E("Unexpected situation in CSalamanderGeneral::PostMenuExtCommand().");
-            }
-        }
-        else // outside the entry point the Plugin is certainly set...
-        {
-            if (MainWindow != NULL && MainWindow->HWindow != NULL)
-            {
-                // check for a call while the entry point is starting (Plugin is set to -1)
-                if ((INT_PTR)Plugin == -1)
-                {
-                    TRACE_E("You can call CSalamanderGeneral::PostMenuExtCommand only from main "
-                            "thread when plugin entry-point is not finished yet!");
-                }
-                else
-                { // 0 - unload, 1 - rebuild menu, 2-501 salCmd, 502-1000501 menuCmd
-                    PostMessage(MainWindow->HWindow, WM_USER_POSTCMDORUNLOADPLUGIN, (WPARAM)Plugin, 502 + id);
-                }
-            }
-            else
-            {
-                TRACE_E("Unexpected situation (2) in CSalamanderGeneral::PostMenuExtCommand().");
-            }
-        }
+        PostDeferredService(502 + id);
     }
     else
-    {
-        if (MainThreadID == GetCurrentThreadId())
-        { // check for a call from the entry point (Plugin is set to -1)
-            if ((INT_PTR)Plugin == -1)
-            {
-                TRACE_E("You may not call CSalamanderGeneral::PostMenuExtCommand from entry-point!");
-                return;
-            }
-        }
-        else
-        {
-            // check for a call while the entry point is starting (Plugin is set to -1)
-            if ((INT_PTR)Plugin == -1)
-            {
-                TRACE_E("You may not call CSalamanderGeneral::PostMenuExtCommand when "
-                        "entry-point is not finished yet!");
-                return;
-            }
-        }
-        if (MainWindow != NULL && MainWindow->HWindow != NULL)
-        {
-            PostMessage(MainWindow->HWindow, WM_USER_POSTMENUEXTCMD, (WPARAM)Plugin, (LPARAM)id);
-        }
-        else
-        {
-            TRACE_E("Unexpected situation in CSalamanderGeneral::PostMenuExtCommand().");
-        }
-    }
+        CPlugins::PostServiceRequest(ServicePosts, ServiceInstance, ServiceLifetime, id, true);
 }
 
 BOOL CSalamanderGeneral::SalamanderIsNotBusy(DWORD* lastIdleTime)
@@ -4009,121 +3905,103 @@ int GetWMCommandFromSalCmd(int salCmd)
     return -1;
 }
 
+namespace
+{
+std::shared_ptr<const sally::commands::Origin> CaptureSdkCommandOrigin(std::shared_ptr<sally::commands::MainActionTargets> targets = {})
+{
+    if (const auto menu = CPluginSdkMenuScope::CurrentOrigin()) return *menu;
+    if (GetCurrentThreadId() == MainThreadID)
+    {
+        if (!MainWindow) return {};
+        auto origin = sally::commands::MainActions(*MainWindow).Capture();
+        origin.Source = sally::commands::ActionSource::Menu;
+        return std::make_shared<const sally::commands::Origin>(std::move(origin));
+    }
+    // Worker SDK requests pin the published target; mutable panels stay on their
+    // owner thread. A suspended target is unavailable, never a later fallback.
+    return targets ? targets->Read() : nullptr;
+}
+
+BOOL ReadSdkCommand(const CSalCommandsAux& row, CSalamanderStringBuffer* name,
+    BOOL* enabled, int* type)
+{
+    if (GetCurrentThreadId() != MainThreadID || !MainWindow) return FALSE;
+    const auto origin = CaptureSdkCommandOrigin();
+    if (!origin) return FALSE;
+    auto& actions = sally::commands::MainActions(*MainWindow);
+    const auto id = actions.ActionForCommand(row.Cmd);
+    if (id.empty()) return FALSE;
+    std::wstring label = ::LoadStrW(row.TextID);
+    const auto separator = label.find(L'\t');
+    if (separator != std::wstring::npos) label.resize(separator);
+    const auto shortcut = actions.ShortcutText(id, origin->Context);
+    if (!shortcut.empty()) label += L"\t" + shortcut;
+    if (name && !sally::plugin_abi::WriteStringBuffer(*name, label)) return FALSE;
+    const auto availability = actions.Query(id, *origin);
+    if (enabled) *enabled = availability.Enabled ? TRUE : FALSE;
+    if (type) *type = row.Type;
+    return TRUE;
+}
+}
+
 BOOL CSalamanderGeneral::GetSalamanderCommand(
     int salCmd, CSalamanderStringBuffer* name, BOOL* enabled, int* type)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetSalamanderCommand(%d, , ,)", salCmd);
-    int index = 0;
-    while (SalCommandsArray[index].SalCmd != -1)
+    if (enabled) *enabled = FALSE;
+    if (type) *type = sctyUnknown;
+    try
     {
-        if (SalCommandsArray[index].SalCmd == salCmd) // found it
+        for (const auto& row : SalCommandsArray)
         {
-            // need to compute the command states; SalCommandsArray uses them
-            MainWindow->OnEnterIdle();
-
-            if (name != NULL && !sally::plugin_abi::WriteStringBuffer(
-                                    *name, ::LoadStrW(SalCommandsArray[index].TextID)))
-                return FALSE;
-            if (SalCommandsArray[index].Enabled != NULL)
-            {
-                if (enabled != NULL)
-                    *enabled = *(SalCommandsArray[index].Enabled);
-            }
-            if (type != NULL)
-                *type = SalCommandsArray[index].Type;
-
-            return TRUE;
+            if (row.SalCmd == -1) break;
+            if (row.SalCmd == salCmd) return ReadSdkCommand(row, name, enabled, type);
         }
-        index++;
     }
+    catch (...) { TRACE_E("Unable to query SDK command."); }
     return FALSE;
 }
 
 BOOL CSalamanderGeneral::EnumSalamanderCommands(
-    int* index, int* salCmd, CSalamanderStringBuffer* name, BOOL* enabled,
-    int* type)
+    int* index, int* salCmd, CSalamanderStringBuffer* name, BOOL* enabled, int* type)
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::EnumSalamanderCommands(, , , ,)");
-    if (salCmd != NULL)
-        *salCmd = -1;
-    if (name != NULL &&
-        !sally::plugin_abi::WriteStringBuffer(*name, std::wstring()))
-        return FALSE;
-    if (enabled != NULL)
-        *enabled = TRUE;
-    if (type != NULL)
-        *type = sctyUnknown;
-
-    if (index != NULL && *index >= 0 && SalCommandsArray[*index].SalCmd != -1)
+    if (salCmd) *salCmd = -1;
+    if (enabled) *enabled = FALSE;
+    if (type) *type = sctyUnknown;
+    try
     {
-        if (*index == 0)
-        {
-            // need to compute the command states; SalCommandsArray uses them
-            MainWindow->OnEnterIdle();
-        }
-
-        if (salCmd != NULL)
-            *salCmd = SalCommandsArray[*index].SalCmd;
-        if (name != NULL && !sally::plugin_abi::WriteStringBuffer(
-                                *name, ::LoadStrW(SalCommandsArray[*index].TextID)))
-            return FALSE;
-        if (SalCommandsArray[*index].Enabled != NULL)
-        {
-            if (enabled != NULL)
-                *enabled = *(SalCommandsArray[*index].Enabled);
-        }
-        if (type != NULL)
-            *type = SalCommandsArray[*index].Type;
-
-        (*index)++;
+        if (name && !sally::plugin_abi::WriteStringBuffer(*name, std::wstring())) return FALSE;
+        const int count = static_cast<int>(sizeof(SalCommandsArray) / sizeof(SalCommandsArray[0])) - 1;
+        if (!index || *index < 0 || *index >= count) return FALSE;
+        const auto& row = SalCommandsArray[*index];
+        if (!ReadSdkCommand(row, name, enabled, type)) return FALSE;
+        if (salCmd) *salCmd = row.SalCmd;
+        ++*index;
         return TRUE;
     }
+    catch (...) { TRACE_E("Unable to enumerate SDK commands."); }
     return FALSE;
 }
 
 void CSalamanderGeneral::PostSalamanderCommand(int salCmd)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::PostSalamanderCommand(%d)", salCmd);
-    if (salCmd < 0 || salCmd >= 500)
+    if (salCmd < 0 || salCmd >= 500) return;
+    try
     {
-        TRACE_E("CSalamanderGeneral::PostSalamanderCommand: salCmd is invalid (" << salCmd << " is not in range 0-499).");
-        return;
-    }
-
-    if (MainThreadID == GetCurrentThreadId())
-    { // because of calls from the entry point where Plugin is set to -1 (just to look up plugin data)
-        // before WM_USER_POSTCMDORUNLOADPLUGIN would arrive, Plugin would be reset (according to the entry point's return value)
-        CPluginData* data = Plugins.GetPluginData(Plugin);
-        if (data != NULL)
+        // Capture before deferred delivery. Invalid/unknown commands remain inert;
+        // no raw WM_COMMAND route is allowed to recapture a different target.
+        const auto origin = CaptureSdkCommandOrigin(ServiceTargets);
+        if (!origin) return;
+        if (GetCurrentThreadId() == MainThreadID)
         {
-            data->Commands.Add(salCmd);
-            ExecCmdsOrUnloadMarkedPlugins = TRUE;
+            if (ServiceOwner) ServiceOwner->QueueServiceRequest(2 + salCmd, origin);
         }
         else
-        {
-            TRACE_E("Unexpected situation in CSalamanderGeneral::PostSalamanderCommand().");
-        }
+            CPlugins::PostServiceRequest(ServicePosts, ServiceInstance, ServiceLifetime, 2 + salCmd, false, origin);
     }
-    else // outside the entry point the Plugin is certainly set...
-    {
-        if (MainWindow != NULL && MainWindow->HWindow != NULL)
-        {
-            // check for a call while the entry point is starting (Plugin is set to -1)
-            if ((INT_PTR)Plugin == -1)
-            {
-                TRACE_E("You can call CSalamanderGeneral::PostSalamanderCommand only from main "
-                        "thread when plugin entry-point is not finished yet!");
-            }
-            else
-            { // 0 - unload, 1 - rebuild menu, 2-501 salCmd, 502-1000501 menuCmd
-                PostMessage(MainWindow->HWindow, WM_USER_POSTCMDORUNLOADPLUGIN, (WPARAM)Plugin, 2 + salCmd);
-            }
-        }
-        else
-        {
-            TRACE_E("Unexpected situation (2) in CSalamanderGeneral::PostSalamanderCommand().");
-        }
-    }
+    catch (...) { TRACE_E("Unable to post SDK command."); }
 }
 
 void CSalamanderGeneral::SetUserWorkedOnPanelPath(int panel)
@@ -6175,7 +6053,7 @@ BOOL CSalamanderForViewFileOnFS::OpenViewer(HWND parent, const wchar_t* fileName
 
     BOOL ret = ViewFileInt(parent, fileName, AltView, HandlerID,
                            (fileLock != NULL && fileLockOwner != NULL),
-                           lock, lockOwner, FALSE, -1, -1);
+                           lock, lockOwner, FALSE, -1, -1, StillValid);
 
     if (fileLock != NULL)
         *fileLock = lock;

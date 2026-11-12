@@ -326,7 +326,8 @@ void CWelcomeMsgDlg::OnSaveTextAs()
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_LONGNAMES | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT |
                 OFN_NOTESTFILECREATE | OFN_HIDEREADONLY;
 
-    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileName))
+    auto continuation = Actions.Checkpoint();
+    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileName) && continuation.Valid())
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         FtpRememberSelectedDirectory(fileName, initDir);
@@ -381,7 +382,7 @@ void CWelcomeMsgDlg::OnSaveTextAs()
 //
 
 CLogsDlg::CLogsDlg(HWND parent, HWND centerToWnd, int showLogUID)
-    : CDialog(HLanguage, IDD_LOGSDLG, parent, ooStatic)
+    : CActionDialog(HLanguage, IDD_LOGSDLG, parent, ooStatic)
 {
     HasDelayedUpdateTimer = FALSE;
     DelayedUpdateLogUID = -1;
@@ -1278,7 +1279,7 @@ void CListWaitWindow::SetPath(const wchar_t* path, CFTPServerPathType pathType)
 
 // ***************************************************************************
 
-class CGetSizesOfListWaitDlg : public CDialog
+class CGetSizesOfListWaitDlg : public CActionDialog
 {
 public:
     int Width;
@@ -1293,7 +1294,7 @@ protected:
 };
 
 CGetSizesOfListWaitDlg::CGetSizesOfListWaitDlg(HWND newParent)
-    : CDialog(HLanguage, IDD_LISTWAITDLG, NULL, ooStatic)
+    : CActionDialog(HLanguage, IDD_LISTWAITDLG, NULL, ooStatic)
 {
     Width = Height = -1;
     NewParent = newParent;

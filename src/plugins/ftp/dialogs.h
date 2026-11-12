@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
 #define WM_APP_ACTIVATEPARENT WM_APP + 1 // [0, 0] - activate parent (used by all wait-windows)
 #define WM_APP_STATUSCHANGED WM_APP + 2  // [0, 0] - status change of "data connection" (used by list-wait-window)
@@ -77,13 +78,13 @@ void MyEnableMenuItem(HMENU subMenu, int cmd, BOOL enable);
 // CCenteredDialog
 //
 
-class CCenteredDialog : public CDialog
+class CCenteredDialog : public CActionDialog
 {
 public:
     CCenteredDialog(HINSTANCE modul, int resID, HWND parent,
-                    CObjectOrigin origin = ooStandard) : CDialog(modul, resID, parent, origin) {}
+                    CObjectOrigin origin = ooStandard) : CActionDialog(modul, resID, parent, origin) {}
     CCenteredDialog(HINSTANCE modul, int resID, int helpID, HWND parent,
-                    CObjectOrigin origin = ooStandard) : CDialog(modul, resID, helpID, parent, origin) {}
+                    CObjectOrigin origin = ooStandard) : CActionDialog(modul, resID, helpID, parent, origin) {}
 
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -98,6 +99,8 @@ protected:
 
 class CCommonPropSheetPage : public CPropSheetPage
 {
+protected:
+    sally::ftp_actions::DialogActions Actions;
 public:
     CCommonPropSheetPage(const wchar_t* title, HINSTANCE modul, int resID,
                          DWORD flags /* = PSP_USETITLE*/, HICON icon,
@@ -698,7 +701,7 @@ protected:
 #define WM_APP_UPDATELOG WM_APP + 2        // [UID, 0] - update log with UID 'UID'
 #define WM_APP_ACTIVATELOG WM_APP + 3      // [UID, 0] - activate log with UID 'UID'
 
-class CLogsDlg : public CDialog
+class CLogsDlg : public CActionDialog
 {
 public:
     BOOL* SendWMClose; // writing TRUE ensures WM_CLOSE is sent to this dialog (see COperationDlgThread::Body())
@@ -746,13 +749,21 @@ protected:
 
 class CSendFTPCommandDlg : public CCenteredDialog
 {
+    std::function<bool()> StillCurrent;
+    void NotifDlgJustCreated() override
+    {
+        CCenteredDialog::NotifDlgJustCreated();
+        Actions.SetAvailability([this](unsigned) { return (!StillCurrent || StillCurrent()) && (!ParentOrigin || ParentOrigin->Current()); });
+    }
 public:
     std::wstring Command;
     BOOL ChangePathInPanel;
     BOOL RefreshWorkingPath;
 
 public:
-    CSendFTPCommandDlg(HWND parent);
+    CSendFTPCommandDlg(HWND parent, std::function<bool()> stillCurrent = {});
+    BOOL ValidateData() override;
+    BOOL TransferData(CTransferType type) override;
     ~CSendFTPCommandDlg() override;
 
     virtual void Validate(CTransferInfo& ti);
@@ -777,12 +788,14 @@ public:
     CEditRulesControlWindow(HWND hDlg, int ctrlID) : CWindow(hDlg, ctrlID) {}
 
 protected:
+    void ExecuteAction(unsigned command);
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
 class CEditServerTypeDlg : public CCenteredDialog
 {
 protected:
+    void InsertCondition(unsigned index);
     HWND HListView;                             // listview with columns
     BOOL CanReadListViewChanges;                // TRUE = record checkbox changes in the list-view, FALSE = undesirable while filling the list-view
     CServerType* ServerType;                    // edited server type (changes may occur only after pressing the OK button)
@@ -1068,7 +1081,7 @@ protected:
     LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
-class COperationDlg : public CDialog
+class COperationDlg : public CActionDialog
 {
 public:
     CFTPOperation* Oper;               // operation for which the dialog is open (always exists longer than the dialog, so direct access is allowed instead of via operUID) (cannot be NULL)
@@ -1291,6 +1304,7 @@ enum CSolveItemErrorDlgType
 class CSolveItemErrorDlg : public CCenteredDialog
 {
 protected:
+    unsigned ActionMenuResource() const;
     CFTPOperation* Oper;
     DWORD WinError;
     const wchar_t* ErrDescription;
@@ -1329,6 +1343,7 @@ protected:
 class CSolveItemErrUnkAttrDlg : public CCenteredDialog
 {
 protected:
+    unsigned ActionMenuResource() const;
     CFTPOperation* Oper;
     const wchar_t* Path;
     const wchar_t* Name;
@@ -1415,6 +1430,7 @@ enum CSolveItemErrorSimpleDlgType
 class CSolveItemErrorSimpleDlg : public CCenteredDialog
 {
 protected:
+    unsigned ActionMenuResource() const;
     CFTPOperation* Oper;
     const wchar_t* FtpPath;
     const wchar_t* FtpName;
@@ -1449,6 +1465,7 @@ enum CSolveItemErrorSrvCmdDlgType
 class CSolveServerCmdErr : public CCenteredDialog
 {
 protected:
+    unsigned ActionMenuResource() const;
     int TitleID;
     const wchar_t* FtpPath;
     const wchar_t* FtpName;
@@ -1485,6 +1502,7 @@ enum CSolveItemErrorSrvCmdDlgType2
 class CSolveServerCmdErr2 : public CCenteredDialog
 {
 protected:
+    unsigned ActionMenuResource() const;
     int TitleID;
     const wchar_t* FtpPath;
     const wchar_t* FtpName;
@@ -1534,6 +1552,7 @@ public:
     CProxyScriptControlWindow(HWND hDlg, int ctrlID) : CWindow(hDlg, ctrlID) {}
 
 protected:
+    void ExecuteAction(unsigned command);
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 

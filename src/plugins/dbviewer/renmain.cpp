@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -161,7 +161,7 @@ BOOL CBookmarkList::GetIndex(int x, int y, int* index)
 //
 
 CRendererWindow::CRendererWindow(int enumFilesSourceUID, int enumFilesCurrentIndex)
-    : CWindow(ooStatic),
+    : CWindow(ooStatic), Viewer(nullptr),
       EnumFilesSourceUID(enumFilesSourceUID), EnumFilesCurrentIndex(enumFilesCurrentIndex)
 {
     Database.SetRenderer(this);
@@ -301,6 +301,9 @@ void CRendererWindow::SetViewerTitle()
 
 BOOL CRendererWindow::OpenFile(const wchar_t* name, BOOL useDefaultConfig)
 {
+    // Reloads and drops can preserve the path, shape and selection. Retire the
+    // old content identity before any I/O, including a failed open or A->B->A.
+    Viewer->NamedState.Invalidate();
     CALL_STACK_MESSAGE3("CRendererWindow::OpenFile(%ls, %d)", name, useDefaultConfig);
 
     if (useDefaultConfig)
@@ -346,6 +349,7 @@ BOOL CRendererWindow::OpenFile(const wchar_t* name, BOOL useDefaultConfig)
     InvalidateRect(HWindow, NULL, TRUE);
 
     Viewer->UpdateEnablers();
+    if (Viewer->NamedActions.Connected()) Viewer->SynchronizeActionContext();
 
     return ret;
 }
@@ -469,22 +473,15 @@ void CRendererWindow::CodeCharacters(char* text, size_t textLen)
 
 void CRendererWindow::SelectConversion(const wchar_t* conversion)
 {
-    if (conversion == NULL)
-    {
-        UseCodeTable = FALSE;
-        Coding.clear();
-    }
-    else
-    {
-        char codeTable[256];
-        if (SalGeneral->GetConversionTable(HWindow, codeTable, conversion))
-        {
-            memcpy(CodeTable, codeTable, 256);
-            UseCodeTable = TRUE;
-            Coding = conversion;
-        }
-    }
-    InvalidateRect(HWindow, NULL, TRUE);
+    char table[256]; // fixed SDK byte-substitution protocol
+    const bool found = conversion && SalGeneral->GetConversionTable(HWindow, table, conversion);
+    ApplyConversion(conversion, found ? table : nullptr);
+}
+void CRendererWindow::ApplyConversion(const wchar_t* conversion, const char* table)
+{
+    if (!conversion) { UseCodeTable = FALSE; Coding.clear(); }
+    else if (table) { memcpy(CodeTable, table, 256); UseCodeTable = TRUE; Coding = conversion; }
+    InvalidateRect(HWindow, nullptr, TRUE);
     SetViewerTitle();
 }
 
@@ -1426,6 +1423,11 @@ void CRendererWindow::GetContextMenuPos(POINT* p)
 
 void CRendererWindow::OnContextMenu(const POINT* p)
 {
+    if (Viewer->NamedActions.Connected())
+    {
+        Viewer->TrackActionContextMenu(*p);
+        return;
+    }
     CGUIMenuPopupAbstract* popup = SalamanderGUI->CreateMenuPopup();
     if (popup != NULL)
     {
@@ -1470,6 +1472,7 @@ void CRendererWindow::ResetMouseWheelAccumulatorHandler(UINT uMsg, WPARAM wParam
 LRESULT
 CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    Viewer->ObserveRendererInput(uMsg);
     ResetMouseWheelAccumulatorHandler(uMsg, wParam, lParam);
 
     if (uMsg == WM_MOUSEWHEEL)
@@ -1575,7 +1578,10 @@ CRendererWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             const UINT length = DragQueryFileW(drop, 0, NULL, 0);
             std::vector<wchar_t> path(static_cast<size_t>(length) + 1, L'\0');
             if (DragQueryFileW(drop, 0, path.data(), static_cast<UINT>(path.size())) != 0)
+            {
+                EnumFilesSourceUID = -1;
                 OpenFile(path.data(), TRUE);
+            }
         }
         DragFinish(drop);
         break;

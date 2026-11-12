@@ -48,3 +48,5 @@
 #define IDS_ABOUT                       1034
 
 #endif // __UNARJ_RH2
+
+#define IDS_ACTION_PALETTE 12500

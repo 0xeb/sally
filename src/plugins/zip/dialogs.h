@@ -1,8 +1,10 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "favorite_settings.h"
+#include "command_actions.h"
 
 
 //#define PD_NO_SELFEXT   0x1
@@ -25,6 +27,12 @@ class CDlgRoot
 public:
     HWND Parent;
     HWND Dlg;
+    sally::plugin_actions::ActionCallGate::Lease Admission{sally::zip_actions::Calls()};
+    sally::zip_actions::DialogActions NamedActions;
+    virtual ~CDlgRoot() = default;
+    virtual bool ActionAvailable(unsigned command);
+    virtual sally::plugin_actions::ActionState::Fields ActionFields() { return {}; }
+    bool InitializeActions(unsigned resource, sally::zip_actions::DialogActions::Native run);
 
     CDlgRoot(HWND parent)
     {
@@ -50,6 +58,8 @@ class CPackDialog : public CDlgRoot
     unsigned Flags;
     HWND CBEditCtrl;
 
+    bool ActionAvailable(unsigned command) override;
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
 public:
     CPackDialog(HWND parent, CZipPack* packObject, CConfiguration* config,
                 CExtendedOptions* packOptions, const wchar_t* zipFile, unsigned flags) : CDlgRoot(parent)
@@ -277,12 +287,17 @@ class CAdvancedSEDialog : public CDlgRoot
     HMENU SpecDirMenu;
     HMENU SpecDirMenuPopup;
     HACCEL Accel;
+    std::vector<sally::zip_actions::Favorite> FavoriteMenuSnapshot;
+    CIcon* DraftIcons = nullptr;
+    int DraftIconsCount = 0;
     HICON LargeIcon;
     HICON SmallIcon;
     int Result;
     CSfxLang* CurrentSfxLang;
     int* ChangeLangReaction;
 
+    bool ActionAvailable(unsigned command) override;
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
 public:
     CAdvancedSEDialog(HWND parent, CZipPack* packObject, CExtendedOptions* packOptions, int* changeLangReaction) : CDlgRoot(parent)
     {
@@ -292,6 +307,9 @@ public:
         LargeIcon = NULL;
         SmallIcon = NULL;
         Result = -1;
+        Menu = FavoritiesMenu = nullptr;
+        Accel = nullptr;
+        CurrentSfxLang = nullptr;
         SpecDirMenu = NULL;
         SpecDirMenuPopup = NULL;
         ChangeLangReaction = changeLangReaction;
@@ -319,6 +337,7 @@ public:
     BOOL OnImport();
     BOOL OnExport();
     BOOL OnPreview();
+    BOOL ResetSettings(bool values, bool texts);
     BOOL OnResetAll();
     BOOL OnResetValues();
     BOOL OnResetTexts();
@@ -358,8 +377,13 @@ public:
 
 class CManageFavoritiesDialog : public CDlgRoot
 {
+    bool ActionAvailable(unsigned command) override;
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
 public:
     BOOL FavFocus;
+    std::vector<sally::zip_actions::Favorite> FavoriteListSnapshot;
+    std::uint64_t FavoriteListGeneration = 0;
+    void RefreshFavorites(const std::wstring& selected = {});
 
     CManageFavoritiesDialog(HWND parent) : CDlgRoot(parent)
     {
@@ -426,7 +450,10 @@ class CCommentDialog : public CDlgRoot
     HWND CommentHWnd;
     CZipPack* PackObject;
     BOOL FirstShow;
+    bool Saved = false;
 
+    bool ActionAvailable(unsigned command) override;
+    sally::plugin_actions::ActionState::Fields ActionFields() override;
 public:
     CCommentDialog(HWND parent, CZipPack* packObject) : CDlgRoot(parent)
     {
@@ -487,8 +514,7 @@ ChangeTextsDialog(HWND parent, int* changeLangReaction);
 extern TIndirectArray2<CSfxLang>* SfxLanguages;
 extern CSfxLang* DefLanguage;
 
-extern TIndirectArray2<CFavoriteSfx> Favorities;
-extern CFavoriteSfx LastUsedSfxSet;
+
 
 int CompareMenuItems(char* name1, char* name2);
 

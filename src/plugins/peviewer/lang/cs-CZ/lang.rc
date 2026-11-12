@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "Došlo k výjimce.\n\nProhlížený soubor: %s\n\nPokud si myslíte, že prohlížený soubor není poškozený, založte prosím issue na https://github.com/0xeb/sally/issues a přiložte tento soubor.\nChybu prohlížeče zopakujeme a opravíme. Děkujeme za spolupráci!"
  IDS_HIDDEN_SECTIONS, "V konfiguraci pluginu nebyly nalezeny žádné viditelné sekce. K výběru\nviditelných sekcí použijte v hlavním okně Sally nabídku\nMožnosti > Konfigurace pluginů > Prohlížeč spustitelných souborů."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta příkazů"
+    IDS_ACTION_ADD "&Přidat"
+    IDS_ACTION_REMOVE "&Odebrat"
+    IDS_ACTION_UP "Na&horu"
+    IDS_ACTION_DOWN "&Dolů"
+    IDS_ACTION_RESET "Původ&ní"
+END

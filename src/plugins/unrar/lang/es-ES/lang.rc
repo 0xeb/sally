@@ -115,7 +115,7 @@ STRINGTABLE
   IDS_VOLUMEERR, "Imposible abrir volumen del archivo."
   IDS_ERRREADARC, "Imposible leer el fichero archivo."
   IDS_RARARCHIVES, "Archivos RAR (*.R*)"
-  IDS_BROWSEARCHIVETITLE, "Seleccione fichero archivo"
+  IDS_BROWSEARCHIVETITLE, "Seleccione el archivo comprimido"
   IDS_CRC, "Error en datos comprimidos. No concuerda el CRC. (¿Contraseña equivocada?)"
   IDS_LIST, "Imposible añadir entrada de archivo a la lista de ficheros."
   IDS_EXTRPROGTITLE, "Desempaquetando archivo RAR - %s"
@@ -138,3 +138,8 @@ STRINGTABLE
   IDS_LISTINFO_PAKEDSIZE      "Comprimido"
   IDS_LISTINFO_PAKEDSIZE_DESC "Tamaño comprimido del fichero"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta de comandos"
+END

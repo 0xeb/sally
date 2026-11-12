@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,270,142
     LTEXT           "",IDC_STATIC_1,4,153,273,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&Obnoviť predvolené",IDC_COL_RESTORE,6,159,79,14,WS_GROUP
+    PUSHBUTTON      "&Obnoviť predvolené",IDC_COL_RESTORE,6,159,104,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,115,159,50,14,WS_GROUP
     PUSHBUTTON      "Zrušiť",IDCANCEL,170,159,50,14
     PUSHBUTTON      "Nápoveda",IDHELP,225,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,166,118,50,14,WS_GROUP
     PUSHBUTTON      "Zrušiť",IDCANCEL,221,118,50,14
     PUSHBUTTON      "Nápoveda",IDHELP,276,118,50,14
-    PUSHBUTTON      "&Uložiť ako predvolené",IDC_CSV_SETDEF,6,118,85,14,WS_GROUP
+    PUSHBUTTON      "&Uložiť ako predvolené",IDC_CSV_SETDEF,6,118,154,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 226, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Zadajte oddeľovací znak alebo zvoľte automatický výber."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paleta príkazov"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&Obnoviť predvolené"
+    IDS_ACTION_COLUMNS_UP "Posunúť pole nahor"
+    IDS_ACTION_COLUMNS_DOWN "Posunúť pole nadol"
+    IDS_ACTION_CSV_DEFAULT "&Uložiť ako predvolené"
+    IDS_ACTION_FONT_MENU "&Písmo"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Použiť kódovanie: "
+    IDS_ACTION_ENCODING_AUTO "Prepnúť automatické rozpoznanie kódovania"
+    IDS_ACTION_ENCODING_NONE "Vypnúť prevod kódovania"
+    IDS_ACTION_ENCODING_DEFAULT "Nastaviť aktuálne kódovanie ako predvolené"
+    IDS_ACTION_ENCODING_NEXT "Ďalšie kódovanie"
+    IDS_ACTION_ENCODING_PREVIOUS "Predchádzajúce kódovanie"
+END

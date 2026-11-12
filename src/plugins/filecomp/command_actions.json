@@ -1,0 +1,1603 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "comparison"
+    },
+    {
+      "id": "selection"
+    },
+    {
+      "id": "advanced"
+    },
+    {
+      "id": "configuration.general"
+    },
+    {
+      "id": "configuration.colors"
+    },
+    {
+      "id": "configuration.defaults"
+    }
+  ],
+  "actions": [
+    {
+      "id": "palette",
+      "adapter": 18446744073709551615,
+      "label": 13000,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "comparison.exit",
+      "adapter": 601,
+      "label": 13001,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.maximize",
+      "adapter": 602,
+      "label": 13002,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 77,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 122,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "comparison.horizontal",
+      "adapter": 603,
+      "label": 13003,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 72,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.copy",
+      "adapter": 604,
+      "label": 13004,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 67,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 67,
+          "modifiers": 1
+        },
+        {
+          "context": "comparison",
+          "key": 45,
+          "modifiers": 1
+        },
+        {
+          "context": "comparison",
+          "key": 45,
+          "modifiers": 9
+        }
+      ]
+    },
+    {
+      "id": "comparison.first",
+      "adapter": 605,
+      "label": 13005,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 36,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 36,
+          "modifiers": 12
+        }
+      ]
+    },
+    {
+      "id": "comparison.previous",
+      "adapter": 606,
+      "label": 13006,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 38,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 75,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 80,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 37,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 38,
+          "modifiers": 12
+        },
+        {
+          "context": "comparison",
+          "key": 37,
+          "modifiers": 12
+        }
+      ]
+    },
+    {
+      "id": "comparison.next",
+      "adapter": 607,
+      "label": 13007,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 40,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 74,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 78,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 39,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 40,
+          "modifiers": 12
+        },
+        {
+          "context": "comparison",
+          "key": 39,
+          "modifiers": 12
+        }
+      ]
+    },
+    {
+      "id": "comparison.last",
+      "adapter": 608,
+      "label": 13008,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 35,
+          "modifiers": 4
+        },
+        {
+          "context": "comparison",
+          "key": 35,
+          "modifiers": 12
+        }
+      ]
+    },
+    {
+      "id": "comparison.select-all",
+      "adapter": 609,
+      "label": 13009,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.compare",
+      "adapter": 610,
+      "label": 13010,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 79,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 79,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.recompare",
+      "adapter": 611,
+      "label": 13011,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 82,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 82,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.only-differences",
+      "adapter": 618,
+      "label": 13012,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 68,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 68,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.configuration",
+      "adapter": 619,
+      "label": 13013,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.whitespace",
+      "adapter": 620,
+      "label": 13014,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 87,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 87,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.caret",
+      "adapter": 621,
+      "label": 13015,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 113,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "comparison.focus-differences",
+      "adapter": 622,
+      "label": 13016,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 68,
+          "modifiers": 4
+        }
+      ]
+    },
+    {
+      "id": "comparison.switch-pane",
+      "adapter": 623,
+      "label": 13017,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 9,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "comparison.help",
+      "adapter": 629,
+      "label": 13018,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.about",
+      "adapter": 630,
+      "label": 13019,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.detailed-differences",
+      "adapter": 631,
+      "label": 13020,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 115,
+          "modifiers": 0
+        }
+      ]
+    },
+    {
+      "id": "comparison.maximize-first",
+      "adapter": 632,
+      "label": 13021,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 188,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 188,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.maximize-second",
+      "adapter": 633,
+      "label": 13022,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 190,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 190,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.equal-panes",
+      "adapter": 634,
+      "label": 13023,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 69,
+          "modifiers": 0
+        },
+        {
+          "context": "comparison",
+          "key": 69,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.cycle-forward",
+      "adapter": 635,
+      "label": 13024,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 9,
+          "modifiers": 1
+        }
+      ]
+    },
+    {
+      "id": "comparison.cycle-backward",
+      "adapter": 636,
+      "label": 13025,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": [
+        {
+          "context": "comparison",
+          "key": 9,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "comparison.keyboard-help",
+      "adapter": 637,
+      "label": 13026,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.auto-copy",
+      "adapter": 638,
+      "label": 13027,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "comparison.word-wrap",
+      "adapter": 639,
+      "label": 13028,
+      "category": 1000,
+      "contexts": [
+        "comparison"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "selection.palette",
+      "adapter": 18446744073709551615,
+      "label": 13100,
+      "category": 1000,
+      "contexts": [
+        "selection"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "advanced.palette",
+      "adapter": 18446744073709551615,
+      "label": 13101,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.general.palette",
+      "adapter": 18446744073709551615,
+      "label": 13102,
+      "category": 1000,
+      "contexts": [
+        "configuration.general"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.colors.palette",
+      "adapter": 18446744073709551615,
+      "label": 13103,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.defaults.palette",
+      "adapter": 18446744073709551615,
+      "label": 13104,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "selection.browse-first",
+      "adapter": 104,
+      "label": 13105,
+      "category": 1000,
+      "contexts": [
+        "selection"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "selection.browse-second",
+      "adapter": 105,
+      "label": 13106,
+      "category": 1000,
+      "contexts": [
+        "selection"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "selection.advanced",
+      "adapter": 103,
+      "label": 13107,
+      "category": 1000,
+      "contexts": [
+        "selection"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.font.custom",
+      "adapter": 624,
+      "label": 13108,
+      "category": 1000,
+      "contexts": [
+        "configuration.general"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.font.automatic",
+      "adapter": 625,
+      "label": 13109,
+      "category": 1000,
+      "contexts": [
+        "configuration.general"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.colors.reset",
+      "adapter": 120,
+      "label": 13110,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.0.custom",
+      "adapter": 62200,
+      "label": 13111,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.0.automatic",
+      "adapter": 62201,
+      "label": 13112,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.5.custom",
+      "adapter": 62210,
+      "label": 13113,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.5.automatic",
+      "adapter": 62211,
+      "label": 13114,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.12.custom",
+      "adapter": 62224,
+      "label": 13115,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.12.automatic",
+      "adapter": 62225,
+      "label": 13116,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.19.custom",
+      "adapter": 62238,
+      "label": 13117,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.19.automatic",
+      "adapter": 62239,
+      "label": 13118,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.28.custom",
+      "adapter": 62256,
+      "label": 13119,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.28.automatic",
+      "adapter": 62257,
+      "label": 13120,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.29.custom",
+      "adapter": 62258,
+      "label": 13121,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.29.automatic",
+      "adapter": 62259,
+      "label": 13122,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.1.custom",
+      "adapter": 62202,
+      "label": 13123,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.1.automatic",
+      "adapter": 62203,
+      "label": 13124,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.6.custom",
+      "adapter": 62212,
+      "label": 13125,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.6.automatic",
+      "adapter": 62213,
+      "label": 13126,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.15.custom",
+      "adapter": 62230,
+      "label": 13127,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.15.automatic",
+      "adapter": 62231,
+      "label": 13128,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.22.custom",
+      "adapter": 62244,
+      "label": 13129,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.22.automatic",
+      "adapter": 62245,
+      "label": 13130,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.3.custom",
+      "adapter": 62206,
+      "label": 13131,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.3.automatic",
+      "adapter": 62207,
+      "label": 13132,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.8.custom",
+      "adapter": 62216,
+      "label": 13133,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.8.automatic",
+      "adapter": 62217,
+      "label": 13134,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.17.custom",
+      "adapter": 62234,
+      "label": 13135,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.17.automatic",
+      "adapter": 62235,
+      "label": 13136,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.24.custom",
+      "adapter": 62248,
+      "label": 13137,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.24.automatic",
+      "adapter": 62249,
+      "label": 13138,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.13.custom",
+      "adapter": 62226,
+      "label": 13139,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.13.automatic",
+      "adapter": 62227,
+      "label": 13140,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.20.custom",
+      "adapter": 62240,
+      "label": 13141,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.20.automatic",
+      "adapter": 62241,
+      "label": 13142,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.10.custom",
+      "adapter": 62220,
+      "label": 13143,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.10.automatic",
+      "adapter": 62221,
+      "label": 13144,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.26.custom",
+      "adapter": 62252,
+      "label": 13145,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.26.automatic",
+      "adapter": 62253,
+      "label": 13146,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.2.custom",
+      "adapter": 62204,
+      "label": 13147,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.2.automatic",
+      "adapter": 62205,
+      "label": 13148,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.7.custom",
+      "adapter": 62214,
+      "label": 13149,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.7.automatic",
+      "adapter": 62215,
+      "label": 13150,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.16.custom",
+      "adapter": 62232,
+      "label": 13151,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.16.automatic",
+      "adapter": 62233,
+      "label": 13152,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.23.custom",
+      "adapter": 62246,
+      "label": 13153,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.23.automatic",
+      "adapter": 62247,
+      "label": 13154,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.4.custom",
+      "adapter": 62208,
+      "label": 13155,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.4.automatic",
+      "adapter": 62209,
+      "label": 13156,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.9.custom",
+      "adapter": 62218,
+      "label": 13157,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.9.automatic",
+      "adapter": 62219,
+      "label": 13158,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.18.custom",
+      "adapter": 62236,
+      "label": 13159,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.18.automatic",
+      "adapter": 62237,
+      "label": 13160,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.25.custom",
+      "adapter": 62250,
+      "label": 13161,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.25.automatic",
+      "adapter": 62251,
+      "label": 13162,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.14.custom",
+      "adapter": 62228,
+      "label": 13163,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.14.automatic",
+      "adapter": 62229,
+      "label": 13164,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.21.custom",
+      "adapter": 62242,
+      "label": 13165,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.21.automatic",
+      "adapter": 62243,
+      "label": 13166,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.11.custom",
+      "adapter": 62222,
+      "label": 13167,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.11.automatic",
+      "adapter": 62223,
+      "label": 13168,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.27.custom",
+      "adapter": 62254,
+      "label": 13169,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.color.27.automatic",
+      "adapter": 62255,
+      "label": 13170,
+      "category": 1000,
+      "contexts": [
+        "configuration.colors"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.automatic",
+      "adapter": 62000,
+      "label": 13171,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.ascii",
+      "adapter": 62001,
+      "label": 13172,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.ascii-auto",
+      "adapter": 62002,
+      "label": 13173,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.utf8",
+      "adapter": 62003,
+      "label": 13174,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.utf16-le",
+      "adapter": 62004,
+      "label": 13175,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.utf16-be",
+      "adapter": 62005,
+      "label": 13176,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.utf32-le",
+      "adapter": 62006,
+      "label": 13177,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.0.utf32-be",
+      "adapter": 62007,
+      "label": 13178,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.automatic",
+      "adapter": 62008,
+      "label": 13179,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.ascii",
+      "adapter": 62009,
+      "label": 13180,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.ascii-auto",
+      "adapter": 62010,
+      "label": 13181,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.utf8",
+      "adapter": 62011,
+      "label": 13182,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.utf16-le",
+      "adapter": 62012,
+      "label": 13183,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.utf16-be",
+      "adapter": 62013,
+      "label": 13184,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.utf32-le",
+      "adapter": 62014,
+      "label": 13185,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "advanced.encoding.1.utf32-be",
+      "adapter": 62015,
+      "label": 13186,
+      "category": 1000,
+      "contexts": [
+        "advanced"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.automatic",
+      "adapter": 62100,
+      "label": 13187,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.ascii",
+      "adapter": 62101,
+      "label": 13188,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.ascii-auto",
+      "adapter": 62102,
+      "label": 13189,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.utf8",
+      "adapter": 62103,
+      "label": 13190,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.utf16-le",
+      "adapter": 62104,
+      "label": 13191,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.utf16-be",
+      "adapter": 62105,
+      "label": 13192,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.utf32-le",
+      "adapter": 62106,
+      "label": 13193,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.0.utf32-be",
+      "adapter": 62107,
+      "label": 13194,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.automatic",
+      "adapter": 62108,
+      "label": 13195,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.ascii",
+      "adapter": 62109,
+      "label": 13196,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.ascii-auto",
+      "adapter": 62110,
+      "label": 13197,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.utf8",
+      "adapter": 62111,
+      "label": 13198,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.utf16-le",
+      "adapter": 62112,
+      "label": 13199,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.utf16-be",
+      "adapter": 62113,
+      "label": 13200,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.utf32-le",
+      "adapter": 62114,
+      "label": 13201,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.defaults.encoding.1.utf32-be",
+      "adapter": 62115,
+      "label": 13202,
+      "category": 1000,
+      "contexts": [
+        "configuration.defaults"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.compare",
+      "menuCommand": 1,
+      "label": 1002,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 67,
+          "modifiers": 3
+        }
+      ]
+    }
+  ]
+}

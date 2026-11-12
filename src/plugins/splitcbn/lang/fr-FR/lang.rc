@@ -86,7 +86,7 @@ CAPTION "Test de CRC"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "Fermer",IDCANCEL,105,85,50,14
-    LTEXT           "CRC calculé:",IDC_STATIC_1,7,7,44,8
+    LTEXT           "Calculer le CRC:",IDC_STATIC_1,7,7,44,8
     EDITTEXT        IDC_EDIT_CRC1,21,23,62,12,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | NOT WS_TABSTOP
     EDITTEXT        IDC_EDIT_CRC2,86,23,69,12,ES_AUTOHSCROLL | ES_READONLY | NOT WS_BORDER | NOT WS_TABSTOP
     LTEXT           "CRC originel:",IDC_STATIC_2,7,44,46,8
@@ -131,7 +131,7 @@ STRINGTABLE
  IDS_CRCDEC, "%lu (déc)"
  IDS_CRCHEX, "%X (hex)"
  IDS_CRCNOTFOUND, "NON TROUVE"
- IDS_CALCCRC, "CRC calculé"
+ IDS_CALCCRC, "Calculer le CRC"
  IDS_SPLITTITLE, "Scinde ""%%s"" (%s octets) vers:"
  IDS_144FLOPPY, "1.44 Mo (disquette 3.5"")"
  IDS_720FLOPPY, "720 Ko (disquette 3.5"")"
@@ -146,7 +146,7 @@ STRINGTABLE
  IDS_TARGETPATHEXIST, "Le chemin de destination n'existe pas. Voulez-vous le créer?"
  IDS_WINPATH, "Impossible de combiner vers un chemin non-Windows."
  IDS_SPECIFYFILE, "Le chemin saisi ne spécifie pas de fichier."
- IDS_MENU1 "&Scission du fichier en cours..."
+ IDS_MENU1 "&Scinder le fichier..."
  IDS_MENU2 "&Combinaison de fichiers..."
  IDS_ABOUTTITLE "A propos du module"
  IDS_BATFILE_GENBYSAL, "Généré par Sally"
@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 Mo (CD-R)"
  IDS_TOOLONGNAME2, "Impossible de terminer l'opération en raison d'un nom trop long."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_CONFIGURE "&Configurer..."
+    IDS_ACTION_UP "&Monter"
+    IDS_ACTION_DOWN "&Descendre"
+    IDS_ACTION_ADD "&Ajouter..."
+    IDS_ACTION_REMOVE "&Supprimer"
+END

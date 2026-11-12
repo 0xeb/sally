@@ -13,11 +13,21 @@
 */
 
 #pragma once
+#include "action_lifetime.h"
+#include <atomic>
+#include <memory>
+struct CScriptAbortPaletteState
+{
+    HANDLE Ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::atomic<HWND> Window{nullptr};
+    ~CScriptAbortPaletteState() { if (Ready) CloseHandle(Ready); }
+};
 
 /// Script abort palette window.
 class CScriptAbortPaletteWindow : public CWindow
 {
 private:
+    std::shared_ptr<CScriptAbortPaletteState> m_state;
     CGUIToolBarAbstract* m_pToolBar;
     class CScriptInfo* m_pScriptInfo;
     int m_cInitialCountDown;
@@ -52,7 +62,7 @@ public:
         ToolCmdAbort = 1,
     };
 
-    CScriptAbortPaletteWindow(class CScriptInfo* pScriptInfo);
+    CScriptAbortPaletteWindow(class CScriptInfo* pScriptInfo, std::shared_ptr<CScriptAbortPaletteState> state);
     ~CScriptAbortPaletteWindow();
 };
 
@@ -60,31 +70,17 @@ class CScriptAbortPaletteThread : public CThread
 {
 private:
     CScriptAbortPaletteWindow* m_pPalette;
-    HANDLE m_hWindowCreatedEvt;
+    std::shared_ptr<CScriptAbortPaletteState> m_state;
+    sally::plugin_actions::ActionCallGate::Lease m_call{sally::automation_actions::Calls()};
     class CScriptInfo* m_pScriptInfo;
 
 public:
-    CScriptAbortPaletteThread(class CScriptInfo* pScriptInfo);
+    CScriptAbortPaletteThread(class CScriptInfo* pScriptInfo, std::shared_ptr<CScriptAbortPaletteState> state);
     ~CScriptAbortPaletteThread();
 
     virtual unsigned Body();
 
-    void ClosePalette();
 
-    /// Returns handle of the palette window.
-    HWND GetHwnd() const
-    {
-        _ASSERTE(m_pPalette != NULL);
-        return m_pPalette->HWindow;
-    }
-
-    /// Waits until the palette window gets created
-    /// and is ready to receive messages.
-    void WaitWindowReady()
-    {
-        _ASSERTE(m_hWindowCreatedEvt != NULL);
-        WaitForSingleObject(m_hWindowCreatedEvt, INFINITE);
-    }
 };
 
 /// Script abort palette window running its own thread.
@@ -92,7 +88,8 @@ class CScriptAbortPalette
 {
 private:
     CThreadQueue m_oThreadQueue;
-    CScriptAbortPaletteThread* m_pThread;
+    HANDLE m_thread = nullptr;
+    std::shared_ptr<CScriptAbortPaletteState> m_state;
 
 public:
     CScriptAbortPalette(class CScriptInfo* pScriptInfo);
@@ -100,7 +97,6 @@ public:
 
     HWND GetHwnd() const
     {
-        _ASSERTE(m_pThread != NULL);
-        return m_pThread->GetHwnd();
+        return m_state ? m_state->Window.load() : nullptr;
     }
 };

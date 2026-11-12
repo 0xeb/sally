@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "command_actions.h"
 
 //****************************************************************************
 //
@@ -29,6 +30,7 @@ protected:
 
 class CAboutDialog : public CCommonDialog
 {
+    sally::plugin_actions::DialogActionWindow NamedActions;
 public:
     CAboutDialog(HWND hParent);
 

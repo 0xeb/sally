@@ -3205,6 +3205,11 @@ CPluginFSInterface::ContextMenu(const wchar_t* fsName, HWND parent, int menuX, i
         TRACE_E("CPluginFSInterface::ContextMenu: Unable to create menu.");
         return;
     }
+    struct MenuLifetime
+    {
+        HMENU Handle;
+        ~MenuLifetime() { DestroyMenu(Handle); }
+    } menuLifetime{menu};
     MENUITEMINFOW mi;
     std::wstring nameBufW;
 

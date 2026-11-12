@@ -10,26 +10,20 @@
 //
 
 BOOL CPluginInterfaceForMenuExt::PostFocusCommand(const wchar_t* path,
-                                                  const wchar_t* name)
+                                                  const wchar_t* name, sally::plugin_actions::MainTargetOrigin* destination)
 {
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::PostFocusCommand(%ls, %ls)",
                         path, name);
-    if (!SG->SalamanderIsNotBusy(NULL))
+    if ((!destination || !destination->Supported()) && !SG->SalamanderIsNotBusy(NULL))
         return FALSE;
 
-    Path = path != NULL ? path : L"";
-    Name = name != NULL ? name : L"";
-
-    SG->PostMenuExtCommand(MID_FOCUS, TRUE);
-
-    // switching to another window happens, so theoretically this Sleep
-    // should not cause any harm
-    Sleep(500);
-
-    // after 0.5 seconds we are no longer interested in the focus (handles
-    // the case when we hit the start of Salamander's BUSY mode)
-    Path.clear();
-    Name.clear();
+    const auto command = Focus.Prepare(path ? path : L"", name ? name : L"");
+    if (!command) return FALSE;
+    if (destination && destination->Supported())
+    {
+        if (!destination->Post(*command)) { Focus.Take(*command); return FALSE; }
+    }
+    else SG->PostMenuExtCommand(*command, TRUE);
 
     return TRUE;
 }
@@ -49,6 +43,16 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
                         id, eventMask);
     PARENT(parent);
     BOOL ret = FALSE;
+    if (id >= static_cast<int>(sally::regedt_actions::FocusRequests::First) &&
+        id <= static_cast<int>(sally::regedt_actions::FocusRequests::Last))
+    {
+        if (const auto request = Focus.Take(static_cast<unsigned>(id)))
+        {
+            if (SG->ChangePanelPathToPluginFS(PANEL_SOURCE, AssignedFSName.c_str(), request->Path.c_str(), NULL,
+                -1, request->Name.c_str())) SetForegroundWindow(SG->GetMainWindowHWND());
+        }
+        return FALSE;
+    }
     switch (id)
     {
     case MID_FIND:
@@ -61,7 +65,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         CFindDialogThread* t = new CFindDialogThread(path.c_str());
         if (t)
         {
-            if (!t->Create(ThreadQueue))
+            if (!sally::regedt_actions::StartThread(t))
                 delete t;
         }
         else
@@ -102,19 +106,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         break;
     }
 
-    case MID_FOCUS:
-    {
-        // only if we were lucky enough not to hit the start of Salamander's BUSY mode
-        if (!Path.empty())
-        {
-            SetForegroundWindow(SG->GetMainWindowHWND());
-            SG->ChangePanelPathToPluginFS(PANEL_SOURCE, AssignedFSName.c_str(), Path.c_str(), NULL,
-                                          -1, Name.c_str());
-            Path.clear();
-            Name.clear();
-        }
-        break;
-    }
+
     }
     return ret;
 }

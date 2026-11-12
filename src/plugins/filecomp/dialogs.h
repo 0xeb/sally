@@ -1,8 +1,9 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "dialog_actions.h"
 
 // ****************************************************************************
 //
@@ -23,6 +24,7 @@ protected:
     CCompareOptions* Options;
     CFilecompPathContext PathContext;
     WNDPROC OldEditProc1, OldEditProc2;
+    sally::filecomp::DialogActions NamedActions;
 
 public:
     CCompareFilesDialog(HWND parent, std::wstring& path1, std::wstring& path2,
@@ -61,6 +63,11 @@ public:
 
 protected:
     virtual void NotifDlgJustCreated();
+    virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    virtual const wchar_t* ActionContext() const = 0;
+    virtual sally::plugin_actions::ActionState::Fields ActionFields() const;
+    virtual bool ActionAvailable(unsigned command) const { return true; }
+    std::unique_ptr<sally::filecomp::DialogActions> NamedActions;
 };
 
 // ****************************************************************************
@@ -114,6 +121,10 @@ public:
     void Transfer(CTransferInfo& ti);
 
 protected:
+    const wchar_t* ActionContext() const override { return L"configuration.colors"; }
+    sally::plugin_actions::ActionState::Fields ActionFields() const override;
+    bool ActionAvailable(unsigned command) const override;
+    void ApplyColor(unsigned command);
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
@@ -241,6 +252,7 @@ protected:
     CCompareOptions* InOutOptions;
     BOOL* SetDefault;
     CCompareOptions Options;
+    sally::filecomp::DialogActions NamedActions;
 
 public:
     CAdvancedOptionsDialog(HWND parent, CCompareOptions* options, BOOL* setDefault);
@@ -270,6 +282,8 @@ public:
 
 protected:
     void UpdateEncodingInfo();
+    const wchar_t* ActionContext() const override { return L"configuration.defaults"; }
+    sally::plugin_actions::ActionState::Fields ActionFields() const override;
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
@@ -296,6 +310,8 @@ public:
     LOGFONT* GetCurrentFont() { return &LogFont; }
 
 protected:
+    const wchar_t* ActionContext() const override { return L"configuration.general"; }
+    sally::plugin_actions::ActionState::Fields ActionFields() const override;
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 

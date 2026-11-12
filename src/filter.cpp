@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "find_dialog_actions.h"
 
 #include "darkmode.h"
 #include "ui/IPrompter.h"
@@ -1252,71 +1253,84 @@ std::wstring CFilterCriteria::GetAdvancedDescription(BOOL& dirty)
     return description;
 }
 
+std::array<std::uint64_t, 17> CFilterCriteria::PersistentValues() const
+{
+    return {AttributesMask, AttributesValue, static_cast<std::uint64_t>(UseMinSize != 0), MinSize.Value,
+        static_cast<std::uint64_t>(MinSizeUnits), static_cast<std::uint64_t>(UseMaxSize != 0), MaxSize.Value,
+        static_cast<std::uint64_t>(MaxSizeUnits), static_cast<std::uint64_t>(TimeMode), DuringTime.Value,
+        static_cast<std::uint64_t>(DuringTimeUnits), static_cast<std::uint64_t>(UseFromDate != 0),
+        static_cast<std::uint64_t>(UseFromTime != 0),
+        TimeMode == fctmFromTo && (UseFromDate || UseFromTime) ? From : 0,
+        static_cast<std::uint64_t>(UseToDate != 0), static_cast<std::uint64_t>(UseToTime != 0),
+        TimeMode == fctmFromTo && (UseToDate || UseToTime) ? To : 0};
+}
+
 BOOL CFilterCriteria::Save(HKEY hKey)
 {
+    BOOL saved = TRUE;
     // space optimization in the Registry: we store only "non-default values"
     // before saving, it is necessary to clear the key where we will store the data
     CFilterCriteria def;
 
     // Attributes
     if (AttributesMask != def.AttributesMask)
-        SetValueW(hKey, FILTERCRITERIA_ATTRIBUTESMASK_REG, REG_DWORD, &AttributesMask, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_ATTRIBUTESMASK_REG, REG_DWORD, &AttributesMask, sizeof(DWORD)) && saved;
     if (AttributesValue != def.AttributesValue)
-        SetValueW(hKey, FILTERCRITERIA_ATTRIBUTESVALUE_REG, REG_DWORD, &AttributesValue, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_ATTRIBUTESVALUE_REG, REG_DWORD, &AttributesValue, sizeof(DWORD)) && saved;
 
     // Size Min/Max
     if (UseMinSize != def.UseMinSize)
-        SetValueW(hKey, FILTERCRITERIA_USEMINSIZE_REG, REG_DWORD, &UseMinSize, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_USEMINSIZE_REG, REG_DWORD, &UseMinSize, sizeof(DWORD)) && saved;
     if (MinSize != def.MinSize)
     {
-        SetValueW(hKey, FILTERCRITERIA_MINSIZELO_REG, REG_DWORD, &MinSize.LoDWord, sizeof(DWORD));
-        SetValueW(hKey, FILTERCRITERIA_MINSIZEHI_REG, REG_DWORD, &MinSize.HiDWord, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_MINSIZELO_REG, REG_DWORD, &MinSize.LoDWord, sizeof(DWORD)) && saved;
+        saved = SetValueW(hKey, FILTERCRITERIA_MINSIZEHI_REG, REG_DWORD, &MinSize.HiDWord, sizeof(DWORD)) && saved;
     }
     if (MinSizeUnits != def.MinSizeUnits)
-        SetValueW(hKey, FILTERCRITERIA_MINSIZEUNITS_REG, REG_DWORD, &MinSizeUnits, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_MINSIZEUNITS_REG, REG_DWORD, &MinSizeUnits, sizeof(DWORD)) && saved;
     if (UseMaxSize != def.UseMaxSize)
-        SetValueW(hKey, FILTERCRITERIA_USEMAXSIZE_REG, REG_DWORD, &UseMaxSize, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_USEMAXSIZE_REG, REG_DWORD, &UseMaxSize, sizeof(DWORD)) && saved;
     if (MaxSize != def.MaxSize)
     {
-        SetValueW(hKey, FILTERCRITERIA_MAXSIZELO_REG, REG_DWORD, &MaxSize.LoDWord, sizeof(DWORD));
-        SetValueW(hKey, FILTERCRITERIA_MAXSIZEHI_REG, REG_DWORD, &MaxSize.HiDWord, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_MAXSIZELO_REG, REG_DWORD, &MaxSize.LoDWord, sizeof(DWORD)) && saved;
+        saved = SetValueW(hKey, FILTERCRITERIA_MAXSIZEHI_REG, REG_DWORD, &MaxSize.HiDWord, sizeof(DWORD)) && saved;
     }
     if (MaxSizeUnits != def.MaxSizeUnits)
-        SetValueW(hKey, FILTERCRITERIA_MAXSIZEUNITS_REG, REG_DWORD, &MaxSizeUnits, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_MAXSIZEUNITS_REG, REG_DWORD, &MaxSizeUnits, sizeof(DWORD)) && saved;
 
     // Date & Time
     if (TimeMode != def.TimeMode)
-        SetValueW(hKey, FILTERCRITERIA_TIMEMODE_REG, REG_DWORD, &TimeMode, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_TIMEMODE_REG, REG_DWORD, &TimeMode, sizeof(DWORD)) && saved;
     if (DuringTime != def.DuringTime)
     {
-        SetValueW(hKey, FILTERCRITERIA_DURINGTIMELO_REG, REG_DWORD, &DuringTime.LoDWord, sizeof(DWORD));
-        SetValueW(hKey, FILTERCRITERIA_DURINGTIMEHI_REG, REG_DWORD, &DuringTime.HiDWord, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_DURINGTIMELO_REG, REG_DWORD, &DuringTime.LoDWord, sizeof(DWORD)) && saved;
+        saved = SetValueW(hKey, FILTERCRITERIA_DURINGTIMEHI_REG, REG_DWORD, &DuringTime.HiDWord, sizeof(DWORD)) && saved;
     }
     if (DuringTimeUnits != def.DuringTimeUnits)
-        SetValueW(hKey, FILTERCRITERIA_DURINGUNITS_REG, REG_DWORD, &DuringTimeUnits, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_DURINGUNITS_REG, REG_DWORD, &DuringTimeUnits, sizeof(DWORD)) && saved;
     if (UseFromDate != def.UseFromDate)
-        SetValueW(hKey, FILTERCRITERIA_USEFROMDATE_REG, REG_DWORD, &UseFromDate, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_USEFROMDATE_REG, REG_DWORD, &UseFromDate, sizeof(DWORD)) && saved;
     if (UseFromTime != def.UseFromTime)
-        SetValueW(hKey, FILTERCRITERIA_USEFROMTIME_REG, REG_DWORD, &UseFromTime, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_USEFROMTIME_REG, REG_DWORD, &UseFromTime, sizeof(DWORD)) && saved;
 
     // note: starting with 2.53 we'll "forget" the times in disabled FROM/TO controls (see TimeMode == fctmFromTo condition)
     // if users request a return to the old behavior, we could by default disable the checkboxes in the Date controls,
     // which would not meet the UseFromDate/UseToDate condition; we would enable the checkbox only when the user enables the control via radio buttons
     if (From != def.From && TimeMode == fctmFromTo && (UseFromDate || UseFromTime)) // there's no point in storing times when they are not used (controls would insert the current time)
     {
-        SetValueW(hKey, FILTERCRITERIA_FROMLO_REG, REG_DWORD, &(((FILETIME*)&From)->dwLowDateTime), sizeof(DWORD));
-        SetValueW(hKey, FILTERCRITERIA_FROMHI_REG, REG_DWORD, &(((FILETIME*)&From)->dwHighDateTime), sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_FROMLO_REG, REG_DWORD, &(((FILETIME*)&From)->dwLowDateTime), sizeof(DWORD)) && saved;
+        saved = SetValueW(hKey, FILTERCRITERIA_FROMHI_REG, REG_DWORD, &(((FILETIME*)&From)->dwHighDateTime), sizeof(DWORD)) && saved;
     }
     if (UseToDate != def.UseToDate)
-        SetValueW(hKey, FILTERCRITERIA_USETODATE_REG, REG_DWORD, &UseToDate, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_USETODATE_REG, REG_DWORD, &UseToDate, sizeof(DWORD)) && saved;
     if (UseToTime != def.UseToTime)
-        SetValueW(hKey, FILTERCRITERIA_USETOTIME_REG, REG_DWORD, &UseToTime, sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_USETOTIME_REG, REG_DWORD, &UseToTime, sizeof(DWORD)) && saved;
     if (To != def.To && TimeMode == fctmFromTo && (UseToDate || UseToTime)) // there's no point in storing times when they are not used (controls would insert the current time)
     {
-        SetValueW(hKey, FILTERCRITERIA_TOLO_REG, REG_DWORD, &(((FILETIME*)&To)->dwLowDateTime), sizeof(DWORD));
-        SetValueW(hKey, FILTERCRITERIA_TOHI_REG, REG_DWORD, &(((FILETIME*)&To)->dwHighDateTime), sizeof(DWORD));
+        saved = SetValueW(hKey, FILTERCRITERIA_TOLO_REG, REG_DWORD, &(((FILETIME*)&To)->dwLowDateTime), sizeof(DWORD)) && saved;
+        saved = SetValueW(hKey, FILTERCRITERIA_TOHI_REG, REG_DWORD, &(((FILETIME*)&To)->dwHighDateTime), sizeof(DWORD)) && saved;
     }
-    return TRUE;
+    return saved;
 }
 
 BOOL CFilterCriteria::Load(HKEY hKey)
@@ -2025,6 +2039,8 @@ INT_PTR
 CFilterCriteriaDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CFilterCriteriaDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_DESTROY && NamedDialogActions) { NamedDialogActions->Close(); NamedDialogActions.reset(); }
+    if (uMsg == WM_COMMAND && NamedDialogActions && NamedDialogForward != LOWORD(wParam) && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_PAINT:
@@ -2063,6 +2079,7 @@ CFilterCriteriaDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             EnableWindow(GetDlgItem(HWindow, IDC_FFA_ATTRDIRECTORY), FALSE);
 
         ApplyFilterCriteriaDialogTheme(HWindow);
+        if (!sally::commands::InitializeFindDialogActions(HWindow, L"core.find.criteria", NamedDialogActions, NamedDialogForward)) EndDialog(HWindow, IDCANCEL);
         break;
     }
 

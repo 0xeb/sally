@@ -20,7 +20,7 @@ LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 IDD_RENAME DIALOGEX 9, 20, 368, 260
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "批量重命名"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     CONTROL         "",IDS_MENUSEP,"Static",SS_ETCHEDHORZ | WS_GROUP,0,0,368,1
     LTEXT           "掩码(&M):",IDC_STATIC_1,16,11,51,8
@@ -61,7 +61,7 @@ END
 IDD_CUT DIALOGEX 9, 20, 210, 88
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "添加子字符串"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "子字符串(&S):",IDC_STATIC_1,7,9,50,8
     COMBOBOX        IDC_CUTFROM,64,7,90,132,CBS_DROPDOWNLIST | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -80,7 +80,7 @@ END
 IDD_COUNTER DIALOGEX 9, 20, 162, 130
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "添加计数器"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "开始于(&S):",IDC_STATIC_1,7,9,41,8
     EDITTEXT        IDE_START,60,7,95,12,ES_AUTOHSCROLL
@@ -100,7 +100,7 @@ END
 IDD_DEFINESET DIALOGEX 9, 20, 269, 192
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "定义字符集"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "集合中的字符(&S):",IDC_STATIC_1,7,7,67,8
     EDITTEXT        IDE_SET,7,17,255,12,ES_AUTOHSCROLL
@@ -114,7 +114,7 @@ END
 IDD_SUBEXPRESSION DIALOGEX 9, 20, 168, 78
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "指定子表达式"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "子表达式数(&S):",IDC_STATIC_1,7,9,58,8
     COMBOBOX        IDC_NUMBER,71,7,90,132,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -128,7 +128,7 @@ END
 IDD_PROGRESS DIALOGEX 6, 15, 194, 60
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "重命名器"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "",IDS_MESSAGE,7,7,180,8
     LTEXT           "",IDS_PROGRESS,7,22,180,10,0,WS_EX_STATICEDGE
@@ -138,7 +138,7 @@ END
 IDD_COMMAND DIALOGEX 9, 20, 368, 58
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "执行外壳命令"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "命令(&C):",IDC_STATIC_1,7,7,82,8
     COMBOBOX        IDC_COMMAND,7,17,354,132,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -149,7 +149,7 @@ END
 IDD_ERROR DIALOGEX 9, 20, 368, 260
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "外壳命令错误"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "命令可能没有成功完成。",IDC_STATIC_1,7,7,218,8
     LTEXT           "命令行:",IDC_STATIC_2,7,22,40,8
@@ -165,7 +165,7 @@ END
 IDD_CONFIG DIALOGEX 45, 31, 257, 160
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "重命名器高级选项"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "手动模式的外部编辑器设置:",IDC_STATIC_1,7,7,240,8
     LTEXT           "命令(&C):",IDC_STATIC_2,14,21,48,8
@@ -340,19 +340,19 @@ STRINGTABLE
   IDS_REEEXPECTINGEXTENDEDPATTERN2, "在 (?< 之后期望 =!< 之一"
   IDS_REEBADFIXEDWIDTHLOOKBEHIND, "后顾模式没有固定宽度。"
 
-  IDS_RE_POSIX_ALPHA, "字母字符(字母)"
-  IDS_RE_POSIX_ALNUM, "字母数字字符(字母数字)"
+  IDS_RE_POSIX_ALPHA, "字母字符(alpha)"
+  IDS_RE_POSIX_ALNUM, "字母数字字符(alnum)"
   IDS_RE_POSIX_ASCII, "ASCII 字符 (ascii)"
   IDS_RE_POSIX_CNTRL, "控制字符 (cntrl)"
-  IDS_RE_POSIX_DIGIT, "二进制数字 (数字)"
-  IDS_RE_POSIX_GRAPH, "除了空格以外的可打印字符(图形)"
-  IDS_RE_POSIX_LOWER, "小写字符 (小写)"
-  IDS_RE_POSIX_PRINT, "可打印字符 (打印)"
-  IDS_RE_POSIX_PUNCT, "点状字符(点状)"
-  IDS_RE_POSIX_SPACE, "空白字符(空格)"
-  IDS_RE_POSIX_UPPER, "大写字符(大写)"
-  IDS_RE_POSIX_WORD, "字母数字字符 + '_' (单词)"
-  IDS_RE_POSIX_XDIGIT , "十六进制数字 (x数字)"
+  IDS_RE_POSIX_DIGIT, "十进制数字 (digit)"
+  IDS_RE_POSIX_GRAPH, "除了空格以外的可打印字符(graph)"
+  IDS_RE_POSIX_LOWER, "小写字符 (lower)"
+  IDS_RE_POSIX_PRINT, "可打印字符 (print)"
+  IDS_RE_POSIX_PUNCT, "标点字符 (punct)"
+  IDS_RE_POSIX_SPACE, "空白字符(space)"
+  IDS_RE_POSIX_UPPER, "大写字符(upper)"
+  IDS_RE_POSIX_WORD, "字母数字字符 + '_' (word)"
+  IDS_RE_POSIX_XDIGIT , "十六进制数字 (xdigit)"
   IDS_RE_LEFTPAREN, "左括弧 '('"
   IDS_RE_RIGHTPAREN, "右括弧 ')'"
   IDS_RE_LEFTBRACKET, "左方括号 '['"
@@ -394,7 +394,7 @@ STRINGTABLE
   IDS_RE_WORD, "单词"
   IDS_RE_PATHCOMPONENT, "路径组件"
   IDS_RE_FILENAME, "文件名(名称用 $1，扩展名用 $2)"
-  IDS_RE_DEFINESET, "定义设置..."
+  IDS_RE_DEFINESET, "定义字符集..."
   IDS_RE_MATCHEDEXPR, "匹配正则表达式"
   IDS_RE_MATCHEDSUBEXP, "匹配子表达式..."
   IDS_RE_PLOOKA, "肯定前瞻断言"
@@ -480,3 +480,158 @@ STRINGTABLE
   IDS_EXP_ENVVARNOTFOUND, "找不到环境变量“%s”。"
   IDS_EXP_ENVVARTOOLARGE, "环境变量“%s”的值过大。"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "命令面板"
+    IDS_ACTION_NAME_MENU "新名称"
+    IDS_ACTION_SEARCH_MENU "搜索"
+    IDS_ACTION_REPLACE_MENU "替换为"
+    IDS_ACTION_COMMAND_MENU "命令"
+    IDS_ACTION_ARGUMENTS_MENU "参数"
+    IDS_ACTION_DIRECTORY_MENU "开始目录"
+    IDS_ACTION_SYNTAX_0 "新名称: 原始名称"
+    IDS_ACTION_SYNTAX_1 "新名称: 驱动器"
+    IDS_ACTION_SYNTAX_2 "新名称: 路径"
+    IDS_ACTION_SYNTAX_3 "新名称: 相对路径"
+    IDS_ACTION_SYNTAX_4 "新名称: 名称"
+    IDS_ACTION_SYNTAX_5 "新名称: 名称部分"
+    IDS_ACTION_SYNTAX_6 "新名称: 扩展名部分"
+    IDS_ACTION_SYNTAX_7 "新名称: 子字符串"
+    IDS_ACTION_SYNTAX_8 "新名称: 小写: 原始名称"
+    IDS_ACTION_SYNTAX_9 "新名称: 小写: 驱动器"
+    IDS_ACTION_SYNTAX_10 "新名称: 小写: 路径"
+    IDS_ACTION_SYNTAX_11 "新名称: 小写: 相对路径"
+    IDS_ACTION_SYNTAX_12 "新名称: 小写: 名称"
+    IDS_ACTION_SYNTAX_13 "新名称: 小写: 名称部分"
+    IDS_ACTION_SYNTAX_14 "新名称: 小写: 扩展名部分"
+    IDS_ACTION_SYNTAX_15 "新名称: 小写: 子字符串"
+    IDS_ACTION_SYNTAX_16 "新名称: 大写: 原始名称"
+    IDS_ACTION_SYNTAX_17 "新名称: 大写: 驱动器"
+    IDS_ACTION_SYNTAX_18 "新名称: 大写: 路径"
+    IDS_ACTION_SYNTAX_19 "新名称: 大写: 相对路径"
+    IDS_ACTION_SYNTAX_20 "新名称: 大写: 名称"
+    IDS_ACTION_SYNTAX_21 "新名称: 大写: 名称部分"
+    IDS_ACTION_SYNTAX_22 "新名称: 大写: 扩展名部分"
+    IDS_ACTION_SYNTAX_23 "新名称: 大写: 子字符串"
+    IDS_ACTION_SYNTAX_24 "新名称: 混合大小写: 原始名称"
+    IDS_ACTION_SYNTAX_25 "新名称: 混合大小写: 驱动器"
+    IDS_ACTION_SYNTAX_26 "新名称: 混合大小写: 路径"
+    IDS_ACTION_SYNTAX_27 "新名称: 混合大小写: 相对路径"
+    IDS_ACTION_SYNTAX_28 "新名称: 混合大小写: 名称"
+    IDS_ACTION_SYNTAX_29 "新名称: 混合大小写: 名称部分"
+    IDS_ACTION_SYNTAX_30 "新名称: 混合大小写: 扩展名部分"
+    IDS_ACTION_SYNTAX_31 "新名称: 混合大小写: 子字符串"
+    IDS_ACTION_SYNTAX_32 "新名称: 除去音调符号: 原始名称"
+    IDS_ACTION_SYNTAX_33 "新名称: 除去音调符号: 驱动器"
+    IDS_ACTION_SYNTAX_34 "新名称: 除去音调符号: 路径"
+    IDS_ACTION_SYNTAX_35 "新名称: 除去音调符号: 相对路径"
+    IDS_ACTION_SYNTAX_36 "新名称: 除去音调符号: 名称"
+    IDS_ACTION_SYNTAX_37 "新名称: 除去音调符号: 名称部分"
+    IDS_ACTION_SYNTAX_38 "新名称: 除去音调符号: 扩展名部分"
+    IDS_ACTION_SYNTAX_39 "新名称: 除去音调符号: 子字符串"
+    IDS_ACTION_SYNTAX_40 "新名称: 大小"
+    IDS_ACTION_SYNTAX_41 "新名称: 时间"
+    IDS_ACTION_SYNTAX_42 "新名称: 日期"
+    IDS_ACTION_SYNTAX_43 "新名称: 计数"
+    IDS_ACTION_SYNTAX_44 "搜索: 任意字符"
+    IDS_ACTION_SYNTAX_45 "搜索: 来自字符集的任意字符: 字母字符(alpha)"
+    IDS_ACTION_SYNTAX_46 "搜索: 来自字符集的任意字符: 字母数字字符(alnum)"
+    IDS_ACTION_SYNTAX_47 "搜索: 来自字符集的任意字符: ASCII 字符 (ascii)"
+    IDS_ACTION_SYNTAX_48 "搜索: 来自字符集的任意字符: 控制字符 (cntrl)"
+    IDS_ACTION_SYNTAX_49 "搜索: 来自字符集的任意字符: 十进制数字 (digit)"
+    IDS_ACTION_SYNTAX_50 "搜索: 来自字符集的任意字符: 除了空格以外的可打印字符(graph)"
+    IDS_ACTION_SYNTAX_51 "搜索: 来自字符集的任意字符: 小写字符 (lower)"
+    IDS_ACTION_SYNTAX_52 "搜索: 来自字符集的任意字符: 可打印字符 (print)"
+    IDS_ACTION_SYNTAX_53 "搜索: 来自字符集的任意字符: 标点字符 (punct)"
+    IDS_ACTION_SYNTAX_54 "搜索: 来自字符集的任意字符: 空白字符(space)"
+    IDS_ACTION_SYNTAX_55 "搜索: 来自字符集的任意字符: 大写字符(upper)"
+    IDS_ACTION_SYNTAX_56 "搜索: 来自字符集的任意字符: 字母数字字符 + '_' (word)"
+    IDS_ACTION_SYNTAX_57 "搜索: 来自字符集的任意字符: 十六进制数字 (xdigit)"
+    IDS_ACTION_SYNTAX_58 "搜索: 来自字符集的任意字符: 定义字符集"
+    IDS_ACTION_SYNTAX_59 "搜索: 除了字符集的任意字符: 字母字符(alpha)"
+    IDS_ACTION_SYNTAX_60 "搜索: 除了字符集的任意字符: 字母数字字符(alnum)"
+    IDS_ACTION_SYNTAX_61 "搜索: 除了字符集的任意字符: ASCII 字符 (ascii)"
+    IDS_ACTION_SYNTAX_62 "搜索: 除了字符集的任意字符: 控制字符 (cntrl)"
+    IDS_ACTION_SYNTAX_63 "搜索: 除了字符集的任意字符: 十进制数字 (digit)"
+    IDS_ACTION_SYNTAX_64 "搜索: 除了字符集的任意字符: 除了空格以外的可打印字符(graph)"
+    IDS_ACTION_SYNTAX_65 "搜索: 除了字符集的任意字符: 小写字符 (lower)"
+    IDS_ACTION_SYNTAX_66 "搜索: 除了字符集的任意字符: 可打印字符 (print)"
+    IDS_ACTION_SYNTAX_67 "搜索: 除了字符集的任意字符: 标点字符 (punct)"
+    IDS_ACTION_SYNTAX_68 "搜索: 除了字符集的任意字符: 空白字符(space)"
+    IDS_ACTION_SYNTAX_69 "搜索: 除了字符集的任意字符: 大写字符(upper)"
+    IDS_ACTION_SYNTAX_70 "搜索: 除了字符集的任意字符: 字母数字字符 + '_' (word)"
+    IDS_ACTION_SYNTAX_71 "搜索: 除了字符集的任意字符: 十六进制数字 (xdigit)"
+    IDS_ACTION_SYNTAX_72 "搜索: 除了字符集的任意字符: 定义字符集"
+    IDS_ACTION_SYNTAX_73 "搜索: 零宽度断言: 名称开头"
+    IDS_ACTION_SYNTAX_74 "搜索: 零宽度断言: 名称结尾"
+    IDS_ACTION_SYNTAX_75 "搜索: 零宽度断言: 单词边界"
+    IDS_ACTION_SYNTAX_76 "搜索: 零宽度断言: 非(单词边界)"
+    IDS_ACTION_SYNTAX_77 "搜索: 零宽度断言: 肯定前瞻断言"
+    IDS_ACTION_SYNTAX_78 "搜索: 零宽度断言: 否定前瞻断言"
+    IDS_ACTION_SYNTAX_79 "搜索: 零宽度断言: 肯定后顾断言"
+    IDS_ACTION_SYNTAX_80 "搜索: 零宽度断言: 否定后顾断言"
+    IDS_ACTION_SYNTAX_81 "搜索: 或"
+    IDS_ACTION_SYNTAX_82 "搜索: 0 或多次匹配: 尽可能多地匹配"
+    IDS_ACTION_SYNTAX_83 "搜索: 0 或多次匹配: 尽可能少地匹配"
+    IDS_ACTION_SYNTAX_84 "搜索: 1 或多次匹配: 尽可能多地匹配"
+    IDS_ACTION_SYNTAX_85 "搜索: 1 或多次匹配: 尽可能少地匹配"
+    IDS_ACTION_SYNTAX_86 "搜索: 1 或 0 次匹配 (?)"
+    IDS_ACTION_SYNTAX_87 "搜索: 0 或 1 次匹配 (??)"
+    IDS_ACTION_SYNTAX_88 "搜索: 子表达式"
+    IDS_ACTION_SYNTAX_89 "搜索: 非捕获子表达式"
+    IDS_ACTION_SYNTAX_90 "搜索: 特殊字符作为文字: 左括弧 '('"
+    IDS_ACTION_SYNTAX_91 "搜索: 特殊字符作为文字: 右括弧 ')'"
+    IDS_ACTION_SYNTAX_92 "搜索: 特殊字符作为文字: 左方括号 '['"
+    IDS_ACTION_SYNTAX_93 "搜索: 特殊字符作为文字: 音调符 '^'"
+    IDS_ACTION_SYNTAX_94 "搜索: 特殊字符作为文字: 美元符号 '$'"
+    IDS_ACTION_SYNTAX_95 "搜索: 特殊字符作为文字: 点 '.'"
+    IDS_ACTION_SYNTAX_96 "搜索: 特殊字符作为文字: 管道 '|'"
+    IDS_ACTION_SYNTAX_97 "搜索: 特殊字符作为文字: 星号 '*'"
+    IDS_ACTION_SYNTAX_98 "搜索: 特殊字符作为文字: 加号 '+'"
+    IDS_ACTION_SYNTAX_99 "搜索: 特殊字符作为文字: 问号 '?'"
+    IDS_ACTION_SYNTAX_100 "搜索: 特殊字符作为文字: 反斜杠 '\\'"
+    IDS_ACTION_SYNTAX_101 "搜索: 单词字符"
+    IDS_ACTION_SYNTAX_102 "搜索: 非单词字符"
+    IDS_ACTION_SYNTAX_103 "搜索: 空白字符"
+    IDS_ACTION_SYNTAX_104 "搜索: 非空白字符"
+    IDS_ACTION_SYNTAX_105 "搜索: 数字字符"
+    IDS_ACTION_SYNTAX_106 "搜索: 非数字的字符"
+    IDS_ACTION_SYNTAX_107 "搜索: 十进制数字"
+    IDS_ACTION_SYNTAX_108 "搜索: 十六进制数字"
+    IDS_ACTION_SYNTAX_109 "搜索: 单词"
+    IDS_ACTION_SYNTAX_110 "搜索: 路径组件"
+    IDS_ACTION_SYNTAX_111 "搜索: 文件名(名称用 $1，扩展名用 $2)"
+    IDS_ACTION_SYNTAX_112 "替换为: 美元符号 '$'"
+    IDS_ACTION_SYNTAX_113 "替换为: 匹配子表达式"
+    IDS_ACTION_CONFIG_0 "命令: 浏览"
+    IDS_ACTION_CONFIG_1 "命令: Windows 目录"
+    IDS_ACTION_CONFIG_2 "命令: System 目录"
+    IDS_ACTION_CONFIG_3 "命令: Sally 目录"
+    IDS_ACTION_CONFIG_4 "命令: 环境变量"
+    IDS_ACTION_CONFIG_5 "参数: 完整名称"
+    IDS_ACTION_CONFIG_6 "参数: 驱动器"
+    IDS_ACTION_CONFIG_7 "参数: 路径"
+    IDS_ACTION_CONFIG_8 "参数: 名称"
+    IDS_ACTION_CONFIG_9 "参数: 名称部分"
+    IDS_ACTION_CONFIG_10 "参数: 扩展名部分"
+    IDS_ACTION_CONFIG_11 "参数: 完整路径"
+    IDS_ACTION_CONFIG_12 "参数: Windows 目录"
+    IDS_ACTION_CONFIG_13 "参数: System 目录"
+    IDS_ACTION_CONFIG_14 "参数: DOS 完整名称"
+    IDS_ACTION_CONFIG_15 "参数: DOS 驱动器"
+    IDS_ACTION_CONFIG_16 "参数: DOS 路径"
+    IDS_ACTION_CONFIG_17 "参数: DOS 名称"
+    IDS_ACTION_CONFIG_18 "参数: DOS 名称部分"
+    IDS_ACTION_CONFIG_19 "参数: DOS 扩展名部分"
+    IDS_ACTION_CONFIG_20 "参数: DOS 完整路径"
+    IDS_ACTION_CONFIG_21 "参数: DOS Windows 目录"
+    IDS_ACTION_CONFIG_22 "参数: DOS 系统目录"
+    IDS_ACTION_CONFIG_23 "参数: 环境变量"
+    IDS_ACTION_CONFIG_24 "开始目录: 驱动器"
+    IDS_ACTION_CONFIG_25 "开始目录: 路径"
+    IDS_ACTION_CONFIG_26 "开始目录: 完整路径"
+    IDS_ACTION_CONFIG_27 "开始目录: Windows 目录"
+    IDS_ACTION_CONFIG_28 "开始目录: System 目录"
+    IDS_ACTION_CONFIG_29 "开始目录: 环境变量"
+END

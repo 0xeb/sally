@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_COMPAREFILES DIALOGEX 10, 24, 227, 93
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "파일 비교"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "비교할 파일(&C):",IDC_STATIC_1,10,9,207,8
     COMBOBOX        IDE_PATH1,10,19,195,130,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
@@ -36,7 +36,7 @@ END
 IDD_CFGCOLORS DIALOGEX 15, 24, 254, 221
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "색"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "항목(&I)",IDC_STATIC_1,6,6,28,8,NOT WS_GROUP
     COMBOBOX        IDC_ITEMS,6,16,149,82,CBS_DROPDOWNLIST | WS_TABSTOP
@@ -63,7 +63,7 @@ END
 IDD_ADVANCEDOPTIONS DIALOGEX 70, 33, 217, 286
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "고급 옵션"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "무시",IDC_STATIC_1,5,6,20,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,27,10,186,1
@@ -111,7 +111,7 @@ END
 IDD_CFGGENERAL DIALOGEX 28, 34, 254, 221
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "일반"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "파일 선택",IDC_STATIC_1,6,7,37,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,45,11,203,1
@@ -142,7 +142,7 @@ END
 IDD_CFGDEFOPTIONS DIALOGEX 31, 27, 254, 221
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "기본 비교 옵션"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "무시",IDC_STATIC_1,6,7,20,8
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,28,11,220,1
@@ -374,3 +374,149 @@ STRINGTABLE
   IDS_ERROR_COPY_FAILED "선택한 텍스트를 클립보드에 복사할 수 없습니다."
   IDS_LOWMEM_TRY_BINARY "메모리가 부족하거나 파일이 너무 커서 텍스트 모드 비교에 실패했습니다. 이진 비교를 시도해 보십시오."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "명령 팔레트"
+    IDS_ACTION_CM_EXIT "끝내기(X)"
+    IDS_ACTION_CM_MAXIMIZE "창 최대화 또는 이전 크기로 복원"
+    IDS_ACTION_CM_VIEW_HORIZONTAL "가로 보기(H)"
+    IDS_ACTION_CM_COPY "복사"
+    IDS_ACTION_CM_FIRSTDIFF "첫 번째 차이점(F)"
+    IDS_ACTION_CM_PREVDIFF "이전 차이점(P)"
+    IDS_ACTION_CM_NEXTDIFF "다음 차이점(N)"
+    IDS_ACTION_CM_LASTDIFF "마지막 차이점(L)"
+    IDS_ACTION_CM_SELECTALL "모두 선택(A)"
+    IDS_ACTION_CM_COMPARE "비교..."
+    IDS_ACTION_CM_RECOMPARE "다시 비교"
+    IDS_ACTION_CM_ONLYDIFFERENCES "차이점만 표시(D)"
+    IDS_ACTION_CM_OPTIONS "설정(C)..."
+    IDS_ACTION_CM_SHOWWHITESPACE "공백 표시(W)"
+    IDS_ACTION_CM_SHOWCARET "캐럿 표시(S)"
+    IDS_ACTION_CM_CBACTIVATE "차이점 목록에 초점 맞추기"
+    IDS_ACTION_CM_SWITCHWINDOW "파일 창 전환"
+    IDS_ACTION_CM_HELP "목차(C)"
+    IDS_ACTION_CM_ABOUT "정보(A)"
+    IDS_ACTION_CM_DETAILDIFF "자세한 차이점(E)"
+    IDS_ACTION_CM_MAXLEFTVIEW "첫 번째 파일 보기 최대화"
+    IDS_ACTION_CM_MAXRIGHTVIEW "두 번째 파일 보기 최대화"
+    IDS_ACTION_CM_SAMESIZEVIEW "파일 보기 크기 균등하게(Z)"
+    IDS_ACTION_CM_CYCLEVIEW "파일 보기를 앞으로 전환"
+    IDS_ACTION_CM_ANTICYCLEVIEW "파일 보기를 뒤로 전환"
+    IDS_ACTION_CM_HELPKEYBOARD "단축키(K)"
+    IDS_ACTION_CM_AUTOCOPY "선택 영역을 클립보드에 자동 복사(A)"
+    IDS_ACTION_CM_WORDWRAP "자동 줄 바꿈(R)"
+END
+
+STRINGTABLE
+BEGIN
+    13100 "명령 팔레트"
+    13101 "명령 팔레트"
+    13102 "명령 팔레트"
+    13103 "명령 팔레트"
+    13104 "명령 팔레트"
+    13105 "첫 번째 파일 선택"
+    13106 "두 번째 파일 선택"
+    13107 "고급(&A)..."
+    13108 "사용자 지정 글꼴..."
+    13109 "자동 글꼴"
+    13110 "기본값 복원(&R)"
+    13111 "공통 색 / 변경되지 않은 텍스트 / 줄 번호: / 사용자 지정 텍스트 색..."
+    13112 "공통 색 / 변경되지 않은 텍스트 / 줄 번호: / 자동 텍스트 색"
+    13113 "공통 색 / 변경되지 않은 텍스트 / 줄 번호: / 사용자 지정 배경색..."
+    13114 "공통 색 / 변경되지 않은 텍스트 / 줄 번호: / 자동 배경색"
+    13115 "공통 색 / 변경되지 않은 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13116 "공통 색 / 변경되지 않은 텍스트 / 텍스트: / 자동 텍스트 색"
+    13117 "공통 색 / 변경되지 않은 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13118 "공통 색 / 변경되지 않은 텍스트 / 텍스트: / 자동 배경색"
+    13119 "공통 색 / 선택한 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13120 "공통 색 / 선택한 텍스트 / 텍스트: / 자동 텍스트 색"
+    13121 "공통 색 / 선택한 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13122 "공통 색 / 선택한 텍스트 / 텍스트: / 자동 배경색"
+    13123 "왼쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 사용자 지정 텍스트 색..."
+    13124 "왼쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 자동 텍스트 색"
+    13125 "왼쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 사용자 지정 배경색..."
+    13126 "왼쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 자동 배경색"
+    13127 "왼쪽 패널 색 / 변경된 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13128 "왼쪽 패널 색 / 변경된 텍스트 / 텍스트: / 자동 텍스트 색"
+    13129 "왼쪽 패널 색 / 변경된 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13130 "왼쪽 패널 색 / 변경된 텍스트 / 텍스트: / 자동 배경색"
+    13131 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 사용자 지정 텍스트 색..."
+    13132 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 자동 텍스트 색"
+    13133 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 사용자 지정 배경색..."
+    13134 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 자동 배경색"
+    13135 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13136 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 자동 텍스트 색"
+    13137 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13138 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 자동 배경색"
+    13139 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13140 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 자동 텍스트 색"
+    13141 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13142 "왼쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 자동 배경색"
+    13143 "왼쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 줄 번호: / 사용자 지정 색..."
+    13144 "왼쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 줄 번호: / 자동 색"
+    13145 "왼쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 텍스트: / 사용자 지정 색..."
+    13146 "왼쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 텍스트: / 자동 색"
+    13147 "오른쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 사용자 지정 텍스트 색..."
+    13148 "오른쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 자동 텍스트 색"
+    13149 "오른쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 사용자 지정 배경색..."
+    13150 "오른쪽 패널 색 / 변경된 텍스트 / 줄 번호: / 자동 배경색"
+    13151 "오른쪽 패널 색 / 변경된 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13152 "오른쪽 패널 색 / 변경된 텍스트 / 텍스트: / 자동 텍스트 색"
+    13153 "오른쪽 패널 색 / 변경된 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13154 "오른쪽 패널 색 / 변경된 텍스트 / 텍스트: / 자동 배경색"
+    13155 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 사용자 지정 텍스트 색..."
+    13156 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 자동 텍스트 색"
+    13157 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 사용자 지정 배경색..."
+    13158 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 줄 번호: / 자동 배경색"
+    13159 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13160 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 자동 텍스트 색"
+    13161 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13162 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경된 텍스트 / 텍스트: / 자동 배경색"
+    13163 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 사용자 지정 텍스트 색..."
+    13164 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 자동 텍스트 색"
+    13165 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 사용자 지정 배경색..."
+    13166 "오른쪽 패널 색 / 포커스가 있는 차이점의 변경되지 않은 텍스트 / 텍스트: / 자동 배경색"
+    13167 "오른쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 줄 번호: / 사용자 지정 색..."
+    13168 "오른쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 줄 번호: / 자동 색"
+    13169 "오른쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 텍스트: / 사용자 지정 색..."
+    13170 "오른쪽 패널 색 / 포커스가 있는 차이점의 테두리 / 텍스트: / 자동 색"
+    13171 "첫 번째 파일 인코딩 / 자동"
+    13172 "첫 번째 파일 인코딩 / 입력 변환 안 함"
+    13173 "첫 번째 파일 인코딩 / 자동 입력 변환"
+    13174 "첫 번째 파일 인코딩 / UTF-8"
+    13175 "첫 번째 파일 인코딩 / UTF-16"
+    13176 "첫 번째 파일 인코딩 / UTF-16 (Big Endian)"
+    13177 "첫 번째 파일 인코딩 / UTF-32"
+    13178 "첫 번째 파일 인코딩 / UTF-32 (Big Endian)"
+    13179 "두 번째 파일 인코딩 / 자동"
+    13180 "두 번째 파일 인코딩 / 입력 변환 안 함"
+    13181 "두 번째 파일 인코딩 / 자동 입력 변환"
+    13182 "두 번째 파일 인코딩 / UTF-8"
+    13183 "두 번째 파일 인코딩 / UTF-16"
+    13184 "두 번째 파일 인코딩 / UTF-16 (Big Endian)"
+    13185 "두 번째 파일 인코딩 / UTF-32"
+    13186 "두 번째 파일 인코딩 / UTF-32 (Big Endian)"
+    13187 "첫 번째 파일 인코딩 / 자동"
+    13188 "첫 번째 파일 인코딩 / 입력 변환 안 함"
+    13189 "첫 번째 파일 인코딩 / 자동 입력 변환"
+    13190 "첫 번째 파일 인코딩 / UTF-8"
+    13191 "첫 번째 파일 인코딩 / UTF-16"
+    13192 "첫 번째 파일 인코딩 / UTF-16 (Big Endian)"
+    13193 "첫 번째 파일 인코딩 / UTF-32"
+    13194 "첫 번째 파일 인코딩 / UTF-32 (Big Endian)"
+    13195 "두 번째 파일 인코딩 / 자동"
+    13196 "두 번째 파일 인코딩 / 입력 변환 안 함"
+    13197 "두 번째 파일 인코딩 / 자동 입력 변환"
+    13198 "두 번째 파일 인코딩 / UTF-8"
+    13199 "두 번째 파일 인코딩 / UTF-16"
+    13200 "두 번째 파일 인코딩 / UTF-16 (Big Endian)"
+    13201 "두 번째 파일 인코딩 / UTF-32"
+    13202 "두 번째 파일 인코딩 / UTF-32 (Big Endian)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_FIRST "첫 번째 파일 인코딩"
+    IDS_ACTION_ENCODING_SECOND "두 번째 파일 인코딩"
+END

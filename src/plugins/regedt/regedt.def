@@ -2,3 +2,5 @@ LIBRARY regedt.dll
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+
+    SallyPluginConnectActionsV1

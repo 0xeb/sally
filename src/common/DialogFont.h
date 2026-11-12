@@ -5,6 +5,20 @@
 
 namespace Sally::Appearance
 {
+// A scaled minimum must not override an initial size fitted to this monitor.
+inline SIZE DialogMinimumOnMonitor(HWND window, SIZE requested, int margin)
+{
+    MONITORINFO monitor{sizeof(monitor)};
+    if (GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor))
+    {
+        const int width = monitor.rcWork.right - monitor.rcWork.left - margin;
+        const int height = monitor.rcWork.bottom - monitor.rcWork.top - margin;
+        if (requested.cx > width) requested.cx = width > 0 ? width : 1;
+        if (requested.cy > height) requested.cy = height > 0 ? height : 1;
+    }
+    return requested;
+}
+
 inline SIZE DialogFontUnits(HWND window, HFONT font)
 {
     HDC dc = GetDC(window);
@@ -36,6 +50,23 @@ inline void MapCurrentDialogRect(HWND window, RECT& rect)
     rect.right = MulDiv(rect.right, units.cx, 4);
     rect.top = MulDiv(rect.top, units.cy, 8);
     rect.bottom = MulDiv(rect.bottom, units.cy, 8);
+}
+
+// Keep the user's size and weight while selecting a system UI face with the
+// glyphs required by the selected built-in language.
+inline LOGFONTW LocalizedDialogFont(LOGFONTW font, LANGID language)
+{
+    if (language == MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED))
+    {
+        lstrcpyW(font.lfFaceName, L"Microsoft YaHei UI");
+        font.lfCharSet = GB2312_CHARSET;
+    }
+    else if (language == MAKELANGID(LANG_KOREAN, SUBLANG_KOREAN))
+    {
+        lstrcpyW(font.lfFaceName, L"Malgun Gothic");
+        font.lfCharSet = HANGEUL_CHARSET;
+    }
+    return font;
 }
 
 inline LOGFONTW SystemDialogFont(unsigned dpi)

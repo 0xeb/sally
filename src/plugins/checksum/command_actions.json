@@ -1,0 +1,337 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "calculate"
+    },
+    {
+      "id": "verify"
+    }
+  ],
+  "actions": [
+    {
+      "id": "calculate.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "verify.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1,
+      "contexts": [
+        "verify"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "calculate.copy-crc",
+      "adapter": 61100,
+      "label": 44,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [
+        {
+          "context": "calculate",
+          "key": 67,
+          "modifiers": 1
+        },
+        {
+          "context": "calculate",
+          "key": 67,
+          "modifiers": 3
+        },
+        {
+          "context": "calculate",
+          "key": 67,
+          "modifiers": 5
+        },
+        {
+          "context": "calculate",
+          "key": 67,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "calculate.copy-md5",
+      "adapter": 61101,
+      "label": 45,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [
+        {
+          "context": "calculate",
+          "key": 77,
+          "modifiers": 1
+        },
+        {
+          "context": "calculate",
+          "key": 77,
+          "modifiers": 3
+        },
+        {
+          "context": "calculate",
+          "key": 77,
+          "modifiers": 5
+        },
+        {
+          "context": "calculate",
+          "key": 77,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "calculate.copy-sha1",
+      "adapter": 61102,
+      "label": 46,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [
+        {
+          "context": "calculate",
+          "key": 49,
+          "modifiers": 1
+        },
+        {
+          "context": "calculate",
+          "key": 49,
+          "modifiers": 3
+        },
+        {
+          "context": "calculate",
+          "key": 49,
+          "modifiers": 5
+        },
+        {
+          "context": "calculate",
+          "key": 49,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "calculate.copy-sha256",
+      "adapter": 61103,
+      "label": 47,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [
+        {
+          "context": "calculate",
+          "key": 50,
+          "modifiers": 1
+        },
+        {
+          "context": "calculate",
+          "key": 50,
+          "modifiers": 3
+        },
+        {
+          "context": "calculate",
+          "key": 50,
+          "modifiers": 5
+        },
+        {
+          "context": "calculate",
+          "key": 50,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "calculate.copy-sha512",
+      "adapter": 61104,
+      "label": 48,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [
+        {
+          "context": "calculate",
+          "key": 53,
+          "modifiers": 1
+        },
+        {
+          "context": "calculate",
+          "key": 53,
+          "modifiers": 3
+        },
+        {
+          "context": "calculate",
+          "key": 53,
+          "modifiers": 5
+        },
+        {
+          "context": "calculate",
+          "key": 53,
+          "modifiers": 7
+        }
+      ]
+    },
+    {
+      "id": "calculate.remove",
+      "adapter": 100,
+      "label": 53,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": [
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 0
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 1
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 2
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 3
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 4
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 5
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 6
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 7
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 8
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 9
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 10
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 11
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 12
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 13
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 14
+        },
+        {
+          "context": "calculate",
+          "key": 46,
+          "modifiers": 15
+        }
+      ]
+    },
+    {
+      "id": "calculate.save",
+      "adapter": 1003,
+      "label": 12501,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "calculate.configure",
+      "adapter": 1002,
+      "label": 12502,
+      "category": 1,
+      "contexts": [
+        "calculate"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "verify.focus",
+      "adapter": 2001,
+      "label": 12503,
+      "category": 1,
+      "contexts": [
+        "verify"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.verify",
+      "menuCommand": 2,
+      "label": 65,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 86,
+          "modifiers": 3
+        }
+      ]
+    },
+    {
+      "id": "main.calculate",
+      "menuCommand": 1,
+      "label": 66,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    }
+  ]
+}

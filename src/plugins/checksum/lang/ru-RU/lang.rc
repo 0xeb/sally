@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "Невозможно завершить операцию. Слишком длинное имя файла."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Палитра команд"
+    IDS_ACTION_SAVE "&Сохранить..."
+    IDS_ACTION_CONFIGURE "Нас&тройка..."
+    IDS_ACTION_FOCUS "&Перейти"
+END

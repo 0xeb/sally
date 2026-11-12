@@ -24,6 +24,8 @@
 
 #include "Utils.CZLocalizer.h"
 
+#include "../command_actions.h"
+#include <map>
 #include "GUI.CFrameWindow.h"
 #include "GUI.ToolTip.h"
 #include "GUI.ShellMenu.h"
@@ -37,17 +39,25 @@
 
 const wchar_t szMainWindowWindowClass[] = L"Zar.DM.MainWin.WC";
 
+class CMainWindow;
 class CDiskMapViewConnector : public CViewConnectorBase
 {
 protected:
+    CMainWindow* ActionOwner;
     CDiskMapView* _diskMapView;
     CDirectoryLine* _directoryLine;
 #ifdef SALAMANDER
     CSalamanderCallbackAbstract* _salamander;
 #endif
 public:
-    CDiskMapViewConnector(CDiskMapView* diskMapView, CDirectoryLine* directoryLine)
+    void ActionStateChanged() override;
+    bool HasActions() const override;
+    bool BeginActionMenu(const std::wstring&, int, bool) override;
+    bool SubmitActionMenu(unsigned) override;
+    void EndActionMenu() override;
+    CDiskMapViewConnector(CMainWindow* owner, CDiskMapView* diskMapView, CDirectoryLine* directoryLine)
     {
+        ActionOwner = owner;
         this->_diskMapView = diskMapView;
         this->_directoryLine = directoryLine;
 #ifdef SALAMANDER
@@ -59,6 +69,7 @@ public:
     }
     BOOL DM_ZoomOut(int level)
     {
+        ActionStateChanged();
         return this->_diskMapView->ZoomOut(level);
     }
     BOOL DL_SetSubPath(CZString const* path)
@@ -106,15 +117,21 @@ protected:
 
     HWND DoCreate(int left, int top, int width, int height, BOOL isTopmost)
     {
-        HMENU hMenu = LoadMenuW(CWindow::s_hResInstance, MAKEINTRESOURCEW(IDC_ZAREVAKDISKMAP));
-        return MyCreateWindow(
+        struct MenuOwner
+        {
+            HMENU Value;
+            ~MenuOwner() { if (Value) DestroyMenu(Value); }
+        } menu{LoadMenuW(CWindow::s_hResInstance, MAKEINTRESOURCEW(IDC_ZAREVAKDISKMAP))};
+        const auto window = MyCreateWindow(
             isTopmost ? WS_EX_TOPMOST : 0,
             szMainWindowWindowClass,
             CZResourceString::GetString(IDS_DISKMAP_TITLE),
             WS_OVERLAPPEDWINDOW,
             left, top,     //X,Y
             width, height, //Width, Height
-            hMenu);
+            menu.Value);
+        if (window) menu.Value = nullptr;
+        return window;
     }
 
     void DoPaint(PAINTSTRUCT* pps)
@@ -135,6 +152,8 @@ protected:
     }
     BOOL OnCommand(int id, HWND hwndCtl, UINT codeNotify)
     {
+        if (RouteAction(static_cast<unsigned>(id))) return TRUE;
+        InvalidateActions();
         // Parse the menu selections:
 #ifdef DEBUG
         if (id >= IDM_DESIGN_FIRST && id <= IDM_DESIGN_LAST)
@@ -156,6 +175,12 @@ protected:
         }
         switch (id)
         {
+        case sally::diskmap_actions::DirectoryParent:
+            this->_diskMap->ZoomOut(OwnedAncestorLevel);
+            return TRUE;
+        case sally::diskmap_actions::DirectoryPanel:
+            if (_callback) _callback->OpenFolder(OwnedDirectoryPath.c_str());
+            return TRUE;
         case IDM_HELP_ABOUT:
 #ifdef SALAMANDER
             if (this->_callback != NULL)
@@ -273,6 +298,8 @@ protected:
 
     BOOL OnKey(UINT vkey, BOOL fDown, int cRepeat, UINT flags)
     {
+        if (OwnedActionMenu || ActionMenuOpening || ActionMenuActive || NamedActions.Interacting()) return TRUE;
+        if (fDown) InvalidateActions();
         switch (vkey)
         {
         case VK_ESCAPE:
@@ -330,6 +357,20 @@ protected:
 
     BOOL OnAppCommand(HWND hwnd, short cmd, WORD uDevice, DWORD dwKeys)
     {
+        InvalidateActions();
+        if (sally::plugin_actions::GetConnection())
+        {
+            unsigned command = 0;
+            switch (cmd)
+            {
+            case APPCOMMAND_BROWSER_BACKWARD: command = IDM_VIEW_ZOOMOUT; break;
+            case APPCOMMAND_BROWSER_FORWARD: command = IDM_VIEW_ZOOMIN; break;
+            case APPCOMMAND_BROWSER_REFRESH: command = IDM_FILE_REFRESH; break;
+            case APPCOMMAND_BROWSER_STOP: command = IDM_FILE_ABORT; break;
+            case APPCOMMAND_BROWSER_HOME: command = IDM_VIEW_GOTOROOT; break;
+            }
+            if (command) { NamedActions.Route(command); return TRUE; }
+        }
         switch (cmd)
         {
         case APPCOMMAND_BROWSER_BACKWARD:
@@ -354,6 +395,7 @@ protected:
     {
         this->_tooltip = new CFileInfoTooltip(this->_hWnd);
         this->_shellmenu = new CShellMenu(this->_hWnd);
+        _shellmenu->ActionLabel = [this](unsigned command, const wchar_t* caption) { return NamedActions.MenuLabel(command, caption); };
 
         int top = 1;
         this->_dirLine = new CDirectoryLine(this->_hWnd, top, this->_logger, this->_tooltip, this->_shellmenu);
@@ -361,9 +403,11 @@ protected:
         this->_diskMap = new CDiskMapView(this->_hWnd, top, this->_logger, this->_tooltip, this->_shellmenu);
         this->_diskMap->SetCushionDesign(IDR_CUSHIONDATA_GLASS);
 
-        this->_connector = new CDiskMapViewConnector(this->_diskMap, this->_dirLine);
+        if (!_tooltip->GetHandle() || !_dirLine->GetHandle() || !_diskMap->GetHandle()) return FALSE;
+        this->_connector = new CDiskMapViewConnector(this, this->_diskMap, this->_dirLine);
 
         this->_logWindow = new CLogWindow(this->_hWnd, this->_logger, this->IsTopmost());
+        if (!_logWindow->GetHandle()) return FALSE;
 
 #ifdef SALAMANDER
         if (this->_callback)
@@ -387,6 +431,15 @@ protected:
         return true;
     }
     void OnDestroy()
+    {
+        ActionSource->Alive.store(false);
+        if (NativeWindowRecord) NativeWindowRecord->store(nullptr);
+        NamedActions.Close();
+        // Native destruction may be pumped beneath a shell-provider frame.
+        // Its C++ controls/connector remain owned until the UI stack unwinds.
+        PostQuitMessage(0);
+    }
+    void DestroyOwnedControls()
     {
         if (this->_shellmenu)
             delete this->_shellmenu;
@@ -414,10 +467,39 @@ protected:
             delete this->_connector;
         this->_connector = NULL;
 
-        PostQuitMessage(0); //end of the UI thread...
     }
 
 public:
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    bool InitializeActions();
+    bool BeginOwnedActionMenu(const std::wstring&, int, bool);
+    bool SubmitOwnedActionMenu(unsigned);
+    void EndOwnedActionMenu();
+    bool OwnedActionMenu = false, OwnedDirectoryMenu = false, OwnedMenuCaptured = false, OwnedMenuSubmitting = false;
+    int OwnedAncestorLevel = 0;
+    std::wstring OwnedDirectoryPath;
+    SallyActionOriginV1 OwnedMenuOrigin{};
+    bool ProcessActionMessage(const MSG&);
+    bool RouteAction(unsigned);
+    bool ActionAvailable(unsigned);
+    SallyActionStatusV1 ExecuteAction(unsigned);
+    void ActionMenuMessage(UINT, WPARAM, LPARAM);
+    void RefreshActionLabels(HMENU = nullptr);
+    std::map<unsigned, std::wstring> ActionMenuCaptions;
+    void InvalidateActions()
+    {
+        if (ActionGeneration != UINT64_MAX) ++ActionGeneration;
+        ActionSource->Generation.store(ActionGeneration);
+        NamedActions.Invalidate();
+    }
+    std::shared_ptr<sally::diskmap_actions::RequestSource> ActionSource = std::make_shared<sally::diskmap_actions::RequestSource>();
+    std::uint64_t ActionGeneration = 1;
+    std::atomic<HWND>* NativeWindowRecord = nullptr;
+    bool ActionExecuting = false, ActionForward = false, ActionClosePending = false;
+    unsigned ActionForwardCommand = 0;
+    bool ActionMenuOpening = false, ActionMenuActive = false, ActionMenuPending = false, ActionMenuDelivered = false, ActionMenuCaptured = false;
+    unsigned ActionMenuExpected = 0;
+    SallyActionOriginV1 ActionMenuOrigin{};
     CMainWindow(HWND hwndParent) : CFrameWindow(hwndParent)
     {
         this->_tooltip = NULL;
@@ -437,6 +519,9 @@ public:
     }
     ~CMainWindow()
     {
+        ActionSource->Alive.store(false);
+        NamedActions.Close();
+        DestroyOwnedControls();
         if (this->_logger)
             delete this->_logger;
         this->_logger = NULL;
@@ -480,6 +565,7 @@ public:
 
     BOOL SetPath(wchar_t const* path, BOOL fStartEnum = TRUE)
     {
+        InvalidateActions();
         if (this->_path)
             delete this->_path;
         this->_path = NULL;

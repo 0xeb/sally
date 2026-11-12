@@ -1,4 +1,4 @@
-﻿// Microsoft Visual C++ generated resource script.
+// Microsoft Visual C++ generated resource script.
 //
 #pragma code_page(65001)
 
@@ -92,7 +92,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,270,142
     LTEXT           "",IDC_STATIC_1,4,153,274,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&Restore Defaults",IDC_COL_RESTORE,6,159,69,14,WS_GROUP
+    PUSHBUTTON      "&Restore Defaults",IDC_COL_RESTORE,6,159,104,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,115,159,50,14,WS_GROUP
     PUSHBUTTON      "Cancel",IDCANCEL,170,159,50,14
     PUSHBUTTON      "Help",IDHELP,225,159,50,14
@@ -123,7 +123,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,136,118,50,14,WS_GROUP
     PUSHBUTTON      "Cancel",IDCANCEL,191,118,50,14
     PUSHBUTTON      "Help",IDHELP,246,118,50,14
-    PUSHBUTTON      "Set as &Default",IDC_CSV_SETDEF,6,118,63,14,WS_GROUP
+    PUSHBUTTON      "Set as &Default",IDC_CSV_SETDEF,6,118,124,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 210, 131
@@ -176,3 +176,27 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Command palette"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&Restore Defaults"
+    IDS_ACTION_COLUMNS_UP "Move field up"
+    IDS_ACTION_COLUMNS_DOWN "Move field down"
+    IDS_ACTION_CSV_DEFAULT "Set as &Default"
+    IDS_ACTION_FONT_MENU "&Font"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Use encoding: "
+    IDS_ACTION_ENCODING_AUTO "Toggle automatic encoding detection"
+    IDS_ACTION_ENCODING_NONE "Disable encoding conversion"
+    IDS_ACTION_ENCODING_DEFAULT "Set current encoding as default"
+    IDS_ACTION_ENCODING_NEXT "Next encoding"
+    IDS_ACTION_ENCODING_PREVIOUS "Previous encoding"
+END

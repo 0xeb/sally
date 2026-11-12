@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,270,142
     LTEXT           "",IDC_STATIC_1,4,153,273,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&Standaardwaarden herstellen",IDC_COL_RESTORE,6,159,107,14,WS_GROUP
+    PUSHBUTTON      "&Standaardwaarden herstellen",IDC_COL_RESTORE,6,159,104,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,115,159,50,14,WS_GROUP
     PUSHBUTTON      "Annuleren",IDCANCEL,170,159,50,14
     PUSHBUTTON      "Help",IDHELP,225,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,151,118,50,14,WS_GROUP
     PUSHBUTTON      "Annuleren",IDCANCEL,206,118,50,14
     PUSHBUTTON      "Help",IDHELP,261,118,50,14
-    PUSHBUTTON      "Instellen als stan&daard",IDC_CSV_SETDEF,6,118,90,14,WS_GROUP
+    PUSHBUTTON      "Instellen als stan&daard",IDC_CSV_SETDEF,6,118,139,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 220, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Voer een scheidingsteken in of kies automatische selectie."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Opdrachtenpalet"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&Standaardwaarden herstellen"
+    IDS_ACTION_COLUMNS_UP "Veld omhoog verplaatsen"
+    IDS_ACTION_COLUMNS_DOWN "Veld omlaag verplaatsen"
+    IDS_ACTION_CSV_DEFAULT "Instellen als stan&daard"
+    IDS_ACTION_FONT_MENU "&Lettertype"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Codering gebruiken: "
+    IDS_ACTION_ENCODING_AUTO "Automatische coderingsdetectie omschakelen"
+    IDS_ACTION_ENCODING_NONE "Coderingsconversie uitschakelen"
+    IDS_ACTION_ENCODING_DEFAULT "Huidige codering als standaard instellen"
+    IDS_ACTION_ENCODING_NEXT "Volgende codering"
+    IDS_ACTION_ENCODING_PREVIOUS "Vorige codering"
+END

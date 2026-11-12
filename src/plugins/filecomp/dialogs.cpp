@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -210,6 +210,11 @@ CCompareFilesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         SendMessage(HWindow, WM_SETICON, ICON_BIG, (LPARAM)LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_FCICO)));
 
+        NamedActions.Initialize(HWindow, L"selection", LangStr(IDS_ACTION_PALETTE).c_str(), [this] {
+            auto fields = sally::plugin_actions::DialogActionWindow::Controls(HWindow, {IDE_PATH1, IDE_PATH2});
+            sally::filecomp::AppendEncodingFields(fields, *Options);
+            return fields;
+        });
         // Note: Wide path text is set via Transfer() which runs after WM_INITDIALOG
 
         break;
@@ -217,13 +222,20 @@ CCompareFilesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
     {
+        if (NamedActions.Route(LOWORD(wParam))) return TRUE;
         switch (LOWORD(wParam))
         {
         case IDADVANCED:
         {
             BOOL setDefault = FALSE;
-            CAdvancedOptionsDialog dlg(HWindow, Options, &setDefault);
-            if (dlg.Execute() == IDOK && setDefault)
+            auto staged = *Options;
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions.Window);
+            if (!modal) return TRUE;
+            CAdvancedOptionsDialog dlg(HWindow, &staged, &setDefault);
+            const auto result = dlg.Execute();
+            if (!modal.Finish()) return TRUE;
+            if (result == IDOK) *Options = std::move(staged);
+            if (result == IDOK && setDefault)
             {
                 if (!(*Options == DefCompareOptions))
                 {
@@ -277,8 +289,10 @@ CCompareFilesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             //ofn.lpfnHook = OFNHookProc;
             ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR /*| OFN_ENABLEHOOK*/;
 
-            if (SPLSafeGetOpenFileNamesOwned(SG, &ofn, selectedFiles) &&
-                selectedFiles.size() == 1)
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions.Window);
+            if (!modal) return TRUE;
+            const auto selected = SPLSafeGetOpenFileNamesOwned(SG, &ofn, selectedFiles);
+            if (modal.Finish() && selected && selectedFiles.size() == 1)
                 SetDlgItemTextW(HWindow, idCB, selectedFiles[0].c_str());
 
             return 0;
@@ -301,6 +315,7 @@ CCompareFilesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_DESTROY:
+        NamedActions.Window.Close();
         CompareDialogHistoryQueue.Remove(HWindow);
         DragAcceptFiles(GetDlgItem(HWindow, IDE_PATH1), FALSE);
         DragAcceptFiles(GetDlgItem(HWindow, IDE_PATH2), FALSE);
@@ -318,4 +333,35 @@ CCompareFilesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 void CCommonPropSheetPage::NotifDlgJustCreated()
 {
     SalGUI->ArrangeHorizontalLines(HWindow);
+}
+
+sally::plugin_actions::ActionState::Fields CCommonPropSheetPage::ActionFields() const
+{
+    return sally::plugin_actions::DialogActionWindow::Controls(HWindow,
+        {IDE_CONTEXT, IDE_TABSIZE, IDC_CONFIRM, IDC_DETAILDIFFS, IDC_VIEW_HORIZONTAL, IDC_LOADONSTART,
+         IDC_WHITESPACE, IDE_FONT, IDC_ITEMS, IDC_IGNOREALLSPACE, IDC_IGNORESPACECHANGE, IDC_IGNORECASE,
+         IDR_AUTO, IDR_ALWAYSTEXT, IDR_ALWAYSBINARY, IDC_CRLF1, IDC_CRLF2, IDC_CR1, IDC_CR2,
+         IDC_NULL1, IDC_NULL2, IDC_NORMALIZATION_FORM});
+}
+INT_PTR CCommonPropSheetPage::DialogProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+    if (message == WM_COMMAND && NamedActions && NamedActions->Route(LOWORD(wParam))) return TRUE;
+    if (message == WM_DESTROY && NamedActions) NamedActions->Window.Close();
+    if (message == WM_NOTIFY && reinterpret_cast<NMHDR*>(lParam)->code == PSN_KILLACTIVE)
+    {
+        if (NamedActions && (NamedActions->Executing() || NamedActions->Window.Interacting()))
+        { SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE); return TRUE; }
+        const auto result = CPropSheetPage::DialogProc(message, wParam, lParam);
+        if (!GetWindowLongPtr(HWindow, DWLP_MSGRESULT)) NamedActions.reset();
+        return result;
+    }
+    if (message == WM_NOTIFY && reinterpret_cast<NMHDR*>(lParam)->code == PSN_SETACTIVE && !NamedActions)
+    {
+        NamedActions = std::make_unique<sally::filecomp::DialogActions>();
+        NamedActions->Initialize(HWindow, ActionContext(), LangStr(IDS_ACTION_PALETTE).c_str(),
+            [this] { return ActionFields(); }, [this](unsigned command) { return ActionAvailable(command); });
+        if (!std::wcscmp(ActionContext(), L"configuration.defaults"))
+            sally::filecomp::RefreshEncodingActions(HWindow, *NamedActions);
+    }
+    return CPropSheetPage::DialogProc(message, wParam, lParam);
 }

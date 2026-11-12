@@ -187,7 +187,7 @@ STRINGTABLE
   IDS_ERRORENCRYPTED, "A titkosított fájl nem állítható vissza: "
   IDS_RESTORECMD, "Titkosított fájlok visszaállítása biztonsági m&entésből..."
   IDS_CANNOTVIEW, "A fájl nem nézhető meg -az ideiglenes mappa nem támogatja a titkosított fájlrendszert (EFS)"
-  IDS_CHOOSETARGET, "Válasszon cél mappát"
+  IDS_CHOOSETARGET, "Válasszon célmappát"
   IDS_RESTORE, "Visszaállít" // title of Restore Encrypted Files progress dialog
   IDS_RESTORING, "Visszaállítás" // label inside the progress dialog
   IDS_READINGTREE, "Mappafa olvasása..." //, press the ESC key to cancel..."
@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Fájl visszaállítási hiba: %s"
     IDS_SELECTVOLUME, "Válasszon kötetet vagy lemezképet."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Lemezkép: Tallóz..."
+    4001 "Válasszon alternatív ideiglenes mappát"
+    4002 "Válasszon célmappát"
+    4003 "Sérült fájlnév elfogadása (Mind)"
+    4090 "Parancspaletta"
+END

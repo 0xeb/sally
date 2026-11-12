@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "Vorgang kann nicht beendet werden, weil der Name zu lang ist."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Befehlspalette"
+    IDS_ACTION_SAVE "&Speichern..."
+    IDS_ACTION_CONFIGURE "&Konfigurieren..."
+    IDS_ACTION_FOCUS "&Fokus"
+END

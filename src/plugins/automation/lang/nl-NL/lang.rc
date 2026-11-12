@@ -63,7 +63,7 @@ BEGIN
     IDS_LINE                "Regel:\t%u\r\n"
     IDS_COLUMN              "Kolom:\t%u\r\n"
     IDS_ERROR               "Fout:\t%s"
-    IDS_RUNFOCUSED          "Uitvoeren geselecteerde script"
+    IDS_RUNFOCUSED          "Geselecteerd script uitvoeren"
     IDS_PROGRESSTITLE       "Bewerkingsstatus"
     IDS_SOURCE              "Bron:\t%s\r\n"
     IDS_SCRIPTPOPUPMENU     "Open script menu"
@@ -107,4 +107,17 @@ BEGIN
     IDS_ABORTTIP            "Uitgevoerd script afbreken\tCtrl+Break"
     IDS_MAINWINDOWLOCKED    "Sally venster is vergrendeld door de Automatisering plugin. Laat de script uitvoering voltooien a.u.b."
     IDS_ENGINECREATEFAIL    "Initialiseren van het scriptengine mislukt."
+END
+
+STRINGTABLE
+BEGIN
+    4000 "Scriptmap toevoegen"
+    4001 "Scriptmap bewerken"
+    4002 "Scriptmap uit lijst verwijderen"
+    4003 "Scriptmap omhoog verplaatsen"
+    4004 "Scriptmap omlaag verplaatsen"
+    4005 "Bladeren naar scriptmap"
+    4006 "Sally-mapvariabele invoegen"
+    4007 "Omgevingsvariabele invoegen"
+    4090 "Opdrachtenpalet"
 END

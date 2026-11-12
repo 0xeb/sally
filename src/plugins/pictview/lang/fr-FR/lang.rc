@@ -383,7 +383,7 @@ STRINGTABLE
 
   IDS_VIEW_BMP_IN_CLIPBOARD, "Voir le Bitmap depuis le &Presse-papiers"
   IDS_PLUGINSMENU_SCREEN_CAPTURE, "Capture &écran..."
-  IDS_PLUGINSMENU_REGENERATE_THUMBNAIL, "&Mise à jour des vignetes"
+  IDS_PLUGINSMENU_REGENERATE_THUMBNAIL, "&Mettre à jour les vignettes"
   IDS_PLUGINSMENU_SCAN, "Sc&an de l'image..."
   IDS_PIXELS, "{!}%d pixel{|1|s}"
   IDS_BYTES, "{!}%d octet{|1|s}"
@@ -1033,3 +1033,67 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "réduction des yeux rouges"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "Aucune fonction flash"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Zoom à 6 %"
+    IDS_PV_ZOOM_12 "Zoom à 12 %"
+    IDS_PV_ZOOM_25 "Zoom à 25 %"
+    IDS_PV_ZOOM_50 "Zoom à 50 %"
+    IDS_PV_ZOOM_75 "Zoom à 75 %"
+    IDS_PV_ZOOM_100 "Zoom à 100 %"
+    IDS_PV_ZOOM_125 "Zoom à 125 %"
+    IDS_PV_ZOOM_150 "Zoom à 150 %"
+    IDS_PV_ZOOM_200 "Zoom à 200 %"
+    IDS_PV_ZOOM_400 "Zoom à 400 %"
+    IDS_PV_ZOOM_600 "Zoom à 600 %"
+    IDS_PV_ZOOM_800 "Zoom à 800 %"
+    IDS_PV_ZOOM_1000 "Zoom à 1000 %"
+    IDS_PV_ZOOM_1600 "Zoom à 1600 %"
+    IDS_PV_HIST_OTHER_CHANNELS "Voir d'autres canaux"
+    IDS_PV_COMMAND_PALETTE "Palette de commandes"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "&Grouper les éléments surlignés"
+    IDS_PV_METADATA_HIGHLIGHT "&Surligner"
+    IDS_PV_METADATA_COPY "&Copier"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Naviguer... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "N&aviguer... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Na&viguer... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Nav&iguer... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Navi&guer... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "&Options"
+    IDS_PV_PRINT_SETUP "&Réglage..."
+    IDS_PV_PRINT_CENTER "&Centrer l'image"
+    IDS_PV_PRINT_FIT "Adapter au &média"
+    IDS_PV_PRINT_ASPECT "C&onserver le rapport d'aspect"
+    IDS_PV_PRINT_BOX "&Voir les limites"
+    IDS_PV_PRINT_SELECTION "Imprimer la &zone sélectionnée"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Mode fenêtré: &Fond"
+    IDS_PV_COLOR_1_CUSTOM "Mode fenêtré: &Fond — &Couleur personnalisée..."
+    IDS_PV_COLOR_1_AUTOMATIC "Mode fenêtré: &Fond — Couleur &automatique"
+    IDS_PV_COLOR_2_MENU "Mode fenêtré: &Transparent"
+    IDS_PV_COLOR_2_CUSTOM "Mode fenêtré: &Transparent — &Couleur personnalisée..."
+    IDS_PV_COLOR_2_AUTOMATIC "Mode fenêtré: &Transparent — Couleur &automatique"
+    IDS_PV_COLOR_3_MENU "Mode plein écran: F&ond"
+    IDS_PV_COLOR_3_CUSTOM "Mode plein écran: F&ond — &Couleur personnalisée..."
+    IDS_PV_COLOR_3_AUTOMATIC "Mode plein écran: F&ond — Couleur &automatique"
+    IDS_PV_COLOR_4_MENU "Mode plein écran: T&ransparent"
+    IDS_PV_COLOR_4_CUSTOM "Mode plein écran: T&ransparent — &Couleur personnalisée..."
+    IDS_PV_COLOR_4_AUTOMATIC "Mode plein écran: T&ransparent — Couleur &automatique"
+END

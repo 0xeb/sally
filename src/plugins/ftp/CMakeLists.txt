@@ -3,6 +3,11 @@
 
 sal_add_plugin(NAME ftp
   SOURCES
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
+    "${SAL_PLUGINS}/ftp/command_actions.cpp"
     "${SAL_PLUGINS}/ftp/ctrlcon1.cpp"
     "${SAL_PLUGINS}/ftp/ctrlcon2.cpp"
     "${SAL_PLUGINS}/ftp/ctrlcon3.cpp"

@@ -98,7 +98,7 @@ STRINGTABLE
  IDS_OK "Aceptar"
  IDS_CORRUPT "Corrupto"
  IDS_MENU_CALCULATE "&Calcular sumas de comprobación..."
- IDS_MENU_VERIFY "&Verificando sumas de comprobación..."
+ IDS_MENU_VERIFY "&Verificar sumas de comprobación..."
  IDS_CONFIG_CONFLICT "La configuración ya está abierta."
  IDS_CONFIG_CHANGES_EFFECT "Los cambios tendrán efecto cuando la ventana 'Calcular sumas de comprobación' se abra la próxima vez."
  IDS_ALLOK "Todos los ficheros son correctos"
@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "Imposible terminar la operación porque el nombre es demasiado largo."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta de comandos"
+    IDS_ACTION_SAVE "&Guardar..."
+    IDS_ACTION_CONFIGURE "Con&figurar..."
+    IDS_ACTION_FOCUS "&Enfocar"
+END

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include <functional>
 
 #define EDTLBN_FIRST (0U - 3050U)
 // the EDTLB_DISPINFO structure is sent
@@ -74,6 +75,7 @@ class CToolbarHeader;
 class CEditListBox : public CWindow
 {
 protected:
+    std::function<bool(unsigned)> NamedDispatch;
     CToolbarHeader* Header;
     CEditLBEdit* EditLine;
     HWND HDlg;
@@ -138,6 +140,9 @@ public:
     void OnSelChanged();
     void OnDrawItem(LPARAM lParam);
 
+    // An attached caller owns named keyboard/header commands. Missing service
+    // cannot revive these raw defaults after an explicit unbind.
+    void SetActionDispatcher(std::function<bool(unsigned)> dispatch, std::function<std::wstring(unsigned)> tooltip = {});
     void OnNew();
     void OnDelete();
     void OnMoveUp();
@@ -146,6 +151,7 @@ public:
 
     // returns which commands are enabled (can query the parent)
     BYTE GetEnabler();
+    BYTE GetCommandEnabler(); // actual enabled header commands, including native editing/selection
 
     void RedrawFocusedItem();
 

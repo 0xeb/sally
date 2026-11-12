@@ -44,6 +44,28 @@ private:
     ClipboardSession& operator=(const ClipboardSession&);
 };
 
+// SetText eagerly renders its formats, so a private message-only owner can
+// disappear after CloseClipboard without losing the copied data. A NULL owner
+// followed by EmptyClipboard can make the first SetClipboardData fail when
+// replacing another application's clipboard contents.
+class ClipboardWriteOwner
+{
+public:
+    ClipboardWriteOwner()
+        : Window(::CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0,
+                                  HWND_MESSAGE, nullptr, ::GetModuleHandleW(nullptr), nullptr)) {}
+    ~ClipboardWriteOwner()
+    {
+        if (Window) ::DestroyWindow(Window);
+    }
+    HWND Get() const { return Window; }
+
+private:
+    HWND Window;
+    ClipboardWriteOwner(const ClipboardWriteOwner&) = delete;
+    ClipboardWriteOwner& operator=(const ClipboardWriteOwner&) = delete;
+};
+
 class GlobalMemoryLock
 {
 public:
@@ -72,7 +94,10 @@ public:
         if (text == nullptr)
             return ClipboardResult::Error(ERROR_INVALID_PARAMETER);
 
-        ClipboardSession session;
+        ClipboardWriteOwner owner;
+        if (!owner.Get())
+            return ClipboardResult::Error(GetLastError());
+        ClipboardSession session(owner.Get());
         if (!session.IsOpen())
             return ClipboardResult::Error(GetLastError());
 

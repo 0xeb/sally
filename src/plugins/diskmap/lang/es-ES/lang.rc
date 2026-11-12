@@ -118,3 +118,27 @@ BEGIN
     IDS_DISKMAP_EMPTY_TITLE,         "Nada que mostrar..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...esta carpeta no contiene ficheros que mapear"
 END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Abrir fichero"
+    4001 "Enfocar en el panel"
+    4002 "Anular"
+    4003 "Regenerar"
+    4004 "Cerrar"
+    4005 "Agrandar"
+    4006 "Disminuir"
+    4007 "Tamaño visible normal"
+    4008 "Ventana de registro..."
+    4009 "Acerca de..."
+    4010 "Confirmar Cerrar con Esc"
+    4011 "Resaltar carpetas"
+    4012 "Mostrar texto de ayuda"
+    4013 "Formato del texto de ayuda: Absoluto"
+    4014 "Formato del texto de ayuda: Relativo"
+    4015 "Formato del texto de ayuda: Nombre de fichero"
+    4016 "Abrir en el panel"
+    4017 "Cambiar directorio"
+    4090 "Paleta de comandos"
+END

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
 
 #include "bitmap.h"
 #include "toolbar.h"
@@ -801,6 +802,12 @@ CToolBar::SetHotItem(int index)
 }
 */
 
+void CToolBar::PostItemCommand(int index)
+{
+    if (!sally::commands::PostMainToolbarAction(HNotifyWindow, HWindow, Items[index]->ID))
+        PostMessage(HNotifyWindow, WM_COMMAND, MAKELPARAM(Items[index]->ID, 0), (LPARAM)HWindow);
+}
+
 void CToolBar::UpdateItemsState()
 {
     CALL_STACK_MESSAGE1("CToolBar::UpdateItemsState()");
@@ -1096,7 +1103,7 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         else
                             Items[index]->State |= TLBI_STATE_CHECKED;
                     }
-                    PostMessage(HNotifyWindow, WM_COMMAND, MAKELPARAM(Items[index]->ID, 0), (LPARAM)HWindow);
+                    PostItemCommand(index);
                 }
             }
             CToolBarItem* item = Items[DownIndex];

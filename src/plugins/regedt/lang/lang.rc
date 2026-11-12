@@ -237,3 +237,44 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+STRINGTABLE
+BEGIN
+    4000 "Launch Editor"
+    4001 "Focus in main window"
+    4090 "Command palette"
+END
+
+STRINGTABLE
+BEGIN
+    4002 "Command: Browse..."
+    4003 "Command: Windows Directory"
+    4004 "Command: System Directory"
+    4005 "Command: Sally Directory"
+    4006 "Command: Environment Variable"
+    4007 "Arguments: Full Name"
+    4008 "Arguments: Drive"
+    4009 "Arguments: Path"
+    4010 "Arguments: Name"
+    4011 "Arguments: Name Part"
+    4012 "Arguments: Extension Part"
+    4013 "Arguments: Full Path"
+    4014 "Arguments: Windows Directory"
+    4015 "Arguments: System Directory"
+    4016 "Arguments: DOS Full Name"
+    4017 "Arguments: DOS Drive"
+    4018 "Arguments: DOS Path"
+    4019 "Arguments: DOS Name"
+    4020 "Arguments: DOS Name Part"
+    4021 "Arguments: DOS Extension Part"
+    4022 "Arguments: DOS Full Path"
+    4023 "Arguments: DOS Windows Directory"
+    4024 "Arguments: DOS System Directory"
+    4025 "Arguments: Environment Variable"
+    4026 "Initial Directory: Drive"
+    4027 "Initial Directory: Path"
+    4028 "Initial Directory: Full Path"
+    4029 "Initial Directory: Windows Directory"
+    4030 "Initial Directory: System Directory"
+    4031 "Initial Directory: Environment Variable"
+END

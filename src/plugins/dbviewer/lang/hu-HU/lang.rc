@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,270,142
     LTEXT           "",IDC_STATIC_1,4,153,273,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "Visszaállítá&s",IDC_COL_RESTORE,6,159,69,14,WS_GROUP
+    PUSHBUTTON      "Visszaállítá&s",IDC_COL_RESTORE,6,159,104,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,115,159,50,14,WS_GROUP
     PUSHBUTTON      "Mégse",IDCANCEL,170,159,50,14
     PUSHBUTTON      "Súgó",IDHELP,225,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,121,118,50,14,WS_GROUP
     PUSHBUTTON      "Mégse",IDCANCEL,176,118,50,14
     PUSHBUTTON      "Súgó",IDHELP,231,118,50,14
-    PUSHBUTTON      "Ez &legyen az alap",IDC_CSV_SETDEF,6,118,70,14,WS_GROUP
+    PUSHBUTTON      "Ez &legyen az alap",IDC_CSV_SETDEF,6,118,109,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 210, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Adjon meg egy elválasztó karaktert, vagy válassza az automatikus felismerést."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Parancspaletta"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "Visszaállítá&s"
+    IDS_ACTION_COLUMNS_UP "Mező mozgatása fel"
+    IDS_ACTION_COLUMNS_DOWN "Mező mozgatása le"
+    IDS_ACTION_CSV_DEFAULT "Ez &legyen az alap"
+    IDS_ACTION_FONT_MENU "&Betűtípus"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Kódolás használata: "
+    IDS_ACTION_ENCODING_AUTO "Automatikus kódolásfelismerés be- és kikapcsolása"
+    IDS_ACTION_ENCODING_NONE "Kódolásátalakítás kikapcsolása"
+    IDS_ACTION_ENCODING_DEFAULT "Jelenlegi kódolás beállítása alapértelmezettként"
+    IDS_ACTION_ENCODING_NEXT "Következő kódolás"
+    IDS_ACTION_ENCODING_PREVIOUS "Előző kódolás"
+END

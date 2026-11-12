@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <functional>
+#include <string>
 
 /*************************************************************************
 
@@ -55,7 +57,14 @@ http://blogs.msdn.com/oldnewthing/archive/2004/10/07/239197.aspx
 
 class CShellMenu
 {
+public:
+    std::function<std::wstring(unsigned, const wchar_t*)> ActionLabel;
 protected:
+    std::wstring Label(unsigned command, unsigned resource)
+    {
+        const auto* original = CZResourceString::GetString(resource);
+        return ActionLabel ? ActionLabel(command, original) : std::wstring(original);
+    }
     IContextMenu* _pcm;
     IContextMenu2* _pcm2;
     IContextMenu3* _pcm3;
@@ -363,10 +372,10 @@ MENU_TEMPLATE_ITEM FileMenu[] =
         {MNTT_PE, 0
 };
 */
-                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canFocus ? MF_ENABLED : MF_GRAYED), IDM_FOCUS, CZResourceString::GetString(IDS_DISKMAP_SHELL_FOCUS)) &&
+                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canFocus ? MF_ENABLED : MF_GRAYED), IDM_FOCUS, Label(IDM_FILE_FOCUSINSALAMANDER, IDS_DISKMAP_SHELL_FOCUS).c_str()) &&
 #endif
-                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canZoomIn ? MF_ENABLED : MF_GRAYED), IDM_ZOOMIN, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMIN)) &&
-                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canZoomOut ? MF_ENABLED : MF_GRAYED), IDM_ZOOMOUT, CZResourceString::GetString(IDS_DISKMAP_SHELL_ZOOMOUT)) &&
+                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canZoomIn ? MF_ENABLED : MF_GRAYED), IDM_ZOOMIN, Label(IDM_VIEW_ZOOMIN, IDS_DISKMAP_SHELL_ZOOMIN).c_str()) &&
+                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canZoomOut ? MF_ENABLED : MF_GRAYED), IDM_ZOOMOUT, Label(IDM_VIEW_ZOOMOUT, IDS_DISKMAP_SHELL_ZOOMOUT).c_str()) &&
                     InsertMenuW(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
                     SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags)))
                 {
@@ -493,9 +502,9 @@ MENU_TEMPLATE_ITEM DirMenu[] =
   {MNTT_PE, 0
 };
 */
-                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canOpen ? MF_ENABLED : MF_GRAYED), IDM_OPEN, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIROPEN)) &&
+                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canOpen ? MF_ENABLED : MF_GRAYED), IDM_OPEN, Label(sally::diskmap_actions::DirectoryPanel, IDS_DISKMAP_SHELL_DIROPEN).c_str()) &&
 #endif
-                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canGoto ? MF_ENABLED : MF_GRAYED), IDM_GOTO, CZResourceString::GetString(IDS_DISKMAP_SHELL_DIRCHANGE)) &&
+                    InsertMenuW(hmenu, mPos++, MF_BYPOSITION | (canGoto ? MF_ENABLED : MF_GRAYED), IDM_GOTO, Label(sally::diskmap_actions::DirectoryParent, IDS_DISKMAP_SHELL_DIRCHANGE).c_str()) &&
                     InsertMenuW(hmenu, mPos++, MF_BYPOSITION | MF_SEPARATOR, NULL, NULL) &&
                     SUCCEEDED(this->_pcm->QueryContextMenu(hmenu, mPos, SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST, qcmFlags)))
                 {

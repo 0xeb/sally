@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_CHANGEDISK DIALOGEX 6, 15, 194, 110
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "다음 압축 파일 볼륨"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "다음 압축 파일 볼륨이 들어 있는 디스크를 넣거나 디스크에서 해당 파일을 찾으십시오.\n\n준비되면 확인을 누르십시오.",IDC_STATIC_1,12,9,170,32
     LTEXT           "이전 볼륨:",IDC_STATIC_2,12,48,60,8
@@ -35,7 +35,7 @@ END
 IDD_ERROR DIALOGEX 15, 34, 352, 85
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "오류"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     RTEXT           "이름:",IDC_STATIC_1,6,10,26,8
     LTEXT           "",IDS_FILENAME,36,10,309,8,SS_NOPREFIX | NOT WS_GROUP
@@ -50,7 +50,7 @@ END
 IDD_CONFIG DIALOGEX 22, 38, 167, 85
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "UnARJ 설정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "자동으로 건너뛰기",IDC_STATIC_1,23,22,61,8
     CONTROL         "압축을 풀 때 이전 볼륨에서 이어지는 파일을(&A)",IDC_SKIPCONTINUED,
@@ -66,7 +66,7 @@ END
 IDD_WARNING DIALOGEX 6, 15, 213, 99
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "UnARJ - 주의"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "일부 압축 파일 볼륨을 찾을 수 없어 다중 볼륨 압축 파일의 모든 파일을 나열(및 패널에 표시)할 수 없습니다.",IDC_STATIC_1,11,10,194,16
     LTEXT           "압축 파일 전체 내용을 나열하려면 모든 압축 파일 볼륨을 같은 디렉터리에 복사하십시오.",IDC_STATIC_2,11,33,192,16
@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "파일을 찾을 수 없습니다."
   IDS_ERROR, "오류"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "명령 팔레트"
+END

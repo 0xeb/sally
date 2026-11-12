@@ -73,7 +73,7 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Culori"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    GROUPBOX        "Mod fereasatra",IDC_STATIC_1,6,5,243,50,WS_GROUP
+    GROUPBOX        "Mod fereastră",IDC_STATIC_1,6,5,243,50,WS_GROUP
     LTEXT           "&Fundal",IDC_STATIC_2,17,19,103,8
     PUSHBUTTON      "",IDC_CFGCLR_BORDER,128,16,27,14
     LTEXT           "&Transparent",IDC_STATIC_3,17,36,91,8
@@ -173,9 +173,9 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_IMGEXIF_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_CLIPSIBLINGS | WS_BORDER | WS_GROUP | WS_TABSTOP,5,4,403,80
     EDITTEXT        IDC_IMGEXIF_INFO,5,89,403,38,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_CLIPSIBLINGS | WS_VSCROLL | WS_GROUP
-    CONTROL         "&Grupeaza obiectele evidentiate",IDC_IMGEXIF_GROUP,"Button",BS_AUTOCHECKBOX | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,5,133,115,12
-    CONTROL         "&Evidenteaza",IDC_IMGEXIF_HIGHLIGHT,"Button",BS_AUTOCHECKBOX | BS_PUSHLIKE | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,125,132,57,14
-    PUSHBUTTON      "&Copie",IDC_IMGEXIF_COPY,188,132,50,14,WS_CLIPSIBLINGS
+    CONTROL         "&Grupează obiectele evidențiate",IDC_IMGEXIF_GROUP,"Button",BS_AUTOCHECKBOX | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,5,133,115,12
+    CONTROL         "&Evidențiază",IDC_IMGEXIF_HIGHLIGHT,"Button",BS_AUTOCHECKBOX | BS_PUSHLIKE | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,125,132,57,14
+    PUSHBUTTON      "&Copiază",IDC_IMGEXIF_COPY,188,132,50,14,WS_CLIPSIBLINGS
     DEFPUSHBUTTON   "OK",IDOK,244,132,50,14,WS_CLIPSIBLINGS
     PUSHBUTTON      "Anuleaza",IDCANCEL,300,132,50,14,WS_CLIPSIBLINGS
     PUSHBUTTON      "Help",IDHELP,356,132,50,14
@@ -335,8 +335,8 @@ BEGIN
     RTEXT           "Scalar&e:",IDC_STATIC_6,230,118,31,8
     EDITTEXT        IDC_PRINT_SCALE,265,116,35,12
     LTEXT           "%",IDC_STATIC_7,303,118,10,8
-    CONTROL         "Mareste sa se p&otriveasca pe media",IDC_PRINT_FIT,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,316,111,132,12
-    CONTROL         "Mentine ra&port aspect",IDC_PRINT_ASPECT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,316,123,86,12
+    CONTROL         "P&otrivire la hârtie",IDC_PRINT_FIT,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,316,111,132,12
+    CONTROL         "Menține ra&portul de aspect",IDC_PRINT_ASPECT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,316,123,86,12
     RTEXT           "&Latime:",IDC_STATIC_8,230,139,31,8
     EDITTEXT        IDC_PRINT_WIDTH,265,137,45,12
     COMBOBOX        IDC_PRINT_WIDTH_UNITS,316,137,66,75,CBS_DROPDOWNLIST | WS_TABSTOP
@@ -381,9 +381,9 @@ STRINGTABLE
   IDS_RGBXY_HEX, "(%i, %i): Rosu: %#02x, Verde: %#02x, Albastru: %#02x"
   IDS_INDEX, ", Index: %i"
 
-  IDS_VIEW_BMP_IN_CLIPBOARD, "Vezi &Bitmap din Clipboard"
-  IDS_PLUGINSMENU_SCREEN_CAPTURE, "Captura &Ecran..."
-  IDS_PLUGINSMENU_REGENERATE_THUMBNAIL, "Ac&tualizeaza Miniatura"
+  IDS_VIEW_BMP_IN_CLIPBOARD, "Vizualizează imaginea &bitmap din clipboard"
+  IDS_PLUGINSMENU_SCREEN_CAPTURE, "Captură de &ecran..."
+  IDS_PLUGINSMENU_REGENERATE_THUMBNAIL, "Ac&tualizează miniatura"
   IDS_PLUGINSMENU_SCAN, "&Scaneaza Imagine..."
   IDS_PIXELS, "{!}%d pixel{|1|s}"
   IDS_BYTES, "{!}%d byte{|1|s}"
@@ -1033,3 +1033,67 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "reducere ochi rosii"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "Fara functie blitz"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Scalare la 6%"
+    IDS_PV_ZOOM_12 "Scalare la 12%"
+    IDS_PV_ZOOM_25 "Scalare la 25%"
+    IDS_PV_ZOOM_50 "Scalare la 50%"
+    IDS_PV_ZOOM_75 "Scalare la 75%"
+    IDS_PV_ZOOM_100 "Scalare la 100%"
+    IDS_PV_ZOOM_125 "Scalare la 125%"
+    IDS_PV_ZOOM_150 "Scalare la 150%"
+    IDS_PV_ZOOM_200 "Scalare la 200%"
+    IDS_PV_ZOOM_400 "Scalare la 400%"
+    IDS_PV_ZOOM_600 "Scalare la 600%"
+    IDS_PV_ZOOM_800 "Scalare la 800%"
+    IDS_PV_ZOOM_1000 "Scalare la 1000%"
+    IDS_PV_ZOOM_1600 "Scalare la 1600%"
+    IDS_PV_HIST_OTHER_CHANNELS "Arata Alte Canale"
+    IDS_PV_COMMAND_PALETTE "Paletă de comenzi"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "&Grupează obiectele evidențiate"
+    IDS_PV_METADATA_HIGHLIGHT "&Evidențiază"
+    IDS_PV_METADATA_COPY "&Copiază"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Rasfoieste... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "R&asfoieste... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Ra&sfoieste... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Ras&foieste... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Rasf&oieste... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "&Optiuni"
+    IDS_PV_PRINT_SETUP "Seta&re..."
+    IDS_PV_PRINT_CENTER "&Centreaza imaginea"
+    IDS_PV_PRINT_FIT "P&otrivire la hârtie"
+    IDS_PV_PRINT_ASPECT "Menține ra&portul de aspect"
+    IDS_PV_PRINT_BOX "Arata caseta cu &margini"
+    IDS_PV_PRINT_SELECTION "Imprima &aria selectata"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Mod fereastră: &Fundal"
+    IDS_PV_COLOR_1_CUSTOM "Mod fereastră: &Fundal — Parti&cularizare culoare..."
+    IDS_PV_COLOR_1_AUTOMATIC "Mod fereastră: &Fundal — Culoare &automata"
+    IDS_PV_COLOR_2_MENU "Mod fereastră: &Transparent"
+    IDS_PV_COLOR_2_CUSTOM "Mod fereastră: &Transparent — Parti&cularizare culoare..."
+    IDS_PV_COLOR_2_AUTOMATIC "Mod fereastră: &Transparent — Culoare &automata"
+    IDS_PV_COLOR_3_MENU "Mod pe tot ecranul: Fund&al"
+    IDS_PV_COLOR_3_CUSTOM "Mod pe tot ecranul: Fund&al — Parti&cularizare culoare..."
+    IDS_PV_COLOR_3_AUTOMATIC "Mod pe tot ecranul: Fund&al — Culoare &automata"
+    IDS_PV_COLOR_4_MENU "Mod pe tot ecranul: T&ransparent"
+    IDS_PV_COLOR_4_CUSTOM "Mod pe tot ecranul: T&ransparent — Parti&cularizare culoare..."
+    IDS_PV_COLOR_4_AUTOMATIC "Mod pe tot ecranul: T&ransparent — Culoare &automata"
+END

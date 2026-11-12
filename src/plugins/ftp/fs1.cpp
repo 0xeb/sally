@@ -308,7 +308,7 @@ void CPluginInterfaceForFS::CloseFS(CPluginFSInterfaceAbstract* fs)
         if (!found) // "i == FTPConnections.Count" is not enough (there is Delete(i))
             TRACE_E("Unexpected situation in CPluginInterfaceForFS::CloseFS(): FS not found in FTPConnections.");
 
-        delete ((CPluginFSInterface*)fs); // to call the correct destructor
+        static_cast<CPluginFSInterface*>(fs)->RetireCommandOwner();
     }
 }
 
@@ -320,12 +320,15 @@ void CPluginInterfaceForFS::ExecuteChangeDriveMenuItem(int panel)
 
 void ConnectFTPServer(HWND parent, int panel) // called in Alt+F1/F2 and in Drive bars and from the plugin menu
 {
+    sally::plugin_actions::MainPanelOrigin destination;
     CConnectDlg dlg(parent);
     if (dlg.IsGood())
     {
         Config.QuickConnectServer.Release(); // clear + set quick-connect before opening the dialog
         while (1)
         {
+            destination.Capture(panel);
+            if (!destination.Captured()) break;
             if (dlg.Execute() == IDOK) // connect
             {
                 // let the main window redraw (so the user does not stare at the stale background during the entire connect dialog)
@@ -341,12 +344,39 @@ void ConnectFTPServer(HWND parent, int panel) // called in Alt+F1/F2 and in Driv
                         isFTPS = Config.FTPServerList[Config.LastBookmark - 1]->EncryptControlConnection == 1;
                 }
 
-                // change the path in the current panel to the selected FTP server (according to the bookmark)
-                Config.UseConnectionDataFromConfig = TRUE; // the next path change will use data from the configuration
-                Config.ChangingPathInInactivePanel = panel != PANEL_SOURCE && SalamanderGeneral->GetSourcePanel() != panel;
-                int failReason;
-                if (!SalamanderGeneral->ChangePanelPathToPluginFS(panel, (isFTPS ? AssignedFSNameFTPS : AssignedFSName).c_str(),
-                                                                  L"", &failReason))
+                struct ConnectRequest
+                {
+                    BOOL FTPS = FALSE, Changed = FALSE;
+                    int Panel = PANEL_SOURCE, Failure = 0;
+                    static SallyActionStatusV1 SALLY_ACTION_CALL Run(void* value, std::uint32_t panel) noexcept
+                    {
+                        auto& request = *static_cast<ConnectRequest*>(value);
+                        request.Panel = static_cast<int>(panel);
+                        sally::ftp_actions::ConnectionPanelScope targetPanel(request.Panel);
+                        struct UseConfiguration
+                        {
+                            UseConfiguration() { Config.UseConnectionDataFromConfig = TRUE; }
+                            ~UseConfiguration() { Config.UseConnectionDataFromConfig = FALSE; }
+                        } useConfiguration;
+                        try
+                        {
+                            Config.ChangingPathInInactivePanel = panel != PANEL_SOURCE && SalamanderGeneral->GetSourcePanel() != panel;
+                            request.Changed = SalamanderGeneral->ChangePanelPathToPluginFS(static_cast<int>(panel),
+                                (request.FTPS ? AssignedFSNameFTPS : AssignedFSName).c_str(), L"", &request.Failure);
+                            return SALLY_ACTION_OK;
+                        }
+                        catch (...) { return SALLY_ACTION_INTERNAL_ERROR; }
+                    }
+                } request;
+                request.FTPS = isFTPS;
+                if (destination.Guarded())
+                {
+                    if (!destination.Invoke(ConnectRequest::Run, &request)) break;
+                }
+                else if (ConnectRequest::Run(&request, static_cast<std::uint32_t>(panel)) != SALLY_ACTION_OK) break;
+                panel = request.Panel; // retries stay on the explicitly captured side
+                const int failReason = request.Failure;
+                if (!request.Changed)
                 { // on success it returns failReason == CHPPFR_SHORTERPATH (user part of the path is not "")
                     Config.UseConnectionDataFromConfig = FALSE;
                     if (failReason == CHPPFR_INVALIDPATH ||   // inaccessible path (cannot log in or list anything)
@@ -387,270 +417,43 @@ BOOL CPluginInterfaceForFS::ChangeDriveMenuItemContextMenu(HWND parent, int pane
     closeMenu = FALSE;
     postCmd = 0;
     postCmdParam = NULL;
-
-    BOOL ret = FALSE;
-    if (pluginFS == NULL) // menu for the FS item (FTP Client)
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::ftp_actions::Calls());
+    if (!admission) return FALSE;
+    auto* fs = static_cast<CPluginFSInterface*>(pluginFS);
+    std::optional<CPluginFSInterface::CommandLease> lease;
+    if (fs) lease.emplace(*fs);
+    sally::ftp_actions::FilesystemMenu origin(fs, panel);
+    const auto resource = !fs ? IDM_CHNGDRVCONTMENU : isDetachedFS ? IDM_DETPATHCONTEXTMENU : IDM_ACTPATHCONTEXTMENU;
+    const auto main = LoadMenuW(HLanguage, MAKEINTRESOURCEW(resource));
+    if (!main) return FALSE;
+    const auto menu = GetSubMenu(main, 0);
+    unsigned command = 0;
+    if (menu)
     {
-        HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_CHNGDRVCONTMENU));
-        if (main != NULL)
+        if (fs && !isDetachedFS)
         {
-            HMENU subMenu = GetSubMenu(main, 0);
-            if (subMenu != NULL)
-            {
-                DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
-                                             x, y, parent, NULL);
-                switch (cmd)
-                {
-                case CM_CONNECTSRV:
-                {
-                    ret = TRUE;
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_CONNECTFTPSERVER;
-                    break;
-                }
-
-                case CM_ORGBOOKMARKS:
-                {
-                    ret = TRUE;
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_ORGANIZEBOOKMARKS;
-                    break;
-                }
-
-                case CM_SHOWLOGS:
-                {
-                    ret = TRUE;
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_SHOWLOGS;
-                    break;
-                }
-                }
-            }
-            DestroyMenu(main);
+            fs->SetTransferModeCheckMarksInSubMenu(menu, 0);
+            fs->SetListHiddenFilesCheckInMenu(menu);
+            fs->SetShowCertStateInMenu(menu);
         }
+        origin.Labels(menu);
+        command = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON, x, y, parent, NULL);
     }
-    else
+    DestroyMenu(main);
+    if (command == CM_TRMODEAUTO || command == CM_TRMODEASCII || command == CM_TRMODEBINARY)
     {
-        HMENU main = LoadMenu(HLanguage,
-                              MAKEINTRESOURCE(isDetachedFS ? IDM_DETPATHCONTEXTMENU : IDM_ACTPATHCONTEXTMENU));
-        if (main != NULL)
-        {
-            HMENU subMenu = GetSubMenu(main, 0);
-            if (subMenu != NULL)
-            {
-                if (!isDetachedFS)
-                {
-                    // find and set the check marks in the "Transfer Mode" submenu (we look for it as the first submenu)
-                    ((CPluginFSInterface*)pluginFS)->SetTransferModeCheckMarksInSubMenu(subMenu, 0);
-                    ((CPluginFSInterface*)pluginFS)->SetListHiddenFilesCheckInMenu(subMenu);
-                    ((CPluginFSInterface*)pluginFS)->SetShowCertStateInMenu(subMenu);
-                }
-                DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
-                                             x, y, parent, NULL);
-                switch (cmd)
-                {
-                case CM_OPENDETACHED: // detached FS: open...
-                {
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_OPENDETACHED;
-                    postCmdParam = (void*)pluginFS;
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_SHOWLOG:
-                {
-                    if (isDetachedFS)
-                        postCmdParam = (void*)pluginFS; // detached FS
-                    else
-                        postCmdParam = NULL; // active FS
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_SHOWLOG;
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_DISCONNECTSRV:
-                {
-                    if (isDetachedFS)
-                        postCmdParam = (void*)pluginFS; // detached FS
-                    else
-                        postCmdParam = NULL; // active FS
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_DISCONNECT;
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_REFRESHPATH:
-                {
-                    SalamanderGeneral->PostRefreshPanelFS(pluginFS, FALSE);
-                    closeMenu = TRUE;
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_ADDBOOKMARK:
-                {
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_ADDBOOKMARK;
-                    postCmdParam = (void*)pluginFS;
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_SENDFTPCOMMAND:
-                {
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_SENDFTPCOMMAND;
-                    if (!isDetachedFS)
-                        postCmdParam = (void*)pluginFS; // command is only for the active FS
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_SHOWRAWLISTING:
-                {
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_SHOWRAWLISTING;
-                    if (!isDetachedFS)
-                        postCmdParam = (void*)pluginFS; // command is only for the active FS
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_LISTHIDDENFILES:
-                {
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_LISTHIDDENFILES;
-                    if (!isDetachedFS)
-                        postCmdParam = (void*)pluginFS; // command is only for the active FS
-                    ret = TRUE;
-                    break;
-                }
-
-                case CM_TRMODEAUTO:
-                case CM_TRMODEASCII:
-                case CM_TRMODEBINARY:
-                    ((CPluginFSInterface*)pluginFS)->SetTransferModeByMenuCmd(cmd);
-                    break;
-
-                case CM_SHOWCERT:
-                {
-                    closeMenu = TRUE;
-                    postCmd = CHNGDRV_SHOWCERT;
-                    postCmdParam = (void*)pluginFS;
-                    ret = TRUE;
-                    break;
-                }
-                }
-            }
-            DestroyMenu(main);
-        }
+        origin.ApplyTransferMode(command);
+        return FALSE; // preserve the open outer Drive menu
     }
-    return ret;
+    postCmd = origin.Defer(command);
+    closeMenu = postCmd != 0;
+    return closeMenu;
 }
 
 void CPluginInterfaceForFS::ExecuteChangeDrivePostCommand(int panel, int postCmd, void* postCmdParam)
 {
-    CALL_STACK_MESSAGE3("CPluginInterfaceForFS::ExecuteChangeDrivePostCommand(%d, %d,)", panel, postCmd);
-
-    switch (postCmd)
-    {
-    case CHNGDRV_CONNECTFTPSERVER: // menu item for FS (FTP Client): Connect to...
-    {
-        ExecuteChangeDriveMenuItem(panel);
-        break;
-    }
-
-    case CHNGDRV_ORGANIZEBOOKMARKS:
-    {
-        OrganizeBookmarks(SalamanderGeneral->GetMsgBoxParent());
-        break;
-    }
-
-    case CHNGDRV_SHOWLOGS:
-    {
-        int leftOrRightPanel = panel == PANEL_SOURCE ? SalamanderGeneral->GetSourcePanel() : panel;
-        SalamanderGeneral->PostMenuExtCommand(leftOrRightPanel == PANEL_LEFT ? FTPCMD_SHOWLOGSLEFT : FTPCMD_SHOWLOGSRIGHT, TRUE); // will run later in "sal-idle"
-        break;
-    }
-
-    case CHNGDRV_DISCONNECT: // active or detached FS: Disconnect...
-    {
-        if (postCmdParam != NULL) // detached FS
-        {
-            SalamanderGeneral->CloseDetachedFS(SalamanderGeneral->GetMsgBoxParent(),
-                                               (CPluginFSInterfaceAbstract*)postCmdParam);
-        }
-        else
-            SalamanderGeneral->PostMenuExtCommand(FTPCMD_DISCONNECT, TRUE); // active FS, will run later in "sal-idle"
-        break;
-    }
-
-    case CHNGDRV_OPENDETACHED: // detached FS: Open...
-    {
-        CPluginFSInterfaceAbstract* fs = (CPluginFSInterfaceAbstract*)postCmdParam;
-        SalamanderGeneral->ChangePanelPathToDetachedFS(PANEL_SOURCE, fs, NULL);
-        break;
-    }
-
-    case CHNGDRV_SHOWLOG:
-    {
-        CPluginFSInterface* fs = (CPluginFSInterface*)postCmdParam;
-        if (fs == NULL)
-            fs = (CPluginFSInterface*)(SalamanderGeneral->GetPanelPluginFS(PANEL_SOURCE));
-        if (fs != NULL)
-        {
-            GlobalShowLogUID = fs->GetLogUID();
-            if (GlobalShowLogUID == -1 || !Logs.HasLogWithUID(GlobalShowLogUID))
-            {
-                SalamanderGeneral->ShowMessageBox(SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_FSHAVENOLOG).c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_FTPERRORTITLE).c_str(), MSGBOX_ERROR);
-            }
-            else                                                              // open the Logs window with the selected log GlobalShowLogUID
-                SalamanderGeneral->PostMenuExtCommand(FTPCMD_SHOWLOGS, TRUE); // will run later in "sal-idle"
-        }
-        else
-            TRACE_E("Unexpected situation in CPluginInterfaceForFS::ExecuteChangeDrivePostCommand(): choosen FS not found!");
-        break;
-    }
-
-    case CHNGDRV_ADDBOOKMARK: // active/detached FS: Add Bookmark...
-    {
-        ((CPluginFSInterface*)postCmdParam)->AddBookmark(SalamanderGeneral->GetMsgBoxParent());
-        break;
-    }
-
-    case CHNGDRV_SENDFTPCOMMAND: // active FS: Send FTP Command...
-    {
-        if (postCmdParam != 0)
-            ((CPluginFSInterface*)postCmdParam)->SendUserFTPCommand(SalamanderGeneral->GetMsgBoxParent());
-        break;
-    }
-
-    case CHNGDRV_SHOWRAWLISTING: // active FS: Show Raw Listing...
-    {
-        if (postCmdParam != 0)
-            ((CPluginFSInterface*)postCmdParam)->ShowRawListing(SalamanderGeneral->GetMsgBoxParent());
-        break;
-    }
-
-    case CHNGDRV_LISTHIDDENFILES: // active FS: List Hidden Files (Unix)
-    {
-        if (postCmdParam != 0)
-        {
-            ((CPluginFSInterface*)postCmdParam)->ToggleListHiddenFiles(SalamanderGeneral->GetMsgBoxParent());
-            SalamanderGeneral->PostRefreshPanelFS((CPluginFSInterface*)postCmdParam, FALSE);
-        }
-        break;
-    }
-
-    case CHNGDRV_SHOWCERT:
-    {
-        ((CPluginFSInterface*)postCmdParam)->ShowSecurityInfo(SalamanderGeneral->GetMsgBoxParent());
-        break;
-    }
-    }
+    // The SDK callback carries an opaque one-use command, never a borrowed FS.
+    sally::ftp_actions::DeliverFilesystemCommand(static_cast<unsigned>(postCmd));
 }
 
 void CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* pluginFS,

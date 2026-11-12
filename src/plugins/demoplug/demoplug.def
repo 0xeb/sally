@@ -3,3 +3,5 @@ LIBRARY DEMOPLUG.DLL
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
 EXPORTS SalamanderPluginGetSDKVer
+
+EXPORTS SallyPluginConnectActionsV1

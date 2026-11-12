@@ -2322,9 +2322,10 @@ void CFilesWindow::CalculateDirSizes()
 }
 
 void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuParent,
-                                      const POINT* editWithMenuPoint)
+                                      const POINT* editWithMenuPoint, DWORD handlerID, const FileActionValidation& stillValid)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::ExecuteFromArchive(%d, %d)", index, edit);
+    if (stillValid && !stillValid()) return;
     if (CheckPath(TRUE) != ERROR_SUCCESS)
         return;
 
@@ -2344,6 +2345,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         }
     }
 
+    if (stillValid && !stillValid()) return;
     //---  get the full long name
     std::wstring dcFileName = sally::text::Fold(GetZIPArchive());
     CFileData* f = &Files->At(index - Dirs->Count);
@@ -2394,12 +2396,14 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             if (data != NULL)
             {
                 data->GetCacheInfo(arcCacheTmpPath, &arcCacheOwnDelete, &arcCacheCacheCopies);
+                if (stillValid && !stillValid()) return;
                 if (arcCacheOwnDelete)
                     plugin = data->GetPluginInterface()->GetInterface();
             }
         }
     }
 
+    if (stillValid && !stillValid()) return;
     BOOL exists;
     CQuadWord fileSize = CQuadWord(-1, -1);
     FILETIME lastWrite;
@@ -2454,6 +2458,11 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         }
     }
 
+    if (stillValid && !stillValid())
+    {
+        DiskCache.ReleaseName(dcFileName.c_str(), arcCacheCacheCopies);
+        return;
+    }
     // split the full file name into path (buf) and name (s)
     std::wstring buf;
     const wchar_t* s = wcsrchr(name, L'\\');
@@ -2471,7 +2480,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             EditFileWith(name, editWithMenuParent, editWithMenuPoint);
         }
         else
-            EditFile(name);
+            EditFile(name, handlerID, stillValid);
     }
     else
     {

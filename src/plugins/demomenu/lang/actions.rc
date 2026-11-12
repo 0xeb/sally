@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 Elias Bachaalany
+// SPDX-License-Identifier: GPL-2.0-or-later
+#pragma code_page(65001)
+#include "winresrc.h"
+
+// en-US
+LANGUAGE 9, 1
+STRINGTABLE
+BEGIN
+    4200 "Test command"
+END
+
+// cs-CZ
+LANGUAGE 5, 1
+STRINGTABLE
+BEGIN
+    4200 "Testovací příkaz"
+END
+
+// de-DE
+LANGUAGE 7, 1
+STRINGTABLE
+BEGIN
+    4200 "Testbefehl"
+END
+
+// es-ES
+LANGUAGE 10, 3
+STRINGTABLE
+BEGIN
+    4200 "Comando de prueba"
+END
+
+// fr-FR
+LANGUAGE 12, 1
+STRINGTABLE
+BEGIN
+    4200 "Commande de test"
+END
+
+// hu-HU
+LANGUAGE 14, 1
+STRINGTABLE
+BEGIN
+    4200 "Tesztparancs"
+END
+
+// ko-KR
+LANGUAGE 18, 1
+STRINGTABLE
+BEGIN
+    4200 "테스트 명령"
+END
+
+// nl-NL
+LANGUAGE 19, 1
+STRINGTABLE
+BEGIN
+    4200 "Testopdracht"
+END
+
+// ro-RO
+LANGUAGE 24, 1
+STRINGTABLE
+BEGIN
+    4200 "Comandă de test"
+END
+
+// ru-RU
+LANGUAGE 25, 1
+STRINGTABLE
+BEGIN
+    4200 "Тестовая команда"
+END
+
+// sk-SK
+LANGUAGE 27, 1
+STRINGTABLE
+BEGIN
+    4200 "Testovací príkaz"
+END
+
+// zh-CN
+LANGUAGE 4, 2
+STRINGTABLE
+BEGIN
+    4200 "测试命令"
+END

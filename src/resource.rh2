@@ -1,4 +1,4 @@
-﻿// WARNING: cannot be replaced by "#pragma once" because it is included from .rc file and it seems resource compiler does not support "#pragma once"
+// WARNING: cannot be replaced by "#pragma once" because it is included from .rc file and it seems resource compiler does not support "#pragma once"
 #ifndef __RESOURCE_RH2
 #define __RESOURCE_RH2
 
@@ -680,6 +680,7 @@
 #define CM_HELP_WHATSNEW 62040
 #define CM_HELP_SUPPORTER 62041
 #define CM_HELP_SUPPORT 62042
+#define CM_COMMAND_PALETTE 62043
 
 #define IDC_IDENTITY_PALETTE              62100
 #define IDC_IDENTITY_SHADE                62101

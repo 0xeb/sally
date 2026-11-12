@@ -159,7 +159,8 @@ protected:
     {
         if (this->_diskmap)
         {
-            this->_diskmap->OnDirPopulated(wParam, lParam);
+            if (!this->_diskmap->OnDirPopulated(wParam, lParam)) return;
+            if (_connector) _connector->ActionStateChanged();
             if (this->_anim)
                 delete this->_anim;
             this->_anim = NULL;
@@ -169,6 +170,7 @@ protected:
     }
     void OnLButtonDown(BOOL fDoubleClick, int x, int y, UINT keyFlags)
     {
+        if (_connector) _connector->ActionStateChanged();
         CCushionHitInfo* cshi = this->SelectCushionByPos(x, y);
         if (cshi != NULL)
         {
@@ -184,6 +186,7 @@ protected:
     }
     void OnRButtonDown(/*BOOL fDoubleClick, */ int x, int y, UINT keyFlags)
     {
+        if (_connector) _connector->ActionStateChanged();
         CCushionHitInfo* cshi = this->SelectCushionByPos(x, y);
         delete cshi;
     }
@@ -215,6 +218,9 @@ protected:
             {
                 std::wstring buff;
                 f->GetFullName(buff);
+                const bool managed = _connector && _connector->HasActions();
+                if (managed && !_connector->BeginActionMenu(buff, 0, false)) return;
+                struct MenuScope { CViewConnectorBase* Owner; ~MenuScope() { if (Owner) Owner->EndActionMenu(); } } menuScope{managed ? _connector : nullptr};
                 int icmd = 0;
 #ifdef SALAMANDER
                 if (this->_connector->GetSalamander() != NULL)
@@ -228,6 +234,12 @@ protected:
 #else
                 icmd = this->_shellmenu->ShowFileMenu(buff.c_str(), xPos, yPos, this->_diskmap->CanZoomIn(), this->_diskmap->CanZoomOut());
 #endif
+                if (managed)
+                {
+                    const unsigned command = icmd == IDM_ZOOMIN ? IDM_VIEW_ZOOMIN : icmd == IDM_ZOOMOUT ? IDM_VIEW_ZOOMOUT : icmd == IDM_FOCUS ? IDM_FILE_FOCUSINSALAMANDER : 0;
+                    if (command) _connector->SubmitActionMenu(command);
+                    return;
+                }
                 if (icmd == IDM_ZOOMIN)
                 {
                     if (this->_diskmap->ZoomIn())
@@ -745,11 +757,16 @@ public:
                 int cs = 512;
                 if (this->_connector->GetSalamander() != NULL)
                     cs = this->_connector->GetSalamander()->GetClusterSize(this->_path->GetString());
-                this->_diskmap->PopulateAsync(this->_path->GetString(), this->_path->GetLength(), cs);
+                const bool started = this->_diskmap->PopulateAsync(this->_path->GetString(), this->_path->GetLength(), cs);
 #else
-                this->_diskmap->PopulateAsync(this->_path->GetString(), this->_path->GetLength());
+                const bool started = this->_diskmap->PopulateAsync(this->_path->GetString(), this->_path->GetLength());
 #endif
-
+                if (!started)
+                {
+                    delete _anim; _anim = nullptr; _loadAnim = nullptr;
+                    UpdateMapView();
+                    return FALSE;
+                }
                 return TRUE;
             }
         }

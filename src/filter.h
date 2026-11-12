@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <array>
+#include <memory>
+namespace sally::plugin_actions { class DialogActionWindow; }
+#include <cstdint>
 
 //*****************************************************************************
 //
@@ -105,6 +109,8 @@ public:
     BOOL Save(HKEY hKey);
     BOOL Load(HKEY hKey);
     BOOL LoadOld(HKEY hKey); // loads data from configuration version 13 and older
+    // Persistent inputs only; excludes derived match caches and forgotten times.
+    std::array<std::uint64_t, 17> PersistentValues() const;
 
     friend class CFilterCriteriaDialog;
 };
@@ -117,6 +123,8 @@ public:
 class CFilterCriteriaDialog : public CCommonDialog
 {
 protected:
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
     BOOL EnableDirectory;
     CFilterCriteria* Data;
     CFilterCriteria Draft;

@@ -121,3 +121,8 @@ STRINGTABLE
   IDS_USER_ABORT, "Прервано пользователем."
   IDS_ERROR, "Ошибка"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Палитра команд"
+END

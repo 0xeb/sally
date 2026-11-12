@@ -16,6 +16,8 @@
 #include "fileswnd.h"
 #include "usermenu.h"
 #include "mainwnd.h"
+#include "command_actions_native.h"
+#include "ui/UnicodeHistoryUtils.h"
 #include "cfgdlg.h"
 #include "dialogs.h"
 #include "execute.h"
@@ -420,57 +422,48 @@ void CMainWindow::MakeFileList()
 }
 
 // see description in mainwnd.h
+CUMDataFromPanel::CUMDataFromPanel(CFilesWindow* window) : Owner(MainWindow), Window(window)
+{
+    if (!window) return;
+    Instance = window->ActionInstance;
+    Generation = window->ActionGeneration;
+    const auto path = window->GetPathW();
+    const auto count = window->Dirs->Count + window->Files->Count;
+    const auto focus = window->GetCaretIndex();
+    for (int index = 0; index < count; ++index)
+    {
+        const bool directory = index < window->Dirs->Count;
+        const auto& file = directory ? window->Dirs->At(index) : window->Files->At(index - window->Dirs->Count);
+        if ((window->SelectedCount > 0 ? file.Selected != FALSE : index == focus) && wcscmp(file.Name, L"..") != 0)
+            Files.push_back({path, file.Name, directory});
+    }
+    // Path-only commands historically run once even on an empty panel/up-dir.
+    if (Files.empty() && !window->SelectedCount) Files.push_back({path, {}, false});
+}
+
+CUMDataFromPanel::~CUMDataFromPanel()
+{
+    // Shell/parameter dialogs may pump a changed tab, replaced panel or owner.
+    // Only an exhausted, unchanged source can have its selection cleared.
+    if (!Completed || MainWindow != Owner || !Owner ||
+        (Owner->LeftPanel != Window && Owner->RightPanel != Window) ||
+        Window->ActionInstance != Instance || Window->ActionGeneration != Generation) return;
+    Window->SetSel(FALSE, -1, TRUE);
+    PostMessageW(Window->HWindow, WM_USER_SELCHANGED, 0, 0);
+}
+
 BOOL GetNextFileFromPanel(int index, std::wstring& path, std::wstring& name, void* param)
 {
-    CALL_STACK_MESSAGE2("GetNextFileFromPanel(%d, , ,)", index);
-    CUMDataFromPanel* data = (CUMDataFromPanel*)param;
-    if (data->Count == -1) // retrieving data
+    const auto data = static_cast<CUMDataFromPanel*>(param);
+    if (!data || index < 0) return FALSE;
+    if (static_cast<std::size_t>(index) >= data->Files.size())
     {
-        BOOL upDir = (data->Window->Dirs->Count != 0 &&
-                      wcscmp(data->Window->Dirs->At(0).Name, L"..") == 0);
-        data->Count = data->Window->GetSelCount();
-        if (data->Count < 0)
-            data->Count = 0;
-        if (data->Count == 0) // no selection -> use the focused item
-        {
-            index = data->Window->GetCaretIndex();
-            data->Index = NULL;
-            path = data->Window->GetPathW();
-            if (index < 0 || index >= data->Window->Dirs->Count + data->Window->Files->Count ||
-                index == 0 && upDir)
-            {
-                name.clear(); // for up-dir or for the first item of an empty panel the name will be empty...
-            }
-            else // copy the name for others
-            {
-                CFileData* f = &((index < data->Window->Dirs->Count) ? data->Window->Dirs->At(index) : data->Window->Files->At(index - data->Window->Dirs->Count));
-                name = f->Name;
-            }
-            return TRUE;
-        }
-        data->Index = new int[data->Count];
-        if (data->Index == NULL)
-            return FALSE; // error
-        data->Window->GetSelItems(data->Count, data->Index);
-    }
-    if (index >= 0 && index < data->Count)
-    {
-        CFileData* f = &((data->Index[index] < data->Window->Dirs->Count) ? data->Window->Dirs->At(data->Index[index]) : data->Window->Files->At(data->Index[index] - data->Window->Dirs->Count));
-        path = data->Window->GetPathW();
-        name = f->Name;
-        return TRUE;
-    }
-    else
-    {
-        if (data->Index != NULL)
-        {
-            delete[] (data->Index);
-            data->Index = NULL;
-        }
-        data->Window->SetSel(FALSE, -1, TRUE);                        // explicit redraw
-        PostMessage(data->Window->HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
+        data->Completed = true;
         return FALSE;
     }
+    path = data->Files[index].Path;
+    name = data->Files[index].Name;
+    return TRUE;
 }
 
 BOOL CheckIfCanBeExecuted(BOOL buildBat, size_t commandLen, size_t argumentsLen)
@@ -656,14 +649,99 @@ void CMainWindow::UserMenu(HWND parent, int itemIndex, UM_GetNextFileName getNex
                            CUserMenuAdvancedData* userMenuAdvancedData)
 {
     CALL_STACK_MESSAGE2("CMainWindow::UserMenu(%d, ,)", itemIndex);
-    if (itemIndex >= 0 && itemIndex < UserMenuItems->Count)
+    if (itemIndex < 0 || itemIndex >= UserMenuItems->Count) return;
+    // Expansion may pump modal dialogs. Retain this invocation's definition,
+    // even if the configured list is subsequently replaced or reordered.
+    const auto source = UserMenuItems->At(itemIndex);
+    if (source->Type != umitItem || source->UMCommand.empty()) return;
+    CUserMenuItem item;
+    item.ItemName = source->ItemName;
+    item.UMCommand = source->UMCommand;
+    item.Arguments = source->Arguments;
+    item.InitDir = source->InitDir;
+    item.ThroughShell = source->ThroughShell;
+    item.CloseShell = source->CloseShell;
+    item.UseWindow = source->UseWindow;
+    const auto host = NamedActions.get();
+    const auto origin = host ? host->Capture() : sally::commands::Origin{};
+    const auto revision = UserMenuRevision->load();
+    const auto focusOwnership = host ? host->HoldPaletteFocus() : std::shared_ptr<void>{};
+    ExecuteUserMenuItem(parent, item, getNextFile, data, userMenuAdvancedData, [this, host, origin, revision]
+    {
+        return UserMenuRevision->load() == revision && (!host ||
+            (NamedActions.get() == host && host->ValidateServiceOrigin(origin)));
+    });
+}
+
+void CMainWindow::ExecuteOwnedUserMenu(const sally::commands::UserMenuChoice& choice,
+    const std::vector<sally::commands::UserMenuFile>& files)
+{
+    if (GetCurrentThreadId() != MainThreadID || files.empty() || choice.Type != sally::commands::UserMenuNode::Command) return;
+    CUserMenuItem item;
+    item.ItemName = choice.Label;
+    item.UMCommand = choice.Command;
+    item.Arguments = choice.Arguments;
+    item.InitDir = choice.Directory;
+    item.ThroughShell = choice.ThroughShell;
+    item.CloseShell = choice.CloseShell;
+    item.UseWindow = choice.UseWindow;
+    CUserMenuAdvancedData advanced{};
+    advanced.FullPathInactive = &advanced.FullPathLeft;
+    // Empty flags distinguish an empty selection from a selection that exceeds
+    // the command-line protocol limit. This request always has selected files.
+    for (const bool full : {false, true})
+    {
+        auto& list = full ? advanced.ListOfSelFullNames : advanced.ListOfSelNames;
+        for (const auto& file : files)
+        {
+            std::wstring name = file.Name;
+            if (full)
+            {
+                name = file.Path;
+                if (!name.empty() && name.back() != L'\\') name += L'\\';
+                name += file.Name;
+            }
+            if (!AppendUserMenuArgument(list, name.c_str(), name.size(), USRMNUARGS_MAXLEN - 1))
+            {
+                list.clear();
+                break;
+            }
+        }
+    }
+    if (files.size() == 1 || (files.size() == 2 && files[0].IsDirectory == files[1].IsDirectory))
+    {
+        advanced.CompareNamesAreDirs = files[0].IsDirectory;
+        for (std::size_t index = 0; index < files.size(); ++index)
+        {
+            auto& name = index ? advanced.CompareName2 : advanced.CompareName1;
+            name = files[index].Path;
+            if (!name.empty() && name.back() != L'\\') name += L'\\';
+            name += files[index].Name;
+        }
+    }
+    const auto next = +[](int index, std::wstring& path, std::wstring& name, void* data) -> BOOL
+    {
+        const auto& entries = *static_cast<const std::vector<sally::commands::UserMenuFile>*>(data);
+        if (index < 0 || static_cast<std::size_t>(index) >= entries.size()) return FALSE;
+        path = entries[index].Path;
+        name = entries[index].Name;
+        return TRUE;
+    };
+    ExecuteUserMenuItem(HWindow, item, next, const_cast<std::vector<sally::commands::UserMenuFile>*>(&files), &advanced);
+}
+
+void CMainWindow::ExecuteUserMenuItem(HWND parent, CUserMenuItem& item, UM_GetNextFileName getNextFile, void* data,
+                           CUserMenuAdvancedData* userMenuAdvancedData, const std::function<bool()>& valid)
+{
+    CALL_STACK_MESSAGE1("CMainWindow::ExecuteUserMenuItem()");
+    if (getNextFile && userMenuAdvancedData)
     {
         UpdateWindow(parent);
 
         int errorPos1, errorPos2;
         CUserMenuValidationData userMenuValidationData;
         BOOL ok = TRUE;
-        if (ValidateUserMenuArguments(parent, UserMenuItems->At(itemIndex)->Arguments.c_str(), errorPos1, errorPos2,
+        if (ValidateUserMenuArguments(parent, item.Arguments.c_str(), errorPos1, errorPos2,
                                       &userMenuValidationData))
         {
             if (userMenuValidationData.UsesListOfSelNames && userMenuAdvancedData->ListOfSelNames.empty())
@@ -798,9 +876,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
         }
         else
             ok = FALSE;
-        if (ok)
+        if (ok && (!valid || valid()))
         {
-            BOOL buildBat = UserMenuItems->At(itemIndex)->ThroughShell;
+            BOOL buildBat = item.ThroughShell;
             BOOL batNotEmpty = FALSE;
             const wchar_t* batName;
             HANDLE file;
@@ -874,11 +952,11 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                cmdLine,
                                                arguments, buildBat, // if we are running via a batch file, allow
                                                initDir,             // arguments will be inserted into cmdLine
-                                               UserMenuItems->At(itemIndex),
+                                               &item,
                                                path, name, &fileNameUsed,
                                                userMenuAdvancedData,
                                                !firstRound);
-                if (!expandOK)
+                if (!expandOK || (valid && !valid()))
                 {
                     error = TRUE;
                     skipErrorMessage = TRUE;
@@ -948,6 +1026,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         sei.lpDirectory = initDir.empty() ? NULL : initDir.c_str();
                         sei.nShow = SW_SHOWNORMAL;
 
+                        if (valid && !valid()) break;
                         if (!ShellExecuteExW(&sei))
                         {
                             DWORD err = GetLastError();
@@ -977,7 +1056,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                 DiskCache.NamePrepared(batUniqueName,
                                        CQuadWord((DWORD)size, (DWORD)(size >> 32)));
 
-                if (!error) // run the .bat
+                if (!error && (!valid || valid())) // run the .bat
                 {
                     if (batNotEmpty)
                     {
@@ -992,14 +1071,14 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         request.command = batNameW;
                         request.workingDirectory = initDirW;
                         request.windowTitle = LoadStrW(IDS_COMMANDSHELL);
-                        request.keepOpen = UserMenuItems->At(itemIndex)->UseWindow &&
-                                           !UserMenuItems->At(itemIndex)->CloseShell;
-                        request.hideWindow = !UserMenuItems->At(itemIndex)->UseWindow;
+                        request.keepOpen = item.UseWindow &&
+                                           !item.CloseShell;
+                        request.hideWindow = !item.UseWindow;
                         request.useShowWindow = true;
-                        request.showWindow = (UserMenuItems->At(itemIndex)->UseWindow ? SW_SHOWNORMAL : SW_HIDE);
+                        request.showWindow = (item.UseWindow ? SW_SHOWNORMAL : SW_HIDE);
 
                         POINT p;
-                        if (UserMenuItems->At(itemIndex)->UseWindow &&
+                        if (item.UseWindow &&
                             MultiMonGetDefaultWindowPos(MainWindow->HWindow, &p))
                         {
                             // if the main window is on another monitor, we should open
@@ -1084,123 +1163,18 @@ BOOL CMainWindow::HandleCtrlLetter(wchar_t c)
 {
     CALL_STACK_MESSAGE2("CMainWindow::HandleCtrlLetter(%u)", c);
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-    { // change drive via Shift+letter
-        GetActivePanel()->ChangeDrive(c);
-    }
-    else // NC + Windows Ctrl+? hotkeys
     {
-        WPARAM cmd;
-        switch (c) // only upper-case characters reach here
-        {
-        case 'Z':
-            ExecuteUndo(GetFocus());
-            return TRUE;
-
-        case 'A':
-            cmd = CM_ACTIVESELECTALL;
-            break;
-
-        case 'C': // copy
-        case 'X': // cut
-        {
-            BOOL files = FALSE;
-            if (GetActivePanel() != NULL)
-            {
-                if (GetActivePanel()->GetCaretIndex() == 0)
-                {
-                    if (0 == GetActivePanel()->Dirs->Count ||
-                        wcscmp(GetActivePanel()->Dirs->At(0).Name, L"..") != 0)
-                    {
-                        files = GetActivePanel()->Dirs->Count + GetActivePanel()->Files->Count > 0;
-                    }
-                    else
-                    {
-                        int count = GetActivePanel()->GetSelCount();
-                        if (count == 1)
-                        {
-                            int index;
-                            GetActivePanel()->GetSelItems(1, &index);
-                            files = index != 0;
-                        }
-                        else
-                            files = count > 0;
-                    }
-                }
-                else
-                    files = GetActivePanel()->GetCaretIndex() > 0;
-            }
-            if (!files)
-                return FALSE; // cut and copy cannot be performed
-            cmd = (c == 'C') ? CM_CLIPCOPY : CM_CLIPCUT;
-            break;
-        }
-
-        case 'D':
-            cmd = CM_ACTIVEUNSELECTALL;
-            break;
-        case 'E':
-            cmd = CM_EMAILFILES;
-            break;
-        case 'F':
-            cmd = CM_FINDFILE;
-            break;
-        case 'G':
-            cmd = CM_ACTIVE_CHANGEDIR;
-            break;
-        case 'H':
-            cmd = CM_TOGGLEHIDDENFILES;
-            break;
-        case 'I':
-            cmd = CM_LAST_PLUGIN_CMD;
-            break;
-        case 'K':
-            cmd = CM_CONVERTFILES;
-            break;
-        case 'L':
-            cmd = CM_DRIVEINFO;
-            break;
-        case 'M':
-            cmd = CM_FILELIST;
-            break;
-        case 'N':
-            cmd = CM_TOGGLEELASTICSMART;
-            break;
-        case 'P':
-            cmd = CM_SEC_PERMISSIONS;
-            break;
-        case 'Q':
-            cmd = CM_OCCUPIEDSPACE;
-            break;
-        case 'R':
-            cmd = CM_ACTIVEREFRESH;
-            break;
-        case 'S':
-            cmd = CM_CLIPPASTELINKS;
-            break;
-        case 'T':
-            cmd = CM_AFOCUSSHORTCUT;
-            break;
-        case 'U':
-            cmd = CM_SWAPPANELS;
-            break;
-        case 'V':
-            cmd = CM_CLIPPASTE;
-            break;
-        case 'W':
-            cmd = CM_RESELECT;
-            break;
-
-        default:
-            return FALSE;
-        }
-        SendMessage(HWindow, WM_COMMAND, cmd, 0);
+        GetActivePanel()->ChangeDrive(c);
+        return TRUE;
     }
-    return TRUE;
+    // Bindable Ctrl-letter commands are resolved before window-local input.
+    return FALSE;
 }
 
 void CMainWindow::ChangePanel(BOOL force)
 {
     CALL_STACK_MESSAGE1("CMainWindow::ChangePanel()");
+    ++ActionContextGeneration;
 
     MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
     if (IsIconic(HWindow))
@@ -1273,6 +1247,7 @@ void CMainWindow::ChangePanel(BOOL force)
 void CMainWindow::FocusPanel(CFilesWindow* focus, BOOL testIfMainWndActive)
 {
     CALL_STACK_MESSAGE2("CMainWindow::FocusPanel(, %d)", testIfMainWndActive);
+    ++ActionContextGeneration;
     MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
 
     if (!IsIconic(HWindow) && !focus->CanBeFocused())

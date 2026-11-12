@@ -1,0 +1,1920 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "rename"
+    },
+    {
+      "id": "configuration"
+    }
+  ],
+  "actions": [
+    {
+      "id": "rename.rename",
+      "adapter": 1,
+      "label": 1048,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.validate",
+      "adapter": 600,
+      "label": 1049,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 73,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.undo",
+      "adapter": 621,
+      "label": 1237,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 85,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.copy-list",
+      "adapter": 624,
+      "label": 1247,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 113,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.paste-list",
+      "adapter": 625,
+      "label": 1248,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 114,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.edit-list",
+      "adapter": 626,
+      "label": 1249,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 115,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.filter",
+      "adapter": 601,
+      "label": 1018,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 116,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.sort-name",
+      "adapter": 602,
+      "label": 1020,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 112,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.sort-size",
+      "adapter": 604,
+      "label": 1022,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 113,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.sort-time",
+      "adapter": 605,
+      "label": 1023,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 114,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.sort-path",
+      "adapter": 606,
+      "label": 1024,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 115,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.all-files",
+      "adapter": 617,
+      "label": 1212,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 117,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.renamed",
+      "adapter": 618,
+      "label": 1210,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 118,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.not-renamed",
+      "adapter": 619,
+      "label": 1211,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 119,
+          "modifiers": 0,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.filenames",
+      "adapter": 607,
+      "label": 1025,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 78,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.relative-path",
+      "adapter": 608,
+      "label": 1026,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 82,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.full-path",
+      "adapter": 609,
+      "label": 1027,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 70,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.remove-source-path",
+      "adapter": 620,
+      "label": 1234,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.last-options",
+      "adapter": 614,
+      "label": 1040,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 76,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.reset",
+      "adapter": 611,
+      "label": 1029,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [
+        {
+          "key": 68,
+          "modifiers": 1,
+          "context": "rename"
+        }
+      ]
+    },
+    {
+      "id": "rename.configuration",
+      "adapter": 627,
+      "label": 1261,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.help",
+      "adapter": 9,
+      "label": 1002,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.regexp-help",
+      "adapter": 612,
+      "label": 1030,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.originalname",
+      "adapter": 30000,
+      "label": 12600,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.drive",
+      "adapter": 30001,
+      "label": 12601,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.path",
+      "adapter": 30002,
+      "label": 12602,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.relativepath",
+      "adapter": 30003,
+      "label": 12603,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.name",
+      "adapter": 30004,
+      "label": 12604,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.namepart",
+      "adapter": 30005,
+      "label": 12605,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.extpart",
+      "adapter": 30006,
+      "label": 12606,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.cut",
+      "adapter": 30007,
+      "label": 12607,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.originalname",
+      "adapter": 30008,
+      "label": 12608,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.drive",
+      "adapter": 30009,
+      "label": 12609,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.path",
+      "adapter": 30010,
+      "label": 12610,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.relativepath",
+      "adapter": 30011,
+      "label": 12611,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.name",
+      "adapter": 30012,
+      "label": 12612,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.namepart",
+      "adapter": 30013,
+      "label": 12613,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.extpart",
+      "adapter": 30014,
+      "label": 12614,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.lower.cut",
+      "adapter": 30015,
+      "label": 12615,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.originalname",
+      "adapter": 30016,
+      "label": 12616,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.drive",
+      "adapter": 30017,
+      "label": 12617,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.path",
+      "adapter": 30018,
+      "label": 12618,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.relativepath",
+      "adapter": 30019,
+      "label": 12619,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.name",
+      "adapter": 30020,
+      "label": 12620,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.namepart",
+      "adapter": 30021,
+      "label": 12621,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.extpart",
+      "adapter": 30022,
+      "label": 12622,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.upper.cut",
+      "adapter": 30023,
+      "label": 12623,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.originalname",
+      "adapter": 30024,
+      "label": 12624,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.drive",
+      "adapter": 30025,
+      "label": 12625,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.path",
+      "adapter": 30026,
+      "label": 12626,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.relativepath",
+      "adapter": 30027,
+      "label": 12627,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.name",
+      "adapter": 30028,
+      "label": 12628,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.namepart",
+      "adapter": 30029,
+      "label": 12629,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.extpart",
+      "adapter": 30030,
+      "label": 12630,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.mixed.cut",
+      "adapter": 30031,
+      "label": 12631,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.originalname",
+      "adapter": 30032,
+      "label": 12632,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.drive",
+      "adapter": 30033,
+      "label": 12633,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.path",
+      "adapter": 30034,
+      "label": 12634,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.relativepath",
+      "adapter": 30035,
+      "label": 12635,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.name",
+      "adapter": 30036,
+      "label": 12636,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.namepart",
+      "adapter": 30037,
+      "label": 12637,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.extpart",
+      "adapter": 30038,
+      "label": 12638,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.stripdia.cut",
+      "adapter": 30039,
+      "label": 12639,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.size",
+      "adapter": 30040,
+      "label": 12640,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.time",
+      "adapter": 30041,
+      "label": 12641,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.date",
+      "adapter": 30042,
+      "label": 12642,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-name.counter",
+      "adapter": 30043,
+      "label": 12643,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anychar",
+      "adapter": 30044,
+      "label": 12644,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-alpha",
+      "adapter": 30045,
+      "label": 12645,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-alnum",
+      "adapter": 30046,
+      "label": 12646,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-ascii",
+      "adapter": 30047,
+      "label": 12647,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-cntrl",
+      "adapter": 30048,
+      "label": 12648,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-digit",
+      "adapter": 30049,
+      "label": 12649,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-graph",
+      "adapter": 30050,
+      "label": 12650,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-lower",
+      "adapter": 30051,
+      "label": 12651,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-print",
+      "adapter": 30052,
+      "label": 12652,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-punct",
+      "adapter": 30053,
+      "label": 12653,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-space",
+      "adapter": 30054,
+      "label": 12654,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-upper",
+      "adapter": 30055,
+      "label": 12655,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-word",
+      "adapter": 30056,
+      "label": 12656,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.posix-xdigit",
+      "adapter": 30057,
+      "label": 12657,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anyfrom.defineset",
+      "adapter": 30058,
+      "label": 12658,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-alpha",
+      "adapter": 30059,
+      "label": 12659,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-alnum",
+      "adapter": 30060,
+      "label": 12660,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-ascii",
+      "adapter": 30061,
+      "label": 12661,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-cntrl",
+      "adapter": 30062,
+      "label": 12662,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-digit",
+      "adapter": 30063,
+      "label": 12663,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-graph",
+      "adapter": 30064,
+      "label": 12664,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-lower",
+      "adapter": 30065,
+      "label": 12665,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-print",
+      "adapter": 30066,
+      "label": 12666,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-punct",
+      "adapter": 30067,
+      "label": 12667,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-space",
+      "adapter": 30068,
+      "label": 12668,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-upper",
+      "adapter": 30069,
+      "label": 12669,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-word",
+      "adapter": 30070,
+      "label": 12670,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.posix-xdigit",
+      "adapter": 30071,
+      "label": 12671,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.anybut.defineset",
+      "adapter": 30072,
+      "label": 12672,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.bol",
+      "adapter": 30073,
+      "label": 12673,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.eol",
+      "adapter": 30074,
+      "label": 12674,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.wordb",
+      "adapter": 30075,
+      "label": 12675,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.nonwordb",
+      "adapter": 30076,
+      "label": 12676,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.plooka",
+      "adapter": 30077,
+      "label": 12677,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.nlooka",
+      "adapter": 30078,
+      "label": 12678,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.plookb",
+      "adapter": 30079,
+      "label": 12679,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zerowidthassert.nlookb",
+      "adapter": 30080,
+      "label": 12680,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.or",
+      "adapter": 30081,
+      "label": 12681,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.iteration.iteration-greedy",
+      "adapter": 30082,
+      "label": 12682,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.iteration.iteration-ungreedy",
+      "adapter": 30083,
+      "label": 12683,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.positiveiteration.iteration-greedy",
+      "adapter": 30084,
+      "label": 12684,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.positiveiteration.iteration-ungreedy",
+      "adapter": 30085,
+      "label": 12685,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.oneorzero",
+      "adapter": 30086,
+      "label": 12686,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.zeroorone",
+      "adapter": 30087,
+      "label": 12687,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.subexpression",
+      "adapter": 30088,
+      "label": 12688,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.notcapturesubexp",
+      "adapter": 30089,
+      "label": 12689,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.leftparen",
+      "adapter": 30090,
+      "label": 12690,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.rightparen",
+      "adapter": 30091,
+      "label": 12691,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.leftbracket",
+      "adapter": 30092,
+      "label": 12692,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.circumflex",
+      "adapter": 30093,
+      "label": 12693,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.dollar",
+      "adapter": 30094,
+      "label": 12694,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.dot",
+      "adapter": 30095,
+      "label": 12695,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.pipe",
+      "adapter": 30096,
+      "label": 12696,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.asterisk",
+      "adapter": 30097,
+      "label": 12697,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.plus",
+      "adapter": 30098,
+      "label": 12698,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.questionmark",
+      "adapter": 30099,
+      "label": 12699,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.literals.backslash",
+      "adapter": 30100,
+      "label": 12700,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.wordchar",
+      "adapter": 30101,
+      "label": 12701,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.nonwordchar",
+      "adapter": 30102,
+      "label": 12702,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.space",
+      "adapter": 30103,
+      "label": 12703,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.nonspace",
+      "adapter": 30104,
+      "label": 12704,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.digit",
+      "adapter": 30105,
+      "label": 12705,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.nondigit",
+      "adapter": 30106,
+      "label": 12706,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.number",
+      "adapter": 30107,
+      "label": 12707,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.hexnumber",
+      "adapter": 30108,
+      "label": 12708,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.word",
+      "adapter": 30109,
+      "label": 12709,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.pathcomponent",
+      "adapter": 30110,
+      "label": 12710,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-search.filename",
+      "adapter": 30111,
+      "label": 12711,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-replace.dollar",
+      "adapter": 30112,
+      "label": 12712,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.insert-replace.matchedsubexp",
+      "adapter": 30113,
+      "label": 12713,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.name-menu",
+      "adapter": 107,
+      "label": 12501,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.search-menu",
+      "adapter": 110,
+      "label": 12502,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.replace-menu",
+      "adapter": 111,
+      "label": 12503,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.command.browse",
+      "adapter": 32000,
+      "label": 12900,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.command.windir",
+      "adapter": 32001,
+      "label": 12901,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.command.sysdir",
+      "adapter": 32002,
+      "label": 12902,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.command.saldir",
+      "adapter": 32003,
+      "label": 12903,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.command.envvar",
+      "adapter": 32004,
+      "label": 12904,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.fullname",
+      "adapter": 32005,
+      "label": 12905,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.drive",
+      "adapter": 32006,
+      "label": 12906,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.path",
+      "adapter": 32007,
+      "label": 12907,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.name",
+      "adapter": 32008,
+      "label": 12908,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.namepart",
+      "adapter": 32009,
+      "label": 12909,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.extpart",
+      "adapter": 32010,
+      "label": 12910,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.fullpath",
+      "adapter": 32011,
+      "label": 12911,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.windir",
+      "adapter": 32012,
+      "label": 12912,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.sysdir",
+      "adapter": 32013,
+      "label": 12913,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dosfullname",
+      "adapter": 32014,
+      "label": 12914,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dosdrive",
+      "adapter": 32015,
+      "label": 12915,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dospath",
+      "adapter": 32016,
+      "label": 12916,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dosname",
+      "adapter": 32017,
+      "label": 12917,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dosnamepart",
+      "adapter": 32018,
+      "label": 12918,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dosextpart",
+      "adapter": 32019,
+      "label": 12919,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dosfullpath",
+      "adapter": 32020,
+      "label": 12920,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.doswindir",
+      "adapter": 32021,
+      "label": 12921,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.dossysdir",
+      "adapter": 32022,
+      "label": 12922,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments.envvar",
+      "adapter": 32023,
+      "label": 12923,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.drive",
+      "adapter": 32024,
+      "label": 12924,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.path",
+      "adapter": 32025,
+      "label": 12925,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.fullpath",
+      "adapter": 32026,
+      "label": 12926,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.windir",
+      "adapter": 32027,
+      "label": 12927,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.sysdir",
+      "adapter": 32028,
+      "label": 12928,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory.envvar",
+      "adapter": 32029,
+      "label": 12929,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.command-menu",
+      "adapter": 191,
+      "label": 12504,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.arguments-menu",
+      "adapter": 193,
+      "label": 12505,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.directory-menu",
+      "adapter": 195,
+      "label": 12506,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.font-menu",
+      "adapter": 147,
+      "label": 1028,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.font-custom",
+      "adapter": 610,
+      "label": 1033,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.font-default",
+      "adapter": 613,
+      "label": 1034,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "rename.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1000,
+      "contexts": [
+        "rename"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "configuration.palette",
+      "adapter": 18446744073709551615,
+      "label": 12500,
+      "category": 1000,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "main.rename",
+      "menuCommand": 1,
+      "label": 1007,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 82,
+          "modifiers": 3
+        }
+      ]
+    }
+  ]
+}

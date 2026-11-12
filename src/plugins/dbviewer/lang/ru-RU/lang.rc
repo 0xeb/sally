@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,290,142
     LTEXT           "",IDC_STATIC_1,4,153,293,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&По умолчанию",IDC_COL_RESTORE,6,159,67,14,WS_GROUP
+    PUSHBUTTON      "&По умолчанию",IDC_COL_RESTORE,6,159,124,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,135,159,50,14,WS_GROUP
     PUSHBUTTON      "Отмена",IDCANCEL,190,159,50,14
     PUSHBUTTON      "Справка",IDHELP,245,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,151,118,50,14,WS_GROUP
     PUSHBUTTON      "Отмена",IDCANCEL,206,118,50,14
     PUSHBUTTON      "Справка",IDHELP,261,118,50,14
-    PUSHBUTTON      "&Установить как умолчание",IDC_CSV_SETDEF,6,118,108,14,WS_GROUP
+    PUSHBUTTON      "&Установить по умолчанию",IDC_CSV_SETDEF,6,118,139,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 220, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Введите символ-разделитель или выберите автоматическое определение."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Палитра команд"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&По умолчанию"
+    IDS_ACTION_COLUMNS_UP "Переместить поле вверх"
+    IDS_ACTION_COLUMNS_DOWN "Переместить поле вниз"
+    IDS_ACTION_CSV_DEFAULT "&Установить по умолчанию"
+    IDS_ACTION_FONT_MENU "&Шрифт"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Использовать кодировку: "
+    IDS_ACTION_ENCODING_AUTO "Переключить автоматическое определение кодировки"
+    IDS_ACTION_ENCODING_NONE "Отключить преобразование кодировки"
+    IDS_ACTION_ENCODING_DEFAULT "Использовать текущую кодировку по умолчанию"
+    IDS_ACTION_ENCODING_NEXT "Следующая кодировка"
+    IDS_ACTION_ENCODING_PREVIOUS "Предыдущая кодировка"
+END

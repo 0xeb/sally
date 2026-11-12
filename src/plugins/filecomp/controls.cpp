@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -495,7 +495,9 @@ CComboBoxEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case EM_SETSEL:
     {
-        if (GetFocus() != HWindow)
+        // The connected endpoint owns selection origins while a palette has
+        // focus. Do not turn its explicit selection writes into an empty range.
+        if (!sally::plugin_actions::GetConnection() && GetFocus() != HWindow)
         {
             wParam = lParam = 0;
         }

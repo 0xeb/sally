@@ -72,6 +72,10 @@
 #define IDS_VERIFY_SHA512               104
 // 105-110 Reserved for other IDS_VERIFY_xxx
 #define IDS_TOOLONGNAME                 120
+#define IDS_ACTION_PALETTE              12500
+#define IDS_ACTION_SAVE                 12501
+#define IDS_ACTION_CONFIGURE            12502
+#define IDS_ACTION_FOCUS                12503
 
 #define IDI_FILE1                       10001
 #define IDI_FILE2                       10002

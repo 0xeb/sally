@@ -50,7 +50,9 @@ protected:
         {
             pWindow = (CWindow*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
         }
-        LRESULT res = pWindow ? pWindow->MyWndProc(hwnd, uMsg, wParam, lParam) : DefWindowProcW(hwnd, uMsg, wParam, lParam);
+        LRESULT res = 0;
+        try { res = pWindow ? pWindow->MyWndProc(hwnd, uMsg, wParam, lParam) : DefWindowProcW(hwnd, uMsg, wParam, lParam); }
+        catch (...) { res = uMsg == WM_CREATE ? -1 : 0; }
 
         if (pWindow != NULL &&
             (uMsg == WM_CREATE ||

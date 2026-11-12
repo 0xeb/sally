@@ -1,12 +1,18 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_context.h"
+#include "command_actions_plugins.h"
+#include "command_actions_native.h"
+#include "find_dialog_actions.h"
 
 #include "cfgdlg.h"
 #include "ui/IPrompter.h"
 #include "common/find/FindActionPaths.h"
+#include "common/commands/CoreFindCatalog.h"
+#include "common/commands/CommandSearch.h"
 #include "common/unicode/PanelPathPolicy.h"
 #include "common/IShell.h"
 #include "edtlbwnd.h"
@@ -20,6 +26,236 @@
 #include "fileswnd.h"
 #include "dialogs.h"
 #include "darkmode.h"
+
+namespace sally::commands
+{
+namespace
+{
+constexpr wchar_t FindSourceProperty[] = L"Sally.Find.DialogActions.V1";
+}
+struct FindDialogActionSource : std::enable_shared_from_this<FindDialogActionSource>
+{
+    HWND Window = nullptr;
+    std::shared_ptr<NativePluginActionService> Service;
+    std::shared_ptr<const plugin_actions::ActionConnection> Connection;
+    std::function<std::array<std::uint64_t, 8>()> Capture;
+    std::function<std::shared_ptr<void>()> Hold;
+    std::function<Origin()> Revision;
+    bool Alive() const
+    {
+        return Window && IsWindow(Window) && GetWindowThreadProcessId(Window, nullptr) == GetCurrentThreadId() &&
+            GetPropW(Window, FindSourceProperty) == this;
+    }
+};
+std::shared_ptr<FindDialogActionSource> AttachFindDialogActionSource(HWND window,
+    std::shared_ptr<NativePluginActionService> service,
+    std::function<std::array<std::uint64_t, 8>()> capture, std::function<std::shared_ptr<void>()> hold, std::function<Origin()> revision)
+{
+    if (!service || !window || !capture || !hold || GetWindowThreadProcessId(window, nullptr) != GetCurrentThreadId()) return {};
+    auto source = std::make_shared<FindDialogActionSource>();
+    auto connection = std::make_shared<plugin_actions::ActionConnection>();
+    if (!service->BuiltinConnection(L"core.find", connection->Host, connection->Connection)) return {};
+    source->Window = window; source->Connection = connection; source->Service = std::move(service);
+    source->Capture = std::move(capture); source->Hold = std::move(hold); source->Revision = std::move(revision);
+    if (!SetPropW(window, FindSourceProperty, source.get())) return {};
+    return source;
+}
+void CloseFindDialogActionSource(std::shared_ptr<FindDialogActionSource>& source)
+{
+    if (!source) return;
+    if (GetPropW(source->Window, FindSourceProperty) == source.get()) RemovePropW(source->Window, FindSourceProperty);
+    source->Window = nullptr; source->Capture = {}; source->Hold = {}; source->Revision = {};
+    source.reset();
+}
+Origin FindDialogParentRevision(HWND window)
+{
+    FindDialogActionSource* source = nullptr;
+    for (auto parent = GetParent(window); parent && !source; parent = GetParent(parent))
+        source = static_cast<FindDialogActionSource*>(GetPropW(parent, FindSourceProperty));
+    return source && source->Alive() && source->Revision ? source->Revision() : Origin{};
+}
+std::optional<Origin> FindDialogInvocationOrigin(HWND window, const plugin_actions::DialogActionWindow& actions)
+{
+    FindDialogActionSource* source = nullptr;
+    for (auto parent = GetParent(window); parent && !source; parent = GetParent(parent))
+        source = static_cast<FindDialogActionSource*>(GetPropW(parent, FindSourceProperty));
+    if (!source || !source->Alive() || !source->Service) return {};
+    SallyActionOriginV1 encoded{};
+    if (!actions.CopyInvocationOrigin(encoded)) return {};
+    return source->Service->DecodeBuiltinOrigin(window, encoded);
+}
+bool InitializeFindDialogActions(HWND window, const wchar_t* context,
+    std::shared_ptr<plugin_actions::DialogActionWindow>& actions, unsigned& forward,
+    plugin_actions::DialogActionWindow::Snapshot extra,
+    plugin_actions::DialogActionWindow::Availability available,
+    plugin_actions::DialogActionWindow::Execution run, HWND list)
+{
+    using namespace plugin_actions;
+    FindDialogActionSource* source = nullptr;
+    for (auto parent = GetParent(window); parent && !source; parent = GetParent(parent))
+        source = static_cast<FindDialogActionSource*>(GetPropW(parent, FindSourceProperty));
+    if (!source) return true; // No live Find owner: keep the existing standalone path.
+    if (!source->Alive()) return false;
+    // The root owns this record through its modal loop. Closing the root clears
+    // the callbacks/property before any nested endpoint can use a recycled HWND.
+    const auto sourceOwner = source->shared_from_this();
+    const auto parentWindow = source->Window;
+    const auto byCommand = [](const wchar_t* scope, unsigned command) -> std::optional<DialogActionIdentity> {
+        const auto row = CoreFindDialogCommand(scope, command);
+        if (!row) return {};
+        return DialogActionIdentity{row->Id, row->Command, row->Command};
+    };
+    auto dialog = std::make_shared<DialogActionWindow>();
+    const std::weak_ptr<DialogActionWindow> weak = dialog;
+    const auto snapshot = [window, source = sourceOwner, parentWindow, extra] {
+        ActionState::Fields fields;
+        if (GetPropW(parentWindow, FindSourceProperty) != source.get() || !source->Alive())
+            return ActionState::Fields{{UINT_MAX, UINT64_MAX, {}}};
+        const auto hold = source->Hold();
+        struct Reader { ActionState::Fields* Fields; bool Good = true; } reader{&fields};
+        EnumChildWindows(window, [](HWND control, LPARAM value) -> BOOL {
+            auto& reader = *reinterpret_cast<Reader*>(value);
+            try
+            {
+                wchar_t type[32]{}; GetClassNameW(control, type, 32);
+                auto text = GetWindowTextStringW(control);
+                std::uint64_t state = (IsWindowEnabled(control) ? 1u : 0u) | (IsWindowVisible(control) ? 2u : 0u);
+                if (!_wcsicmp(type, L"Button")) state |= static_cast<std::uint64_t>(SendMessageW(control, BM_GETCHECK, 0, 0)) << 8;
+                if (!_wcsicmp(type, L"ComboBox")) state |= static_cast<std::uint64_t>(SendMessageW(control, CB_GETCURSEL, 0, 0) + 1) << 16;
+                if (!_wcsicmp(type, L"ListBox")) state |= static_cast<std::uint64_t>(SendMessageW(control, LB_GETCURSEL, 0, 0) + 1) << 16;
+                if (!_wcsicmp(type, WC_LISTVIEWW))
+                {
+                    state |= static_cast<std::uint64_t>(ListView_GetNextItem(control, -1, LVNI_FOCUSED) + 1) << 16;
+                    state |= static_cast<std::uint64_t>(ListView_GetNextItem(control, -1, LVNI_SELECTED) + 1) << 32;
+                }
+                if (!_wcsicmp(type, L"Edit"))
+                {
+                    DWORD start = 0, end = 0;
+                    SendMessageW(control, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+                    reader.Fields->push_back({static_cast<unsigned>(GetDlgCtrlID(control)) ^ 0x80000000u, (static_cast<std::uint64_t>(start) << 32) | end, {}});
+                }
+                if (!_wcsicmp(type, DATETIMEPICK_CLASSW))
+                {
+                    SYSTEMTIME time{}; const auto status = DateTime_GetSystemtime(control, &time);
+                    state |= static_cast<std::uint64_t>(status + 1) << 8;
+                    text = std::to_wstring(time.wYear) + L"/" + std::to_wstring(time.wMonth) + L"/" + std::to_wstring(time.wDay) + L" " +
+                        std::to_wstring(time.wHour) + L":" + std::to_wstring(time.wMinute) + L":" + std::to_wstring(time.wSecond);
+                }
+                reader.Fields->push_back({static_cast<unsigned>(GetDlgCtrlID(control)), state, std::move(text)});
+                return TRUE;
+            }
+            catch (...) { reader.Good = false; return FALSE; }
+        }, reinterpret_cast<LPARAM>(&reader));
+        if (!reader.Good) throw std::bad_alloc();
+        const auto parent = source->Capture();
+        for (unsigned index = 0; index < parent.size(); ++index) fields.push_back({UINT_MAX - index, parent[index], {}});
+        if (extra)
+        {
+            auto more = extra();
+            fields.insert(fields.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
+        }
+        return fields;
+    };
+    const auto canRun = [source = sourceOwner, parentWindow, window, available](unsigned command) {
+        if (GetPropW(parentWindow, FindSourceProperty) != source.get() || !source->Alive()) return false;
+        if (available) return available(command);
+        const auto control = GetDlgItem(window, command);
+        return control && IsWindowEnabled(control) && IsWindowVisible(control);
+    };
+    const auto execute = [window, weak, &forward, run](unsigned command) {
+        if (run && command >= FindListNew && command <= FindListDown) return run(command);
+        const auto owner = weak.lock();
+        if (!owner) return SALLY_ACTION_QUIESCING;
+        forward = command;
+        SendMessageW(window, WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(window, command)));
+        forward = 0;
+        return SALLY_ACTION_OK;
+    };
+    const auto eligible = [list](HWND input, unsigned key, bool control, bool shift, bool alt) {
+        return (key == VK_F1 && !control && !shift && !alt) || (input == list && list &&
+            (key == VK_F2 || key == VK_INSERT || key == VK_DELETE || (alt && (key == VK_UP || key == VK_DOWN))));
+    };
+    if (!dialog->Initialize(source->Connection, window, context, LoadStrW(IDS_ACTION_PALETTE), CM_COMMAND_PALETTE,
+        byCommand, [byCommand](const wchar_t* scope, std::uint64_t adapter) {
+            return adapter <= UINT_MAX ? byCommand(scope, static_cast<unsigned>(adapter)) : std::optional<DialogActionIdentity>{};
+        }, snapshot, canRun, execute, false, eligible, true, true)) return false;
+    dialog->TrackListSelectionWrites(); dialog->TrackEditSelectionWrites(); dialog->TrackDateTimeWrites();
+    dialog->SetStateInvalidator([weak, source = sourceOwner, window] {
+        if (const auto owner = weak.lock(); owner && source->Alive()) source->Service->InvalidateBuiltinEndpoint(window, owner->Token());
+    });
+    if (list)
+    {
+        dialog->SetProtectedKeys([list](HWND input, unsigned key, bool, bool, bool) {
+            return IsChild(list, input) && (key == VK_F2 || key == VK_F4);
+        });
+        const auto rootContext = std::wstring(context), listContext = rootContext + L".list";
+        dialog->SetInputStarted([weak, list, rootContext, listContext] {
+            if (const auto owner = weak.lock()) owner->SetContext(GetFocus() == list ? listContext.c_str() : rootContext.c_str());
+        });
+        dialog->SetContext(GetFocus() == list ? listContext.c_str() : rootContext.c_str());
+    }
+    actions = std::move(dialog);
+    return true;
+}
+}
+
+namespace
+{
+bool InitializeFindListActions(HWND window, const wchar_t* context, CEditListBox* list,
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow>& actions, unsigned& forward,
+    sally::plugin_actions::DialogActionWindow::Snapshot snapshot)
+{
+    using namespace sally::commands;
+    using namespace sally::plugin_actions;
+    const auto available = [window, list](unsigned command) {
+        const unsigned mask = command == FindListNew ? TLBHDRMASK_NEW : command == FindListRename ? TLBHDRMASK_MODIFY :
+            command == FindListDelete ? TLBHDRMASK_DELETE : command == FindListUp ? TLBHDRMASK_UP : command == FindListDown ? TLBHDRMASK_DOWN : 0;
+        if (mask) return list && (list->GetCommandEnabler() & mask) != 0;
+        const auto control = GetDlgItem(window, command);
+        return control && IsWindowEnabled(control) && IsWindowVisible(control);
+    };
+    const auto weak = std::make_shared<std::weak_ptr<DialogActionWindow>>();
+    const auto execute = [list, weak](unsigned command) {
+        const auto owner = weak->lock();
+        if (!owner) return SALLY_ACTION_QUIESCING;
+        DialogActionWindow::ChildInputTransition inputs(*owner);
+        switch (command)
+        {
+        case FindListNew: list->OnNew(); break;
+        case FindListRename: list->OnBeginEdit(); break;
+        case FindListDelete: list->OnDelete(); break;
+        case FindListUp: list->OnMoveUp(); break;
+        case FindListDown: list->OnMoveDown(); break;
+        default: return SALLY_ACTION_UNSUPPORTED;
+        }
+        return SALLY_ACTION_OK;
+    };
+    if (!InitializeFindDialogActions(window, context, actions, forward, std::move(snapshot), available, execute, list->HWindow)) return false;
+    if (actions)
+    {
+        *weak = actions;
+        list->SetActionDispatcher([weak, list, context = std::wstring(context)](unsigned command) {
+            const unsigned named = command == TLBHDR_NEW ? FindListNew : command == TLBHDR_MODIFY ? FindListRename :
+                command == TLBHDR_DELETE ? FindListDelete : command == TLBHDR_UP ? FindListUp : command == TLBHDR_DOWN ? FindListDown : 0;
+            if (!named) return false;
+            const auto owner = weak->lock();
+            if (owner) { owner->SetContext((context + L".list").c_str()); owner->Route(named); }
+            return true;
+        }, [weak, context = std::wstring(context) + L".list"](unsigned command) {
+            const unsigned named = command == TLBHDR_NEW ? FindListNew : command == TLBHDR_MODIFY ? FindListRename :
+                command == TLBHDR_DELETE ? FindListDelete : command == TLBHDR_UP ? FindListUp : command == TLBHDR_DOWN ? FindListDown : 0;
+            const auto row = CoreFindDialogCommand(context, named);
+            const auto owner = weak->lock();
+            if (!row || !owner) return std::wstring{};
+            auto label = owner->MenuLabel(named, DisplayActionText(LoadStrOwned(row->Label)).c_str(), context.c_str());
+            if (const auto tab = label.find(L'\t'); tab != std::wstring::npos)
+                label.replace(tab, 1, L" (").append(L")");
+            return label;
+        });
+    }
+    return true;
+}
+}
 
 // this build doesn't define _UNICODE, so <commctrl.h>'s
 // ListView_SetItemText macro resolves to the A form only; mirrors the same
@@ -188,6 +424,7 @@ void CFindDialog::OnHideDuplicateNames()
 void CFindDialog::OnDelete(BOOL toRecycle)
 {
     CALL_STACK_MESSAGE1("CFindDialog::OnDelete()");
+    const auto canContinue = CaptureFormContinuation();
     HWND hListView = FoundFilesListView->HWindow;
     DWORD selCount = ListView_GetSelectedCount(hListView);
     if (selCount == 0)
@@ -214,8 +451,13 @@ void CFindDialog::OnDelete(BOOL toRecycle)
     CShellExecuteWnd shellExecuteWnd;
     HWND shellParent = shellExecuteWnd.Create(HWindow, L"SEW: CFindDialog::OnDelete toRecycle=%d", toRecycle);
     CALL_STACK_MESSAGE1("CFindDialog::OnDelete::IShell::FileOperation");
+    if (!canContinue()) return;
     const ShellResult shellResult = gShell->FileOperation(ShellFileOp::Delete, paths, std::wstring(),
                                                           toRecycle ? OpAllowUndo : 0, shellParent);
+
+    // The shell can pump a replacement search/selection. Its old completion
+    // may report a failure, but must never prune or refocus the new results.
+    if (!canContinue()) return;
 
     // Same setup-stage gap as CFilesWindow::DeleteThroughRecycleBin, and worse here: the
     // results list is pruned below on the assumption that the delete happened, so a silent
@@ -227,7 +469,7 @@ void CFindDialog::OnDelete(BOOL toRecycle)
     }
 
     // update the list
-    FoundFilesListView->CheckAndRemoveSelectedItems(FALSE, lastFocusedIndex, &lastFocusedItem);
+    if (canContinue()) FoundFilesListView->CheckAndRemoveSelectedItems(FALSE, lastFocusedIndex, &lastFocusedItem);
 }
 
 void CFindDialog::OnSelectAll()
@@ -256,7 +498,7 @@ void CFindDialog::OnShowLog()
     if (Log.GetCount() == 0)
         return;
 
-    CFindLogDialog dlg(HWindow, &Log);
+    CFindLogDialog dlg(HWindow, &Log, ActionTargets, NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
     dlg.Execute();
 }
 
@@ -689,7 +931,16 @@ CFindTBHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (tt->HToolBar == ToolBar->HWindow)
         {
             int tooltips[FINDTBHDR_BUTTONS] = {IDS_FINDTBTT_FOCUS, IDS_FINDTBTT_VIEW, IDS_FINDTBTT_EDIT, IDS_FINDTBTT_DELETE, IDS_FINDTBTT_USERMENU, IDS_FINDTBTT_PROPERTIES, IDS_FINDTBTT_CUT, IDS_FINDTBTT_COPY, IDS_FINDTBTT_STOP};
-            lstrcpyW(tt->Buffer, LoadStrW(tooltips[tt->Index]));
+            const unsigned commands[FINDTBHDR_BUTTONS] = {CM_FIND_FOCUS, CM_FIND_VIEW, CM_FIND_EDIT, CM_FIND_DELETE,
+                CM_FIND_USERMENU, CM_FIND_PROPERTIES, CM_FIND_CLIPCUT, CM_FIND_CLIPCOPY, IDC_FIND_STOP};
+            std::wstring text = LoadStrW(tooltips[tt->Index]);
+            if (commands[tt->Index] != IDC_FIND_STOP)
+            {
+                text = text.substr(0, text.find(L'\t'));
+                const auto shortcut = sally::commands::ContextActionShortcutText(HNotifyWindow, commands[tt->Index]);
+                if (!shortcut.empty()) text += L'\t' + shortcut;
+            }
+            wcsncpy_s(tt->Buffer, TOOLTIP_TEXT_MAX, text.c_str(), _TRUNCATE);
             PrepareToolTipTextForAbiBuffer(tt->Buffer, TOOLTIP_TEXT_MAX, FALSE);
         }
         else
@@ -707,18 +958,52 @@ CFindTBHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CFindManageDialog
 //
 
+// Stable item addresses belong only to this dialog's editable draft. Published
+// records are immutable values and cannot be edited through a shared At pointer.
+class CFindOptionsDraft
+{
+    TIndirectArray<CFindOptionsItem> Items{20, 10};
+public:
+    const std::shared_ptr<const CFindOptionsSnapshot> Base = FindOptions.Read();
+    CFindOptionsDraft()
+    {
+        for (const auto& value : Base->Items)
+        {
+            auto item = std::make_unique<CFindOptionsItem>();
+            *item = value;
+            if (!Add(item.get())) throw std::bad_alloc();
+            item.release();
+        }
+    }
+    int GetCount() const { return Items.Count; }
+    CFindOptionsItem* At(int index) { return Items[index]; }
+    void Delete(int index) { Items.Delete(index); }
+    BOOL Add(CFindOptionsItem* item)
+    {
+        Items.Add(item);
+        if (Items.IsGood()) return TRUE;
+        Items.ResetState();
+        return FALSE;
+    }
+    bool Commit()
+    {
+        std::vector<CFindOptionsItem> values;
+        for (int index = 0; index < Items.Count; ++index) values.push_back(*Items[index]);
+        return FindOptions.Replace(std::move(values), Base->Revision);
+    }
+};
+
 CFindManageDialog::CFindManageDialog(HWND hParent, const CFindOptionsItem* currenOptionsItem)
     : CCommonDialog(HLanguage, IDD_FINDSETTINGS, IDD_FINDSETTINGS, hParent)
 {
     CurrenOptionsItem = currenOptionsItem;
     EditLB = NULL;
-    FO = new CFindOptions();
+    FO = new CFindOptionsDraft();
     if (FO == NULL)
     {
         TRACE_E(LOW_MEMORY);
         return;
     }
-    FO->Load(FindOptions); // load the global configuration into the working variable
 }
 
 CFindManageDialog::~CFindManageDialog()
@@ -741,7 +1026,11 @@ void CFindManageDialog::Transfer(CTransferInfo& ti)
     }
     else
     {
-        FindOptions.Load(*FO);
+        if (!FO->Commit())
+        {
+            gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_FIND_PRESETS_CHANGED));
+            ti.ErrorOn(IDC_FFS_NAMES); // keep the draft open after a concurrent replacement
+        }
     }
 }
 
@@ -776,6 +1065,8 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CFindManageDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
 
+    if (uMsg == WM_DESTROY && NamedDialogActions) { NamedDialogActions->Close(); NamedDialogActions.reset(); }
+    if (uMsg == WM_COMMAND && NamedDialogActions && NamedDialogForward != LOWORD(wParam) && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -785,6 +1076,16 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             TRACE_E(LOW_MEMORY);
         EditLB->MakeHeader(IDC_FFS_NAMESLABEL);
         EditLB->EnableDrag(HWindow);
+        if (!InitializeFindListActions(HWindow, L"core.find.settings", EditLB, NamedDialogActions, NamedDialogForward, [this] {
+            sally::plugin_actions::ActionState::Fields fields;
+            for (int i = 0; i < FO->GetCount(); ++i)
+            {
+                const auto item = FO->At(i); BOOL dirty = FALSE;
+                fields.push_back({static_cast<unsigned>(0x10000 + i), static_cast<std::uint64_t>(item->AutoLoad),
+                    item->ItemName + L"\n" + item->NamedText + L"\n" + item->LookInText + L"\n" + item->GrepText + L"\n" + item->Criteria.GetAdvancedDescription(dirty)});
+            }
+            return fields;
+        })) EndDialog(HWindow, IDCANCEL);
         break;
     }
 
@@ -831,7 +1132,7 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 *item = *CurrenOptionsItem;
                 item->BuildItemName();
-                FO->Add(item);
+                if (!FO->Add(item)) { delete item; return TRUE; }
                 int index = EditLB->AddItem((INT_PTR)item);
                 EditLB->SetCurSel(index);
             }
@@ -875,7 +1176,12 @@ CFindManageDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             return TRUE;
                         }
                         *item = *CurrenOptionsItem;
-                        FO->Add(item);
+                        if (!FO->Add(item))
+                        {
+                            delete item;
+                            SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE);
+                            return TRUE;
+                        }
                         item->ItemName = *dispInfo->Text;
                         EditLB->SetItemData((INT_PTR)item);
                         LoadControls();
@@ -985,7 +1291,9 @@ CFindIgnoreDialog::CFindIgnoreDialog(HWND hParent, CFindIgnore* globalIgnoreList
         TRACE_E(LOW_MEMORY);
         return;
     }
-    IgnoreList->Load(GlobalIgnoreList); // load the global configuration into the working variable
+    const auto opening = GlobalIgnoreList->Read();
+    if (!opening || !IgnoreList->Load(opening)) { delete IgnoreList; IgnoreList = nullptr; return; }
+    BaseRevision = opening->Revision;
 }
 
 CFindIgnoreDialog::~CFindIgnoreDialog()
@@ -1007,7 +1315,14 @@ void CFindIgnoreDialog::Transfer(CTransferInfo& ti)
     }
     else
     {
-        GlobalIgnoreList->Load(IgnoreList);
+        const auto draft = IgnoreList->Read();
+        if (!draft || !GlobalIgnoreList->Replace(draft->Items, BaseRevision))
+        {
+            const auto error = !draft || GlobalIgnoreList->Version() == BaseRevision
+                ? GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY) : LoadStrOwned(IDS_ACTION_FIND_IGNORE_CHANGED);
+            gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORTITLE), error.c_str());
+            ti.ErrorOn(IDC_FFI_NAMES); // retain the draft; never overwrite another owner
+        }
     }
 }
 
@@ -1063,6 +1378,8 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CFindIgnoreDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
 
+    if (uMsg == WM_DESTROY && NamedDialogActions) { NamedDialogActions->Close(); NamedDialogActions.reset(); }
+    if (uMsg == WM_COMMAND && NamedDialogActions && NamedDialogForward != LOWORD(wParam) && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -1077,7 +1394,15 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HUnchecked = ImageList_GetIcon(hIL, 0, ILD_NORMAL);
         HChecked = ImageList_GetIcon(hIL, 1, ILD_NORMAL);
         ImageList_Destroy(hIL);
-
+        if (!InitializeFindListActions(HWindow, L"core.find.ignore-list", EditLB, NamedDialogActions, NamedDialogForward, [this] {
+            sally::plugin_actions::ActionState::Fields fields;
+            for (int i = 0; i < IgnoreList->GetCount(); ++i)
+            {
+                const auto item = IgnoreList->At(i);
+                fields.push_back({static_cast<unsigned>(0x10000 + i), static_cast<std::uint64_t>(item->Enabled), item->Path});
+            }
+            return fields;
+        })) EndDialog(HWindow, IDCANCEL);
         break;
     }
 
@@ -1108,7 +1433,15 @@ CFindIgnoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
         case IDC_FFI_RESET:
         {
-            if (gPrompter->ConfirmError(HWindow, LoadStrW(IDS_QUESTION), LoadStrW(IDS_FINDIGNORE_RESET)).type == PromptResult::kOk)
+            std::unique_ptr<sally::plugin_actions::DialogActionWindow::ModalOperation> modal;
+            if (NamedDialogActions)
+            {
+                modal = std::make_unique<sally::plugin_actions::DialogActionWindow::ModalOperation>(*NamedDialogActions);
+                if (!*modal) return TRUE;
+            }
+            const bool accepted = gPrompter->ConfirmError(HWindow, LoadStrW(IDS_QUESTION), LoadStrW(IDS_FINDIGNORE_RESET)).type == PromptResult::kOk;
+            if (modal && !modal->Finish()) return TRUE;
+            if (accepted)
             {
                 IgnoreList->Reset();
                 FillList();
@@ -1236,7 +1569,9 @@ BOOL CFindDialog::InitializeOle()
 {
     if (!OleInitialized)
     {
-        OleInitialized = (OleInitialize(NULL) == S_OK);
+        // S_FALSE also owns a successful OLE initialization reference. Shell
+        // providers may have initialized this UI thread before its first Copy.
+        OleInitialized = SUCCEEDED(OleInitialize(NULL));
     }
     return OleInitialized;
 }
@@ -1533,6 +1868,9 @@ void CFindDialog::OnDrag(BOOL rightMouseButton)
 
 void CFindDialog::OnContextMenu(int x, int y)
 {
+    if (ContextMenu || (NamedActions && NamedActions->Active())) return;
+    const auto continuation = NamedActions ? NamedActions->HoldContinuation() : nullptr;
+    if (NamedActions && !continuation) return;
     if (!InitializeOle())
         return;
 
@@ -1540,6 +1878,10 @@ void CFindDialog::OnContextMenu(int x, int y)
     DWORD selCount = ListView_GetSelectedCount(hListView);
     if (selCount < 1)
         return;
+    // The menu describes this selection, even if its nested loop processes a
+    // refresh or another state change before the user chooses a command.
+    auto menuOrigin = NamedActions ? NamedActions->Capture() : sally::commands::Origin{};
+    menuOrigin.Source = sally::commands::ActionSource::Menu;
 
     // Resolve the selected paths from their native UTF-16 identities.
     std::wstring prefixW;
@@ -1549,82 +1891,116 @@ void CFindDialog::OnContextMenu(int x, int y)
         gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_COMMONPREFIXNOTFOUND));
         return;
     }
-    ContextMenu = CreateIContextMenu2W(HWindow, prefixW.c_str(), namesW);
+    ContextMenu = CreateSelectionContextMenu(prefixW, namesW);
 
     if (ContextMenu != NULL)
     {
+        const wchar_t* selectedAction = nullptr;
         HMENU hMenu = CreatePopupMenu();
         ContextMenuQuery(ContextMenu, hMenu);
         RemoveUselessSeparatorsFromMenu(hMenu);
 
         CMenuPopup popup;
         popup.SetTemplateMenu(hMenu);
+        popup.SetTemplateItemAdapter([this, menuOrigin, provider = ContextMenu](CMenuPopup& loaded)
+        {
+            if (NamedActions) NamedActions->UpdateShellMenu(loaded, provider, menuOrigin, sally::commands::CoreFindShellAction);
+        });
         DWORD cmd = popup.Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON,
                                 x, y, HWindow, NULL);
+        // Modifier parameters belong to the choice, not the opening gesture
+        // (Shift+F10 must not turn a later plain Delete into permanent deletion).
+        unsigned modifiers = 0;
+        if (popup.GetSelectionModifiers(modifiers)) menuOrigin.InputModifiers = modifiers;
         if (cmd != 0)
         {
             std::wstring cmdName;
             AuxGetCommandString(ContextMenu, cmd, GCS_VERBW, NULL, cmdName);
-            BOOL cmdCut = _wcsicmp(cmdName.c_str(), L"cut") == 0;
-            BOOL cmdCopy = _wcsicmp(cmdName.c_str(), L"copy") == 0;
-            BOOL cmdDelete = _wcsicmp(cmdName.c_str(), L"delete") == 0;
-
-            CShellExecuteWnd shellExecuteWnd;
-            CMINVOKECOMMANDINFOEX ici;
-            ZeroMemory(&ici, sizeof(CMINVOKECOMMANDINFOEX));
-            ici.cbSize = sizeof(CMINVOKECOMMANDINFOEX);
-            ici.fMask = CMIC_MASK_PTINVOKE;
-            if (CanUseShellExecuteWndAsParent(cmdName.c_str()))
-                ici.hwnd = shellExecuteWnd.Create(HWindow, L"SEW: CFindDialog::OnContextMenu cmd=%d cmdName=%s", cmd, cmdName.c_str());
+            const auto action = sally::commands::CoreFindShellAction(cmdName);
+            if (action && NamedActions)
+            {
+                selectedAction = action;
+            }
             else
-                ici.hwnd = HWindow;
-            ici.lpVerb = MAKEINTRESOURCEA(cmd); // CMINVOKECOMMANDINFOEX::lpVerb (inherited from the base struct) stays LPCSTR regardless of the Ex/wide fields - MAKEINTRESOURCEA matches that always, not the TCHAR-generic macro
-            ici.nShow = SW_SHOWNORMAL;
-            ici.ptInvoke.x = x;
-            ici.ptInvoke.y = y;
-
-            BOOL invoked = FALSE;
-            if (!cmdDelete)
             {
-                invoked = SUCCEEDED(ContextMenuInvoke(ContextMenu, (CMINVOKECOMMANDINFO*)&ici)); // invoke delete ourselves so it behaves the same via key or context menu
-            }
+                BOOL cmdCut = _wcsicmp(cmdName.c_str(), L"cut") == 0;
+                BOOL cmdCopy = _wcsicmp(cmdName.c_str(), L"copy") == 0;
+                BOOL cmdDelete = _wcsicmp(cmdName.c_str(), L"delete") == 0;
 
-            // Mark only a clipboard the verb really filled (see FindShellVerb.h).
-            if ((cmdCut || cmdCopy) && invoked)
-            {
-                // also set the preferred drop effect and the origin from Salamander
-                SetClipCutCopyInfo(HWindow, cmdCopy, TRUE);
-            }
+                CShellExecuteWnd shellExecuteWnd;
+                CMINVOKECOMMANDINFOEX ici;
+                ZeroMemory(&ici, sizeof(CMINVOKECOMMANDINFOEX));
+                ici.cbSize = sizeof(CMINVOKECOMMANDINFOEX);
+                ici.fMask = CMIC_MASK_PTINVOKE;
+                if (CanUseShellExecuteWndAsParent(cmdName.c_str()))
+                    ici.hwnd = shellExecuteWnd.Create(HWindow, L"SEW: CFindDialog::OnContextMenu cmd=%d cmdName=%s", cmd, cmdName.c_str());
+                else
+                    ici.hwnd = HWindow;
+                ici.lpVerb = MAKEINTRESOURCEA(cmd); // CMINVOKECOMMANDINFOEX::lpVerb (inherited from the base struct) stays LPCSTR regardless of the Ex/wide fields - MAKEINTRESOURCEA matches that always, not the TCHAR-generic macro
+                ici.nShow = SW_SHOWNORMAL;
+                ici.ptInvoke.x = x;
+                ici.ptInvoke.y = y;
 
-            // post the Delete command
-            if (cmdDelete)
-                PostMessage(HWindow, WM_COMMAND, CM_FIND_DELETE, 0);
+                BOOL invoked = FALSE;
+                if (!cmdDelete)
+                {
+                    invoked = SUCCEEDED(ContextMenuInvoke(ContextMenu, (CMINVOKECOMMANDINFO*)&ici)); // invoke delete ourselves so it behaves the same via key or context menu
+                }
+
+                // Mark only a clipboard the verb really filled (see FindShellVerb.h).
+                if ((cmdCut || cmdCopy) && invoked)
+                {
+                    // also set the preferred drop effect and the origin from Salamander
+                    SetClipCutCopyInfo(HWindow, cmdCopy, TRUE);
+                }
+
+                // post the Delete command
+                if (cmdDelete && !sally::commands::PostContextActionCommand(HWindow, CM_FIND_DELETE, 0, sally::commands::ActionSource::Menu))
+                    PostMessage(HWindow, WM_COMMAND, CM_FIND_DELETE, 0);
+            }
         }
         ContextMenu->Release();
         ContextMenu = NULL;
         DestroyMenu(hMenu);
+        // Release the old shell-menu provider before an action reacquires its
+        // operation adapter. The captured selection is revalidated on entry.
+        if (selectedAction && NamedActions)
+            NamedActions->Invoke(selectedAction, menuOrigin);
     }
     else
         gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_FOUNDITEMNOTFOUND));
 }
 
+IContextMenu2* CFindDialog::CreateSelectionContextMenu(const std::wstring& prefix, const std::vector<std::wstring>& names)
+{
+    return CreateIContextMenu2W(HWindow, prefix.c_str(), names);
+}
+
 sally::find::ShellVerbOutcome CFindDialog::InvokeContextMenu(const wchar_t* lpVerb)
 {
     sally::find::ShellVerbOutcome ret = sally::find::ShellVerbOutcome::NotRun;
+    const auto canContinue = CaptureFormContinuation();
     HWND hListView = FoundFilesListView->HWindow;
     DWORD selCount = ListView_GetSelectedCount(hListView);
     if (selCount < 1)
         return ret;
     HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
-    if (InitializeOle())
+    if (canContinue() && InitializeOle() && canContinue())
     {
         // Resolve the selected paths from their native UTF-16 identities.
         std::wstring prefixW;
         std::vector<std::wstring> namesW;
         const BOOL havePrefix = GetCommonPrefixPathW(prefixW, namesW);
-        IContextMenu2* menu = havePrefix ? CreateIContextMenu2W(HWindow, prefixW.c_str(), namesW) : NULL;
+        IContextMenu2* menu = havePrefix ? CreateSelectionContextMenu(prefixW, namesW) : NULL;
         const bool haveMenu = menu != NULL;
         bool invoked = false;
+
+        if (!canContinue())
+        {
+            if (menu) menu->Release();
+            SetCursor(hOldCursor);
+            return sally::find::ShellVerbOutcome::NotRun;
+        }
 
         if (menu != NULL || havePrefix)
         {
@@ -1636,7 +2012,7 @@ sally::find::ShellVerbOutcome CFindDialog::InvokeContextMenu(const wchar_t* lpVe
                 GetListViewContextMenuPos(FoundFilesListView->HWindow, &invokePoint);
                 sally::find::ShellVerbInvocation ici(lpVerb, prefixW, invokeParent, invokePoint);
 
-                invoked = SUCCEEDED(ContextMenuInvoke(menu, ici.Get()));
+                if (canContinue()) invoked = SUCCEEDED(ContextMenuInvoke(menu, ici.Get()));
                 menu->Release();
             }
             else
@@ -1670,43 +2046,39 @@ void CFindDialog::OnOpen(BOOL onlyFocused)
     int count = ListView_GetSelectedCount(FoundFilesListView->HWindow);
     if (count == 0)
         return;
-
-    if (!InitializeOle())
-        return;
-
+    const auto canContinue = CaptureFormContinuation();
+    std::vector<int> indices;
     int index = -1;
     do
     {
-        // Petr: I replaced LVNI_SELECTED with LVNI_FOCUSED because users complained
-        // they would select many files and accidentally open them all with a double-click,
-        // which launches many processes and creates a mess. They suggested a confirmation
-        // when opening more than five files, but it seems better to open just the focused one
-        // (as in the panel; however, Explorer opens all selected, so this differs).
-        // Honza 4/2014: when found files come from different submenus, the "Open" command
-        // from the context menu does not work for them, so we removed the old behavior
-        // where all files were opened with one Enter. A new command "Open Selected" is introduced.
         index = ListView_GetNextItem(FoundFilesListView->HWindow, index, onlyFocused ? LVNI_FOCUSED : LVNI_SELECTED);
-        if (index != -1)
-        {
-            CFoundFilesData* file = FoundFilesListView->At(index);
-            BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // already waiting?
-            HCURSOR oldCur;
-            if (setWait)
-                oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-
-            // Open now routes wide unconditionally - PathW/NameW are
-            // always populated (AddFoundItemEx never uses the narrow-only Set()
-            // overload), so the guard that used to refuse the whole row for an
-            // unspellable ANSI mirror is stale, same as OnFocusFile's retirement.
-            std::wstring fullPath = file->PathW;
-            SalPathAppendW(fullPath, file->NameW.c_str());
-            MainWindow->FileHistory->AddFile(fhitOpen, 0, fullPath.c_str());
-
-            ExecuteAssociationW(HWindow, file->PathW.c_str(), file->NameW.c_str());
-            if (setWait)
-                SetCursor(oldCur);
-        }
+        if (index != -1) indices.push_back(index);
     } while (!onlyFocused && index != -1);
+    std::vector<sally::commands::UserMenuFile> files;
+    if (!FoundFilesListView->CopySelectedIdentities(indices, files) || !canContinue() || !InitializeOle())
+        return;
+
+    // Association handlers can pump arbitrary messages. Own the original names
+    // before the first call, and stop if a later call would use changed intent.
+    // Open retains its focused-file policy; Open Selected uses the captured set.
+    for (const auto& file : files)
+    {
+        if (!canContinue()) break;
+        BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // already waiting?
+        HCURSOR oldCur;
+        if (setWait)
+            oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+
+        std::wstring fullPath = file.Path;
+        SalPathAppendW(fullPath, file.Name.c_str());
+
+        ExecuteAssociationW(HWindow, file.Path.c_str(), file.Name.c_str());
+        if (ActionTargets) ActionTargets->RecordFileOpen(std::move(fullPath));
+        else if (GetCurrentThreadId() == MainThreadID && MainWindow && MainWindow->FileHistory)
+            MainWindow->FileHistory->AddFile(fhitOpen, 0, fullPath.c_str());
+        if (setWait)
+            SetCursor(oldCur);
+    }
 }
 
 //****************************************************************************
@@ -1756,8 +2128,13 @@ INT_PTR
 CFindDuplicatesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CFindDuplicatesDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_DESTROY && NamedDialogActions) { NamedDialogActions->Close(); NamedDialogActions.reset(); }
+    if (uMsg == WM_COMMAND && NamedDialogActions && NamedDialogForward != LOWORD(wParam) && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
+    case WM_INITDIALOG:
+        if (!sally::commands::InitializeFindDialogActions(HWindow, L"core.find.duplicates", NamedDialogActions, NamedDialogForward)) EndDialog(HWindow, IDCANCEL);
+        break;
     case WM_COMMAND:
     {
         if (HIWORD(wParam) == BN_CLICKED)
@@ -1862,9 +2239,11 @@ CFindLog::Get(int index)
 // CFindLogDialog
 //
 
-CFindLogDialog::CFindLogDialog(HWND hParent, CFindLog* log)
+CFindLogDialog::CFindLogDialog(HWND hParent, CFindLog* log,
+    std::shared_ptr<sally::commands::MainActionTargets> targets, sally::commands::Origin opening)
     : CCommonDialog(HLanguage, IDD_FIND_LOG, IDD_FIND_LOG, hParent)
 {
+    ActionTargets = std::move(targets); ActionOpening = std::move(opening);
     Log = log;
     HListView = NULL;
 }
@@ -1994,6 +2373,16 @@ void CFindLogDialog::OnFocusFile()
         TRACE_E("Find log path has no focusable final component.");
         return;
     }
+    if (ActionTargets)
+    {
+        auto origin = NamedDialogActions ? sally::commands::FindDialogInvocationOrigin(HWindow, *NamedDialogActions) : std::optional<sally::commands::Origin>{ActionOpening};
+        if (origin) origin->ContinuationTarget = ActionOpening.ContinuationTarget;
+        const auto parent = NamedDialogActions ? sally::commands::FindDialogParentRevision(HWindow) : sally::commands::Origin{};
+        if (!origin || (NamedDialogActions && !parent.Endpoint) || !ActionTargets->QueueFileFocus(*origin, std::move(focusPath), std::move(focusName), parent))
+            gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_ACTION_STALE));
+        return;
+    }
+    if (NamedDialogActions) return; // A connected source never retargets the active panel.
     SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_FOCUSFILE,
                 (WPARAM)focusName.c_str(), (LPARAM)focusPath.c_str());
 }
@@ -2005,16 +2394,23 @@ void CFindLogDialog::OnIgnore()
     if (item == NULL)
         return;
 
+    const std::wstring path = item->Path ? item->Path : L"";
+    std::unique_ptr<sally::plugin_actions::DialogActionWindow::ModalOperation> modal;
+    if (NamedDialogActions)
+    {
+        modal = std::make_unique<sally::plugin_actions::DialogActionWindow::ModalOperation>(*NamedDialogActions);
+        if (!*modal) return;
+    }
     CTruncatedString str;
     // was Set() (narrow), whose text CMessageBox never reads -- this
     // confirmation showed a blank body every time. item->Path is already wchar_t*.
-    str.SetW(LoadStrW(IDS_FINDLOG_IGNORE), item->Path);
+    str.SetW(LoadStrW(IDS_FINDLOG_IGNORE), path.c_str());
     CMessageBox msgBox(HWindow, MSGBOXEX_OKCANCEL | MSGBOXEX_ICONQUESTION,
                        LoadStrW(IDS_QUESTION), &str, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL);
-    if (msgBox.Execute() == IDOK)
-    {
-        FindIgnore.AddUnique(TRUE, item->Path);
-    }
+    const bool accepted = msgBox.Execute() == IDOK;
+    if (modal && !modal->Finish()) return;
+    if (accepted && !FindIgnore.AddUnique(TRUE, path.c_str()))
+        gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str());
 }
 
 const CFindLogItem*
@@ -2040,8 +2436,23 @@ INT_PTR
 CFindLogDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CFindLogDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_DESTROY && NamedDialogActions) { NamedDialogActions->Close(); NamedDialogActions.reset(); }
+    if (uMsg == WM_COMMAND && NamedDialogActions && NamedDialogForward != LOWORD(wParam) && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
+    case WM_INITDIALOG:
+        HListView = GetDlgItem(HWindow, IDC_FINDLOG_LIST);
+        if (!sally::commands::InitializeFindDialogActions(HWindow, L"core.find.messages", NamedDialogActions, NamedDialogForward, [this] {
+            sally::plugin_actions::ActionState::Fields fields;
+            for (int i = 0; i < Log->GetCount(); ++i)
+            {
+                const auto item = Log->Get(i);
+                fields.push_back({static_cast<unsigned>(0x10000 + i), item->Flags,
+                    std::wstring(item->Text ? item->Text : L"") + L"\n" + (item->Path ? item->Path : L"")});
+            }
+            return fields;
+        })) EndDialog(HWindow, IDCANCEL);
+        break;
     case WM_COMMAND:
     {
         switch (LOWORD(wParam))

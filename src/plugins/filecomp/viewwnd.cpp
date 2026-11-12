@@ -196,6 +196,14 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return 0;
     switch (uMsg)
     {
+    case WM_ENTERMENULOOP:
+    case WM_INITMENUPOPUP:
+    case WM_EXITMENULOOP:
+    {
+        auto* owner = static_cast<CMainWindow*>(WindowsManager.GetWindowPtr(GetParent(HWindow)));
+        if (owner) owner->ActionMenuMessage(uMsg, wParam, lParam);
+        break;
+    }
     case WM_USER_CREATE:
     {
         RECT cr;
@@ -471,6 +479,8 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             GetCursorPos(&p);
             EnableMenuItem(hSubMenu, CM_COPY, IsSelected() ? (MF_BYCOMMAND | MF_ENABLED) : (MF_BYCOMMAND | MF_GRAYED));
             EnableMenuItem(hSubMenu, CM_SELECTALL, MF_BYCOMMAND | (ViewMode == fvmStandard ? MF_ENABLED : MF_GRAYED));
+            auto* owner = static_cast<CMainWindow*>(WindowsManager.GetWindowPtr(GetParent(HWindow)));
+            if (owner) owner->RefreshActionLabels(hSubMenu);
             HCURSOR oldCursor = SetCursor(HArrowCursor);
             TrackPopupMenuEx(hSubMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, p.x, p.y, HWindow, NULL);
             if (oldCursor)

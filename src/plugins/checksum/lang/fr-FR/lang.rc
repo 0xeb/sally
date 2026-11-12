@@ -97,8 +97,8 @@ STRINGTABLE
  IDS_VERIFYING "Vérification en cours..."
  IDS_OK "OK"
  IDS_CORRUPT "Corrompu"
- IDS_MENU_CALCULATE "&Calcul des Checksums en cours..."
- IDS_MENU_VERIFY "&Vérification des Checksums en cours..."
+ IDS_MENU_CALCULATE "&Calculer les sommes de contrôle..."
+ IDS_MENU_VERIFY "&Vérifier les sommes de contrôle..."
  IDS_CONFIG_CONFLICT "La configuration est déjà ouverte."
  IDS_CONFIG_CHANGES_EFFECT "Les modifications seront prises en compte lors de la prochaine ouverture de la fenêtre 'Calcul des Checksums'."
  IDS_ALLOK "Tous les fichiers sont OK"
@@ -124,3 +124,11 @@ STRINGTABLE
  IDS_COLUMN_SHA512 "SHA-512"
  IDS_TOOLONGNAME, "Impossible de terminer l'opération en raison d'un nom trop long."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_SAVE "&Sauvegarder..."
+    IDS_ACTION_CONFIGURE "Con&figurer..."
+    IDS_ACTION_FOCUS "&Cibler"
+END

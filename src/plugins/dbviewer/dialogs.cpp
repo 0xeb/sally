@@ -13,6 +13,7 @@
 #include "dbviewer.rh2"
 #include "lang\lang.rh"
 #include "display_text.h"
+#include "command_actions.h"
 
 // from windowsx.h
 #define GET_X_LPARAM(lp) ((int)(short)LOWORD(lp))
@@ -27,6 +28,17 @@
     }
 
 sally::dbviewer::FindHistoryEntries FindHistory;
+
+namespace
+{
+std::atomic<std::uint64_t> PreferenceGeneration{1};
+void AdvancePreferences() noexcept
+{
+    auto value = PreferenceGeneration.load();
+    while (value != UINT64_MAX && !PreferenceGeneration.compare_exchange_weak(value, value + 1)) {}
+}
+}
+
 
 //****************************************************************************
 //
@@ -85,6 +97,14 @@ CCommonDialog::CCommonDialog(HINSTANCE hInstance, int resID, int helpID, HWND hP
 INT_PTR
 CCommonDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    // Retire real draft input even for A -> B -> A. List-view focus notifications
+    // are observed by value instead: dismissing a system menu restores focus.
+    if (uMsg == WM_COMMAND)
+    {
+        const unsigned control = LOWORD(wParam), notification = HIWORD(wParam);
+        if ((notification == BN_CLICKED && (control == IDC_CFG_SAVEPOSONCLOSE || control == IDC_CFG_SETBYMAINWINDOW)) ||
+            (notification == EN_CHANGE && control == IDE_CFG_FONT)) NamedDialog.Invalidate();
+    }
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -92,10 +112,42 @@ CCommonDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // horizontally and vertically center the dialog relative to the parent
         if (Parent != NULL)
             SalGeneral->MultiMonCenterWindow(HWindow, Parent, TRUE);
+        if (const auto context = ActionContext())
+        {
+            using Identity = sally::plugin_actions::DialogActionIdentity;
+            NamedDialog.Initialize(sally::plugin_actions::GetConnection(), HWindow, context, LangStr(IDS_COMMAND_PALETTE).c_str(),
+                CM_COMMAND_PALETTE,
+                [](const wchar_t* scope, unsigned command) -> std::optional<Identity> {
+                    const auto action = sally::dbviewer::DialogActionForCommand(scope, command);
+                    return action ? std::optional<Identity>{{action->Id, action->Adapter, action->Command}} : std::nullopt;
+                },
+                [](const wchar_t* scope, std::uint64_t adapter) -> std::optional<Identity> {
+                    const auto action = sally::dbviewer::DialogActionForAdapter(scope, adapter);
+                    return action ? std::optional<Identity>{{action->Id, action->Adapter, action->Command}} : std::nullopt;
+                },
+                [this] { auto fields = ActionFields(); fields.push_back({0, PreferenceGeneration.load(), {}}); return fields; },
+                [this](unsigned command) { return PreferenceGeneration.load() != UINT64_MAX && ActionAvailable(command); },
+                [this](unsigned command) { return ExecuteAction(command); }, false,
+                [this](HWND window, unsigned key, bool control, bool shift, bool alt) { return ExtraActionKey(window, key, control, shift, alt); });
+        }
         break; // let DefDlgProc handle focus
     }
+    case WM_DESTROY:
+        NamedDialog.Close();
+        break;
     }
     return CDialog::DialogProc(uMsg, wParam, lParam);
+}
+
+bool CCommonDialog::RouteDialogCommand(unsigned command)
+{
+    if (NamedDialog.Connected()) return NamedDialog.Route(command);
+    // Older hosts retain the original native WM_COMMAND adapters. They do not
+    // inherit another provider's visibility policy or the new binding service.
+    const auto action = sally::dbviewer::DialogActionForCommand(ActionContext(), command);
+    if (!action) return false;
+    if (!NamedDialog.Busy() && command != CM_COMMAND_PALETTE && ActionAvailable(command)) ExecuteAction(command);
+    return true;
 }
 
 void CCommonDialog::NotifDlgJustCreated()
@@ -196,11 +248,17 @@ protected:
     }
 };
 
-CCSVOptionsDialog::CCSVOptionsDialog(HWND hParent, CCSVConfig* cfgCSV, CCSVConfig* defaultCfgCSV)
+CCSVOptionsDialog::CCSVOptionsDialog(HWND hParent, CCSVConfig* cfgCSV, CCSVConfig* defaultCfgCSV, CViewerWindow* sourceViewer)
     : CCommonDialog(HLanguage, IDD_CSV_CONFIG, IDD_CSV_CONFIG, hParent)
 {
     CfgCSV = cfgCSV;
     DefaultCfgCSV = defaultCfgCSV;
+    SourceViewer = sourceViewer;
+    if (SourceViewer)
+    {
+        SourceViewer->ObserveActions();
+        SourceOrigin = SourceViewer->NamedState.Capture();
+    }
 }
 
 void CCSVOptionsDialog::MyTransfer(CTransferInfo& ti, CCSVConfig* cfg)
@@ -252,6 +310,7 @@ void CCSVOptionsDialog::EnableControls()
 
 void CCSVOptionsDialog::Transfer(CTransferInfo& ti)
 {
+    if (ti.Type == ttDataFromWindow && !SourceCurrent()) { ti.ErrorOn(IDE_CSV_OTHER); return; }
     MyTransfer(ti, CfgCSV);
     if (ti.Type == ttDataToWindow)
         EnableControls();
@@ -260,6 +319,7 @@ void CCSVOptionsDialog::Transfer(CTransferInfo& ti)
 INT_PTR
 CCSVOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (uMsg == WM_COMMAND && RouteDialogCommand(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -276,14 +336,6 @@ CCSVOptionsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         switch (LOWORD(wParam))
         {
-        case IDC_CSV_SETDEF:
-        {
-            CTransferInfo ti(HWindow, ttDataFromWindow);
-            if (DefaultCfgCSV != NULL)
-                MyTransfer(ti, DefaultCfgCSV);
-            return 0;
-        }
-
         case IDC_CSV_AS_SEP:
         case IDC_CSV_TABULATOR:
         case IDC_CSV_SEMICOLON:
@@ -343,14 +395,17 @@ CConfigurationDialog::~CConfigurationDialog()
 void CConfigurationDialog::Transfer(CTransferInfo& ti)
 {
     const BOOL oldSavePosition = CfgSavePosition;
-    ti.RadioButton(IDC_CFG_SAVEPOSONCLOSE, 1, CfgSavePosition);
-    ti.RadioButton(IDC_CFG_SETBYMAINWINDOW, 0, CfgSavePosition);
+    BOOL savePosition = CfgSavePosition;
+    ti.RadioButton(IDC_CFG_SAVEPOSONCLOSE, 1, savePosition);
+    ti.RadioButton(IDC_CFG_SETBYMAINWINDOW, 0, savePosition);
     if (ti.Type == ttDataToWindow)
     {
         SetFontText();
     }
     else if (ti.IsGood())
     {
+        AdvancePreferences();
+        CfgSavePosition = savePosition;
         CfgUseCustomFont = UseCustomFont;
         memcpy(&CfgLogFont, &LogFont, sizeof(LOGFONT));
         CfgDefaultCSV = CSVConfig;
@@ -388,6 +443,7 @@ void CConfigurationDialog::SetFontText()
 INT_PTR
 CConfigurationDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (uMsg == WM_COMMAND && RouteDialogCommand(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -398,64 +454,6 @@ CConfigurationDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         break;
 
-    case WM_COMMAND:
-    {
-        switch (LOWORD(wParam))
-        {
-        case IDB_CFG_FONT:
-        {
-            /* used by the export_mnu.py script that generates salmenu.mnu for Translator
-   keep it synchronized with the InsertMenu() calls below...
-MENU_TEMPLATE_ITEM ConfigurationDialogMenu[] = 
-{
-  {MNTT_PB, 0
-  {MNTT_IT, IDS_USEDEFAULTFONT
-  {MNTT_IT, IDS_USECUSTOMFONT
-  {MNTT_PE, 0
-};
-*/
-            HMENU hMenu = CreatePopupMenu();
-            BOOL cstFont = UseCustomFont;
-            InsertMenuW(hMenu, 0xFFFFFFFF, cstFont ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LangStr(IDS_USEDEFAULTFONT).c_str());
-            InsertMenuW(hMenu, 0xFFFFFFFF, cstFont ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING, 2, LangStr(IDS_USECUSTOMFONT).c_str());
-
-            TPMPARAMS tpmPar;
-            tpmPar.cbSize = sizeof(tpmPar);
-            GetWindowRect((HWND)lParam, &tpmPar.rcExclude);
-            DWORD cmd = TrackPopupMenuEx(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON, tpmPar.rcExclude.right, tpmPar.rcExclude.top,
-                                         HWindow, &tpmPar);
-            if (cmd == 1)
-            {
-                // default font
-                UseCustomFont = FALSE;
-                SetFontText();
-            }
-            if (cmd == 2)
-            {
-                // custom font
-                CHOOSEFONT cf;
-                memset(&cf, 0, sizeof(CHOOSEFONT));
-                cf.lStructSize = sizeof(CHOOSEFONT);
-                cf.hwndOwner = HWindow;
-                cf.lpLogFont = &LogFont;
-                cf.iPointSize = 10;
-                cf.Flags = CF_NOVERTFONTS | CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT;
-                if (ChooseFont(&cf) != 0)
-                {
-                    UseCustomFont = TRUE;
-                    SetFontText();
-                }
-            }
-            return 0;
-        }
-        case IDB_CFG_CSVOPTIONS:
-        {
-            CCSVOptionsDialog(HWindow, &CSVConfig, NULL).Execute();
-            return 0;
-        }
-        }
-        break;
-    }
     }
     return CCommonDialog::DialogProc(uMsg, wParam, lParam);
 }
@@ -469,38 +467,38 @@ CColumnsDialog::CColumnsDialog(HWND hParent, CRendererWindow* renderer)
     : CCommonDialog(HLanguage, IDD_COLUMNS, IDD_COLUMNS, hParent), MyColumns(50, 50)
 {
     Renderer = renderer;
+    if (Renderer->Viewer)
+    {
+        Renderer->Viewer->ObserveActions();
+        SourceOrigin = Renderer->Viewer->NamedState.Capture();
+    }
     HListView = NULL;
     DisableNotification = FALSE;
     // pull the columns locally so that we can configure them
     int i;
     for (i = 0; i < Renderer->Database.GetColumnCount(); i++)
-        MyColumns.Add(*Renderer->Database.GetColumn(i));
+    {
+        const auto column = Renderer->Database.GetColumn(i);
+        RememberColumnLabels(*column);
+        MyColumns.Add(*column);
+    }
 }
 
 void CColumnsDialog::SetLVTexts(int index)
 {
     CDatabaseColumn* column = &MyColumns[index];
-    std::wstring nameText;
     std::wstring sizeTextW;
     std::wstring decimalsText;
 
-    // name
-    if (!Renderer->Database.GetIsUnicode())
+    auto label = ColumnLabels.find(column->OriginalIndex);
+    if (label == ColumnLabels.end())
     {
-        sally::dbviewer::DecodeLegacyDisplayText(
-            column->Name, strlen(column->Name),
-            Renderer->UseCodeTable
-                ? reinterpret_cast<const unsigned char*>(Renderer->CodeTable)
-                : nullptr,
-            nameText);
+        if (!SourceCurrent()) return;
+        RememberColumnLabels(*column);
+        label = ColumnLabels.find(column->OriginalIndex);
     }
-    else
-        nameText = reinterpret_cast<const wchar_t*>(column->Name);
-    ListView_SetItemTextW(HListView, index, 0,
-                          const_cast<wchar_t*>(nameText.c_str()));
-
-    // type
-    ListView_SetItemTextW(HListView, index, 1, column->Type);
+    ListView_SetItemTextW(HListView, index, 0, const_cast<wchar_t*>(label->second.first.c_str()));
+    ListView_SetItemTextW(HListView, index, 1, const_cast<wchar_t*>(label->second.second.c_str()));
 
     // len
     if (column->FieldLen != -1)
@@ -520,6 +518,7 @@ void CColumnsDialog::SetLVTexts(int index)
 
 void CColumnsDialog::Transfer(CTransferInfo& ti)
 {
+    if (!SourceCurrent()) { ti.ErrorOn(IDC_COL_LV); return; }
     if (ti.Type == ttDataToWindow)
     {
         DisableNotification = TRUE;
@@ -543,6 +542,7 @@ void CColumnsDialog::Transfer(CTransferInfo& ti)
     }
     else
     {
+        if (!SourceCurrent()) { ti.ErrorOn(IDC_COL_LV); return; }
         // send the modified columns back to the window
         int i;
         for (i = 0; i < MyColumns.Count; i++)
@@ -553,6 +553,7 @@ void CColumnsDialog::Transfer(CTransferInfo& ti)
 
 void CColumnsDialog::Validate(CTransferInfo& ti)
 {
+    if (!SourceCurrent()) { ti.ErrorOn(IDC_COL_LV); return; }
     // at least one column must remain visible
     BOOL visible = FALSE;
     int i;
@@ -574,6 +575,7 @@ void CColumnsDialog::Validate(CTransferInfo& ti)
 
 void CColumnsDialog::OnMove(BOOL up)
 {
+    if (!SourceCurrent()) return;
     int index1 = ListView_GetNextItem(HListView, -1, LVNI_SELECTED);
     if (index1 < 0 || index1 >= MyColumns.Count)
         return;
@@ -639,6 +641,7 @@ void CColumnsDialog::RecalcLayout(DWORD NewDlgW, DWORD NewDlgH)
 INT_PTR
 CColumnsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (uMsg == WM_COMMAND && RouteDialogCommand(LOWORD(wParam))) return TRUE;
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -658,26 +661,30 @@ CColumnsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // W column headers - these are localized UI strings, not file data.
         LVCOLUMNW lvc;
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
-        lvc.pszText = const_cast<LPWSTR>(LangStr(IDS_COLUMNS_NAME).c_str());
+        auto headerNAME = LangStr(IDS_COLUMNS_NAME);
+        lvc.pszText = headerNAME.data();
         lvc.cx = r.right - 2 * colWidth - (int)(colWidth / 1.4) - GetSystemMetrics(SM_CXVSCROLL);
         lvc.fmt = LVCFMT_LEFT;
         lvc.iSubItem = 0;
         SNDMSG(HListView, LVM_INSERTCOLUMNW, 0, (LPARAM)(LVCOLUMNW*)&lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = const_cast<LPWSTR>(LangStr(IDS_COLUMNS_TYPE).c_str());
+        auto headerTYPE = LangStr(IDS_COLUMNS_TYPE);
+        lvc.pszText = headerTYPE.data();
         lvc.cx = colWidth;
         lvc.iSubItem = 1;
         SNDMSG(HListView, LVM_INSERTCOLUMNW, 1, (LPARAM)(LVCOLUMNW*)&lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = const_cast<LPWSTR>(LangStr(IDS_COLUMNS_LENGTH).c_str());
+        auto headerLENGTH = LangStr(IDS_COLUMNS_LENGTH);
+        lvc.pszText = headerLENGTH.data();
         lvc.cx = colWidth;
         lvc.iSubItem = 2;
         SNDMSG(HListView, LVM_INSERTCOLUMNW, 2, (LPARAM)(LVCOLUMNW*)&lvc);
 
         lvc.mask |= LVCF_SUBITEM;
-        lvc.pszText = const_cast<LPWSTR>(LangStr(IDS_COLUMNS_DECIMALS).c_str());
+        auto headerDECIMALS = LangStr(IDS_COLUMNS_DECIMALS);
+        lvc.pszText = headerDECIMALS.data();
         lvc.cx = (int)(colWidth / 1.4);
         lvc.iSubItem = 3;
         SNDMSG(HListView, LVM_INSERTCOLUMNW, 3, (LPARAM)(LVCOLUMNW*)&lvc);
@@ -685,32 +692,6 @@ CColumnsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         MinDlgW = PrevDlgW = r.right;
         MinDlgH = PrevDlgH = r.bottom;
 
-        break;
-    }
-
-    case WM_COMMAND:
-    {
-        if (LOWORD(wParam) == IDC_COL_RESTORE)
-        {
-            // load the original values
-            int i;
-            for (i = 0; i < MyColumns.Count; i++)
-            {
-                int j;
-                for (j = 0; j < MyColumns.Count; j++)
-                {
-                    if (Renderer->Database.GetColumn(j)->OriginalIndex == i)
-                    {
-                        MyColumns[i] = *Renderer->Database.GetColumn(j);
-                        MyColumns[i].Visible = TRUE; // initially all columns were visible
-                        break;
-                    }
-                }
-                // reflect it in the list view
-                SetLVTexts(i);
-            }
-            return 0;
-        }
         break;
     }
 
@@ -752,7 +733,7 @@ CColumnsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if ((GetKeyState(VK_MENU) & 0x8000) &&
                     (nmhk->wVKey == VK_UP || nmhk->wVKey == VK_DOWN))
                 {
-                    OnMove(nmhk->wVKey == VK_UP);
+                    if (!NamedDialog.Connected()) OnMove(nmhk->wVKey == VK_UP);
                 }
                 break;
             }
@@ -831,4 +812,211 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     }
     return CCommonDialog::DialogProc(uMsg, wParam, lParam);
+}
+
+namespace
+{
+using Fields = sally::plugin_actions::ActionState::Fields;
+void CsvFields(Fields& fields, const CCSVConfig& config, unsigned tag)
+{
+    fields.push_back({tag, static_cast<unsigned>(config.ValueSeparator), {}});
+    fields.push_back({tag + 1, static_cast<unsigned char>(config.ValueSeparatorChar), {}});
+    fields.push_back({tag + 2, static_cast<unsigned>(config.TextQualifier), {}});
+    fields.push_back({tag + 3, static_cast<unsigned>(config.FirstRowAsName), {}});
+}
+}
+Fields CCSVOptionsDialog::ActionFields()
+{
+    auto fields = NamedDialog.Controls(HWindow, {IDC_CSV_AS_SEP, IDC_CSV_TABULATOR, IDC_CSV_SEMICOLON,
+        IDC_CSV_COMMA, IDC_CSV_SPACE, IDC_CSV_OTHER, IDE_CSV_OTHER, IDC_CSV_AS_TQ, IDC_CSV_DOUBLE,
+        IDC_CSV_QUOTES, IDC_CSV_NONE, IDC_CSV_AS_FR, IDC_CSV_ASHEADER, IDC_CSV_ASDATA, IDC_CSV_SETDEF});
+    CsvFields(fields, *CfgCSV, 1);
+    fields.push_back({10, DefaultCfgCSV != nullptr, {}});
+    if (SourceViewer)
+    {
+        SourceViewer->ObserveActions();
+        for (const auto value : SourceViewer->NamedState.Capture()) fields.push_back({11, value, {}});
+    }
+    return fields;
+}
+bool CCSVOptionsDialog::ActionAvailable(unsigned command)
+{
+    return command == IDC_CSV_SETDEF && SourceCurrent() && DefaultCfgCSV && (GetWindowLongPtrW(GetDlgItem(HWindow, command), GWL_STYLE) & WS_VISIBLE) && IsWindowEnabled(GetDlgItem(HWindow, command));
+}
+SallyActionStatusV1 CCSVOptionsDialog::ExecuteAction(unsigned command)
+{
+    if (!ActionAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
+    sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedDialog);
+    if (!modal) return SALLY_ACTION_UNAVAILABLE;
+    CCSVConfig candidate = *DefaultCfgCSV;
+    CTransferInfo transfer(HWindow, ttDataFromWindow);
+    MyTransfer(transfer, &candidate);
+    if (!modal.Finish() || !SourceCurrent()) return SALLY_ACTION_STALE_ORIGIN;
+    if (!transfer.IsGood()) return SALLY_ACTION_UNAVAILABLE;
+    AdvancePreferences();
+    *DefaultCfgCSV = candidate;
+    NamedDialog.Invalidate();
+    return SALLY_ACTION_OK;
+}
+Fields CConfigurationDialog::ActionFields()
+{
+    auto fields = NamedDialog.Controls(HWindow, {IDC_CFG_SAVEPOSONCLOSE, IDC_CFG_SETBYMAINWINDOW, IDE_CFG_FONT, IDB_CFG_FONT, IDB_CFG_CSVOPTIONS});
+    fields.push_back({1, static_cast<unsigned>(UseCustomFont), {}});
+    const std::wstring face(LogFont.lfFaceName, std::find(std::begin(LogFont.lfFaceName), std::end(LogFont.lfFaceName), L'\0'));
+    fields.push_back({2, static_cast<unsigned>(LogFont.lfHeight), face});
+    fields.push_back({3, static_cast<unsigned>(LogFont.lfWidth), {}});
+    fields.push_back({4, static_cast<unsigned>(LogFont.lfEscapement), {}});
+    fields.push_back({5, static_cast<unsigned>(LogFont.lfOrientation), {}});
+    fields.push_back({6, static_cast<unsigned>(LogFont.lfWeight), {}});
+    fields.push_back({7, LogFont.lfItalic, {}}); fields.push_back({8, LogFont.lfUnderline, {}});
+    fields.push_back({9, LogFont.lfStrikeOut, {}}); fields.push_back({10, LogFont.lfCharSet, {}});
+    fields.push_back({11, LogFont.lfOutPrecision, {}}); fields.push_back({12, LogFont.lfClipPrecision, {}});
+    fields.push_back({13, LogFont.lfQuality, {}}); fields.push_back({14, LogFont.lfPitchAndFamily, {}});
+    CsvFields(fields, CSVConfig, 20);
+    return fields;
+}
+bool CConfigurationDialog::ActionAvailable(unsigned command)
+{
+    return command == IDB_CFG_FONT || command == CM_FONT_DEFAULT || command == CM_FONT_CUSTOM ||
+        (command == IDB_CFG_CSVOPTIONS && bEnableCSVOptions && (GetWindowLongPtrW(GetDlgItem(HWindow, command), GWL_STYLE) & WS_VISIBLE));
+}
+SallyActionStatusV1 CConfigurationDialog::ExecuteAction(unsigned command)
+{
+    if (!ActionAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
+    if (command == IDB_CFG_FONT)
+    {
+        SallyActionOriginV1 origin{};
+        if (!NamedDialog.CaptureMenu(origin)) return SALLY_ACTION_UNAVAILABLE;
+        unsigned selected = 0;
+        {
+        struct EndPopup
+        {
+            sally::plugin_actions::DialogActionWindow& Owner;
+            ~EndPopup() { Owner.EndMenu(); }
+        } end{NamedDialog};
+        struct Popup { HMENU Handle = CreatePopupMenu(); ~Popup() { if (Handle) DestroyMenu(Handle); } } popup;
+        if (popup.Handle)
+        {
+            const auto normal = NamedDialog.MenuLabel(CM_FONT_DEFAULT, LangStr(IDS_USEDEFAULTFONT).c_str());
+            const auto custom = NamedDialog.MenuLabel(CM_FONT_CUSTOM, LangStr(IDS_USECUSTOMFONT).c_str());
+            AppendMenuW(popup.Handle, MF_STRING | (UseCustomFont ? 0 : MF_CHECKED), CM_FONT_DEFAULT, normal.c_str());
+            AppendMenuW(popup.Handle, MF_STRING | (UseCustomFont ? MF_CHECKED : 0), CM_FONT_CUSTOM, custom.c_str());
+            TPMPARAMS parameters{}; parameters.cbSize = sizeof(parameters);
+            GetWindowRect(GetDlgItem(HWindow, IDB_CFG_FONT), &parameters.rcExclude);
+            selected = TrackPopupMenuEx(popup.Handle, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
+                parameters.rcExclude.right, parameters.rcExclude.top, HWindow, &parameters);
+        }
+        } // destroy the menu and end its input scope before invoking a child action
+        if (selected) NamedDialog.Route(selected, &origin);
+    }
+    else if (command == CM_FONT_DEFAULT)
+    {
+        UseCustomFont = FALSE; SetFontText(); NamedDialog.Invalidate();
+    }
+    else
+    {
+        sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedDialog);
+        if (!modal) return SALLY_ACTION_UNAVAILABLE;
+        if (command == CM_FONT_CUSTOM)
+        {
+            LOGFONT candidate = LogFont;
+            CHOOSEFONT font{}; font.lStructSize = sizeof(font); font.hwndOwner = HWindow;
+            font.lpLogFont = &candidate; font.iPointSize = 10;
+            font.Flags = CF_NOVERTFONTS | CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT;
+            const bool chosen = ChooseFont(&font) != 0;
+            if (!modal.Finish()) return SALLY_ACTION_STALE_ORIGIN;
+            if (chosen) { LogFont = candidate; UseCustomFont = TRUE; SetFontText(); }
+        }
+        else
+        {
+            CCSVConfig candidate = CSVConfig;
+            const auto accepted = CCSVOptionsDialog(HWindow, &candidate, nullptr).Execute() == IDOK;
+            if (!modal.Finish()) return SALLY_ACTION_STALE_ORIGIN;
+            if (accepted) CSVConfig = candidate;
+        }
+    }
+    return SALLY_ACTION_OK;
+}
+bool CColumnsDialog::SourceCurrent()
+{
+    if (!SourceOrigin) return true; // standalone recovery fixtures have no owning viewer
+    if (!Renderer->Viewer) return false;
+    Renderer->Viewer->ObserveActions();
+    return Renderer->Viewer->NamedState.Matches(*SourceOrigin);
+}
+Fields CColumnsDialog::ActionFields()
+{
+    Fields fields{{1, static_cast<unsigned>(ListView_GetNextItem(HListView, -1, LVNI_SELECTED)), {}}};
+    if (Renderer->Viewer)
+    {
+        Renderer->Viewer->ObserveActions();
+        for (const auto value : Renderer->Viewer->NamedState.Capture()) fields.push_back({2, value, {}});
+    }
+    for (int i = 0; i < MyColumns.Count; ++i)
+    {
+        fields.push_back({3, static_cast<unsigned>(MyColumns[i].OriginalIndex), {}});
+        fields.push_back({4, static_cast<unsigned>(MyColumns[i].Visible), {}});
+        fields.push_back({5, static_cast<unsigned>(MyColumns[i].Width), {}});
+    }
+    return fields;
+}
+bool CColumnsDialog::ActionAvailable(unsigned command)
+{
+    if (!SourceCurrent()) return false;
+    const int index = ListView_GetNextItem(HListView, -1, LVNI_SELECTED);
+    return command == IDC_COL_RESTORE || (command == CM_COLUMNS_MOVE_UP && index > 0) ||
+        (command == CM_COLUMNS_MOVE_DOWN && index >= 0 && index + 1 < MyColumns.Count);
+}
+bool CColumnsDialog::ExtraActionKey(HWND window, unsigned key, bool control, bool shift, bool alt)
+{
+    // AltGr stays with Windows. Preserve the left-Alt modifier aliases actually
+    // consumed by the old list-view handler, including Ctrl/Shift combinations.
+    return window == HListView && alt && GetKeyState(VK_RMENU) >= 0 && (key == VK_UP || key == VK_DOWN);
+}
+SallyActionStatusV1 CColumnsDialog::ExecuteAction(unsigned command)
+{
+    if (!ActionAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
+    if (command == IDC_COL_RESTORE)
+    {
+            // load the original values
+            int i;
+            for (i = 0; i < MyColumns.Count; i++)
+            {
+                int j;
+                for (j = 0; j < MyColumns.Count; j++)
+                {
+                    if (Renderer->Database.GetColumn(j)->OriginalIndex == i)
+                    {
+                        MyColumns[i] = *Renderer->Database.GetColumn(j);
+                        MyColumns[i].Visible = TRUE; // initially all columns were visible
+                        break;
+                    }
+                }
+                // reflect it in the list view
+                SetLVTexts(i);
+            }
+
+    }
+    else OnMove(command == CM_COLUMNS_MOVE_UP);
+    NamedDialog.Invalidate();
+    return SALLY_ACTION_OK;
+}
+
+bool CCSVOptionsDialog::SourceCurrent()
+{
+    if (!SourceOrigin) return true;
+    if (!SourceViewer) return false;
+    SourceViewer->ObserveActions();
+    return SourceViewer->NamedState.Matches(*SourceOrigin);
+}
+
+void CColumnsDialog::RememberColumnLabels(const CDatabaseColumn& column)
+{
+    std::wstring name;
+    if (Renderer->Database.GetIsUnicode())
+        name = column.Name ? reinterpret_cast<const wchar_t*>(column.Name) : L"";
+    else if (column.Name)
+        sally::dbviewer::DecodeLegacyDisplayText(column.Name, strlen(column.Name),
+            Renderer->UseCodeTable ? reinterpret_cast<const unsigned char*>(Renderer->CodeTable) : nullptr, name);
+    ColumnLabels.insert_or_assign(column.OriginalIndex, std::make_pair(std::move(name), column.Type ? column.Type : L""));
 }

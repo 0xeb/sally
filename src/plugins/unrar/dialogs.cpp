@@ -78,29 +78,23 @@ CNextVolumeDialog::CNextVolumeDialog(HWND parent, std::wstring& volumeName,
 
 INT_PTR WINAPI NextVolumeDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    CALL_STACK_MESSAGE4("NextVolumeDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
-                        lParam);
-    static CNextVolumeDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto* dialog = reinterpret_cast<CNextVolumeDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        // SalamanderGUI->ArrangeHorizontalLines(hDlg); // should be called, but we skip it here because there are no horizontal lines
-        dlg = (CNextVolumeDialog*)lParam;
-        dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        dialog = reinterpret_cast<CNextVolumeDialog*>(lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dialog));
+        dialog->Dlg = hDlg;
     }
-    return FALSE;
+    const auto result = dialog ? dialog->DialogProc(uMsg, wParam, lParam) : FALSE;
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    return result;
 }
 
 INT_PTR
 CNextVolumeDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CNextVolumeDialog::Proceed()");
+    if (!ActionCall) return IDCANCEL;
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK),
                           Parent, NextVolumeDlgProc, (LPARAM)this);
 }
@@ -113,8 +107,21 @@ CNextVolumeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     switch (uMsg)
     {
     case WM_INITDIALOG:
-        return OnInit(wParam, lParam);
+    {
+        const auto result = OnInit(wParam, lParam);
+        if (!NamedActions.Initialize(Dlg, [this] {
+            auto fields = sally::plugin_actions::DialogActionWindow::Controls(Dlg, {IDC_FILENAME, IDC_BROWSE});
+            fields.push_back({20000, 0, CurrentPath});
+            return fields;
+        })) { EndDialog(Dlg, IDCANCEL); return FALSE; }
+        return result;
+    }
+    case WM_DESTROY:
+        NamedActions.Window.Close();
+        break;
     case WM_COMMAND:
+        if (NamedActions.Route(LOWORD(wParam))) return TRUE;
+        if (NamedActions.Busy() && (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)) return TRUE;
         switch (LOWORD(wParam))
         {
         case IDOK:
@@ -192,7 +199,7 @@ BOOL CNextVolumeDialog::OnBrowse(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     ofn.lpstrTitle = dialogTitle.c_str();
 
     if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn, selectedFiles) &&
-        selectedFiles.size() == 1)
+        selectedFiles.size() == 1 && NamedActions.Continuation())
     {
         VolumeName.swap(selectedFiles[0]);
         SendDlgItemMessage(Dlg, IDC_FILENAME, WM_SETTEXT, 0, (LPARAM)VolumeName.c_str());
@@ -273,6 +280,7 @@ INT_PTR
 CContinuedFileDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CContinuedFileDialog::Proceed()");
+    if (!ActionCall) return IDCANCEL;
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_ERROR),
                           Parent, ContinuedFileDlgProc, (LPARAM)this);
 }
@@ -366,6 +374,7 @@ INT_PTR
 CConfigDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Proceed()");
+    if (!ActionCall) return IDCANCEL;
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG),
                           Parent, ConfigDlgProc, (LPARAM)this);
 }
@@ -464,6 +473,7 @@ INT_PTR
 CPasswordDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CPasswordDialog::Proceed()");
+    if (!ActionCall) return IDCANCEL;
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_PASSWORD),
                           Parent, PasswordDlgProc, (LPARAM)this);
 }
@@ -586,6 +596,7 @@ INT_PTR
 CAttentionDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CAttentionDialog::Proceed()");
+    if (!ActionCall) return IDCANCEL;
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_WARNING),
                           Parent, AttentionDlgProc, (LPARAM)this);
 }

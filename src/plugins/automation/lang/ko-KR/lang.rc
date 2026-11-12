@@ -19,7 +19,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_INPUTBOX DIALOGEX 75, 140, 205, 64
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "입력 상자"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "프롬프트:",IDC_PROMPT,8,8,189,8
     EDITTEXT        IDC_INPUTBOX,8,18,189,12,ES_AUTOHSCROLL
@@ -30,7 +30,7 @@ END
 IDD_CONFIG DIALOGEX 75, 140, 332, 143
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "자동화 설정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "스크립트 디렉터리(&S):",IDC_DIRLISTHEADER,8,9,67,8
     CONTROL         "",IDC_DIRLIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_EDITLABELS | LVS_NOCOLUMNHEADER | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,8,19,316,73
@@ -107,4 +107,17 @@ BEGIN
     IDS_ABORTTIP            "실행 중인 스크립트 중단\tCtrl+Break"
     IDS_MAINWINDOWLOCKED    "자동화 플러그인이 Sally 창을 잠갔습니다. 실행 중인 스크립트를 완료하십시오."
     IDS_ENGINECREATEFAIL    "스크립팅 엔진을 초기화하지 못했습니다."
+END
+
+STRINGTABLE
+BEGIN
+    4000 "스크립트 폴더 추가"
+    4001 "스크립트 폴더 편집"
+    4002 "목록에서 스크립트 폴더 제거"
+    4003 "스크립트 폴더 위로 이동"
+    4004 "스크립트 폴더 아래로 이동"
+    4005 "스크립트 폴더 찾아보기"
+    4006 "Sally 폴더 변수 삽입"
+    4007 "환경 변수 삽입"
+    4090 "명령 팔레트"
 END

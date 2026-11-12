@@ -121,3 +121,8 @@ STRINGTABLE
   IDS_USER_ABORT, "Interruption de l'utilisateur."
   IDS_ERROR, "Erreur"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+END

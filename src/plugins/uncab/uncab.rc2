@@ -11,3 +11,6 @@
 
 #include "versinfo.rh2"
 #include "versinfo.rc2"
+
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

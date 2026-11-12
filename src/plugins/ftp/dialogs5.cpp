@@ -28,7 +28,7 @@ static void AppendOperationStatus(std::wstring& status, std::wstring_view additi
 
 COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
                              CFTPQueue* queue, CFTPWorkersList* workersList)
-    : CDialog(HLanguage, IDD_OPERATIONDLG, IDD_OPERATIONDLG, parent, ooStatic), ErrorsIndexes(10, 200)
+    : CActionDialog(HLanguage, IDD_OPERATIONDLG, IDD_OPERATIONDLG, parent, ooStatic), ErrorsIndexes(10, 200)
 {
     Oper = oper;
     Queue = queue;

@@ -1572,23 +1572,30 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
 
 void CPluginFSInterface::ShowSecurityInfo(HWND hParent)
 {
+    sally::plugin_actions::ActionCallGate::Lease module(sally::ftp_actions::Calls());
+    if (!module) return;
+    CommandLease lease(*this);
+    if (CommandClosePending) return;
+    const auto stillCurrent = CaptureCommandOrigin();
     if (ControlConnection)
     {
-        CCertificate* cert = ControlConnection->GetCertificate();
-        if (cert != NULL)
+        const std::shared_ptr<CCertificate> cert(ControlConnection->GetCertificate(), [](CCertificate* value) { if (value) value->Release(); });
+        if (cert)
         {
             cert->ShowCertificate(hParent);
 
             std::wstring certificateError;
             int panel;
-            if (SalamanderGeneral->GetPanelWithPluginFS(this, panel))
+            if (stillCurrent() && SalamanderGeneral->GetPanelWithPluginFS(this, panel))
             { // the user might have imported the certificate or deleted it from the MS store, verify the state and show it in the panel
                 bool verified = cert->CheckCertificate(certificateError);
-                cert->SetVerified(verified);
-                SalamanderGeneral->ShowSecurityIcon(panel, TRUE, verified,
-                                                    SPLLoadStrOwned(SalamanderGeneral, HLanguage, verified ? IDS_SSL_SECURITY_OK : IDS_SSL_SECURITY_UNVERIFIED).c_str());
+                if (stillCurrent())
+                {
+                    cert->SetVerified(verified);
+                    SalamanderGeneral->ShowSecurityIcon(panel, TRUE, verified,
+                                                        SPLLoadStrOwned(SalamanderGeneral, HLanguage, verified ? IDS_SSL_SECURITY_OK : IDS_SSL_SECURITY_UNVERIFIED).c_str());
+                }
             }
-            cert->Release();
         }
     }
 }

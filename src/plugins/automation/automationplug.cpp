@@ -19,6 +19,8 @@
 #include "lang\lang.rh"
 #include "engassoc.h"
 #include "cfgdlg.h"
+#include "action_lifetime.h"
+#include "command_actions.h"
 #include "abortpalette.h"
 #include "versinfo.rh2"
 #include "persistence.h"
@@ -59,6 +61,9 @@ BOOL WINAPI CAutomationMenuExtInterface::ExecuteMenuItem(
     int id,
     DWORD eventMask)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return FALSE;
+
     CScriptInfo::EXECUTION_INFO info;
     bool bExecuted = false;
     bool bRunScript = false;
@@ -83,13 +88,30 @@ BOOL WINAPI CAutomationMenuExtInterface::ExecuteMenuItem(
     }
     else if (id == CmdScriptPopupMenu)
     {
+        const auto connection = sally::plugin_actions::GetConnection();
+        if (connection && connection->Host.CaptureMainMenuOrigin)
+        {
+            if (m_popupOrigin) connection->Host.InvokeMainMenuOrigin(connection->Connection, m_popupOrigin, 0);
+            m_popupOrigin = 0;
+            if (connection->Host.CaptureMainMenuOrigin(connection->Connection, &m_popupOrigin) != SALLY_ACTION_OK) return FALSE;
+        }
         m_bDeferredPopup = true;
         SalamanderGeneral->PostPluginMenuChanged();
     }
     else if (id == CmdOpenPopupMenu)
     {
+        const auto connection = sally::plugin_actions::GetConnection();
+        const auto origin = m_popupOrigin;
+        m_popupOrigin = 0;
+        const auto menuGeneration = m_scriptMenuGeneration;
         id = ExecuteScriptMenu();
-        return ExecuteMenuItem(salamander, parent, id, eventMask);
+        if (connection && connection->Host.InvokeMainMenuOrigin)
+        {
+            if (origin) connection->Host.InvokeMainMenuOrigin(connection->Connection, origin,
+                menuGeneration == m_scriptMenuGeneration && id > 0 ? static_cast<std::uint32_t>(id) : 0);
+            return FALSE; // The shared dispatcher owns execution and deselection.
+        }
+        return id > 0 ? ExecuteMenuItem(salamander, parent, id, eventMask) : FALSE;
     }
     else
     {
@@ -112,6 +134,9 @@ DWORD WINAPI CAutomationMenuExtInterface::GetMenuItemState(
     int id,
     DWORD eventMask)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return 0;
+
     if (id == CmdRunFocusedScript)
     {
         if ((eventMask & (MENU_EVENT_DISK | MENU_EVENT_FILE_FOCUSED)) != (MENU_EVENT_DISK | MENU_EVENT_FILE_FOCUSED))
@@ -268,6 +293,11 @@ void WINAPI CAutomationMenuExtInterface::BuildMenu(
     HWND parent,
     CSalamanderBuildMenuAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return ;
+
+    if (m_scriptMenuGeneration != UINT64_MAX) ++m_scriptMenuGeneration;
+    else return;
     // refresh script list
     g_oScriptLookup.Refresh();
 
@@ -458,6 +488,9 @@ void CAutomationPluginInterface::Connect(
     HWND parent,
     CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return ;
+
     CGUIIconListAbstract* pIcons;
     BOOL bLoaded;
 
@@ -505,6 +538,9 @@ void CAutomationPluginInterface::Connect(
 
 void CAutomationPluginInterface::About(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return ;
+
     const std::wstring message = SPLFormatStringOwned(
         L"%ls %ls\n\n%ls\n\n%ls",
         SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_PLUGINNAME).c_str(),
@@ -521,6 +557,7 @@ void CAutomationPluginInterface::About(HWND parent)
 
 BOOL WINAPI CAutomationPluginInterface::Release(HWND parent, BOOL force)
 {
+    if (!sally::automation_actions::Calls().Release(force != FALSE)) return FALSE;
     ReleaseWinLib(g_hInstance);
     UninitializeAbortableModalDialogWrapper();
 
@@ -541,6 +578,9 @@ void WINAPI CAutomationPluginInterface::LoadConfiguration(
     HKEY hKey,
     CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return ;
+
     DWORD dwVersion;
     DWORD dwArbitrary;
     CALL_STACK_MESSAGE1("CAutomationPluginInterface::LoadConfiguration(, ,)");
@@ -633,6 +673,9 @@ void WINAPI CAutomationPluginInterface::SaveConfiguration(
     HKEY hKey,
     CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return ;
+
     CALL_STACK_MESSAGE1("CAutomationPluginInterface::SaveConfiguration(, ,)");
 
     if (hKey != NULL)
@@ -692,6 +735,9 @@ void WINAPI CAutomationPluginInterface::SaveConfiguration(
 
 void WINAPI CAutomationPluginInterface::Configuration(HWND hwndParent)
 {
+    sally::plugin_actions::ActionCallGate::Lease actionCall(sally::automation_actions::Calls());
+    if (!actionCall) return ;
+
     CALL_STACK_MESSAGE1("CAutomationPluginInterface::Configuration()");
 
     CAutomationConfigDialog(hwndParent).Execute();

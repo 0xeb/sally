@@ -106,7 +106,9 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     {
         //    TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 4");
         //    CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 4");
-        view->SetObjectOrigin(ooAllocated); // switch from ooStatic because the window was created successfully
+        // Ownership moves to the viewer thread after successful creation.
+        // WM_DESTROY can run inside an action callback or modal continuation;
+        // retain the C++ controller until the message loop has unwound.
         data->Success = TRUE;
         // show the window immediately so it does not annoyingly "pop up" later
         //    TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 5");
@@ -134,6 +136,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
 
     if (ok) // if the window was created, run the application loop
     {
+        std::unique_ptr<CViewerWindow> ownedView(view);
         CALL_STACK_MESSAGE1("ThreadViewerMessageLoopBody::message_loop");
         // the SalGetFullName/OpenFile fallback is gone with the narrow half
         // it read from; nameW is the only representation CTVData carries now.
@@ -141,15 +144,16 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
             view->OpenFile(nameW.c_str(), hasCaption ? caption.c_str() : NULL, wholeCaption);
 
         MSG msg;
-        HWND viewHWindow = view->HWindow; // because WM_QUIT leaves the window object unallocated
-        while (GetMessageW(&msg, NULL, 0, 0))
+        HWND viewHWindow = view->HWindow;
+        while (GetMessageW(&msg, NULL, 0, 0) > 0)
         {
-            if (!TranslateAccelerator(viewHWindow, ViewerTable, &msg))
+            if (!view->TranslateNamedAction(msg))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
         }
+        if (IsWindow(viewHWindow)) DestroyWindow(viewHWindow);
     }
 
     ThreadViewerMessageLoopBodyAux();
@@ -348,6 +352,7 @@ BOOL CViewerWindow::InitFindDialog(CFindSetDialog& dlg, BOOL reportErrors)
 
 void CViewerWindow::ConfigHasChanged()
 {
+    InvalidateNamedActions();
     CALL_STACK_MESSAGE1("CViewerWindow::ConfigHasChanged()");
     BOOL fatalErr = FALSE;
     FileChanged(NULL, FALSE, fatalErr, FALSE); // restart viewer
@@ -737,6 +742,7 @@ void CViewerWindow::HeightChanged(BOOL& fatalErr)
 
 void CViewerWindow::OpenFile(const wchar_t* file, const wchar_t* caption, BOOL wholeCaption)
 {
+    InvalidateNamedActions();
     CALL_STACK_MESSAGE3("CViewerWindow::OpenFile(%S, %S)", file != NULL ? file : L"", caption != NULL ? caption : L"");
 
     Caption.clear();
@@ -788,6 +794,7 @@ HANDLE CViewerWindow::OpenViewedFile(DWORD flags) const
 
 void CViewerWindow::ClearViewedFile()
 {
+    InvalidateNamedActions();
     FileNameW.clear();
 }
 
@@ -856,6 +863,7 @@ int CViewerWindow::SalMessageBoxViewerPaintBlocked(HWND hParent, const wchar_t* 
 void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalErr,
                                 BOOL detectFileType, BOOL* calledHeightChanged)
 {
+    InvalidateNamedActions();
     CALL_STACK_MESSAGE3("CViewerWindow::FileChanged(, %d, , %d,)", testOnlyFileSize, detectFileType);
     fatalErr = FALSE;
     if (calledHeightChanged != NULL)
@@ -1628,6 +1636,7 @@ CViewerWindow::FindBegin(__int64 seek, BOOL& fatalErr)
 
 void CViewerWindow::ChangeType(CViewType type)
 {
+    InvalidateNamedActions();
     CALL_STACK_MESSAGE2("CViewerWindow::ChangeType(%d)", type);
     __int64 startSel = StartSelection;
     __int64 endSel = EndSelection;

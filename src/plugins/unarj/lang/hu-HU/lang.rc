@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "A fájl nem található."
   IDS_ERROR, "Hiba"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Parancspaletta"
+END

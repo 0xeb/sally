@@ -564,6 +564,13 @@ CComboboxEdit::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
+    case EM_SETSEL:
+    {
+        const auto result = CWindow::WindowProc(uMsg, wParam, lParam);
+        SendMessageW(HWindow, EM_GETSEL, reinterpret_cast<WPARAM>(&SelStart), reinterpret_cast<LPARAM>(&SelEnd));
+        SendMessageW(GetParent(GetParent(HWindow)), WM_APP + 0x347, 0, 0);
+        return result;
+    }
     case EM_REPLACESEL:
     {
         LRESULT res = CWindow::WindowProc(uMsg, wParam, lParam);
@@ -596,6 +603,7 @@ void CComboboxEdit::SetSel(DWORD start, DWORD end)
         SelStart = start;
         SelEnd = end;
         SetSelOnFocus = TRUE;
+        SendMessageW(GetParent(GetParent(HWindow)), WM_APP + 0x347, 0, 0);
     }
 }
 
@@ -1127,6 +1135,8 @@ void CConfigDialog::Transfer(CTransferInfo& ti)
         Command = SPLGetDlgItemTextOwned(HWindow, IDE_COMMAND);
         Arguments = SPLGetDlgItemTextOwned(HWindow, IDE_ARGUMENTS);
         InitDir = SPLGetDlgItemTextOwned(HWindow, IDE_INITDIR);
+        ManualModeLogFont = Font;
+        UseCustomFont = CustomFont;
     }
     ti.CheckBox(IDC_CONFIRMESCCLOSE, ConfirmESCClose);
 }
@@ -1145,265 +1155,26 @@ CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SalGUI->ChangeToArrowButton(HWindow, IDB_INITDIRHELP);
         SalGUI->AttachButton(HWindow, IDB_FONT, BTF_RIGHTARROW);
         SG->MultiMonCenterWindow(HWindow, Parent, FALSE);
+        if (!InitializeActions()) PostMessageW(HWindow, WM_COMMAND, IDCANCEL, 0);
         break;
     }
 
     case WM_COMMAND:
-    {
-        switch (LOWORD(wParam))
+        if (sally::plugin_actions::GetConnection() && sally::renamer_actions::Lookup(L"configuration", LOWORD(wParam)))
         {
-        case IDB_BROWSE:
-        {
-            RECT r;
-            GetWindowRect((HWND)lParam, &r);
-
-            // create the menu
-            MENU_TEMPLATE_ITEM templ[] =
-                {
-                    {MNTT_PB, 0, 0, 0, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_BROWSE, MNTS_ALL, 1, -1, 0, NULL},
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-
-                    {MNTT_IT, IDS_EXP_WINDIR, MNTS_ALL, 2, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_SYSDIR, MNTS_ALL, 3, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_SALDIR, MNTS_ALL, 4, -1, 0, NULL},
-
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-
-                    {MNTT_IT, IDS_EXP_ENVVAR, MNTS_ALL, 30, -1, 0, NULL},
-
-                    {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
-
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            if (cmd > 0)
-            {
-                if (cmd == 1)
-                {
-                    std::wstring path = SPLGetDlgItemTextOwned(HWindow, IDE_COMMAND);
-                    if (ShowOpenFileDialog(HWindow, NULL, LangStr(IDS_EXEFILES).c_str(), path))
-                        SetDlgItemTextW(HWindow, IDE_COMMAND, path.c_str());
-                }
-                else if (cmd == 30)
-                {
-                    SendDlgItemMessageW(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM)L"$[]");
-                }
-                else
-                {
-                    // double-check just to be sure
-                    if (cmd < 30)
-                    {
-                        std::wstring var = L"$(" + std::wstring(ExpCommandVariables[cmd - 2].Name) + L")";
-                        SendDlgItemMessageW(HWindow, IDE_COMMAND, EM_REPLACESEL, TRUE, (LPARAM)var.c_str());
-                    }
-                }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
+            NamedActions.Route(LOWORD(wParam));
             return TRUE;
         }
-
-        case IDB_ARGHELP:
+        // Older hosts use the same native consumers with their original menu choices.
+        if (!sally::plugin_actions::GetConnection() && sally::renamer_actions::Lookup(L"configuration", LOWORD(wParam)))
         {
-            RECT r;
-            GetWindowRect((HWND)lParam, &r);
-
-            // create the menu
-            MENU_TEMPLATE_ITEM templ[] =
-                {
-                    {MNTT_PB, 0, 0, 0, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_FULLNAME, MNTS_ALL, 1, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DRIVE, MNTS_ALL, 2, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_PATH, MNTS_ALL, 3, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_NAME, MNTS_ALL, 4, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_NAMEPART, MNTS_ALL, 5, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_EXTPART, MNTS_ALL, 6, -1, 0, NULL},
-
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-
-                    {MNTT_IT, IDS_EXP_FULLPATH, MNTS_ALL, 7, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_WINDIR, MNTS_ALL, 8, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_SYSDIR, MNTS_ALL, 9, -1, 0, NULL},
-
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-
-                    {MNTT_IT, IDS_EXP_DOSFULLNAME, MNTS_ALL, 10, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSDRIVE, MNTS_ALL, 11, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSPATH, MNTS_ALL, 12, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSNAME, MNTS_ALL, 13, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSNAMEPART, MNTS_ALL, 14, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSEXTPART, MNTS_ALL, 15, -1, 0, NULL},
-
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-
-                    {MNTT_IT, IDS_EXP_DOSFULLPATH, MNTS_ALL, 16, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSWINDIR, MNTS_ALL, 17, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DOSSYSDIR, MNTS_ALL, 18, -1, 0, NULL},
-
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-
-                    {MNTT_IT, IDS_EXP_ENVVAR, MNTS_ALL, 30, -1, 0, NULL},
-
-                    {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
-
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            if (cmd > 0)
-            {
-                if (cmd == 30)
-                {
-                    SendDlgItemMessageW(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM)L"$[]");
-                }
-                else
-                {
-                    // double-check just to be sure
-                    if (cmd < 19)
-                    {
-                        std::wstring var = L"$(" + std::wstring(ExpArgumentsVariables[cmd - 1].Name) + L")";
-                        SendDlgItemMessageW(HWindow, IDE_ARGUMENTS, EM_REPLACESEL, TRUE, (LPARAM)var.c_str());
-                    }
-                }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
+            ExecuteAction(LOWORD(wParam));
             return TRUE;
-        }
-
-        case IDB_INITDIRHELP:
-        {
-            RECT r;
-            GetWindowRect((HWND)lParam, &r);
-
-            // create the menu
-            MENU_TEMPLATE_ITEM templ[] =
-                {
-                    {MNTT_PB, 0, 0, 0, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_DRIVE, MNTS_ALL, 1, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_PATH, MNTS_ALL, 2, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_FULLPATH, MNTS_ALL, 3, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_WINDIR, MNTS_ALL, 4, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_SYSDIR, MNTS_ALL, 5, -1, 0, NULL},
-                    {MNTT_SP, 0, MNTS_ALL, 0, -1, 0, NULL},
-                    {MNTT_IT, IDS_EXP_ENVVAR, MNTS_ALL, 30, -1, 0, NULL},
-                    {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
-
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            if (cmd > 0)
-            {
-                if (cmd == 30)
-                {
-                    SendDlgItemMessageW(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM)L"$[]");
-                }
-                else
-                {
-                    // double-check just to be sure
-                    if (cmd < 6)
-                    {
-                        std::wstring var = L"$(" + std::wstring(ExpInitDirVariables[cmd - 1].Name) + L")";
-                        SendDlgItemMessageW(HWindow, IDE_INITDIR, EM_REPLACESEL, TRUE, (LPARAM)var.c_str());
-                    }
-                }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
-            return TRUE;
-        }
-
-        case IDB_FONT:
-        {
-            RECT r;
-            GetWindowRect((HWND)lParam, &r);
-
-            // create the menu
-            MENU_TEMPLATE_ITEM templ[] =
-                {
-                    {MNTT_PB, 0, 0, 0, -1, 0, NULL},
-                    {MNTT_IT, IDS_MENU_AUTOFONT, MNTS_ALL, CMD_AUTOFONT, -1, 0, NULL},
-                    {MNTT_IT, IDS_MENU_CUSTOMFONT, MNTS_ALL, CMD_FONT, -1, 0, NULL},
-                    {MNTT_PE, 0, 0, 0, -1, 0, NULL}};
-
-            CGUIMenuPopupAbstract* menu = SalGUI->CreateMenuPopup();
-            if (!menu)
-                return TRUE;
-            if (!menu->LoadFromTemplate(HLanguage, templ, NULL, NULL, NULL))
-            {
-                SalGUI->DestroyMenuPopup(menu);
-                return TRUE;
-            }
-            menu->CheckItem(CMD_AUTOFONT, FALSE, !UseCustomFont);
-            menu->CheckItem(CMD_FONT, FALSE, UseCustomFont);
-
-            DWORD cmd = menu->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_NONOTIFY,
-                                    r.right, r.top, HWindow, NULL);
-
-            switch (cmd)
-            {
-            case CMD_FONT:
-            {
-                CHOOSEFONT cf;
-                LOGFONT logFont = ManualModeLogFont;
-                memset(&cf, 0, sizeof(CHOOSEFONT));
-                cf.lStructSize = sizeof(CHOOSEFONT);
-                cf.hwndOwner = HWindow;
-                cf.hDC = NULL;
-                cf.lpLogFont = &logFont;
-                cf.iPointSize = 10;
-                cf.Flags = CF_SCREENFONTS | CF_ENABLEHOOK | CF_FORCEFONTEXIST;
-                if (UseCustomFont)
-                    cf.Flags |= CF_INITTOLOGFONTSTRUCT;
-                cf.lpfnHook = ComDlgHookProc;
-                if (ChooseFont(&cf) != 0)
-                {
-                    ManualModeLogFont = logFont;
-                    UseCustomFont = TRUE;
-                }
-                break;
-            }
-
-            case CMD_AUTOFONT:
-            {
-                UseCustomFont = FALSE;
-                break;
-            }
-            }
-
-            SalGUI->DestroyMenuPopup(menu);
-            return TRUE;
-        }
         }
         break;
-    }
+    case WM_DESTROY:
+        NamedActions.Close();
+        break;
     }
     return CDialog::DialogProc(uMsg, wParam, lParam);
 }

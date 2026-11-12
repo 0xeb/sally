@@ -9,6 +9,7 @@
 
 #include "configuration_dialog.h"
 #include "dialogs.h"
+#include "dialog_action_window.h"
 #include "pictview.rh2"
 #include "lang/lang.rh"
 
@@ -87,17 +88,29 @@ protected:
                 if (slot.Button != nullptr)
                     slot.Button->SetColor(slot.Color, slot.Color);
             }
-            break;
-
-        case WM_COMMAND:
-            for (ColorSlot& slot : m_slots)
             {
-                if (LOWORD(wParam) == slot.Control)
-                {
-                    ChooseSlotColor(slot);
-                    return 0;
-                }
+                const auto result = CConfigPage::DialogProc(message, wParam, lParam);
+                m_actions.Initialize(HWindow, L"colors", ViewerText(IDS_PV_COMMAND_PALETTE),
+                    [this]
+                    {
+                        auto fields = DialogActionWindow::Controls(HWindow, {IDC_CFGCLR_BORDER, IDC_CFGCLR_BKGND, IDC_CFGCLR_FS_BORDER, IDC_CFGCLR_FS_BKGND});
+                        for (unsigned i = 0; i < std::size(m_slots); ++i) fields.push_back({i, m_slots[i].Color, {}});
+                        return fields;
+                    },
+                    [this](unsigned command) { return m_gui && ColorSlotIndex(command) < std::size(m_slots); },
+                    [this](unsigned command) { return ExecuteColorAction(command); });
+                return result;
             }
+        case WM_DESTROY:
+            m_actions.Close();
+            break;
+        case WM_COMMAND:
+            if (DialogActionForCommand(L"colors", LOWORD(wParam)))
+            {
+                m_actions.Route(LOWORD(wParam));
+                return TRUE;
+            }
+
             break;
         }
         return CConfigPage::DialogProc(message, wParam, lParam);
@@ -113,57 +126,73 @@ private:
         CGUIColorArrowButtonAbstract* Button = nullptr;
     };
 
-    // The button's popup offers a custom color or the automatic (default) one.
-    void ChooseSlotColor(ColorSlot& slot)
+    std::size_t ColorSlotIndex(unsigned command) const
     {
-        if (m_gui == nullptr)
-            return;
-        CGUIMenuPopupAbstract* popup = m_gui->CreateMenuPopup();
-        if (popup == nullptr)
-            return;
-        const bool automatic = slot.Color == slot.Default;
-        MENU_ITEM_INFO item = {};
-        item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
-        item.Type = MENU_TYPE_STRING | MENU_TYPE_RADIOCHECK;
-        std::wstring custom = ViewerText(IDS_CUSTOM_COLOR);
-        item.String = custom.data();
-        item.ID = 1;
-        item.State = automatic ? 0 : MENU_STATE_CHECKED;
-        popup->InsertItem(0xFFFFFFFF, TRUE, &item);
-        std::wstring automaticText = ViewerText(IDS_AUTOMATIC_COLOR);
-        item.String = automaticText.data();
-        item.ID = 2;
-        item.State = automatic ? MENU_STATE_CHECKED : 0;
-        popup->InsertItem(0xFFFFFFFF, TRUE, &item);
-
-        RECT rect = {};
-        GetWindowRect(GetDlgItem(HWindow, slot.Control), &rect);
-        popup->SetSelectedItemIndex(0);
-        const DWORD command = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_SELECT,
-                                           rect.right, rect.top, HWindow, &rect);
-        m_gui->DestroyMenuPopup(popup);
-
-        if (command == 1)
+        for (std::size_t i = 0; i < std::size(m_slots); ++i)
+            if (command == static_cast<unsigned>(m_slots[i].Control) || command == ColorCustomCommand(static_cast<unsigned>(i)) || command == ColorAutomaticCommand(static_cast<unsigned>(i))) return i;
+        return std::size(m_slots);
+    }
+    SallyActionStatusV1 ExecuteColorAction(unsigned command)
+    {
+        const auto index = ColorSlotIndex(command);
+        if (index == std::size(m_slots) || !m_gui) return SALLY_ACTION_UNSUPPORTED;
+        auto& slot = m_slots[index];
+        if (command == static_cast<unsigned>(slot.Control)) return ChooseSlotColor(index);
+        if (command == ColorCustomCommand(static_cast<unsigned>(index)))
         {
+            DialogActionWindow::ModalOperation modal(m_actions);
+            if (!modal) return SALLY_ACTION_UNAVAILABLE;
             static COLORREF customColors[16] = {};
-            CHOOSECOLORW choose = {};
-            choose.lStructSize = sizeof(choose);
-            choose.hwndOwner = HWindow;
-            choose.lpCustColors = customColors;
-            choose.rgbResult = slot.Color;
+            CHOOSECOLORW choose{};
+            choose.lStructSize = sizeof(choose); choose.hwndOwner = GetAncestor(HWindow, GA_ROOT);
+            choose.lpCustColors = customColors; choose.rgbResult = slot.Color;
             choose.Flags = CC_RGBINIT | CC_FULLOPEN | CC_SOLIDCOLOR;
-            if (!ChooseColorW(&choose))
-                return;
+            const bool accepted = ChooseColorW(&choose) != FALSE;
+            if (!modal.Finish()) return SALLY_ACTION_STALE_ORIGIN;
+            if (!accepted) return SALLY_ACTION_OK;
             slot.Color = choose.rgbResult;
         }
-        else if (command == 2)
-            slot.Color = slot.Default;
-        else
-            return;
-        if (slot.Button != nullptr)
-            slot.Button->SetColor(slot.Color, slot.Color);
+        else slot.Color = slot.Default;
+        if (slot.Button) slot.Button->SetColor(slot.Color, slot.Color);
+        m_actions.Invalidate();
+        return SALLY_ACTION_OK;
+    }
+    // The actual button menu and palette/key choices share the same adapters.
+    SallyActionStatusV1 ChooseSlotColor(std::size_t index)
+    {
+        auto& slot = m_slots[index];
+        SallyActionOriginV1 origin{};
+        if (!m_actions.CaptureMenu(origin)) return SALLY_ACTION_UNAVAILABLE;
+        struct PopupOwner
+        {
+            CColorsPage& Page; CGUIMenuPopupAbstract* Popup;
+            ~PopupOwner() { if (Popup) Page.m_gui->DestroyMenuPopup(Popup); Page.m_actions.EndMenu(); }
+        } owner{*this, nullptr};
+        auto* popup = m_gui->CreateMenuPopup();
+        if (!popup) return SALLY_ACTION_UNAVAILABLE;
+        owner.Popup = popup;
+        MENU_ITEM_INFO item{};
+        item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
+        item.Type = MENU_TYPE_STRING | MENU_TYPE_RADIOCHECK;
+        std::wstring custom = m_actions.MenuLabel(ColorCustomCommand(static_cast<unsigned>(index)), ViewerText(IDS_CUSTOM_COLOR));
+        item.String = custom.data(); item.ID = ColorCustomCommand(static_cast<unsigned>(index));
+        item.State = slot.Color != slot.Default ? MENU_STATE_CHECKED : 0;
+        popup->InsertItem(0xFFFFFFFF, TRUE, &item);
+        std::wstring automatic = m_actions.MenuLabel(ColorAutomaticCommand(static_cast<unsigned>(index)), ViewerText(IDS_AUTOMATIC_COLOR));
+        item.String = automatic.data(); item.ID = ColorAutomaticCommand(static_cast<unsigned>(index));
+        item.State = slot.Color == slot.Default ? MENU_STATE_CHECKED : 0;
+        popup->InsertItem(0xFFFFFFFF, TRUE, &item);
+        RECT rect{}; GetWindowRect(GetDlgItem(HWindow, slot.Control), &rect);
+        popup->SetSelectedItemIndex(0);
+        const auto command = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_SELECT, rect.right, rect.top, HWindow, &rect);
+        // Destroy before invoking the selected identity; no active menu can own
+        // input or permit another action to mutate the captured slot.
+        m_gui->DestroyMenuPopup(popup); owner.Popup = nullptr; m_actions.EndMenu();
+        if (command) m_actions.Route(command, &origin);
+        return SALLY_ACTION_OK;
     }
 
+    DialogActionWindow m_actions;
     CSalamanderGUIAbstract* m_gui;
     ColorSlot m_slots[4] = {
         {IDC_CFGCLR_BORDER, &ViewerPreferences::BackgroundColor, RGB(128, 128, 128)},

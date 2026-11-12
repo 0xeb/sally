@@ -3,6 +3,11 @@
 
 sal_add_plugin(NAME wmobile
   SOURCES
+    "${SAL_PLUGINS}/wmobile/command_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
     "${SAL_PLUGINS}/wmobile/dialogs.cpp"
     "${SAL_PLUGINS}/wmobile/fs_init.cpp"
     "${SAL_PLUGINS}/wmobile/fs_operations.cpp"

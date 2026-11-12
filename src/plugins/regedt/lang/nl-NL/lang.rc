@@ -283,7 +283,7 @@ STRINGTABLE
   IDS_EXP_PATH, "Pad"
   IDS_EXP_NAME, "Naam"
   IDS_EXP_NAMEPART, "Naamdeel"
-  IDS_EXP_EXTPART, "Extentie deel"
+  IDS_EXP_EXTPART, "Extensiedeel"
   IDS_EXP_FULLPATH, "Volledig pad"
   IDS_EXP_WINDIR, "Windows map"
   IDS_EXP_SYSDIR, "Systeem map"
@@ -294,7 +294,7 @@ STRINGTABLE
   IDS_EXP_DOSPATH, "DOS Pad"
   IDS_EXP_DOSNAME, "DOS Naam"
   IDS_EXP_DOSNAMEPART, "DOS Naamdeel"
-  IDS_EXP_DOSEXTPART, "DOS Extensie deel"
+  IDS_EXP_DOSEXTPART, "DOS-extensiedeel"
   IDS_EXP_DOSFULLPATH, "DOS Volledig pad"
   IDS_EXP_DOSWINDIR, "DOS Windows map"
   IDS_EXP_DOSSYSDIR, "DOS Systeemmap"
@@ -323,3 +323,44 @@ STRINGTABLE
   IDS_COPYPATH, "Kopieer volledig pad als tekst"
   IDS_BUSY, "Sally is bezig. De aangevraagde opdracht kan niet worden uitgevoerd ,probeert u het later nog eens."
 }
+
+STRINGTABLE
+BEGIN
+    4000 "Start editor"
+    4001 "Weergeven in hoofdvenster"
+    4090 "Opdrachtenpalet"
+END
+
+STRINGTABLE
+BEGIN
+    4002 "Opdracht: Bladeren..."
+    4003 "Opdracht: Windows map"
+    4004 "Opdracht: Systeem map"
+    4005 "Opdracht: Sally map"
+    4006 "Opdracht: Omgevingsvariabele"
+    4007 "Argumenten: Volledige naam"
+    4008 "Argumenten: Schijf"
+    4009 "Argumenten: Pad"
+    4010 "Argumenten: Naam"
+    4011 "Argumenten: Naamdeel"
+    4012 "Argumenten: Extensiedeel"
+    4013 "Argumenten: Volledig pad"
+    4014 "Argumenten: Windows map"
+    4015 "Argumenten: Systeem map"
+    4016 "Argumenten: DOS Volledige naam"
+    4017 "Argumenten: DOS Schijf"
+    4018 "Argumenten: DOS Pad"
+    4019 "Argumenten: DOS Naam"
+    4020 "Argumenten: DOS Naamdeel"
+    4021 "Argumenten: DOS-extensiedeel"
+    4022 "Argumenten: DOS Volledig pad"
+    4023 "Argumenten: DOS Windows map"
+    4024 "Argumenten: DOS Systeemmap"
+    4025 "Argumenten: Omgevingsvariabele"
+    4026 "Startmap: Schijf"
+    4027 "Startmap: Pad"
+    4028 "Startmap: Volledig pad"
+    4029 "Startmap: Windows map"
+    4030 "Startmap: Systeem map"
+    4031 "Startmap: Omgevingsvariabele"
+END

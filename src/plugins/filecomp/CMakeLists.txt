@@ -8,6 +8,16 @@ sal_add_plugin(NAME filecomp
     "${SAL_PLUGINS}/filecomp/filecomp_input_paths.cpp"
     # Shared sources (filecomp doesn't use mhandles.cpp)
     "${SAL_SHARED}/auxtools.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_PLUGINS}/filecomp/command_actions.cpp"
+    "${SAL_PLUGINS}/filecomp/viewer_actions.cpp"
+    "${SAL_PLUGINS}/filecomp/dialog_actions.cpp"
+    "${SAL_PLUGINS}/filecomp/encoding_actions.cpp"
+    "${SAL_SHARED}/actions/StableActionId.cpp"
+    "${SAL_SHARED}/actions/DynamicActionPublisher.cpp"
     "${SAL_SHARED}/dbg.cpp"
     "${SAL_SHARED}/plugindarkmode.cpp"
     "${SAL_SRC}/combo_dark_paint.cpp"
@@ -46,7 +56,7 @@ sal_add_plugin(NAME filecomp
   DEF "${SAL_PLUGINS}/filecomp/filecomp.def"
   INCLUDES "${SAL_SHARED}/plugcore"
   DEFINES ENABLE_PROPERTYDIALOG
-  LIBS shlwapi
+  LIBS shlwapi bcrypt
   NO_SHARED
 )
 

@@ -108,3 +108,16 @@ BEGIN
     IDS_MAINWINDOWLOCKED    "Okno Sally je uzamknuté pluginom automatizácie. Prosím ukončite spustený skript."
     IDS_ENGINECREATEFAIL    "Nie je možné inicializovať skriptovací stroj."
 END
+
+STRINGTABLE
+BEGIN
+    4000 "Pridať adresár skriptov"
+    4001 "Upraviť adresár skriptov"
+    4002 "Odobrať adresár skriptov zo zoznamu"
+    4003 "Presunúť adresár skriptov nahor"
+    4004 "Presunúť adresár skriptov nadol"
+    4005 "Vybrať adresár skriptov"
+    4006 "Vložiť premennú adresára Sally"
+    4007 "Vložiť premennú prostredia"
+    4090 "Paleta príkazov"
+END

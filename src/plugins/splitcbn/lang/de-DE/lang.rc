@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 MB (CD-R)"
  IDS_TOOLONGNAME2, "Vorgang kann nicht beendet werden, weil der Name zu lang ist."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Befehlspalette"
+    IDS_ACTION_CONFIGURE "&Konfigurieren..."
+    IDS_ACTION_UP "Nach &oben"
+    IDS_ACTION_DOWN "Nach &unten"
+    IDS_ACTION_ADD "&Hinzufügen..."
+    IDS_ACTION_REMOVE "&Entfernen"
+END

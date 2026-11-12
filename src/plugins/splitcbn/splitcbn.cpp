@@ -14,6 +14,15 @@
 #include "dialogs.h"
 #include "splitcbn_text.h"
 #include "split_target_path.h"
+#include "command_actions.h"
+#if defined(_M_IX86)
+#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
+#endif
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
+}
 
 // ****************************************************************************
 
@@ -127,6 +136,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
 void CPluginInterface::About(HWND parent)
 {
+    sally::split_actions::Call call;
+    if (!call) return;
     try
     {
         const std::wstring message = SPLFormatStringOwned(
@@ -222,6 +233,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
                                                  HWND parent, int id, DWORD eventMask)
 {
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::ExecuteMenuItem( , , %ld, %X)", id, eventMask);
+    sally::split_actions::Call call;
+    if (!call) return FALSE;
 
     SalamanderGeneral->SetUserWorkedOnPanelPath(PANEL_SOURCE); // treat all commands as working with the path (shown in Alt+F12)
 
@@ -435,4 +448,9 @@ BOOL MakePathAbsolute(std::wstring& path, BOOL pathIsDir,
         return FALSE;
     default: return FALSE; // parser already reported its error, or user declined
     }
+}
+
+BOOL CPluginInterface::Release(HWND, BOOL force)
+{
+    return sally::split_actions::Release(force != FALSE);
 }

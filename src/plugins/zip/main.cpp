@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -93,6 +93,7 @@ const wchar_t* CONFIG_SFXFAV_KEY = L"Favorities";
 const wchar_t* CONFIG_SFXFAVCOUNT = L"Number Of Favorities";
 const wchar_t* CONFIG_SFXFAVNAME = L"Favorite %d Name";
 const wchar_t* CONFIG_SFXFAVSIZE = L"Favorite %d Size";
+const wchar_t* CONFIG_SFXFAVIDENTITY = L"Favorite %d Action Identity";
 const wchar_t* CONFIG_SFXFAVDATA = L"Favorite %d Data";
 const wchar_t* CONFIG_SFXLASTEXPORTPATH = L"Last Export Path";
 const wchar_t* CONFIG_SALVER = L"Salamander Version";
@@ -127,6 +128,9 @@ int WINAPI SalamanderPluginGetReqVer()
 
 CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbstract* salamander)
 {
+    sally::zip_actions::Calls().Resume();
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return nullptr;
     CALL_STACK_MESSAGE_NONE
     // set up SalamanderDebug for "dbg.h"
     SalamanderDebug = salamander->GetSalamanderDebug();
@@ -198,6 +202,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
 void CPluginInterface::About(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return;
     const std::wstring version = ZipTextToWide(VERSINFO_VERSION);
     const std::wstring copyright = ZipTextToWide(VERSINFO_COPYRIGHT);
     wchar_t buf[1000];
@@ -210,10 +216,9 @@ void CPluginInterface::About(HWND parent)
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
-    if (SfxLanguages)
-        delete SfxLanguages;
-    if (DefLanguage)
-        delete DefLanguage;
+    if (!sally::zip_actions::Calls().Release(force)) return FALSE;
+    delete SfxLanguages; SfxLanguages = nullptr;
+    delete DefLanguage; DefLanguage = nullptr;
     return TRUE;
 }
 
@@ -283,6 +288,8 @@ void ValidateDefSfxFile()
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, ,)");
     DWORD v;
     v = Config.CurSalamanderVersion;
@@ -347,7 +354,7 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
         DWORD siz;
 
         // load last used sfx settings
-        *LastUsedSfxSet.Name = 0;
+        sally::zip_actions::LastUsed().Publish(nullptr);
         if (registry->GetValue(regKey, CONFIG_SFXLASTSIZE, REG_DWORD, &siz, sizeof(DWORD)))
         {
             if (siz > allocated)
@@ -357,10 +364,8 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             }
             if (registry->GetValue(regKey, CONFIG_SFXLAST, REG_BINARY, buffer, siz))
             {
-                if (ExpandSfxSettings(&LastUsedSfxSet.Settings, buffer, siz) == siz)
-                {
-                    lstrcpyA(LastUsedSfxSet.Name, "Last Used");
-                }
+                CSfxSettings loaded;
+                if (ExpandSfxSettings(&loaded, buffer, siz) == siz) sally::zip_actions::LastUsed().Publish(&loaded);
             }
         }
 
@@ -373,7 +378,8 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             {
                 wchar_t key[64];
                 CFavoriteSfx temp;
-                Favorities.Destroy();
+                const auto before = sally::zip_actions::Favorites().Read();
+                std::vector<sally::zip_actions::Favorite> favorites;
                 for (i = 0; i < count; i++)
                 {
                     swprintf_s(key, _countof(key), CONFIG_SFXFAVSIZE, i + 1);
@@ -392,21 +398,18 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
                                 swprintf_s(key, _countof(key), CONFIG_SFXFAVNAME, i + 1);
                                 if (GetValueSZ(registry, favKey, key, temp.Name, MAX_FAVNAME))
                                 {
-                                    CFavoriteSfx* newSetting = new CFavoriteSfx;
-                                    if (newSetting)
-                                        *newSetting = temp;
-                                    if (!newSetting || !Favorities.Add(newSetting))
-                                    {
-                                        if (newSetting)
-                                            delete newSetting;
-                                        SalamanderGeneral->SalMessageBox(parent, LoadStrW(IDS_ERRLOADCONFIG).c_str(), LoadStrW(IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
-                                        break;
-                                    }
+                                    sally::zip_actions::Favorite row;
+                                    row.Value = temp;
+                                    swprintf_s(key, _countof(key), CONFIG_SFXFAVIDENTITY, i + 1);
+                                    SPLRegistryGetStringOwned(registry, favKey, key, row.Identity);
+                                    favorites.push_back(std::move(row));
                                 }
                             }
                         }
                     }
                 }
+                if (!sally::zip_actions::Favorites().Commit(before->Generation, std::move(favorites)))
+                    SalamanderGeneral->SalMessageBox(parent, LoadStrW(IDS_ERRLOADCONFIG).c_str(), LoadStrW(IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
             }
             registry->CloseKey(favKey);
         }
@@ -435,6 +438,8 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
 
 void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, ,)");
 
     registry->SetValue(regKey, CONFIG_LEVEL, REG_DWORD, &Config.Level, sizeof(DWORD));
@@ -477,9 +482,11 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
     DWORD siz;
 
     //save last used sfx settings
-    if (*LastUsedSfxSet.Name)
+    const auto lastUsed = sally::zip_actions::LastUsed().Read();
+    if (lastUsed->Value)
     {
-        siz = PackSfxSettings(&LastUsedSfxSet.Settings, buffer, allocated);
+        auto settings = *lastUsed->Value;
+        siz = PackSfxSettings(&settings, buffer, allocated);
         if (siz == -1)
             TRACE_E("chyba v PackSfxSettings.");
         else
@@ -496,14 +503,18 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
         registry->ClearKey(favKey);
         wchar_t key[64];
         int i;
-        for (i = 0; i < Favorities.Count; i++)
+        const auto favorites = sally::zip_actions::Favorites().Read();
+        for (i = 0; i < static_cast<int>(favorites->Values.size()); i++)
         {
-            CFavoriteSfx* fav = Favorities[i];
+            const auto& entry = favorites->Values[i];
+            const CFavoriteSfx* fav = &entry.Value;
+            swprintf_s(key, _countof(key), CONFIG_SFXFAVIDENTITY, i + 1);
+            if (!SPLRegistrySetString(registry, favKey, key, entry.Identity)) break;
 
             swprintf_s(key, _countof(key), CONFIG_SFXFAVNAME, i + 1);
             if (!SetValueSZ(registry, favKey, key, fav->Name))
                 break;
-            siz = PackSfxSettings(&fav->Settings, buffer, allocated);
+            siz = PackSfxSettings(const_cast<CSfxSettings*>(&fav->Settings), buffer, allocated);
             if (siz == -1)
             {
                 TRACE_E("chyba v PackSfxSettings.");
@@ -536,6 +547,8 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
 
 void CPluginInterface::Configuration(HWND parent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::Configuration()");
 
     CConfigDialog dlg(parent, &Config);
@@ -551,6 +564,8 @@ void CPluginInterface::Configuration(HWND parent)
 
 void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
     salamander->AddCustomPacker(L"ZIP (Plugin)", L"zip", FALSE);
@@ -594,6 +609,8 @@ MENU_TEMPLATE_ITEM PluginMenu[] =
 
 void CPluginInterface::ReleasePluginDataInterface(CPluginDataInterfaceAbstract* pluginData)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return;
     delete ((CPluginDataInterface*)pluginData);
 }
 
@@ -660,6 +677,8 @@ CPluginInterfaceForMenuExt::GetMenuItemState(int id, DWORD eventMask)
 BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander, HWND parent,
                                                  int id, DWORD eventMask)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d, 0x%X)", id,
                         eventMask);
 
@@ -792,6 +811,8 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 
 BOOL CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE2("CPluginInterfaceForMenuExt::HelpForMenuItem(, %d)", id);
     int helpID = 0;
     switch (id)
@@ -932,6 +953,8 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
                                               CPluginDataInterfaceAbstract*& pluginData)
 try
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE2("CPluginInterfaceForArchiver::ListArchive(, %ls, ,)", fileName);
 
     CZipList list(fileName, salamander);
@@ -961,6 +984,8 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                                                 BOOL* renamingNotSupported)
 try
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE4("CPluginInterfaceForArchiver::UnpackOneFile(, %ls, , %ls, , %ls, ,)", fileName,
                         nameInArchive, targetDir);
 
@@ -1008,6 +1033,8 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                                                      CDynamicString* archiveVolumes)
 try
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
+    if (!admission) return FALSE;
     CALL_STACK_MESSAGE5("CPluginInterfaceForArchiver::UnpackWholeArchive(, %ls, %ls, %ls, %d,)",
                         fileName, mask, targetDir, delArchiveWhenDone);
 

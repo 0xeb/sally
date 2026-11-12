@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "command_actions.h"
 
 #define DEMOMENU_WIDEN_IMPL(value) L##value
 #define DEMOMENU_WIDEN(value) DEMOMENU_WIDEN_IMPL(value)
@@ -69,6 +70,8 @@ std::wstring LoadStr(int resID)
 
 void OnAbout(HWND hParent)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_menu_actions::Calls());
+    if (!admission) return;
     const std::wstring text = SPLFormatStringOwned(
         L"%s %s\n\n%s\n\n%s", LoadStr(IDS_PLUGINNAME).c_str(),
         DEMOMENU_WIDEN(VERSINFO_VERSION), DEMOMENU_WIDEN(VERSINFO_COPYRIGHT),
@@ -120,6 +123,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // the plugin's resources (every language) are in its own DLL
     HLanguage = DLLInstance;
 
+    sally::demo_menu_actions::Calls().Resume();
+
     // Acquire Salamander's general interface
     SalamanderGeneral = salamander->GetSalamanderGeneral();
     // Acquire the interface providing customized Windows controls used in Salamander
@@ -155,10 +160,12 @@ CPluginInterface::About(HWND parent)
 void WINAPI
 CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_menu_actions::Calls());
+    if (!admission) return;
     CALL_STACK_MESSAGE1("CPluginInterface::Connect(,)");
 
     // Register the basic menu item:
-    salamander->AddMenuItem(-1, LoadStr(IDS_TESTCMD).c_str(), SALHOTKEY('M', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
+    salamander->AddMenuItem(-1, LoadStr(4200).c_str(), SALHOTKEY('M', HOTKEYF_CONTROL | HOTKEYF_SHIFT),
                             MENUCMD_TESTCMD, FALSE, MENU_EVENT_TRUE, MENU_EVENT_TRUE, MENU_SKILLLEVEL_ALL);
 
     /*
@@ -178,4 +185,9 @@ CPluginInterfaceForMenuExtAbstract* WINAPI
 CPluginInterface::GetInterfaceForMenuExt()
 {
     return &InterfaceForMenuExt;
+}
+
+BOOL WINAPI CPluginInterface::Release(HWND, BOOL force)
+{
+    return sally::demo_menu_actions::Calls().Release(force != FALSE) ? TRUE : FALSE;
 }

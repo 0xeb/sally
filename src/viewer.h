@@ -14,6 +14,11 @@
 #define RECOGNIZE_FILE_TYPE_BUFFER_LEN 10000 // how many characters from the start of the file to use to recognize the file type (RecognizeFileType())
 
 #include <vector>
+#include <memory>
+#include <functional>
+namespace sally::commands { class NativePluginActionService; struct ViewerEncodingSnapshot; }
+namespace sally::plugin_actions { class DialogActionWindow; }
+struct ViewerActionFrame;
 #include "common/unicode/HexPattern.h"
 #include "common/unicode/ViewerBomText.h"
 #include "viewer_text_core.h"
@@ -91,6 +96,8 @@ public:
 protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
     int CancelHexMode, // only for the Cancel button to work correctly
         CancelRegular;
 };
@@ -110,6 +117,8 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 protected:
+    std::shared_ptr<sally::plugin_actions::DialogActionWindow> NamedDialogActions;
+    unsigned NamedDialogForward = 0;
     __int64* Offset;
 };
 
@@ -129,6 +138,17 @@ public:
                   int enumFileNamesLastFileIndex);
     ~CViewerWindow();
 
+    bool InitializeNamedActions();
+    bool TranslateNamedAction(const MSG& message);
+    bool HandleNamedActionMessage(UINT message, WPARAM command, LPARAM parameter);
+    bool RouteNamedAction(WPARAM command, LPARAM parameter);
+    void PostNamedAction(unsigned command);
+    void PostNamedMenuAction(unsigned command);
+    std::function<bool()> NamedContinuation();
+    void UpdateNamedActionMenu(HMENU menu);
+    void CloseNamedActions();
+    void InvalidateNamedActions();
+
     void OpenFile(const wchar_t* file, const wchar_t* caption, BOOL wholeCaption); // does not manage Lock
 
     virtual BOOL Is(int type) { return type == otViewerWindow || CWindow::Is(type); }
@@ -146,6 +166,11 @@ public:
     BOOL GetFindTextW(std::wstring& out);
 
 protected:
+    friend struct ViewerActionFrame;
+    std::shared_ptr<sally::commands::NativePluginActionService> ActionService;
+    std::shared_ptr<const sally::commands::ViewerEncodingSnapshot> ViewerEncodings;
+    std::shared_ptr<ViewerActionFrame> NamedActions;
+
     void FatalFileErrorOccured(DWORD repeatCmd = -1); // called when a file error occurs (viewer refresh/clear is required)
     HANDLE OpenViewedFile(DWORD flags) const;
     void ClearViewedFile();

@@ -323,3 +323,44 @@ STRINGTABLE
   IDS_COPYPATH, "Gesamten Pfad als Text kopieren"
   IDS_BUSY, "Sally ist ausgelastet. Das angeforderte Kommando kann nicht ausgeführt werden, versuchen Sie es später noch einmal."
 }
+
+STRINGTABLE
+BEGIN
+    4000 "Editor aufrufen"
+    4001 "Im Hauptfenster anzeigen"
+    4090 "Befehlspalette"
+END
+
+STRINGTABLE
+BEGIN
+    4002 "Befehl: Durchsuchen..."
+    4003 "Befehl: Windows Verzeichnis"
+    4004 "Befehl: System Verzeichnis"
+    4005 "Befehl: Sally-Verzeichnis"
+    4006 "Befehl: Umgebungsvariable"
+    4007 "Parameter: Gesamter Name"
+    4008 "Parameter: Laufwerk"
+    4009 "Parameter: Pfad"
+    4010 "Parameter: Name"
+    4011 "Parameter: Namensteil"
+    4012 "Parameter: Erweiterungsteil"
+    4013 "Parameter: Gesamter Pfad"
+    4014 "Parameter: Windows Verzeichnis"
+    4015 "Parameter: System Verzeichnis"
+    4016 "Parameter: DOS Gesamter Name"
+    4017 "Parameter: DOS Laufwerk"
+    4018 "Parameter: DOS Pfad"
+    4019 "Parameter: DOS Name"
+    4020 "Parameter: DOS Namensteil"
+    4021 "Parameter: DOS Erweiterungsteil"
+    4022 "Parameter: DOS Gesamter Pfad"
+    4023 "Parameter: DOS Windows Verzeichnis"
+    4024 "Parameter: DOS System Verzeichnis"
+    4025 "Parameter: Umgebungsvariable"
+    4026 "Startverzeichnis: Laufwerk"
+    4027 "Startverzeichnis: Pfad"
+    4028 "Startverzeichnis: Gesamter Pfad"
+    4029 "Startverzeichnis: Windows Verzeichnis"
+    4030 "Startverzeichnis: System Verzeichnis"
+    4031 "Startverzeichnis: Umgebungsvariable"
+END

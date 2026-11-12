@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "Ausnahmefehler aufgetreten.\n\nAngesehene Datei: %s\n\nWenn die angezeigte Datei nach Ihrer Meinung nicht defekt ist, erstellen Sie bitte ein Issue auf https://github.com/0xeb/sally/issues und hängen Sie die Datei an.\nWir werden den Fehler im Betrachter beseitigen. Vielen Dank für die Kooperation!"
  IDS_HIDDEN_SECTIONS, "Es wurde kein ausgewählter PE Bereich in der Pluginkonfiguration gefunden.\nGehe zu Optionen > Pluginkonfiguration > PE Dateibetrachter\nim Sally-Hauptfenster, um sichtbare Bereiche einzurichten."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Befehlspalette"
+    IDS_ACTION_ADD "Hin&zufügen"
+    IDS_ACTION_REMOVE "Entfe&rnen"
+    IDS_ACTION_UP "Nach &oben"
+    IDS_ACTION_DOWN "Nach &unten"
+    IDS_ACTION_RESET "Stan&dard"
+END

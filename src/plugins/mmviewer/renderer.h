@@ -11,6 +11,8 @@
 // CRendererWindow
 //
 
+#include <cstdint>
+
 class CViewerWindow;
 
 class CRendererWindow : public CWindow
@@ -20,6 +22,9 @@ public:
     CViewerWindow* Viewer;
     std::wstring FileName; // name of the currently opened file; empty if none is open
 
+    std::uint64_t ContentGeneration = 1;
+    int SourceUid() const { return EnumFilesSourceUID; }
+    int SourceIndex() const { return EnumFilesCurrentIndex; }
     BOOL Creating; // the window is being created -- do not erase the background yet
 
     SIZE sLeft, sRight; // text size width/height

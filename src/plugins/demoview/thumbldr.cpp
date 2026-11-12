@@ -147,6 +147,8 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
                                               CSalamanderThumbnailMakerAbstract* thumbMaker,
                                               BOOL fastThumbnail)
 {
+    sally::plugin_actions::ActionCallGate::Lease admission(sally::demo_view_actions::Calls());
+    if (!admission) return FALSE;
     BOOL stopFurtherLoaders = TRUE; // don't try next parsers
     // we must call thumbMaker->SetError() when error occures and stopFurtherLoaders is TRUE
 
@@ -244,7 +246,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
 
                                     int rowSize = (DWORD)(bih.biWidth * bih.biBitCount + 31) / 32 * 4;
 
-                                    int bufferLines = min(max(1, 50000 / rowSize), bih.biHeight);
+                                    int bufferLines = (std::min)((std::max)(1, 50000 / rowSize), static_cast<int>(bih.biHeight));
                                     DWORD bufferSize = bufferLines * rowSize;
                                     void* srcBuffer = malloc(bufferSize + 1); // +1 for the overlap in ConvertDIBToCOLORREF/24 bits
                                     void* dstBuffer;
@@ -260,7 +262,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
                                             int line = 0;
                                             while (!exit)
                                             {
-                                                int readLines = min(bufferLines, bih.biHeight - line);
+                                                int readLines = (std::min)(bufferLines, static_cast<int>(bih.biHeight - line));
                                                 if (ReadFile(hFile, srcBuffer, readLines * rowSize, &read, NULL))
                                                 {
                                                     if (read == (DWORD)readLines * rowSize)

@@ -138,3 +138,8 @@ STRINGTABLE
   IDS_LISTINFO_PAKEDSIZE      "Compressé"
   IDS_LISTINFO_PAKEDSIZE_DESC "Taille compressée du fichier"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+END

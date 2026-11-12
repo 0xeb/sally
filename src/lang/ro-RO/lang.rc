@@ -1181,7 +1181,8 @@ BEGIN
     LTEXT           "Alegeți interpretorul de comenzi pentru fiecare scurtătură.",IDC_STATIC_1,2,4,264,8
     LTEXT           "Puteti vedea o lista cuprinzatoare de scurtaturi din tastatura in",IDC_STATIC_2,2,17,196,8
     LTEXT           "help",IDC_KEYBOARD_SHORTCUTS,198,17,17,8,WS_TABSTOP
-    LTEXT           "Puteti defini scurtaturile de tastatura pentru comenzi plugin:\r  1. Din meniul Plugins alege comanda Plugins Manager\r  2. Selecteaza plugin dorit\r  3. Apasa butonul de pe Tastatura",IDC_STATIC_3,2,31,282,32
+    PUSHBUTTON      "Scurtături pentru &comenzi...",IDC_ACTION_KEYBOARD,2,33,200,14
+    LTEXT           "Alegeți o comandă și o asociere. Înregistrați o scurtătură, apoi Adaugă sau Înlocuiește. Interschimbarea afectează doar asocierile selectate.",IDC_STATIC_3,2,51,282,24
     GROUPBOX        "Interpretor de comenzi",IDC_SHELL_GROUP,2,76,295,149
     LTEXT           "Interpretor &implicit:",IDC_SHELL_DEFAULT_LABEL,10,91,103,8
     COMBOBOX        IDC_SHELL_DEFAULT,116,88,171,110,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -1347,7 +1348,7 @@ BEGIN
     CONTROL         "Mod HE&X",IDC_FIND_HEX,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,61,102,60,12
     CONTROL         "Caracter sensi&bil",IDC_FIND_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,150,102,60,12
     CONTROL         "Cuvinte &intregi",IDC_FIND_WHOLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,61,114,60,12
-    CONTROL         "Ex&presie regulara",IDC_FIND_REGULAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,150,114,76,12
+    CONTROL         "Ex&presie regulată",IDC_FIND_REGULAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,150,114,76,12
     CONTROL         "",IDC_FIND_SPACER,"Static",SS_GRAYFRAME | NOT WS_VISIBLE | WS_GROUP,48,84,4,47
     PUSHBUTTON      "A&vansat...",IDC_FIND_ADVANCED,6,135,50,14,WS_GROUP
     EDITTEXT        IDC_FIND_ADVANCED_TEXT,61,136,214,12,ES_AUTOHSCROLL | ES_READONLY
@@ -1357,25 +1358,25 @@ END
 
 IDD_FINDIGNORE DIALOGEX 67, 38, 315, 182
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Ignora Lista Directoarelor"
+CAPTION "Lista directoarelor ignorate"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "&Directoare de Sarit Peste in timpul cautarii:",IDC_FFI_NAMESLABEL,6,11,113,8
+    LTEXT           "&Directoare de omis în timpul căutării:",IDC_FFI_NAMESLABEL,6,11,302,8
     LISTBOX         IDC_FFI_NAMES,6,21,302,112,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Pentru a specifica calea in directorul radacina (UNC sau local) introduceti un backslash la inceput.",IDC_STATIC_1,6,136,302,8
     LTEXT           "Caile verificate vor fi sarite in timpul cautarii.",IDC_STATIC_2,6,146,302,8
-    PUSHBUTTON      "&Reset...",IDC_FFI_RESET,6,163,50,14
+    PUSHBUTTON      "&Resetare...",IDC_FFI_RESET,6,163,50,14
     PUSHBUTTON      "OK",IDOK,146,163,50,14
     PUSHBUTTON      "Anuleaza",IDCANCEL,202,163,50,14
-    PUSHBUTTON      "Help",IDHELP,258,163,50,14
+    PUSHBUTTON      "Ajutor",IDHELP,258,163,50,14
 END
 
 IDD_FINDSETTINGS DIALOGEX 67, 38, 310, 216
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Manager de Setari"
+CAPTION "Manager de setări"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "Setari &Nume:",IDC_FFS_NAMESLABEL,7,11,60,8
+    LTEXT           "&Numele setărilor:",IDC_FFS_NAMESLABEL,7,11,296,8
     LISTBOX         IDC_FFS_NAMES,7,21,296,92,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Denumit:",IDC_STATIC_1,7,116,41,8
     LTEXT           "",IDC_FFS_NAMED,49,116,255,8
@@ -1390,15 +1391,15 @@ BEGIN
     CONTROL         "&Incarca aceasta setare cand dualogul Gaseste este deschis",IDC_FFS_AUTOLOAD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,175,282,12
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,6,191,299,1
-    PUSHBUTTON      "&Adauga Curent",IDC_FFS_ADD,7,197,50,14
+    PUSHBUTTON      "&Adaugă setările curente",IDC_FFS_ADD,7,197,126,14
     PUSHBUTTON      "OK",IDOK,141,197,50,14
     PUSHBUTTON      "Anuleaza",IDCANCEL,197,197,50,14
-    PUSHBUTTON      "Help",IDHELP,253,197,50,14
+    PUSHBUTTON      "Ajutor",IDHELP,253,197,50,14
 END
 
 IDD_FINDADVANCED DIALOGEX 11, 60, 228, 219
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Optiuni Avansate"
+CAPTION "Opțiuni avansate"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_STATIC_2,"Static",SS_ETCHEDHORZ | WS_GROUP,43,9,179,1
@@ -1432,10 +1433,10 @@ BEGIN
     CONTROL         "",IDC_FFA_TO_TIME,"SysDateTimePick32",DTS_UPDOWN | DTS_SHOWNONE | WS_TABSTOP | 0x8,155,161,61,12
     CONTROL         "",IDC_STATIC_8,"Static",SS_ETCHEDHORZ | WS_GROUP,6,192,216,1
     RTEXT           "Nota: valorile data si ora debifate sunt ignorate",IDC_STATIC_9,37,176,178,8
-    PUSHBUTTON      "R&eset",IDC_FFA_DEFAULTVALS,8,199,50,14,WS_GROUP
+    PUSHBUTTON      "R&esetare",IDC_FFA_DEFAULTVALS,8,199,50,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,62,199,50,14
     PUSHBUTTON      "Anuleaza",IDCANCEL,116,199,50,14
-    PUSHBUTTON      "Help",IDHELP,170,199,50,14
+    PUSHBUTTON      "Ajutor",IDHELP,170,199,50,14
 END
 
 IDD_AUTOCONF DIALOGEX 0, 0, 409, 175
@@ -1713,7 +1714,7 @@ END
 
 IDD_FIND_DUPLICATE DIALOGEX 10, 30, 189, 95
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Gaseste Fisierele Duplicat"
+CAPTION "Găsește fișiere duplicate"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "Gaseste fisiere cu acelasi",IDC_STATIC_1,7,8,82,8
@@ -1724,20 +1725,20 @@ BEGIN
     CONTROL         "",IDC_STATIC_3,"Static",SS_ETCHEDHORZ | WS_GROUP,4,68,181,1
     DEFPUSHBUTTON   "OK",IDOK,11,75,50,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,69,75,50,14
-    PUSHBUTTON      "Help",IDHELP,127,75,50,14
+    PUSHBUTTON      "Ajutor",IDHELP,127,75,50,14
 END
 
 IDD_FIND_LOG DIALOGEX 10, 24, 386, 220
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Gaseste Log"
+CAPTION "Jurnal de căutare"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "&Mesaje generate in timpul cautarii:",IDC_STATIC_1,5,4,133,8
     CONTROL         "",IDC_FINDLOG_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_BORDER | WS_GROUP | WS_TABSTOP,5,14,374,180
-    PUSHBUTTON      "&Focus",IDC_FINDLOG_FOCUS,5,201,50,14
-    PUSHBUTTON      "&Ignora...",IDC_FINDLOG_IGNORE,62,201,50,14
+    PUSHBUTTON      "&Focalizează",IDC_FINDLOG_FOCUS,5,201,50,14
+    PUSHBUTTON      "&Ignoră...",IDC_FINDLOG_IGNORE,62,201,50,14
     DEFPUSHBUTTON   "Inchide",IDOK,272,201,50,14,WS_GROUP
-    PUSHBUTTON      "Help",IDHELP,329,201,50,14
+    PUSHBUTTON      "Ajutor",IDHELP,329,201,50,14
 END
 
 IDD_EXITINGOPENSAL DIALOGEX 10, 24, 259, 88
@@ -2233,7 +2234,7 @@ IDM_VIEWERCONTEXTMENU MENU
 STRINGTABLE
 {
  // main menu
- IDS_MENU_LEFT,              "&Stanga"
+ IDS_MENU_LEFT,              "&Stânga"
  IDS_MENU_LEFT_CHANGEDRIVE,  "Schim&ba Drive\tAlt+F1"
  IDS_MENU_LEFT_GO,           "Mer&gi La"
  IDS_MENU_LEFT_GO_BACK,      "In&apoi\tAlt+Left Arrow"
@@ -2417,7 +2418,7 @@ STRINGTABLE
  IDS_FFMENU_FILES,          "&Fisiere"
  IDS_FFMENU_FILES_OPEN,     "&Deschide\tEnter"
  IDS_FFMENU_FILES_OPENSEL,  "Deschid T&ot Selectat\tShift+Enter"
- IDS_FFMENU_FILES_FOCUS,    "&Focus\tSpace"
+ IDS_FFMENU_FILES_FOCUS,    "&Focalizează\tSpațiu"
  IDS_FFMENU_FILES_HIDE,     "Ascu&nde\tCtrl+H"
  IDS_FFMENU_FILES_HIDE_DUP, "Ascunde Numele Du&plicat\tCtrl+Shift+H"
  IDS_FFMENU_FILES_VIEW,     "&Vizualizeaza\tF3"
@@ -2440,7 +2441,7 @@ STRINGTABLE
  IDS_FFMENU_OPT_ERRORS,     "Arata Gaseste &Log...\tCtrl+L"
 
  IDS_FFMENU_EDIT,              "&Editeaza"
- IDS_FFMENU_EDIT_CUT,          "C&ut\tCtrl+X"
+ IDS_FFMENU_EDIT_CUT,          "Dec&upare\tCtrl+X"
  IDS_FFMENU_EDIT_COPY,         "&Copie\tCtrl+C"
  IDS_FFMENU_EDIT_COPYFULLNAME, "C&opie Cale + Nume ca Text\tAlt+Insert"
  IDS_FFMENU_EDIT_COPYNAME,     "Copie Nume ca Te&xt\tAlt+Shift+Insert"
@@ -2461,10 +2462,10 @@ STRINGTABLE
  IDS_FFMENU_OPT_FULLROWSEL, "&Selecteaza Randul Intreg"
  IDS_FFMENU_OPT_ONEINSTANCE,"Permite Doar &O Sinngura Fereastra de Cautare"
  IDS_FFMENU_OPT_ADD,        "A&dauga Curent\tCtrl+N"
- IDS_FFMENU_OPT_MANAGE,     "&Manage...\tCtrl+M"
+ IDS_FFMENU_OPT_MANAGE,     "&Gestionare...\tCtrl+M"
  IDS_FFMENU_OPT_IGNORE,     "Ig&nora Lista Director...\tCtrl+G"
 
- IDS_FFMENU_HELP,           "&Help"
+ IDS_FFMENU_HELP,           "&Ajutor"
 
 //
 // archiv context menu
@@ -3010,12 +3011,13 @@ STRINGTABLE
  IDS_TBTT_NEW,                 "Nou"
  IDS_TBTT_FINDFILE,            "Gaseste Fisiere si Directoare\tAlt+F7"
  IDS_TBTT_VIEW_MODE,           "Vizualizari"
- IDS_TBTT_SORTBYNAME,          "Sortat dupa Nume\tCtrl+F3"
- IDS_TBTT_SORTBYEXT,           "Sortat dupa Extensie\tCtrl+F4"
- IDS_TBTT_SORTBYSIZE,          "Sortat dupa Marime\tCtrl+F6"
- IDS_TBTT_SORTBYDATE,          "Sortat dupa Data\tCtrl+F5"
- IDS_TBTT_PARENTDIR,           "Directorul Parinte\tBackspace"
- IDS_TBTT_ROOTDIR,             "Directorul Radacina\tShift+Backspace"
+ IDS_TBTT_SORTBYNAME,          "Sortare după nume\tCtrl+F3"
+ IDS_TBTT_SORTBYEXT,           "Sortare după extensie\tCtrl+F4"
+ IDS_TBTT_SORTBYSIZE,          "Sortare după dimensiune\tCtrl+F6"
+ IDS_TBTT_SORTBYDATE,          "Sortare după dată\tCtrl+F5"
+ IDS_TBTT_SORTBYATTR "Sortare după atribute"
+ IDS_TBTT_PARENTDIR,           "Directorul părinte\tBackspace"
+ IDS_TBTT_ROOTDIR,             "Directorul rădăcină\tShift+Backspace"
  IDS_TBTT_FILTER,              "Filtru\tCtrl+F12"
  IDS_TBTT_BACK,                "Inapoi\tAlt+Left Arrow"
  IDS_TBTT_FORWARD,             "Inainte\tAlt+Right Arrow"
@@ -3043,9 +3045,9 @@ STRINGTABLE
  IDS_TBTT_CONTEXTHELP,         "Ce e Asta?\tShift+F1"
  IDS_TBTT_CHANGEDRIVE,         "Schimba Drive"
  IDS_TBTT_EDIT,                "Editeaza\tF4"
- IDS_TBTT_OPENINOTHER_A        "Focus pe Nume in Celalalt Panou"
- IDS_TBTT_OPENINOTHER          "Deschide Numele in Celalalt Panou"
- IDS_TBTT_ASOTHERPANEL         "Mergi la Cale din Celalalt Panou"
+ IDS_TBTT_OPENINOTHER_A        "Focalizează elementul curent în celălalt panou"
+ IDS_TBTT_OPENINOTHER          "Deschide elementul curent în celălalt panou"
+ IDS_TBTT_ASOTHERPANEL         "Mergi la calea din celălalt panou"
  IDS_TBTT_HIDE_SELECTED        "AQscunde Numele Selectate"
  IDS_TBTT_HIDE_UNSELECTED      "Ascunde Numele Neselectate"
  IDS_TBTT_SHOW_ALL             "Arata Numele Ascunse"
@@ -3069,7 +3071,7 @@ STRINGTABLE
  IDS_TBTT_OPENFONTS,           "Deschide Fonts"
  IDS_TBTT_OPENMYDOC,           "Deschide Documentele"
 
- IDS_TBTT_SMARTMODE,           "Mod Coloana Smart\tCtrl+N"
+ IDS_TBTT_SMARTMODE,           "Mod inteligent al coloanelor\tCtrl+N"
 
  IDS_TBTT_CONVERT,             "Converteste\tCtrl+K"
 
@@ -3078,7 +3080,7 @@ STRINGTABLE
  IDS_TBTT_EXIT                 "Exit Sally"
  IDS_TBTT_OCCUPIEDSPACE        "Calculeaza Spatiul Ocupat\tAlt+F10"
  IDS_TBTT_EDITNEW              "Editeaza Noul Fisier\tShift+F4"
- IDS_TBTT_CHANGEDIR            "Schimba Director\tShift+F7"
+ IDS_TBTT_CHANGEDIR            "Schimbă directorul\tShift+F7"
  IDS_TBTT_HOTPATHS             "Arata Cai Rapide"
  IDS_TBTT_CONTEXTMENU          "Arata Meniu in Context"
  IDS_TBTT_VIEWWITH             "Vizualizeaza Cu"
@@ -4297,4 +4299,135 @@ BEGIN
     IDS_UM_FOLDERMASK_CUE "Poze;src  (gol = orice dosar)"
     IDS_UM_SHOWWHEN_FILE_HINT "când %s"
     IDS_UM_SHOWWHEN_FOLDER_HINT "în %s"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MINIMIZE "Minimizează fereastra"
+    IDS_ACTION_BUSY "Mai întâi terminați sau anulați acțiunea curentă."
+    IDS_ACTION_UNAVAILABLE "Această comandă nu este disponibilă pentru selecția sau locația curentă."
+    IDS_ACTION_STALE "Panoul sau fila de origine s-a modificat. Deschideți din nou paleta de comenzi."
+    IDS_ACTION_LOAD_ERROR "Setările tastaturii nu au putut fi încărcate. Setările salvate au fost păstrate. Verificați-le în Configurare > Tastatura."
+    IDS_FIND_PRESETS_CHANGED "Setările de căutare salvate au fost modificate în altă fereastră. Modificările dvs. nu au fost aplicate."
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_SEARCH "&Căutați comenzi:"
+    IDS_ACTION_AVAILABLE_ONLY "Doar cele &disponibile"
+    IDS_ACTION_RUN "&Execută"
+    IDS_ACTION_CANCEL "Anulare"
+    IDS_ACTION_COMMAND "Comandă"
+    IDS_ACTION_SHORTCUT "Scurtătură"
+    IDS_ACTION_PROVIDER "Furnizor"
+    IDS_ACTION_DETAIL_FORMAT "%s: %s"
+    IDS_ACTION_NO_RESULTS "Nicio comandă corespunzătoare."
+    IDS_ACTION_PALETTE_HINT "Tastați pentru a căuta. Sus/Jos pentru selectare, Enter pentru executare, Esc pentru închidere."
+    IDS_ACTION_INVERT_ALL "Inversează selecția (inclusiv dosarele)"
+    IDS_KEY_TITLE "Scurtături de tastatură"
+    IDS_KEY_EDIT "Editați &scurtătura..."
+    IDS_KEY_ADD "&Adaugă"
+    IDS_KEY_REPLACE "Î&nlocuiește"
+    IDS_KEY_REMOVE "Eli&mină"
+    IDS_KEY_RESET "&Resetează"
+    IDS_KEY_RECORD "Înre&gistrează tasta"
+    IDS_KEY_SWAP "In&terschimbă asocierea selectată"
+    IDS_KEY_APPLY "A&plică"
+    IDS_KEY_SAVE "&Salvează"
+    IDS_KEY_BINDINGS "Asocieri"
+    IDS_KEY_CONTEXT "Context"
+    IDS_KEY_PRESS "Apăsați o scurtătură. Esc anulează înregistrarea."
+    IDS_KEY_DRAFT "Modificările ciornei se aplică doar după apăsarea butonului Aplică sau Salvează."
+    IDS_KEY_APPLIED "Modificări aplicate. Anulare va păstra aceste modificări."
+    IDS_KEY_CONFLICT "Această scurtătură este asociată cu:"
+    IDS_KEY_MULTI "Mai multe asocieri sunt în conflict. Eliminați-le explicit sau alegeți altă scurtătură."
+    IDS_KEY_RESERVED "Această scurtătură este rezervată navigării, editării, unui interpretor de comenzi sau unui instrument în acest context."
+    IDS_KEY_SAVE_FAILED "Setările nu au putut fi salvate. Ciorna a fost păstrată."
+    IDS_KEY_CHANGED "Lista comenzilor sau setările aplicate s-au schimbat. Ciorna este păstrată; redeschideți editorul înainte de aplicare."
+    IDS_KEY_INVALID "Această modificare nu a putut fi asociată. Rezolvați conflictele sau alegeți altă scurtătură."
+    IDS_KEY_HINT "Alegeți o comandă și o asociere. Înregistrați o scurtătură, apoi Adaugă sau Înlocuiește. Interschimbarea afectează doar asocierile selectate."
+    IDS_KEY_CONTEXT_MAIN "Fereastra principală"
+    IDS_KEY_CONTEXT_PANEL "Panouri principale"
+    IDS_KEY_CONTEXT_TEXT "Câmpuri de text principale"
+    IDS_KEY_CONTEXT_COMMANDLINE "Linie de comandă"
+    IDS_KEY_CONTEXT_FIND "Căutare"
+    IDS_KEY_CONTEXT_RESULTS "Rezultate căutare"
+    IDS_KEY_CONTEXT_VIEWER "Vizualizator intern"
+    IDS_KEY_CONTEXT_PLUGIN "Fereastra modulului"
+    IDS_KEY_OPEN "Scurtături pentru &comenzi..."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_0 "Deschide..."
+    IDS_ACTION_VIEWER_1 "Reîmprospătează"
+    IDS_ACTION_VIEWER_2 "Fișierul anterior"
+    IDS_ACTION_VIEWER_3 "Fișierul următor"
+    IDS_ACTION_VIEWER_4 "Fișierul anterior din selecție"
+    IDS_ACTION_VIEWER_5 "Fișierul următor din selecție"
+    IDS_ACTION_VIEWER_6 "Primul fișier"
+    IDS_ACTION_VIEWER_7 "Ultimul fișier"
+    IDS_ACTION_VIEWER_8 "Închide"
+    IDS_ACTION_VIEWER_9 "Copiază"
+    IDS_ACTION_VIEWER_10 "Copiază într-un fișier..."
+    IDS_ACTION_VIEWER_11 "Selectează tot"
+    IDS_ACTION_VIEWER_12 "Caută..."
+    IDS_ACTION_VIEWER_13 "Caută următoarea potrivire"
+    IDS_ACTION_VIEWER_14 "Caută potrivirea anterioară"
+    IDS_ACTION_VIEWER_15 "Selectează automat modul de vizualizare"
+    IDS_ACTION_VIEWER_16 "Hex"
+    IDS_ACTION_VIEWER_17 "Text"
+    IDS_ACTION_VIEWER_18 "Setează modul de vizualizare curent ca implicit"
+    IDS_ACTION_VIEWER_19 "Ecran complet"
+    IDS_ACTION_VIEWER_20 "Mergi la poziție..."
+    IDS_ACTION_VIEWER_21 "Încadrare automată a liniilor"
+    IDS_ACTION_VIEWER_22 "Configurare..."
+    IDS_ACTION_VIEWER_23 "Copiază automat selecția în clipboard"
+    IDS_ACTION_VIEWER_24 "Cuprinsul ajutorului vizualizatorului"
+    IDS_ACTION_VIEWER_25 "Ajutor pentru comenzile rapide de la tastatură"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_RUN "Pornește căutarea"
+    IDS_ACTION_VIEWER_FIND_FORWARD "Direcția căutării: Înainte"
+    IDS_ACTION_VIEWER_FIND_BACKWARD "Direcția căutării: Înapoi"
+    IDS_ACTION_VIEWER_FIND_WORDS "Căutare: Numai cuvinte întregi"
+    IDS_ACTION_VIEWER_FIND_CASE "Căutare: Diferențiază majusculele și minusculele"
+    IDS_ACTION_VIEWER_FIND_REGEX "Căutare: Expresie regulată"
+    IDS_ACTION_VIEWER_FIND_HEX "Căutare: Introducere hexazecimală"
+    IDS_ACTION_VIEWER_OFFSET_RUN "Mergi la poziția introdusă"
+    IDS_ACTION_VIEWER_OFFSET_HEX "Poziție: Introducere hexazecimală"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_HELP "Căutare: Ajutor"
+    IDS_ACTION_VIEWER_OFFSET_HELP "Mergi la poziție: Ajutor"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_ADVANCED "A&vansat..."
+    IDS_ACTION_FIND_PATTERNS "Ex&presie regulată..."
+    IDS_ACTION_FIND_CRITERIA "Opțiuni avansate"
+    IDS_ACTION_FIND_CRITERIA_RESET "R&esetare"
+    IDS_ACTION_FIND_SETTINGS "Manager de setări"
+    IDS_ACTION_FIND_ADD_CURRENT "&Adaugă setările curente"
+    IDS_ACTION_FIND_IGNORE_LIST "Lista directoarelor ignorate"
+    IDS_ACTION_FIND_IGNORE_RESET "&Resetare..."
+    IDS_ACTION_FIND_LOG "Jurnal de căutare"
+    IDS_ACTION_FIND_LOG_FOCUS "&Focalizează"
+    IDS_ACTION_FIND_LOG_IGNORE "&Ignoră..."
+    IDS_ACTION_FIND_DUPLICATES "Găsește fișiere duplicate"
+    IDS_ACTION_FIND_HELP "Ajutor"
+    IDS_ACTION_FIND_LIST_NEW "Nou"
+    IDS_ACTION_FIND_LIST_RENAME "Redenumire"
+    IDS_ACTION_FIND_LIST_DELETE "Ștergere"
+    IDS_ACTION_FIND_LIST_UP "Mutare în sus"
+    IDS_ACTION_FIND_LIST_DOWN "Mutare în jos"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_SETTINGS_NAMES "&Numele setărilor:"
+    IDS_ACTION_FIND_IGNORE_NAMES "&Directoare de omis în timpul căutării:"
+    IDS_ACTION_FIND_IGNORE_CHANGED "Lista directoarelor ignorate s-a modificat în altă fereastră. Modificările dvs. nu au fost aplicate."
 END

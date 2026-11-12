@@ -367,8 +367,8 @@ IDM_SFXMENU MENU
 BEGIN
     POPUP "&Fájl"
     BEGIN
-        MENUITEM "&Exportálási beállítások...\tCtrl+E", CM_SFX_EXPORT
-        MENUITEM "&Importálási beállítások...\tCtrl+I", CM_SFX_IMPORT
+        MENUITEM "B&eállítások exportálása...\tCtrl+E", CM_SFX_EXPORT
+        MENUITEM "Beállítások &importálása...\tCtrl+I", CM_SFX_IMPORT
     END
     POPUP "&Nézet"
     BEGIN
@@ -558,7 +558,7 @@ STRINGTABLE
   IDS_TESTING, "tesztelés: "
   IDS_TESTOK, "A(z) '%s' archívum jó."
   IDS_TESTKO, "A(z) '%s' archívum néhány fájlja sérült vagy ismeretlen jelszóval titkosított."
-  IDS_MENUCOMMENT, "Ar&chívum megjegyzés..."
+  IDS_MENUCOMMENT, "Ar&chívum megjegyzése..."
   IDS_COMMENTMODIFIED, "A megjegyzés megváltozott.\n\nMenti a módosításokat?"
   IDS_COMMENTDLGTITLE, "ZIP archívum megjegyzés - %s"
   IDS_ERRREADCOMMENT, "Hiba a ZIP archívum megjegyzésének olvasásakor. A fájl sérült vagy ismeretlen formátumú.\n\nAz archívum megjegyzésének kihagyásához és az archívum olvasásához nyomjon OK gombot."
@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";Ilyen módon viselkedik például az Install Shield egyes verziója.\r\n;Ezt a beállítást a rendszer figyelmen kívül hagyja, hacsak a 'remove_temp'\r\n;értéke nem 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;Windows Vista vagy újabb rendszeren futtatáshoz rendszergazdai jogosultságot igényel\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Parancspaletta"
+    IDS_ACTION_FAVORITE_PREFIX "Kedvencek: "
+    IDS_ACTION_PACK_ADVANCED "Haladó..."
+    IDS_ACTION_PACK_CONFIGURATION "Beállítás..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Visszaállítás"
+    IDS_ACTION_VOLUME_BROWSE "Archívum kiválasztása"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Haladó..."
+    IDS_ACTION_TEXTS_RESET "Alap"
+    IDS_ACTION_FAVORITES_RENAME "Átnevezés"
+    IDS_ACTION_FAVORITES_REMOVE "Töröl"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Mind töröl"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Kitömörítés ide"
+    IDS_ACTION_SFX_WAIT_FOR "Jelre vár..."
+    IDS_ACTION_SFX_TEXTS "Szövegek..."
+    IDS_ACTION_SFX_ICON "Ikoncsere..."
+    IDS_ACTION_SFX_EXPORT "Beállítások exportálása..."
+    IDS_ACTION_SFX_IMPORT "Beállítások importálása..."
+    IDS_ACTION_SFX_PREVIEW "SFX ablak előnézete..."
+    IDS_ACTION_SFX_RESET_ALL "Mind visszaállít"
+    IDS_ACTION_SFX_RESET_VALUES "Alap értékek"
+    IDS_ACTION_SFX_RESET_TEXTS "Alap szövegek"
+    IDS_ACTION_SFX_ADD_FAVORITE "Hozzáadás a Kedvencekhez..."
+    IDS_ACTION_SFX_FAVORITES "Kedvencek"
+    IDS_ACTION_SFX_LAST_USED "Utoljára használt"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Kezelés..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Ideiglenes mappa"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Program Files"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Windows mappa"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "System mappa"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Környezeti változó"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Regisztrációs érték"
+    IDS_ACTION_COMMENT_SAVE "Mentés"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "Névjegy"
+    IDS_ACTION_PREVIEW_WEBSITE "Webhely"
+END

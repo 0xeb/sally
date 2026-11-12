@@ -10,6 +10,9 @@
 
 #include "ui/IPrompter.h"
 #include "viewer.h"
+#include "command_actions_native.h"
+#include "viewer_actions.h"
+#include "plugins/shared/actions/DialogActionWindow.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -331,6 +334,12 @@ INT_PTR
 CFindSetDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CFindSetDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_COMMAND && NamedDialogActions)
+    {
+        if (NamedDialogForward == LOWORD(wParam) && !HIWORD(wParam)) NamedDialogForward = 0;
+        else if (HIWORD(wParam) <= 1 && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
+    }
+    if (uMsg == WM_DESTROY && NamedDialogActions) NamedDialogActions->Close();
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -348,6 +357,8 @@ CFindSetDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HWND hCombo = GetDlgItem(HWindow, IDC_FINDTEXT);
             edit->AttachToWindow(GetWindow(hCombo, GW_CHILD));
         }
+        if (!InitializeViewerDialogActions(HWindow, IDD_FINDSET, NamedDialogActions, NamedDialogForward))
+        { EndDialog(HWindow, IDCANCEL); return TRUE; }
 
         break;
     }
@@ -372,6 +383,13 @@ CFindSetDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_REGEXP_BROWSE:
         {
+            // The expression inserter is a protected native editing tool.
+            std::optional<sally::plugin_actions::DialogActionWindow::ModalOperation> tool;
+            if (NamedDialogActions)
+            {
+                tool.emplace(*NamedDialogActions);
+                if (!static_cast<bool>(*tool)) return TRUE;
+            }
             const CExecuteItem* item = TrackExecuteMenu(HWindow, IDC_REGEXP_BROWSE, IDC_FINDTEXT,
                                                         TRUE, RegularExpressionItems);
             if (item != NULL)
@@ -471,8 +489,18 @@ INT_PTR
 CViewerGoToOffsetDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CViewerGoToOffsetDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (uMsg == WM_COMMAND && NamedDialogActions)
+    {
+        if (NamedDialogForward == LOWORD(wParam) && !HIWORD(wParam)) NamedDialogForward = 0;
+        else if (HIWORD(wParam) <= 1 && NamedDialogActions->Route(LOWORD(wParam))) return TRUE;
+    }
+    if (uMsg == WM_DESTROY && NamedDialogActions) NamedDialogActions->Close();
     switch (uMsg)
     {
+    case WM_INITDIALOG:
+        if (!InitializeViewerDialogActions(HWindow, IDD_VIEWERGOTOOFFSET, NamedDialogActions, NamedDialogForward))
+        { EndDialog(HWindow, IDCANCEL); return TRUE; }
+        break;
     case WM_COMMAND:
     {
         if (LOWORD(wParam) == IDC_VGTO_HEX && HIWORD(wParam) == BN_CLICKED)
@@ -531,6 +559,8 @@ CViewerWindow::CViewerWindow(const wchar_t* fileName, CViewType type, const wcha
     ForceTextMode = FALSE;
     CodeType = 0;
     CodeTables.Init(MainWindow->HWindow);
+    ActionService = sally::commands::MainActionWindowService();
+    if (ActionService) ViewerEncodings = sally::commands::MainViewerEncodingActions();
     UseCodeTable = FALSE;
     TextEncoding = Sally::Unicode::BomEncoding::LegacyBytes;
     TextContentOffset = 0;
@@ -598,6 +628,7 @@ CViewerWindow::CViewerWindow(const wchar_t* fileName, CViewType type, const wcha
 
 CViewerWindow::~CViewerWindow()
 {
+    CloseNamedActions();
     if (ViewerFont != NULL)
         HANDLES(DeleteObject(ViewerFont));
     ReleaseViewerBrushs();

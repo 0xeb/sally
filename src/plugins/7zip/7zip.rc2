@@ -15,3 +15,6 @@
 IDB_7ZIP BITMAP "res/7zip.bmp"
 
 IDI_LOCK ICON "res/lock.ico"
+
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

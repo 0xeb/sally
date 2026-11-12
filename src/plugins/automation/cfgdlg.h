@@ -13,13 +13,18 @@
 */
 
 #pragma once
+#include "command_actions.h"
 
 class CAutomationConfigDialog : public CDialog
 {
 protected:
+    sally::plugin_actions::DialogActionWindow m_actions;
+    sally::plugin_actions::ActionState::Fields ActionSnapshot();
+    bool ActionAvailable(unsigned command);
+    SallyActionStatusV1 ExecuteAction(unsigned command);
+    void InitializeActions();
+    void BrowseDirectory();
     HWND m_hwndSubclassedEdit;
-    WNDPROC m_pfnSubclassedEdit;
-    static const char SublassPropName[];
     RECT m_rcBrowseBtn;
     int m_nBrowseBtnState;
     CGUIToolbarHeaderAbstract* m_pHeader;
@@ -56,7 +61,7 @@ protected:
         HWND hwnd,
         UINT uMsg,
         WPARAM wParam,
-        LPARAM lParam);
+        LPARAM lParam, UINT_PTR subclass, DWORD_PTR data);
 
     void DrawBrowseBtn();
     void OnBrowseBtnClicked();

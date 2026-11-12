@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
 #include "common/ApplicationAppearance.h"
+#include "common/DialogFont.h"
 #include "supporter/Win32SupporterUi.h"
 #include "ui/UnicodeHistoryUtils.h" // ShouldUseWidePair
 #include "common/IRegistry.h" // wide hot-path persistence
@@ -501,6 +503,7 @@ BOOL CMainWindow::IsGood()
 
 CMainWindow::~CMainWindow()
 {
+    NamedActions.reset();
     HANDLES(DeleteCriticalSection(&DispachChangeNotifCS));
     if (FileHistory != NULL)
         delete FileHistory;
@@ -524,6 +527,13 @@ CMainWindow::~CMainWindow()
     if (ToolTip != NULL)
         delete ToolTip;
     MainWindow = NULL;
+}
+
+void CMainWindow::OnPluginsStateChanged()
+{
+    PluginsStatesChanged = TRUE;
+    if (NamedActions)
+        NamedActions->PluginMenusChanged();
 }
 
 void CMainWindow::ClearHistory()
@@ -1372,23 +1382,21 @@ BOOL GetSystemGUIFont(LOGFONT* lf)
 {
     if (!SystemParametersInfo(SPI_GETICONTITLELOGFONT, sizeof(LOGFONT), lf, 0))
     {
-        // if SystemParametersInfo fails unexpectedly, use a fallback
-        NONCLIENTMETRICS ncm;
-        ncm.cbSize = sizeof(ncm);
-        SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-        *lf = ncm.lfMessageFont;
+        *lf = Sally::Appearance::SystemDialogFont(0);
         lf->lfWeight = FW_NORMAL;
     }
+    *lf = Sally::Appearance::LocalizedDialogFont(*lf, LanguageID);
     return TRUE;
 }
 
 // tooltip font
 BOOL GetSystemTooltipFont(LOGFONT* lf)
 {
-    NONCLIENTMETRICS ncm;
+    NONCLIENTMETRICS ncm{};
     ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-    *lf = ncm.lfStatusFont;
+    *lf = SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0) ?
+        ncm.lfStatusFont : Sally::Appearance::SystemDialogFont(0);
+    *lf = Sally::Appearance::LocalizedDialogFont(*lf, LanguageID);
     return TRUE;
 }
 
@@ -2063,16 +2071,16 @@ void CMainWindow::SetWindowIcon()
         AddTrayIcon(TRUE);
 }
 
-// btbsCount == empty toolbar
+// Ctrl+Alt rows show effective user assignments; btbsCount is an empty toolbar
 CBottomTBStateEnum VirtKeyStateTable[2][2][2] =
     {
         {
             {btbsNormal, btbsCtrl},
-            {btbsAlt, btbsCount},
+            {btbsAlt, btbsCtrlAlt},
         },
         {
             {btbsShift, btbsCtrlShift},
-            {btbsAltShift, btbsCount},
+            {btbsAltShift, btbsCtrlAltShift},
         }};
 
 void CMainWindow::UpdateBottomToolBar()
@@ -2090,7 +2098,8 @@ void CMainWindow::UpdateBottomToolBar()
         if (MenuBar != NULL && MenuBar->IsInMenuLoop())
             newState = btbsMenu;
         else
-            newState = VirtKeyStateTable[shiftPressed][altPressed][ctrlPressed];
+            newState = ctrlPressed && (GetKeyState(VK_RMENU) & 0x8000) ? btbsCount :
+                VirtKeyStateTable[shiftPressed][altPressed][ctrlPressed];
     }
     else
         newState = btbsNormal;
@@ -2623,7 +2632,8 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
         }
         if (cm != 0)
         {
-            PostMessage(HWindow, WM_COMMAND, MAKEWPARAM(cm, 0), 0);
+            if (!sally::commands::PostMainActionCommand(HWindow, cm))
+                PostMessage(HWindow, WM_COMMAND, MAKEWPARAM(cm, 0), 0);
             return;
         }
         if (cmd == 7)
@@ -2777,7 +2787,8 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
 
         if (cm != 0)
         {
-            PostMessage(HWindow, WM_COMMAND, MAKEWPARAM(cm, 0), 0);
+            if (!sally::commands::PostMainActionCommand(HWindow, cm))
+                PostMessage(HWindow, WM_COMMAND, MAKEWPARAM(cm, 0), 0);
             return;
         }
     }
@@ -3286,6 +3297,9 @@ void CMainWindow::OnColorsChanged(BOOL reloadUMIcons)
         }
         UMToolBar->CreateButtons(); // group icon handle changed
     }
+    // Find owns independent icon copies. Revoke old snapshots immediately,
+    // including group-only updates and a failed background reader startup.
+    MarkUserMenuChanged();
 
     // hot path bar
     if (HPToolBar != NULL)

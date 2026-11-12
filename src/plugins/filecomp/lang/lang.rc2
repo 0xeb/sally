@@ -1,4 +1,4 @@
-﻿//
+//
 // lang.rc2 - resources Microsoft Visual C++ does not edit directly
 //
 
@@ -57,7 +57,7 @@ STRINGTABLE
   IDS_FOCUSEDCHANGE, "Changed text in focused difference"
   IDS_FOCUSEDFRAME, "Frame around focused difference"
   IDS_FOCUSEDCHANGE2, "Focused difference"
-  IDS_COMMONFOCUSED, "Unchanged text in focused differece"
+  IDS_COMMONFOCUSED, "Unchanged text in focused difference"
   IDS_COMMONFOCUSED2, "Unchanged + focused"
   IDS_COMMONCOLORS, "Common colors"
   IDS_RIGHTCOLORS, "Right panel colors"

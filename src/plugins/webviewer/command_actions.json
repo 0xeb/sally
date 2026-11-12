@@ -1,0 +1,97 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "viewer"
+    },
+    {
+      "id": "viewer.svg",
+      "parent": "viewer"
+    }
+  ],
+  "actions": [
+    {
+      "id": "palette",
+      "adapter": 61000,
+      "label": 10112,
+      "category": 10107,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "refresh",
+      "adapter": 61001,
+      "label": 10113,
+      "category": 10107,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": [
+        {
+          "key": 82,
+          "modifiers": 1,
+          "context": "viewer"
+        },
+        {
+          "key": 82,
+          "modifiers": 3,
+          "context": "viewer"
+        },
+        {
+          "key": 82,
+          "modifiers": 5,
+          "context": "viewer"
+        },
+        {
+          "key": 82,
+          "modifiers": 7,
+          "context": "viewer"
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "adapter": 61002,
+      "label": 10114,
+      "category": 10107,
+      "contexts": [
+        "viewer"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "background.checkerboard",
+      "adapter": 40001,
+      "label": 10109,
+      "category": 10107,
+      "contexts": [
+        "viewer.svg"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "background.light",
+      "adapter": 40002,
+      "label": 10110,
+      "category": 10107,
+      "contexts": [
+        "viewer.svg"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "background.dark",
+      "adapter": 40003,
+      "label": 10111,
+      "category": 10107,
+      "contexts": [
+        "viewer.svg"
+      ],
+      "bindings": []
+    }
+  ]
+}

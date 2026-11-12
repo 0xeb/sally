@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";Takto sa správajú napr. niektoré verzie programu Install Shield.\r\n;Táto voľba je ignorovaná ak 'remove_temp' nie je nastavený na 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;vyžadovať práva administrátora na OS Windows Vista alebo novšom\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta príkazov"
+    IDS_ACTION_FAVORITE_PREFIX "Obľúbené položky: "
+    IDS_ACTION_PACK_ADVANCED "Pokročilé..."
+    IDS_ACTION_PACK_CONFIGURATION "Konfigurácia..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Predvolené"
+    IDS_ACTION_VOLUME_BROWSE "Výber archívu"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Pokročilé..."
+    IDS_ACTION_TEXTS_RESET "Resetovať"
+    IDS_ACTION_FAVORITES_RENAME "Premenovať"
+    IDS_ACTION_FAVORITES_REMOVE "Odstrániť"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Odstrániť všetko"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Extrahovať do"
+    IDS_ACTION_SFX_WAIT_FOR "Počkať na..."
+    IDS_ACTION_SFX_TEXTS "Texty..."
+    IDS_ACTION_SFX_ICON "Zmeniť ikonu..."
+    IDS_ACTION_SFX_EXPORT "Exportovať nastavenia..."
+    IDS_ACTION_SFX_IMPORT "Importovať nastavenia..."
+    IDS_ACTION_SFX_PREVIEW "Náhľad SFX Dialógového okna..."
+    IDS_ACTION_SFX_RESET_ALL "Resetovať všetko"
+    IDS_ACTION_SFX_RESET_VALUES "Resetovať hodnoty"
+    IDS_ACTION_SFX_RESET_TEXTS "Resetovať texty"
+    IDS_ACTION_SFX_ADD_FAVORITE "Pridať k obľúbeným..."
+    IDS_ACTION_SFX_FAVORITES "Obľúbené"
+    IDS_ACTION_SFX_LAST_USED "Naposledy použité"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Upraviť..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Dočasný adresár"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Program Files"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Adresár Windows"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Systémový adresár"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Premenná prostredia"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Hodnota z registra"
+    IDS_ACTION_COMMENT_SAVE "Uložiť"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "O programe"
+    IDS_ACTION_PREVIEW_WEBSITE "Webová stránka"
+END

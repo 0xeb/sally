@@ -43,36 +43,36 @@ BEGIN
     PUSHBUTTON      "Annuleren",IDCANCEL,155,78,50,14
 END
 
-IDD_ATTRIBUTES DIALOGEX 30, 29, 193, 203
+IDD_ATTRIBUTES DIALOGEX 30, 29, 205, 203
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 CAPTION "Veranderen van attributen"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,91,12,96,1
+    CONTROL         "",IDC_STATIC_1,"Static",SS_ETCHEDHORZ | WS_GROUP,91,12,108,1
     LTEXT           "Instellen van attributen",IDC_STATIC_2,9,8,80,8
     CONTROL         "&Archief",IDC_ARCHIVE,"Button",BS_AUTO3STATE | WS_GROUP | WS_TABSTOP,16,18,37,12
     CONTROL         "&Verborgen",IDC_HIDDEN,"Button",BS_AUTO3STATE | WS_TABSTOP,83,18,48,12
     CONTROL         "Alleen-&lezen",IDC_READONLY,"Button",BS_AUTO3STATE | WS_TABSTOP,16,30,54,12
     CONTROL         "S&ysteem",IDC_SYSTEM,"Button",BS_AUTO3STATE | WS_TABSTOP,83,30,42,12
-    CONTROL         "",IDC_STATIC_3,"Static",SS_ETCHEDHORZ | WS_GROUP,92,58,95,1
+    CONTROL         "",IDC_STATIC_3,"Static",SS_ETCHEDHORZ | WS_GROUP,92,58,107,1
     LTEXT           "Verander datum en tijd",IDC_STATIC_4,9,54,81,8
     LTEXT           "Ge&wijzigd",IDC_STATIC_5,16,71,34,8
     CONTROL         "",IDC_ATTR_MODIFIED_DATE,"SysDateTimePick32",DTS_SHOWNONE | WS_TABSTOP,63,69,66,12
-    CONTROL         "",IDC_ATTR_MODIFIED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,135,69,50,12
+    CONTROL         "",IDC_ATTR_MODIFIED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,135,69,62,12
     LTEXT           "Aange&maakt",IDC_STATIC_6,16,87,44,8
     CONTROL         "",IDC_ATTR_CREATED_DATE,"SysDateTimePick32",DTS_SHOWNONE | WS_TABSTOP,63,85,66,12
-    CONTROL         "",IDC_ATTR_CREATED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,135,85,50,12
+    CONTROL         "",IDC_ATTR_CREATED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,135,85,62,12
     LTEXT           "Benaderd &op",IDC_STATIC_7,16,103,46,8
     CONTROL         "",IDC_ATTR_ACCESSED_DATE,"SysDateTimePick32",DTS_SHOWNONE | WS_TABSTOP,63,101,66,12
-    CONTROL         "",IDC_ATTR_ACCESSED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,135,101,50,12
-    PUSHBUTTON      "Instellen h&uidig",IDC_ATTR_CURRENT,120,118,65,14
-    CONTROL         "",IDC_STATIC_8,"Static",SS_ETCHEDHORZ | WS_GROUP,35,141,152,1
+    CONTROL         "",IDC_ATTR_ACCESSED_TIME,"SysDateTimePick32",DTS_UPDOWN | WS_TABSTOP | 0x8,135,101,62,12
+    PUSHBUTTON      "Instellen h&uidig",IDC_ATTR_CURRENT,132,118,65,14
+    CONTROL         "",IDC_STATIC_8,"Static",SS_ETCHEDHORZ | WS_GROUP,35,141,164,1
     LTEXT           "Opties",IDC_STATIC_9,9,137,24,8
     CONTROL         "Inclusief &subdirectories",IDC_RECURSESUBDIRS,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,16,147,90,12
-    CONTROL         "",IDC_STATIC_10,"Static",SS_ETCHEDHORZ | WS_GROUP,9,172,178,1
-    DEFPUSHBUTTON   "OK",IDOK,15,181,50,14,WS_GROUP
-    PUSHBUTTON      "Annuleren",IDCANCEL,71,181,50,14
-    PUSHBUTTON      "Help",IDHELP,127,181,50,14
+    CONTROL         "",IDC_STATIC_10,"Static",SS_ETCHEDHORZ | WS_GROUP,9,172,190,1
+    DEFPUSHBUTTON   "OK",IDOK,21,181,50,14,WS_GROUP
+    PUSHBUTTON      "Annuleren",IDCANCEL,77,181,50,14
+    PUSHBUTTON      "Help",IDHELP,133,181,50,14
 END
 
 /////////////////////////////////////////////////////////////////////////////
@@ -130,4 +130,10 @@ BEGIN
   IDS_ERR_MOVEFILETOITSELF    "Kan een bestand niet verplaatsen naar zichzelf."
   IDS_ATTRIBUTES              "Attributen"
   IDS_CHANGING                "Veranderen"
+END
+
+STRINGTABLE
+BEGIN
+    4000 "Huidige datum en tijd instellen"
+    4090 "Opdrachtenpalet"
 END

@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "A aparut o exceptie.\n\nFisierul vizualizat: %s\n\nDaca tu consideri ca fisierul vizualizat nu este corupt, te rog deschide un issue la https://github.com/0xeb/sally/issues si ataseaza acest fisier.\nVom reface si fixa defectul vizualizatorului. Multumiri pentru cooperare!"
  IDS_HIDDEN_SECTIONS, "Nici o sectiune Portabila Executabila selectata in configuratia plugin-ului nu a fost gasita.\nFoloseste meniul Optiuni > Configurare Plugin >Vizualizator Portabil Executabil\nin Sally fereastra principala pentru a seta sectiunile vizibile."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_ADD "&Adauga"
+    IDS_ACTION_REMOVE "&Elimina"
+    IDS_ACTION_UP "Muta &Sus"
+    IDS_ACTION_DOWN "Muta &Jos"
+    IDS_ACTION_RESET "Rese&t"
+END

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
+#include <atomic>
 #include "common/fsutil.h" // GetRootPathW
 #include "common/IChangeNotifier.h"
 #include "common/DiagnosticTextEncoding.h"
@@ -76,6 +78,8 @@ UINT GetDriveTypeForPathW(const std::wstring& path)
 CFilesWindowAncestor::CFilesWindowAncestor(BOOL headlessPanel)
 {
     CALL_STACK_MESSAGE_NONE
+    static std::atomic<std::uint64_t> nextActionInstance{1};
+    ActionInstance = nextActionInstance.fetch_add(1, std::memory_order_relaxed);
     Files = new CFilesArray;
     Dirs = new CFilesArray;
     SelectedCount = 0;
@@ -145,6 +149,8 @@ CFilesWindowAncestor::CheckPath(BOOL echo, const wchar_t* path, DWORD err, BOOL 
 void CFilesWindowAncestor::ReleaseListing()
 {
     CALL_STACK_MESSAGE_NONE
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(((CFilesWindow*)this)->HWindow));
 
         ((CFilesWindow*)this)
             ->VisibleItemsArray.InvalidateArr();

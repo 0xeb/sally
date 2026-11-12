@@ -1,0 +1,376 @@
+// SPDX-FileCopyrightText: 2026 Elias Bachaalany
+// SPDX-License-Identifier: GPL-2.0-or-later
+#pragma code_page(65001)
+#include "winresrc.h"
+
+// en-US
+LANGUAGE 9, 1
+STRINGTABLE
+BEGIN
+    4000 "Next file"
+    4001 "Previous file"
+    4002 "Open project website"
+    4003 "Show demonstration message"
+    4010 "Demonstration: Filter 1"
+    4011 "Demonstration: Filter 2"
+    4012 "Demonstration: Filter 3"
+    4013 "Demonstration: Filter 4"
+    4014 "Demonstration: Filter 5"
+    4015 "Demonstration: Filter 6"
+    4016 "Demonstration: Filter 7"
+    4017 "Demonstration: Filter 8"
+    4018 "Demonstration: Filter 9"
+    4019 "Demonstration: Filter 10"
+    4020 "Open..."
+    4021 "Close"
+    4022 "Demonstration: Cut"
+    4023 "Demonstration: Copy"
+    4024 "Demonstration: Paste"
+    4025 "Configuration..."
+    4026 "About"
+    4090 "Command palette"
+    4030 "Demonstration: Modify"
+    4031 "Demonstration: Move up"
+    4032 "Demonstration: Move down"
+END
+
+// cs-CZ
+LANGUAGE 5, 1
+STRINGTABLE
+BEGIN
+    4000 "Další soubor"
+    4001 "Předchozí soubor"
+    4002 "Otevřít web projektu"
+    4003 "Zobrazit ukázkovou zprávu"
+    4010 "Ukázka: Filtr 1"
+    4011 "Ukázka: Filtr 2"
+    4012 "Ukázka: Filtr 3"
+    4013 "Ukázka: Filtr 4"
+    4014 "Ukázka: Filtr 5"
+    4015 "Ukázka: Filtr 6"
+    4016 "Ukázka: Filtr 7"
+    4017 "Ukázka: Filtr 8"
+    4018 "Ukázka: Filtr 9"
+    4019 "Ukázka: Filtr 10"
+    4020 "Otevřít..."
+    4021 "Zavřít"
+    4022 "Ukázka: Vyjmout"
+    4023 "Ukázka: Kopírovat"
+    4024 "Ukázka: Vložit"
+    4025 "Konfigurace..."
+    4026 "O aplikaci"
+    4090 "Paleta příkazů"
+    4030 "Ukázka: Upravit"
+    4031 "Ukázka: Posunout nahoru"
+    4032 "Ukázka: Posunout dolů"
+END
+
+// de-DE
+LANGUAGE 7, 1
+STRINGTABLE
+BEGIN
+    4000 "Nächste Datei"
+    4001 "Vorherige Datei"
+    4002 "Projektwebsite öffnen"
+    4003 "Beispielmeldung anzeigen"
+    4010 "Beispiel: Filter 1"
+    4011 "Beispiel: Filter 2"
+    4012 "Beispiel: Filter 3"
+    4013 "Beispiel: Filter 4"
+    4014 "Beispiel: Filter 5"
+    4015 "Beispiel: Filter 6"
+    4016 "Beispiel: Filter 7"
+    4017 "Beispiel: Filter 8"
+    4018 "Beispiel: Filter 9"
+    4019 "Beispiel: Filter 10"
+    4020 "Öffnen..."
+    4021 "Schließen"
+    4022 "Beispiel: Ausschneiden"
+    4023 "Beispiel: Kopieren"
+    4024 "Beispiel: Einfügen"
+    4025 "Konfiguration..."
+    4026 "Über"
+    4090 "Befehlspalette"
+    4030 "Demonstration: Ändern"
+    4031 "Demonstration: Nach oben"
+    4032 "Demonstration: Nach unten"
+END
+
+// es-ES
+LANGUAGE 10, 3
+STRINGTABLE
+BEGIN
+    4000 "Archivo siguiente"
+    4001 "Archivo anterior"
+    4002 "Abrir el sitio web del proyecto"
+    4003 "Mostrar mensaje de demostración"
+    4010 "Demostración: Filtro 1"
+    4011 "Demostración: Filtro 2"
+    4012 "Demostración: Filtro 3"
+    4013 "Demostración: Filtro 4"
+    4014 "Demostración: Filtro 5"
+    4015 "Demostración: Filtro 6"
+    4016 "Demostración: Filtro 7"
+    4017 "Demostración: Filtro 8"
+    4018 "Demostración: Filtro 9"
+    4019 "Demostración: Filtro 10"
+    4020 "Abrir..."
+    4021 "Cerrar"
+    4022 "Demostración: Cortar"
+    4023 "Demostración: Copiar"
+    4024 "Demostración: Pegar"
+    4025 "Configuración..."
+    4026 "Acerca de"
+    4090 "Paleta de comandos"
+    4030 "Demostración: Modificar"
+    4031 "Demostración: Subir"
+    4032 "Demostración: Bajar"
+END
+
+// fr-FR
+LANGUAGE 12, 1
+STRINGTABLE
+BEGIN
+    4000 "Fichier suivant"
+    4001 "Fichier précédent"
+    4002 "Ouvrir le site du projet"
+    4003 "Afficher le message de démonstration"
+    4010 "Démonstration : Filtre 1"
+    4011 "Démonstration : Filtre 2"
+    4012 "Démonstration : Filtre 3"
+    4013 "Démonstration : Filtre 4"
+    4014 "Démonstration : Filtre 5"
+    4015 "Démonstration : Filtre 6"
+    4016 "Démonstration : Filtre 7"
+    4017 "Démonstration : Filtre 8"
+    4018 "Démonstration : Filtre 9"
+    4019 "Démonstration : Filtre 10"
+    4020 "Ouvrir..."
+    4021 "Fermer"
+    4022 "Démonstration : Couper"
+    4023 "Démonstration : Copier"
+    4024 "Démonstration : Coller"
+    4025 "Configuration..."
+    4026 "À propos"
+    4090 "Palette de commandes"
+    4030 "Démonstration : Modifier"
+    4031 "Démonstration : Monter"
+    4032 "Démonstration : Descendre"
+END
+
+// hu-HU
+LANGUAGE 14, 1
+STRINGTABLE
+BEGIN
+    4000 "Következő fájl"
+    4001 "Előző fájl"
+    4002 "Projekt webhelyének megnyitása"
+    4003 "Bemutató üzenet megjelenítése"
+    4010 "Bemutató: Szűrő 1"
+    4011 "Bemutató: Szűrő 2"
+    4012 "Bemutató: Szűrő 3"
+    4013 "Bemutató: Szűrő 4"
+    4014 "Bemutató: Szűrő 5"
+    4015 "Bemutató: Szűrő 6"
+    4016 "Bemutató: Szűrő 7"
+    4017 "Bemutató: Szűrő 8"
+    4018 "Bemutató: Szűrő 9"
+    4019 "Bemutató: Szűrő 10"
+    4020 "Megnyitás..."
+    4021 "Bezárás"
+    4022 "Bemutató: Kivágás"
+    4023 "Bemutató: Másolás"
+    4024 "Bemutató: Beillesztés"
+    4025 "Beállítások..."
+    4026 "Névjegy"
+    4090 "Parancspaletta"
+    4030 "Bemutató: Módosítás"
+    4031 "Bemutató: Mozgatás fel"
+    4032 "Bemutató: Mozgatás le"
+END
+
+// ko-KR
+LANGUAGE 18, 1
+STRINGTABLE
+BEGIN
+    4000 "다음 파일"
+    4001 "이전 파일"
+    4002 "프로젝트 웹사이트 열기"
+    4003 "데모 메시지 표시"
+    4010 "데모: 필터 1"
+    4011 "데모: 필터 2"
+    4012 "데모: 필터 3"
+    4013 "데모: 필터 4"
+    4014 "데모: 필터 5"
+    4015 "데모: 필터 6"
+    4016 "데모: 필터 7"
+    4017 "데모: 필터 8"
+    4018 "데모: 필터 9"
+    4019 "데모: 필터 10"
+    4020 "열기..."
+    4021 "닫기"
+    4022 "데모: 잘라내기"
+    4023 "데모: 복사"
+    4024 "데모: 붙여넣기"
+    4025 "설정..."
+    4026 "정보"
+    4090 "명령 팔레트"
+    4030 "데모: 수정"
+    4031 "데모: 위로 이동"
+    4032 "데모: 아래로 이동"
+END
+
+// nl-NL
+LANGUAGE 19, 1
+STRINGTABLE
+BEGIN
+    4000 "Volgend bestand"
+    4001 "Vorig bestand"
+    4002 "Projectwebsite openen"
+    4003 "Demonstratiebericht tonen"
+    4010 "Demonstratie: Filter 1"
+    4011 "Demonstratie: Filter 2"
+    4012 "Demonstratie: Filter 3"
+    4013 "Demonstratie: Filter 4"
+    4014 "Demonstratie: Filter 5"
+    4015 "Demonstratie: Filter 6"
+    4016 "Demonstratie: Filter 7"
+    4017 "Demonstratie: Filter 8"
+    4018 "Demonstratie: Filter 9"
+    4019 "Demonstratie: Filter 10"
+    4020 "Openen..."
+    4021 "Sluiten"
+    4022 "Demonstratie: Knippen"
+    4023 "Demonstratie: Kopiëren"
+    4024 "Demonstratie: Plakken"
+    4025 "Configuratie..."
+    4026 "Info"
+    4090 "Opdrachtenpalet"
+    4030 "Demonstratie: Wijzigen"
+    4031 "Demonstratie: Omhoog"
+    4032 "Demonstratie: Omlaag"
+END
+
+// ro-RO
+LANGUAGE 24, 1
+STRINGTABLE
+BEGIN
+    4000 "Fișierul următor"
+    4001 "Fișierul anterior"
+    4002 "Deschide site-ul proiectului"
+    4003 "Afișează mesajul demonstrativ"
+    4010 "Demonstrație: Filtru 1"
+    4011 "Demonstrație: Filtru 2"
+    4012 "Demonstrație: Filtru 3"
+    4013 "Demonstrație: Filtru 4"
+    4014 "Demonstrație: Filtru 5"
+    4015 "Demonstrație: Filtru 6"
+    4016 "Demonstrație: Filtru 7"
+    4017 "Demonstrație: Filtru 8"
+    4018 "Demonstrație: Filtru 9"
+    4019 "Demonstrație: Filtru 10"
+    4020 "Deschide..."
+    4021 "Închide"
+    4022 "Demonstrație: Decupează"
+    4023 "Demonstrație: Copiază"
+    4024 "Demonstrație: Lipește"
+    4025 "Configurare..."
+    4026 "Despre"
+    4090 "Paletă de comenzi"
+    4030 "Demonstrație: Modificare"
+    4031 "Demonstrație: Mutare în sus"
+    4032 "Demonstrație: Mutare în jos"
+END
+
+// ru-RU
+LANGUAGE 25, 1
+STRINGTABLE
+BEGIN
+    4000 "Следующий файл"
+    4001 "Предыдущий файл"
+    4002 "Открыть сайт проекта"
+    4003 "Показать демонстрационное сообщение"
+    4010 "Демонстрация: Фильтр 1"
+    4011 "Демонстрация: Фильтр 2"
+    4012 "Демонстрация: Фильтр 3"
+    4013 "Демонстрация: Фильтр 4"
+    4014 "Демонстрация: Фильтр 5"
+    4015 "Демонстрация: Фильтр 6"
+    4016 "Демонстрация: Фильтр 7"
+    4017 "Демонстрация: Фильтр 8"
+    4018 "Демонстрация: Фильтр 9"
+    4019 "Демонстрация: Фильтр 10"
+    4020 "Открыть..."
+    4021 "Закрыть"
+    4022 "Демонстрация: Вырезать"
+    4023 "Демонстрация: Копировать"
+    4024 "Демонстрация: Вставить"
+    4025 "Настройка..."
+    4026 "О программе"
+    4090 "Палитра команд"
+    4030 "Демонстрация: Изменить"
+    4031 "Демонстрация: Переместить вверх"
+    4032 "Демонстрация: Переместить вниз"
+END
+
+// sk-SK
+LANGUAGE 27, 1
+STRINGTABLE
+BEGIN
+    4000 "Ďalší súbor"
+    4001 "Predchádzajúci súbor"
+    4002 "Otvoriť web projektu"
+    4003 "Zobraziť ukážkovú správu"
+    4010 "Ukážka: Filter 1"
+    4011 "Ukážka: Filter 2"
+    4012 "Ukážka: Filter 3"
+    4013 "Ukážka: Filter 4"
+    4014 "Ukážka: Filter 5"
+    4015 "Ukážka: Filter 6"
+    4016 "Ukážka: Filter 7"
+    4017 "Ukážka: Filter 8"
+    4018 "Ukážka: Filter 9"
+    4019 "Ukážka: Filter 10"
+    4020 "Otvoriť..."
+    4021 "Zavrieť"
+    4022 "Ukážka: Vystrihnúť"
+    4023 "Ukážka: Kopírovať"
+    4024 "Ukážka: Prilepiť"
+    4025 "Konfigurácia..."
+    4026 "O aplikácii"
+    4090 "Paleta príkazov"
+    4030 "Ukážka: Upraviť"
+    4031 "Ukážka: Posunúť nahor"
+    4032 "Ukážka: Posunúť nadol"
+END
+
+// zh-CN
+LANGUAGE 4, 2
+STRINGTABLE
+BEGIN
+    4000 "下一个文件"
+    4001 "上一个文件"
+    4002 "打开项目网站"
+    4003 "显示演示消息"
+    4010 "演示: 筛选器 1"
+    4011 "演示: 筛选器 2"
+    4012 "演示: 筛选器 3"
+    4013 "演示: 筛选器 4"
+    4014 "演示: 筛选器 5"
+    4015 "演示: 筛选器 6"
+    4016 "演示: 筛选器 7"
+    4017 "演示: 筛选器 8"
+    4018 "演示: 筛选器 9"
+    4019 "演示: 筛选器 10"
+    4020 "打开..."
+    4021 "关闭"
+    4022 "演示: 剪切"
+    4023 "演示: 复制"
+    4024 "演示: 粘贴"
+    4025 "配置..."
+    4026 "关于"
+    4090 "命令面板"
+    4030 "演示：修改"
+    4031 "演示：上移"
+    4032 "演示：下移"
+END

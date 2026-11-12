@@ -91,7 +91,7 @@ BEGIN
     EDITTEXT        IDE_NAME,10,20,208,12,ES_AUTOHSCROLL | ES_READONLY
     LTEXT           "&Tip Valoare:",IDC_STATIC_2,10,39,56,8
     COMBOBOX        IDC_TYPE,10,49,208,115,CBS_DROPDOWNLIST | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "&Porneste Editorul",IDB_EDIT,10,69,75,14
+    PUSHBUTTON      "&Pornește editorul",IDB_EDIT,10,69,75,14
     LTEXT           "Cand ai terminat editarea si ai salvat modificarile in editorul extern, apasa OK ca sa salvezi modificarile in registri sau alege Anuleaza pentru a iesi fara salvare.",IDS_MESSAGE,10,89,206,24,NOT WS_VISIBLE
     DEFPUSHBUTTON   "OK",IDOK,58,123,50,14,WS_GROUP
     PUSHBUTTON      "Anuleaza",IDCANCEL,118,123,50,14
@@ -190,8 +190,8 @@ STRINGTABLE
   IDS_CONFIRNNONEMPTYDELETE, "Cheia ""%s"" nu este goala.\nDoriti sa o stergeti?"
   IDS_QUESTION, "Intrebare"
   IDS_DELKEYINROOT, "Stergerea cheilor in radacina registrilor nu este posibila."
-  IDS_MENUNEWKEY, "C&heie Noua..."
-  IDS_MENUNEWVAL, "&Valoare Noua..."
+  IDS_MENUNEWKEY, "C&heie nouă..."
+  IDS_MENUNEWVAL, "&Valoare nouă..."
   //IDS_MENUOPEN, "&Open\tEnter"
   IDS_EDIT, "&Editare..."
   IDS_RAWEDIT, "Editare Ra&w..."
@@ -208,7 +208,7 @@ STRINGTABLE
   IDS_OPENKEY, "Nu pot deschide cheia din registri ""%ls"". "
   IDS_OPENKEY2, "Nu pot deschide cheia registri ""%ls\\%ls"". "
   IDS_ENUMKEY, "Una sau mai multe subchei sau valori nu pot fi listate - %s\nContinuare listarea?"
-  IDS_EXPORT, "&Export..."
+  IDS_EXPORT, "&Exportă..."
   IDS_SEARCH, "&Cautare..."
   IDS_QUICKRENAMEKEY, "Redenumeste cheia ""%s"" in"
   IDS_QUICKRENAMEVAL, "Redenumeste valoarea ""%s"" in"
@@ -266,7 +266,7 @@ STRINGTABLE
   IDS_SIZE_COLUMN, "Marime"
   IDS_DATE_COLUMN, "Data"
   IDS_TIME_COLUMN, "Timp"
-  IDS_FIND, "Ca&uta in Windows Registry..."
+  IDS_FIND, "Ca&ută în registrul Windows..."
   IDS_SEARCHERROR, "Eroare de Cautare in Registrii Windows"
   IDS_BADHEXSTRING, "Sirul nu este valid de tip hexadecimal."
   IDS_REGEXPERR, "Eroare clasa expresie regulata: %s"
@@ -298,7 +298,7 @@ STRINGTABLE
   IDS_EXP_DOSFULLPATH, "Cale Intreaga DOS"
   IDS_EXP_DOSWINDIR, "Directorul Windows in DOS"
   IDS_EXP_DOSSYSDIR, "Directorul Sistem in DOS"
-  IDS_EXP_ENVVAR, "Mediu Variabil"
+  IDS_EXP_ENVVAR, "Variabilă de mediu"
   IDS_EXEFILES, "Executabile (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tToate Fisierele (*.*)\t*.*\t\t"
   IDS_OPENTEMP, "Nu pot deschide fisierul trmporar. "
   IDS_SIZEOFTEMP, "Nu pot obtine marimea fisierului temporar. "
@@ -323,3 +323,44 @@ STRINGTABLE
   IDS_COPYPATH, "Copiaza Calea Intreaga ca Text"
   IDS_BUSY, "Sally este ocupat. Comanda necesara nu poate fi indeplinita, incearca mai tarziu."
 }
+
+STRINGTABLE
+BEGIN
+    4000 "Pornește editorul"
+    4001 "Afișare în fereastra principală"
+    4090 "Paletă de comenzi"
+END
+
+STRINGTABLE
+BEGIN
+    4002 "Comanda: Rasfoieste..."
+    4003 "Comanda: Director Windows"
+    4004 "Comanda: Director Sistem"
+    4005 "Comanda: Directorul Sally"
+    4006 "Comanda: Variabilă de mediu"
+    4007 "Argumente: Nume Intreg"
+    4008 "Argumente: Drive"
+    4009 "Argumente: Cale"
+    4010 "Argumente: Nume"
+    4011 "Argumente: Parte Nume"
+    4012 "Argumente: Parte Extensie"
+    4013 "Argumente: Cale Intreaga"
+    4014 "Argumente: Director Windows"
+    4015 "Argumente: Director Sistem"
+    4016 "Argumente: Nume Intreg DOS"
+    4017 "Argumente: Drive DOS"
+    4018 "Argumente: Cale DOS"
+    4019 "Argumente: Nume DOS"
+    4020 "Argumente: Parte Nume DOS"
+    4021 "Argumente: Parte Extensie DOS"
+    4022 "Argumente: Cale Intreaga DOS"
+    4023 "Argumente: Directorul Windows in DOS"
+    4024 "Argumente: Directorul Sistem in DOS"
+    4025 "Argumente: Variabilă de mediu"
+    4026 "Director Initial: Drive"
+    4027 "Director Initial: Cale"
+    4028 "Director Initial: Cale Intreaga"
+    4029 "Director Initial: Director Windows"
+    4030 "Director Initial: Director Sistem"
+    4031 "Director Initial: Variabilă de mediu"
+END

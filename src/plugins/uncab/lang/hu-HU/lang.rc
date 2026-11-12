@@ -121,3 +121,8 @@ STRINGTABLE
   IDS_USER_ABORT, "Felhasználói megszakítás."
   IDS_ERROR, "Hiba"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Parancspaletta"
+END

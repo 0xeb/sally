@@ -367,12 +367,12 @@ IDM_SFXMENU MENU
 BEGIN
     POPUP "&Fchier"
     BEGIN
-        MENUITEM "Réglages &Export...\tCtrl+E", CM_SFX_EXPORT
-        MENUITEM "Réglages &Import...\tCtrl+I", CM_SFX_IMPORT
+        MENUITEM "&Exporter les réglages...\tCtrl+E", CM_SFX_EXPORT
+        MENUITEM "&Importer les réglages...\tCtrl+I", CM_SFX_IMPORT
     END
     POPUP "&Visualiser"
     BEGIN
-        MENUITEM "Pré&visualiser la Boîte e dialogue SFX...\tCtr+V", CM_SFX_PREVIEW
+        MENUITEM "Pré&visualiser la boîte de dialogue SFX...\tCtr+V", CM_SFX_PREVIEW
     END
     POPUP "&Options"
     BEGIN
@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";Certaines versions, comme Install Shield, se comportent de cette manière.\r\n;Cette option est ignorée sauf si 'remove_temp' est mis à 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;nécessite des privilèges d'administrateur pour fonctionner sur Windows Vista ou ultérieur\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_FAVORITE_PREFIX "Favoris : "
+    IDS_ACTION_PACK_ADVANCED "Avancé..."
+    IDS_ACTION_PACK_CONFIGURATION "Configurer..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Réglages par défaut"
+    IDS_ACTION_VOLUME_BROWSE "Sélectionnez le fichier archive"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Avancé..."
+    IDS_ACTION_TEXTS_RESET "Réinitialiser"
+    IDS_ACTION_FAVORITES_RENAME "Renommer"
+    IDS_ACTION_FAVORITES_REMOVE "Supprimer"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Tout supprimer"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Extraire dans"
+    IDS_ACTION_SFX_WAIT_FOR "Attendre..."
+    IDS_ACTION_SFX_TEXTS "Textes..."
+    IDS_ACTION_SFX_ICON "Changer l'icône..."
+    IDS_ACTION_SFX_EXPORT "Exporter les réglages..."
+    IDS_ACTION_SFX_IMPORT "Importer les réglages..."
+    IDS_ACTION_SFX_PREVIEW "Prévisualiser la boîte de dialogue SFX..."
+    IDS_ACTION_SFX_RESET_ALL "Tout réinitialiser"
+    IDS_ACTION_SFX_RESET_VALUES "Réinitialiser les valeurs"
+    IDS_ACTION_SFX_RESET_TEXTS "Réinitialiser les textes"
+    IDS_ACTION_SFX_ADD_FAVORITE "Ajouter aux favoris..."
+    IDS_ACTION_SFX_FAVORITES "Favoris"
+    IDS_ACTION_SFX_LAST_USED "Dernier utilisé"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Gestion..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Répertoire temporaire"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Fichiers programme"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Répertoire Windows"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Répertoire Système"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Variable d'environnement"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Entrée de registre"
+    IDS_ACTION_COMMENT_SAVE "Enregistrer"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "À propos"
+    IDS_ACTION_PREVIEW_WEBSITE "Site web"
+END

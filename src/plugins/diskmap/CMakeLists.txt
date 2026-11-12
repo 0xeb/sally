@@ -3,6 +3,12 @@
 
 sal_add_plugin(NAME diskmap
   SOURCES
+    "${SAL_PLUGINS}/diskmap/command_actions.cpp"
+    "${SAL_PLUGINS}/diskmap/DiskMap/GUI.MainWindow.actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
     "${SAL_SRC}/common/PanelTextPainter.cpp"
     # DiskMap core
     "${SAL_PLUGINS}/diskmap/DiskMap/GUI.CWindow.cpp"

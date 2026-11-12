@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -36,9 +36,9 @@
 // CCommentDialog
 //
 
-WNDPROC OrigEditControlProc;
 
-LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR subclass, DWORD_PTR)
+try
 {
     CALL_STACK_MESSAGE4("EditControlProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
                         lParam);
@@ -87,32 +87,53 @@ LRESULT CALLBACK EditControlProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
         return TRUE;
     }
     }
-    return CallWindowProcW(OrigEditControlProc, hWnd, uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY) RemoveWindowSubclass(hWnd, EditControlProc, subclass);
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+catch (...)
+{
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
 }
 
 INT_PTR WINAPI CommentDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
-    CALL_STACK_MESSAGE4("CommentDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
-    static CCommentDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto dlg = reinterpret_cast<CCommentDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        SalamanderGUI->ArrangeHorizontalLines(hDlg);
-        dlg = (CCommentDialog*)lParam;
+        dlg = reinterpret_cast<CCommentDialog*>(lParam);
+        if (!dlg || !dlg->Admission) return FALSE;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
+        SalamanderGUI->ArrangeHorizontalLines(hDlg);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_COMMENT, [dlg](unsigned command) {
+                return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
+            })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
+        return result;
     }
+    if (!dlg) return FALSE;
+    if (dlg->NamedActions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (uMsg == WM_COMMAND && dlg->NamedActions.Route(LOWORD(wParam))) return TRUE;
+    const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+        dlg->Dlg = nullptr;
+    }
+    return result;
+}
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    else if (IsWindow(hDlg)) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }
 
 INT_PTR
 CCommentDialog::Proceed()
 {
+    if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CCommentDialog::Proceed()");
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_COMMENT),
                           Parent, CommentDlgProc, (LPARAM)this);
@@ -145,7 +166,7 @@ CCommentDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         //menu
         case CM_SAVE:
-            Save();
+            Saved = Save();
             return TRUE;
 
         case CM_CLOSE:
@@ -166,7 +187,7 @@ CCommentDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
-        SetWindowLongPtr(CommentHWnd, GWLP_WNDPROC, (LONG_PTR)OrigEditControlProc);
+        RemoveWindowSubclass(CommentHWnd, EditControlProc, 1);
     }
     }
     return FALSE;
@@ -177,7 +198,7 @@ BOOL CCommentDialog::OnInit(WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE3("CCommentDialog::OnInit(0x%IX, 0x%IX)", wParam, lParam);
     CommentHWnd = GetDlgItem(Dlg, IDC_COMMENT);
 
-    OrigEditControlProc = (WNDPROC)SetWindowLongPtr(CommentHWnd, GWLP_WNDPROC, (LONG_PTR)EditControlProc);
+    SetWindowSubclass(CommentHWnd, EditControlProc, 1, 0);
 
     SetDlgItemZipLegacyText(Dlg, IDC_COMMENT, PackObject->Comment);
     SendDlgItemMessage(Dlg, IDC_COMMENT, EM_SETLIMITTEXT, MAX_ZIPCOMMENT, 0);
@@ -224,13 +245,24 @@ BOOL CCommentDialog::OnInit(WPARAM wParam, LPARAM lParam)
 BOOL CCommentDialog::OnCancel()
 {
     CALL_STACK_MESSAGE1("CCommentDialog::OnCancel()");
+    if (NamedActions.Busy()) return TRUE;
     if (!PackObject->MultiVol && SendMessage(CommentHWnd, EM_GETMODIFY, 0, 0))
     {
-        switch (SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_COMMENTMODIFIED).c_str(), LoadStrW(IDS_PLUGINNAME).c_str(), MB_YESNOCANCEL | MB_ICONEXCLAMATION))
+        const bool connected = NamedActions.Window.Connected();
+        std::optional<sally::plugin_actions::DialogActionWindow::ModalOperation> confirmation;
+        if (connected)
+        {
+            confirmation.emplace(NamedActions.Window);
+            if (!*confirmation) return TRUE;
+        }
+        const auto choice = SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_COMMENTMODIFIED).c_str(), LoadStrW(IDS_PLUGINNAME).c_str(), MB_YESNOCANCEL | MB_ICONEXCLAMATION);
+        if (confirmation && !confirmation->Finish()) return TRUE;
+        switch (choice)
         {
         case IDYES:
-            if (!Save())
-                return TRUE;
+            Saved = false;
+            if (!NamedActions.Route(CM_SAVE)) Saved = Save();
+            if (!Saved || SendMessageW(CommentHWnd, EM_GETMODIFY, 0, 0)) return TRUE;
         case IDNO:
             break;
         default:
@@ -254,6 +286,7 @@ BOOL CCommentDialog::Save()
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_LOWMEM).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
+    if (sally::plugin_actions::GetConnection() && !NamedActions.Continuation()) return FALSE;
     std::memcpy(PackObject->Comment, staged.c_str(), staged.size() + 1);
     int ret = PackObject->SaveComment();
     if (ret)
@@ -262,7 +295,9 @@ BOOL CCommentDialog::Save()
             SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(ret).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
-    SendMessage(CommentHWnd, EM_SETMODIFY, FALSE, 0);
+    std::string current;
+    if (ReadDlgItemZipLegacyTextExact(Dlg, IDC_COMMENT, current) && current == staged)
+        SendMessage(CommentHWnd, EM_SETMODIFY, FALSE, 0);
 
     return TRUE;
 }
@@ -273,28 +308,44 @@ BOOL CCommentDialog::Save()
 //
 
 INT_PTR WINAPI WaitForDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
-    CALL_STACK_MESSAGE4("WaitForDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
-    static CWaitForDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto dlg = reinterpret_cast<CWaitForDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        SalamanderGUI->ArrangeHorizontalLines(hDlg);
-        dlg = (CWaitForDialog*)lParam;
+        dlg = reinterpret_cast<CWaitForDialog*>(lParam);
+        if (!dlg || !dlg->Admission) return FALSE;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
+        SalamanderGUI->ArrangeHorizontalLines(hDlg);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_WAITFOR, [dlg](unsigned command) {
+                return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
+            })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
+        return result;
     }
+    if (!dlg) return FALSE;
+    if (dlg->NamedActions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (uMsg == WM_COMMAND && dlg->NamedActions.Route(LOWORD(wParam))) return TRUE;
+    const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+        dlg->Dlg = nullptr;
+    }
+    return result;
+}
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    else if (IsWindow(hDlg)) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }
 
 INT_PTR
 CWaitForDialog::Proceed()
 {
+    if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CWaitForDialog::Proceed()");
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_WAITFOR),
                           Parent, WaitForDlgProc, (LPARAM)this);
@@ -374,29 +425,44 @@ WaitForDialog(HWND parent, char* waitFor, size_t waitForCapacity)
 //
 
 INT_PTR WINAPI ChangeTextDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+try
 {
-    CALL_STACK_MESSAGE4("ChangeTextDlgProc(, 0x%X, 0x%IX, 0x%IX)", uMsg, wParam,
-                        lParam);
-    static CChangeTextsDialog* dlg = NULL;
-
-    switch (uMsg)
+    auto dlg = reinterpret_cast<CChangeTextsDialog*>(GetWindowLongPtrW(hDlg, GWLP_USERDATA));
+    if (uMsg == WM_INITDIALOG)
     {
-    case WM_INITDIALOG:
-        SalamanderGUI->ArrangeHorizontalLines(hDlg);
-        dlg = (CChangeTextsDialog*)lParam;
+        dlg = reinterpret_cast<CChangeTextsDialog*>(lParam);
+        if (!dlg || !dlg->Admission) return FALSE;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
-
-    default:
-        if (dlg)
-            return dlg->DialogProc(uMsg, wParam, lParam);
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
+        SalamanderGUI->ArrangeHorizontalLines(hDlg);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_CHANGELANG, [dlg](unsigned command) {
+                return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
+            })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
+        return result;
     }
+    if (!dlg) return FALSE;
+    if (dlg->NamedActions.Message(uMsg, wParam, lParam)) return TRUE;
+    if (uMsg == WM_COMMAND && dlg->NamedActions.Route(LOWORD(wParam))) return TRUE;
+    const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+    if (uMsg == WM_NCDESTROY)
+    {
+        SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+        dlg->Dlg = nullptr;
+    }
+    return result;
+}
+catch (...)
+{
+    if (uMsg == WM_NCDESTROY) SetWindowLongPtrW(hDlg, GWLP_USERDATA, 0);
+    else if (IsWindow(hDlg)) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
     return FALSE;
 }
 
 INT_PTR
 CChangeTextsDialog::Proceed()
 {
+    if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CChangeTextDialog::Proceed()");
     return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGELANG),
                           Parent, ChangeTextDlgProc, (LPARAM)this);

@@ -111,7 +111,7 @@ BEGIN
     IDS_VIEWERFILTER        "Fisiere multimedia (*.mp3;*.mp2;*.ogg;*.vqf;*.wma;*.wav;*.669;*.it;*.mod;*.mtm;*s3m;*.stm;*.xm)|*.mp3;*.mp2;*.ogg;*.wma;*.wav;*.wave;*.vqf;*.669;*.it;*.mod;*.mtm;*s3m;*.stm;*.xm|Toate Fisierele (*.*)|*.*||"
     IDS_HTMLEXPFILTER   "Fisiere HTML (*.htm;*.html)|*.htm;*.html|Toate Fisierele (*.*)|*.*||"
     IDS_EXPORTOPEN          "Doriti sa deschideti datele exportate?"
-    IDS_EXPORTHTML          "Export Info in &HTML..."
+    IDS_EXPORTHTML          "Exportă informațiile în &HTML..."
     IDS_AUDIOINFO     "Proprietati Audio"
     IDS_HTMLEXT       ".html"
     IDS_PROCESSINGFILES   "Procesez fisierele, va rugam asteptati..."
@@ -340,4 +340,16 @@ END
 STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Nu pot initializa Windows extensions"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paletă de comenzi"
+    IDS_ACTION_ABOUT_MAIL "E-mail către autor"
+    IDS_ACTION_ABOUT_WEB "Site-ul autorului"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Maximizează sau restabilește fereastra"
 END

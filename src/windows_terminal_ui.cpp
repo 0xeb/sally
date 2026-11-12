@@ -4,6 +4,8 @@
 #include "precomp.h"
 
 #include "windows_terminal_ui.h"
+#include "command_actions_native.h"
+#include "common/commands/CompositionNativeInput.h"
 
 #include "common/WindowsTerminalService.h"
 #include "common/unicode/helpers.h"
@@ -281,8 +283,15 @@ bool HandleCommandShellMenuCommand(CMainWindow* mainWindow, CFilesWindow* active
 bool CommandShellShortcutConflicts(size_t slot)
 {
     int plugin = -1, item = -1;
-    return Plugins.FindHotKey(Sally::ShellProfiles::ShortcutHotKey(slot, false), TRUE, nullptr, &plugin, &item) ||
-           Plugins.FindHotKey(Sally::ShellProfiles::ShortcutHotKey(slot, true), TRUE, nullptr, &plugin, &item);
+    const WORD plain = Sally::ShellProfiles::ShortcutHotKey(slot, false);
+    const WORD extended = Sally::ShellProfiles::ShortcutHotKey(slot, true);
+    if (Plugins.FindHotKey(plain, TRUE, nullptr, &plugin, &item) || Plugins.FindHotKey(extended, TRUE, nullptr, &plugin, &item))
+        return true;
+    // A plugin key that the shortcut map set aside because this shell shortcut claimed it still
+    // conflicts. Otherwise each would hide the other: the shell shortcut would count as free and
+    // win, and the plugin's key would stop working without the Keyboard page saying why.
+    const auto actions = MainWindow != NULL ? MainWindow->NamedActions.get() : nullptr;
+    return actions != nullptr && (actions->PluginStoresHotKey(plain) || actions->PluginStoresHotKey(extended));
 }
 
 bool IsAssignedCommandShellShortcut(WORD hotKey)
@@ -308,6 +317,13 @@ bool TranslateCommandShellShortcut(CMainWindow* mainWindow, const MSG& message)
         return false;
     if ((GetKeyState(VK_LWIN) & 0x8000) || (GetKeyState(VK_RWIN) & 0x8000))
         return false;
+    if (sally::commands::MainActionTextInputProtected(mainWindow, message))
+    {
+        // A terminating key already handled by the IME must stop before both
+        // shell-profile launch and TranslateMessage's command-line WM_CHAR.
+        // Other protected keys still belong to the native input processor.
+        return sally::commands::IsCompositionTerminator(message.hwnd, message.wParam);
+    }
     const int slot = Sally::ShellProfiles::ShortcutForKey(static_cast<unsigned>(message.wParam),
         (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_MENU) & 0x8000) != 0);
     if (slot < 0 || Configuration.CommandShellShortcuts[slot].kind == ShellTargetKind::Unassigned || CommandShellShortcutConflicts(slot))

@@ -121,3 +121,8 @@ STRINGTABLE
   IDS_USER_ABORT, "Door gebruiker onderbroken."
   IDS_ERROR, "Fout"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+END

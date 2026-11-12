@@ -3,10 +3,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
+#include "command_actions_context.h"
 
 #include "menu.h"
 #include "mainwnd.h"
 #include "darkmode.h"
+#include "common/DialogFont.h"
 
 //*****************************************************************************
 //
@@ -118,11 +121,12 @@ BOOL CMenuBar::CreateWnd(HWND hParent)
 void CMenuBar::SetFont()
 {
     CALL_STACK_MESSAGE1("CMenuBar::SetFont()");
-    NONCLIENTMETRICS ncm;
+    NONCLIENTMETRICS ncm{};
     ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-
-    LOGFONT* lf = &ncm.lfMenuFont;
+    auto font = SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0) ?
+        ncm.lfMenuFont : Sally::Appearance::SystemDialogFont(0);
+    font = Sally::Appearance::LocalizedDialogFont(font, LanguageID);
+    LOGFONT* lf = &font;
     if (HFont != NULL)
         HANDLES(DeleteObject(HFont));
     HFont = HANDLES(CreateFontIndirect(lf));
@@ -333,6 +337,8 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
         TRACE_E("Recursive call to CMenuBar::EnterMenuInternal");
         return;
     }
+    const auto actionMenu = sally::commands::HoldContextActionMenu(HNotifyWindow);
+    const auto mainMenu = sally::commands::HoldMainActionMenu(HNotifyWindow);
     //  TRACE_I("CMenuBar::EnterMenuInternal begin");
     MenuLoop = TRUE;
     Closing = FALSE;
@@ -627,7 +633,7 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
     }
 
     // return the command
-    if (RetValue != 0)
+    if (RetValue != 0 && !sally::commands::PostMainActionCommand(HNotifyWindow, RetValue))
         PostMessage(HNotifyWindow, WM_COMMAND, RetValue, 0);
 
     PostMessage(HNotifyWindow, WM_USER_LEAVEMENULOOP2, 0, 0);

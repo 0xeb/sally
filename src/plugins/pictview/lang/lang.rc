@@ -429,3 +429,67 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Zoom To 6%"
+    IDS_PV_ZOOM_12 "Zoom To 12%"
+    IDS_PV_ZOOM_25 "Zoom To 25%"
+    IDS_PV_ZOOM_50 "Zoom To 50%"
+    IDS_PV_ZOOM_75 "Zoom To 75%"
+    IDS_PV_ZOOM_100 "Zoom To 100%"
+    IDS_PV_ZOOM_125 "Zoom To 125%"
+    IDS_PV_ZOOM_150 "Zoom To 150%"
+    IDS_PV_ZOOM_200 "Zoom To 200%"
+    IDS_PV_ZOOM_400 "Zoom To 400%"
+    IDS_PV_ZOOM_600 "Zoom To 600%"
+    IDS_PV_ZOOM_800 "Zoom To 800%"
+    IDS_PV_ZOOM_1000 "Zoom To 1000%"
+    IDS_PV_ZOOM_1600 "Zoom To 1600%"
+    IDS_PV_HIST_OTHER_CHANNELS "Show Other Channels"
+    IDS_PV_COMMAND_PALETTE "Command palette"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "&Group highlighted items"
+    IDS_PV_METADATA_HIGHLIGHT "&Highlight"
+    IDS_PV_METADATA_COPY "&Copy"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Browse... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "B&rowse... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Br&owse... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Bro&wse... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Brow&se... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "&Options"
+    IDS_PV_PRINT_SETUP "&Setup..."
+    IDS_PV_PRINT_CENTER "&Center image"
+    IDS_PV_PRINT_FIT "Scale to &fit media"
+    IDS_PV_PRINT_ASPECT "&Keep aspect ratio"
+    IDS_PV_PRINT_BOX "Show &bounding box"
+    IDS_PV_PRINT_SELECTION "Print selected &area"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Window mode: &Background"
+    IDS_PV_COLOR_1_CUSTOM "Window mode: &Background — &Custom color..."
+    IDS_PV_COLOR_1_AUTOMATIC "Window mode: &Background — &Automatic color"
+    IDS_PV_COLOR_2_MENU "Window mode: &Transparent"
+    IDS_PV_COLOR_2_CUSTOM "Window mode: &Transparent — &Custom color..."
+    IDS_PV_COLOR_2_AUTOMATIC "Window mode: &Transparent — &Automatic color"
+    IDS_PV_COLOR_3_MENU "Full screen mode: B&ackground"
+    IDS_PV_COLOR_3_CUSTOM "Full screen mode: B&ackground — &Custom color..."
+    IDS_PV_COLOR_3_AUTOMATIC "Full screen mode: B&ackground — &Automatic color"
+    IDS_PV_COLOR_4_MENU "Full screen mode: T&ransparent"
+    IDS_PV_COLOR_4_CUSTOM "Full screen mode: T&ransparent — &Custom color..."
+    IDS_PV_COLOR_4_AUTOMATIC "Full screen mode: T&ransparent — &Automatic color"
+END

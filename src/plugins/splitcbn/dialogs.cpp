@@ -12,6 +12,7 @@
 #include "split_plan.h"
 #include "combine.h"
 #include "plugindarkmode.h"
+#include "command_actions.h"
 
 // *****************************************************************************
 //
@@ -22,6 +23,7 @@
 
 namespace split
 {
+    static sally::split_actions::DialogActions* Actions = nullptr;
 
     static const wchar_t* pszFileName;
     static CQuadWord qwFileSize;
@@ -212,6 +214,7 @@ namespace split
     static INT_PTR CALLBACK SplitDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         CALL_STACK_MESSAGE4("SplitDlgProc( , 0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+        if (Actions && Actions->Busy() && (uMsg == WM_CLOSE || (uMsg == WM_COMMAND && (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)))) return TRUE;
         switch (uMsg)
         {
         case WM_INITDIALOG:
@@ -250,6 +253,14 @@ namespace split
             SendMessage(h, CB_SETCURSEL, 0, 0);
             OnComboSelChange();
             SetFocus(h);
+            if (Actions && !Actions->Initialize(hWnd, L"split", [] {
+                auto fields = sally::plugin_actions::DialogActionWindow::Controls(hDialog,
+                    {IDC_EDIT_DIR, IDC_RADIO_SIZE, IDC_RADIO_NUMBER, IDC_COMBO_SIZE, IDC_EDIT_NUMBER, IDC_EDIT_LASTPART});
+                fields.push_back({20000, qwFileSize.Value, pszFileName ? pszFileName : L""});
+                fields.push_back({20001, pqwPartialSize->Value, {}});
+                return fields;
+            }, [](unsigned command) { return command == IDC_BUTTON_BROWSE || command == IDC_BUTTON_CONFIG; }))
+            { EndDialog(hWnd, FALSE); return FALSE; }
 
             /*HWND h = GetDlgItem(hWnd, IDC_EDITNUMBER);
       LONG style = GetWindowLong(h, GWL_STYLE);
@@ -264,7 +275,12 @@ namespace split
             return TRUE; // do not let F1 fall through to the parent even if help is not displayed
         }
 
+        case WM_DESTROY:
+            if (Actions) Actions->Window.Close();
+            return FALSE;
+
         case WM_COMMAND:
+            if (Actions && Actions->Route(LOWORD(wParam))) return TRUE;
             switch (LOWORD(wParam))
             {
             case IDHELP:
@@ -330,7 +346,7 @@ namespace split
                 if (SPLGetTargetDirectoryOwned(
                         SalamanderGeneral, hWnd, parent, LangStr(IDS_SPLIT).c_str(),
                         LangStr(IDS_SELECTDIR).c_str(), text, FALSE,
-                        initialDirectory.c_str()))
+                        initialDirectory.c_str()) && (!Actions || Actions->Continuation()))
                     SetDlgItemTextW(hWnd, IDC_EDIT_DIR, text.c_str());
                 break;
             }
@@ -343,7 +359,7 @@ namespace split
                 if (oldSplitToOther != configSplitToOther || oldSplitToSubdir != configSplitToSubdir)
                 {
                     std::wstring targetDirW;
-                    if (GetTargetDir(targetDirW, pszFileName, TRUE))
+                    if (GetTargetDir(targetDirW, pszFileName, TRUE) && (!Actions || Actions->Continuation()))
                         SetDlgItemTextW(hWnd, IDC_EDIT_DIR, targetDirW.c_str());
                 }
                 break;
@@ -365,6 +381,11 @@ BOOL SplitDialog(const wchar_t* fileName, CQuadWord& fileSize,
 {
     CALL_STACK_MESSAGE4("SplitDialog(%ls, %I64u, %ls, , )", fileName,
                         fileSize.Value, targetDir.c_str());
+    sally::split_actions::Call call;
+    if (!call || split::Actions) return FALSE;
+    sally::split_actions::DialogActions actions;
+    struct Binding { ~Binding() { split::Actions = nullptr; } } binding;
+    split::Actions = &actions;
     pszFileName = fileName;
     qwFileSize = fileSize;
     pszTargetDir = &targetDir;
@@ -382,6 +403,7 @@ BOOL SplitDialog(const wchar_t* fileName, CQuadWord& fileSize,
 
 namespace combine
 {
+    static sally::split_actions::DialogActions* Actions = nullptr;
 
     static TIndirectArray<wchar_t>* files;
     static std::wstring* targetName;
@@ -440,6 +462,8 @@ namespace combine
     static void MoveItem(int oldindex, int newindex)
     {
         CALL_STACK_MESSAGE3("MoveItem(%ld, %ld)", oldindex, newindex);
+        if (oldindex < 0 || oldindex >= files->Count || newindex < 0 || newindex > files->Count) return;
+        if (Actions) Actions->Window.Invalidate();
         if (oldindex < newindex)
             newindex--;
         if (oldindex == newindex)
@@ -489,6 +513,8 @@ namespace combine
     static void OnRemove(int index)
     {
         CALL_STACK_MESSAGE2("OnRemove(%ld)", index);
+        if (index < 0 || index >= files->Count) return;
+        if (Actions) Actions->Window.Invalidate();
         files->Delete(index);
         delete (ITEMDATA*)SendMessage(hLB, LB_GETITEMDATA, index, 0);
         SendMessage(hLB, LB_DELETESTRING, index, 0);
@@ -523,13 +549,13 @@ namespace combine
 
         std::vector<std::wstring> selectedFiles;
         if (SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &ofn,
-                                         selectedFiles))
+                                         selectedFiles) && (!Actions || Actions->Continuation()))
         {
             SendMessage(hLB, WM_SETREDRAW, FALSE, 0);
             for (const std::wstring& fullName : selectedFiles)
             {
                 if (!AddFile(fullName.c_str()))
-                    return;
+                    break;
             }
             SendMessage(hLB, WM_SETREDRAW, TRUE, 0);
         }
@@ -557,14 +583,14 @@ namespace combine
         std::wstring titleW = LangStr(IDS_BROWSETITLE).c_str();
         ofn.lpstrTitle = titleW.c_str();
         ofn.lpstrInitialDir = initdirW.c_str();
-        if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileW))
+        if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileW) && (!Actions || Actions->Continuation()))
             SetDlgItemTextW(hDialog, IDC_EDIT_TARGET, fileW.c_str());
     }
 
     static void OnCRC(HWND parent)
     {
         CALL_STACK_MESSAGE1("OnCRC( )");
-        CRCDialog(*files, bOrigCrcFound, origCrc, parent, salamander);
+        CRCDialog(*files, bOrigCrcFound, origCrc, parent, salamander, Actions);
     }
 
     static void UpdateHorizontalScrollbar(HWND hWnd)
@@ -597,6 +623,7 @@ namespace combine
     static INT_PTR CALLBACK CombineDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         CALL_STACK_MESSAGE4("CombineDlgProc( , 0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+        if (Actions && Actions->Busy() && (uMsg == WM_CLOSE || (uMsg == WM_COMMAND && (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)))) return TRUE;
         switch (uMsg)
         {
         case WM_INITDIALOG:
@@ -643,11 +670,28 @@ namespace combine
                                          0, 0, LR_DEFAULTCOLOR);
 
             EnableButtons();
+            if (Actions && !Actions->Initialize(hWnd, L"combine", [] {
+                auto fields = sally::plugin_actions::DialogActionWindow::Controls(hDialog, {IDC_EDIT_TARGET});
+                fields.push_back({20000, static_cast<std::uint32_t>(currentIndex), {}});
+                fields.push_back({20001, static_cast<std::uint32_t>(SendMessageW(hLB, LB_GETCURSEL, 0, 0)), {}});
+                fields.push_back({20002, static_cast<std::uint32_t>(DragIndex), {}});
+                for (int row = 0; row < files->Count; ++row) fields.push_back({20003, static_cast<std::uint32_t>(row), (*files)[row]});
+                return fields;
+            }, [](unsigned command) {
+                if (DragIndex >= 0) return false;
+                if (command == IDC_BUTTON_UP) return currentIndex > 0 && currentIndex < files->Count;
+                if (command == IDC_BUTTON_DOWN) return currentIndex >= 0 && currentIndex < files->Count - 1;
+                if (command == IDC_BUTTON_REMOVE) return currentIndex >= 0 && currentIndex < files->Count;
+                if (command == IDC_BUTTON_CRC) return files->Count > 0;
+                return command == IDC_BUTTON_ADD || command == IDC_BUTTON_BROWSE2;
+            }, [](HWND focus, unsigned key, bool, bool, bool) { return focus == hLB && key == VK_DELETE; }))
+            { EndDialog(hWnd, FALSE); return FALSE; }
             return FALSE;
         }
 
         case WM_DESTROY:
         {
+            if (Actions) Actions->Window.Close();
             int count = (int)SendMessage(hLB, LB_GETCOUNT, 0, 0);
             int i;
             for (i = 0; i < count; i++)
@@ -665,6 +709,7 @@ namespace combine
 
         case WM_COMMAND:
         {
+            if (Actions && Actions->Route(LOWORD(wParam))) return TRUE;
             switch (LOWORD(wParam))
             {
             case IDHELP:
@@ -715,6 +760,7 @@ namespace combine
             case IDC_LIST_FILES:
                 if (HIWORD(wParam) == LBN_SELCHANGE)
                 {
+                    if (Actions) Actions->Window.Invalidate();
                     currentIndex = (int)SendMessage(hLB, LB_GETCURSEL, 0, 0);
                     EnableButtons();
                 }
@@ -727,6 +773,7 @@ namespace combine
         {
             if (LOWORD(wParam) == VK_DELETE)
             {
+                if (sally::plugin_actions::GetConnection()) return -2;
                 if (HIWORD(wParam) < files->Count)
                 {
                     OnRemove(HIWORD(wParam));
@@ -774,13 +821,15 @@ namespace combine
         {
             if (uMsg == uDragMsg && wParam == IDC_LIST_FILES)
             {
+                if (Actions && Actions->Busy()) return TRUE;
+                if (Actions) Actions->Window.Invalidate();
                 DRAGLISTINFO* pdli = (DRAGLISTINFO*)lParam;
                 switch (pdli->uNotification)
                 {
                 case DL_BEGINDRAG:
                 {
                     DragIndex = LBItemFromPt(hLB, pdli->ptCursor, TRUE);
-                    if (DragIndex < files->Count)
+                    if (DragIndex >= 0 && DragIndex < files->Count)
                         SetWindowLongPtr(hWnd, DWLP_MSGRESULT, TRUE);
                     else
                     {
@@ -807,6 +856,7 @@ namespace combine
                         DrawInsert(hWnd, hLB, -1);
                         EnableButtons();
                     }
+                    DragIndex = -1;
                     break;
                 }
 
@@ -833,12 +883,18 @@ BOOL CombineDialog(TIndirectArray<wchar_t>& f, std::wstring& t, BOOL b,
                    CSalamanderForOperationsAbstract* sal)
 {
     CALL_STACK_MESSAGE4("CombineDialog( , %ls, %ld, %X, , )", t.c_str(), b, c);
+    sally::split_actions::Call call;
+    if (!call || combine::Actions) return FALSE;
+    sally::split_actions::DialogActions actions;
+    struct Binding { ~Binding() { combine::Actions = nullptr; } } binding;
+    combine::Actions = &actions;
     files = &f;
     targetName = &t;
     bOrigCrcFound = b;
     origCrc = c;
     salamander = sal;
     uDragMsg = 0xffffffff;
+    DragIndex = -1;
     return (BOOL)DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_COMBINE), hParent, CombineDlgProc, 0);
 }
 
@@ -905,6 +961,8 @@ static INT_PTR CALLBACK ConfigDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
 void ConfigDialog(HWND hParent)
 {
     CALL_STACK_MESSAGE1("ConfigDialog()");
+    sally::split_actions::Call call;
+    if (!call) return;
     DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG), hParent, ConfigDlgProc, 0);
 }
 
@@ -975,14 +1033,17 @@ static INT_PTR CALLBACK CRCDlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
 }
 
 void CRCDialog(TIndirectArray<wchar_t>& files, BOOL bf, UINT32 oc, HWND parent,
-               CSalamanderForOperationsAbstract* salamander)
+               CSalamanderForOperationsAbstract* salamander, sally::split_actions::DialogActions* actions)
 {
     CALL_STACK_MESSAGE3("CRCDialog( , %ld, %X, , )", bf, oc);
+    sally::split_actions::Call call;
+    if (!call) return;
 
     UINT32 cc;
     if (!CombineFiles(files, NULL, TRUE, FALSE, cc, FALSE, NULL, parent, salamander))
         return;
 
+    if (actions && !actions->Continuation()) return;
     bCrcFound = bf;
     originalCrc = oc;
     calcCrc = cc;

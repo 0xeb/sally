@@ -20,7 +20,7 @@ LANGUAGE LANG_KOREAN, SUBLANG_KOREAN
 IDD_CONFIG DIALOGEX 0, 0, 346, 154
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Portable Executable 뷰어 설정"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Malgun Gothic", 400, 0, 0x81
 BEGIN
     LTEXT           "사용 가능한 섹션(&B):",IDC_STATIC_1,7,7,64,8
     LISTBOX         IDC_AVAILABLELB,7,17,105,130,LBS_SORT | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "예외가 발생했습니다.\n\n보고 있던 파일: %s\n\n보고 있던 파일이 손상되지 않았다고 생각되면 https://github.com/0xeb/sally/issues 에 이슈를 등록하고 이 파일을 첨부해 주십시오.\n뷰어 버그를 재현하여 수정하겠습니다. 협조해 주셔서 감사합니다!"
  IDS_HIDDEN_SECTIONS, "플러그인 설정에서 선택한 Portable Executable 섹션을 찾을 수 없습니다.\nSally 주 창에서 옵션 > 플러그인 설정 > Portable Executable 뷰어\n메뉴를 사용하여 표시할 섹션을 설정하십시오."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "명령 팔레트"
+    IDS_ACTION_ADD "추가(&A)"
+    IDS_ACTION_REMOVE "제거(&R)"
+    IDS_ACTION_UP "위로 이동(&U)"
+    IDS_ACTION_DOWN "아래로 이동(&D)"
+    IDS_ACTION_RESET "초기화(&S)"
+END

@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "Une exception s'est produite.\n\nFichier visualisé: %s\n\nSi vous pensez que le fichier visualisé n'est pas corrompu, veuillez ouvrir un ticket sur https://github.com/0xeb/sally/issues et y joindre ce fichier.\nNous reproduirons et réparerons le bogue du visualiseur. Merci de votre coopération!"
  IDS_HIDDEN_SECTIONS, "Aucune section d'exécutable n'a été sélectionnée dans la configuration du module.\nUtilisez le menu Options > Configuration de module > Visualiseur de fichier exécutable\ndans la feznêtre principale d'Sally pour définir les sections visibles."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_ADD "&Ajouter"
+    IDS_ACTION_REMOVE "&Retirer"
+    IDS_ACTION_UP "Vers le &haut"
+    IDS_ACTION_DOWN "Vers le ba&s"
+    IDS_ACTION_RESET "RA&Z"
+END

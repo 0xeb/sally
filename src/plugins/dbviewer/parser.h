@@ -45,6 +45,9 @@ class CParserInterfaceAbstract
 {
 public:
     CParserInterfaceAbstract() : bShowingError(false) {};
+    // CDatabase owns parsers through this internal base. Derived filename/text
+    // owners must be destroyed after CloseFile, including the DBF->CSV fallback.
+    virtual ~CParserInterfaceAbstract() = default;
 
     // identify the parser ("dbf", "csv", ...)
     virtual const char* GetParserName() = 0;

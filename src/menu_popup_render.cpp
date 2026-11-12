@@ -7,6 +7,7 @@
 #include "bitmap.h"
 #include "menu.h"
 #include "darkmode.h"
+#include "common/DialogFont.h"
 
 #define COLUMN_L1_L2_MARGIN 5 // space between column L1 and L2
 #define STANDARD_BITMAP_SIZE 17
@@ -125,11 +126,12 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
     }
 
     // generate a copy and a bold version from the menu font
-    NONCLIENTMETRICS ncm;
+    NONCLIENTMETRICS ncm{};
     ncm.cbSize = sizeof(ncm);
-    SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0);
-
-    LOGFONT* lf = &ncm.lfMenuFont;
+    auto font = SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0) ?
+        ncm.lfMenuFont : Sally::Appearance::SystemDialogFont(0);
+    font = Sally::Appearance::LocalizedDialogFont(font, LanguageID);
+    LOGFONT* lf = &font;
     HNormalFont = HANDLES(CreateFontIndirect(lf));
     lf->lfWeight = FW_BOLD;
     HBoldFont = HANDLES(CreateFontIndirect(lf));

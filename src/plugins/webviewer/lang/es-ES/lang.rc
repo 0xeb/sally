@@ -31,3 +31,10 @@ STRINGTABLE
  IDS_SVG_LIGHT, "&Claro"
  IDS_SVG_DARK, "&Oscuro"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paleta de comandos"
+    IDS_COMMAND_REFRESH "&Refrescar"
+    IDS_COMMAND_CLOSE "Sa&lir"
+END

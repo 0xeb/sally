@@ -2,3 +2,4 @@ LIBRARY DBVIEWER.DLL
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+EXPORTS SallyPluginConnectActionsV1

@@ -188,3 +188,26 @@ BEGIN
     IDS_DISKMAP_EMPTY_FOOTER,        "...this folder contains no files to map"
 END
 
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Open File"
+    4001 "Focus in Panel"
+    4002 "Abort"
+    4003 "Refresh"
+    4004 "Close"
+    4005 "Zoom In"
+    4006 "Zoom Out"
+    4007 "Unzoom"
+    4008 "Log Window..."
+    4009 "About..."
+    4010 "Confirm Close on Esc"
+    4011 "Highlight Folders"
+    4012 "Display Tooltip"
+    4013 "Tooltip Path Format: Absolute"
+    4014 "Tooltip Path Format: Relative"
+    4015 "Tooltip Path Format: Filename"
+    4016 "Open in Panel"
+    4017 "Change Directory"
+    4090 "Command palette"
+END

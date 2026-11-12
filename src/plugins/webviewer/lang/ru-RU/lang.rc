@@ -31,3 +31,10 @@ STRINGTABLE
  IDS_SVG_LIGHT, "&Светлый"
  IDS_SVG_DARK, "&Тёмный"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Палитра команд"
+    IDS_COMMAND_REFRESH "О&бновить"
+    IDS_COMMAND_CLOSE "В&ыход"
+END

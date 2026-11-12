@@ -124,7 +124,7 @@ STRINGTABLE
   IDS_TESTING_ARCHIVE_NAME    "Comprobando el archivo '%s'..."
   IDS_READING_DIRTREE,        "Leyendo árbol de directorios..."
   IDS_CANT_CREATE_ARCHIVE,    "Imposible crear archivo."
-  IDS_TESTARCHIVE,            "Archivo de prueba"
+  IDS_TESTARCHIVE,            "Comprobar archivo comprimido"
   IDS_TESTARCHIVECORRUPTED,   "El archivo '%s' está corrupto."
   IDS_TESTARCHIVEOK,          "El archivo '%s' es Aceptar."
   IDS_INCORRECTPASSWORD,      "Contraseña incorrecta"
@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "No se pueden añadir 1 o más directorios a la lista. La ruta total es muy larga.\nAlgunos directorios o ficheros pueden faltar en la lista del archivo."
   IDS_NAMEISTOOLONG,          "El nombre ""%s"" con ruta completa es muy largo.\n\nRuta: %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta de comandos"
+    IDS_ACTION_CONFIGURE "C&onfigurar..."
+END

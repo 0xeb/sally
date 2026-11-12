@@ -53,7 +53,7 @@ std::wstring GetListViewItemTextOwned(HWND list, int item, int subItem)
 //
 
 CSnapshotProgressDlg::CSnapshotProgressDlg(HWND parent, CObjectOrigin origin)
-    : CDialog(HLanguage, IDD_SNAPSHOTPROGRESSDLG, parent, origin)
+    : CActionDialog(HLanguage, IDD_SNAPSHOTPROGRESSDLG, parent, origin)
 {
     ProgressBar = NULL;
     WantCancel = FALSE;
@@ -126,7 +126,7 @@ INT_PTR CSnapshotProgressDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    return CActionDialog::DialogProc(uMsg, wParam, lParam);
 }
 
 // ****************************************************************************
@@ -135,7 +135,7 @@ INT_PTR CSnapshotProgressDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam
 //
 
 CCopyProgressDlg::CCopyProgressDlg(HWND parent, CObjectOrigin origin)
-    : CDialog(HLanguage, IDD_COPYPROGRESSDLG, parent, origin)
+    : CActionDialog(HLanguage, IDD_COPYPROGRESSDLG, parent, origin)
 {
     CALL_STACK_MESSAGE1("CCopyProgressDlg::CCopyProgressDlg(, )");
     ProgressBar1 = ProgressBar2 = NULL;
@@ -269,7 +269,7 @@ INT_PTR CCopyProgressDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    return CActionDialog::DialogProc(uMsg, wParam, lParam);
 }
 
 // ****************************************************************************
@@ -278,7 +278,7 @@ INT_PTR CCopyProgressDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CConnectDialog::CConnectDialog(HWND parent, int panel)
-    : CDialog(HLanguage, IDD_CONNECT, IDD_CONNECT, parent)
+    : CActionDialog(HLanguage, IDD_CONNECT, IDD_CONNECT, parent)
 {
     hDrivesImg = NULL;
     Panel = panel;
@@ -570,7 +570,9 @@ BOOL CConnectDialog::OnDialogOK()
 
 void CConnectDialog::OnImageBrowse()
 {
-    Volume = SPLGetDlgItemTextOwned(HWindow, IDC_EDIT_IMAGE);
+    const auto initial = SPLGetDlgItemTextOwned(HWindow, IDC_EDIT_IMAGE);
+    sally::plugin_actions::DialogActionWindow::ModalOperation modal(Commands);
+    if (!modal) { ActionResult = SALLY_ACTION_UNAVAILABLE; return; }
 
     OPENFILENAMEW openInfo;
     memset(&openInfo, 0, sizeof(OPENFILENAMEW));
@@ -581,8 +583,8 @@ void CConnectDialog::OnImageBrowse()
     openInfo.nMaxFile = 0;
     openInfo.Flags = OFN_FILEMUSTEXIST | OFN_READONLY;
     std::vector<std::wstring> selectedFiles;
-    if (!Volume.empty())
-        selectedFiles.push_back(Volume);
+    if (!initial.empty())
+        selectedFiles.push_back(initial);
     BOOL ret = SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &openInfo, selectedFiles) &&
                selectedFiles.size() == 1;
     if (!ret && FNERR_INVALIDFILENAME == CommDlgExtendedError())
@@ -592,6 +594,7 @@ void CConnectDialog::OnImageBrowse()
         ret = SPLSafeGetOpenFileNamesOwned(SalamanderGeneral, &openInfo, selectedFiles) &&
               selectedFiles.size() == 1;
     }
+    if (!modal.Finish()) { ActionResult = SALLY_ACTION_STALE_ORIGIN; return; }
     if (ret)
     {
         Volume.swap(selectedFiles[0]);
@@ -601,6 +604,7 @@ void CConnectDialog::OnImageBrowse()
 
 INT_PTR CConnectDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (RouteAction(uMsg, wParam)) return TRUE;
     CALL_STACK_MESSAGE4("CConnectDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     switch (uMsg)
     {
@@ -649,7 +653,7 @@ INT_PTR CConnectDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    return CActionDialog::DialogProc(uMsg, wParam, lParam);
 }
 
 // ****************************************************************************
@@ -658,7 +662,7 @@ INT_PTR CConnectDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CFileNameDialog::CFileNameDialog(HWND parent, std::wstring& filename)
-    : CDialog(HLanguage, IDD_FILENAME, parent), FileName(filename)
+    : CActionDialog(HLanguage, IDD_FILENAME, parent), FileName(filename)
 {
     AllPressed = FALSE;
 }
@@ -683,6 +687,7 @@ void CFileNameDialog::Transfer(CTransferInfo& ti)
 
 INT_PTR CFileNameDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (RouteAction(uMsg, wParam)) return TRUE;
     CALL_STACK_MESSAGE4("CFileNameDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     switch (uMsg)
     {
@@ -694,6 +699,7 @@ INT_PTR CFileNameDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SetFocus(GetDlgItem(HWindow, IDC_EDIT_FILENAME));
         SendDlgItemMessage(HWindow, IDC_EDIT_FILENAME, EM_SETSEL, 0, 1);
         AllPressed = FALSE;
+        InitializeActions();
         return FALSE;
     }
 
@@ -710,13 +716,17 @@ INT_PTR CFileNameDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             break;
 
         case IDC_BUTTON_ALL:
+        {
             AllPressed = TRUE;
-            return CDialog::DialogProc(uMsg, IDOK, 0);
+            const auto result = CActionDialog::DialogProc(uMsg, IDOK, 0);
+            if (!AllPressed) ActionResult = SALLY_ACTION_UNAVAILABLE;
+            return result;
+        }
         }
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    return CActionDialog::DialogProc(uMsg, wParam, lParam);
 }
 
 // ****************************************************************************
@@ -725,7 +735,7 @@ INT_PTR CFileNameDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CConfigDialog::CConfigDialog(HWND parent)
-    : CDialog(HLanguage, IDD_CONFIG, IDD_CONFIG, parent)
+    : CActionDialog(HLanguage, IDD_CONFIG, IDD_CONFIG, parent)
 {
 }
 
@@ -743,6 +753,7 @@ void CConfigDialog::Transfer(CTransferInfo& ti)
 
 INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (RouteAction(uMsg, wParam)) return TRUE;
     CALL_STACK_MESSAGE4("CConfigDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     switch (uMsg)
     {
@@ -760,11 +771,15 @@ INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDC_BUTTON_BROWSE:
         {
             const std::wstring initial = SPLGetDlgItemTextOwned(HWindow, IDC_EDIT_TEMPPATH);
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(Commands);
+            if (!modal) { ActionResult = SALLY_ACTION_UNAVAILABLE; return TRUE; }
             std::wstring selected;
-            if (SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
+            const bool accepted = SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
                                            String<wchar_t>::LangStr(IDS_UNDELETE).c_str(),
                                            String<wchar_t>::LangStr(IDS_CHOOSETEMPDIR).c_str(),
-                                           selected, FALSE, initial.c_str()))
+                                           selected, FALSE, initial.c_str()) != FALSE;
+            if (!modal.Finish()) { ActionResult = SALLY_ACTION_STALE_ORIGIN; return TRUE; }
+            if (accepted)
             {
                 SetDlgItemTextW(HWindow, IDC_EDIT_TEMPPATH, selected.c_str());
             }
@@ -774,7 +789,7 @@ INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    return CActionDialog::DialogProc(uMsg, wParam, lParam);
 }
 
 // ****************************************************************************
@@ -783,7 +798,7 @@ INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CRestoreDialog::CRestoreDialog(HWND parent)
-    : CDialog(HLanguage, IDD_RESTORE, IDD_RESTORE, parent)
+    : CActionDialog(HLanguage, IDD_RESTORE, IDD_RESTORE, parent)
 {
 }
 
@@ -802,6 +817,7 @@ void CRestoreDialog::Transfer(CTransferInfo& ti)
 
 INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    if (RouteAction(uMsg, wParam)) return TRUE;
     CALL_STACK_MESSAGE4("CRestoreDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     std::wstring path;
     switch (uMsg)
@@ -859,12 +875,16 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDC_BUTTON_BROWSE:
         {
             const std::wstring initial = SPLGetDlgItemTextOwned(HWindow, IDC_EDIT_TARGET);
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(Commands);
+            if (!modal) { ActionResult = SALLY_ACTION_UNAVAILABLE; return TRUE; }
             const std::wstring title = SPLGetWindowTextOwned(HWindow);
             std::wstring selected;
-            if (SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
+            const bool accepted = SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
                                            title.c_str(),
                                            String<wchar_t>::LangStr(IDS_CHOOSETARGET).c_str(),
-                                           selected, FALSE, initial.c_str()))
+                                           selected, FALSE, initial.c_str()) != FALSE;
+            if (!modal.Finish()) { ActionResult = SALLY_ACTION_STALE_ORIGIN; return TRUE; }
+            if (accepted)
             {
                 SetDlgItemTextW(HWindow, IDC_EDIT_TARGET, selected.c_str());
             }
@@ -875,7 +895,7 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
     }
-    return CDialog::DialogProc(uMsg, wParam, lParam);
+    return CActionDialog::DialogProc(uMsg, wParam, lParam);
 }
 
 // ****************************************************************************

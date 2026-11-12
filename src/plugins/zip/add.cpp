@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -2076,9 +2076,7 @@ int CZipPack::LoadExPackOptions(unsigned flags)
   if (Options.SfxSettings.Flags & SE_AUTO) Options.SfxSettings.Flags |= SE_NOTALLOWCHANGE;
   if (Options.Action & PA_SELFEXTRACT)
   {
-    LastUsedSfxSet.Settings = Options.SfxSettings;
-    // this name is only needed internally (it is checked for "" somewhere else)
-    lstrcpy(LastUsedSfxSet.Name,  "Last Used");
+    sally::zip_actions::LastUsed().Publish(&Options.SfxSettings);
   }
   return 0;
 }

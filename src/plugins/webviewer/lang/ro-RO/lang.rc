@@ -31,3 +31,10 @@ STRINGTABLE
  IDS_SVG_LIGHT, "&Deschis"
  IDS_SVG_DARK, "Î&ntunecat"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paletă de comenzi"
+    IDS_COMMAND_REFRESH "Reî&mprospătează"
+    IDS_COMMAND_CLOSE "În&chide"
+END

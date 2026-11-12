@@ -93,7 +93,7 @@ STRINGTABLE
   IDS_ERRACCESSARC, "Nu pot accesa fisierul archiva."
   IDS_ARJARCHIVES, "Fisiere arhiva ARJ (*.A*)"
   IDS_ALLFILES, "Toate fisierele (*.*)"
-  IDS_BROWSEARCHIVETITLE, "Selecteaza Fisier Arhiva"
+  IDS_BROWSEARCHIVETITLE, "Selectează fișierul de arhivă"
   IDS_CRC, "Eroare in compresie date. CRC nu se potriveste."
   IDS_LIST, "Nu pot adauga la lista de fisiere intrare arhiva."
   IDS_EXTRPROGTITLE, "Dezarhivez arhiva ARJ - %s"
@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "Nu gasesc fisierul."
   IDS_ERROR, "Eroare"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+END

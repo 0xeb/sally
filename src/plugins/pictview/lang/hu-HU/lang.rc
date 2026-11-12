@@ -173,7 +173,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_IMGEXIF_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_CLIPSIBLINGS | WS_BORDER | WS_GROUP | WS_TABSTOP,5,4,391,80
     EDITTEXT        IDC_IMGEXIF_INFO,5,89,391,38,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_CLIPSIBLINGS | WS_VSCROLL | WS_GROUP
-    CONTROL         "K&iemelt elem csoportosítás",IDC_IMGEXIF_GROUP,"Button",BS_AUTOCHECKBOX | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,5,133,103,12
+    CONTROL         "K&iemelt elemek csoportosítása",IDC_IMGEXIF_GROUP,"Button",BS_AUTOCHECKBOX | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,5,133,103,12
     CONTROL         "&Kiemel",IDC_IMGEXIF_HIGHLIGHT,"Button",BS_AUTOCHECKBOX | BS_PUSHLIKE | WS_CLIPSIBLINGS | WS_GROUP | WS_TABSTOP,120,132,50,14
     PUSHBUTTON      "&Másolás",IDC_IMGEXIF_COPY,176,132,50,14,WS_CLIPSIBLINGS
     DEFPUSHBUTTON   "OK",IDOK,232,132,50,14,WS_CLIPSIBLINGS
@@ -335,7 +335,7 @@ BEGIN
     RTEXT           "&Nyújt:",IDC_STATIC_6,233,118,27,8
     EDITTEXT        IDC_PRINT_SCALE,264,116,35,12
     LTEXT           "%",IDC_STATIC_7,302,118,10,8
-    CONTROL         "N&yújtás",IDC_PRINT_FIT,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,315,111,67,12
+    CONTROL         "Papírhoz igazítás (&Y)",IDC_PRINT_FIT,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,315,111,90,12
     CONTROL         "&Képarány megtartása",IDC_PRINT_ASPECT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,315,123,84,12
     RTEXT           "S&zéles:",IDC_STATIC_8,233,139,27,8
     EDITTEXT        IDC_PRINT_WIDTH,264,137,45,12
@@ -343,7 +343,7 @@ BEGIN
     RTEXT           "&Magas:",IDC_STATIC_9,233,158,27,8
     EDITTEXT        IDC_PRINT_HEIGHT,264,156,45,12
     COMBOBOX        IDC_PRINT_HEIGHT_UNITS,315,156,66,75,CBS_DROPDOWNLIST | WS_TABSTOP
-    CONTROL         "Határ do&boz",IDC_PRINT_BOX,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,264,173,77,12
+    CONTROL         "&Befoglaló keret",IDC_PRINT_BOX,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,264,173,77,12
     CONTROL         "Kijelölt terület nyomtatás&a",IDC_PRINT_SELECTION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,264,185,101,12
     DEFPUSHBUTTON   "OK",IDOK,252,208,50,14,WS_GROUP
     PUSHBUTTON      "Mégse",IDCANCEL,307,208,50,14
@@ -1033,3 +1033,67 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "vörösszem-csökkentés"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "Nincs vakufunkció"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Nagyítás 6%"
+    IDS_PV_ZOOM_12 "Nagyítás 12%"
+    IDS_PV_ZOOM_25 "Nagyítás 25%"
+    IDS_PV_ZOOM_50 "Nagyítás 50%"
+    IDS_PV_ZOOM_75 "Nagyítás 75%"
+    IDS_PV_ZOOM_100 "Nagyítás 100%"
+    IDS_PV_ZOOM_125 "Nagyítás 125%"
+    IDS_PV_ZOOM_150 "Nagyítás 150%"
+    IDS_PV_ZOOM_200 "Nagyítás 200%"
+    IDS_PV_ZOOM_400 "Nagyítás 400%"
+    IDS_PV_ZOOM_600 "Nagyítás 600%"
+    IDS_PV_ZOOM_800 "Nagyítás 800%"
+    IDS_PV_ZOOM_1000 "Nagyítás 1000%"
+    IDS_PV_ZOOM_1600 "Nagyítás 1600%"
+    IDS_PV_HIST_OTHER_CHANNELS "Többi csatorna"
+    IDS_PV_COMMAND_PALETTE "Parancspaletta"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "K&iemelt elemek csoportosítása"
+    IDS_PV_METADATA_HIGHLIGHT "&Kiemel"
+    IDS_PV_METADATA_COPY "&Másolás"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Tallóz... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "T&allóz... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Ta&llóz... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Talló&z... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Tall&óz... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "Beállítás&ok"
+    IDS_PV_PRINT_SETUP "Beállítá&s..."
+    IDS_PV_PRINT_CENTER "Ké&p középre"
+    IDS_PV_PRINT_FIT "Papírhoz igazítás (&Y)"
+    IDS_PV_PRINT_ASPECT "&Képarány megtartása"
+    IDS_PV_PRINT_BOX "&Befoglaló keret"
+    IDS_PV_PRINT_SELECTION "Kijelölt terület nyomtatás&a"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Ablak mód: &Háttér"
+    IDS_PV_COLOR_1_CUSTOM "Ablak mód: &Háttér — &Egyéni szín..."
+    IDS_PV_COLOR_1_AUTOMATIC "Ablak mód: &Háttér — &Automata szín"
+    IDS_PV_COLOR_2_MENU "Ablak mód: Át&látszó"
+    IDS_PV_COLOR_2_CUSTOM "Ablak mód: Át&látszó — &Egyéni szín..."
+    IDS_PV_COLOR_2_AUTOMATIC "Ablak mód: Át&látszó — &Automata szín"
+    IDS_PV_COLOR_3_MENU "Teljes képernyős mód: Hátté&r"
+    IDS_PV_COLOR_3_CUSTOM "Teljes képernyős mód: Hátté&r — &Egyéni szín..."
+    IDS_PV_COLOR_3_AUTOMATIC "Teljes képernyős mód: Hátté&r — &Automata szín"
+    IDS_PV_COLOR_4_MENU "Teljes képernyős mód: Á&tlátszó"
+    IDS_PV_COLOR_4_CUSTOM "Teljes képernyős mód: Á&tlátszó — &Egyéni szín..."
+    IDS_PV_COLOR_4_AUTOMATIC "Teljes képernyős mód: Á&tlátszó — &Automata szín"
+END

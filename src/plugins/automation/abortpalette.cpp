@@ -26,7 +26,8 @@ extern HINSTANCE g_hLangInst;
 extern CAutomationPluginInterface g_oAutomationPlugin;
 extern CWindowQueue AbortPaletteWindowQueue;
 
-CScriptAbortPaletteWindow::CScriptAbortPaletteWindow(CScriptInfo* pScriptInfo)
+CScriptAbortPaletteWindow::CScriptAbortPaletteWindow(CScriptInfo* pScriptInfo, std::shared_ptr<CScriptAbortPaletteState> state)
+    : CWindow(ooStatic), m_state(std::move(state))
 {
     m_pToolBar = NULL;
     m_pScriptInfo = pScriptInfo;
@@ -35,6 +36,7 @@ CScriptAbortPaletteWindow::CScriptAbortPaletteWindow(CScriptInfo* pScriptInfo)
 
 CScriptAbortPaletteWindow::~CScriptAbortPaletteWindow()
 {
+    if (HWindow) DestroyWindow(HWindow);
 }
 
 LRESULT CScriptAbortPaletteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -46,6 +48,7 @@ LRESULT CScriptAbortPaletteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM l
         break;
 
     case WM_DESTROY:
+        m_state->Window.store(nullptr);
         OnDestroy();
         break;
 
@@ -80,7 +83,7 @@ LRESULT CScriptAbortPaletteWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM l
     }
 
     case WM_USER_CLOSEPALETTE:
-        DestroyWindow(HWindow);
+        if (wParam == reinterpret_cast<WPARAM>(m_state.get())) DestroyWindow(HWindow);
         return 0;
 
     case WM_TIMER:
@@ -237,34 +240,40 @@ POINT CScriptAbortPaletteWindow::FindPlacement(int cx, int cy)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-CScriptAbortPaletteThread::CScriptAbortPaletteThread(CScriptInfo* pScriptInfo)
-    : CThread(L"AutomationAbortPalette")
+CScriptAbortPaletteThread::CScriptAbortPaletteThread(CScriptInfo* pScriptInfo, std::shared_ptr<CScriptAbortPaletteState> state)
+    : CThread(L"AutomationAbortPalette"), m_state(std::move(state))
 {
     m_pPalette = NULL;
-    m_hWindowCreatedEvt = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
     m_pScriptInfo = pScriptInfo;
 }
 
 CScriptAbortPaletteThread::~CScriptAbortPaletteThread()
 {
-    _ASSERTE(m_hWindowCreatedEvt != NULL);
-    HANDLES(CloseHandle(m_hWindowCreatedEvt));
-
     _ASSERTE(m_pPalette == NULL);
 }
 
 unsigned CScriptAbortPaletteThread::Body()
 {
+    struct StartupSignal
+    {
+        std::shared_ptr<CScriptAbortPaletteState> State;
+        bool Sent = false;
+        void Send() { if (!Sent && State->Ready) { SetEvent(State->Ready); Sent = true; } }
+        ~StartupSignal() { State->Window.store(nullptr); Send(); }
+    } startup{m_state};
+    if (!m_call) return 0;
     MSG msg;
     HWND hwndPalette;
-
+    try
+    {
     // Assign slightly higher priority so the abort
     // toolbar remains responsive.
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
     // WS_SYSMENU is required on Vista+ with Aero active, otherwise
     // window manager draws thick and awful border around a tool window.
-    m_pPalette = new CScriptAbortPaletteWindow(m_pScriptInfo);
+    auto palette = std::make_unique<CScriptAbortPaletteWindow>(m_pScriptInfo, m_state);
+    m_pPalette = palette.get();
     const std::wstring windowTitle =
         SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_PLUGINNAME);
     hwndPalette = m_pPalette->CreateEx(
@@ -281,10 +290,11 @@ unsigned CScriptAbortPaletteThread::Body()
         g_hInstance,
         m_pPalette);
 
-    _ASSERTE(hwndPalette != NULL);
-
-    // Let everyone know that the palette window is now ready.
-    SetEvent(m_hWindowCreatedEvt);
+    if (!hwndPalette) { m_pPalette = nullptr; return 0; }
+    m_state->Window.store(hwndPalette);
+    // Acknowledge both successful and failed startup without publishing a
+    // self-deleting thread-object pointer to the script owner.
+    startup.Send();
 
     // Remove unneccessary items from the system menu.
     HMENU hSysMenu = GetSystemMenu(hwndPalette, FALSE);
@@ -312,35 +322,36 @@ unsigned CScriptAbortPaletteThread::Body()
         }
     }
 
-    while (GetMessageW(&msg, NULL, 0, 0))
+    while (GetMessageW(&msg, NULL, 0, 0) > 0)
     {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
 
-    m_pPalette = NULL;
-
+    m_pPalette = nullptr;
+    }
+    catch (...) { m_pPalette = nullptr; }
     return 0;
-}
-
-void CScriptAbortPaletteThread::ClosePalette()
-{
-    WaitWindowReady();
-    PostMessage(m_pPalette->HWindow, CScriptAbortPaletteWindow::WM_USER_CLOSEPALETTE, 0, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 CScriptAbortPalette::CScriptAbortPalette(CScriptInfo* pScriptInfo) : m_oThreadQueue("Automation Abort Palette Window")
 {
-    m_pThread = new CScriptAbortPaletteThread(pScriptInfo);
-    m_pThread->Create(m_oThreadQueue);
-    m_pThread->WaitWindowReady();
+    m_state = std::make_shared<CScriptAbortPaletteState>();
+    if (!m_state->Ready) return;
+    auto* thread = new CScriptAbortPaletteThread(pScriptInfo, m_state);
+    m_thread = thread->Create(m_oThreadQueue);
+    if (!m_thread) { delete thread; return; }
+    HANDLE ready[] = {m_state->Ready, m_thread};
+    WaitForMultipleObjects(2, ready, FALSE, INFINITE);
 }
 
 CScriptAbortPalette::~CScriptAbortPalette()
 {
-    HANDLE h = m_pThread->GetHandle();
-    m_pThread->ClosePalette();
-    m_oThreadQueue.WaitForExit(h);
+    if (!m_thread) return;
+    const auto window = m_state->Window.load();
+    if (window) PostMessageW(window, CScriptAbortPaletteWindow::WM_USER_CLOSEPALETTE,
+        reinterpret_cast<WPARAM>(m_state.get()), 0);
+    m_oThreadQueue.WaitForExit(m_thread);
 }

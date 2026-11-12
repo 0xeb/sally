@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Erreur de récupération du fichier %s"
     IDS_SELECTVOLUME, "Sélectionnez un volume ou une image disque."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Image disque : Parcourir..."
+    4001 "Choisissez un répertoire temporaire alternatif"
+    4002 "Choisissez le répertoire cible"
+    4003 "Valider le nom de fichier endommagé (Tout)"
+    4090 "Palette de commandes"
+END

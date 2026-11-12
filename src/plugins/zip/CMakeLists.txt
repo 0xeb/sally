@@ -3,6 +3,16 @@
 
 sal_add_plugin(NAME zip
   SOURCES
+    "${SAL_PLUGINS}/zip/command_actions.cpp"
+    "${SAL_PLUGINS}/zip/dialog_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
+    "${SAL_SHARED}/actions/DynamicActionPublisher.cpp"
+
+    "${SAL_PLUGINS}/zip/favorite_settings.cpp"
+    "${SAL_SHARED}/actions/StableActionId.cpp"
     # Shared sources (zip only uses dbg.cpp + plugcore/resedit.cpp)
     "${SAL_SHARED}/dbg.cpp"
     "${SAL_SHARED}/plugindarkmode.cpp"
@@ -42,6 +52,9 @@ sal_add_plugin(NAME zip
   DEF "${SAL_PLUGINS}/zip/zip.def"
   INCLUDES "${SAL_SHARED}/plugcore"
   DEFINES ZIP_DLL
+  LIBS bcrypt ole32
   NO_SHARED
 )
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/sfx_packages.cmake")
 

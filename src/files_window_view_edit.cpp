@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -661,10 +662,11 @@ void CFilesWindow::FindFile()
 }
 
 void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, int enumFileNamesSourceUID,
-                            int enumFileNamesLastFileIndex)
+                            int enumFileNamesLastFileIndex, const FileActionValidation& stillValid)
 {
     CALL_STACK_MESSAGE6("CFilesWindow::ViewFile(%ls, %d, %u, %d, %d)", name, altView, handlerID,
                         enumFileNamesSourceUID, enumFileNamesLastFileIndex);
+    if (stillValid && !stillValid()) return;
     // verify that the file is on an accessible path
     if (name == NULL) // file from the panel
     {
@@ -687,6 +689,7 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
         }
     }
 
+    if (stillValid && !stillValid()) return;
     BOOL addToHistory = name != NULL;
     // if viewing/editing from the panel, obtain the full long name
     BOOL useDiskCache = FALSE;          // TRUE only for ZIP - uses disk-cache
@@ -741,6 +744,7 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
                             if (data != NULL)
                             {
                                 data->GetCacheInfo(arcCacheTmpPath, &arcCacheOwnDelete, &arcCacheCacheCopies);
+                                if (stillValid && !stillValid()) return;
                                 if (arcCacheOwnDelete)
                                     plugin = data->GetPluginInterface()->GetInterface();
                             }
@@ -838,7 +842,7 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
                             // lower the thread priority to "normal" (so the operations don't overload the machine)
                             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
-                            CSalamanderForViewFileOnFS sal(altView, handlerID);
+                            CSalamanderForViewFileOnFS sal(altView, handlerID, stillValid);
                             GetPluginFS()->ViewFile(GetPluginFS()->GetPluginFSName(), HWindow, &sal, *f);
 
                             // raise the thread priority again, the operation has finished
@@ -865,11 +869,16 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
     if (viewNameW.empty() && name != NULL && name[0] != 0)
         viewNameW = name;
 
+    if (stillValid && !stillValid())
+    {
+        if (useDiskCache) DiskCache.ReleaseName(dcFileName.c_str(), arcCacheCacheCopies);
+        return;
+    }
     HANDLE lock = NULL;
     BOOL lockOwner = FALSE;
     ViewFileInt(HWindow, !viewNameW.empty() ? viewNameW.c_str() : name, altView, handlerID,
                 useDiskCache, lock, lockOwner, addToHistory,
-                enumFileNamesSourceUID, enumFileNamesLastFileIndex);
+                enumFileNamesSourceUID, enumFileNamesLastFileIndex, stillValid);
 
     if (useDiskCache)
     {
@@ -886,11 +895,12 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
 
 BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID, BOOL returnLock,
                  HANDLE& lock, BOOL& lockOwner, BOOL addToHistory, int enumFileNamesSourceUID,
-                 int enumFileNamesLastFileIndex)
+                 int enumFileNamesLastFileIndex, const FileActionValidation& stillValid)
 {
     BOOL success = FALSE;
     lock = NULL;
     lockOwner = FALSE;
+    if (stillValid && !stillValid()) return FALSE;
 
     // obtain the full DOS name
     std::wstring dosName = GetShortPathW(name);
@@ -952,7 +962,8 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
         }
     }
 
-    if (viewer == NULL)
+    // Named choices reject a missing exact handler; legacy history keeps its fallback.
+    if (viewer == NULL && (handlerID == 0xFFFFFFFF || !stillValid))
     {
         int i;
         for (i = 0; i < masks->Count; i++)
@@ -973,7 +984,9 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
                         CPluginData* plugin = Plugins.Get(-viewer->ViewerType - 1);
                         if (plugin != NULL && plugin->SupportViewer)
                         {
-                            if (!plugin->CanViewFile(name))
+                            const auto canView = plugin->CanViewFile(name, stillValid);
+                            if (stillValid && !stillValid()) return FALSE;
+                            if (!canView)
                                 continue; // try to find another viewer, this one won't do it
                         }
                         else
@@ -987,8 +1000,13 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
         }
     }
 
+    if (stillValid && !stillValid()) return FALSE;
     if (viewer != NULL)
     {
+        // Expansion and provider callbacks can rebuild the live mask arrays.
+        CViewerMasksItem owned(*viewer);
+        if (!owned.IsGood()) return FALSE;
+        viewer = &owned;
         //    if (MakeFileAvailOfflineIfOneDriveOnWin81(parent, name))
         //    {
         if (addToHistory)
@@ -1013,6 +1031,7 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
                     break;
                 }
 
+                if (stillValid && !stillValid()) break;
                 MainWindow->SetDefaultDirectories();
 
                 if (expInitDirW.empty()) // matches the original ANSI "this should never happen" branch
@@ -1048,6 +1067,7 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
                 request.useShowWindow = true;
                 request.showWindow = SW_SHOWNORMAL;
 
+                if (stillValid && !stillValid()) break;
                 ExternalToolResult launchResult = gViewerEditorLauncher != NULL
                                                       ? gViewerEditorLauncher->LaunchProcess(request)
                                                       : ExternalToolResult::Error(ERROR_INVALID_PARAMETER);
@@ -1107,6 +1127,7 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
             BOOL lockOwnerAux = FALSE;
             // one call: OpenViewer/OpenViewerW were a pair whose only
             // difference was which half the CALL_STACK_MESSAGE printed.
+            if (stillValid && !stillValid()) break;
             BOOL viewerOpened = OpenViewer(name, vtText,
                                             place.rcNormalPosition.left,
                                             place.rcNormalPosition.top,
@@ -1135,12 +1156,13 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
             CPluginData* plugin = Plugins.Get(-viewer->ViewerType - 1);
             if (plugin != NULL && plugin->SupportViewer)
             {
+                if (stillValid && !stillValid()) break;
                 if (plugin->ViewFile(name, place.rcNormalPosition.left, place.rcNormalPosition.top,
                                      place.rcNormalPosition.right - place.rcNormalPosition.left,
                                      place.rcNormalPosition.bottom - place.rcNormalPosition.top,
                                      place.showCmd, Configuration.AlwaysOnTop,
                                      returnLock, &lockAux, &lockOwnerAux,
-                                     enumFileNamesSourceUID, enumFileNamesLastFileIndex))
+                                     enumFileNamesSourceUID, enumFileNamesLastFileIndex, stillValid))
                 {
                     success = TRUE;
                     if (returnLock && lockAux != NULL)
@@ -1166,7 +1188,7 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
     return success;
 }
 
-void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
+void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID, const FileActionValidation& stillValid)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::EditFile(%ls, %u)", name, handlerID);
     if (!Is(ptDisk) && name == NULL)
@@ -1175,6 +1197,7 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
         return;
     }
 
+    if (stillValid && !stillValid()) return;
     // verify that the file is on an accessible path
     std::wstring path;
     if (name == NULL)
@@ -1195,6 +1218,7 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
         }
     }
 
+    if (stillValid && !stillValid()) return;
     BOOL addToHistory = name != NULL && Is(ptDisk);
 
     // Wide twin of `name`. Built from GetPathW() + f->NameW when available so
@@ -1303,7 +1327,7 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
         }
     }
 
-    if (editor == NULL)
+    if (editor == NULL && (handlerID == 0xFFFFFFFF || !stillValid))
     {
         int i;
         for (i = 0; i < masks->Count; i++)
@@ -1327,8 +1351,12 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
         }
     }
 
+    if (stillValid && !stillValid()) return;
     if (editor != NULL)
     {
+        CEditorMasksItem owned(*editor);
+        if (!owned.IsGood()) return;
+        editor = &owned;
         if (addToHistory)
             MainWindow->FileHistory->AddFile(fhitEdit, editor->HandlerID, name); // add file to history
 
@@ -1347,6 +1375,7 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
                 return;
             }
 
+            if (stillValid && !stillValid()) return;
             MainWindow->SetDefaultDirectories();
 
             if (expInitDirW.empty()) // belt-and-suspenders fallback (parallel of the original ANSI "this should never happen" branch)
@@ -1384,6 +1413,7 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID)
             request.useShowWindow = true;
             request.showWindow = SW_SHOWNORMAL;
 
+            if (stillValid && !stillValid()) return;
             ExternalToolResult launchResult = gViewerEditorLauncher != NULL
                                                   ? gViewerEditorLauncher->LaunchProcess(request)
                                                   : ExternalToolResult::Error(ERROR_INVALID_PARAMETER);
@@ -1602,286 +1632,119 @@ void CFilesWindow::EditNewFile()
     EndStopRefresh(); // snooper will start again now
 }
 
-// fills the popup based on available viewers
-void CFilesWindow::FillViewWithMenu(CMenuPopup* popup)
+namespace
 {
-    CALL_STACK_MESSAGE1("CFilesWindow::FillViewWithMenu()");
-
-    // remove existing items
+void FillFileChoiceMenu(CMenuPopup* popup, sally::commands::FileChoiceKind kind)
+{
+    using namespace sally::commands;
     popup->RemoveAllItems();
-
-    // retrieve the list of viewer indexes
-    TDirectArray<CViewerMasksItem*> items(50, 10);
-    if (!FillViewWithData(&items))
-        return;
-
-    MENU_ITEM_INFO mii;
-    int i;
-    for (i = 0; i < items.Count; i++)
+    if (!MainWindow) return;
+    auto& actions = MainActions(*MainWindow);
+    const auto choices = actions.FileChoices();
+    if (!choices) return;
+    for (const auto& choice : choices->Entries)
     {
-        CViewerMasksItem* item = items[i];
-        std::wstring menuText;
-
-        int imgIndex = -1; // no icon
-        if (item->ViewerType < 0)
-        {
-            int pluginIndex = -item->ViewerType - 1;
-            CPluginData* plugin = Plugins.Get(pluginIndex);
-            menuText = plugin->Name;
-            if (plugin->PluginIconIndex != -1) // the plugin has an icon
-                imgIndex = pluginIndex;
-        }
-        if (item->ViewerType == VIEWER_EXTERNAL)
-            menuText = FormatStrW(LoadStrW(IDS_VIEWWITH_EXTERNAL), item->Command.c_str());
-        if (item->ViewerType == VIEWER_INTERNAL)
-            menuText = LoadStrW(IDS_VIEWWITH_INTERNAL);
-
-        mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_IMAGEINDEX;
-        mii.Type = MENU_TYPE_STRING;
-        mii.String = const_cast<wchar_t*>(menuText.c_str());
-        mii.ID = CM_VIEWWITH_MIN + i;
-        mii.ImageIndex = imgIndex;
-        if (mii.ID > CM_VIEWWITH_MAX)
-        {
-            TRACE_E("mii.ID > CM_VIEWWITH_MAX");
-            break;
-        }
-        popup->InsertItem(-1, TRUE, &mii);
+        if (choice.Kind != kind || !choice.NativeCommand) continue;
+        MENU_ITEM_INFO item{};
+        item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_IMAGEINDEX;
+        item.Type = MENU_TYPE_STRING;
+        auto text = FileChoiceMenuText(choice.Label);
+        item.String = text.data();
+        item.ID = choice.NativeCommand;
+        item.ImageIndex = -1;
+        if (choice.ProviderInstance)
+            for (int index = 0; index < Plugins.GetCount(); ++index)
+                if (Plugins.Get(index)->ActionInstance == choice.ProviderInstance && Plugins.Get(index)->PluginIconIndex != -1)
+                { item.ImageIndex = index; break; }
+        popup->InsertItem(-1, TRUE, &item);
     }
-    if (popup->GetItemCount() == 0)
+    if (!popup->GetItemCount())
     {
-        mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
-        mii.Type = MENU_TYPE_STRING;
-        mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStrW(IDS_VIEWWITH_EMPTY);
-        popup->InsertItem(-1, TRUE, &mii);
+        MENU_ITEM_INFO item{};
+        item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
+        item.Type = MENU_TYPE_STRING; item.State = MENU_STATE_GRAYED;
+        item.String = LoadStrW(kind == FileChoiceKind::View ? IDS_VIEWWITH_EMPTY : IDS_EDITWITH_EMPTY);
+        popup->InsertItem(-1, TRUE, &item);
     }
     else
+    {
         popup->AssignHotKeys();
+        actions.UpdateMenuLabels(*popup);
+    }
+}
 }
 
-BOOL CFilesWindow::FillViewWithData(TDirectArray<CViewerMasksItem*>* items)
+void CFilesWindow::FillViewWithMenu(CMenuPopup* popup)
 {
-    // merging proceeds through normal and alternate viewers
-    int type;
-    for (type = 0; type < 2; type++)
-    {
-        CViewerMasks* masks;
-        if (type == 0)
-            masks = MainWindow->ViewerMasks;
-        else
-            masks = MainWindow->AltViewerMasks;
-
-        int i;
-        for (i = 0; i < masks->Count; i++)
-        {
-            CViewerMasksItem* item = masks->At(i);
-
-            BOOL alreadyAdded = FALSE; // we do not want the item listed more than once
-
-            int j;
-            for (j = 0; j < items->Count; j++)
-            {
-                CViewerMasksItem* oldItem = items->At(j);
-
-                if (item->ViewerType == VIEWER_EXTERNAL)
-                {
-                    if (_wcsicmp(item->Command.c_str(), oldItem->Command.c_str()) == 0 &&
-                        _wcsicmp(item->Arguments.c_str(), oldItem->Arguments.c_str()) == 0 &&
-                        _wcsicmp(item->InitDir.c_str(), oldItem->InitDir.c_str()) == 0)
-                    {
-                        alreadyAdded = TRUE;
-                        break;
-                    }
-                }
-                else
-                {
-                    if (item->ViewerType == oldItem->ViewerType)
-                    {
-                        alreadyAdded = TRUE;
-                        break;
-                    }
-                }
-            }
-
-            if (!alreadyAdded)
-            {
-                items->Add(masks->At(i));
-                if (!items->IsGood())
-                {
-                    items->ResetState();
-                    return FALSE;
-                }
-            }
-        }
-    }
-    return TRUE;
-}
-
-void CFilesWindow::OnViewFileWith(int index)
-{
-    BeginStopRefresh(); // snooper takes a break
-
-    // get the list of viewer indexes
-    TDirectArray<CViewerMasksItem*> items(50, 10);
-    if (!FillViewWithData(&items))
-    {
-        EndStopRefresh(); // snooper will start again now
-        return;
-    }
-
-    if (index < 0 || index >= items.Count)
-    {
-        TRACE_E("index=" << index);
-        EndStopRefresh(); // snooper will start again now
-        return;
-    }
-
-    ViewFile(NULL, FALSE, items[index]->HandlerID, Is(ptDisk) ? EnumFileNamesSourceUID : -1,
-             -1 /* index determined by focus */);
-
-    EndStopRefresh(); // snooper will start again now
+    FillFileChoiceMenu(popup, sally::commands::FileChoiceKind::View);
 }
 
 void CFilesWindow::ViewFileWith(const wchar_t* name, HWND hMenuParent, const POINT* menuPoint, DWORD* handlerID,
                                 int enumFileNamesSourceUID, int enumFileNamesLastFileIndex)
 {
-    CALL_STACK_MESSAGE5("CFilesWindow::ViewFileWith(%ls, , , %s, %d, %d)", name,
-                        (handlerID == NULL ? "NULL" : "non-NULL"), enumFileNamesSourceUID,
-                        enumFileNamesLastFileIndex);
-    BeginStopRefresh(); // snooper takes a break
-    if (handlerID != NULL)
-        *handlerID = 0xFFFFFFFF;
-
-    CMenuPopup contextPopup(CML_FILES_VIEWWITH);
-    FillViewWithMenu(&contextPopup);
-    DWORD cmd = contextPopup.Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON,
-                                   menuPoint->x, menuPoint->y, hMenuParent, NULL);
-    if (cmd >= CM_VIEWWITH_MIN && cmd <= CM_VIEWWITH_MAX)
-    {
-        // get the list of viewer indexes
-        TDirectArray<CViewerMasksItem*> items(50, 10);
-        if (!FillViewWithData(&items))
+    using namespace sally::commands;
+    if (handlerID) *handlerID = 0xFFFFFFFF;
+    if (!MainWindow || !menuPoint) return;
+    const std::wstring ownedName = name ? name : L"";
+    auto& actions = MainActions(*MainWindow);
+    const auto choices = actions.FileChoices();
+    if (!choices) return;
+    auto hold = actions.HoldMenuOrigin();
+    auto source = actions.Capture(); source.Source = ActionSource::Menu;
+    BeginStopRefresh();
+    struct Refresh { ~Refresh() { EndStopRefresh(); } } refresh;
+    CMenuPopup popup(CML_FILES_VIEWWITH);
+    FillViewWithMenu(&popup);
+    const auto command = popup.Track(MENU_TRACK_NONOTIFY | MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON,
+        menuPoint->x, menuPoint->y, hMenuParent, nullptr);
+    if (!command || choices->CatalogueGeneration != source.CatalogueGeneration || !actions.ValidateServiceOrigin(source)) return;
+    for (const auto& choice : choices->Entries)
+        if (choice.Kind == FileChoiceKind::View && choice.NativeCommand == command)
         {
-            EndStopRefresh(); // snooper will start again now
+            const auto id = FileChoiceActionId(choice.Id, FileChoiceScope::MainPanel);
+            if (handlerID)
+            {
+                if (actions.Query(id, source).Enabled && actions.ValidateServiceOrigin(source)) *handlerID = choice.Handler;
+            }
+            else actions.InvokeFileChoice(id, source, name ? ownedName.c_str() : nullptr, enumFileNamesSourceUID, enumFileNamesLastFileIndex);
             return;
         }
-
-        int index = cmd - CM_VIEWWITH_MIN;
-        if (handlerID == NULL)
-            ViewFile(name, FALSE, items[index]->HandlerID, enumFileNamesSourceUID, enumFileNamesLastFileIndex);
-        else
-            *handlerID = items[index]->HandlerID;
-    }
-
-    EndStopRefresh(); // snooper will start again now
 }
 
 void CFilesWindow::FillEditWithMenu(CMenuPopup* popup)
 {
-    CALL_STACK_MESSAGE1("CFilesWindow::FillEditWithMenu()");
-
-    // remove existing items
-    popup->RemoveAllItems();
-
-    // retrieve the list of editor indexes
-    CEditorMasks* masks = MainWindow->EditorMasks;
-
-    MENU_ITEM_INFO mii;
-    int i;
-    for (i = 0; i < masks->Count; i++)
-    {
-        mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID;
-        mii.Type = MENU_TYPE_STRING;
-        mii.ID = CM_EDITWITH_MIN + i;
-        if (mii.ID > CM_EDITWITH_MAX)
-        {
-            TRACE_E("mii.ID > CM_EDITWITH_MAX");
-            break;
-        }
-
-        CEditorMasksItem* item = masks->At(i);
-
-        // if users have multiple rows of masks associated with one viewer/editor,
-        // insert the item into the list only once
-        BOOL alreadyAdded = FALSE;
-        int j;
-        for (j = 0; j < i; j++)
-        {
-            CEditorMasksItem* oldItem = masks->At(j);
-            if (_wcsicmp(item->Command.c_str(), oldItem->Command.c_str()) == 0 &&
-                _wcsicmp(item->Arguments.c_str(), oldItem->Arguments.c_str()) == 0 &&
-                _wcsicmp(item->InitDir.c_str(), oldItem->InitDir.c_str()) == 0)
-            {
-                alreadyAdded = TRUE;
-                break;
-            }
-        }
-        if (!alreadyAdded)
-        {
-            std::wstring menuText = FormatStrW(LoadStrW(IDS_EDITWITH_EXTERNAL), item->Command.c_str());
-            mii.String = const_cast<wchar_t*>(menuText.c_str());
-            popup->InsertItem(-1, TRUE, &mii);
-        }
-    }
-    if (popup->GetItemCount() == 0)
-    {
-        mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
-        mii.Type = MENU_TYPE_STRING;
-        mii.State = MENU_STATE_GRAYED;
-        mii.String = LoadStrW(IDS_EDITWITH_EMPTY);
-        popup->InsertItem(-1, TRUE, &mii);
-    }
-    else
-        popup->AssignHotKeys();
-}
-
-void CFilesWindow::OnEditFileWith(int index)
-{
-    BeginStopRefresh(); // snooper takes a break
-
-    // get the list of viewer indexes
-    // get the list of editor indexes
-    CEditorMasks* masks = MainWindow->EditorMasks;
-
-    if (index < 0 || index >= masks->Count)
-    {
-        TRACE_E("index=" << index);
-        EndStopRefresh(); // snooper will start again now
-        return;
-    }
-
-    EditFile(NULL, masks->At(index)->HandlerID);
-
-    EndStopRefresh(); // snooper will start again now
+    FillFileChoiceMenu(popup, sally::commands::FileChoiceKind::Edit);
 }
 
 void CFilesWindow::EditFileWith(const wchar_t* name, HWND hMenuParent, const POINT* menuPoint, DWORD* handlerID)
 {
-    CALL_STACK_MESSAGE3("CFilesWindow::EditFileWith(%ls, , , %s)", name,
-                        (handlerID == NULL ? "NULL" : "non-NULL"));
-    BeginStopRefresh(); // snooper takes a break
-    if (handlerID != NULL)
-        *handlerID = 0xFFFFFFFF;
-
-    // get the list of editor indexes
-    CEditorMasks* masks = MainWindow->EditorMasks;
-
-    // create menu
-    CMenuPopup contextPopup;
-    FillEditWithMenu(&contextPopup);
-    DWORD cmd = contextPopup.Track(MENU_TRACK_NONOTIFY | MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON,
-                                   menuPoint->x, menuPoint->y, hMenuParent, NULL);
-    if (cmd >= CM_EDITWITH_MIN && cmd <= CM_EDITWITH_MAX)
-    {
-        int index = cmd - CM_EDITWITH_MIN;
-        if (handlerID == NULL)
-            EditFile(name, masks->At(index)->HandlerID);
-        else
-            *handlerID = masks->At(index)->HandlerID;
-    }
-
-    EndStopRefresh(); // snooper will start again now
+    using namespace sally::commands;
+    if (handlerID) *handlerID = 0xFFFFFFFF;
+    if (!MainWindow || !menuPoint) return;
+    const std::wstring ownedName = name ? name : L"";
+    auto& actions = MainActions(*MainWindow);
+    const auto choices = actions.FileChoices();
+    if (!choices) return;
+    auto hold = actions.HoldMenuOrigin();
+    auto source = actions.Capture(); source.Source = ActionSource::Menu;
+    BeginStopRefresh();
+    struct Refresh { ~Refresh() { EndStopRefresh(); } } refresh;
+    CMenuPopup popup;
+    FillEditWithMenu(&popup);
+    const auto command = popup.Track(MENU_TRACK_NONOTIFY | MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON,
+        menuPoint->x, menuPoint->y, hMenuParent, nullptr);
+    if (!command || choices->CatalogueGeneration != source.CatalogueGeneration || !actions.ValidateServiceOrigin(source)) return;
+    for (const auto& choice : choices->Entries)
+        if (choice.Kind == FileChoiceKind::Edit && choice.NativeCommand == command)
+        {
+            const auto id = FileChoiceActionId(choice.Id, FileChoiceScope::MainPanel);
+            if (handlerID)
+            {
+                if (actions.Query(id, source).Enabled && actions.ValidateServiceOrigin(source)) *handlerID = choice.Handler;
+            }
+            else actions.InvokeFileChoice(id, source, name ? ownedName.c_str() : nullptr);
+            return;
+        }
 }
 
 // 2026-08-26: the narrow MakeValidFileName(char*) and CutSpacesFromBothSides(char*)

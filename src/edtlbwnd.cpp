@@ -346,7 +346,13 @@ BYTE CEditListBox::GetEnabler()
     return enabler;
 }
 
-void CEditListBox::OnSelChanged()
+void CEditListBox::SetActionDispatcher(std::function<bool(unsigned)> dispatch, std::function<std::wstring(unsigned)> tooltip)
+{
+    NamedDispatch = std::move(dispatch);
+    if (Header) Header->SetActionTooltip(std::move(tooltip));
+}
+
+BYTE CEditListBox::GetCommandEnabler()
 {
     BOOL disableAll = EditLine != NULL;
     int index = (int)SendMessage(HWindow, LB_GETCURSEL, 0, 0);
@@ -363,7 +369,12 @@ void CEditListBox::OnSelChanged()
     if (!disableAll && index >= 0 && index < ItemsCount - 1)
         mask |= (enabler & TLBHDRMASK_DOWN);
 
-    Header->EnableToolbar(mask);
+    return static_cast<BYTE>(mask);
+}
+
+void CEditListBox::OnSelChanged()
+{
+    if (Header) Header->EnableToolbar(GetCommandEnabler());
 }
 
 void CEditListBox::OnMoveUp()
@@ -917,6 +928,7 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             if (GetFocus() != HWindow)
                 SetFocus(HWindow);
+            if (NamedDispatch && NamedDispatch(HIWORD(wParam))) return 0;
             switch (HIWORD(wParam))
             {
             case TLBHDR_MODIFY:
@@ -988,6 +1000,7 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 SendMessage(HWindow, WM_RBUTTONDOWN, 0, 0); // cancel d&d
             return 0;
         }
+        if (NamedDispatch && (wParam == VK_F2 || wParam == VK_INSERT || wParam == VK_DELETE)) return 0;
         switch (wParam)
         {
         case VK_F2:
@@ -1013,6 +1026,7 @@ CEditListBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         if (GetKeyState(VK_MENU) & 0x8000)
         {
+            if (NamedDispatch && (wParam == VK_UP || wParam == VK_DOWN)) return 0;
             switch (wParam)
             {
             case VK_UP:

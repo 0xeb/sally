@@ -29,4 +29,8 @@
 #define IDS_SVG_LIGHT              10110
 #define IDS_SVG_DARK               10111
 
+#define IDS_COMMAND_PALETTE         10112
+#define IDS_COMMAND_REFRESH         10113
+#define IDS_COMMAND_CLOSE           10114
+
 #endif // __WEBVIEWER_RH2

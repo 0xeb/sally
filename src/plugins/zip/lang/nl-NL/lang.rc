@@ -413,12 +413,12 @@ BEGIN
     POPUP ""
     BEGIN
         MENUITEM "&Tijdelijke directory",        CM_TEMP
-        MENUITEM "&Programma bestanden",              CM_PROGFILES
+        MENUITEM "&Programmabestanden",              CM_PROGFILES
         MENUITEM "&Windows directory",          CM_WINDIR
         MENUITEM "&Systeem directory",           CM_SYSDIR
         MENUITEM SEPARATOR
-        MENUITEM "&Omgevingsvariabelen",       CM_ENVVAR
-        MENUITEM "&Register items",             CM_REGENTRY
+        MENUITEM "&Omgevingsvariabele",       CM_ENVVAR
+        MENUITEM "&Registervermelding",             CM_REGENTRY
     END
 END
 
@@ -558,7 +558,7 @@ STRINGTABLE
   IDS_TESTING, "testen: "
   IDS_TESTOK, "Archiefbestand '%s' is OK."
   IDS_TESTKO, "Sommige bestanden in het archiefbestand '%s' zijn beschadigd of gecodeerd met een onbekend wachtwoord."
-  IDS_MENUCOMMENT, "Archiefbestand &opmerking..."
+  IDS_MENUCOMMENT, "&Opmerking bij archiefbestand..."
   IDS_COMMENTMODIFIED, "De opmerking van het bestand is veranderd.\n\nWilt u de wijzigingen opslaan?"
   IDS_COMMENTDLGTITLE, "ZIP archief opmerking - %s"
   IDS_ERRREADCOMMENT, "Er is een fout opgetreden bij het lezen van het ZIP archief opmerking; het bestand is ofwel corrupt of van onbekende indeling.\n\nDrukt u op OK om deze achief opmerking over te slaan en ga verder met het lezen van het archiefbestand."
@@ -658,3 +658,45 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";dit is van toepassing op sommige versies van Install Shield.\r\n;deze optie wordt genegeerd tenzij 'remove_temp' is ingesteld op de waarde 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;vereist beheerdersbevoegdheden om te draaien op Windows Vista of later\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+    IDS_ACTION_FAVORITE_PREFIX "Favorieten: "
+    IDS_ACTION_PACK_ADVANCED "Geavanceerd..."
+    IDS_ACTION_PACK_CONFIGURATION "Configureren..."
+    IDS_ACTION_CONFIGURATION_DEFAULTS "Standaardwaarden instellen"
+    IDS_ACTION_VOLUME_BROWSE "Selecteer archiefbestand"
+    IDS_ACTION_CREATE_SFX_ADVANCED "Geavanceerd..."
+    IDS_ACTION_TEXTS_RESET "Reset"
+    IDS_ACTION_FAVORITES_RENAME "Hernoemen"
+    IDS_ACTION_FAVORITES_REMOVE "Verwijderen"
+    IDS_ACTION_FAVORITES_REMOVE_ALL "Alles verwijderen"
+    IDS_ACTION_SFX_DIRECTORY_MENU "Uitpakken naar"
+    IDS_ACTION_SFX_WAIT_FOR "Wachten op..."
+    IDS_ACTION_SFX_TEXTS "Teksten..."
+    IDS_ACTION_SFX_ICON "Verander pictogram..."
+    IDS_ACTION_SFX_EXPORT "Instellingen exporteren..."
+    IDS_ACTION_SFX_IMPORT "Instellingen importeren..."
+    IDS_ACTION_SFX_PREVIEW "Voorvertoning SFX-dialoogvenster..."
+    IDS_ACTION_SFX_RESET_ALL "Alles resetten"
+    IDS_ACTION_SFX_RESET_VALUES "Reset waarden"
+    IDS_ACTION_SFX_RESET_TEXTS "Reset teksten"
+    IDS_ACTION_SFX_ADD_FAVORITE "Toevoegen aan favorieten..."
+    IDS_ACTION_SFX_FAVORITES "Favorieten"
+    IDS_ACTION_SFX_LAST_USED "Laatst gebruikt"
+    IDS_ACTION_SFX_MANAGE_FAVORITES "Beheren..."
+    IDS_ACTION_SFX_DIRECTORY_TEMPORARY "Tijdelijke directory"
+    IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES "Programmabestanden"
+    IDS_ACTION_SFX_DIRECTORY_WINDOWS "Windows directory"
+    IDS_ACTION_SFX_DIRECTORY_SYSTEM "Systeem directory"
+    IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT "Omgevingsvariabele"
+    IDS_ACTION_SFX_DIRECTORY_REGISTRY "Registervermelding"
+    IDS_ACTION_COMMENT_SAVE "Opslaan"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PREVIEW_ABOUT "Over"
+    IDS_ACTION_PREVIEW_WEBSITE "Website"
+END

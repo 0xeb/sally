@@ -41,6 +41,8 @@ archive browsing, viewers, Find and plugin dialogs.
 
 Open Salamander became loved because it made serious file work feel direct: two panels, fast keyboard commands, rich viewers, archive handling, plugins, and a compact Win32 UI that stays out of the way. Sally preserves that muscle memory while removing the places where the original codebase was showing its age.
 
+- **Command palette and custom shortcuts (new in 1.0.50)**: find commands by name or plugin with `Ctrl+Shift+P`, see effective shortcuts, and customize bindings for each window and profile.
+- **Configuration profiles**: keep separate setups side by side. Each profile has its own settings and shortcuts and runs in its own window; pick one for the next start, or launch it directly with `sally.exe -profile name`.
 - **Tabs in both panels**: keep several folders, archives and FTP sites open per panel, each with its own view, sort, filter, selection and history, and get them back at the next start.
 - **Built for real file names**: Unicode and Windows long paths work through copy, move, delete, rename, drag/drop, panel state, directory history, Find, viewers, editors, startup paths, and network/UNC navigation.
 - **Classic workflow, current polish**: the dense dual-panel interface remains, now with `Light`, `Dark`, and `System` theme modes across the core UI and first-party plugins.
@@ -49,6 +51,38 @@ Open Salamander became loved because it made serious file work feel direct: two 
 - **AI-assisted development velocity**: AI helps grind through modernization work, tests, translations, and release plumbing while the project stays open source and user-driven.
 
 ## Feature Highlights
+
+### Command Palette And Custom Shortcuts — New In 1.0.50
+
+Press `Ctrl+Shift+P` in the main window, or choose **Commands > Command palette**, to find a command without searching menus. Search by command name or plugin; the **Provider** column identifies Sally or the owning plugin, and unavailable commands explain why they cannot run. Press Enter or double-click to run a result.
+
+Choose **Edit shortcut...** in the palette (`Alt+E` in the English UI), or open **Options > Configuration > Keyboard > Command shortcuts...**. Add aliases, replace or remove a selected binding, reset defaults, and resolve conflicts before applying changes. **Apply** activates your draft; **Save** applies and saves it to the current profile; **Cancel** discards changes since Apply.
+
+Supported plugin windows have contextual palettes through their menus. Their existing keys stay in their own contexts: PictView keeps both `Ctrl+Shift+P` and `Ctrl+P` for Print.
+
+<p align="center">
+  <a href="doc/images/sally-light-command-palette.png"><img src="doc/images/sally-light-command-palette.png" alt="Sally 1.0.50 command palette finding PictView commands with effective shortcuts and Provider names" width="900"></a>
+  <br>
+  <em>Find commands by name or provider, including commands that are currently unavailable.</em>
+</p>
+
+<p align="center">
+  <a href="doc/images/sally-dark-command-shortcuts.png"><img src="doc/images/sally-dark-command-shortcuts.png" alt="Sally 1.0.50 shortcut editor in dark mode with Copy selected, its F5 binding, and Add, Replace, Remove, Reset and Swap controls" width="900"></a>
+  <br>
+  <em>Edit a command's binding list and save shortcuts independently for each profile.</em>
+</p>
+
+See [Commands and shortcuts](https://get-sally.app/features/commands/) and [Keyboard configuration](https://get-sally.app/manual/sally/configuration_keyboard.html) for the full workflow. The screenshots show Sally 1.0.50.
+
+### Configuration Profiles
+
+A profile is a separate Sally configuration: its own settings, panels, shortcuts and window. Use one to try a setting or a new version without touching your usual setup, or to keep a work and a personal configuration apart.
+
+- **Manage them in Sally**: **Options > Configuration > General > Configuration profile** shows the profile in use. **Manage profiles...** creates a profile with default settings or deletes an unused one, and **Next startup** chooses the profile for the next normal start.
+- **Start one directly**: `sally.exe -profile name` opens that profile, creating it with defaults the first time; `-profile-default` opens the usual configuration. An explicit option overrides the remembered choice without changing it.
+- **One window each**: the profile name leads the window title, and the single-instance option activates only a window that uses the same profile, so different profiles can run side by side.
+
+See [Starting Sally with parameters](https://get-sally.app/manual/sally/othertask_param.html) and [General configuration](https://get-sally.app/manual/sally/configuration_gener.html).
 
 ### Tabs In Both Panels
 

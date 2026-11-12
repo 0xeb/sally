@@ -117,3 +117,11 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Command palette"
+    IDS_ACTION_SAVE "&Save..."
+    IDS_ACTION_CONFIGURE "Con&figure..."
+    IDS_ACTION_FOCUS "&Focus"
+END

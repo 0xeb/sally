@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
+#include <limits>
+#include <map>
+#include <mutex>
 #include "common/text/ContentSearcher.h"
 #include "common/text/EncodingDetector.h"
 #include "common/text/LegacySearchTextEncoding.h"
@@ -31,7 +35,6 @@ CFindDialogQueue FindDialogQueue(L"Find Dialogs");
 
 HANDLE FindDialogContinue = NULL;
 
-HACCEL FindDialogAccelTable = NULL;
 
 const wchar_t* FINDOPTIONSITEM_ITEMNAME_REG = L"ItemName";
 const wchar_t* FINDOPTIONSITEM_SUBDIRS_REG = L"SubDirectories";
@@ -80,12 +83,6 @@ BOOL InitializeFind()
         return FALSE;
     }
 
-    FindDialogAccelTable = HANDLES(LoadAccelerators(HInstance, MAKEINTRESOURCE(IDA_FINDDIALOGACCELS)));
-    if (FindDialogAccelTable == NULL)
-    {
-        TRACE_E("Unable to load accelerators for Find dialog.");
-        return FALSE;
-    }
     return TRUE;
 }
 
@@ -183,6 +180,18 @@ CFindOptionsItem::operator=(const CFindOptionsItem& s)
     return *this;
 }
 
+sally::commands::SavedFindDefinition CFindOptionsItem::ActionDefinition() const
+{
+    sally::commands::SavedFindDefinition value{NamedText, LookInText, GrepText};
+    value.Values = {static_cast<std::uint64_t>(SubDirectories != 0), static_cast<std::uint64_t>(WholeWords != 0),
+        static_cast<std::uint64_t>(CaseSensitive != 0), static_cast<std::uint64_t>(HexMode != 0),
+        static_cast<std::uint64_t>(RegularExpresions != 0), static_cast<std::uint64_t>(FileTypeMode),
+        static_cast<std::uint64_t>(AutoLoad != 0)};
+    const auto criteria = Criteria.PersistentValues();
+    value.Values.insert(value.Values.end(), criteria.begin(), criteria.end());
+    return value;
+}
+
 void CFindOptionsItem::BuildItemName()
 {
     ItemName = FormatStrW(L"\"%s\" %s \"%s\"", NamedText.c_str(),
@@ -191,36 +200,37 @@ void CFindOptionsItem::BuildItemName()
 
 BOOL CFindOptionsItem::Save(HKEY hKey)
 {
+    BOOL saved = TRUE;
     // optimize registry size by storing only non-default values;
     // before saving, we need to clear the key we’re going to save into
     CFindOptionsItem def;
 
     if (ItemName != def.ItemName)
-        gRegistry->SetString(hKey, FINDOPTIONSITEM_ITEMNAME_REG, ItemName.c_str());
+        saved = gRegistry->SetString(hKey, FINDOPTIONSITEM_ITEMNAME_REG, ItemName.c_str()).success && saved;
     if (SubDirectories != def.SubDirectories)
-        SetValue(hKey, FINDOPTIONSITEM_SUBDIRS_REG, REG_DWORD, &SubDirectories, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_SUBDIRS_REG, REG_DWORD, &SubDirectories, sizeof(DWORD)) && saved;
     if (WholeWords != def.WholeWords)
-        SetValue(hKey, FINDOPTIONSITEM_WHOLEWORDS_REG, REG_DWORD, &WholeWords, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_WHOLEWORDS_REG, REG_DWORD, &WholeWords, sizeof(DWORD)) && saved;
     if (CaseSensitive != def.CaseSensitive)
-        SetValue(hKey, FINDOPTIONSITEM_CASESENSITIVE_REG, REG_DWORD, &CaseSensitive, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_CASESENSITIVE_REG, REG_DWORD, &CaseSensitive, sizeof(DWORD)) && saved;
     if (HexMode != def.HexMode)
-        SetValue(hKey, FINDOPTIONSITEM_HEXMODE_REG, REG_DWORD, &HexMode, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_HEXMODE_REG, REG_DWORD, &HexMode, sizeof(DWORD)) && saved;
     if (RegularExpresions != def.RegularExpresions)
-        SetValue(hKey, FINDOPTIONSITEM_REGULAR_REG, REG_DWORD, &RegularExpresions, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_REGULAR_REG, REG_DWORD, &RegularExpresions, sizeof(DWORD)) && saved;
     if (FileTypeMode != def.FileTypeMode)
-        SetValue(hKey, FINDOPTIONSITEM_FILETYPEMODE_REG, REG_DWORD, &FileTypeMode, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_FILETYPEMODE_REG, REG_DWORD, &FileTypeMode, sizeof(DWORD)) && saved;
     if (AutoLoad != def.AutoLoad)
-        SetValue(hKey, FINDOPTIONSITEM_AUTOLOAD_REG, REG_DWORD, &AutoLoad, sizeof(DWORD));
+        saved = SetValue(hKey, FINDOPTIONSITEM_AUTOLOAD_REG, REG_DWORD, &AutoLoad, sizeof(DWORD)) && saved;
     if (NamedText != def.NamedText)
-        gRegistry->SetString(hKey, FINDOPTIONSITEM_NAMED_REG, NamedText.c_str());
+        saved = gRegistry->SetString(hKey, FINDOPTIONSITEM_NAMED_REG, NamedText.c_str()).success && saved;
     if (LookInText != def.LookInText)
-        gRegistry->SetString(hKey, FINDOPTIONSITEM_LOOKIN_REG, LookInText.c_str());
+        saved = gRegistry->SetString(hKey, FINDOPTIONSITEM_LOOKIN_REG, LookInText.c_str()).success && saved;
     if (GrepText != def.GrepText)
-        SetValueW(hKey, FINDOPTIONSITEM_GREP_REG, REG_SZ, GrepText.c_str(), -1);
+        saved = SetValueW(hKey, FINDOPTIONSITEM_GREP_REG, REG_SZ, GrepText.c_str(), -1) && saved;
 
     // advanced options
-    Criteria.Save(hKey);
-    return TRUE;
+    saved = Criteria.Save(hKey) && saved;
+    return saved;
 }
 
 BOOL CFindOptionsItem::Load(HKEY hKey, DWORD cfgVersion)
@@ -278,96 +288,123 @@ BOOL CFindOptionsItem::Load(HKEY hKey, DWORD cfgVersion)
 // CFindOptions
 //
 
-CFindOptions::CFindOptions()
-    : Items(20, 10)
+struct CFindOptions::Impl
 {
+    std::mutex Mutex;
+    std::shared_ptr<const CFindOptionsSnapshot> Current = std::make_shared<CFindOptionsSnapshot>();
+    std::map<std::uint64_t, std::function<void()>> Observers;
+    std::uint64_t NextObserver = 1;
+    struct Watch
+    {
+        std::weak_ptr<Impl> Owner;
+        std::uint64_t Id = 0;
+        ~Watch()
+        {
+            // Capture cleanup may release another watcher or reenter Read().
+            // Extract under the mutex; destroy the callback after unlocking.
+            decltype(Impl::Observers)::node_type removed;
+            if (const auto state = Owner.lock())
+            {
+                std::lock_guard<std::mutex> lock(state->Mutex);
+                removed = state->Observers.extract(Id);
+            }
+        }
+    };
+};
+
+CFindOptions::CFindOptions() : State(std::make_shared<Impl>()) {}
+
+std::shared_ptr<const CFindOptionsSnapshot> CFindOptions::Read() const
+{
+    std::lock_guard<std::mutex> lock(State->Mutex);
+    return State->Current;
+}
+
+bool CFindOptions::Replace(std::vector<CFindOptionsItem> items, std::uint64_t expectedRevision)
+{
+    auto snapshot = std::make_shared<CFindOptionsSnapshot>();
+    snapshot->Items = std::move(items);
+    for (const auto& item : snapshot->Items)
+        snapshot->Actions.push_back({sally::commands::SavedFindActionId(item.ActionDefinition()), item.ItemName, item.AutoLoad != FALSE});
+    std::vector<std::function<void()>> observers;
+    {
+        std::lock_guard<std::mutex> lock(State->Mutex);
+        if (State->Current->Revision != expectedRevision || expectedRevision == (std::numeric_limits<std::uint64_t>::max)()) return false;
+        for (const auto& observer : State->Observers) observers.push_back(observer.second);
+        snapshot->Revision = expectedRevision + 1;
+        State->Current = std::move(snapshot);
+    }
+    // Publication is already committed. One failed notification cannot undo it
+    // or prevent other endpoints receiving their revocation/wakeup.
+    for (const auto& observer : observers)
+        try { observer(); } catch (...) { TRACE_E("Saved Find settings notification failed"); }
+    return true;
+}
+
+std::shared_ptr<void> CFindOptions::Watch(std::function<void()> changed)
+{
+    if (!changed) return {};
+    auto watcher = std::make_shared<Impl::Watch>();
+    watcher->Owner = State;
+    {
+        std::lock_guard<std::mutex> lock(State->Mutex);
+        if (!State->NextObserver || State->NextObserver == (std::numeric_limits<std::uint64_t>::max)()) return {};
+        watcher->Id = State->NextObserver++;
+        State->Observers.emplace(watcher->Id, std::move(changed));
+    }
+    return watcher;
 }
 
 BOOL CFindOptions::Save(HKEY hKey)
 {
-    ClearKey(hKey);
-
-    HKEY subKey;
-    wchar_t buf[30];
-    int i;
-    for (i = 0; i < Items.Count; i++)
+    const auto snapshot = Read();
+    if (!ClearKey(hKey)) return FALSE;
+    for (std::size_t index = 0; index < snapshot->Items.size(); ++index)
     {
-        _itow_s(i + 1, buf, _countof(buf), 10);
-        if (CreateKey(hKey, buf, subKey))
-        {
-            Items[i]->Save(subKey);
-            CloseKey(subKey);
-        }
-        else
-            break;
+        const auto name = std::to_wstring(index + 1);
+        HKEY subKey;
+        if (!CreateKey(hKey, name.c_str(), subKey)) return FALSE;
+        auto item = snapshot->Items[index]; // legacy saving never mutates a pinned record
+        const auto saved = item.Save(subKey);
+        CloseKey(subKey);
+        if (!saved) return FALSE;
     }
     return TRUE;
 }
 
 BOOL CFindOptions::Load(HKEY hKey, DWORD cfgVersion)
 {
-    HKEY subKey;
-    wchar_t buf[30];
-    int i = 1;
-    wcscpy_s(buf, L"1");
-    Items.DestroyMembers();
-    while (OpenKey(hKey, buf, subKey))
+    const auto previous = Read();
+    std::vector<CFindOptionsItem> items;
+    for (std::size_t index = 1;; ++index)
     {
-        CFindOptionsItem* item = new CFindOptionsItem();
-        if (item == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            break;
-        }
-        item->Load(subKey, cfgVersion);
-        Items.Add(item);
-        if (!Items.IsGood())
-        {
-            Items.ResetState();
-            delete item;
-            break;
-        }
-        _itow_s(++i, buf, _countof(buf), 10);
+        const auto name = std::to_wstring(index);
+        HKEY subKey;
+        if (!OpenKey(hKey, name.c_str(), subKey)) break;
+        CFindOptionsItem item;
+        const auto loaded = item.Load(subKey, cfgVersion);
         CloseKey(subKey);
+        if (!loaded) return FALSE;
+        items.push_back(std::move(item));
     }
-
-    return TRUE;
-}
-
-BOOL CFindOptions::Load(CFindOptions& source)
-{
-    CFindOptionsItem* item;
-    Items.DestroyMembers();
-    int i;
-    for (i = 0; i < source.Items.Count; i++)
-    {
-        item = new CFindOptionsItem();
-        if (item == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            return FALSE;
-        }
-        *item = *source.Items[i];
-        Items.Add(item);
-        if (!Items.IsGood())
-        {
-            delete item;
-            Items.ResetState();
-            return FALSE;
-        }
-    }
-    return TRUE;
+    return Replace(std::move(items), previous->Revision);
 }
 
 BOOL CFindOptions::Add(CFindOptionsItem* item)
 {
-    Items.Add(item);
-    if (!Items.IsGood())
+    if (!item) return FALSE;
+    for (;;)
     {
-        Items.ResetState();
-        return FALSE;
+        const auto previous = Read();
+        auto items = previous->Items;
+        items.push_back(*item);
+        if (Replace(std::move(items), previous->Revision))
+        {
+            delete item; // successful Add retains the legacy ownership contract
+            return TRUE;
+        }
+        if (Read() == previous) return FALSE; // exhausted generation, not a race
     }
-    return TRUE;
 }
 
 //*********************************************************************************
@@ -379,6 +416,7 @@ CFindIgnoreItem::CFindIgnoreItem()
 {
     Enabled = TRUE;
     Type = fiitUnknow;
+    Len = 0;
 }
 
 CFindIgnoreItem::~CFindIgnoreItem()
@@ -391,146 +429,134 @@ CFindIgnoreItem::~CFindIgnoreItem()
 //
 
 CFindIgnore::CFindIgnore()
-    : Items(5, 5)
+    : Items(std::make_unique<TIndirectArray<CFindIgnoreItem>>(5, 5))
 {
     Reset();
 }
 
+std::shared_ptr<const CFindIgnoreSnapshot> CFindIgnore::Read() const
+{
+    try
+    {
+        auto snapshot = std::make_shared<CFindIgnoreSnapshot>();
+        std::lock_guard<std::mutex> lock(Mutex);
+        snapshot->Revision = Revision;
+        for (int i = 0; i < Items->Count; ++i) snapshot->Items.push_back(*(*Items)[i]);
+        return snapshot;
+    }
+    catch (const std::bad_alloc&) { return {}; }
+}
+std::uint64_t CFindIgnore::Version() const
+{
+    std::lock_guard<std::mutex> lock(Mutex);
+    return Revision;
+}
+bool CFindIgnore::Replace(const std::vector<CFindIgnoreItem>& items, std::uint64_t expectedRevision)
+{
+    try
+    {
+        auto candidate = std::make_unique<TIndirectArray<CFindIgnoreItem>>(5, 5);
+        for (const auto& row : items)
+        {
+            auto item = std::make_unique<CFindIgnoreItem>(row);
+            candidate->Add(item.get());
+            if (!candidate->IsGood()) return false;
+            item.release();
+        }
+        {
+            std::lock_guard<std::mutex> lock(Mutex);
+            if (Revision != expectedRevision || Revision == (std::numeric_limits<std::uint64_t>::max)()) return false;
+            Items.swap(candidate);
+            ++Revision;
+        }
+        // Destroy replaced storage outside the lock; published snapshots own copies.
+        return true;
+    }
+    catch (const std::bad_alloc&) { return false; }
+}
 void CFindIgnore::Reset()
 {
-    Items.DestroyMembers();
-
-    Add(TRUE, L"\\System Volume Information");
-    Add(FALSE, L"Local Settings\\Temporary Internet Files");
+    CFindIgnoreItem volume, internet;
+    volume.Path = L"\\System Volume Information";
+    internet.Enabled = FALSE; internet.Path = L"Local Settings\\Temporary Internet Files";
+    Replace({volume, internet}, Version());
 }
 
 BOOL CFindIgnore::Save(HKEY hKey)
 {
-    ClearKey(hKey);
-
-    HKEY subKey;
-    wchar_t buf[30];
-    int i;
-    for (i = 0; i < Items.Count; i++)
+    const auto snapshot = Read();
+    if (!snapshot || !ClearKey(hKey)) return FALSE;
+    for (std::size_t i = 0; i < snapshot->Items.size(); ++i)
     {
-        _itow_s(i + 1, buf, _countof(buf), 10);
-        if (CreateKey(hKey, buf, subKey))
-        {
-            // SetValueW ignores dataSize for REG_SZ; the narrow SetValue's -1 meant strlen(),
-            // which on a wide string measures one character.
-            SetValueW(subKey, FINDIGNOREITEM_PATH_REG, REG_SZ, Items[i]->Path.c_str(), -1);
-            if (!Items[i]->Enabled) // save only if it is FALSE
-                SetValue(subKey, FINDIGNOREITEM_ENABLED_REG, REG_DWORD, &Items[i]->Enabled, sizeof(DWORD));
-            CloseKey(subKey);
-        }
-        else
-            break;
+        HKEY subKey;
+        if (!CreateKey(hKey, std::to_wstring(i + 1).c_str(), subKey)) return FALSE;
+        const auto& item = snapshot->Items[i];
+        const bool saved = gRegistry->SetString(subKey, FINDIGNOREITEM_PATH_REG, item.Path.c_str()).success &&
+            (item.Enabled || SetValue(subKey, FINDIGNOREITEM_ENABLED_REG, REG_DWORD, &item.Enabled, sizeof(DWORD)));
+        CloseKey(subKey);
+        if (!saved) return FALSE;
     }
     return TRUE;
 }
 
 BOOL CFindIgnore::Load(HKEY hKey, DWORD cfgVersion)
 {
-    HKEY subKey;
-    wchar_t buf[30];
-    int i = 1;
-    wcscpy_s(buf, L"1");
-    Items.DestroyMembers();
-    while (OpenKey(hKey, buf, subKey))
+    const auto previous = Version();
+    std::vector<CFindIgnoreItem> items;
+    for (std::size_t i = 1;; ++i)
     {
-        CFindIgnoreItem* item = new CFindIgnoreItem;
-        if (item == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            break;
-        }
-        std::wstring path;
-        if (!gRegistry->GetString(subKey, FINDIGNOREITEM_PATH_REG, path).success)
-            path.clear();
-        item->Path = std::move(path);
-        if (!GetValue(subKey, FINDIGNOREITEM_ENABLED_REG, REG_DWORD, &item->Enabled, sizeof(DWORD)))
-            item->Enabled = TRUE; // saved only if it is FALSE
-        if (Configuration.ConfigVersion < 32)
-        {
-            // users were confused that this folder was not searched
-            // so we keep it listed but uncheck the checkbox
-            // anyone interested can manually enable it
-            if (item->Path == L"Local Settings\\Temporary Internet Files")
-                item->Enabled = FALSE;
-        }
-        Items.Add(item);
-        if (!Items.IsGood())
-        {
-            Items.ResetState();
-            delete item;
-            break;
-        }
-        _itow_s(++i, buf, _countof(buf), 10);
+        HKEY subKey;
+        if (!OpenKey(hKey, std::to_wstring(i).c_str(), subKey)) break;
+        CFindIgnoreItem item;
+        if (!gRegistry->GetString(subKey, FINDIGNOREITEM_PATH_REG, item.Path).success) item.Path.clear();
+        if (!GetValue(subKey, FINDIGNOREITEM_ENABLED_REG, REG_DWORD, &item.Enabled, sizeof(DWORD))) item.Enabled = TRUE;
         CloseKey(subKey);
+        if (cfgVersion < 32 && item.Path == L"Local Settings\\Temporary Internet Files") item.Enabled = FALSE;
+        items.push_back(std::move(item));
     }
-
-    return TRUE;
+    return Replace(items, previous);
 }
-
-BOOL CFindIgnore::Load(CFindIgnore* source)
+BOOL CFindIgnore::Load(const std::shared_ptr<const CFindIgnoreSnapshot>& source)
 {
-    Items.DestroyMembers();
-    int i;
-    for (i = 0; i < source->Items.Count; i++)
-    {
-        CFindIgnoreItem* item = source->At(i);
-        if (!Add(item->Enabled, item->Path.c_str()))
-            return FALSE;
-    }
-    return TRUE;
+    return source && Replace(source->Items, Version());
 }
-
 BOOL CFindIgnore::Prepare(CFindIgnore* source)
 {
-    Items.DestroyMembers();
-    int i;
-    for (i = 0; i < source->Items.Count; i++)
-    {
-        CFindIgnoreItem* item = source->At(i);
-        if (item->Enabled) // we are only interested in enabled items
+    return source && Prepare(source->Read());
+}
+BOOL CFindIgnore::Prepare(const std::shared_ptr<const CFindIgnoreSnapshot>& source)
+{
+    if (!source) return FALSE;
+    std::vector<CFindIgnoreItem> items;
+    for (const auto& original : source->Items)
+        if (original.Enabled)
         {
-            const wchar_t* path = item->Path.c_str();
-            while (*path == L' ')
-                path++;
-            CFindIgnoreItemType type = fiitRelative;
-            if (path[0] == L'\\' && path[1] != L'\\')
-                type = fiitRooted;
-            // was LowerCase[path[0]] - a 256-entry narrow table indexed by a
-            // path character. A drive letter is ASCII, so test the ranges directly instead.
+            const wchar_t* path = original.Path.c_str();
+            while (*path == L' ') ++path;
+            CFindIgnoreItem item;
+            item.Type = fiitRelative;
+            if (path[0] == L'\\' && path[1] != L'\\') item.Type = fiitRooted;
             else if ((path[0] == L'\\' && path[1] == L'\\') ||
-                     ((path[0] >= L'a' && path[0] <= L'z') || (path[0] >= L'A' && path[0] <= L'Z')) && path[1] == L':')
-                type = fiitFull;
-
-            std::wstring preparedPath;
-            if (type != fiitFull && path[0] != L'\\')
-                preparedPath.push_back(L'\\');
-            preparedPath.append(path);
-            if (preparedPath.back() != L'\\')
-                preparedPath.push_back(L'\\');
-            if (!Add(TRUE, preparedPath.c_str()))
-                return FALSE;
-            item = Items[Items.Count - 1];
-            item->Type = type;
-            item->Len = (int)preparedPath.length();
+                (((path[0] >= L'a' && path[0] <= L'z') || (path[0] >= L'A' && path[0] <= L'Z')) && path[1] == L':')) item.Type = fiitFull;
+            if (item.Type != fiitFull && path[0] != L'\\') item.Path.push_back(L'\\');
+            item.Path.append(path);
+            if (item.Path.back() != L'\\') item.Path.push_back(L'\\');
+            item.Len = static_cast<int>(item.Path.size());
+            items.push_back(std::move(item));
         }
-    }
-    return TRUE;
+    return Replace(items, Version());
 }
 
 BOOL CFindIgnore::Contains(const wchar_t* path, int startPathLen)
 {
+    std::lock_guard<std::mutex> lock(Mutex);
     // full path
     int i;
-    for (i = 0; i < Items.Count; i++)
+    for (i = 0; i < Items->Count; i++)
     {
         // startPathLen is the path length entered in the Find dialog (search root);
         // only its subpaths are ignored
-        CFindIgnoreItem* item = Items[i];
+        CFindIgnoreItem* item = (*Items)[i];
         switch (item->Type)
         {
         case fiitFull:
@@ -570,81 +596,85 @@ BOOL CFindIgnore::Contains(const wchar_t* path, int startPathLen)
 
 BOOL CFindIgnore::Move(int srcIndex, int dstIndex)
 {
-    CFindIgnoreItem* tmp = Items[srcIndex];
+    std::lock_guard<std::mutex> lock(Mutex);
+    if (srcIndex < 0 || dstIndex < 0 || srcIndex >= Items->Count || dstIndex >= Items->Count || Revision == (std::numeric_limits<std::uint64_t>::max)()) return FALSE;
+    CFindIgnoreItem* tmp = (*Items)[srcIndex];
     if (srcIndex < dstIndex)
     {
         int i;
         for (i = srcIndex; i < dstIndex; i++)
-            Items[i] = Items[i + 1];
+            (*Items)[i] = (*Items)[i + 1];
     }
     else
     {
         int i;
         for (i = srcIndex; i > dstIndex; i--)
-            Items[i] = Items[i - 1];
+            (*Items)[i] = (*Items)[i - 1];
     }
-    Items[dstIndex] = tmp;
+    (*Items)[dstIndex] = tmp;
+    ++Revision;
     return TRUE;
 }
 
+BOOL CFindIgnore::AddLocked(BOOL enabled, const wchar_t* path)
+{
+    if (Revision == (std::numeric_limits<std::uint64_t>::max)()) return FALSE;
+    try
+    {
+        auto item = std::make_unique<CFindIgnoreItem>();
+        item->Enabled = enabled; item->Path = path ? path : L"";
+        Items->Add(item.get());
+        if (!Items->IsGood()) { Items->ResetState(); return FALSE; }
+        item.release(); ++Revision;
+        return TRUE;
+    }
+    catch (const std::bad_alloc&) { return FALSE; }
+}
 BOOL CFindIgnore::Add(BOOL enabled, const wchar_t* path)
 {
-    CFindIgnoreItem* item = new CFindIgnoreItem;
-    if (item == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        return FALSE;
-    }
-    item->Enabled = enabled;
-    item->Path = path ? path : L"";
-    Items.Add(item);
-    if (!Items.IsGood())
-    {
-        Items.ResetState();
-        delete item;
-        return FALSE;
-    }
-    return TRUE;
+    std::lock_guard<std::mutex> lock(Mutex);
+    return AddLocked(enabled, path);
 }
-
 BOOL CFindIgnore::AddUnique(BOOL enabled, const wchar_t* path)
 {
-    int len = (int)wcslen(path);
-    if (len < 1)
-        return FALSE;
-    if (path[len - 1] == L'\\') // compare without trailing backslashes
-        len--;
-    int i;
-    for (i = 0; i < Items.Count; i++)
+    if (!path || !*path) return FALSE;
+    std::lock_guard<std::mutex> lock(Mutex);
+    const auto length = std::wcslen(path);
+    const auto count = length - (path[length - 1] == L'\\' ? 1 : 0);
+    for (int i = 0; i < Items->Count; ++i)
     {
-        CFindIgnoreItem* item = Items[i];
-        int itemLen = (int)item->Path.length();
-        if (itemLen < 1)
-            continue;
-        if (item->Path[itemLen - 1] == L'\\') // compare without a trailing backslash
-            itemLen--;
-        if (len != itemLen)
-            continue;
-        if (StrNICmpW(path, item->Path.c_str(), len) == 0)
+        auto& item = *(*Items)[i];
+        const auto itemCount = item.Path.size() - (!item.Path.empty() && item.Path.back() == L'\\' ? 1 : 0);
+        if (count != itemCount || StrNICmpW(path, item.Path.c_str(), static_cast<int>(count)) != 0) continue;
+        if (!item.Enabled)
         {
-            item->Enabled = TRUE; // always enable this item
-            return TRUE;
+            if (Revision == (std::numeric_limits<std::uint64_t>::max)()) return FALSE;
+            item.Enabled = TRUE; ++Revision;
         }
+        return TRUE;
     }
-    // not found -- add it
-    return Add(enabled, path);
+    return AddLocked(enabled, path);
+}
+void CFindIgnore::Delete(int index)
+{
+    std::lock_guard<std::mutex> lock(Mutex);
+    if (index < 0 || index >= Items->Count || Revision == (std::numeric_limits<std::uint64_t>::max)()) return;
+    Items->Delete(index); ++Revision;
 }
 
 BOOL CFindIgnore::Set(int index, BOOL enabled, const wchar_t* path)
 {
-    if (index < 0 || index >= Items.Count)
+    std::lock_guard<std::mutex> lock(Mutex);
+    if (Revision == (std::numeric_limits<std::uint64_t>::max)()) return FALSE;
+    if (index < 0 || index >= Items->Count)
     {
         TRACE_E("Index is out of range");
         return FALSE;
     }
-    CFindIgnoreItem* item = Items[index];
+    CFindIgnoreItem* item = (*Items)[index];
     item->Path = path ? path : L"";
     item->Enabled = enabled;
+    ++Revision;
     return TRUE;
 }
 
@@ -2175,7 +2205,7 @@ unsigned GrepThreadFBody(void* ptr)
                     TRACE_E(LOW_MEMORY); // the algorithm will run even without the ignore list
                 else
                 {
-                    if (!ignoreList->Prepare(&FindIgnore))
+                    if (!ignoreList->Prepare(data->IgnoreSnapshot))
                     {
                         delete ignoreList;
                         ignoreList = NULL;
@@ -2362,7 +2392,7 @@ unsigned ThreadFindDialogMessageLoopBody(void* parameter)
                     if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE && findDialog != NULL)
                         findDialog->SetProcessingEscape(TRUE);
                     if (findDialog == NULL ||
-                        (!TranslateAccelerator(findDialogHWindow, FindDialogAccelTable, &msg)) &&
+                        (!findDialog->TranslateActionShortcut(msg)) &&
                             (!findDialog->ManageHiddenShortcuts(&msg)) &&
                             (!IsDialogMessage(findDialogHWindow, &msg)))
                     {
@@ -2428,7 +2458,13 @@ BOOL OpenFindDialog(HWND hCenterAgainst, const wchar_t* initPath)
 
     HCURSOR hOldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-    CFindDialog* findDlg = new CFindDialog(hCenterAgainst, initPath);
+    const auto dispatcher = sally::commands::MainActionDispatcher();
+    CFindDialog* findDlg = new CFindDialog(hCenterAgainst, initPath, dispatcher);
+    if (findDlg)
+    {
+        findDlg->ActionTargets = sally::commands::MainActionTargetService();
+        findDlg->WindowActionService = sally::commands::MainActionWindowService();
+    }
     if (findDlg != NULL && findDlg->IsGood())
     {
         CTFDData data;

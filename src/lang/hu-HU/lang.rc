@@ -1181,7 +1181,8 @@ BEGIN
     LTEXT           "Válassza ki az egyes billentyűparancsokhoz tartozó parancsértelmezőt.",IDC_STATIC_1,2,4,264,8
     LTEXT           "A billentyűzet parancsok átfogó listája megtekinthető a",IDC_STATIC_2,2,17,196,8
     LTEXT           "súgóban",IDC_KEYBOARD_SHORTCUTS,198,17,30,8,WS_TABSTOP
-    LTEXT           "Megadhat billentyűzet parancsokat a plugin-oknak:\r  1. A Plugin menüben válassza a Plugin kezelőt\r  2. Válasszon plugin-t\r  3. Kattintson a Billentyűzet gombra",IDC_STATIC_3,2,31,282,32
+    PUSHBUTTON      "Parancsok &billentyűi...",IDC_ACTION_KEYBOARD,2,33,200,14
+    LTEXT           "Válasszon parancsot és hozzárendelést. Rögzítsen egy kombinációt, majd válassza a Hozzáadás vagy Csere lehetőséget. A felcserélés csak a kijelölt hozzárendeléseket érinti.",IDC_STATIC_3,2,51,282,24
     GROUPBOX        "Parancsértelmező",IDC_SHELL_GROUP,2,76,295,149
     LTEXT           "Alapértelmezett &parancsértelmező:",IDC_SHELL_DEFAULT_LABEL,10,91,115,8
     COMBOBOX        IDC_SHELL_DEFAULT,127,88,160,110,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -1360,7 +1361,7 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPT
 CAPTION "Átugrandó mappák listája"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "Kereséskor kihagyan&dó mappák:",IDC_FFI_NAMESLABEL,6,11,113,8
+    LTEXT           "Kereséskor kihagyan&dó mappák:",IDC_FFI_NAMESLABEL,6,11,302,8
     LISTBOX         IDC_FFI_NAMES,6,21,302,112,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Gyökérkönyvtári elérési út megadásához (UNC vagy helyi) írjon egy ""\\""karaktert az elejére.",IDC_STATIC_1,6,136,302,8
     LTEXT           "A kijelölt elérési utak ki lesznek hagyva a keresések során.",IDC_STATIC_2,6,146,302,8
@@ -1372,10 +1373,10 @@ END
 
 IDD_FINDSETTINGS DIALOGEX 67, 38, 310, 216
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-CAPTION "Beállítás kezelő"
+CAPTION "Beállításkezelő"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "Beállítási &nevek:",IDC_FFS_NAMESLABEL,7,11,60,8
+    LTEXT           "Beállítási &nevek:",IDC_FFS_NAMESLABEL,7,11,296,8
     LISTBOX         IDC_FFS_NAMES,7,21,296,92,LBS_OWNERDRAWFIXED | LBS_DISABLENOSCROLL | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Nevű:",IDC_STATIC_1,7,116,41,8
     LTEXT           "",IDC_FFS_NAMED,49,116,255,8
@@ -1390,7 +1391,7 @@ BEGIN
     CONTROL         "Ezen beá&llítások betöltése, ha a Keresés ablak nyitva",IDC_FFS_AUTOLOAD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,175,282,12
     CONTROL         "",IDC_STATIC_6,"Static",SS_ETCHEDHORZ | WS_GROUP,6,191,299,1
-    PUSHBUTTON      "Aktuális hozzá&adása",IDC_FFS_ADD,7,197,50,14
+    PUSHBUTTON      "Aktuális hozzá&adása",IDC_FFS_ADD,7,197,126,14
     PUSHBUTTON      "OK",IDOK,141,197,50,14
     PUSHBUTTON      "Mégse",IDCANCEL,197,197,50,14
     PUSHBUTTON      "Súgó",IDHELP,253,197,50,14
@@ -1735,7 +1736,7 @@ BEGIN
     LTEXT           "A &keresés alatt generált üzenetek:",IDC_STATIC_1,5,4,133,8
     CONTROL         "",IDC_FINDLOG_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_BORDER | WS_GROUP | WS_TABSTOP,5,14,374,180
     PUSHBUTTON      "&Fókusz",IDC_FINDLOG_FOCUS,5,201,50,14
-    PUSHBUTTON      "Átugr&ik...",IDC_FINDLOG_IGNORE,62,201,50,14
+    PUSHBUTTON      "K&ihagyás...",IDC_FINDLOG_IGNORE,62,201,50,14
     DEFPUSHBUTTON   "Bezárás",IDOK,272,201,50,14,WS_GROUP
     PUSHBUTTON      "Súgó",IDHELP,329,201,50,14
 END
@@ -3014,6 +3015,7 @@ STRINGTABLE
  IDS_TBTT_SORTBYEXT,           "Rendezés kiterjesztés szerint\tCtrl+F4"
  IDS_TBTT_SORTBYSIZE,          "Rendezés méret szerint\tCtrl+F6"
  IDS_TBTT_SORTBYDATE,          "Rendezés dátum szerint\tCtrl+F5"
+ IDS_TBTT_SORTBYATTR "Rendezés attribútumok szerint"
  IDS_TBTT_PARENTDIR,           "Szülőmappa\tBackspace"
  IDS_TBTT_ROOTDIR,             "Gyökérmappa\tShift+Backspace"
  IDS_TBTT_FILTER,              "Szűrő\tCtrl+F12"
@@ -3069,7 +3071,7 @@ STRINGTABLE
  IDS_TBTT_OPENFONTS,           "Betűtípusok megnyitása"
  IDS_TBTT_OPENMYDOC,           "Dokumentumok megnyitása"
 
- IDS_TBTT_SMARTMODE,           "Okos oszlop mód\tCtrl+N"
+ IDS_TBTT_SMARTMODE,           "Intelligens oszlopmód\tCtrl+N"
 
  IDS_TBTT_CONVERT,             "Konvertálás\tCtrl+K"
 
@@ -4297,4 +4299,135 @@ BEGIN
     IDS_UM_FOLDERMASK_CUE "Fotók;src  (üres = bármely mappa)"
     IDS_UM_SHOWWHEN_FILE_HINT "%s esetén"
     IDS_UM_SHOWWHEN_FOLDER_HINT "%s mappában"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MINIMIZE "Ablak kis méretűre állítása"
+    IDS_ACTION_BUSY "Előbb fejezze be vagy szakítsa meg a folyamatban lévő műveletet."
+    IDS_ACTION_UNAVAILABLE "Ez a parancs nem érhető el az aktuális kijelöléshez vagy helyhez."
+    IDS_ACTION_STALE "Az eredeti panel vagy lap megváltozott. Nyissa meg újra a parancspalettát."
+    IDS_ACTION_LOAD_ERROR "A billentyűzet beállításait nem sikerült betölteni. A mentett beállítások megmaradtak. Ellenőrizze őket a Beállítások > Billentyűzet oldalon."
+    IDS_FIND_PRESETS_CHANGED "A mentett keresési beállítások egy másik ablakban megváltoztak. A módosításai nem lettek alkalmazva."
+    IDS_ACTION_PALETTE "Parancspaletta"
+    IDS_ACTION_SEARCH "Parancsok &keresése:"
+    IDS_ACTION_AVAILABLE_ONLY "Csak az &elérhetők"
+    IDS_ACTION_RUN "&Futtatás"
+    IDS_ACTION_CANCEL "Mégse"
+    IDS_ACTION_COMMAND "Parancs"
+    IDS_ACTION_SHORTCUT "Billentyűparancs"
+    IDS_ACTION_PROVIDER "Szolgáltató"
+    IDS_ACTION_DETAIL_FORMAT "%s: %s"
+    IDS_ACTION_NO_RESULTS "Nincs megfelelő parancs."
+    IDS_ACTION_PALETTE_HINT "Gépeljen a kereséshez. Fel/Le: kiválasztás, Enter: futtatás, Esc: bezárás."
+    IDS_ACTION_INVERT_ALL "Kijelölés megfordítása (mappákkal együtt)"
+    IDS_KEY_TITLE "Billentyűparancsok"
+    IDS_KEY_EDIT "&Billentyűparancs szerkesztése..."
+    IDS_KEY_ADD "&Hozzáadás"
+    IDS_KEY_REPLACE "&Csere"
+    IDS_KEY_REMOVE "&Eltávolítás"
+    IDS_KEY_RESET "&Alaphelyzet"
+    IDS_KEY_RECORD "Billentyű &rögzítése"
+    IDS_KEY_SWAP "Kijelölt hozzárendelés &felcserélése"
+    IDS_KEY_APPLY "A&lkalmaz"
+    IDS_KEY_SAVE "&Mentés"
+    IDS_KEY_BINDINGS "Hozzárendelések"
+    IDS_KEY_CONTEXT "Környezet"
+    IDS_KEY_PRESS "Nyomjon meg egy billentyűkombinációt. Az Esc megszakítja a rögzítést."
+    IDS_KEY_DRAFT "A tervezet módosításai az Alkalmaz vagy Mentés gombbal lépnek életbe."
+    IDS_KEY_APPLIED "Módosítások alkalmazva. A Mégse megtartja ezeket a módosításokat."
+    IDS_KEY_CONFLICT "Ez a billentyűparancs ehhez van rendelve:"
+    IDS_KEY_MULTI "Több hozzárendelés ütközik. Távolítsa el őket külön, vagy válasszon másik billentyűparancsot."
+    IDS_KEY_RESERVED "Ez a billentyűparancs ebben a környezetben navigációhoz, szerkesztéshez, parancsértelmezőhöz vagy eszközhöz van fenntartva."
+    IDS_KEY_SAVE_FAILED "A beállításokat nem sikerült menteni. A tervezet megmaradt."
+    IDS_KEY_CHANGED "A parancslista vagy az alkalmazott beállítások megváltoztak. A tervezet megmaradt; alkalmazás előtt nyissa meg újra a szerkesztőt."
+    IDS_KEY_INVALID "Ez a módosítás nem rendelhető hozzá. Oldja fel az ütközéseket, vagy válasszon másik billentyűparancsot."
+    IDS_KEY_HINT "Válasszon parancsot és hozzárendelést. Rögzítsen egy kombinációt, majd válassza a Hozzáadás vagy Csere lehetőséget. A felcserélés csak a kijelölt hozzárendeléseket érinti."
+    IDS_KEY_CONTEXT_MAIN "Főablak"
+    IDS_KEY_CONTEXT_PANEL "Főpanelek"
+    IDS_KEY_CONTEXT_TEXT "A főablak szövegmezői"
+    IDS_KEY_CONTEXT_COMMANDLINE "Parancssor"
+    IDS_KEY_CONTEXT_FIND "Keresés"
+    IDS_KEY_CONTEXT_RESULTS "Keresési eredmények"
+    IDS_KEY_CONTEXT_VIEWER "Belső megjelenítő"
+    IDS_KEY_CONTEXT_PLUGIN "Bővítményablak"
+    IDS_KEY_OPEN "Parancsok &billentyűi..."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_0 "Megnyitás..."
+    IDS_ACTION_VIEWER_1 "Frissítés"
+    IDS_ACTION_VIEWER_2 "Előző fájl"
+    IDS_ACTION_VIEWER_3 "Következő fájl"
+    IDS_ACTION_VIEWER_4 "Előző kijelölt fájl"
+    IDS_ACTION_VIEWER_5 "Következő kijelölt fájl"
+    IDS_ACTION_VIEWER_6 "Első fájl"
+    IDS_ACTION_VIEWER_7 "Utolsó fájl"
+    IDS_ACTION_VIEWER_8 "Kilépés"
+    IDS_ACTION_VIEWER_9 "Másolás"
+    IDS_ACTION_VIEWER_10 "Másolás fájlba..."
+    IDS_ACTION_VIEWER_11 "Összes kijelölése"
+    IDS_ACTION_VIEWER_12 "Keresés..."
+    IDS_ACTION_VIEWER_13 "Következő keresése"
+    IDS_ACTION_VIEWER_14 "Előző keresése"
+    IDS_ACTION_VIEWER_15 "Megjelenítési mód automatikus kiválasztása"
+    IDS_ACTION_VIEWER_16 "Hexa"
+    IDS_ACTION_VIEWER_17 "Szöveges"
+    IDS_ACTION_VIEWER_18 "Jelenlegi megjelenítési mód beállítása alapértelmezettként"
+    IDS_ACTION_VIEWER_19 "Teljes képernyő"
+    IDS_ACTION_VIEWER_20 "Eltolásra ugrás..."
+    IDS_ACTION_VIEWER_21 "Hosszú sorok tördelése"
+    IDS_ACTION_VIEWER_22 "Beállítások..."
+    IDS_ACTION_VIEWER_23 "Kijelölés automatikus másolása vágólapra"
+    IDS_ACTION_VIEWER_24 "A megjelenítő súgójának tartalomjegyzéke"
+    IDS_ACTION_VIEWER_25 "Billentyűparancsok súgója"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_RUN "Keresés indítása"
+    IDS_ACTION_VIEWER_FIND_FORWARD "Keresés iránya: Előre"
+    IDS_ACTION_VIEWER_FIND_BACKWARD "Keresés iránya: Visszafelé"
+    IDS_ACTION_VIEWER_FIND_WORDS "Keresés: Csak teljes szavak"
+    IDS_ACTION_VIEWER_FIND_CASE "Keresés: Kis- és nagybetűk megkülönböztetése"
+    IDS_ACTION_VIEWER_FIND_REGEX "Keresés: Reguláris kifejezés"
+    IDS_ACTION_VIEWER_FIND_HEX "Keresés: Hexadecimális bevitel"
+    IDS_ACTION_VIEWER_OFFSET_RUN "Ugrás a megadott eltolásra"
+    IDS_ACTION_VIEWER_OFFSET_HEX "Eltolás: Hexadecimális bevitel"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_VIEWER_FIND_HELP "Keresés: Súgó"
+    IDS_ACTION_VIEWER_OFFSET_HELP "Eltolásra ugrás: Súgó"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_ADVANCED "Hala&dó..."
+    IDS_ACTION_FIND_PATTERNS "Sza&bályos kifejezés..."
+    IDS_ACTION_FIND_CRITERIA "Haladó beállítások"
+    IDS_ACTION_FIND_CRITERIA_RESET "Ala&p"
+    IDS_ACTION_FIND_SETTINGS "Beállításkezelő"
+    IDS_ACTION_FIND_ADD_CURRENT "Aktuális hozzá&adása"
+    IDS_ACTION_FIND_IGNORE_LIST "Átugrandó mappák listája"
+    IDS_ACTION_FIND_IGNORE_RESET "&Alap..."
+    IDS_ACTION_FIND_LOG "Keresési napló"
+    IDS_ACTION_FIND_LOG_FOCUS "&Fókusz"
+    IDS_ACTION_FIND_LOG_IGNORE "K&ihagyás..."
+    IDS_ACTION_FIND_DUPLICATES "Dupla fájlok keresése"
+    IDS_ACTION_FIND_HELP "Súgó"
+    IDS_ACTION_FIND_LIST_NEW "Új"
+    IDS_ACTION_FIND_LIST_RENAME "Átnevezés"
+    IDS_ACTION_FIND_LIST_DELETE "Törlés"
+    IDS_ACTION_FIND_LIST_UP "Mozgatás felfelé"
+    IDS_ACTION_FIND_LIST_DOWN "Mozgatás lefelé"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_FIND_SETTINGS_NAMES "Beállítási &nevek:"
+    IDS_ACTION_FIND_IGNORE_NAMES "Kereséskor kihagyan&dó mappák:"
+    IDS_ACTION_FIND_IGNORE_CHANGED "Az átugrandó mappák listája egy másik ablakban megváltozott. A módosításai nem léptek érvénybe."
 END

@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -42,6 +42,17 @@ struct CUndoStackEntry
 class CRenamerDialog : public CDialog
 {
 protected:
+    sally::plugin_actions::DialogActionWindow NamedActions;
+    bool NativeOperation = false, NamedRejected = false, NamedExecuting = false, NamedMenuActive = false, NamedMenuPending = false, NamedMenuCaptured = false, NamedMenuDelivered = false;
+    SallyActionOriginV1 NamedMenuOrigin{};
+    bool InitializeActions();
+    bool ActionAvailable(unsigned);
+    SallyActionStatusV1 ExecuteAction(unsigned);
+    bool RouteAction(unsigned);
+    bool ProcessActionMessage(const MSG&);
+    sally::plugin_actions::ActionState::Fields ActionSnapshot();
+    INT_PTR NativeCommand(WPARAM, LPARAM);
+    void TrackSyntax(unsigned);
     CRenamerDialog** ZeroOnDestroy; // the pointer value will be cleared during destruction
     int MinDlgW, MinDlgH;
     int MenuDY;
@@ -165,10 +176,11 @@ protected:
     virtual void NotifDlgJustCreated();
 
     friend CPreviewWindow;
+    friend class CRenamerDialogThread;
     friend CPluginInterface;
 };
 
-class CRenamerDialogThread : public CThread
+class CRenamerDialogThread
 {
     CRenamerDialog* Dialog;
 
@@ -179,6 +191,8 @@ public:
         if (Dialog)
             delete Dialog;
     }
-    HANDLE Create(CThreadQueue& queue);
-    virtual unsigned Body();
+    bool Create();
+    static DWORD WINAPI Entry(void*);
+    static unsigned WINAPI Run(void*);
+    unsigned Body();
 };

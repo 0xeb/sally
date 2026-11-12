@@ -44,12 +44,7 @@ protected:
     {
         CZRoot* self = (CZRoot*)lpParam;
         self->PopulateDir(mythread, std::wstring());
-        if (mythread->Aborting() && mythread->IsSelfDelete())
-        {
-            delete self;
-            return FALSE;
-        }
-        return TRUE;
+        return mythread->Aborting() ? FALSE : TRUE;
     }
     void Log(int level, const wchar_t* text, CZFile* file /*CString *path*/)
     {
@@ -158,7 +153,7 @@ public:
         return this->PopulateDir(NULL, std::wstring());
     }
 
-    CWorkerThread* BeginAsyncPopulate(HWND owner, UINT msg)
+    CWorkerThread* BeginAsyncPopulate(HWND owner, UINT msg, UINT_PTR token)
     {
         CWorkerThread* mythread = new CWorkerThread(
             NULL,
@@ -166,8 +161,9 @@ public:
             this,
             owner,
             msg,
-            this,
+            reinterpret_cast<LPVOID>(token),
             FALSE);
+        if (!mythread->Started()) { delete mythread; return nullptr; }
         return mythread;
     }
 };

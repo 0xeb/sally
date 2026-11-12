@@ -341,3 +341,15 @@ STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Nie je možné inicializovať Windows prípony"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paleta príkazov"
+    IDS_ACTION_ABOUT_MAIL "Napísať autorovi e-mail"
+    IDS_ACTION_ABOUT_WEB "Webové stránky autora"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Maximalizovať alebo obnoviť okno"
+END

@@ -1033,3 +1033,67 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "rodeogenreductie"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "Geen flitsfunctie"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_ZOOM_6 "Zoomen naar 6%"
+    IDS_PV_ZOOM_12 "Zoomen naar 12%"
+    IDS_PV_ZOOM_25 "Zoomen naar 25%"
+    IDS_PV_ZOOM_50 "Zoomen naar 50%"
+    IDS_PV_ZOOM_75 "Zoomen naar 75%"
+    IDS_PV_ZOOM_100 "Zoomen naar 100%"
+    IDS_PV_ZOOM_125 "Zoomen naar 125%"
+    IDS_PV_ZOOM_150 "Zoomen naar 150%"
+    IDS_PV_ZOOM_200 "Zoomen naar 200%"
+    IDS_PV_ZOOM_400 "Zoomen naar 400%"
+    IDS_PV_ZOOM_600 "Zoomen naar 600%"
+    IDS_PV_ZOOM_800 "Zoomen naar 800%"
+    IDS_PV_ZOOM_1000 "Zoomen naar 1000%"
+    IDS_PV_ZOOM_1600 "Zoomen naar 1600%"
+    IDS_PV_HIST_OTHER_CHANNELS "Andere kanalen weergeven"
+    IDS_PV_COMMAND_PALETTE "Opdrachtenpalet"
+END
+
+// Named commands reuse this language's existing Metadata Details captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_METADATA_GROUP "&Gemark. items groeperen"
+    IDS_PV_METADATA_HIGHLIGHT "&Markeren"
+    IDS_PV_METADATA_COPY "&Kopiëren"
+END
+
+// Named commands identify the existing numbered Copy To Browse buttons.
+STRINGTABLE
+BEGIN
+    IDS_PV_COPYTO_BROWSE_1 "&Bladeren... (1)"
+    IDS_PV_COPYTO_BROWSE_2 "B&laderen... (2)"
+    IDS_PV_COPYTO_BROWSE_3 "Bl&aderen... (3)"
+    IDS_PV_COPYTO_BROWSE_4 "Bla&deren... (4)"
+    IDS_PV_COPYTO_BROWSE_5 "Blade&ren... (5)"
+END
+
+// Named actions reuse the actual Save As, Print, About and Colors captions.
+STRINGTABLE
+BEGIN
+    IDS_PV_SAVE_OPTIONS "&Opties"
+    IDS_PV_PRINT_SETUP "&Setup..."
+    IDS_PV_PRINT_CENTER "A&fbeelding centreren"
+    IDS_PV_PRINT_FIT "Maak &passend aan media"
+    IDS_PV_PRINT_ASPECT "Behoud &verhouding"
+    IDS_PV_PRINT_BOX "&Begrenzingsvak weergeven"
+    IDS_PV_PRINT_SELECTION "Geselecteerd gebied &afdrukken"
+    IDS_PV_ABOUT_WEBSITE "get-sally.app"
+    IDS_PV_ABOUT_SUPPORT "github.com/0xeb/sally/issues"
+    IDS_PV_COLOR_1_MENU "Venstermodus: &Achtergrond"
+    IDS_PV_COLOR_1_CUSTOM "Venstermodus: &Achtergrond — &Aangepaste kleur..."
+    IDS_PV_COLOR_1_AUTOMATIC "Venstermodus: &Achtergrond — A&utomatische kleur"
+    IDS_PV_COLOR_2_MENU "Venstermodus: &Doorzichtig"
+    IDS_PV_COLOR_2_CUSTOM "Venstermodus: &Doorzichtig — &Aangepaste kleur..."
+    IDS_PV_COLOR_2_AUTOMATIC "Venstermodus: &Doorzichtig — A&utomatische kleur"
+    IDS_PV_COLOR_3_MENU "Volledig schermmodus: A&chtergrond"
+    IDS_PV_COLOR_3_CUSTOM "Volledig schermmodus: A&chtergrond — &Aangepaste kleur..."
+    IDS_PV_COLOR_3_AUTOMATIC "Volledig schermmodus: A&chtergrond — A&utomatische kleur"
+    IDS_PV_COLOR_4_MENU "Volledig schermmodus: D&oorzichtig"
+    IDS_PV_COLOR_4_CUSTOM "Volledig schermmodus: D&oorzichtig — &Aangepaste kleur..."
+    IDS_PV_COLOR_4_AUTOMATIC "Volledig schermmodus: D&oorzichtig — A&utomatische kleur"
+END

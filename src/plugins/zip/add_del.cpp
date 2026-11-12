@@ -437,9 +437,7 @@ int CZipPack::LoadExPackOptions(unsigned flags)
         Options.SfxSettings.Flags |= SE_NOTALLOWCHANGE;
     if (Options.Action & PA_SELFEXTRACT)
     {
-        LastUsedSfxSet.Settings = Options.SfxSettings;
-        // this name is only needed internally (it is checked for "" somewhere else)
-        lstrcpyA(LastUsedSfxSet.Name, "Last Used");
+        sally::zip_actions::LastUsed().Publish(&Options.SfxSettings);
     }
     return 0;
 }
@@ -463,9 +461,7 @@ int CZipPack::CreateSFX()
     if (dlg.Proceed() != IDOK)
         return ErrorID = IDS_NODISPLAY;
 
-    LastUsedSfxSet.Settings = Options.SfxSettings;
-    // this name is only needed internally (it is checked for "" somewhere else)
-    lstrcpyA(LastUsedSfxSet.Name, "Last Used");
+    sally::zip_actions::LastUsed().Publish(&Options.SfxSettings);
 
     if (Options.SfxSettings.Flags & SE_AUTO)
         Options.SfxSettings.Flags |= SE_NOTALLOWCHANGE;

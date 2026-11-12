@@ -35,6 +35,11 @@ endif()
 
 sal_add_plugin(NAME automation
   SOURCES
+    "${SAL_PLUGINS}/automation/command_actions.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
     "${SAL_PLUGINS}/automation/abortmodal.cpp"
     "${SAL_PLUGINS}/automation/abortpalette.cpp"
     "${SAL_PLUGINS}/automation/automationplug.cpp"

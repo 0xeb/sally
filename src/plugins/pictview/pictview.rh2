@@ -49,6 +49,7 @@
 #define CMD_MIRROR_HOR        120
 #define CMD_MIRROR_VERT       121
 #define CMD_OPEN              122
+#define CMD_COMMAND_PALETTE   60000
 #define CMD_SAVEAS            124
 #define CMD_EXIT              125
 #define CMD_ROTATE180         126

@@ -1,4 +1,29 @@
-﻿//{{NO_DEPENDENCIES}}
+﻿#define IDS_PV_COPYTO_BROWSE_1 8819
+#define IDS_PV_COPYTO_BROWSE_2 8820
+#define IDS_PV_COPYTO_BROWSE_3 8821
+#define IDS_PV_COPYTO_BROWSE_4 8822
+#define IDS_PV_COPYTO_BROWSE_5 8823
+#define IDS_PV_METADATA_GROUP 8816
+#define IDS_PV_METADATA_HIGHLIGHT 8817
+#define IDS_PV_METADATA_COPY 8818
+#define IDS_PV_COMMAND_PALETTE 8800
+#define IDS_PV_HIST_OTHER_CHANNELS 8801
+#define IDS_PV_ZOOM_6 8802
+#define IDS_PV_ZOOM_12 8803
+#define IDS_PV_ZOOM_25 8804
+#define IDS_PV_ZOOM_50 8805
+#define IDS_PV_ZOOM_75 8806
+#define IDS_PV_ZOOM_100 8807
+#define IDS_PV_ZOOM_125 8808
+#define IDS_PV_ZOOM_150 8809
+#define IDS_PV_ZOOM_200 8810
+#define IDS_PV_ZOOM_400 8811
+#define IDS_PV_ZOOM_600 8812
+#define IDS_PV_ZOOM_800 8813
+#define IDS_PV_ZOOM_1000 8814
+#define IDS_PV_ZOOM_1600 8815
+
+//{{NO_DEPENDENCIES}}
 // Microsoft Visual C++ generated include file.
 // Used by lang.rc
 //
@@ -121,6 +146,29 @@
 #define DLG_WIAPROGRESS                 2530
 #define IDC_WIAPROGR_MESSAGE            2531
 #define IDC_WIAPROGR_BAR                2532
+
+// Named dialog actions.
+#define IDS_PV_SAVE_OPTIONS                 8824
+#define IDS_PV_PRINT_SETUP                  8825
+#define IDS_PV_PRINT_CENTER                 8826
+#define IDS_PV_PRINT_FIT                    8827
+#define IDS_PV_PRINT_ASPECT                 8828
+#define IDS_PV_PRINT_BOX                    8829
+#define IDS_PV_PRINT_SELECTION              8830
+#define IDS_PV_ABOUT_WEBSITE                8831
+#define IDS_PV_ABOUT_SUPPORT                8832
+#define IDS_PV_COLOR_1_MENU                 8833
+#define IDS_PV_COLOR_1_CUSTOM               8834
+#define IDS_PV_COLOR_1_AUTOMATIC            8835
+#define IDS_PV_COLOR_2_MENU                 8836
+#define IDS_PV_COLOR_2_CUSTOM               8837
+#define IDS_PV_COLOR_2_AUTOMATIC            8838
+#define IDS_PV_COLOR_3_MENU                 8839
+#define IDS_PV_COLOR_3_CUSTOM               8840
+#define IDS_PV_COLOR_3_AUTOMATIC            8841
+#define IDS_PV_COLOR_4_MENU                 8842
+#define IDS_PV_COLOR_4_CUSTOM               8843
+#define IDS_PV_COLOR_4_AUTOMATIC            8844
 
 // Next default values for new objects
 // 

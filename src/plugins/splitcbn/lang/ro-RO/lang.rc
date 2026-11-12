@@ -68,8 +68,8 @@ BEGIN
     LISTBOX         IDC_LIST_FILES,7,19,200,108,LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_WANTKEYBOARDINPUT | WS_VSCROLL | WS_HSCROLL | WS_GROUP | WS_TABSTOP
     PUSHBUTTON      "S&us",IDC_BUTTON_UP,214,20,50,14,WS_GROUP
     PUSHBUTTON      "&Jos",IDC_BUTTON_DOWN,214,43,50,14
-    PUSHBUTTON      "&Adauga...",IDC_BUTTON_ADD,214,66,50,14
-    PUSHBUTTON      "&Elimina",IDC_BUTTON_REMOVE,214,89,50,14
+    PUSHBUTTON      "&Adaugă...",IDC_BUTTON_ADD,214,66,50,14
+    PUSHBUTTON      "&Elimină",IDC_BUTTON_REMOVE,214,89,50,14
     PUSHBUTTON      "&CRC...",IDC_BUTTON_CRC,214,112,50,14
     LTEXT           "Com&bina in:",IDC_STATIC_2,7,136,51,8
     EDITTEXT        IDC_EDIT_TARGET,7,146,237,14,ES_AUTOHSCROLL | WS_GROUP
@@ -106,7 +106,7 @@ STRINGTABLE
  IDS_PLUGINNAME, "Imparte & Combina"
  IDS_PLUGIN_DESCRIPTION, "Imparte si combina fisiere."
  IDS_OPENERROR, "Eroare deschidere fisier."
- IDS_SELECTDIR, "Selecteaza directorul destinatie."
+ IDS_SELECTDIR, "Selectează directorul de destinație."
  IDS_ZEROSIZE, "Fisierul insuficient de mare ca sa fie impartit."
  IDS_INSERTDISK, "Introduce un disc formatat, cu destul spatiu liber."
  IDS_FIXEDNOSENSE, "Folosirea Autodetect pe un drive fix nu are sens.\nDoriti sa continuati?"
@@ -122,7 +122,7 @@ STRINGTABLE
  IDS_TOOLONGNAME, "Numele original este prea lung si grupul de fisiere rezultate pot sa nu functioneze pe unele sisteme. Dorioti sa continuati?"
  IDS_ADDFILTER, "Toate fisierele (*.*)"
  IDS_ADDTITLE, "Adauga fisiere partiale"
- IDS_BROWSETITLE, "Alege fisier tinta"
+ IDS_BROWSETITLE, "Alege fișierul țintă"
  IDS_CRCERROR, "CRC a esuat.\n\nFisierele partiale sunt compromise, sunt incomplete sau au fost combinate\nintr-o ordine gresita. Fisierul rezultat probabil este invalid."
  IDS_PROCESSING, "Procesare"
  IDS_ZEROFILES, "Nimic de combinat."
@@ -131,7 +131,7 @@ STRINGTABLE
  IDS_CRCDEC, "%lu (dec)"
  IDS_CRCHEX, "%X (hex)"
  IDS_CRCNOTFOUND, "NEGASIT"
- IDS_CALCCRC, "Calculeaza CRC"
+ IDS_CALCCRC, "Calculează CRC"
  IDS_SPLITTITLE, "Imparte ""%%s"" (%s biti) in:"
  IDS_144FLOPPY, "1.44 MB (3.5"" Floppy)"
  IDS_720FLOPPY, "720 KB (3.5"" Floppy)"
@@ -146,8 +146,8 @@ STRINGTABLE
  IDS_TARGETPATHEXIST, "Calea tinta nu exista. Vrei sa o creezi?"
  IDS_WINPATH, "Nu pot combina intr-o cale non-Windows."
  IDS_SPECIFYFILE, "Calea data nu specifica un fisier."
- IDS_MENU1 "Imparte fi&sier..."
- IDS_MENU2 "&Combina Fisiere..."
+ IDS_MENU1 "Împarte fișierul (&S)..."
+ IDS_MENU2 "&Combină fișierele..."
  IDS_ABOUTTITLE "Despre Plugin"
  IDS_BATFILE_GENBYSAL, "Generat de Sally"
  IDS_BATFILE_CTRL_C_TO_QUIT, "Apasa Ctrl-C sa inchizi aplicatia."
@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 MB (CD-R)"
  IDS_TOOLONGNAME2, "Nu pot termina operatiunea din cauza numelui prea lung."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_CONFIGURE "&Configurare..."
+    IDS_ACTION_UP "S&us"
+    IDS_ACTION_DOWN "&Jos"
+    IDS_ACTION_ADD "&Adaugă..."
+    IDS_ACTION_REMOVE "&Elimină"
+END

@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,280,142
     LTEXT           "",IDC_STATIC_1,4,153,283,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&Standard wiederherstellen",IDC_COL_RESTORE,6,159,100,14,WS_GROUP
+    PUSHBUTTON      "&Standard wiederherstellen",IDC_COL_RESTORE,6,159,114,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,125,159,50,14,WS_GROUP
     PUSHBUTTON      "Abbrechen",IDCANCEL,180,159,50,14
     PUSHBUTTON      "Hilfe",IDHELP,235,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,166,118,50,14,WS_GROUP
     PUSHBUTTON      "Abbrechen",IDCANCEL,221,118,50,14
     PUSHBUTTON      "Hilfe",IDHELP,276,118,50,14
-    PUSHBUTTON      "Als &Standard",IDC_CSV_SETDEF,6,118,63,14,WS_GROUP
+    PUSHBUTTON      "Als &Standard",IDC_CSV_SETDEF,6,118,154,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 210, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Geben Sie ein Trennzeichen ein oder wählen Sie die automatische Auswahl."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Befehlspalette"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&Standard wiederherstellen"
+    IDS_ACTION_COLUMNS_UP "Feld nach oben verschieben"
+    IDS_ACTION_COLUMNS_DOWN "Feld nach unten verschieben"
+    IDS_ACTION_CSV_DEFAULT "Als &Standard"
+    IDS_ACTION_FONT_MENU "&Schrift"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Kodierung verwenden: "
+    IDS_ACTION_ENCODING_AUTO "Automatische Kodierungserkennung umschalten"
+    IDS_ACTION_ENCODING_NONE "Kodierungsumwandlung deaktivieren"
+    IDS_ACTION_ENCODING_DEFAULT "Aktuelle Kodierung als Standard festlegen"
+    IDS_ACTION_ENCODING_NEXT "Nächste Kodierung"
+    IDS_ACTION_ENCODING_PREVIOUS "Vorherige Kodierung"
+END

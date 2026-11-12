@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <functional>
 
 extern const wchar_t* WC_POPUPMENU;
 
@@ -53,6 +54,7 @@ public:
     BOOL Add(HWND hWindow);    // adds item to queue, returns success
     void Remove(HWND hWindow); // removes item from queue
     void DispatchCloseMenu();  // sends WM_USER_CLOSEMENU message to all open menu windows
+    HWND FindTrackingPopup(HWND rootOwner, DWORD thread); // native core popup, never a menu-bar child
 };
 
 extern CMenuWindowQueue MenuWindowQueue;
@@ -267,6 +269,9 @@ protected:
     BOOL ModifyMode;           // if menu is displayed, changes can't be made unless in ModifyMode
     DWORD SkillLevel;          // determines which items will be displayed in this popup
     int MouseWheelAccumulator; // vertical
+    unsigned SelectionModifiers = 0;
+    bool SelectionCaptured = false;
+    std::function<void(CMenuPopup&)> TemplateItemAdapter;
 
 public:
     //
@@ -279,6 +284,11 @@ public:
     // Updates an already-inserted item's UTF-16 text. This is an internal Sally helper,
     // not part of CGUIMenuPopupAbstract or the plugin ABI.
     BOOL SetItemTextW(DWORD position, BOOL byPosition, const wchar_t* text);
+    // Internal input-event snapshot, deliberately outside the frozen SDK vtable.
+    bool GetSelectionModifiers(unsigned& modifiers) const;
+    // Host-only adaptation after each native template has loaded, including
+    // lazy submenus. No callable or STL object is added to the SDK interface.
+    void SetTemplateItemAdapter(std::function<void(CMenuPopup&)> adapter) { TemplateItemAdapter = std::move(adapter); }
 
     //
     // Implementation of CGUIMenuPopupAbstract methods
@@ -433,6 +443,7 @@ protected:
 
     void OnKeyRight(BOOL* leaveMenu);
     void OnKeyReturn(BOOL* leaveMenu, DWORD* retValue);
+    DWORD CaptureSelection(DWORD command);
     void OnChar(wchar_t key, BOOL* leaveMenu, DWORD* retValue);
     int FindNextItemIndex(int firstIndex, wchar_t key);
 

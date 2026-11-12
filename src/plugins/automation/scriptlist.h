@@ -62,6 +62,7 @@ private:
     IActiveScript* m_pScript;
     class CScriptSite* m_pSite;
     EXECUTION_INFO* m_pExecInfo;
+    bool m_bMainWindowLocked = false;
     bool m_bAbortPending; ///< AbortScript() was called.
     CScriptInfo* m_pNext;
     CScriptInfo* m_pNextHash;

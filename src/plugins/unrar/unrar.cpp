@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -159,6 +159,9 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
 
 void CPluginInterface::About(HWND parent)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     const std::wstring message = SPLFormatStringOwned(
         L"%ls %ls\n\n%ls\n\n%ls",
         SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_PLUGINNAME).c_str(),
@@ -172,11 +175,14 @@ void CPluginInterface::About(HWND parent)
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
-    return TRUE;
+    return sally::archive_actions::Release(force != FALSE);
 }
 
 void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::LoadConfiguration(, ,)");
     memset(&Config, 0, sizeof(Config));
     Config.ListInfoPackedSize = TRUE;
@@ -193,6 +199,9 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
 
 void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::SaveConfiguration(, ,)");
 
     Config.Options &= OP_SAVED_IN_REGISTRY;
@@ -204,6 +213,9 @@ void CPluginInterface::SaveConfiguration(HWND parent, HKEY regKey, CSalamanderRe
 
 void CPluginInterface::Configuration(HWND parent)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return;
+
     CALL_STACK_MESSAGE1("CPluginInterface::Configuration()");
     if (IDOK == ConfigDialog(parent))
     {
@@ -238,6 +250,9 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
                                               CSalamanderDirectoryAbstract* dir,
                                               CPluginDataInterfaceAbstract*& pluginData)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::ListArchive()");
     Salamander = salamander;
     List = TRUE;
@@ -391,6 +406,9 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                                                 CPluginDataInterfaceAbstract* pluginDataPar, const wchar_t* targetDir,
                                                 const wchar_t* archiveRoot, SalEnumSelection next, void* nextParam)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::UnpackArchive()");
 
     Salamander = salamander;
@@ -582,6 +600,9 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                                                 const wchar_t* targetDir, const wchar_t* newFileName,
                                                 BOOL* renamingNotSupported)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::UnpackOneFile()");
 
     if (newFileName != NULL)
@@ -745,6 +766,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
                                                      const wchar_t* mask, const wchar_t* targetDir, BOOL delArchiveWhenDone,
                                                      CDynamicString* archiveVolumes)
 {
+    sally::archive_actions::Call actionCall;
+    if (!actionCall) return FALSE;
+
     CALL_STACK_MESSAGE2("CPluginInterfaceForArchiver::UnpackWholeArchive(, , , , %d,)", delArchiveWhenDone);
 
     BOOL ret = TRUE;

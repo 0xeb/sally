@@ -93,7 +93,7 @@ STRINGTABLE
   IDS_ERRACCESSARC, "Geen toegang tot het archief bestand."
   IDS_ARJARCHIVES, "ARJ Archief bestanden (*.A*)"
   IDS_ALLFILES, "Alle bestanden (*.*)"
-  IDS_BROWSEARCHIVETITLE, "Selecteer archief bestand"
+  IDS_BROWSEARCHIVETITLE, "Selecteer archiefbestand"
   IDS_CRC, "Fout in gecomprimeerde data. CRC komt niet overeen."
   IDS_LIST, "Kan archief niet toevoegen aan bestandslijst."
   IDS_EXTRPROGTITLE, "Uitpakken ARJ Archive - %s"
@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "Bestand niet gevonden."
   IDS_ERROR, "Fout"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+END

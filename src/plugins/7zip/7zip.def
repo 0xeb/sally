@@ -3,3 +3,5 @@ LIBRARY sal7zip.dll
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
 EXPORTS AddCallStackObject
+
+EXPORTS SallyPluginConnectActionsV1

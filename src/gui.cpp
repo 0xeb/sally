@@ -2929,7 +2929,9 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TBGETTOOLTIP:
     {
         TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
-        lstrcpyW(tt->Buffer, LoadStrW(TlbHdrTooltips[tt->ID - 1]));
+        if (!tt || !tt->Buffer || tt->ID < 1 || tt->ID > TLBHDR_COUNT) return FALSE;
+        const auto text = ActionTooltip ? ActionTooltip(tt->ID) : std::wstring(LoadStrW(TlbHdrTooltips[tt->ID - 1]));
+        lstrcpynW(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX);
         return TRUE;
     }
 

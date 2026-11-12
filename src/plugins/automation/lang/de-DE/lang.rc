@@ -108,3 +108,16 @@ BEGIN
     IDS_MAINWINDOWLOCKED    "Das Fenster von Sally ist durch das Automation-Plugin blockiert. Bitte beenden Sie das laufende Skript."
     IDS_ENGINECREATEFAIL    "Fehler bei der Initialisierung des Scriptmoduls."
 END
+
+STRINGTABLE
+BEGIN
+    4000 "Skriptverzeichnis hinzufügen"
+    4001 "Skriptverzeichnis bearbeiten"
+    4002 "Skriptverzeichnis aus Liste entfernen"
+    4003 "Skriptverzeichnis nach oben verschieben"
+    4004 "Skriptverzeichnis nach unten verschieben"
+    4005 "Skriptverzeichnis auswählen"
+    4006 "Sally-Verzeichnisvariable einfügen"
+    4007 "Umgebungsvariable einfügen"
+    4090 "Befehlspalette"
+END

@@ -19,6 +19,7 @@
 #include "edtlbwnd.h"
 #include "cfgdlg.h"
 #include "common/configuration/ResponsiveLayout.h"
+#include "common/commands/CommandActions.rh"
 #include "dialogs.h"
 #include "sal_colors.h"
 #include "plugins.h"
@@ -308,8 +309,6 @@ CConfiguration::CConfiguration()
     IncludeDirs = FALSE;
     AutoSave = TRUE;
     CloseShell = FALSE;
-    ShowGrepErrors = FALSE; // other search tools (FAR/WinCmd/PowerDesk/Windows Find) do not show errors
-    FindFullRowSelect = FALSE;
     FindFileTypeMode = 0; // fftmAll
 
     MinBeepWhenDone = TRUE;
@@ -719,7 +718,7 @@ namespace
     sally::configuration::DialogFont ReadConfigurationDialogFont(HWND parent, LOGFONTW& dialogFont)
     {
         sally::configuration::DialogFont result;
-        dialogFont = UseCustomConfigurationFont ? ConfigurationLogFont : Sally::Appearance::SystemDialogFont(0);
+        dialogFont = UseCustomConfigurationFont ? ConfigurationLogFont : Sally::Appearance::LocalizedDialogFont(Sally::Appearance::SystemDialogFont(0), LanguageID);
         HDC fontDC = GetDC(parent);
         const int dpi = fontDC != NULL ? GetDeviceCaps(fontDC, LOGPIXELSY) : 96;
         if (fontDC != NULL)
@@ -990,6 +989,7 @@ bool CConfigurationDlg::LayoutPage(HWND window, SIZE available, SIZE& content, b
     {
         rows.Text(IDC_STATIC_1);
         rows.Color(IDC_STATIC_2, IDC_KEYBOARD_SHORTCUTS, button * 3);
+        rows.Text(IDC_ACTION_KEYBOARD, true);
         rows.Text(IDC_STATIC_3);
         rows.Space();
         const int groupTop = rows.Position();
@@ -3128,6 +3128,7 @@ void CCfgPageUserMenu::Transfer(CTransferInfo& ti)
     {
         SourceUserMenuItems->LoadUMI(*UserMenuItems, UserMenuIconBkgndReader.IsReadingIcons() ||
                                                          UserMenuIconBkgndReader.HasSysColorsChanged()); // after a system color change copying icons is not enough, they must be reloaded (the dialog does not handle icon color changes, icons might appear "broken")
+        if (MainWindow && SourceUserMenuItems == MainWindow->UserMenuItems) MainWindow->MarkUserMenuChanged();
     }
 }
 

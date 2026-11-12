@@ -1997,7 +1997,7 @@ BOOL ExpandHotPath(HWND msgParent, const wchar_t* varText, std::wstring& output,
 
 const CExecuteItem*
 TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
-                 BOOL combobox, CExecuteItem* executeItems, int filterResID)
+                 BOOL combobox, CExecuteItem* executeItems, int filterResID, const std::function<bool()>& continueInsertion)
 {
     CALL_STACK_MESSAGE4("TrackExecuteMenu(, %d, %d, %d)", buttonResID, editlineResID, filterResID);
     HWND hButton = GetDlgItem(hParent, buttonResID);
@@ -2071,6 +2071,7 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
                                  p.x, p.y, hParent, &tpmPar);
     DestroyMenu(hMenu);
     item = NULL;
+    if (cmd && continueInsertion && !continueInsertion()) return nullptr;
     if (cmd != 0)
     {
         item = &executeItems[cmd - 1];

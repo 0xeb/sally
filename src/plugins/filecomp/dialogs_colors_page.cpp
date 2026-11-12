@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -214,41 +214,70 @@ void CPropPageColors::ChooseColor(int item, int colorFG, int colorBK, const RECT
     automatic = GetFValue(DefaultColors[colorBK]) & SCF_DEFAULT;
     EnableMenuItem(hSubMenu, CM_AUTOBACKGROUND, MF_BYCOMMAND | (automatic ? MF_ENABLED : MF_GRAYED));
 
-    int color = colorBK;
-    TPMPARAMS tpmPar;
-    tpmPar.cbSize = sizeof(tpmPar);
-    tpmPar.rcExclude = *btnRect;
-    switch (TrackPopupMenuEx(hSubMenu, TPM_TOPALIGN | TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_RETURNCMD,
-                             btnRect->right, btnRect->top, HWindow, &tpmPar))
+    SallyActionOriginV1 origin{};
+    const bool connected = NamedActions && NamedActions->Window.Connected();
+    if (connected && !NamedActions->Window.CaptureMenu(origin)) { DestroyMenu(hMenu); return; }
+    for (const auto native : {CM_CUSTOMTEXT, CM_AUTOTEXT, CM_CUSTOMBACKGROUND, CM_AUTOBACKGROUND})
     {
-    case CM_CUSTOMTEXT:
-        color = colorFG; // keep going...
-    case CM_CUSTOMBACKGROUND:
-    {
-        CHOOSECOLOR cc;
-        //memset(&cc, 0, sizeof(CHOOSECOLOR));
-        cc.lStructSize = sizeof(CHOOSECOLOR);
-        cc.hwndOwner = HWindow;
-        cc.rgbResult = GetCOLORREF(TempColors[color]);
-        cc.lpCustColors = CustomColors;
-        cc.Flags = CC_ANYCOLOR | CC_FULLOPEN | CC_RGBINIT | CC_ENABLEHOOK /* | CC_SOLIDCOLOR*/;
-        cc.lpfnHook = ComDlgHookProc;
-        if (::ChooseColor(&cc))
-        {
-            SetSALCOROR(&TempColors[color], cc.rgbResult, 0);
-        }
-        break;
+        const int field = native == CM_CUSTOMTEXT || native == CM_AUTOTEXT ? colorFG : colorBK;
+        if (field < 0 || !NamedActions) continue;
+        MENUITEMINFOW info{sizeof(info)}; info.fMask = MIIM_STRING;
+        const auto length = GetMenuStringW(hSubMenu, native, nullptr, 0, MF_BYCOMMAND);
+        std::wstring label(static_cast<std::size_t>(length > 0 ? length : 0) + 1, L'\0');
+        const auto count = GetMenuStringW(hSubMenu, native, label.data(), static_cast<int>(label.size()), MF_BYCOMMAND);
+        label.resize(count > 0 ? count : 0);
+        label = NamedActions->Window.MenuLabel(62200 + field * 2 + (native == CM_AUTOTEXT || native == CM_AUTOBACKGROUND), label.c_str());
+        info.dwTypeData = label.data(); SetMenuItemInfoW(hSubMenu, native, FALSE, &info);
     }
-
-    case CM_AUTOTEXT:
-        SetFValue(TempColors[colorFG], SCF_DEFAULT);
-        break;
-    case CM_AUTOBACKGROUND:
-        SetFValue(TempColors[colorBK], SCF_DEFAULT);
-        break;
-    }
+    TPMPARAMS tpmPar{sizeof(tpmPar)}; tpmPar.rcExclude = *btnRect;
+    const auto native = TrackPopupMenuEx(hSubMenu, TPM_TOPALIGN | TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_RETURNCMD,
+        btnRect->right, btnRect->top, HWindow, &tpmPar);
     DestroyMenu(hMenu);
-    UpdateColors(item);
+    if (connected) NamedActions->Window.EndMenu();
+    if (!native) return;
+    const auto color = native == CM_CUSTOMTEXT || native == CM_AUTOTEXT ? colorFG : colorBK;
+    if (color < 0 || color >= NUMBER_OF_COLORS) return;
+    const auto command = 62200 + color * 2 + (native == CM_AUTOTEXT || native == CM_AUTOBACKGROUND);
+    if (connected) NamedActions->Window.Route(command, &origin);
+    else ApplyColor(command);
+}
+
+bool CPropPageColors::ActionAvailable(unsigned command) const
+{
+    if (command < 62200 || command >= 62200 + NUMBER_OF_COLORS * 2) return true;
+    return !(command & 1) || (GetFValue(DefaultColors[(command - 62200) / 2]) & SCF_DEFAULT);
+}
+void CPropPageColors::ApplyColor(unsigned command)
+{
+    if (command < 62200 || command >= 62200 + NUMBER_OF_COLORS * 2 || !ActionAvailable(command)) return;
+    const auto color = (command - 62200) / 2;
+    if (command & 1) SetFValue(TempColors[color], SCF_DEFAULT);
+    else
+    {
+        COLORREF stagedCustom[16]; memcpy(stagedCustom, CustomColors, sizeof(stagedCustom));
+        CHOOSECOLOR cc{sizeof(cc)};
+        cc.hwndOwner = HWindow; cc.rgbResult = GetCOLORREF(TempColors[color]); cc.lpCustColors = stagedCustom;
+        cc.Flags = CC_ANYCOLOR | CC_FULLOPEN | CC_RGBINIT | CC_ENABLEHOOK;
+        cc.lpfnHook = ComDlgHookProc;
+        if (NamedActions)
+        {
+            sally::plugin_actions::DialogActionWindow::ModalOperation modal(NamedActions->Window);
+            if (!modal) return;
+            const auto selected = ::ChooseColor(&cc);
+            if (!modal.Finish()) return;
+            if (selected) { SetSALCOROR(&TempColors[color], cc.rgbResult, 0); memcpy(CustomColors, stagedCustom, sizeof(stagedCustom)); }
+        }
+        else if (::ChooseColor(&cc)) { SetSALCOROR(&TempColors[color], cc.rgbResult, 0); memcpy(CustomColors, stagedCustom, sizeof(stagedCustom)); }
+    }
+    const auto item = SendDlgItemMessage(HWindow, IDC_ITEMS, CB_GETCURSEL, 0, 0);
+    if (item >= 0 && item < CD_NUMBER_OF_ITEMS) UpdateColors(static_cast<int>(item));
+}
+
+sally::plugin_actions::ActionState::Fields CPropPageColors::ActionFields() const
+{
+    auto fields = CCommonPropSheetPage::ActionFields();
+    for (unsigned i = 0; i < NUMBER_OF_COLORS; ++i) fields.push_back({11000 + i, TempColors[i], {}});
+    return fields;
 }
 
 void CPropPageColors::Transfer(CTransferInfo& ti)
@@ -267,6 +296,12 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CPropPageColors::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg,
                         wParam, lParam);
+    if (uMsg == WM_COMMAND)
+    {
+        const auto command = LOWORD(wParam);
+        if (NamedActions && NamedActions->Route(command)) return TRUE;
+        if (command >= 62200 && command < 62200 + NUMBER_OF_COLORS * 2) { ApplyColor(command); return TRUE; }
+    }
     switch (uMsg)
     {
     case WM_INITDIALOG:
@@ -321,6 +356,7 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_LINENUM4:
         {
             LRESULT i = SendMessage(GetDlgItem(HWindow, IDC_ITEMS), CB_GETCURSEL, 0, 0);
+            if (i < 0 || i >= CD_NUMBER_OF_ITEMS || LOWORD(wParam) - IDB_LINENUM1 >= ColorItems[i].ButtonsCount) return TRUE;
             int colorFG = ColorItems[i].Buttons[LOWORD(wParam) - IDB_LINENUM1].ColorLineNumFG;
             int colorBK = ColorItems[i].Buttons[LOWORD(wParam) - IDB_LINENUM1].ColorLineNumBK;
             RECT r;
@@ -337,6 +373,7 @@ CPropPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_TEXT4:
         {
             LRESULT i = SendMessage(GetDlgItem(HWindow, IDC_ITEMS), CB_GETCURSEL, 0, 0);
+            if (i < 0 || i >= CD_NUMBER_OF_ITEMS || LOWORD(wParam) - IDB_TEXT1 >= ColorItems[i].ButtonsCount) return TRUE;
             int colorFG = ColorItems[i].Buttons[LOWORD(wParam) - IDB_TEXT1].ColorTextFG;
             int colorBK = ColorItems[i].Buttons[LOWORD(wParam) - IDB_TEXT1].ColorTextBK;
             RECT r;

@@ -31,3 +31,10 @@ STRINGTABLE
  IDS_SVG_LIGHT, "&Svetlé"
  IDS_SVG_DARK, "&Tmavé"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Paleta príkazov"
+    IDS_COMMAND_REFRESH "O&bnoviť"
+    IDS_COMMAND_CLOSE "&Koniec"
+END

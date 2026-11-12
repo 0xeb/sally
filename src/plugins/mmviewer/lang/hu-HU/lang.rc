@@ -341,3 +341,15 @@ STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Nem inicializálhatók a Windows kiterjesztések"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Parancspaletta"
+    IDS_ACTION_ABOUT_MAIL "E-mail a szerzőnek"
+    IDS_ACTION_ABOUT_WEB "A szerző webhelye"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Az ablak teljes méretűre állítása vagy visszaállítása"
+END

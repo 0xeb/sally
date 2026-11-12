@@ -16,6 +16,7 @@
 
 #include "cfgdlg.h"
 #include "viewer.h"
+#include "viewer_actions.h"
 #include "dialogs.h"
 #include "shellib.h"
 #include "mainwnd.h"
@@ -488,6 +489,9 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CViewerWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
 
+    if (HandleNamedActionMessage(uMsg, wParam, lParam)) return 0;
+    if (uMsg == WM_COMMAND && RouteNamedAction(wParam, lParam)) return 0;
+
     if (WaitForViewerRefresh && // "fatal error" state, waiting for recovery via WM_USER_VIEWERREFRESH
         uMsg != WM_SETCURSOR && // these messages are handled identically in both states (ok and fatal)
         uMsg != WM_DESTROY)
@@ -564,7 +568,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         InvalidateRect(HWindow, NULL, FALSE);
                         UpdateWindow(HWindow); // so that ViewSize is calculated for the next PageDown
                         if (RepeatCmdAfterRefresh != -1)
-                            PostMessage(HWindow, WM_COMMAND, RepeatCmdAfterRefresh, 0);
+                            PostNamedAction(RepeatCmdAfterRefresh);
                     }
                 }
             }
@@ -724,6 +728,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
 
         DragAcceptFiles(HWindow, TRUE);
+        if (!InitializeNamedActions()) return -1;
         break;
     }
 
@@ -1030,7 +1035,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             ofn.lpstrInitialDir = initialDirW.empty() ? NULL : initialDirW.c_str();
             ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
 
-            if (SafeGetOpenFileNameOwnedW(&ofn, file))
+            const auto continuation = NamedContinuation();
+            if (SafeGetOpenFileNameOwnedW(&ofn, file) && continuation())
             {
                 if (SalGetFullNameW(file))
                 {
@@ -1052,6 +1058,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CM_FIRSTFILE:
         case CM_LASTFILE:
         {
+            const auto documentCurrent = NamedContinuation();
+            const auto enumerationCurrent = ViewerEnumerationContinuation(HWindow);
             BOOL ok = FALSE;
             BOOL srcBusy = FALSE;
             BOOL noMoreFiles = FALSE;
@@ -1097,6 +1105,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
             }
 
+            if (!documentCurrent() || !enumerationCurrent()) return 0;
             if (ok) // we have a new name
             {
                 if (Lock != NULL)
@@ -1151,8 +1160,9 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             if (LOWORD(wParam) == CM_FINDSET || FindDialog.Text.empty())
             {
+                const auto continuation = NamedContinuation();
                 int forw = FindDialog.Forward;
-                if (FindDialog.Execute() != IDOK || FindDialog.Text.empty())
+                if (FindDialog.Execute() != IDOK || FindDialog.Text.empty() || !continuation())
                     return 0;
                 else
                 {
@@ -1719,8 +1729,10 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     start = 0;
                     end = FileSize;
                 }
+                const auto continuation = NamedContinuation();
 
             ENTER_AGAIN:
+                if (!continuation()) return 0;
 
                 // Wide save-as file picker: FileNameW is the exact wide name of
                 // the currently viewed file; the destination path (typed/picked by the user)
@@ -1744,7 +1756,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 ofn.lpstrTitle = LoadStrW(IDS_VIEWERCOPYTOFILE);
                 ofn.Flags = OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_LONGNAMES | OFN_NOCHANGEDIR;
 
-                if (SafeGetSaveFileNameOwnedW(&ofn, file))
+                if (SafeGetSaveFileNameOwnedW(&ofn, file) && continuation())
                 {
                     std::wstring fileW = file;
                     int errTextID;
@@ -1772,6 +1784,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             return 0;
                     }
 
+                    if (!continuation()) return 0;
                     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
                     std::wstring tmpFileW;
@@ -1895,7 +1908,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             UpdateWindow(HWindow);
 
             if (Configuration.AutoCopySelection && StartSelection != EndSelection)
-                PostMessage(HWindow, WM_COMMAND, CM_COPYTOCLIP, 0);
+                PostNamedAction(CM_COPYTOCLIP);
             return 0;
         }
 
@@ -1981,7 +1994,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (MouseDrag || FileNameW.empty())
                 return 0;
             __int64 offset = SeekY;
-            if (CViewerGoToOffsetDialog(HWindow, &offset).Execute() == IDOK)
+            const auto continuation = NamedContinuation();
+            if (CViewerGoToOffsetDialog(HWindow, &offset).Execute() == IDOK && continuation())
             {
                 EndSelectionRow = -1; // disable the optimization
                 SeekY = offset;
@@ -2058,17 +2072,19 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             if (MouseDrag)
                 return 0;
-            CodeTables.Next(CodeType);
-            PostMessage(HWindow, WM_COMMAND, CM_CODING_MIN + CodeType, 0);
+            int next = CodeType;
+            CodeTables.Next(next);
+            PostNamedAction(CM_CODING_MIN + next);
             return 0;
         }
 
         case CM_PREVCODING:
         {
-            CodeTables.Previous(CodeType);
             if (MouseDrag)
                 return 0;
-            PostMessage(HWindow, WM_COMMAND, CM_CODING_MIN + CodeType, 0);
+            int previous = CodeType;
+            CodeTables.Previous(previous);
+            PostNamedAction(CM_CODING_MIN + previous);
             return 0;
         }
 
@@ -2880,7 +2896,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             InvalidateRect(HWindow, NULL, FALSE);
 
             if (Configuration.AutoCopySelection && StartSelection != EndSelection)
-                PostMessage(HWindow, WM_COMMAND, CM_COPYTOCLIP, 0);
+                PostNamedAction(CM_COPYTOCLIP);
         }
         else
         {
@@ -3010,12 +3026,13 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 EnableMenuItem(subMenu, CM_GOTOOFFSET, MF_BYCOMMAND | (!FileNameW.empty() ? MF_ENABLED : MF_GRAYED));
                 EnableMenuItem(subMenu, CM_WRAPED, MF_BYCOMMAND | ((Type == vtText) ? MF_ENABLED : MF_GRAYED));
 
+                UpdateNamedActionMenu(subMenu);
                 POINT p;
                 GetCursorPos(&p);
                 DWORD cmd = TrackPopupMenuEx(subMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
                                              p.x, p.y, HWindow, NULL);
                 if (cmd != 0)
-                    PostMessage(HWindow, WM_COMMAND, cmd, 0);
+                    PostNamedMenuAction(cmd);
             }
             DestroyMenu(main);
         }
@@ -3034,7 +3051,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             FindOffset = EndSelection != -1 ? EndSelection : 0;
 
             if (Configuration.AutoCopySelection && StartSelection != EndSelection)
-                PostMessage(HWindow, WM_COMMAND, CM_COPYTOCLIP, 0);
+                PostNamedAction(CM_COPYTOCLIP);
         }
         break;
     }
@@ -3440,6 +3457,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             {
                 CheckMenuItem(subMenu, CM_VIEWER_AUTOCOPY, MF_BYCOMMAND | (Configuration.AutoCopySelection ? MF_CHECKED : MF_UNCHECKED));
             }
+            UpdateNamedActionMenu(main);
         }
         break;
     }
@@ -3539,6 +3557,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
 
         case VK_BACK:
         {
+            if (NamedActions) break;
             int cm = 0;
             if (!ctrlPressed && !altPressed && !shiftPressed)
                 cm = CM_PREVFILE;
@@ -3554,7 +3573,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             }
             if (cm != 0)
             {
-                PostMessage(HWindow, WM_COMMAND, cm, 0);
+                PostNamedAction(cm);
                 return 0;
             }
             break;
@@ -3562,6 +3581,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
 
         case VK_SPACE:
         {
+            if (NamedActions) break;
             int cm = 0;
             if (!ctrlPressed && !altPressed && !shiftPressed)
                 cm = CM_NEXTFILE;
@@ -3577,7 +3597,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             }
             if (cm != 0)
             {
-                PostMessage(HWindow, WM_COMMAND, cm, 0);
+                PostNamedAction(cm);
                 return 0;
             }
             break;
@@ -3591,9 +3611,9 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             return 0;
         }
 
-        if (ctrlPressed && !shiftPressed && !altPressed)
+        if (!NamedActions && ctrlPressed && !shiftPressed && !altPressed)
         {
-            LPARAM cm;
+            unsigned cm;
             switch (wParam)
             {
             case 'A':
@@ -3638,7 +3658,7 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
             }
             if (cm != 0)
             {
-                PostMessage(HWindow, WM_COMMAND, cm, 0);
+                PostNamedAction(cm);
                 return 0;
             }
         }
@@ -3651,13 +3671,14 @@ MENU_TEMPLATE_ITEM ViewerCodingMenu[] =
         {
             ChangingSelWithShiftKey = FALSE;
             if (Configuration.AutoCopySelection && StartSelection != EndSelection)
-                PostMessage(HWindow, WM_COMMAND, CM_COPYTOCLIP, 0);
+                PostNamedAction(CM_COPYTOCLIP);
         }
         break;
     }
 
     case WM_DESTROY:
     {
+        CloseNamedActions();
         DragAcceptFiles(HWindow, FALSE);
         if (HToolTip != NULL)
         {

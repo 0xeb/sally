@@ -198,3 +198,13 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Disk Image: Browse..."
+    4001 "Choose alternative temporary directory"
+    4002 "Choose target directory"
+    4003 "Accept damaged filename (All)"
+    4090 "Command palette"
+END

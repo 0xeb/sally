@@ -16,6 +16,11 @@
 #define IDB_TOOLBAR256                  9971
 #define IDB_TOOLBARMAIN                 9972
 
+#define IDS_COMMAND_PALETTE 18000
+#define IDS_ACTION_ABOUT_MAIL 18001
+#define IDS_ACTION_ABOUT_WEB 18002
+#define IDS_ACTION_MAXIMIZE 18003
+
 #define IDA_ACCELERATORS                9998
 
 #define CM_FILES_OPEN                   10001

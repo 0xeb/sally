@@ -11,6 +11,16 @@
 #include "misc.h"
 #include "dialogs.h"
 
+#include "../shared/actions/ThreadLifetime.h"
+#if defined(_M_IX86)
+#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
+#endif
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
+}
+
 #define CHECKSUM_WIDEN2(x) L##x
 #define CHECKSUM_WIDEN(x) CHECKSUM_WIDEN2(x)
 
@@ -152,6 +162,7 @@ void CPluginInterface::About(HWND parent)
 BOOL CPluginInterface::Release(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE2("CPluginInterface::Release(, %d)", force);
+    sally::checksum_actions::Quiesce();
     BOOL ret = ModelessQueue.Empty();
     if (!ret)
     {
@@ -159,10 +170,15 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     }
     if (ret)
     {
-        if (!ThreadQueue.KillAll(force) && !force)
+        if (!ThreadQueue.KillAll(FALSE, force ? 200 : 1000))
             ret = FALSE;
         else
             ReleaseWinLib(DLLInstance);
+    }
+    if (!ret)
+    {
+        if (force) sally::plugin_actions::ViewerThreadLifetime::RetainModuleUntilExit();
+        else sally::checksum_actions::Resume();
     }
     return ret;
 }
@@ -275,12 +291,23 @@ CPluginInterface::GetInterfaceForMenuExt()
 //  CPluginInterfaceForMenuExt
 //
 
-std::wstring Focus_Path;
-
 BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* salamander,
                                                  HWND parent, int id, DWORD eventMask)
 {
     CALL_STACK_MESSAGE3("CPluginInterfaceForMenuExt::ExecuteMenuItem( , , %ld, %X)", id, eventMask);
+
+    if (id >= sally::checksum_actions::FocusCommandFirst && id <= sally::checksum_actions::FocusCommandLast)
+    {
+        std::wstring path = sally::checksum_actions::TakeFocus(id);
+        std::wstring fileName;
+        if (!path.empty() && SPLCutDirectoryOwned(SalamanderGeneral, path, &fileName))
+        {
+            SalamanderGeneral->SetUserWorkedOnPanelPath(PANEL_SOURCE);
+            SalamanderGeneral->SkipOneActivateRefresh();
+            SalamanderGeneral->FocusNameInPanel(PANEL_SOURCE, path.c_str(), fileName.c_str());
+        }
+        return TRUE;
+    }
 
     SalamanderGeneral->SetUserWorkedOnPanelPath(PANEL_SOURCE); // treat all commands as path work (shows up in Alt+F12)
 
@@ -298,21 +325,6 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         return TRUE;
     }
 
-    case CMD_FOCUSFILE:
-    {
-        if (!Focus_Path.empty()) // only if we were lucky enough not to hit the start of Salamander's BUSY mode
-        {
-            std::wstring path = Focus_Path;
-            std::wstring fileName;
-            if (SPLCutDirectoryOwned(SalamanderGeneral, path, &fileName))
-            {
-                SalamanderGeneral->SkipOneActivateRefresh(); // prevent the main window from refreshing when switching from the Verify dialog
-                SalamanderGeneral->FocusNameInPanel(PANEL_SOURCE, path.c_str(), fileName.c_str());
-                Focus_Path.clear();
-            }
-        }
-        return TRUE;
-    }
     }
     return FALSE;
 }

@@ -781,7 +781,9 @@ CREATE_FILE:
         file->dwCreationDisposition = CREATE_ALWAYS;
         file->dwFlagsAndAttributes = dwFlagsAndAttributes;
         file->WholeFileAllocated = wholeFileAllocated;
-        HANDLES_ADD(__htFile, __hoCreateFile, hFile); // add handle hFile to HANDLES
+        // Creation and SafeFileClose both use IFileSystem's unmonitored handle
+        // ownership. Registering only this side leaves a false Debug leak for
+        // every successfully closed plugin output file.
     }
     return hFile;
 }

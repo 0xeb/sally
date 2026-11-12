@@ -280,6 +280,7 @@ public:
 
     // if conversion == NULL, "Don't Convert" will be applied
     void SelectConversion(const wchar_t* conversion);
+    void ApplyConversion(const wchar_t* conversion, const char* table);
 
     // invoke the column management dialog
     void ColumnsWasChanged();

@@ -720,7 +720,7 @@ const wchar_t* CPluginFSInterface::FixDamagedName(wchar_t* name)
     if (Progress)
         Progress->SetSourceFileName(DamagedName.c_str());
     CFileNameDialog dlg(hErrParent, DamagedName);
-    if (dlg.Execute())
+    if (dlg.Execute() == IDOK)
     {
         if (dlg.AllPressed && !wcscmp(DamagedName.c_str() + 1, name + 1))
             AllSubstChar = DamagedName[0];

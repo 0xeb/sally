@@ -66,8 +66,8 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "&Partiële bestanden:",IDC_STATIC_1,7,9,67,8
     LISTBOX         IDC_LIST_FILES,7,19,207,108,LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_WANTKEYBOARDINPUT | WS_VSCROLL | WS_HSCROLL | WS_GROUP | WS_TABSTOP
-    PUSHBUTTON      "&Boven",IDC_BUTTON_UP,221,20,57,14,WS_GROUP
-    PUSHBUTTON      "&Onder",IDC_BUTTON_DOWN,221,43,57,14
+    PUSHBUTTON      "Omhoog (&B)",IDC_BUTTON_UP,221,20,57,14,WS_GROUP
+    PUSHBUTTON      "&Omlaag",IDC_BUTTON_DOWN,221,43,57,14
     PUSHBUTTON      "Toevoe&gen...",IDC_BUTTON_ADD,221,66,57,14
     PUSHBUTTON      "&Verwijderen",IDC_BUTTON_REMOVE,221,89,57,14
     PUSHBUTTON      "&CRC...",IDC_BUTTON_CRC,221,112,57,14
@@ -122,7 +122,7 @@ STRINGTABLE
  IDS_TOOLONGNAME, "De originele bestandsnaam is te lang en het resulterende batch bestand kan op sommige systemen niet werken.Wilt u doorgaan?"
  IDS_ADDFILTER, "Alle bestanden (*.*)"
  IDS_ADDTITLE, "Toevoegen partiële bestanden"
- IDS_BROWSETITLE, "Kies doel bestand"
+ IDS_BROWSETITLE, "Kies het doelbestand"
  IDS_CRCERROR, "CRC mislukt.\n\nDe partiële bestanden zijn beschadigd, zijn niet compleet of waren \nin een verkeerde volgorde gecombineerd. Het output bestand is waarschijnlijk ongeldig."
  IDS_PROCESSING, "Verwerken"
  IDS_ZEROFILES, "Er valt niets te combineren."
@@ -131,7 +131,7 @@ STRINGTABLE
  IDS_CRCDEC, "%lu (dec)"
  IDS_CRCHEX, "%X (hex)"
  IDS_CRCNOTFOUND, "NIET GEVONDEN"
- IDS_CALCCRC, "Calculeren CRC"
+ IDS_CALCCRC, "CRC berekenen"
  IDS_SPLITTITLE, "Splits ""%%s"" (%s bytes) naar:"
  IDS_144FLOPPY, "1.44 MB (3.5"" Floppy)"
  IDS_720FLOPPY, "720 KB (3.5"" Floppy)"
@@ -164,3 +164,13 @@ STRINGTABLE
  IDS_700MB_CDR, "700 MB (CD-R)"
  IDS_TOOLONGNAME2, "Kan bewerking niet afmaken omdat de naam te lang is."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Opdrachtenpalet"
+    IDS_ACTION_CONFIGURE "&Configureer..."
+    IDS_ACTION_UP "Omhoog (&B)"
+    IDS_ACTION_DOWN "&Omlaag"
+    IDS_ACTION_ADD "Toevoe&gen..."
+    IDS_ACTION_REMOVE "&Verwijderen"
+END

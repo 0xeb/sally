@@ -6,3 +6,5 @@
 // language, add its <tag>/lang.rc here.
 
 #include "lang.rc"
+
+#include "actions.rc"

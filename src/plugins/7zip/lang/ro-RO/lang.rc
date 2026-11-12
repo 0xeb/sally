@@ -124,7 +124,7 @@ STRINGTABLE
   IDS_TESTING_ARCHIVE_NAME    "Testez arhiva '%s'..."
   IDS_READING_DIRTREE,        "Citirea arborelui directoarelor..."
   IDS_CANT_CREATE_ARCHIVE,    "Nu pot crea arhiva."
-  IDS_TESTARCHIVE,            "Testeaza arhiva"
+  IDS_TESTARCHIVE,            "Testează arhiva"
   IDS_TESTARCHIVECORRUPTED,   "Arhiva '%s' e corupta."
   IDS_TESTARCHIVEOK,          "Arhiva '%s' e OK."
   IDS_INCORRECTPASSWORD,      "Parola incorecta"
@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "Nu pot adauga 1 sau mai multe fisiere la lista. Calea finala e prea lunga.\nCateva directoare sau fisiere pot lipsi in listarea arhivei."
   IDS_NAMEISTOOLONG,          "Nume ""%s"" cu calea intreaga e prea lunga.\n\nCale: %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_CONFIGURE "C&onfigurare..."
+END

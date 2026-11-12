@@ -212,3 +212,13 @@ STRINGTABLE
   IDS_ERRORRECOVER, "Error al recuperar fichero %s"
     IDS_SELECTVOLUME, "Seleccione un volumen o una imagen de disco."
 }
+
+// Independently executable dialog commands.
+STRINGTABLE
+BEGIN
+    4000 "Imagen de disco: Hojear..."
+    4001 "Escoja directorio temporal alternativo"
+    4002 "Escoja directorio destino"
+    4003 "Aceptar el nombre de archivo dañado (Todo)"
+    4090 "Paleta de comandos"
+END

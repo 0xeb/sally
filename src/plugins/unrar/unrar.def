@@ -14,3 +14,5 @@ EXPORTS RARSetChangeVolProc
 EXPORTS RARSetProcessDataProc
 EXPORTS RARSetPassword
 EXPORTS RARGetDllVersion
+
+EXPORTS SallyPluginConnectActionsV1

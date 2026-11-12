@@ -55,6 +55,7 @@ static bool GetDroppedFilePath(HDROP drop, UINT index, std::wstring& path)
 CMainWindow::CMainWindow(const wchar_t* path1, const wchar_t* path2,
                          CCompareOptions* options, UINT showCmd,
                          const CFilecompPathContext* pathContext)
+    : CWindow(ooStatic)
 {
     CALL_STACK_MESSAGE1("CMainWindow::CMainWindow(, , )");
     Path1WStr = path1 ? path1 : L"";
@@ -86,19 +87,17 @@ CMainWindow::CMainWindow(const wchar_t* path1, const wchar_t* path2,
 CMainWindow::~CMainWindow()
 {
     CALL_STACK_MESSAGE1("CMainWindow::~CMainWindow()");
+    NamedActions.Close();
     DataValid = FALSE;
     if (WorkerEvent)
         CloseHandle(WorkerEvent);
-    MainWindowQueue.Remove(HWindow);
+    if (HWindow) MainWindowQueue.Remove(HWindow);
     if (ToolbarImages != NULL)
     {
         if (IsWindow(HToolbar))
             SendMessageW(HToolbar, TB_SETIMAGELIST, 0, 0);
         ImageList_Destroy(ToolbarImages);
     }
-    ::Configuration.ViewMode = ViewMode;
-    ::Configuration.ShowWhiteSpace = ShowWhiteSpace;
-    //::Configuration.DetailedDifferences = DetailedDifferences;
 }
 
 BOOL CMainWindow::Init()
@@ -388,6 +387,7 @@ BOOL CMainWindow::Init()
 void CMainWindow::EnableInput(BOOL enable)
 {
     CALL_STACK_MESSAGE2("CMainWindow::EnableInput(%d)", enable);
+    NamedActions.Invalidate();
     InputEnabled = enable;
     EnableWindow(LeftFileViewHWnd, enable);
     EnableWindow(RightFileViewHWnd, enable);
@@ -621,6 +621,7 @@ BOOL CMainWindow::EnableToolbarButton(UINT cmd, BOOL enable)
 void CMainWindow::UpdateToolbarButtons(DWORD flags)
 {
     CALL_STACK_MESSAGE2("CMainWindow::UpdateToolbarButtons(0x%X)", flags);
+    if (flags & (UTB_TEXTSELECTION | UTB_DIFFSSELECTION)) NamedActions.Invalidate();
     HMENU menu = GetMenu(HWindow);
     if (DataValid && (flags & UTB_FORCEDISABLE) == 0)
     {
@@ -742,6 +743,7 @@ void CMainWindow::UpdateToolbarButtons(DWORD flags)
                      MAKELONG(SplitBar != NULL && SplitBar->GetType() == sbHorizontal, 0));
     }
 
+    RefreshActionLabels();
 }
 
 void CMainWindow::ApplyHorizontalView(BOOL horizontal)
@@ -944,6 +946,9 @@ void CMainWindow::SpawnWorker(const wchar_t* path1, const wchar_t* path2,
 {
     CALL_STACK_MESSAGE1("CMainWindow::SpawnWorker(, , )");
 
+    const std::wstring requestedFirst = path1 ? path1 : L"";
+    const std::wstring requestedSecond = path2 ? path2 : L"";
+    ++ContentGeneration; NamedActions.Invalidate();
     Recompare = recompare;
 
     // if a worker is still running, terminate it
@@ -957,7 +962,7 @@ void CMainWindow::SpawnWorker(const wchar_t* path1, const wchar_t* path2,
         MSG msg;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
         {
-            if (!filecomp::TranslateCopyAwareAccelerator(HWindow, HAccels, &msg, IDC_DIFFLIST))
+            if (!ProcessActionMessage(msg) && (sally::plugin_actions::GetConnection() || !filecomp::TranslateCopyAwareAccelerator(HWindow, HAccels, &msg, IDC_DIFFLIST)))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -971,7 +976,7 @@ void CMainWindow::SpawnWorker(const wchar_t* path1, const wchar_t* path2,
     CCompareOptions opt = options;
     opt.DetailedDifferences = DetailedDifferences ? 1 : 0;
     CFilecompWorker* worker = new CFilecompWorker(
-        HWindow, HWindow, path1, path2, opt, CancelWorker, WorkerEvent);
+        HWindow, HWindow, requestedFirst.c_str(), requestedSecond.c_str(), opt, CancelWorker, WorkerEvent);
     if (!worker)
         Error(HWindow, IDS_LOWMEM);
     else
@@ -988,8 +993,8 @@ void CMainWindow::SpawnWorker(const wchar_t* path1, const wchar_t* path2,
             EnableInput(FALSE);
             const std::wstring caption = SPLFormatStringOwned(
                 LangStr(IDS_MAINWNDHEADERCOMPUTING).c_str(),
-                FindFileNameForMainWindow(path1),
-                FindFileNameForMainWindow(path2));
+                FindFileNameForMainWindow(requestedFirst.c_str()),
+                FindFileNameForMainWindow(requestedSecond.c_str()));
             SetWindowTextW(HWindow, caption.c_str());
             SetWait(TRUE);
         }
@@ -1016,6 +1021,7 @@ void CMainWindow::SetWait(BOOL wait)
 template <class CChar>
 bool CMainWindow::TextFilesDiffer(CTextCompareResults<CChar>* res, std::wstring& message, UINT& type, const wchar_t* (&encoding)[2])
 {
+    sally::plugin_actions::DialogActionWindow::ChildInputTransition inputs(NamedActions);
     DataValid = FALSE;
 
     // store the results
@@ -1142,7 +1148,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
-        if (!Init())
+        if (!Init() || !InitializeActions())
             return -1;
         return 0;
     }
@@ -1183,14 +1189,40 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
+    case WM_ENABLE:
+    {
+        if (!NamedActions.Connected()) return CWindow::WindowProc(uMsg, wParam, lParam);
+        ++NamedSelectionTransition;
+        const auto result = CWindow::WindowProc(uMsg, wParam, lParam);
+        if (wParam) RestoreActionFocus();
+        --NamedSelectionTransition;
+        return result;
+    }
+
     case WM_ACTIVATE:
     {
+        if (!NamedActions.Connected())
+        {
+            if (InputEnabled && LOWORD(wParam) != WA_INACTIVE && DataValid)
+            { SetFocus(FileView[Active]->HWindow); return 0; }
+            break;
+        }
+        if (LOWORD(wParam) == WA_INACTIVE)
+        {
+            const auto focus = GetFocus();
+            if (focus && IsChild(HWindow, focus)) NamedFocus = focus;
+            if (focus && focus == NamedSelectionFocus) CaptureComboSelection();
+        }
+        ++NamedSelectionTransition;
         if (InputEnabled && LOWORD(wParam) != WA_INACTIVE && DataValid)
         {
-            SetFocus(FileView[Active]->HWindow);
+            RestoreActionFocus();
+            --NamedSelectionTransition;
             return 0;
         }
-        break;
+        const auto result = CWindow::WindowProc(uMsg, wParam, lParam);
+        --NamedSelectionTransition;
+        return result;
     }
 
     case WM_TIMER:
@@ -1204,8 +1236,15 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
+    case WM_ENTERMENULOOP:
+    case WM_INITMENUPOPUP:
+    case WM_EXITMENULOOP:
+        ActionMenuMessage(uMsg, wParam, lParam);
+        break;
+
     case WM_COMMAND:
     {
+        if (RouteAction(LOWORD(wParam))) return 0;
         if (!InputEnabled)
         {
             if (LOWORD(wParam) == CM_CANCEL)
@@ -1335,8 +1374,11 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             std::wstring path2 = DataValid ? Path2WStr : std::wstring();
             BOOL succes = FALSE;
             CCompareOptions options = DefCompareOptions;
+            const auto window = HWindow;
+            const auto generation = ContentGeneration;
             CCompareFilesDialog dlg(HWindow, path1, path2, succes, &options, &PathContext);
             dlg.Execute();
+            if (window != HWindow || !IsWindow(HWindow) || generation != ContentGeneration) return 0;
             if (succes)
             {
                 Path1WStr = path1;
@@ -1352,15 +1394,22 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (OptionsChanged)
                 {
-                    // ask whether the user wants to apply the new options
+                    // Keep the proposed options and source identity owned across
+                    // the native prompt; a nested request cannot replace either.
+                    const auto window = HWindow;
+                    const auto generation = ContentGeneration;
+                    const auto proposed = DefCompareOptions;
+                    const auto configuration = ConfigurationGeneration;
                     int ret = SG->SalMessageBox(HWindow, SPLLoadStrOwned(SG, HLanguage, IDS_OPTIONSCHANGED).c_str(), SPLLoadStrOwned(SG, HLanguage, IDS_PLUGINNAME).c_str(),
                                                 MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
+                    if (window != HWindow || !IsWindow(HWindow) || generation != ContentGeneration ||
+                        configuration != ConfigurationGeneration || configuration == UINT64_MAX) return 0;
                     switch (ret)
                     {
                     case IDYES:
                     {
                         OptionsChanged = FALSE;
-                        Options = DefCompareOptions;
+                        Options = proposed;
                         break;
                     }
                     case IDNO:
@@ -1508,6 +1557,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (focus != ComboBox->HWindow && focus != GetWindow(ComboBox->HWindow, GW_CHILD))
             {
                 SetFocus(ComboBox->HWindow);
+                CaptureComboSelection();
             }
             return 0;
         }
@@ -1807,6 +1857,18 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             case TTN_GETDISPINFO:
             {
                 LPNMTTDISPINFO lpnmtdi = (LPNMTTDISPINFO)lParam;
+                if (NamedActions.Connected())
+                {
+                    const auto action = sally::filecomp::ActionForCommand(static_cast<unsigned>(wParam));
+                    if (action)
+                    {
+                        auto label = NamedActions.MenuLabel(action->Command, LangStr(action->Label).c_str());
+                        const auto tab = label.find(L'\t');
+                        if (tab != std::wstring::npos) { label.replace(tab, 1, L" ("); label += L")"; }
+                        lpnmtdi->lpszText = HoldTooltipText(label.c_str());
+                        return 0;
+                    }
+                }
 
                 if (wParam == CM_WORDWRAP || wParam == CM_VIEW_HORIZONTAL)
                 {
@@ -1859,8 +1921,30 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         break;
     }
 
+    case sally::filecomp::CloseMessage:
+    {
+        if (DeliverActionClose(static_cast<std::uintptr_t>(wParam)))
+        {
+            // All host callbacks have returned. The existing Exit implementation
+            // may now destroy this object; touch no members after SendMessage.
+            NamedForwardPending = true; NamedForwardCommand = CM_EXIT;
+            SendMessageW(HWindow, WM_COMMAND, CM_EXIT, 0);
+        }
+        return 0;
+    }
     case WM_CLOSE:
     {
+        if (FilecompReleaseInProgress.load())
+        {
+            PostMessage(HWindow, WM_COMMAND, CM_EXIT, 0);
+            return 0;
+        }
+        if (NamedActions.Connected())
+        {
+            if (!InputEnabled) CancelWorker = CW_EXIT; // protected tool cancellation
+            else NamedActions.Route(CM_EXIT);
+            return 0;
+        }
         PostMessage(HWindow, WM_COMMAND, CM_EXIT, 0);
         return 0;
     }
@@ -2024,6 +2108,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case WN_BINARY_FILES_DIFFER:
         {
+            sally::plugin_actions::DialogActionWindow::ChildInputTransition inputs(NamedActions);
             CBinaryCompareResults* res = (CBinaryCompareResults*)lParam;
 
             DataValid = FALSE;
@@ -2286,6 +2371,8 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_CFGCHNG:
     {
+        NamedActions.Invalidate();
+        if (ConfigurationGeneration != UINT64_MAX) ++ConfigurationGeneration;
         if (wParam & CC_LAYOUT)
             ApplyHorizontalView(Configuration.HorizontalView);
         if (wParam & CC_COLORS)
@@ -2313,13 +2400,20 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     return 0;
 
                 bOptionsChangedBeingHandled = TRUE;
+                const auto window = HWindow;
+                const auto content = ContentGeneration;
+                const auto configuration = ConfigurationGeneration;
+                const auto proposed = DefCompareOptions;
                 int ret = SG->SalMessageBox(HWindow, SPLLoadStrOwned(SG, HLanguage, IDS_OPTIONSCHANGED).c_str(), SPLLoadStrOwned(SG, HLanguage, IDS_PLUGINNAME).c_str(),
                                             MB_YESNO | MSGBOXEX_ESCAPEENABLED | MB_ICONQUESTION);
                 bOptionsChangedBeingHandled = FALSE;
+                if (window != HWindow || !IsWindow(HWindow) || content != ContentGeneration) return 0;
+                if (configuration != ConfigurationGeneration || configuration == UINT64_MAX)
+                { OptionsChanged = TRUE; return 0; }
                 if (ret == IDYES)
                 {
                     recompare = TRUE;
-                    Options = DefCompareOptions;
+                    Options = proposed;
                     PostMessage(HWindow, WM_COMMAND, CM_RECOMPARE, 0);
                 }
                 else if (ret <= 0)
@@ -2397,6 +2491,11 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        NamedActions.Close();
+        MainWindowQueue.Remove(HWindow);
+        if (!Initialized) return 0;
+        ::Configuration.ViewMode = ViewMode;
+        ::Configuration.ShowWhiteSpace = ShowWhiteSpace;
         DragAcceptFiles(HWindow, FALSE);
 
         // destroy the array before the window; if the array is large the window may close while the thread keeps running
@@ -2427,7 +2526,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             MSG msg;
             while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
             {
-                if (!filecomp::TranslateCopyAwareAccelerator(HWindow, HAccels, &msg, IDC_DIFFLIST))
+                if (!ProcessActionMessage(msg) && (sally::plugin_actions::GetConnection() || !filecomp::TranslateCopyAwareAccelerator(HWindow, HAccels, &msg, IDC_DIFFLIST)))
                 {
                     TranslateMessage(&msg);
                     DispatchMessageW(&msg);

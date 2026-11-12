@@ -20,7 +20,7 @@ LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 IDD_CONFIG DIALOGEX 0, 0, 346, 154
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Portable Executable Viewer 配置"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 8, "Microsoft YaHei UI", 400, 0, 0x86
 BEGIN
     LTEXT           "可用部分(&b):",IDC_STATIC_1,7,7,64,8
     LISTBOX         IDC_AVAILABLELB,7,17,105,130,LBS_SORT | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
@@ -48,3 +48,13 @@ STRINGTABLE
  IDS_EXCEPTION, "发生异常。\n\n查看的文件: %s\n\n如果你认为那个被查看的文件没有损坏，请在 https://github.com/0xeb/sally/issues 提交问题并附上这个文件。\n我们将重现并修复这个查看器缺陷。感谢您的合作！"
  IDS_HIDDEN_SECTIONS, "在插件配置中没有找到选中的 Portable Executable 部分。\n 在 Sally 主窗口中使用菜单 选项> 插件配置 > Portable Executable Viewer \n来设置可见部分。"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "命令面板"
+    IDS_ACTION_ADD "添加(&A)"
+    IDS_ACTION_REMOVE "移除(&R)"
+    IDS_ACTION_UP "上移(&U)"
+    IDS_ACTION_DOWN "下移(&D)"
+    IDS_ACTION_RESET "重置(&e)"
+END

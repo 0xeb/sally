@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 
 #include "ui/UnicodeHistoryUtils.h"
 #include "combo_dark_paint.h"
@@ -29,6 +30,9 @@
 #include "viewer.h"
 #include "shellib.h"
 #include "find.h"
+#include "command_actions_context.h"
+#include "find_dialog_actions.h"
+#include "command_actions_native.h"
 #include "gui.h"
 #include "usermenu.h"
 #include "execute.h"
@@ -43,8 +47,8 @@
 const wchar_t* MINIMIZED_FINDING_CAPTION = L"(%d) %s [%s %s]";
 const wchar_t* NORMAL_FINDING_CAPTION = L"%s [%s %s]";
 
-BOOL FindManageInUse = FALSE;
-BOOL FindIgnoreInUse = FALSE;
+std::atomic<BOOL> FindManageInUse{FALSE};
+std::atomic<BOOL> FindIgnoreInUse{FALSE};
 
 static const UINT_PTR FIND_COMBO_SKIN_SUBCLASS_ID = 1;
 static const UINT_PTR FIND_COMBO_EDIT_SKIN_SUBCLASS_ID = 2;
@@ -52,7 +56,6 @@ static const UINT_PTR FIND_ADVANCED_TEXT_SKIN_SUBCLASS_ID = 3;
 static const UINT_PTR FIND_STATUS_SKIN_SUBCLASS_ID = 1;
 static const UINT WM_USER_FIND_DELAYED_THEME = WM_APP + 500;
 // Reapply the active-panel seed after the framework's initial transfer.
-static const UINT WM_USER_FIND_LOOKIN_W_OVERRIDE = WM_APP + 501;
 static const COLORREF FIND_DARK_LINE = RGB(55, 55, 58);
 static const COLORREF FIND_DARK_FRAME = RGB(62, 62, 66);
 static const COLORREF FIND_DARK_BUTTON = RGB(52, 52, 56);
@@ -1152,41 +1155,6 @@ static void ApplyFindDialogTheme(HWND hDialog, HWND hStatusBar)
 // CFindTBHeader
 //
 
-void CFindOptions::InitMenu(CMenuPopup* popup, BOOL enabled, int originalCount)
-{
-    int count = popup->GetItemCount();
-    if (count > originalCount)
-    {
-        // remove any previously inserted items
-        popup->RemoveItemsRange(originalCount, count - 1);
-    }
-
-    if (Items.Count > 0)
-    {
-        MENU_ITEM_INFO mii;
-
-        // if there are items to append, insert a separator first
-        mii.Mask = MENU_MASK_TYPE;
-        mii.Type = MENU_TYPE_SEPARATOR;
-        popup->InsertItem(-1, TRUE, &mii);
-
-        // append the displayed portion of the items
-        int maxCount = CM_FIND_OPTIONS_LAST - CM_FIND_OPTIONS_FIRST;
-        int i;
-        for (i = 0; i < min(Items.Count, maxCount); i++)
-        {
-            mii.Mask = MENU_MASK_TYPE | MENU_MASK_STATE | MENU_MASK_STRING | MENU_MASK_ID;
-            mii.Type = MENU_TYPE_STRING;
-            mii.State = enabled ? 0 : MENU_STATE_GRAYED;
-            if (Items[i]->AutoLoad)
-                mii.State |= MENU_STATE_DEFAULT;
-            mii.ID = CM_FIND_OPTIONS_FIRST + i;
-            mii.String = const_cast<wchar_t*>(Items[i]->ItemName.c_str());
-            popup->InsertItem(-1, TRUE, &mii);
-        }
-    }
-}
-
 //****************************************************************************
 //
 // CFoundFilesData
@@ -1325,14 +1293,58 @@ CFoundFilesListView::At(int index)
 
 void CFoundFilesListView::DestroyMembers()
 {
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+    MarkActionDataChanged();
     //  HANDLES(EnterCriticalSection(&DataCriticalSection));
     Data.DestroyMembers();
     //  HANDLES(LeaveCriticalSection(&DataCriticalSection));
 }
 
+bool CFoundFilesListView::CopyFocusIdentity(int index, std::wstring& path, std::wstring& name, bool filesOnly)
+{
+    struct Lock
+    {
+        CRITICAL_SECTION& Section;
+        explicit Lock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
+        ~Lock() { LeaveCriticalSection(&Section); }
+    } lock(DataCriticalSection);
+    if (index < 0 || index >= Data.Count || (filesOnly && Data[index]->IsDir)) return false;
+    path = Data[index]->PathW;
+    name = Data[index]->NameW;
+    return !path.empty() && !name.empty();
+}
+
+bool CFoundFilesListView::CopySelectedIdentities(const std::vector<int>& indices, std::vector<sally::commands::UserMenuFile>& files)
+{
+    struct Lock
+    {
+        CRITICAL_SECTION& Section;
+        explicit Lock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
+        ~Lock() { LeaveCriticalSection(&Section); }
+    } lock(DataCriticalSection);
+    std::vector<sally::commands::UserMenuFile> result;
+    for (const auto index : indices)
+    {
+        if (index < 0 || index >= Data.Count || Data[index]->PathW.empty() || Data[index]->NameW.empty()) return false;
+        result.push_back({Data[index]->PathW, Data[index]->NameW, Data[index]->IsDir != 0});
+    }
+    if (result.empty()) return false;
+    files = std::move(result);
+    return true;
+}
+
+void CFoundFilesListView::MarkActionDataChanged()
+{
+    ++ActionGeneration;
+    sally::commands::ViewerSources().Invalidate(reinterpret_cast<std::uintptr_t>(HWindow));
+    if (ActionInvalidator) ActionInvalidator();
+}
+
 void CFoundFilesListView::Delete(int index)
 {
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     HANDLES(EnterCriticalSection(&DataCriticalSection));
+    MarkActionDataChanged();
     Data.Delete(index);
     HANDLES(LeaveCriticalSection(&DataCriticalSection));
 }
@@ -1348,15 +1360,20 @@ int CFoundFilesListView::GetCount()
 
 int CFoundFilesListView::Add(CFoundFilesData* item)
 {
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     int index;
     HANDLES(EnterCriticalSection(&DataCriticalSection));
     index = Data.Add(item);
+    // Appending unexposed rows does not replace an existing selected identity.
+    // Visible count changes are captured separately; sorting/removal revoke it.
     HANDLES(LeaveCriticalSection(&DataCriticalSection));
     return index;
 }
 
 BOOL CFoundFilesListView::TakeDataForRefine()
 {
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+    MarkActionDataChanged();
     DataForRefine.DestroyMembers();
     int i;
     for (i = 0; i < Data.Count; i++)
@@ -1411,6 +1428,8 @@ void CFoundFilesListView::GetSelectedPaths(std::vector<std::wstring>& paths)
 
 void CFoundFilesListView::CheckAndRemoveSelectedItems(BOOL forceRemove, int lastFocusedIndex, const CFoundFilesData* lastFocusedItem)
 {
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+    MarkActionDataChanged();
     int removedItems = 0;
 
     int totalCount = ListView_GetItemCount(HWindow);
@@ -1518,6 +1537,7 @@ void CFoundFilesListView::RestoreItemsState()
 
 void CFoundFilesListView::SortItems(int sortBy)
 {
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     if (sortBy == 5)
         return; // sorting by attributes is unsupported
 
@@ -1540,6 +1560,7 @@ void CFoundFilesListView::SortItems(int sortBy)
     HCURSOR hCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
     HANDLES(EnterCriticalSection(&DataCriticalSection));
 
+    MarkActionDataChanged();
     //   EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);  // commented out, not sure why it is here: Petr
 
     // if some items are still in data but not in the listview, transfer them
@@ -1869,73 +1890,6 @@ int CFoundFilesListView::CompareDuplicatesFunc(CFoundFilesData* f1, CFoundFilesD
     if (res == 0)
         res = CompareFindTextW(f1->PathW, f2->PathW);
     return res;
-}
-
-struct CUMDataFromFind
-{
-    HWND HWindow;
-    int* Index;
-    int Count;
-
-    CUMDataFromFind(HWND hWindow)
-    {
-        Count = -1;
-        Index = NULL;
-        HWindow = hWindow;
-    }
-    ~CUMDataFromFind()
-    {
-        if (Index != NULL)
-            delete[] (Index);
-    }
-};
-
-// description -- see mainwnd.h
-BOOL GetNextItemFromFind(int index, std::wstring& path, std::wstring& name, void* param)
-{
-    CALL_STACK_MESSAGE2("GetNextItemFromFind(%d, , ,)", index);
-    CUMDataFromFind* data = (CUMDataFromFind*)param;
-
-    CFoundFilesListView* listView = (CFoundFilesListView*)WindowsManager.GetWindowPtr(data->HWindow);
-    if (listView == NULL)
-    {
-        TRACE_E("Unable to find object for ListView");
-        return FALSE;
-    }
-
-    LV_ITEM item;
-    item.mask = LVIF_PARAM;
-    item.iSubItem = 0;
-    if (data->Count == -1)
-    {
-        data->Count = ListView_GetSelectedCount(data->HWindow);
-        if (data->Count == 0)
-            return FALSE;
-        data->Index = new int[data->Count];
-        if (data->Index == NULL)
-            return FALSE; // error
-        int i = 0;
-        int findItem = -1;
-        while (i < data->Count)
-        {
-            findItem = ListView_GetNextItem(data->HWindow, findItem, LVNI_SELECTED);
-            data->Index[i++] = findItem;
-        }
-    }
-
-    if (index >= 0 && index < data->Count)
-    {
-        CFoundFilesData* file = listView->At(data->Index[index]);
-        path = file->PathW;
-        name = file->NameW;
-        return TRUE;
-    }
-    if (data->Index != NULL)
-    {
-        delete[] (data->Index);
-        data->Index = NULL;
-    }
-    return FALSE;
 }
 
 static void ApplyInitialFindLookInSeed(HWND hCombo, const sally::find::LookInSeed& seed,
@@ -2393,10 +2347,13 @@ BOOL CFoundFilesListView::InitColumns()
 // CFindDialog
 //
 
-CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath)
+CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath,
+    std::shared_ptr<sally::commands::ActionDispatcher> dispatcher)
     : CCommonDialog(HLanguage, IDD_FIND, NULL, ooStandard, hCenterAgainst),
       SearchForData(50, 10)
 {
+
+    ActionService = std::move(dispatcher);
 
     // data needed to lay out the dialog
     FirstWMSize = TRUE;
@@ -2433,6 +2390,9 @@ CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath)
     TwoParts = FALSE;
     FoundFilesListView = NULL;
     SearchInProgress = FALSE;
+    GrepData.FindDuplicates = FALSE;
+    GrepData.FindDupFlags = 0;
+    GrepData.Refine = 0;
     StateOfFindCloseQuery = sofcqNotUsed;
     CanClose = TRUE;
     GrepThread = NULL;
@@ -2456,11 +2416,11 @@ CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath)
     FindNowText.clear();
 
     // if any option has AutoLoad set, load it now
-    int i;
-    for (i = 0; i < FindOptions.GetCount(); i++)
-        if (FindOptions.At(i)->AutoLoad)
+    const auto savedOptions = FindOptions.Read();
+    for (const auto& item : savedOptions->Items)
+        if (item.AutoLoad)
         {
-            Data = *FindOptions.At(i);
+            Data = item;
             Data.AutoLoad = FALSE;
             break;
         }
@@ -2475,7 +2435,7 @@ CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath)
 
     // data for controls
     //
-    // The seed is reapplied by the deferred handler after initial history transfer.
+    // The first control transfer consumes this seed after loading combo history.
     InitialLookInSeed = sally::find::BuildLookInSeed(initPath);
     LookInUnicodeFont = NULL;  // made only if the dialog font cannot render
     if (Data.NamedText.empty())
@@ -2823,7 +2783,11 @@ void CFindDialog::Transfer(CTransferInfo& ti)
                     FALSE, FIND_LOOKIN_HISTORY_SIZE, FindLookInHistory);
     if (ti.Type == ttDataToWindow)
     {
+        const auto seed = std::move(InitialLookInSeed);
+        InitialLookInSeed = {};
+        ApplyInitialFindLookInSeed(GetDlgItem(HWindow, IDC_FIND_LOOKIN), seed, Data.LookInText);
         ActivateWideLookInCombo(HWindow, Data.LookInText, LookInUnicodeFont);
+        ApplyFindComboSkin(GetDlgItem(HWindow, IDC_FIND_LOOKIN));
     }
 
     ti.CheckBox(IDC_FIND_INCLUDE_SUBDIR, Data.SubDirectories);
@@ -2849,16 +2813,18 @@ void CFindDialog::Transfer(CTransferInfo& ti)
 
 void CFindDialog::UpdateAdvancedText()
 {
+    MarkActionStateChanged();
     BOOL dirty;
     const std::wstring description = Data.Criteria.GetAdvancedDescription(dirty);
     SetDlgItemTextW(HWindow, IDC_FIND_ADVANCED_TEXT, description.c_str());
     EnableWindow(GetDlgItem(HWindow, IDC_FIND_ADVANCED_TEXT), dirty);
 }
 
-void CFindDialog::LoadControls(int index)
+void CFindDialog::LoadControls(const CFindOptionsItem& item)
 {
-    CALL_STACK_MESSAGE2("CFindDialog::LoadControls(0x%X)", index);
-    Data = *FindOptions.At(index);
+    MarkActionStateChanged();
+    CALL_STACK_MESSAGE1("CFindDialog::LoadControls()");
+    Data = item;
     BOOL keepCurrentLookIn = Data.LookInText.empty();
 
     // if any edit line is empty, keep its previous value
@@ -2884,6 +2850,68 @@ void CFindDialog::LoadControls(int index)
 
     UpdateAdvancedText();
     EnableControls();
+}
+
+bool CFindDialog::ApplySavedFind(const std::wstring& id, const sally::commands::Origin& origin)
+{
+    if (!NamedActions || !ActionTargets || !NamedActions->Query(id, origin).Enabled) return false;
+    const auto saved = ActionTargets->SavedFind();
+    if (!saved || saved->CatalogueGeneration != origin.CatalogueGeneration) return false;
+    for (std::size_t index = 0; index < saved->Source->Actions.size(); ++index)
+        if (saved->Source->Actions[index].Id == id)
+        {
+            LoadControls(saved->Source->Items[index]);
+            return true;
+        }
+    return false;
+}
+
+void CFindDialog::PopulateSavedFindMenu(CMenuPopup& menu)
+{
+    // This marker belongs to this popup instance. A process-global original
+    // item count fails when multiple Find owners rebuild independent menus.
+    for (int index = 0; index < menu.GetItemCount(); ++index)
+    {
+        MENU_ITEM_INFO item{};
+        item.Mask = MENU_MASK_ID;
+        if (menu.GetItemInfo(index, TRUE, &item) && item.ID == CM_FIND_OPTIONS_LAST)
+        {
+            menu.RemoveItemsRange(index, menu.GetItemCount() - 1);
+            break;
+        }
+    }
+    const auto source = FindOptions.Read();
+    const auto published = ActionTargets ? ActionTargets->SavedFind() : nullptr;
+    const bool current = published && published->Source == source;
+    std::vector<std::size_t> rows;
+    for (std::size_t index = 0; index < source->Actions.size() && rows.size() < CM_FIND_OPTIONS_LAST - CM_FIND_OPTIONS_FIRST; ++index)
+        if (!source->Actions[index].Label.substr(0, source->Actions[index].Label.find(L'\t')).empty()) rows.push_back(index);
+    const auto count = rows.size();
+    std::vector<std::wstring> ids;
+    if (current)
+        for (const auto index : rows) ids.push_back(source->Actions[index].Id);
+    const bool mapped = NamedActions && NamedActions->ReplaceMenuCommands(CM_FIND_OPTIONS_FIRST, CM_FIND_OPTIONS_LAST, ids);
+    SavedFindMenuSnapshot = source;
+    if (!count) return;
+    MENU_ITEM_INFO item{};
+    item.Mask = MENU_MASK_TYPE | MENU_MASK_ID;
+    item.Type = MENU_TYPE_SEPARATOR;
+    item.ID = CM_FIND_OPTIONS_LAST;
+    menu.InsertItem(-1, TRUE, &item);
+    for (std::size_t index = 0; index < count; ++index)
+    {
+        const auto& row = source->Actions[rows[index]];
+        std::wstring label = row.Label.substr(0, row.Label.find(L'\t'));
+        const auto shortcut = NamedActions ? NamedActions->ShortcutText(row.Id) : std::wstring{};
+        if (!shortcut.empty()) label += L'\t' + shortcut;
+        item.Mask = MENU_MASK_TYPE | MENU_MASK_STATE | MENU_MASK_STRING | MENU_MASK_ID;
+        item.Type = MENU_TYPE_STRING;
+        item.State = current && mapped && !SearchInProgress ? 0 : MENU_STATE_GRAYED;
+        if (row.AutoLoad) item.State |= MENU_STATE_DEFAULT;
+        item.ID = CM_FIND_OPTIONS_FIRST + static_cast<unsigned>(index);
+        item.String = label.data();
+        menu.InsertItem(-1, TRUE, &item);
+    }
 }
 
 void CFindDialog::BuildSerchForData()
@@ -2923,6 +2951,17 @@ void CFindDialog::StartSearch(WORD command)
     if (FoundFilesListView == NULL || GrepThread != NULL)
         return;
 
+    const auto intendedIgnoreRevision = NamedActions ? IgnoreFindRevision : 0;
+    const auto ignoreSnapshot = FindIgnore.Read();
+    if (!ignoreSnapshot)
+    {
+        gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str());
+        return;
+    }
+    if (intendedIgnoreRevision && ignoreSnapshot->Revision != intendedIgnoreRevision) return;
+    // Pin form intent before the native modal loop; automatic focus transfers
+    // are allowed, while changed text, selection, criteria or rules cancel it.
+    const auto continueSearch = CaptureFormContinuation();
     // if we are searching for duplicates, ask for additional options
     CFindDuplicatesDialog findDupDlg(HWindow);
     if (command == CM_FIND_DUPLICATES)
@@ -2938,6 +2977,8 @@ void CFindDialog::StartSearch(WORD command)
         }
     }
 
+    if (!continueSearch() || FindIgnore.Version() != ignoreSnapshot->Revision) return;
+    GrepData.IgnoreSnapshot = ignoreSnapshot;
     TBHeader->SetFoundCount(0);
     TBHeader->SetErrorsInfosCount(0, 0);
 
@@ -3150,6 +3191,7 @@ void CFindDialog::StartSearch(WORD command)
     SetDlgItemTextW(HWindow, IDOK, LoadStrW(IDS_FF_STOP));
 
     SearchInProgress = TRUE;
+    MarkActionStateChanged();
 
     // start a timer to update the dirty text
     SetTimer(HWindow, IDT_REPAINT, 100, NULL);
@@ -3192,6 +3234,7 @@ void CFindDialog::StopSearch()
     GrepThread = NULL;
 
     SearchInProgress = FALSE;
+    MarkActionStateChanged();
     if (OKButton != NULL) // trigger the drop-down arrow
     {
         DWORD flags = OKButton->GetFlags();
@@ -3223,7 +3266,7 @@ void CFindDialog::StopSearch()
         else
             UpdateStatusBar = TRUE;
 
-        if (Log.GetErrorCount() > 0 && Configuration.ShowGrepErrors)
+        if (Log.GetErrorCount() > 0 && Configuration.FindDisplay.Read().ShowErrors)
             OnShowLog();
     }
     else
@@ -3242,20 +3285,13 @@ void CFindDialog::EnableToolBar()
 {
     if (FoundFilesListView == NULL)
         return;
-    BOOL lvFocused = GetFocus() == FoundFilesListView->HWindow;
-    BOOL selectedCount = ListView_GetSelectedCount(FoundFilesListView->HWindow);
-    int focusedIndex = ListView_GetNextItem(FoundFilesListView->HWindow, -1, LVNI_FOCUSED);
-    BOOL focusedIsFile = focusedIndex != -1 && !FoundFilesListView->At(focusedIndex)->IsDir;
-
-    TBHeader->EnableItem(CM_FIND_FOCUS, FALSE, lvFocused && focusedIndex != -1);
-    TBHeader->EnableItem(CM_FIND_VIEW, FALSE, lvFocused && focusedIsFile);
-    TBHeader->EnableItem(CM_FIND_EDIT, FALSE, lvFocused && focusedIsFile);
-    TBHeader->EnableItem(CM_FIND_DELETE, FALSE, lvFocused && selectedCount > 0);
-    TBHeader->EnableItem(CM_FIND_USERMENU, FALSE, lvFocused && selectedCount > 0);
-    TBHeader->EnableItem(CM_FIND_PROPERTIES, FALSE, lvFocused && selectedCount > 0);
-    TBHeader->EnableItem(CM_FIND_CLIPCUT, FALSE, lvFocused && selectedCount > 0);
-    TBHeader->EnableItem(CM_FIND_CLIPCOPY, FALSE, lvFocused && selectedCount > 0);
-    TBHeader->EnableItem(IDC_FIND_STOP, FALSE, SearchInProgress);
+    if (TBHeader)
+    {
+        for (const unsigned command : {CM_FIND_FOCUS, CM_FIND_VIEW, CM_FIND_EDIT, CM_FIND_DELETE,
+             CM_FIND_USERMENU, CM_FIND_PROPERTIES, CM_FIND_CLIPCUT, CM_FIND_CLIPCOPY})
+            TBHeader->EnableItem(command, FALSE, QueryAction(command).Enabled);
+        TBHeader->EnableItem(IDC_FIND_STOP, FALSE, SearchInProgress);
+    }
 }
 
 void CFindDialog::EnableControls(BOOL nextIsButton)
@@ -3441,6 +3477,7 @@ void CFindDialog::OnSaveResults()
     int count = FoundFilesListView->GetCount();
     if (count <= 0)
         return;
+    const auto canContinue = CaptureFormContinuation();
 
     std::vector<sally::find::FindResultRecord> records;
     records.reserve((size_t)count);
@@ -3463,7 +3500,7 @@ void CFindDialog::OnSaveResults()
 
     std::wstring fileName;
     sally::find::FindResultsFormat format = sally::find::FindResultsFormat::Csv;
-    if (!BrowseFindResultsFileNameW(HWindow, TRUE, fileName, format))
+    if (!BrowseFindResultsFileNameW(HWindow, TRUE, fileName, format) || !canContinue())
         return;
 
     std::wstring error;
@@ -3481,10 +3518,11 @@ void CFindDialog::OnLoadResults()
 {
     if (SearchInProgress || FoundFilesListView == NULL)
         return;
+    const auto canContinue = CaptureFormContinuation();
 
     std::wstring fileName;
     sally::find::FindResultsFormat format = sally::find::FindResultsFormat::Csv;
-    if (!BrowseFindResultsFileNameW(HWindow, FALSE, fileName, format))
+    if (!BrowseFindResultsFileNameW(HWindow, FALSE, fileName, format) || !canContinue())
         return;
 
     std::vector<sally::find::FindResultRecord> records;
@@ -3516,7 +3554,7 @@ void CFindDialog::OnLoadResults()
                                     MB_YESNOCANCEL | MB_ICONQUESTION);
         replaceResult.type = msgResult == IDYES ? PromptResult::kYes : (msgResult == IDNO ? PromptResult::kNo : PromptResult::kCancel);
     }
-    if (replaceResult.type == PromptResult::kCancel)
+    if (replaceResult.type == PromptResult::kCancel || !canContinue())
         return;
 
     BOOL replace = replaceResult.type == PromptResult::kYes;
@@ -3579,27 +3617,26 @@ void CFindDialog::OnLoadResults()
 
 void CFindDialog::OnFocusFile()
 {
+    OnFocusFile(NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
+}
+
+bool CFindDialog::OnFocusFile(const sally::commands::Origin& origin)
+{
     CALL_STACK_MESSAGE1("CFindDialog::FocusButton()");
 
     int index = ListView_GetNextItem(FoundFilesListView->HWindow, -1, LVNI_FOCUSED);
     if (index < 0)
-        return;
+        return false;
 
-    if (SalamanderBusy)
+    std::wstring path, name;
+    if (!FoundFilesListView->CopyFocusIdentity(index, path, name)) return false;
+    if (NamedActions && !NamedActions->Query(L"core.find.focus", origin).Enabled) return false;
+    if (!ActionTargets || !ActionTargets->QueueFileFocus(origin, std::move(path), std::move(name)))
     {
-        Sleep(200); // give Salamander time-if we switched from the main window the menu's message queue might still be running
-        if (SalamanderBusy)
-        {
-            gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-            return;
-        }
+        gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
+        return false;
     }
-    CFoundFilesData* data = FoundFilesListView->At(index);
-
-    CFocusFileDataW focus;
-    focus.Name = data->NameW.c_str();
-    focus.Path = data->PathW.c_str();
-    SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_FOCUSFILEW, (WPARAM)&focus, 0);
+    return true;
 }
 
 BOOL CFindDialog::GetFocusedFile(std::wstring& fullName, int* viewedIndex)
@@ -3611,11 +3648,11 @@ BOOL CFindDialog::GetFocusedFile(std::wstring& fullName, int* viewedIndex)
     if (viewedIndex != NULL)
         *viewedIndex = index;
 
-    CFoundFilesData* data = FoundFilesListView->At(index);
-    if (data->IsDir)
-        return FALSE;
-
-    fullName = data->GetFullNameW();
+    std::wstring path, name;
+    if (!FoundFilesListView->CopyFocusIdentity(index, path, name, true)) return FALSE;
+    fullName = std::move(path);
+    if (!fullName.empty() && fullName.back() != L'\\') fullName += L'\\';
+    fullName += name;
     return TRUE;
 }
 
@@ -3645,263 +3682,218 @@ void CFindDialog::UpdateInternalViewerData()
 
 void CFindDialog::OnViewFile(BOOL alternate)
 {
-    CALL_STACK_MESSAGE2("CFindDialog::OnViewFile(%d)", alternate);
-    std::wstring longName;
-    int viewedIndex = 0;
-    if (!GetFocusedFile(longName, &viewedIndex))
-        return;
-
-    if (SalamanderBusy)
-    {
-        Sleep(200); // give Salamander time-if we switched from the main window
-                    // the menu's message queue might still be running
-        if (SalamanderBusy)
-        {
-            gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-            return;
-        }
-    }
-    UpdateInternalViewerData();
-    COpenViewerData openData;
-    openData.FileName = longName.c_str();
-    openData.EnumFileNamesSourceUID = FoundFilesListView->EnumFileNamesSourceUID;
-    openData.EnumFileNamesLastFileIndex = viewedIndex;
-    SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_VIEWFILE, (WPARAM)(&openData), (LPARAM)alternate);
+    OnOpenFile(alternate ? CM_FIND_ALTVIEW : CM_FIND_VIEW, NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
 }
 
 void CFindDialog::OnEditFile()
 {
-    CALL_STACK_MESSAGE1("CFindDialog::OnEditFile()");
-    std::wstring longName;
-    if (!GetFocusedFile(longName, NULL))
-        return;
+    OnOpenFile(CM_FIND_EDIT, NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
+}
 
-    if (SalamanderBusy)
+bool CFindDialog::OnOpenFile(unsigned command, const sally::commands::Origin& origin, const std::wstring& choice)
+{
+    std::wstring longName;
+    int viewedIndex = -1;
+    if (!GetFocusedFile(longName, &viewedIndex)) return false;
+    using sally::commands::MainFileAction;
+    const auto action = command == CM_FIND_VIEW ? MainFileAction::View :
+        command == CM_FIND_ALTVIEW ? MainFileAction::AlternateView : MainFileAction::Edit;
+    const auto id = command == CM_FIND_VIEW ? L"core.find.view" :
+        command == CM_FIND_ALTVIEW ? L"core.find.altview" : L"core.find.edit";
+    const bool with = command == CM_FIND_VIEW_WITH || command == CM_FIND_EDIT_WITH;
+    if (command != CM_FIND_VIEW && command != CM_FIND_ALTVIEW && command != CM_FIND_EDIT && !with) return false;
+    if (with != !choice.empty()) return false;
+    sally::commands::MainViewerFindSeed seed;
+    if (command != CM_FIND_EDIT && command != CM_FIND_EDIT_WITH)
     {
-        Sleep(200); // give Salamander time-if we switched from the main window
-                    // the menu's message queue might still be running
-        if (SalamanderBusy)
-        {
-            gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-            return;
-        }
+        seed.Text = GetWindowTextStringW(GetDlgItem(HWindow, IDC_FIND_CONTAINING));
+        seed.WholeWords = IsDlgButtonChecked(HWindow, IDC_FIND_WHOLE) == BST_CHECKED;
+        seed.CaseSensitive = IsDlgButtonChecked(HWindow, IDC_FIND_CASE) == BST_CHECKED;
+        seed.HexMode = IsDlgButtonChecked(HWindow, IDC_FIND_HEX) == BST_CHECKED;
+        seed.Regular = IsDlgButtonChecked(HWindow, IDC_FIND_REGULAR) == BST_CHECKED;
     }
-    CEditFileData editData;
-    editData.FileName = longName.c_str();
-    SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_EDITFILE, (WPARAM)(&editData), 0);
+    if (NamedActions && !NamedActions->Query(with ? choice : id, origin).Enabled) return false;
+    const bool queued = ActionTargets && (with ?
+        ActionTargets->QueueFileChoice(origin, choice, std::move(longName), FoundFilesListView->EnumFileNamesSourceUID, viewedIndex, std::move(seed)) :
+        ActionTargets->QueueFileOpen(origin, action, std::move(longName), FoundFilesListView->EnumFileNamesSourceUID, viewedIndex, std::move(seed)));
+    if (!queued)
+    {
+        gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
+        return false;
+    }
+    return true;
 }
 
 void CFindDialog::OnViewFileWith()
 {
-    CALL_STACK_MESSAGE1("CFindDialog::OnViewFileWith()");
-    std::wstring longName;
-    int viewedIndex = 0;
-    if (!GetFocusedFile(longName, &viewedIndex))
-        return;
-
-    if (SalamanderBusy)
-    {
-        Sleep(200); // give Salamander time-if we switched from the main window
-                    // the menu's message queue might still be running
-        if (SalamanderBusy)
-        {
-            gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-            return;
-        }
-    }
-    UpdateInternalViewerData();
-    POINT menuPoint;
-    GetListViewContextMenuPos(FoundFilesListView->HWindow, &menuPoint);
-    DWORD handlerID;
-    // this call isn't entirely correct because ViewFileWith lacks critical sections
-    // for working with the configuration. the assumption for proper functioning is that the user does only one thing
-    // (doesn't edit configuration while working in the Find window) -- hopefully almost always true
-    MainWindow->GetActivePanel()->ViewFileWith(longName.c_str(), FoundFilesListView->HWindow, &menuPoint, &handlerID, -1, -1);
-    if (handlerID != 0xFFFFFFFF)
-    {
-        if (SalamanderBusy) // almost impossible, but Salamander could be busy
-        {
-            Sleep(200); // give Salamander time-if we switched from the main window
-                        // the menu's message queue might still be running
-            if (SalamanderBusy)
-            {
-                gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-                return;
-            }
-        }
-        COpenViewerData openData;
-        openData.FileName = longName.c_str();
-        openData.EnumFileNamesSourceUID = FoundFilesListView->EnumFileNamesSourceUID;
-        openData.EnumFileNamesLastFileIndex = viewedIndex;
-        SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_VIEWFILEWITH,
-                    (WPARAM)(&openData), (LPARAM)handlerID);
-    }
+    OnOpenWith(CM_FIND_VIEW_WITH, NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
 }
 
 void CFindDialog::OnEditFileWith()
 {
-    CALL_STACK_MESSAGE1("CFindDialog::OnEditFileWith()");
-    std::wstring longName;
-    if (!GetFocusedFile(longName, NULL))
-        return;
+    OnOpenWith(CM_FIND_EDIT_WITH, NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
+}
 
-    if (SalamanderBusy)
+bool CFindDialog::OnOpenWith(unsigned command, const sally::commands::Origin& origin)
+{
+    if (ActionChoiceMenuActive || !NamedActions || !ActionTargets ||
+        (command != CM_FIND_VIEW_WITH && command != CM_FIND_EDIT_WITH)) return false;
+    const auto choices = ActionTargets->Choices();
+    const bool view = command == CM_FIND_VIEW_WITH;
+    const auto id = view ? L"core.find.view-with" : L"core.find.edit-with";
+    if (!choices || choices->CatalogueGeneration != origin.CatalogueGeneration || !NamedActions->Query(id, origin).Enabled) return false;
+    auto continuation = NamedActions->HoldContinuation();
+    if (!continuation) return false;
+    struct MenuGuard
     {
-        Sleep(200); // give Salamander time-if we switched from the main window
-                    // the menu's message queue might still be running
-        if (SalamanderBusy)
-        {
-            gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-            return;
-        }
-    }
-    POINT menuPoint;
-    GetListViewContextMenuPos(FoundFilesListView->HWindow, &menuPoint);
-    DWORD handlerID;
-    // this call isn't entirely correct because EditFileWith lacks critical sections
-    // for working with the configuration. the assumption for proper functioning is that the user does only one thing
-    // (doesn't change configuration while using the Find window) -- hopefully almost always true
-    MainWindow->GetActivePanel()->EditFileWith(longName.c_str(), FoundFilesListView->HWindow, &menuPoint, &handlerID);
-    if (handlerID != 0xFFFFFFFF)
+        bool& Active;
+        explicit MenuGuard(bool& active) : Active(active) { Active = true; }
+        ~MenuGuard() { Active = false; }
+    } guard(ActionChoiceMenuActive);
+    CMenuPopup popup;
+    std::vector<std::wstring> actions;
+    for (const auto& choice : choices->Entries)
     {
-        if (SalamanderBusy) // almost impossible, but Salamander could be busy
-        {
-            Sleep(200); // give Salamander time-if we switched from the main window
-                        // the menu's message queue might still be running
-            if (SalamanderBusy)
-            {
-                gPrompter->ShowInfo(HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_SALAMANDBUSY2));
-                return;
-            }
-        }
-        CEditFileData editData;
-        editData.FileName = longName.c_str();
-        SendMessage(MainWindow->GetActivePanel()->HWindow, WM_USER_EDITFILEWITH,
-                    (WPARAM)(&editData), (LPARAM)handlerID);
+        if ((choice.Kind == sally::commands::FileChoiceKind::View) != view) continue;
+        std::wstring text = sally::commands::FileChoiceMenuText(choice.Label);
+        const auto shortcut = NamedActions->ShortcutText(choice.Id);
+        if (!shortcut.empty()) text += L'\t' + shortcut;
+        MENU_ITEM_INFO item{};
+        item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID;
+        item.Type = MENU_TYPE_STRING;
+        item.ID = static_cast<DWORD>(actions.size() + 1);
+        item.String = text.data();
+        if (!popup.InsertItem(-1, TRUE, &item)) return false;
+        actions.push_back(choice.Id);
     }
+    if (actions.empty())
+    {
+        MENU_ITEM_INFO item{};
+        item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_STATE;
+        item.Type = MENU_TYPE_STRING;
+        item.State = MENU_STATE_GRAYED;
+        item.String = LoadStrW(view ? IDS_VIEWWITH_EMPTY : IDS_EDITWITH_EMPTY);
+        if (!popup.InsertItem(-1, TRUE, &item)) return false;
+    }
+    else popup.AssignHotKeys();
+    POINT point{};
+    GetListViewContextMenuPos(FoundFilesListView->HWindow, &point);
+    const auto selected = popup.Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON, point.x, point.y, HWindow, nullptr);
+    if (!selected || selected > actions.size()) return false;
+    auto source = origin; // retain the original named invocation's main target
+    source.Source = sally::commands::ActionSource::Menu;
+    unsigned modifiers = 0;
+    if (popup.GetSelectionModifiers(modifiers)) source.InputModifiers = static_cast<std::uint16_t>(modifiers);
+    return NamedActions->Invoke(actions[selected - 1], source) == sally::commands::DispatchResult::Executed;
 }
 
 void CFindDialog::OnUserMenu()
 {
-    CALL_STACK_MESSAGE1("CFindDialog::OnUserMenu()");
-    DWORD selectedCount = ListView_GetSelectedCount(FoundFilesListView->HWindow);
-    if (selectedCount < 1)
-        return;
+    OnUserMenu(NamedActions ? NamedActions->Capture() : sally::commands::Origin{});
+}
 
-    // This was the fourth (and last) of Find's ANSI-mirror refusal guards.
-    // It refused whenever a selected row's name could not
-    // round-trip CP_ACP exactly, because user menu commands used to receive the rows'
-    // ANSI names as arguments. That is no longer true: ListOfSelNames/ListOfSelFullNames,
-    // CompareName1/CompareName2, and the GetNextItemFromFind callback below all consume
-    // file->NameW/PathW directly, and the expansion pipeline they feed
-    // (ExpandCommand2/ExpandUserMenuArguments/ExpandInitDir, execute.cpp's
-    // sally::unicode::WideVarEntry tables) is wide end to end. CFoundFilesData itself no
-    // longer has a narrow half to fall back to (find.h's own comment: NameW/
-    // PathW "are the only representation"), so there is nothing left for this guard to
-    // protect - refusing here only blocked the whole User Menu action for a selection
-    // containing a non-ASCII-named row, same shape already retired for
-    // View/Edit/ViewWith/EditWith and Focus.
+bool CFindDialog::OnUserMenuChoice(const std::wstring& choice, const sally::commands::Origin& origin)
+{
+    if (!NamedActions || !ActionTargets || !NamedActions->Query(choice, origin).Enabled) return false;
+    std::vector<int> indices;
+    for (int index = -1; (index = ListView_GetNextItem(FoundFilesListView->HWindow, index, LVNI_SELECTED)) >= 0;)
+        indices.push_back(index);
+    std::vector<sally::commands::UserMenuFile> files;
+    if (!FoundFilesListView->CopySelectedIdentities(indices, files) || !NamedActions->Query(choice, origin).Enabled) return false;
+    return ActionTargets->QueueUserMenu(origin, choice, std::move(files));
+}
 
-    UserMenuIconBkgndReader.BeginUserMenuIconsInUse();
-    CMenuPopup menu;
-    // Keep customization disabled. The commands act on found files, not on the active panel,
-    // so the panel's "Show only when" rules do not apply here: an Unknown context.
-    MainWindow->FillUserMenu(&menu, FALSE, Sally::UserMenuConditions::Context());
-    POINT p;
-    GetListViewContextMenuPos(FoundFilesListView->HWindow, &p);
-    // another locking round (BeginUserMenuIconsInUse+EndUserMenuIconsInUse) will happen
-    // inside WM_USER_ENTERMENULOOP and WM_USER_LEAVEMENULOOP; it's nested and has no overhead,
-    // so we ignore it and don't try to fight it
-    DWORD cmd = menu.Track(MENU_TRACK_RETURNCMD, p.x, p.y, HWindow, NULL);
-    UserMenuIconBkgndReader.EndUserMenuIconsInUse();
-
-    if (cmd != 0)
+bool CFindDialog::OnUserMenu(const sally::commands::Origin& origin)
+{
+    using namespace sally::commands;
+    if (ActionChoiceMenuActive || !NamedActions || !ActionTargets || !NamedActions->Query(L"core.find.usermenu", origin).Enabled) return false;
+    const auto snapshot = ActionTargets->UserMenu();
+    if (!snapshot || snapshot->CatalogueGeneration != origin.CatalogueGeneration) return false;
+    auto continuation = NamedActions->HoldContinuation();
+    if (!continuation) return false;
+    struct MenuGuard
     {
-        CUserMenuAdvancedData userMenuAdvancedData;
-
-        std::wstring& list = userMenuAdvancedData.ListOfSelNames;
-        int findItem = -1;
-        DWORD i;
-        for (i = 0; i < selectedCount; i++) // fill the list of selected names
+        bool& Active;
+        explicit MenuGuard(bool& active) : Active(active) { Active = true; }
+        ~MenuGuard() { Active = false; }
+    } guard(ActionChoiceMenuActive);
+    CMenuPopup popup;
+    std::vector<std::wstring> actions;
+    std::size_t index = 0;
+    // Find deliberately uses the legacy Unknown Show-only-when context: panel
+    // rules do not filter found files. All labels/icons here belong to snapshot.
+    std::function<bool(CMenuPopup&, bool)> fill = [&](CMenuPopup& menu, bool nested)
+    {
+        unsigned added = 0;
+        while (index < snapshot->Rows.size())
         {
-            findItem = ListView_GetNextItem(FoundFilesListView->HWindow, findItem, LVNI_SELECTED);
-            if (findItem != -1)
+            const auto& row = snapshot->Rows[index];
+            MENU_ITEM_INFO item{};
+            item.Mask = MENU_MASK_TYPE;
+            if (row.Type == UserMenuNode::SubmenuEnd)
             {
-                CFoundFilesData* file = FoundFilesListView->At(findItem);
-                if (!AppendUserMenuArgument(list, file->NameW.c_str(), file->NameW.length(), USRMNUARGS_MAXLEN - 1))
-                    break;
+                ++index;
+                if (nested) break;
+                continue; // an orphan closing marker cannot hide following rows
             }
-        }
-        if (i < selectedCount)
-            list.clear(); // the expanded command cannot carry the complete selection
-        userMenuAdvancedData.ListOfSelNamesIsEmpty = FALSE; // not a concern for Find (otherwise the User Menu would not open)
-
-        std::wstring& listFull = userMenuAdvancedData.ListOfSelFullNames;
-        findItem = -1;
-        for (i = 0; i < selectedCount; i++) // fill the list of selected names
-        {
-            findItem = ListView_GetNextItem(FoundFilesListView->HWindow, findItem, LVNI_SELECTED);
-            if (findItem != -1)
+            if (row.Type == UserMenuNode::Separator)
             {
-                CFoundFilesData* file = FoundFilesListView->At(findItem);
-                std::wstring fullName = file->PathW;
-                SalPathAppendW(fullName, file->NameW.c_str());
-                if (!AppendUserMenuArgument(listFull, fullName.c_str(), fullName.size(), USRMNUARGS_MAXLEN - 1))
-                    break;
+                item.Type = MENU_TYPE_SEPARATOR;
+                ++index;
+                if (!menu.InsertItem(-1, TRUE, &item)) return false;
+                continue;
             }
-        }
-        if (i < selectedCount)
-            listFull.clear(); // the expanded command cannot carry the complete selection
-        userMenuAdvancedData.ListOfSelFullNamesIsEmpty = FALSE; // not a concern for Find (otherwise the User Menu would not open)
-
-        userMenuAdvancedData.FullPathLeft.clear();
-        userMenuAdvancedData.FullPathRight.clear();
-        userMenuAdvancedData.FullPathInactive = &userMenuAdvancedData.FullPathLeft;
-
-        int comp1 = -1;
-        int comp2 = -1;
-        if (selectedCount == 1)
-            comp1 = ListView_GetNextItem(FoundFilesListView->HWindow, -1, LVNI_SELECTED);
-        else
-        {
-            if (selectedCount == 2)
+            std::wstring text = row.Label;
+            item.Mask |= MENU_MASK_STRING | MENU_MASK_ICON;
+            item.Type = MENU_TYPE_STRING;
+            item.HIcon = static_cast<HICON>(snapshot->Icons[index].get());
+            if (row.Type == UserMenuNode::SubmenuBegin)
             {
-                comp1 = ListView_GetNextItem(FoundFilesListView->HWindow, -1, LVNI_SELECTED);
-                comp2 = ListView_GetNextItem(FoundFilesListView->HWindow, comp1, LVNI_SELECTED);
+                auto child = std::make_unique<CMenuPopup>();
+                item.Mask |= MENU_MASK_SUBMENU;
+                item.String = text.data();
+                item.SubMenu = child.get();
+                if (!menu.InsertItem(-1, TRUE, &item)) return false;
+                auto submenu = child.release(); // parent popup owns this child
+                ++index;
+                if (!fill(*submenu, true)) return false;
             }
+            else
+            {
+                text = text.substr(0, text.find(L'\t'));
+                const auto shortcut = NamedActions->ShortcutText(row.Id);
+                if (!shortcut.empty()) text += L'\t' + shortcut;
+                item.Mask |= MENU_MASK_ID | MENU_MASK_STATE;
+                item.ID = static_cast<DWORD>(actions.size() + 1);
+                item.State = row.Command.empty() ? MENU_STATE_GRAYED : 0;
+                item.String = text.data();
+                if (!menu.InsertItem(-1, TRUE, &item)) return false;
+                actions.push_back(row.Id);
+                ++index;
+            }
+            ++added;
         }
-        userMenuAdvancedData.CompareNamesAreDirs = FALSE;
-        userMenuAdvancedData.CompareNamesReversed = FALSE;
-        if (comp1 != -1 && comp2 != -1 &&
-            FoundFilesListView->At(comp1)->IsDir != FoundFilesListView->At(comp2)->IsDir)
+        if (!added)
         {
-            comp1 = -1;
-            comp2 = -1;
+            MENU_ITEM_INFO item{};
+            item.Mask = MENU_MASK_TYPE | MENU_MASK_STATE | MENU_MASK_STRING;
+            item.Type = MENU_TYPE_STRING;
+            item.State = MENU_STATE_GRAYED;
+            item.String = LoadStrW(IDS_EMPTYUSERMENU);
+            if (!menu.InsertItem(-1, TRUE, &item)) return false;
         }
-        if (comp1 == -1)
-            userMenuAdvancedData.CompareName1.clear();
-        else
-        {
-            CFoundFilesData* file = FoundFilesListView->At(comp1);
-            userMenuAdvancedData.CompareNamesAreDirs = file->IsDir;
-            userMenuAdvancedData.CompareName1 = file->PathW;
-            SalPathAppendW(userMenuAdvancedData.CompareName1, file->NameW.c_str());
-        }
-        if (comp2 == -1)
-            userMenuAdvancedData.CompareName2.clear();
-        else
-        {
-            CFoundFilesData* file = FoundFilesListView->At(comp2);
-            userMenuAdvancedData.CompareNamesAreDirs = file->IsDir;
-            userMenuAdvancedData.CompareName2 = file->PathW;
-            SalPathAppendW(userMenuAdvancedData.CompareName2, file->NameW.c_str());
-        }
-
-        CUMDataFromFind data(FoundFilesListView->HWindow);
-        MainWindow->UserMenu(HWindow, cmd - CM_USERMENU_MIN,
-                             GetNextItemFromFind, &data, &userMenuAdvancedData);
-        SetFocus(FoundFilesListView->HWindow);
-    }
+        return true;
+    };
+    if (!fill(popup, false)) return false;
+    POINT point{};
+    GetListViewContextMenuPos(FoundFilesListView->HWindow, &point);
+    const auto selected = popup.Track(MENU_TRACK_RETURNCMD, point.x, point.y, HWindow, nullptr);
+    if (!selected || selected > actions.size()) return false;
+    auto source = origin;
+    source.Source = ActionSource::Menu;
+    unsigned modifiers = 0;
+    if (popup.GetSelectionModifiers(modifiers)) source.InputModifiers = static_cast<std::uint16_t>(modifiers);
+    return NamedActions->Invoke(actions[selected - 1], source) == DispatchResult::Executed;
 }
 
 void CFindDialog::OnCopyNameToClipboard(CCopyNameToClipboardModeEnum mode)
@@ -3995,7 +3987,7 @@ BOOL CFindDialog::CanCloseWindow()
     // we used to get bug reports with crashes in CFindDialog::StopSearch()
     // likely because the window was being destroyed while still inside the method
     // this check on CanClose disappeared after version 1.52
-    if (!CanClose)
+    if (!CanClose || (NamedActions && NamedActions->Active()))
         return FALSE;
 
     // if CShellExecuteWnd windows exist, we offer to cancel closing or send a bug report and terminate
@@ -4084,18 +4076,131 @@ BOOL CFindDialog::ManageHiddenShortcuts(const MSG* msg)
     return FALSE; // not our message
 }
 
-void CFindDialog::SetFullRowSelect(BOOL fullRow)
+void CFindDialog::SetFullRowSelect()
 {
-    Configuration.FindFullRowSelect = fullRow;
 
     // notify all find dialogs about the change
     FindDialogQueue.BroadcastMessage(WM_USER_FINDFULLROWSEL, 0, 0);
+}
+
+bool CFindDialog::TranslateActionShortcut(const MSG& message)
+{
+    if (FoundFilesListView && ListView_GetEditControl(FoundFilesListView->HWindow)) return false;
+    return NamedActions && NamedActions->Translate(message);
+}
+
+std::array<std::uint64_t, 8> CFindDialog::CaptureActionState()
+{
+    if (!FoundFilesListView) return {};
+    // Saving settings on this UI thread wakes the main catalogue owner. Settle
+    // that publication before a fresh root or nested menu captures its origin;
+    // otherwise the queued rebuild can invalidate the first actual choice.
+    if (ActionTargets) ActionTargets->SettleSavedFind();
+    // Programmatic combo updates need not emit CBN_EDITCHANGE. Compare owned
+    // text as well as notifications so queued search uses its captured inputs.
+    const std::array<std::wstring, 3> input{
+        GetWindowTextStringW(GetDlgItem(HWindow, IDC_FIND_NAMED)),
+        GetWindowTextStringW(GetDlgItem(HWindow, IDC_FIND_LOOKIN)),
+        GetWindowTextStringW(GetDlgItem(HWindow, IDC_FIND_CONTAINING))};
+    std::uint64_t flags = 0;
+    unsigned bit = 0;
+    for (const unsigned control : {IDC_FIND_INCLUDE_SUBDIR, IDC_FIND_GREP, IDC_FIND_HEX,
+        IDC_FIND_WHOLE, IDC_FIND_CASE, IDC_FIND_REGULAR})
+        flags |= static_cast<std::uint64_t>(IsDlgButtonChecked(HWindow, control) == BST_CHECKED) << bit++;
+    flags |= static_cast<std::uint64_t>(SendDlgItemMessageW(HWindow, IDC_FIND_FILETYPE, CB_GETCURSEL, 0, 0) + 1) << 8;
+    const auto savedRevision = FindOptions.Read()->Revision;
+    const auto ignoreRevision = FindIgnore.Version();
+    const auto displayRevision = Configuration.FindDisplay.Read().Revision;
+    if (input != ActionInputText || flags != ActionInputFlags || savedRevision != SavedFindRevision || ignoreRevision != IgnoreFindRevision || displayRevision != FindDisplayRevision)
+    {
+        SavedFindRevision = savedRevision;
+        IgnoreFindRevision = ignoreRevision;
+        FindDisplayRevision = displayRevision;
+        ActionInputText = input;
+        ActionInputFlags = flags;
+        MarkActionStateChanged();
+    }
+    return {ActionStateGeneration, FoundFilesListView->ActionGeneration.load(),
+        static_cast<std::uint64_t>(ListView_GetItemCount(FoundFilesListView->HWindow)),
+        static_cast<std::uint64_t>(SearchInProgress), static_cast<std::uint64_t>(FindManageInUse),
+        static_cast<std::uint64_t>(FindIgnoreInUse), static_cast<std::uint64_t>(Log.GetCount()),
+        static_cast<std::uint64_t>(GrepData.FindDuplicates) | (static_cast<std::uint64_t>(GrepData.FindDupFlags) << 1)};
+}
+
+std::function<bool()> CFindDialog::CaptureFormContinuation()
+{
+    if (!NamedActions || !ActionService) return [] { return true; };
+    const auto before = CaptureActionState();
+    const auto input = NamedActions->InputRevision();
+    const auto generation = ActionService->Read();
+    const auto window = HWindow;
+    return [this, before, input, generation, window] {
+        if (!window || HWindow != window || !IsWindow(window) || !NamedActions || !input) return false;
+        const auto current = ActionService->Read();
+        const auto state = CaptureActionState();
+        return NamedActions->InputRevision() == input && state == before && current->Bindings && generation->Bindings &&
+            current->CatalogueGeneration == generation->CatalogueGeneration && current->Bindings->Generation == generation->Bindings->Generation;
+    };
+}
+
+void CFindDialog::MarkActionStateChanged()
+{
+    ++ActionStateGeneration;
+    if (NamedActions) NamedActions->InvalidateSource();
+}
+
+sally::commands::Availability CFindDialog::QueryAction(unsigned command)
+{
+    if (!HWindow || !FoundFilesListView || !CanClose || ListView_GetEditControl(FoundFilesListView->HWindow))
+        return {false, false, LoadStrW(IDS_ACTION_UNAVAILABLE)};
+    const auto list = FoundFilesListView->HWindow;
+    const bool results = sally::commands::ContextActionFocus(HWindow) == list;
+    const int count = ListView_GetItemCount(list);
+    const int selected = ListView_GetSelectedCount(list);
+    const int focused = ListView_GetNextItem(list, -1, LVNI_FOCUSED);
+    const bool file = focused >= 0 && !FoundFilesListView->At(focused)->IsDir;
+    bool enabled = false, checked = false;
+    switch (command)
+    {
+    case CM_FIND_NOW: case CM_FIND_DUPLICATES: case CM_FIND_LOAD_RESULTS:
+        enabled = !SearchInProgress; break;
+    case CM_FIND_INTERSECT: case CM_FIND_SUBTRACT: case CM_FIND_APPEND: case CM_FIND_SAVE_RESULTS:
+        enabled = !SearchInProgress && count > 0; break;
+    case IDC_FIND_ADVANCED: case IDC_FIND_LOOKIN_BROWSE: case IDC_FIND_REGEXP_BROWSE:
+        enabled = !SearchInProgress && GetDlgItem(HWindow, command) && IsWindowEnabled(GetDlgItem(HWindow, command)) && IsWindowVisible(GetDlgItem(HWindow, command)); break;
+    case CM_FIND_MESSAGES: enabled = Log.GetCount() > 0; break;
+    case CM_FIND_ADD_CURRENT: case CM_FIND_MANAGE: enabled = !FindManageInUse; break;
+    case CM_FIND_IGNORE: enabled = !FindIgnoreInUse; break;
+    case CM_FIND_SHOWERRORS: enabled = true; checked = Configuration.FindDisplay.Read().ShowErrors != FALSE; break;
+    case CM_FIND_FULLROWSEL: enabled = true; checked = Configuration.FindDisplay.Read().FullRowSelect != FALSE; break;
+    case CM_FIND_USERMENU:
+        enabled = results && selected > 0 && ActionTargets && ActionTargets->Read() && ActionTargets->UserMenu(); break;
+    case CM_FIND_OPEN: case CM_FIND_OPENSEL: case CM_FIND_DELETE:
+    case CM_FIND_PROPERTIES: case CM_FIND_CLIPCUT: case CM_FIND_CLIPCOPY: case CM_FIND_HIDESEL:
+        enabled = results && selected > 0; break;
+    case CM_FIND_FOCUS: enabled = results && focused >= 0 && ActionTargets && ActionTargets->Read(); break;
+    case CM_FIND_VIEW: case CM_FIND_ALTVIEW: case CM_FIND_EDIT:
+        enabled = results && file && ActionTargets && ActionTargets->Read(); break;
+    case CM_FIND_VIEW_WITH: case CM_FIND_EDIT_WITH:
+        enabled = results && file && ActionTargets && ActionTargets->Read() && ActionTargets->Choices(); break;
+    case CM_FIND_CLIPCOPYFULLNAME: case CM_FIND_CLIPCOPYNAME: case CM_FIND_CLIPCOPYFULLPATH: case CM_FIND_CLIPCOPYUNCNAME:
+        enabled = results && selected == 1; break;
+    case CM_FIND_SELECTALL: case CM_FIND_INVERTSEL: enabled = results && count > 0; break;
+    case CM_FIND_HIDE_DUP: enabled = count > 0; break;
+    case CM_FIND_NAME: case CM_FIND_SIZE:
+        enabled = count > 0 && (!GrepData.FindDuplicates ||
+            ((GrepData.FindDupFlags & FIND_DUPLICATES_NAME) && (GrepData.FindDupFlags & FIND_DUPLICATES_SIZE))); break;
+    case CM_FIND_PATH: case CM_FIND_TIME: enabled = count > 0 && !GrepData.FindDuplicates; break;
+    case CM_COMMAND_PALETTE: case CM_HELP_CONTENTS: case CM_HELP_INDEX: case CM_HELP_SEARCH: enabled = true; break;
+    }
+    return {enabled, checked, enabled ? std::wstring{} : std::wstring(LoadStrW(IDS_ACTION_UNAVAILABLE))};
 }
 
 INT_PTR
 CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CFindDialog::DialogProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    if (NamedActions && NamedActions->HandleMessage(uMsg, wParam, lParam)) return TRUE;
     switch (uMsg)
     {
     case WM_PAINT:
@@ -4153,7 +4258,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         FoundFilesListView = new CFoundFilesListView(HWindow, IDC_FIND_RESULTS, this);
         ListView_SetUnicodeFormat(FoundFilesListView->HWindow, TRUE);
 
-        SetFullRowSelect(Configuration.FindFullRowSelect);
+        SetFullRowSelect();
 
         TBHeader = new CFindTBHeader(HWindow, IDC_FIND_FOUND_FILES);
 
@@ -4223,12 +4328,11 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         SetWindowTextW(HWindow, LoadStrW(IDS_FF_NAME));
 
-        int i;
-        for (i = 0; i < FindOptions.GetCount(); i++)
-            if (FindOptions.At(i)->AutoLoad)
+        const auto savedOptions = FindOptions.Read();
+        for (const auto& item : savedOptions->Items)
+            if (item.AutoLoad)
             {
-                const std::wstring text = FormatStrW(LoadStrW(IDS_FF_AUTOLOAD),
-                                                     FindOptions.At(i)->ItemName.c_str());
+                const std::wstring text = FormatStrW(LoadStrW(IDS_FF_AUTOLOAD), item.ItemName.c_str());
                 SendMessageW(HStatusBar, SB_SETTEXTW, 1 | SBT_NOBORDERS,
                              (LPARAM)text.c_str());
                 break;
@@ -4238,10 +4342,83 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         ShowWindow(GetDlgItem(HWindow, IDC_FIND_INCLUDE_ARCHIVES), FALSE);
 
         EnableControls();
+        if (ActionService)
+        {
+            NamedActions = std::make_unique<sally::commands::NativeActionContext>(ActionService, HWindow, L"core.find",
+                sally::commands::NativeContextCallbacks{
+                    [this] { return GetFocus() == FoundFilesListView->HWindow ? L"core.find.results" : L"core.find"; },
+                    [this] { return CaptureActionState(); },
+                    [this](const sally::commands::Action& action, const sally::commands::Origin& origin)
+                    {
+                        if (action.Adapter == sally::commands::SavedFindActionAdapter)
+                        {
+                            const auto saved = ActionTargets ? ActionTargets->SavedFind() : nullptr;
+                            if (!saved || saved->CatalogueGeneration != origin.CatalogueGeneration || SearchInProgress) return sally::commands::Availability{};
+                            for (const auto& row : saved->Source->Actions)
+                                if (row.Id == action.Id) return QueryAction(CM_FIND_NOW);
+                            return sally::commands::Availability{};
+                        }
+                        if (action.Adapter & sally::commands::UserMenuChoiceAdapter)
+                        {
+                            const auto menu = ActionTargets ? ActionTargets->UserMenu() : nullptr;
+                            if (!menu || menu->CatalogueGeneration != origin.CatalogueGeneration) return sally::commands::Availability{};
+                            for (const auto& row : menu->Rows)
+                                if (row.Type == sally::commands::UserMenuNode::Command && row.Id == action.Id && !row.Command.empty()) return QueryAction(CM_FIND_USERMENU);
+                            return sally::commands::Availability{};
+                        }
+                        if (action.Adapter & sally::commands::FileChoiceAdapter)
+                        {
+                            const auto choices = ActionTargets ? ActionTargets->Choices() : nullptr;
+                            if (!choices || choices->CatalogueGeneration != origin.CatalogueGeneration) return sally::commands::Availability{};
+                            for (const auto& choice : choices->Entries)
+                                if (choice.Id == action.Id) return QueryAction(static_cast<unsigned>(action.Adapter));
+                            return sally::commands::Availability{};
+                        }
+                        return QueryAction(static_cast<unsigned>(action.Adapter));
+                    },
+                    [this](const sally::commands::Action& action, const sally::commands::Origin& origin)
+                    {
+                        if (action.Adapter == sally::commands::SavedFindActionAdapter)
+                            return ApplySavedFind(action.Id, origin);
+                        if (action.Adapter & sally::commands::UserMenuChoiceAdapter)
+                            return OnUserMenuChoice(action.Id, origin);
+                        if (action.Adapter == CM_FIND_USERMENU) return OnUserMenu(origin);
+                        if (action.Adapter & sally::commands::FileChoiceAdapter)
+                            return OnOpenFile(static_cast<unsigned>(action.Adapter), origin, action.Id);
+                        if (action.Adapter == CM_FIND_VIEW_WITH || action.Adapter == CM_FIND_EDIT_WITH)
+                            return OnOpenWith(static_cast<unsigned>(action.Adapter), origin);
+                        if (action.Adapter == CM_FIND_DELETE)
+                        {
+                            OnDelete((origin.InputModifiers & sally::commands::Shift) == 0);
+                            return true;
+                        }
+                        if (action.Adapter == CM_FIND_FOCUS)
+                        {
+                            return OnFocusFile(origin);
+                        }
+                        if (action.Adapter == CM_FIND_VIEW || action.Adapter == CM_FIND_ALTVIEW || action.Adapter == CM_FIND_EDIT)
+                        {
+                            return OnOpenFile(static_cast<unsigned>(action.Adapter), origin);
+                        }
+                        DialogProc(WM_COMMAND, static_cast<WPARAM>(action.Adapter), 0);
+                        return true;
+                    },
+                    [this] { return ActionTargets ? ActionTargets->Read() : nullptr; }});
+            NamedActions->EnablePalette(ActionTargets);
+            SavedFindObserver = FindOptions.Watch(NamedActions->SourceInvalidator());
+            NamedActions->ReplaceMenuCommands(CM_FIND_OPTIONS_FIRST, CM_FIND_OPTIONS_LAST, {});
+            FoundFilesListView->ActionInvalidator = NamedActions->SourceInvalidator();
+            NamedActions->UpdateMenu(*MainMenu);
+        }
+        if (WindowActionService)
+        {
+            DialogActionSource = sally::commands::AttachFindDialogActionSource(HWindow, WindowActionService,
+                [this] { return CaptureActionState(); }, [this] { return NamedActions ? NamedActions->HoldContinuation() : nullptr; },
+                [this] { return NamedActions ? NamedActions->RevisionIdentity() : sally::commands::Origin{}; });
+            if (!DialogActionSource) { DlgFailed = TRUE; DestroyWindow(HWindow); return TRUE; }
+        }
         ApplyFindDialogTheme(HWindow, HStatusBar);
         PostMessage(HWindow, WM_USER_FIND_DELAYED_THEME, 0, 0);
-        // Defer the active-panel override past the framework's initial transfer.
-        PostMessage(HWindow, WM_USER_FIND_LOOKIN_W_OVERRIDE, 0, 0);
         break;
     }
 
@@ -4298,31 +4475,14 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return TRUE;
     }
 
-    case WM_USER_FIND_LOOKIN_W_OVERRIDE:
-    {
-        // Re-apply the construction-time active-panel path after the framework's
-        // initial transfer has finished touching controls. This keeps new Find
-        // windows anchored to the active panel even when saved/autoloaded data
-        // or combo history left a stale value in the edit control. Explicit
-        // later preset loads can still replace the field through LoadControls.
-        const sally::find::LookInSeed& seed = InitialLookInSeed;
-        HWND hLegacyCombo = GetDlgItem(HWindow, IDC_FIND_LOOKIN);
-        ApplyInitialFindLookInSeed(hLegacyCombo, seed, Data.LookInText);
-        if (sally::find::HasInitialLookInSeed(seed))
-        {
-            ActivateWideLookInCombo(HWindow, Data.LookInText, LookInUnicodeFont);
-            ApplyFindComboSkin(GetDlgItem(HWindow, IDC_FIND_LOOKIN));
-        }
-        return TRUE;
-    }
-
     case WM_USER_FINDFULLROWSEL:
     {
         DWORD flags = ListView_GetExtendedListViewStyle(FoundFilesListView->HWindow);
-        BOOL hasFullRow = (flags & LVS_EX_FULLROWSELECT) != 0;
-        if (hasFullRow != Configuration.FindFullRowSelect)
+        const bool hasFullRow = (flags & LVS_EX_FULLROWSELECT) != 0;
+        const auto fullRow = Configuration.FindDisplay.Read().FullRowSelect;
+        if (hasFullRow != fullRow)
         {
-            if (Configuration.FindFullRowSelect)
+            if (fullRow)
                 flags |= LVS_EX_FULLROWSELECT;
             else
                 flags &= ~LVS_EX_FULLROWSELECT;
@@ -4368,6 +4528,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     // used for remote closing of the window because Salamander is shutting down
     case WM_USER_CLOSEFIND:
     {
+        if (NamedActions && NamedActions->DeferClose(uMsg, wParam, lParam)) return TRUE;
         if (SearchInProgress)
             StopSearch();
         DestroyWindow(HWindow);
@@ -4376,98 +4537,15 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_INITMENUPOPUP:
     {
-        // menu enablers
-        if (FoundFilesListView != NULL && FoundFilesListView->HWindow != NULL)
+        if (NamedActions)
         {
-            CMenuPopup* popup = (CMenuPopup*)(CGUIMenuPopupAbstract*)wParam;
-            WORD popupID = HIWORD(lParam);
-
-            BOOL lvFocused = GetFocus() == FoundFilesListView->HWindow;
-            DWORD totalCount = ListView_GetItemCount(FoundFilesListView->HWindow);
-            BOOL selectedCount = ListView_GetSelectedCount(FoundFilesListView->HWindow);
-            int focusedIndex = ListView_GetNextItem(FoundFilesListView->HWindow, -1, LVNI_FOCUSED);
-            BOOL focusedIsFile = focusedIndex != -1 && !FoundFilesListView->At(focusedIndex)->IsDir;
-
-            switch (popupID)
+            auto popup = static_cast<CMenuPopup*>(reinterpret_cast<CGUIMenuPopupAbstract*>(wParam));
+            if (popup)
             {
-            case CML_FIND_FILES:
-            {
-                popup->EnableItem(CM_FIND_OPEN, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_OPENSEL, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_FOCUS, FALSE, lvFocused && focusedIndex != -1);
-                popup->EnableItem(CM_FIND_HIDESEL, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_HIDE_DUP, FALSE, totalCount > 0);
-                popup->EnableItem(CM_FIND_VIEW, FALSE, lvFocused && focusedIsFile);
-                popup->EnableItem(CM_FIND_VIEW_WITH, FALSE, lvFocused && focusedIsFile);
-                popup->EnableItem(CM_FIND_ALTVIEW, FALSE, lvFocused && focusedIsFile);
-                popup->EnableItem(CM_FIND_EDIT, FALSE, lvFocused && focusedIsFile);
-                popup->EnableItem(CM_FIND_EDIT_WITH, FALSE, lvFocused && focusedIsFile);
-                popup->EnableItem(CM_FIND_DELETE, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_USERMENU, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_PROPERTIES, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_SAVE_RESULTS, FALSE, !SearchInProgress && totalCount > 0);
-                popup->EnableItem(CM_FIND_LOAD_RESULTS, FALSE, !SearchInProgress);
-                break;
-            }
-
-            case CML_FIND_FIND:
-            {
-                popup->EnableItem(CM_FIND_NOW, FALSE, !SearchInProgress);
-                popup->EnableItem(CM_FIND_INTERSECT, FALSE, !SearchInProgress && totalCount > 0);
-                popup->EnableItem(CM_FIND_SUBTRACT, FALSE, !SearchInProgress && totalCount > 0);
-                popup->EnableItem(CM_FIND_APPEND, FALSE, !SearchInProgress && totalCount > 0);
-                popup->EnableItem(CM_FIND_DUPLICATES, FALSE, !SearchInProgress);
-                popup->EnableItem(CM_FIND_MESSAGES, FALSE, Log.GetCount() > 0);
-                break;
-            }
-
-            case CML_FIND_EDIT:
-            {
-                popup->EnableItem(CM_FIND_CLIPCUT, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_CLIPCOPY, FALSE, lvFocused && selectedCount > 0);
-                popup->EnableItem(CM_FIND_CLIPCOPYFULLNAME, FALSE, lvFocused && selectedCount == 1);
-                popup->EnableItem(CM_FIND_CLIPCOPYNAME, FALSE, lvFocused && selectedCount == 1);
-                popup->EnableItem(CM_FIND_CLIPCOPYFULLPATH, FALSE, lvFocused && selectedCount == 1);
-                popup->EnableItem(CM_FIND_CLIPCOPYUNCNAME, FALSE, lvFocused && selectedCount == 1);
-                popup->EnableItem(CM_FIND_SELECTALL, FALSE, lvFocused && totalCount > 0);
-                popup->EnableItem(CM_FIND_INVERTSEL, FALSE, lvFocused && totalCount > 0);
-                break;
-            }
-
-            case CML_FIND_VIEW:
-            {
-                BOOL enabledNameSize = TRUE;
-                BOOL enabledPathTime = TRUE;
-                if (GrepData.FindDuplicates)
-                {
-                    enabledPathTime = FALSE; // path and time are irrelevant for duplicates
-                    // sorting by name and size works for duplicates only
-                    // if the search was by the same name and size
-                    enabledNameSize = (GrepData.FindDupFlags & FIND_DUPLICATES_NAME) &&
-                                      (GrepData.FindDupFlags & FIND_DUPLICATES_SIZE);
-                }
-                popup->EnableItem(CM_FIND_NAME, FALSE, enabledNameSize && totalCount > 0);
-                popup->EnableItem(CM_FIND_PATH, FALSE, enabledPathTime && totalCount > 0);
-                popup->EnableItem(CM_FIND_TIME, FALSE, enabledPathTime && totalCount > 0);
-                popup->EnableItem(CM_FIND_SIZE, FALSE, enabledNameSize && totalCount > 0);
-                break;
-            }
-
-            case CML_FIND_OPTIONS:
-            {
-                static int count = -1;
-                if (count == -1)
-                    count = popup->GetItemCount();
-
-                popup->CheckItem(CM_FIND_SHOWERRORS, FALSE, Configuration.ShowGrepErrors);
-                popup->CheckItem(CM_FIND_FULLROWSEL, FALSE, Configuration.FindFullRowSelect);
-                // if the manage dialog is open, disable it in another window and also disable adding to the list
-                popup->EnableItem(CM_FIND_ADD_CURRENT, FALSE, !FindManageInUse);
-                popup->EnableItem(CM_FIND_MANAGE, FALSE, !FindManageInUse);
-                popup->EnableItem(CM_FIND_IGNORE, FALSE, !FindIgnoreInUse);
-                FindOptions.InitMenu(popup, !SearchInProgress, count);
-                break;
-            }
+                // Native shell IDs belong to the provider, not the Sally menu
+                // catalogue. Its items are loaded only after this notification.
+                if (HIWORD(lParam) == CML_FIND_OPTIONS) PopulateSavedFindMenu(*popup);
+                if (!popup->GetTemplateMenu()) NamedActions->UpdateMenu(*popup);
             }
         }
         break;
@@ -4524,12 +4602,21 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_HELP:
     {
-        PostMessage(HWindow, WM_COMMAND, CM_HELP_CONTENTS, 0);
+        if (!sally::commands::PostContextActionCommand(HWindow, CM_HELP_CONTENTS, 0, sally::commands::ActionSource::Direct))
+            PostMessage(HWindow, WM_COMMAND, CM_HELP_CONTENTS, 0);
         return TRUE;
     }
 
     case WM_COMMAND:
     {
+        if (NamedActions && LOWORD(wParam) == IDOK && !SearchInProgress && HIWORD(wParam) <= 1)
+        {
+            NamedActions->Invoke(L"core.find.now", NamedActions->Capture());
+            return TRUE;
+        }
+        if (NamedActions && NamedActions->RouteCommand(wParam, lParam)) return TRUE;
+        if (HIWORD(wParam) == EN_CHANGE || HIWORD(wParam) == CBN_EDITCHANGE || HIWORD(wParam) == CBN_SELCHANGE ||
+            (lParam && HIWORD(wParam) == BN_CLICKED)) MarkActionStateChanged();
         if (FoundFilesListView != NULL && ListView_GetEditControl(FoundFilesListView->HWindow) != NULL)
             return 0; // the list view sends some commands while editing
         // The selection-sync block that stood here copied the wide item
@@ -4538,7 +4625,8 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // selection into its own edit; there is nothing to synchronise.
         if (LOWORD(wParam) >= CM_FIND_OPTIONS_FIRST && LOWORD(wParam) <= CM_FIND_OPTIONS_LAST)
         {
-            LoadControls(LOWORD(wParam) - CM_FIND_OPTIONS_FIRST);
+            // Ordinal transport commands cannot bypass the captured identity
+            // route, including when a binding was explicitly removed.
             return TRUE;
         }
 
@@ -4664,7 +4752,7 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             const CExecuteItem* item = TrackExecuteMenu(HWindow, IDC_FIND_REGEXP_BROWSE,
                                                         IDC_FIND_CONTAINING, TRUE,
-                                                        RegularExpressionItems);
+                                                        RegularExpressionItems, 0, CaptureFormContinuation());
             if (item != NULL)
             {
                 BOOL regular = (IsDlgButtonChecked(HWindow, IDC_FIND_REGULAR) == BST_CHECKED);
@@ -4723,9 +4811,14 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_FIND_ADVANCED:
         {
-            CFilterCriteriaDialog dlg(HWindow, &Data.Criteria, TRUE);
-            if (dlg.Execute() == IDOK)
+            const auto canContinue = CaptureFormContinuation();
+            auto criteria = Data.Criteria;
+            CFilterCriteriaDialog dlg(HWindow, &criteria, TRUE);
+            if (dlg.Execute() == IDOK && canContinue())
+            {
+                Data.Criteria = std::move(criteria);
                 UpdateAdvancedText();
+            }
             return TRUE;
         }
 
@@ -4748,9 +4841,8 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case CM_FIND_MANAGE:
         {
-            if (FindManageInUse)
+            if (FindManageInUse.exchange(TRUE))
                 return 0;
-            FindManageInUse = TRUE;
             TransferData(ttDataFromWindow);
             CFindManageDialog dlg(HWindow, &Data);
             if (dlg.IsGood())
@@ -4761,9 +4853,8 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case CM_FIND_IGNORE:
         {
-            if (FindIgnoreInUse)
+            if (FindIgnoreInUse.exchange(TRUE))
                 return 0;
-            FindIgnoreInUse = TRUE;
             TransferData(ttDataFromWindow);
             CFindIgnoreDialog dlg(HWindow, &FindIgnore);
             if (dlg.IsGood())
@@ -4774,6 +4865,11 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDC_FIND_LOOKIN_BROWSE:
         {
+            HWND hCombo = GetDlgItem(HWindow, IDC_FIND_LOOKIN);
+            const std::wstring current = GetWindowTextWide(hCombo);
+            DWORD start = 0, end = 0;
+            SendMessageW(hCombo, CB_GETEDITSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+            const auto canContinue = CaptureFormContinuation();
             RECT r;
             GetWindowRect(GetDlgItem(HWindow, IDC_FIND_LOOKIN_BROWSE), &r);
             POINT p;
@@ -4813,17 +4909,12 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
 
             DWORD cmd = menu.Track(MENU_TRACK_VERTICAL | MENU_TRACK_RETURNCMD, p.x, p.y, HWindow, &r);
 
+            if (cmd && !canContinue()) return TRUE;
             if (cmd != 0)
             {
                 if (cmd == 1)
                 {
                     // Browse...
-                    HWND hCombo = GetDlgItem(HWindow, IDC_FIND_LOOKIN);
-                    std::wstring current = GetWindowTextWide(hCombo);
-                    DWORD start = 0;
-                    DWORD end = 0;
-                    SendMessage(hCombo, CB_GETEDITSEL, (WPARAM)&start, (LPARAM)&end);
-
                     std::wstring pathW;
                     size_t startPos = start;
                     size_t endPos = end;
@@ -4835,7 +4926,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                         pathW.assign(current, startPos, endPos - startPos);
 
                     if (GetTargetDirectoryW(HWindow, HWindow, LoadStrW(IDS_CHANGE_DIRECTORY),
-                                            LoadStrW(IDS_BROWSECHANGEDIRTEXT), pathW, FALSE, pathW.c_str()))
+                                            LoadStrW(IDS_BROWSECHANGEDIRTEXT), pathW, FALSE, pathW.c_str()) && canContinue())
                         ReplaceFindLookInSelectionW(hCombo, pathW, start, end);
                     return TRUE;
                 }
@@ -5012,13 +5103,14 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
 
         case CM_FIND_SHOWERRORS:
         {
-            Configuration.ShowGrepErrors = !Configuration.ShowGrepErrors;
+            Configuration.FindDisplay.ToggleErrors();
             return TRUE;
         }
 
         case CM_FIND_FULLROWSEL:
         {
-            SetFullRowSelect(!Configuration.FindFullRowSelect);
+            Configuration.FindDisplay.ToggleFullRow();
+            SetFullRowSelect();
             return TRUE;
         }
 
@@ -5144,8 +5236,8 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
             {
             case NM_DBLCLK:
             {
-                if (((LPNMITEMACTIVATE)lParam)->iItem >= 0) // double-click outside items does nothing
-                    OnOpen(TRUE);
+                if (((LPNMITEMACTIVATE)lParam)->iItem >= 0 && NamedActions)
+                    NamedActions->Invoke(L"core.find.open", NamedActions->Capture());
                 break;
             }
 
@@ -5251,7 +5343,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                                                    : GetSysColor(duplicate ? COLOR_3DFACE : COLOR_WINDOW);
                         COLORREF textColor = useDark ? colors.InputText : GetSysColor(COLOR_WINDOWTEXT);
 
-                        if (Configuration.FindFullRowSelect && selected)
+                        if (Configuration.FindDisplay.Read().FullRowSelect && selected)
                         {
                             if (GetFocus() == FoundFilesListView->HWindow)
                             {
@@ -5376,8 +5468,23 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 break;
             }
 
+            case LVN_ODSTATECHANGED:
+            {
+                const auto change = reinterpret_cast<NMLVODSTATECHANGE*>(lParam);
+                if ((change->uOldState ^ change->uNewState) & (LVIS_SELECTED | LVIS_FOCUSED))
+                {
+                    sally::commands::ViewerSources().Invalidate(reinterpret_cast<std::uintptr_t>(FoundFilesListView->HWindow));
+                    MarkActionStateChanged();
+                }
+                EnableToolBar();
+                if (!IsSearchInProgress()) UpdateStatusBar = TRUE;
+                break;
+            }
+
             case LVN_ITEMCHANGED:
             {
+                sally::commands::ViewerSources().Invalidate(reinterpret_cast<std::uintptr_t>(FoundFilesListView->HWindow));
+                MarkActionStateChanged();
                 NMLISTVIEW* lv = (NMLISTVIEW*)lParam;
                 if (lv->iItem >= 0 &&
                     (lv->uChanged & LVIF_STATE) != 0 &&
@@ -5400,140 +5507,8 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
             }
 
             case LVN_KEYDOWN:
-            {
-                NMLVKEYDOWN* kd = (NMLVKEYDOWN*)lParam;
-                BOOL controlPressed = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-                BOOL altPressed = (GetKeyState(VK_MENU) & 0x8000) != 0;
-                BOOL shiftPressed = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-                DWORD cmd = 0;
-                switch (kd->wVKey)
-                {
-                case VK_F3:
-                {
-                    if (!controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_VIEW;
-                    if (!controlPressed && altPressed && !shiftPressed)
-                        cmd = CM_FIND_ALTVIEW;
-                    if (controlPressed && !altPressed && shiftPressed)
-                        cmd = CM_FIND_VIEW_WITH;
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_NAME;
-                    break;
-                }
+                return 0; // NamedActions resolves command keys before dialog navigation.
 
-                case VK_F4:
-                {
-                    if (!controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_EDIT;
-                    if (controlPressed && !altPressed && shiftPressed)
-                        cmd = CM_FIND_EDIT_WITH;
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_PATH;
-                    break;
-                }
-
-                case VK_F5:
-                {
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_TIME;
-                    break;
-                }
-
-                case VK_F6:
-                {
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_SIZE;
-                    break;
-                }
-
-                case VK_DELETE:
-                {
-                    if (!controlPressed && !altPressed && !shiftPressed ||
-                        !controlPressed && !altPressed && shiftPressed)
-                        cmd = CM_FIND_DELETE;
-                    break;
-                }
-
-                case VK_F8:
-                {
-                    if (!controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_DELETE;
-                    break;
-                }
-
-                case VK_F9:
-                {
-                    if (!controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_USERMENU;
-                    break;
-                }
-
-                case VK_RETURN:
-                {
-                    if (!controlPressed && !altPressed)
-                        OnOpen(!shiftPressed);
-                    if (!controlPressed && altPressed && !shiftPressed)
-                    {
-                        cmd = CM_FIND_PROPERTIES;
-                        SkipCharacter = TRUE;
-                    }
-                    break;
-                }
-
-                case VK_SPACE:
-                {
-                    if (!controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_FOCUS;
-                    break;
-                }
-
-                case VK_INSERT:
-                {
-                    if (!controlPressed && altPressed && !shiftPressed)
-                        cmd = CM_FIND_CLIPCOPYFULLNAME;
-                    if (!controlPressed && altPressed && shiftPressed)
-                        cmd = CM_FIND_CLIPCOPYNAME;
-                    if (controlPressed && altPressed && !shiftPressed)
-                        cmd = CM_FIND_CLIPCOPYFULLPATH;
-                    if (controlPressed && !altPressed && shiftPressed)
-                        cmd = CM_FIND_CLIPCOPYUNCNAME;
-                    break;
-                }
-
-                case 'A':
-                {
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_SELECTALL;
-                    break;
-                }
-
-                case 'C':
-                {
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_CLIPCOPY;
-                    break;
-                }
-
-                case 'X':
-                {
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_CLIPCUT;
-                    break;
-                }
-
-                case 'H':
-                {
-                    if (controlPressed && !altPressed && !shiftPressed)
-                        cmd = CM_FIND_HIDESEL;
-                    if (controlPressed && !altPressed && shiftPressed)
-                        cmd = CM_FIND_HIDE_DUP;
-                    break;
-                }
-                }
-                if (cmd != 0)
-                    PostMessage(HWindow, WM_COMMAND, cmd, 0);
-                return 0;
-            }
             }
         }
         break;
@@ -5597,6 +5572,9 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
 
     case WM_DESTROY:
     {
+        sally::commands::CloseFindDialogActionSource(DialogActionSource);
+        SavedFindObserver.reset();
+        if (NamedActions) NamedActions->Stop();
         if (SearchInProgress)
             StopSearch();
 

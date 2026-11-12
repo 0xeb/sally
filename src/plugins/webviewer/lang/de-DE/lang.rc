@@ -31,3 +31,10 @@ STRINGTABLE
  IDS_SVG_LIGHT, "&Hell"
  IDS_SVG_DARK, "&Dunkel"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Befehlspalette"
+    IDS_COMMAND_REFRESH "&Aktualisieren"
+    IDS_COMMAND_CLOSE "&Beenden"
+END

@@ -9,6 +9,8 @@
 #include <tchar.h>
 
 #include <mutex>
+#include <map>
+#include "../shared/actions/MainTargetOrigin.h"
 #include <ostream>
 #include <string>
 #include <vector>
@@ -60,14 +62,22 @@ const wchar_t* const RetiredViewerMasks[] = {
     L"*.82i", L"*.83i", L"*.85i", L"*.86i", L"*.89i", L"*.92i", L"*.awd", L"*.bmi", L"*.cal", L"*.cdr",
     L"*.arw", L"*.blp", L"*.cr2", L"*.dng", L"*.orf", L"*.pef",
 };
-constexpr int InternalFocusSourceCommand = 910001;
+constexpr unsigned FocusCommandFirst = 920000, FocusCommandLast = 999999;
 constexpr int PluginMenuPasteClipboardCommand = 910002;
 constexpr int PluginMenuScreenCaptureCommand = 910003;
 constexpr int PluginMenuRefreshThumbnailsCommand = 910004;
 CSalamanderGeneralAbstract* SalamanderGeneral = nullptr;
 HINSTANCE DllInstance = nullptr;
 std::mutex PendingFocusMutex;
-std::wstring PendingFocusPath;
+struct PendingFocusRequest
+{
+    std::wstring Path;
+    std::weak_ptr<pictview::ViewerFocusSource> Source;
+    std::uint64_t Generation = 0, Expires = 0;
+    bool HasSource = false;
+};
+std::map<unsigned, PendingFocusRequest> PendingFocusRequests;
+unsigned NextFocusCommand = FocusCommandFirst;
 
 HINSTANCE PluginInstance()
 {
@@ -417,12 +427,36 @@ bool SaveHistoryFromHost()
     return saveHistory != FALSE;
 }
 
-std::wstring TakePendingFocusPath()
+std::wstring TakePendingFocusPath(unsigned command)
 {
+    PendingFocusRequest request;
+    {
+        std::lock_guard<std::mutex> lock(PendingFocusMutex);
+        const auto found = PendingFocusRequests.find(command);
+        if (found == PendingFocusRequests.end()) return {};
+        request = std::move(found->second); PendingFocusRequests.erase(found);
+    }
+    if (request.Expires <= GetTickCount64()) return {};
+    if (request.HasSource)
+    {
+        const auto source = request.Source.lock();
+        if (!source || !source->Alive.load() || source->Generation.load() != request.Generation) return {};
+    }
+    return std::move(request.Path);
+}
+unsigned PrepareFocusRequest(const wchar_t* path, const std::shared_ptr<pictview::ViewerFocusSource>& source)
+{
+    if (!path || !*path || (source && (!source->Alive.load() || source->Generation.load() == UINT64_MAX))) return 0;
+    PendingFocusRequest request{path, source, source ? source->Generation.load() : 0, GetTickCount64() + 500, source != nullptr};
     std::lock_guard<std::mutex> lock(PendingFocusMutex);
-    std::wstring path;
-    path.swap(PendingFocusPath);
-    return path;
+    for (auto item = PendingFocusRequests.begin(); item != PendingFocusRequests.end();)
+    {
+        const auto owner = item->second.Source.lock();
+        if (item->second.Expires <= GetTickCount64() || (item->second.HasSource && (!owner || !owner->Alive.load()))) item = PendingFocusRequests.erase(item);
+        else ++item;
+    }
+    if (PendingFocusRequests.size() >= 64 || NextFocusCommand > FocusCommandLast) return 0;
+    const auto command = NextFocusCommand++; PendingFocusRequests.emplace(command, std::move(request)); return command;
 }
 
 bool FindSourceFileForViewer(void* context,
@@ -589,12 +623,31 @@ bool FocusSourceFileForViewer(void* context,
         return false;
     }
 
-    {
-        std::lock_guard<std::mutex> lock(PendingFocusMutex);
-        PendingFocusPath = currentPath;
-    }
+    const auto command = PrepareFocusRequest(currentPath, {});
+    if (!command) return false;
+    salamander->PostMenuExtCommand(static_cast<int>(command), TRUE);
+    return true;
+}
 
-    salamander->PostMenuExtCommand(InternalFocusSourceCommand, TRUE);
+bool FocusSourceFileForViewerAtOrigin(void* context, const wchar_t* path,
+    sally::plugin_actions::MainTargetOrigin* destination,
+    const std::shared_ptr<pictview::ViewerFocusSource>& source, bool& busy)
+{
+    busy = false;
+    const auto general = static_cast<CSalamanderGeneralAbstract*>(context);
+    if (!general || !destination || !source) return false;
+    const auto heldSource = source; const auto generation = heldSource->Generation.load();
+    const std::wstring ownedPath = path ? path : L"";
+    const bool supported = destination->Supported();
+    if (!supported && !general->SalamanderIsNotBusy(nullptr)) { busy = true; return false; }
+    if (!heldSource->Alive.load() || heldSource->Generation.load() != generation) return false;
+    const auto command = PrepareFocusRequest(ownedPath.c_str(), heldSource);
+    if (!command) return false;
+    if (supported)
+    {
+        if (!destination->Post(command)) { TakePendingFocusPath(command); return false; }
+    }
+    else general->PostMenuExtCommand(static_cast<int>(command), TRUE);
     return true;
 }
 
@@ -621,6 +674,7 @@ public:
         sourceNavigation.QuerySelection = QuerySourceSelectionForViewer;
         sourceNavigation.ToggleSelection = ToggleSourceSelectionForViewer;
         sourceNavigation.FocusCurrentFile = FocusSourceFileForViewer;
+        sourceNavigation.FocusCurrentFileAtOrigin = FocusSourceFileForViewerAtOrigin;
 
         pictview::ViewerHostActions hostActions;
         hostActions.Context = SalamanderGeneral;
@@ -720,10 +774,10 @@ public:
             return FALSE; // the files changed are announced folder by folder
         }
 
-        if (id != InternalFocusSourceCommand)
+        if (id < static_cast<int>(FocusCommandFirst) || id > static_cast<int>(FocusCommandLast))
             return FALSE;
 
-        std::wstring focusPath = TakePendingFocusPath();
+        std::wstring focusPath = TakePendingFocusPath(static_cast<unsigned>(id));
         if (focusPath.empty() || SalamanderGeneral == nullptr)
             return FALSE;
 
@@ -800,6 +854,9 @@ public:
         }
         if (!pictview::CloseAllViewerWindows(force != FALSE))
             return FALSE;
+        {
+            std::lock_guard<std::mutex> lock(PendingFocusMutex); PendingFocusRequests.clear();
+        }
         pictview::ReleaseViewer();
         ReleaseWinLib(PluginInstance());
         return TRUE;

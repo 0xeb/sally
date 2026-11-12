@@ -195,3 +195,9 @@ STRINGTABLE
   IDS_ERRADDDIR_TOOLONG,      "Impossible d'ajouter 1 ou plusieurs répertoires à la liste. Le chemin est trop long.\nCertains répertoires ou fichiers peuvent manquer dans la liste d'archive."
   IDS_NAMEISTOOLONG,          "Le nom ""%s"" est trop long avec son chemin d'accès complet.\n\nChemin : %s"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Palette de commandes"
+    IDS_ACTION_CONFIGURE "C&onfigurer..."
+END

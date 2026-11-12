@@ -12,6 +12,7 @@
 #include "renderer.h"
 #include "dialogs.h"
 #include "dbviewer.h"
+#include "command_actions.h"
 #include "auxtools.h"
 #include "widefind.h"
 #include "common/Win32TextCodec.h"
@@ -19,6 +20,16 @@
 
 #define DBVIEWER_WIDEN2(x) L##x
 #define DBVIEWER_WIDEN(x) DBVIEWER_WIDEN2(x)
+
+#if defined(_M_IX86)
+#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
+#endif
+
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
+}
 
 // untranslated plugin name (used before the translated resources are needed + for debug cases where translation would be harmful)
 const wchar_t* READABLE_EN_PLUGIN_NAME = L"Database Viewer";
@@ -145,6 +156,8 @@ MENU_TEMPLATE_ITEM MenuTemplate[] =
 
         // View
         {MNTT_PB, IDS_MENU_VIEW, MNTS_B | MNTS_I | MNTS_A, CML_VIEW, -1, 0, NULL},
+        {MNTT_IT, IDS_COMMAND_PALETTE, MNTS_B | MNTS_I | MNTS_A, CM_COMMAND_PALETTE, -1, 0, (DWORD*)vweActions},
+        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_VIEW_GOTO, MNTS_B | MNTS_I | MNTS_A, CM_GOTO, -1, 0, (DWORD*)vweDBOpened},
         {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
         {MNTT_IT, IDS_MENU_VIEW_FIELDS, MNTS_B | MNTS_I | MNTS_A, CM_FIELDS, -1, 0, (DWORD*)vweDBOpened},
@@ -405,7 +418,13 @@ BOOL CPluginInterface::Release(HWND parent, BOOL force)
     }
     if (ret)
     {
-        if (!ThreadQueue.KillAll(force) && !force)
+        // A connected action provider must never terminate a thread that can
+        // own SDK callback state. Forced timeout is refused; the host retains
+        // this DLL and its SDK owner until process exit.
+        const BOOL stopped = sally::plugin_actions::GetConnection()
+            ? ThreadQueue.KillAll(FALSE, force ? 200 : 1000)
+            : (ThreadQueue.KillAll(force) || force);
+        if (!stopped)
             ret = FALSE;
         else
             ReleaseViewer();
@@ -685,7 +704,8 @@ unsigned WINAPI ViewerThreadBody(void* param)
         while (GetMessageW(&msg, NULL, 0, 0))
         {
             if ((!window->IsMenuBarMessage(&msg)) &&
-                (!TranslateAccelerator(window->HWindow, HAccel, &msg)))
+                (!window->ProcessActionMessage(msg)) &&
+                (window->NamedActions.Connected() || !TranslateAccelerator(window->HWindow, HAccel, &msg)))
             {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -882,6 +902,8 @@ BOOL CViewerWindow::InitCodingSubmenu()
     memset(&mi, 0, sizeof(mi));
     mi.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING | MENU_MASK_ENABLER;
 
+    NamedState.Invalidate();
+    std::vector<sally::dbviewer::EncodingInput> encodingInput;
     int index = 0;
     int menuIndex = 1;
     const wchar_t* name;
@@ -897,6 +919,12 @@ BOOL CViewerWindow::InitCodingSubmenu()
         }
         else
         {
+            if (CM_CODING_FIRST + menuIndex > CM_CODING_LAST) break;
+            sally::dbviewer::EncodingInput choice;
+            choice.Name = name; choice.Command = CM_CODING_FIRST + menuIndex;
+            if (table) memcpy(choice.Table.data(), table, choice.Table.size());
+            else continue;
+            encodingInput.push_back(std::move(choice));
             mi.ID = CM_CODING_FIRST + menuIndex;
             mi.Type = MENU_TYPE_STRING;
             mi.String = const_cast<wchar_t*>(name);
@@ -905,11 +933,18 @@ BOOL CViewerWindow::InitCodingSubmenu()
         popup->InsertItem(2 + index, TRUE, &mi);
     }
     ConversionsCount = menuIndex;
-    return TRUE;
+    EncodingMenu = sally::dbviewer::ViewerEncodingCatalog().Replace(encodingInput);
+    return EncodingMenu != nullptr;
 }
 
 int CViewerWindow::GetCodingMenuIndex(const std::wstring& coding)
 {
+    if (NamedActions.Connected() && EncodingMenu)
+    {
+        for (const auto& action : EncodingMenu->Actions)
+            if (lstrcmpiW(action.Input.Name.c_str(), coding.c_str()) == 0) return action.Input.Command - CM_CODING_FIRST;
+        return 0;
+    }
     int index = 0;
     const wchar_t* name;
     int menuIndex = 1;
@@ -1066,6 +1101,7 @@ CViewerWindow::GetLock()
 
 void CViewerWindow::UpdateEnablers()
 {
+    Enablers[vweActions] = NamedActions.Ready();
     Enablers[vweDBOpened] = Renderer.Database.IsOpened();
     Enablers[vweCSVOpened] = _stricmp(Renderer.Database.GetParserName(), "csv") == 0;
     Enablers[vweMoreBookmarks] = Enablers[vweDBOpened] && Renderer.GetBookmarkCount() > 0;
@@ -1239,6 +1275,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         ViewerWindowQueue.Add(new CWindowQueueItem(HWindow));
         InitCodingSubmenu();
+        if (!InitializeActions()) return -1;
+        RefreshActionLabels(MainMenu);
         break;
     }
 
@@ -1338,6 +1376,8 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
+        NamedState.Close();
+        NamedActions.Close();
         if (CfgSavePosition)
         {
             CfgWindowPlacement.length = sizeof(WINDOWPLACEMENT);
@@ -1410,10 +1450,29 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
       break;
     }
 */
+    case WM_USER_ENTERMENULOOP:
+        if (!NamedPopupActive && NamedActions.Connected())
+        {
+            SynchronizeEncodingActions(true);
+            NamedMenuActive = true; NamedMenuPending = true; NamedMenuDelivered = false;
+            NamedMenuCaptured = NamedActions.Capture(SALLY_ACTION_SOURCE_MENU, NamedMenuOrigin);
+        }
+        return 0;
+    case WM_USER_LEAVEMENULOOP:
+        if (!NamedPopupActive) NamedMenuActive = false;
+        return 0;
+    case WM_USER_LEAVEMENULOOP2:
+        if (!NamedPopupActive)
+        {
+            NamedMenuActive = NamedMenuPending = NamedMenuDelivered = NamedMenuCaptured = false;
+        }
+        return 0;
+
     case WM_USER_INITMENUPOPUP:
     {
         CGUIMenuPopupAbstract* popup = (CGUIMenuPopupAbstract*)wParam;
         WORD popupID = HIWORD(lParam);
+        RefreshActionLabels(popup);
 
         if (popupID == CML_CONVERT)
         {
@@ -1442,7 +1501,18 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TBGETTOOLTIP:
     {
         TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
-        lstrcpynW(tt->Buffer, SPLLoadStrOwned(SalGeneral, HLanguage, ToolBarButtons[tt->Index].ToolTipResID).c_str(), TOOLTIP_TEXT_MAX);
+        auto label = SPLLoadStrOwned(SalGeneral, HLanguage, ToolBarButtons[tt->Index].ToolTipResID);
+        if (NamedActions.Connected())
+        {
+            const auto tab = label.find(L'\t');
+            if (tab != std::wstring::npos) label.resize(tab);
+            if (const auto action = sally::dbviewer::ActionForCommand(tt->ID))
+            {
+                const auto shortcut = NamedActions.Shortcut(action->Id);
+                if (!shortcut.empty()) label += L"\t" + shortcut;
+            }
+        }
+        lstrcpynW(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
         SPLPrepareToolTipTextForAbiBuffer(SalamanderGUI, tt->Buffer,
                                           TOOLTIP_TEXT_MAX, FALSE);
         return TRUE;
@@ -1450,6 +1520,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_SETTINGCHANGE:
     {
+        NamedState.Invalidate();
         if (MenuBar != NULL)
             MenuBar->SetFont();
         if (ToolBar != NULL)
@@ -1460,6 +1531,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
     {
         WORD command = LOWORD(wParam);
+        if (RouteActionCommand(command)) return 0;
         if (command >= CM_CODING_FIRST && command <= CM_CODING_LAST)
         {
             CGUIMenuPopupAbstract* popup = MainMenu->GetSubMenu(CML_CONVERT, FALSE);
@@ -1597,7 +1669,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (lstrcmpiA(Renderer.Database.GetParserName(), "csv") != 0)
                 return 0;
             CCSVConfig oldCfg = CfgCSV;
-            if (CCSVOptionsDialog(Renderer.HWindow, &CfgCSV, &CfgDefaultCSV).Execute() == IDOK)
+            if (CCSVOptionsDialog(Renderer.HWindow, &CfgCSV, &CfgDefaultCSV, this).Execute() == IDOK)
             {
                 if (memcmp(&oldCfg, &CfgCSV, sizeof(CCSVConfig)) != 0)
                 {
@@ -1697,30 +1769,35 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CM_CODING_NEXT:
         case CM_CODING_PREV:
         {
-            CGUIMenuPopupAbstract* popup = MainMenu->GetSubMenu(CML_CONVERT, FALSE);
-            if ((popup != NULL) && !Renderer.Database.GetIsUnicode())
+            if (Renderer.Database.GetIsUnicode()) return 0;
+            const int nextIndex = GetNextCodingMenuIndex(Renderer.Coding, command == CM_CODING_NEXT);
+            if (!ApplyCodingCommand(CM_CODING_FIRST + nextIndex))
             {
-                int nextIndex = GetNextCodingMenuIndex(Renderer.Coding, command == CM_CODING_NEXT);
+                CGUIMenuPopupAbstract* popup = MainMenu->GetSubMenu(CML_CONVERT, FALSE);
                 std::wstring conversion;
-                if (GetConversionMenuText(popup, CM_CODING_FIRST + nextIndex, conversion))
-                    Renderer.SelectConversion(nextIndex == 0 ? NULL : conversion.c_str());
+                if (popup && GetConversionMenuText(popup, CM_CODING_FIRST + nextIndex, conversion))
+                    Renderer.SelectConversion(nextIndex == 0 ? nullptr : conversion.c_str());
             }
             return 0;
         }
-
         case CM_CODING_DEFAULT:
         {
-            CGUIMenuPopupAbstract* popup = MainMenu->GetSubMenu(CML_CONVERT, FALSE);
-            if (popup != NULL)
+            const int index = GetCodingMenuIndex(Renderer.Coding);
+            if (NamedActions.Connected())
             {
-                int index = GetCodingMenuIndex(Renderer.Coding);
+                const auto action = EncodingMenu ? EncodingMenu->ByCommand(CM_CODING_FIRST + index) : nullptr;
+                if (index == 0) Renderer.DefaultCoding.clear();
+                else if (action) Renderer.DefaultCoding = action->Input.Name;
+                else return 0;
+                Renderer.AutoSelect = FALSE;
+            }
+            else
+            {
+                CGUIMenuPopupAbstract* popup = MainMenu->GetSubMenu(CML_CONVERT, FALSE);
                 std::wstring conversion;
-                if (GetConversionMenuText(popup, CM_CODING_FIRST + index, conversion))
+                if (popup && GetConversionMenuText(popup, CM_CODING_FIRST + index, conversion))
                 {
-                    if (index == 0)
-                        Renderer.DefaultCoding.clear();
-                    else
-                        Renderer.DefaultCoding = std::move(conversion);
+                    Renderer.DefaultCoding = index == 0 ? L"" : conversion;
                     Renderer.AutoSelect = FALSE;
                 }
             }

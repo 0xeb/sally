@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -40,7 +40,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     LTEXT           "&Obiect",IDC_STATIC_1,6,6,23,8,NOT WS_GROUP
     COMBOBOX        IDC_ITEMS,6,16,159,82,CBS_DROPDOWNLIST | WS_TABSTOP
-    LTEXT           "Line numbers:",IDC_STATIC_2,173,38,51,8,NOT WS_GROUP
+    LTEXT           "Numere de linie:",IDC_STATIC_2,173,38,51,8,NOT WS_GROUP
     LTEXT           "Text:",IDC_STATIC_3,228,38,24,8,NOT WS_GROUP
     RTEXT           "",IDS_DESCRIPTION1,11,51,154,8,NOT WS_GROUP
     RTEXT           "",IDS_DESCRIPTION2,11,67,154,8,NOT WS_GROUP
@@ -54,7 +54,7 @@ BEGIN
     PUSHBUTTON      "text",IDB_TEXT3,228,80,30,14
     PUSHBUTTON      "text",IDB_LINENUM4,173,96,30,14
     PUSHBUTTON      "text",IDB_TEXT4,228,96,30,14
-    PUSHBUTTON      "&Restore Defaults",IDB_DEFAULT,188,202,70,14
+    PUSHBUTTON      "&Restabilește valorile implicite",IDB_DEFAULT,188,202,70,14
     LTEXT           "",IDS_PREVIEW2,133,129,125,68,NOT WS_GROUP,WS_EX_STATICEDGE
     LTEXT           "",IDS_PREVIEW1,6,129,126,68,NOT WS_GROUP,WS_EX_STATICEDGE
     LTEXT           "Previzualizare",IDC_STATIC_4,6,120,60,8,NOT WS_GROUP
@@ -190,11 +190,11 @@ BEGIN
         MENUITEM "Compara...\tCtrl+O",          CM_COMPARE
         MENUITEM "Recompara\tCtrl+R",           CM_RECOMPARE
         MENUITEM SEPARATOR
-        MENUITEM "E&xit\tAlt+F4",               CM_EXIT
+        MENUITEM "Ieșire (&X)\tAlt+F4",               CM_EXIT
     END
     POPUP "&Editeaza"
     BEGIN
-        MENUITEM "Copie\tCtrl+C",                CM_COPY
+        MENUITEM "Copiază\tCtrl+C",                CM_COPY
     END
     POPUP "&Vizualizeaza"
     BEGIN
@@ -208,11 +208,11 @@ BEGIN
         MENUITEM "&Urmatoarea Diferenta\tAlt+Down Arrow", CM_NEXTDIFF
         MENUITEM "U&ltima Diferenta\tAlt+End",   CM_LASTDIFF
         MENUITEM SEPARATOR
-        MENUITEM "Arata Re&ferinta\tF2",             CM_SHOWCARET
+        MENUITEM "A&fișează cursorul de text\tF2",             CM_SHOWCARET
         MENUITEM SEPARATOR
-        MENUITEM "Maximizeaza &Vizualizarea fisierului din stanga\tCtrl+,", CM_MAXLEFTVIEW
-        MENUITEM "&Maximizeaza vizualizarea fisierului din Dreapta\tCtrl+.", CM_MAXRIGHTVIEW
-        MENUITEM "Vizualizare egala a Ma&rimii fisierului\tCtrl+E", CM_SAMESIZEVIEW
+        MENUITEM "Maximizează panoul primului fișier (&V)\tCtrl+,", CM_MAXLEFTVIEW
+        MENUITEM "&Maximizează panoul celui de-al doilea fișier\tCtrl+.", CM_MAXRIGHTVIEW
+        MENUITEM "Egalizează dimensiunile panourilo&r\tCtrl+E", CM_SAMESIZEVIEW
         MENUITEM "&Toggle Full Screen\tF11",    CM_MAXIMIZE
         MENUITEM "Vizualizare &Orizontala\tCtrl+H",    CM_VIEW_HORIZONTAL
     END
@@ -236,7 +236,7 @@ BEGIN
     POPUP ""
     BEGIN
         MENUITEM "Selecteaza &Tot",                 CM_SELECTALL
-        MENUITEM "&Copie",                       CM_COPY
+        MENUITEM "&Copiază",                       CM_COPY
     END
 END
 
@@ -244,8 +244,8 @@ IDM_CTX_1COLOR_MENU MENU
 BEGIN
     POPUP ""
     BEGIN
-        MENUITEM "Culoare Custom...",             CM_CUSTOMBACKGROUND
-        MENUITEM "Culoare Automata",             CM_AUTOBACKGROUND
+        MENUITEM "Culoare personalizată...",             CM_CUSTOMBACKGROUND
+        MENUITEM "Culoare automată",             CM_AUTOBACKGROUND
     END
 END
 
@@ -253,11 +253,11 @@ IDM_CTX_2COLOR_MENU MENU
 BEGIN
     POPUP ""
     BEGIN
-        MENUITEM "Custom Culoare de Text...",     CM_CUSTOMTEXT
-        MENUITEM "Culoare Automata de Text",     CM_AUTOTEXT
+        MENUITEM "Culoare de text personalizată...",     CM_CUSTOMTEXT
+        MENUITEM "Culoare automată a textului",     CM_AUTOTEXT
         MENUITEM SEPARATOR
-        MENUITEM "Culoare Custom de Fundal...", CM_CUSTOMBACKGROUND
-        MENUITEM "Culoare Automata de Fundal", CM_AUTOBACKGROUND
+        MENUITEM "Culoare de fundal personalizată...", CM_CUSTOMBACKGROUND
+        MENUITEM "Culoare automată de fundal", CM_AUTOBACKGROUND
     END
 END
 
@@ -265,8 +265,8 @@ IDM_CTX_FONT_MENU MENU
 BEGIN
     POPUP ""
     BEGIN
-        MENUITEM "Custom Font...",              CM_CUSTOMFONT
-        MENUITEM "Automatic Font",              CM_AUTOFONT
+        MENUITEM "Font personalizat...",              CM_CUSTOMFONT
+        MENUITEM "Font automat",              CM_AUTOFONT
     END
 END
 
@@ -280,7 +280,7 @@ STRINGTABLE
   IDS_SPLERROR, "Eroare - Comparator de fisiere"
   IDS_PLUGINNAME, "Comparator de Fisiere"
   IDS_LOWMEM, "Memorie insuficienta."
-  IDS_COMPAREFILES, "Compara Fisierele..."
+  IDS_COMPAREFILES, "Compară fișierele..."
   IDS_CONFIGURATION, "Configureaza..."
   //IDS_SOMEWINDOWSOPEN, "Some File Comparator windows are opened. Do you want to close them?"
   IDS_READFILE, "Nu pot citi din fisier '%s'. "
@@ -313,20 +313,20 @@ STRINGTABLE
   IDS_LASTDIFF, "Mergi la ultima diferenta (Alt+End)"
   IDS_CANCELED, "Operatiune anulata."
   IDS_CLOSEDIFF, "Doriti sa inchideti Comparatorul de Fisiere?"
-  IDS_COMMONTEXT, "Text nechimbat"
+  IDS_COMMONTEXT, "Text neschimbat"
   IDS_SELECTEDTEXT, "Text selectat"
   IDS_CHANGEDTEXT, "Text schimbat"
-  IDS_FOCUSEDCHANGE, "Text schimbat in diferenta scoasa in evidenta"
-  IDS_FOCUSEDFRAME, "Frama in jurul diferentei scoase in evidenta"
+  IDS_FOCUSEDCHANGE, "Text modificat în diferența activă"
+  IDS_FOCUSEDFRAME, "Cadru în jurul diferenței active"
   IDS_FOCUSEDCHANGE2, "Diferenta evidentiata"
-  IDS_COMMONFOCUSED, "Text neschimbat in diferenta evidentiata"
+  IDS_COMMONFOCUSED, "Text nemodificat în diferența activă"
   IDS_COMMONFOCUSED2, "Neschimbat + evidentiat"
   IDS_COMMONCOLORS, "Culori comune"
-  IDS_RIGHTCOLORS, "Culorile din panoul dreapta"
-  IDS_LEFTCOLORS, "Culorile din panoul stanga"
+  IDS_RIGHTCOLORS, "Culorile panoului drept"
+  IDS_LEFTCOLORS, "Culorile panoului stâng"
   IDS_POSITIVEVALUE, "Va rugam introduceti o valoare pozitiva"
   IDS_SELECTFIRST, "Selectati primul fisier"
-  IDS_SELECTSECOND, "Selectati al doilea fiser"
+  IDS_SELECTSECOND, "Selectați al doilea fișier"
   IDS_FILEDOESNOTEXIST, "Fisierul %s nu exista.\nVa rugam specificat un nume valid de fiser."
   IDS_ALLFILES, "Toate fisierele (*.*)"
   // font description in configuration dialog box   "10 pt. MS Shell Dlg"
@@ -355,8 +355,8 @@ STRINGTABLE
   IDS_ERRORUNICODE, "A esuat conversia la Unicode."
   IDS_ENCMENU_AUTO, "Automat"
   IDS_ENCMENU_ASCII8, "ASCII-8"
-  IDS_ENCMENU_ASCII8NOINPUTENC, "Fara conversie de input"
-  IDS_ENCMENU_ASCII8AUTOINPUTENC, "Conversie automata de input"
+  IDS_ENCMENU_ASCII8NOINPUTENC, "Fără conversie la intrare"
+  IDS_ENCMENU_ASCII8AUTOINPUTENC, "Conversie automată la intrare"
   IDS_ENCMENU_UNICODE, "Unicode"
   IDS_ENCMENU_UTF8, "UTF-8"
   IDS_ENCMENU_UTF16LE, "UTF-16"
@@ -374,3 +374,149 @@ STRINGTABLE
   IDS_ERROR_COPY_FAILED "Nu pot copia textul selectat in clipboard."
   IDS_LOWMEM_TRY_BINARY "Compararea in mod text a esuat pentru ca nu e suficienta memorie disponibila sau fisierele sunt prea mari. Puteti incerca compararea binara."
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+    IDS_ACTION_CM_EXIT "Ieșire"
+    IDS_ACTION_CM_MAXIMIZE "Maximizează sau restabilește fereastra"
+    IDS_ACTION_CM_VIEW_HORIZONTAL "Vizualizare Orizontala"
+    IDS_ACTION_CM_COPY "Copiază"
+    IDS_ACTION_CM_FIRSTDIFF "Prima Diferenta"
+    IDS_ACTION_CM_PREVDIFF "Diferenta Anterioara"
+    IDS_ACTION_CM_NEXTDIFF "Urmatoarea Diferenta"
+    IDS_ACTION_CM_LASTDIFF "Ultima Diferenta"
+    IDS_ACTION_CM_SELECTALL "Selecteaza Tot"
+    IDS_ACTION_CM_COMPARE "Compara..."
+    IDS_ACTION_CM_RECOMPARE "Recompara"
+    IDS_ACTION_CM_ONLYDIFFERENCES "Arata Doar Diferentele"
+    IDS_ACTION_CM_OPTIONS "Configurare..."
+    IDS_ACTION_CM_SHOWWHITESPACE "Arata Spatiu Alb"
+    IDS_ACTION_CM_SHOWCARET "Afișează cursorul de text"
+    IDS_ACTION_CM_CBACTIVATE "Focalizare listă de diferențe"
+    IDS_ACTION_CM_SWITCHWINDOW "Comutare panou de fișier"
+    IDS_ACTION_CM_HELP "Continut"
+    IDS_ACTION_CM_ABOUT "Despre"
+    IDS_ACTION_CM_DETAILDIFF "Diferentele Detaliate"
+    IDS_ACTION_CM_MAXLEFTVIEW "Maximizează panoul primului fișier"
+    IDS_ACTION_CM_MAXRIGHTVIEW "Maximizează panoul celui de-al doilea fișier"
+    IDS_ACTION_CM_SAMESIZEVIEW "Egalizează dimensiunile panourilor"
+    IDS_ACTION_CM_CYCLEVIEW "Parcurgere înainte a vizualizărilor fișierelor"
+    IDS_ACTION_CM_ANTICYCLEVIEW "Parcurgere înapoi a vizualizărilor fișierelor"
+    IDS_ACTION_CM_HELPKEYBOARD "Scurtaturi pe Tastatura"
+    IDS_ACTION_CM_AUTOCOPY "Auto-Copiere Selectie in Clipboard"
+    IDS_ACTION_CM_WORDWRAP "Încadrare rânduri"
+END
+
+STRINGTABLE
+BEGIN
+    13100 "Paletă de comenzi"
+    13101 "Paletă de comenzi"
+    13102 "Paletă de comenzi"
+    13103 "Paletă de comenzi"
+    13104 "Paletă de comenzi"
+    13105 "Selectati primul fisier"
+    13106 "Selectați al doilea fișier"
+    13107 "&Avansat..."
+    13108 "Font personalizat..."
+    13109 "Font automat"
+    13110 "&Restabilește valorile implicite"
+    13111 "Culori comune / Text neschimbat / Numere de linie: / Culoare de text personalizată..."
+    13112 "Culori comune / Text neschimbat / Numere de linie: / Culoare automată a textului"
+    13113 "Culori comune / Text neschimbat / Numere de linie: / Culoare de fundal personalizată..."
+    13114 "Culori comune / Text neschimbat / Numere de linie: / Culoare automată de fundal"
+    13115 "Culori comune / Text neschimbat / Text: / Culoare de text personalizată..."
+    13116 "Culori comune / Text neschimbat / Text: / Culoare automată a textului"
+    13117 "Culori comune / Text neschimbat / Text: / Culoare de fundal personalizată..."
+    13118 "Culori comune / Text neschimbat / Text: / Culoare automată de fundal"
+    13119 "Culori comune / Text selectat / Text: / Culoare de text personalizată..."
+    13120 "Culori comune / Text selectat / Text: / Culoare automată a textului"
+    13121 "Culori comune / Text selectat / Text: / Culoare de fundal personalizată..."
+    13122 "Culori comune / Text selectat / Text: / Culoare automată de fundal"
+    13123 "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare de text personalizată..."
+    13124 "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare automată a textului"
+    13125 "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare de fundal personalizată..."
+    13126 "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare automată de fundal"
+    13127 "Culorile panoului stâng / Text schimbat / Text: / Culoare de text personalizată..."
+    13128 "Culorile panoului stâng / Text schimbat / Text: / Culoare automată a textului"
+    13129 "Culorile panoului stâng / Text schimbat / Text: / Culoare de fundal personalizată..."
+    13130 "Culorile panoului stâng / Text schimbat / Text: / Culoare automată de fundal"
+    13131 "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare de text personalizată..."
+    13132 "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare automată a textului"
+    13133 "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare de fundal personalizată..."
+    13134 "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare automată de fundal"
+    13135 "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare de text personalizată..."
+    13136 "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare automată a textului"
+    13137 "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare de fundal personalizată..."
+    13138 "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare automată de fundal"
+    13139 "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare de text personalizată..."
+    13140 "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare automată a textului"
+    13141 "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare de fundal personalizată..."
+    13142 "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare automată de fundal"
+    13143 "Culorile panoului stâng / Cadru în jurul diferenței active / Numere de linie: / Culoare personalizată..."
+    13144 "Culorile panoului stâng / Cadru în jurul diferenței active / Numere de linie: / Culoare automată"
+    13145 "Culorile panoului stâng / Cadru în jurul diferenței active / Text: / Culoare personalizată..."
+    13146 "Culorile panoului stâng / Cadru în jurul diferenței active / Text: / Culoare automată"
+    13147 "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare de text personalizată..."
+    13148 "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare automată a textului"
+    13149 "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare de fundal personalizată..."
+    13150 "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare automată de fundal"
+    13151 "Culorile panoului drept / Text schimbat / Text: / Culoare de text personalizată..."
+    13152 "Culorile panoului drept / Text schimbat / Text: / Culoare automată a textului"
+    13153 "Culorile panoului drept / Text schimbat / Text: / Culoare de fundal personalizată..."
+    13154 "Culorile panoului drept / Text schimbat / Text: / Culoare automată de fundal"
+    13155 "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare de text personalizată..."
+    13156 "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare automată a textului"
+    13157 "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare de fundal personalizată..."
+    13158 "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare automată de fundal"
+    13159 "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare de text personalizată..."
+    13160 "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare automată a textului"
+    13161 "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare de fundal personalizată..."
+    13162 "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare automată de fundal"
+    13163 "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare de text personalizată..."
+    13164 "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare automată a textului"
+    13165 "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare de fundal personalizată..."
+    13166 "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare automată de fundal"
+    13167 "Culorile panoului drept / Cadru în jurul diferenței active / Numere de linie: / Culoare personalizată..."
+    13168 "Culorile panoului drept / Cadru în jurul diferenței active / Numere de linie: / Culoare automată"
+    13169 "Culorile panoului drept / Cadru în jurul diferenței active / Text: / Culoare personalizată..."
+    13170 "Culorile panoului drept / Cadru în jurul diferenței active / Text: / Culoare automată"
+    13171 "Codificarea primului fișier / Automat"
+    13172 "Codificarea primului fișier / Fără conversie la intrare"
+    13173 "Codificarea primului fișier / Conversie automată la intrare"
+    13174 "Codificarea primului fișier / UTF-8"
+    13175 "Codificarea primului fișier / UTF-16"
+    13176 "Codificarea primului fișier / UTF-16 (Big Endian)"
+    13177 "Codificarea primului fișier / UTF-32"
+    13178 "Codificarea primului fișier / UTF-32 (Big Endian)"
+    13179 "Codificarea celui de-al doilea fișier / Automat"
+    13180 "Codificarea celui de-al doilea fișier / Fără conversie la intrare"
+    13181 "Codificarea celui de-al doilea fișier / Conversie automată la intrare"
+    13182 "Codificarea celui de-al doilea fișier / UTF-8"
+    13183 "Codificarea celui de-al doilea fișier / UTF-16"
+    13184 "Codificarea celui de-al doilea fișier / UTF-16 (Big Endian)"
+    13185 "Codificarea celui de-al doilea fișier / UTF-32"
+    13186 "Codificarea celui de-al doilea fișier / UTF-32 (Big Endian)"
+    13187 "Codificarea primului fișier / Automat"
+    13188 "Codificarea primului fișier / Fără conversie la intrare"
+    13189 "Codificarea primului fișier / Conversie automată la intrare"
+    13190 "Codificarea primului fișier / UTF-8"
+    13191 "Codificarea primului fișier / UTF-16"
+    13192 "Codificarea primului fișier / UTF-16 (Big Endian)"
+    13193 "Codificarea primului fișier / UTF-32"
+    13194 "Codificarea primului fișier / UTF-32 (Big Endian)"
+    13195 "Codificarea celui de-al doilea fișier / Automat"
+    13196 "Codificarea celui de-al doilea fișier / Fără conversie la intrare"
+    13197 "Codificarea celui de-al doilea fișier / Conversie automată la intrare"
+    13198 "Codificarea celui de-al doilea fișier / UTF-8"
+    13199 "Codificarea celui de-al doilea fișier / UTF-16"
+    13200 "Codificarea celui de-al doilea fișier / UTF-16 (Big Endian)"
+    13201 "Codificarea celui de-al doilea fișier / UTF-32"
+    13202 "Codificarea celui de-al doilea fișier / UTF-32 (Big Endian)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_FIRST "Codificarea primului fișier"
+    IDS_ACTION_ENCODING_SECOND "Codificarea celui de-al doilea fișier"
+END

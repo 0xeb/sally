@@ -1,0 +1,312 @@
+{
+  "SPDX-FileCopyrightText": "2026 Elias Bachaalany",
+  "SPDX-License-Identifier": "GPL-2.0-or-later",
+  "version": 1,
+  "contexts": [
+    {
+      "id": "configuration"
+    }
+  ],
+  "actions": [
+    {
+      "id": "configuration.add-directory",
+      "adapter": 61001,
+      "label": 4000,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [
+        {
+          "key": 45,
+          "modifiers": 0,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 8,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 1,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 9,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 2,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 10,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 3,
+          "context": "configuration"
+        },
+        {
+          "key": 45,
+          "modifiers": 11,
+          "context": "configuration"
+        }
+      ]
+    },
+    {
+      "id": "configuration.edit-directory",
+      "adapter": 61002,
+      "label": 4001,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [
+        {
+          "key": 113,
+          "modifiers": 0,
+          "context": "configuration"
+        },
+        {
+          "key": 113,
+          "modifiers": 1,
+          "context": "configuration"
+        },
+        {
+          "key": 113,
+          "modifiers": 2,
+          "context": "configuration"
+        },
+        {
+          "key": 113,
+          "modifiers": 3,
+          "context": "configuration"
+        }
+      ]
+    },
+    {
+      "id": "configuration.remove-directory",
+      "adapter": 61003,
+      "label": 4002,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [
+        {
+          "key": 46,
+          "modifiers": 0,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 8,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 1,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 9,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 2,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 10,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 3,
+          "context": "configuration"
+        },
+        {
+          "key": 46,
+          "modifiers": 11,
+          "context": "configuration"
+        }
+      ]
+    },
+    {
+      "id": "configuration.move-up",
+      "adapter": 61004,
+      "label": 4003,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [
+        {
+          "key": 38,
+          "modifiers": 4,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 12,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 5,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 13,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 6,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 14,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 7,
+          "context": "configuration"
+        },
+        {
+          "key": 38,
+          "modifiers": 15,
+          "context": "configuration"
+        }
+      ]
+    },
+    {
+      "id": "configuration.move-down",
+      "adapter": 61005,
+      "label": 4004,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [
+        {
+          "key": 40,
+          "modifiers": 4,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 12,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 5,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 13,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 6,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 14,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 7,
+          "context": "configuration"
+        },
+        {
+          "key": 40,
+          "modifiers": 15,
+          "context": "configuration"
+        }
+      ]
+    },
+    {
+      "id": "configuration.browse-directory",
+      "adapter": 40013,
+      "label": 4005,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.insert-sally-directory",
+      "adapter": 40014,
+      "label": 4006,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.insert-environment-variable",
+      "adapter": 40015,
+      "label": 4007,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "configuration.palette",
+      "adapter": 18446744073709551615,
+      "label": 4090,
+      "category": 1,
+      "contexts": [
+        "configuration"
+      ],
+      "bindings": [],
+      "palette": true
+    },
+    {
+      "id": "main.run-focused",
+      "menuCommand": 1,
+      "label": 132,
+      "contexts": [
+        "main"
+      ],
+      "bindings": []
+    },
+    {
+      "id": "main.scripts",
+      "menuCommand": 2,
+      "label": 136,
+      "contexts": [
+        "main"
+      ],
+      "bindings": [
+        {
+          "context": "main.panel",
+          "key": 65,
+          "modifiers": 3
+        }
+      ]
+    }
+  ]
+}

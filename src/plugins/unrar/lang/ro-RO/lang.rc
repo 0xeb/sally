@@ -115,7 +115,7 @@ STRINGTABLE
   IDS_VOLUMEERR, "Nu pot deschide volumul arhivei."
   IDS_ERRREADARC, "Nu pot citi fisierul arhiva."
   IDS_RARARCHIVES, "Fisiere Arhiva RAR (*.R*)"
-  IDS_BROWSEARCHIVETITLE, "Selecteaza Fisierul Arhiva"
+  IDS_BROWSEARCHIVETITLE, "Selectează fișierul de arhivă"
   IDS_CRC, "Eroare in data comprimata. CRC nu se potriveste. (Parola gresita?)"
   IDS_LIST, "Nu pot adauga intrare arhiva la lista fisier."
   IDS_EXTRPROGTITLE, "Dezarhivez Arhiva RAR - %s"
@@ -138,3 +138,8 @@ STRINGTABLE
   IDS_LISTINFO_PAKEDSIZE      "Arhivat"
   IDS_LISTINFO_PAKEDSIZE_DESC "Arhivat masrimea fisierului"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paletă de comenzi"
+END

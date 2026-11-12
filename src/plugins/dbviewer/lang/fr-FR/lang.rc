@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -52,7 +52,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_COL_LV,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_GROUP | WS_TABSTOP,6,6,270,142
     LTEXT           "",IDC_STATIC_1,4,153,274,1,SS_ETCHEDHORZ | WS_GROUP
-    PUSHBUTTON      "&Valeurs par défaut",IDC_COL_RESTORE,6,159,76,14,WS_GROUP
+    PUSHBUTTON      "&Valeurs par défaut",IDC_COL_RESTORE,6,159,104,14,WS_GROUP
     DEFPUSHBUTTON   "OK",IDOK,115,159,50,14,WS_GROUP
     PUSHBUTTON      "Annuler",IDCANCEL,170,159,50,14
     PUSHBUTTON      "Aide",IDHELP,225,159,50,14
@@ -83,7 +83,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,168,118,50,14,WS_GROUP
     PUSHBUTTON      "Annuler",IDCANCEL,223,118,50,14
     PUSHBUTTON      "Aide",IDHELP,278,118,50,14
-    PUSHBUTTON      "&Définir par défaut",IDC_CSV_SETDEF,6,118,70,14,WS_GROUP
+    PUSHBUTTON      "&Définir par défaut",IDC_CSV_SETDEF,6,118,156,14,WS_GROUP
 END
 
 IDD_FIND DIALOGEX 81, 47, 210, 131
@@ -260,3 +260,27 @@ STRINGTABLE
  IDS_CSV_SEPARATOR_REQUIRED, "Saisissez un séparateur ou choisissez la sélection automatique."
 
 }
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Palette de commandes"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_COLUMNS_RESTORE "&Valeurs par défaut"
+    IDS_ACTION_COLUMNS_UP "Déplacer le champ vers le haut"
+    IDS_ACTION_COLUMNS_DOWN "Déplacer le champ vers le bas"
+    IDS_ACTION_CSV_DEFAULT "&Définir par défaut"
+    IDS_ACTION_FONT_MENU "&Police"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_ENCODING_PREFIX "Utiliser l’encodage : "
+    IDS_ACTION_ENCODING_AUTO "Activer ou désactiver la détection automatique de l’encodage"
+    IDS_ACTION_ENCODING_NONE "Désactiver la conversion de l’encodage"
+    IDS_ACTION_ENCODING_DEFAULT "Définir l’encodage actuel par défaut"
+    IDS_ACTION_ENCODING_NEXT "Encodage suivant"
+    IDS_ACTION_ENCODING_PREVIOUS "Encodage précédent"
+END

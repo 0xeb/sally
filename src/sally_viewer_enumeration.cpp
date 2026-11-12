@@ -4,6 +4,7 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
 #include <sddl.h>
 
 #include "common/IClipboard.h"
@@ -304,6 +305,7 @@ void EnumFileNamesChangeSourceUID(HWND hWnd, int* srcUID)
         if (FileNamesEnumSources[i] == hWnd)
         {
             FileNamesEnumSources[i - 1] = (HWND)(UINT_PTR)*srcUID;
+            sally::commands::ViewerSources().Register(reinterpret_cast<std::uintptr_t>(hWnd), *srcUID);
             break;
         }
     }
@@ -317,6 +319,7 @@ void EnumFileNamesAddSourceUID(HWND hWnd, int* srcUID)
     CALL_STACK_MESSAGE1("EnumFileNamesAddSourceUID()");
     HANDLES(EnterCriticalSection(&FileNamesEnumDataSect));
     *srcUID = NextSourceUID++;
+    const int originalCount = FileNamesEnumSources.Count;
     FileNamesEnumSources.Add((HWND)(UINT_PTR)(*srcUID));
     if (FileNamesEnumSources.IsGood())
     {
@@ -331,12 +334,15 @@ void EnumFileNamesAddSourceUID(HWND hWnd, int* srcUID)
     }
     else
         FileNamesEnumSources.ResetState();
+    if (FileNamesEnumSources.Count == originalCount + 2)
+        sally::commands::ViewerSources().Register(reinterpret_cast<std::uintptr_t>(hWnd), *srcUID);
     HANDLES(LeaveCriticalSection(&FileNamesEnumDataSect));
 }
 
 void EnumFileNamesRemoveSourceUID(HWND hWnd)
 {
     CALL_STACK_MESSAGE1("EnumFileNamesRemoveSourceUID()");
+    sally::commands::ViewerSources().Remove(reinterpret_cast<std::uintptr_t>(hWnd));
     HANDLES(EnterCriticalSection(&FileNamesEnumDataSect));
     int i;
     for (i = 1; i < FileNamesEnumSources.Count; i += 2)

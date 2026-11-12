@@ -33,10 +33,10 @@ BEGIN
     POPUP "Beel&d"
     BEGIN
         MENUITEM "&Inzoomen\t+",                 IDM_VIEW_ZOOMIN
-        MENUITEM "&Uitzooment\t -",                IDM_VIEW_ZOOMOUT
+        MENUITEM "&Uitzoomen\t -",                IDM_VIEW_ZOOMOUT
         MENUITEM "Un&zoom\t Shift+Backspace",   IDM_VIEW_GOTOROOT
         MENUITEM SEPARATOR
-        MENUITEM "&Log venster...\tCtrl+L",              IDM_VIEW_LOG
+        MENUITEM "&Logvenster...\tCtrl+L",              IDM_VIEW_LOG
     END
 
     POPUP "&Opties"
@@ -117,4 +117,28 @@ BEGIN
 
     IDS_DISKMAP_EMPTY_TITLE,         "Niets om weer te geven..."
     IDS_DISKMAP_EMPTY_FOOTER,        "...deze map bevat geen bestanden om in kaart te brengen"
+END
+
+// Named action captions reuse this language's live menu commands.
+STRINGTABLE
+BEGIN
+    4000 "Bestand openen"
+    4001 "Selectie in paneel"
+    4002 "Stoppen"
+    4003 "Vernieuwen"
+    4004 "Afsluiten"
+    4005 "Inzoomen"
+    4006 "Uitzoomen"
+    4007 "Unzoom"
+    4008 "Logvenster..."
+    4009 "Over..."
+    4010 "Bevestig sluiten met Esc"
+    4011 "Markeer mappen"
+    4012 "Toon tooltip"
+    4013 "Tooltip pad formaat: Absoluut"
+    4014 "Tooltip pad formaat: Relatief"
+    4015 "Tooltip pad formaat: Bestandsnaam"
+    4016 "Openen in paneel"
+    4017 "Verander Map"
+    4090 "Opdrachtenpalet"
 END

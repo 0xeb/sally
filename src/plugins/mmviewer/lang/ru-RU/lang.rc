@@ -341,3 +341,15 @@ STRINGTABLE DISCARDABLE
 BEGIN
     IDS_MMV_EXTENSION_ERROR "Не удается инициализировать расширения Windows"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_COMMAND_PALETTE "Палитра команд"
+    IDS_ACTION_ABOUT_MAIL "Написать автору"
+    IDS_ACTION_ABOUT_WEB "Сайт автора"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_MAXIMIZE "Развернуть или восстановить окно"
+END

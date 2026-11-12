@@ -245,6 +245,7 @@ public:
 
     // Only ownerless logs may be removed. uid == -1 asks whether any such log exists.
     BOOL CanRemoveLog(int uid);
+    std::vector<int> GetActionLogUIDs();
 
     // called after logging parameters change in the configuration
     void ConfigChanged();

@@ -9,7 +9,12 @@ sal_add_plugin(NAME undelete
     "${SAL_SHARED}/plugindarkmode.cpp"
     "${SAL_SRC}/combo_dark_paint.cpp"
     "${SAL_SHARED}/winliblt.cpp"
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
+    "${SAL_SHARED}/actions/DialogActionWindow.cpp"
+    "${SAL_SHARED}/actions/ThreadLifetime.cpp"
     # Plugin sources
+    "${SAL_PLUGINS}/undelete/command_actions.cpp"
     "${SAL_PLUGINS}/undelete/dialogs.cpp"
     "${SAL_PLUGINS}/undelete/fs_init.cpp"
     "${SAL_PLUGINS}/undelete/fs_operations.cpp"

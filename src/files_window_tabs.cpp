@@ -8,6 +8,8 @@
 // system left by a tab is parked by its plugin (detached) and reattached when the tab returns.
 
 #include "precomp.h"
+#include "common/commands/ViewerEnumerationSources.h"
+#include "command_actions_native.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -127,6 +129,8 @@ BOOL CFilesWindow::SwitchToTab(std::size_t index)
     CALL_STACK_MESSAGE2("CFilesWindow::SwitchToTab(%d)", (int)index);
     if (index >= Tabs.Count() || index == Tabs.Active() || SwitchingTab)
         return FALSE;
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     SwitchingTab = TRUE;
     CancelUI(); // quick search and quick rename belong to the tab being left
     RefreshPathHistoryData(); // A's history keeps its focus and top index
@@ -288,6 +292,8 @@ void CFilesWindow::NewTab(BOOL duplicate)
     const std::size_t at = Tabs.InsertAfterActive(record, Configuration.TabsOpenAtEnd != 0);
     if (at == PanelTabSet::npos)
         return;
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     CPanelTabRuntime& runtime = TabRuntime[Tabs.At(at).Id];
     runtime.History = new CPathHistory();
     if (duplicate)
@@ -333,6 +339,8 @@ void CFilesWindow::OpenPathInNewTab(const wchar_t* path)
     const std::size_t at = Tabs.InsertAfterActive(record, Configuration.TabsOpenAtEnd != 0);
     if (at == PanelTabSet::npos)
         return;
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     const std::uint32_t id = Tabs.At(at).Id;
     TabRuntime[id].History = new CPathHistory();
     if (!SwitchToTab(at))
@@ -382,7 +390,11 @@ void CFilesWindow::CloseTab(std::size_t index)
         }
     }
     index = Tabs.IndexOf(id);
-    Tabs.Close(index);
+    if (Tabs.Close(index) == PanelTabSet::CloseResult::Closed)
+    {
+        ++ActionGeneration; // a dormant tab can close without switching the active tab
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+    }
     UpdateTabStrip();
 }
 
@@ -407,6 +419,8 @@ void CFilesWindow::RenameTab(std::size_t index)
     index = Tabs.IndexOf(id);
     if (index == PanelTabSet::npos)
         return;
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     Tabs.Rename(index, name);
     // the location's own name is no name of its own: the tab keeps following its folder
     if (Tabs.At(index).Title == locationName)
@@ -418,6 +432,8 @@ void CFilesWindow::ToggleTabLock(std::size_t index)
 {
     if (index >= Tabs.Count() || SwitchingTab)
         return;
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     Tabs.SetLocked(index, !Tabs.At(index).Locked);
     RepaintTabStrip();
 }
@@ -425,13 +441,21 @@ void CFilesWindow::ToggleTabLock(std::size_t index)
 void CFilesWindow::MoveTab(std::size_t from, std::size_t to)
 {
     if (!SwitchingTab && Tabs.Move(from, to))
+    {
+        ++ActionGeneration;
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
         UpdateTabStrip();
+    }
 }
 
 void CFilesWindow::MoveTabToGap(std::size_t from, std::size_t gap)
 {
     if (!SwitchingTab && Tabs.MoveToGap(from, gap) != PanelTabSet::npos)
+    {
+        ++ActionGeneration;
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
         UpdateTabStrip();
+    }
 }
 
 BOOL CFilesWindow::IsFSParkedByTab(CPluginFSInterfaceAbstract* fs)
@@ -444,43 +468,22 @@ BOOL CFilesWindow::IsFSParkedByTab(CPluginFSInterfaceAbstract* fs)
     return FALSE;
 }
 
-BOOL TranslateTabKeyProfile(CMainWindow* mainWindow, const MSG& msg)
-{
-    if (!Configuration.TabKeysTotalCommander || mainWindow == NULL || msg.message != WM_KEYDOWN ||
-        !mainWindow->CaptionIsActive || mainWindow->EditMode || mainWindow->QuickRenameWindowActive() ||
-        mainWindow->HasLockedUI() || mainWindow->HDisabledKeyboard != NULL || mainWindow->DragMode ||
-        GetCapture() != NULL)
-        return FALSE;
-    if ((GetKeyState(VK_CONTROL) & 0x8000) == 0 || (GetKeyState(VK_MENU) & 0x8000) != 0)
-        return FALSE;
-    CFilesWindow* panel = mainWindow->GetActivePanel();
-    if (panel == NULL || msg.hwnd != panel->GetListBoxHWND())
-        return FALSE; // dialogs, viewers and the command line keep their own keys
-    const BOOL shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-    const BOOL repeat = (msg.lParam & 0x40000000) != 0;
-    int command = 0;
-    if (msg.wParam == 'T' && !shift)
-        command = CM_TAB_NEW;
-    else if (msg.wParam == 'W' && !shift)
-        command = CM_TAB_CLOSE;
-    if (command == 0)
-        return FALSE;
-    if (!repeat) // holding Ctrl+T/W does not repeat
-        SendMessage(mainWindow->HWindow, WM_COMMAND, command, 0);
-    return TRUE;
-}
-
 void CFilesWindow::RunPendingTabCommand()
 {
     const int command = PendingTabCommand;
     PendingTabCommand = 0;
-    if (command != 0 && MainWindow != NULL && MainWindow->HWindow != NULL)
-        PostMessage(MainWindow->HWindow, WM_COMMAND, command, 0); // through the active panel, after this switch
+    // This is the tab controller's continuation after its expected transition,
+    // bound to this panel's lifetime. Capture the completed state and reject a
+    // changed active panel instead of replaying a naked main-window WM_COMMAND.
+    if (command != 0 && MainWindow != NULL && MainWindow->HWindow != NULL && MainWindow->GetActivePanel() == this)
+        sally::commands::PostMainActionCommand(MainWindow->HWindow, command);
 }
 
 void CFilesWindow::TabCommand(int command)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::TabCommand(%d)", command);
+    ++ActionGeneration;
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     if (SwitchingTab)
     {
         // a key pressed while the panel is still leaving a tab (a slow archive or network folder):

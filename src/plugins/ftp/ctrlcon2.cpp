@@ -1285,6 +1285,7 @@ public:
     virtual unsigned Body()
     {
         CALL_STACK_MESSAGE1("CLogsDlgThread::Body()");
+        if (!sally::ftp_actions::RegisterUiThread()) { Logs.SetLogsDlg(NULL); delete LogsDlg; return 0; }
 
         // 'sendWMClose': the dialog sets this to TRUE when WM_CLOSE is received
         // while a modal dialog is open above the logs dialog; once that
@@ -1891,8 +1892,23 @@ void CLogs::RefreshListOfLogsInLogsDlg()
     HANDLES(LeaveCriticalSection(&LogCritSect));
 }
 
+std::vector<int> CLogs::GetActionLogUIDs()
+{
+    struct Lock
+    {
+        CRITICAL_SECTION& Section;
+        explicit Lock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
+        ~Lock() { LeaveCriticalSection(&Section); }
+    } lock(LogCritSect);
+    std::vector<int> ids;
+    ids.reserve(Data.Count);
+    for (int index = 0; index < Data.Count; ++index) ids.push_back(Data[index]->UID);
+    return ids;
+}
+
 void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
-{ // itemName == NULL - "save all as..."
+{
+    auto continuation = sally::ftp_actions::DialogActions::ParentCheckpoint(parent); // itemName == NULL - "save all as..."
     static std::wstring initDir;
     if (initDir.empty())
         GetMyDocumentsPathW(initDir);
@@ -1917,7 +1933,7 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_LONGNAMES | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT |
                 OFN_NOTESTFILECREATE | OFN_HIDEREADONLY;
 
-    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileName))
+    if (SPLSafeGetSaveFileNameOwned(SalamanderGeneral, &ofn, fileName) && continuation.Current())
     {
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         FtpRememberSelectedDirectory(fileName, initDir);
@@ -2037,6 +2053,7 @@ void CLogs::CopyLog(HWND parent, const wchar_t* itemName, int uid)
 
 void CLogs::ClearLog(HWND parent, const wchar_t* itemName, int uid)
 {
+    auto continuation = sally::ftp_actions::DialogActions::ParentCheckpoint(parent);
     const std::wstring text = SPLFormatStringOwned(LangStr(IDS_CLEARLOGQUESTION).c_str(),
                                                    itemName != NULL ? itemName : L"");
     MSGBOXEX_PARAMS params;
@@ -2046,7 +2063,7 @@ void CLogs::ClearLog(HWND parent, const wchar_t* itemName, int uid)
     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
     params.Caption = caption.c_str();
     params.Text = text.c_str();
-    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
+    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Current())
     {
         HANDLES(EnterCriticalSection(&LogCritSect));
         int i;
@@ -2067,6 +2084,7 @@ void CLogs::ClearLog(HWND parent, const wchar_t* itemName, int uid)
 
 void CLogs::RemoveLog(HWND parent, const wchar_t* itemName, int uid)
 {
+    auto continuation = sally::ftp_actions::DialogActions::ParentCheckpoint(parent);
     if (uid == -1 || !CanRemoveLog(uid))
         return;
     const std::wstring text = SPLFormatStringOwned(LangStr(IDS_REMOVELOGQUESTION).c_str(),
@@ -2078,7 +2096,7 @@ void CLogs::RemoveLog(HWND parent, const wchar_t* itemName, int uid)
     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
     params.Caption = caption.c_str();
     params.Text = text.c_str();
-    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
+    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Current())
     {
         HANDLES(EnterCriticalSection(&LogCritSect));
         int i;
@@ -2157,6 +2175,7 @@ void CLogs::CopyAllLogs(HWND parent)
 
 void CLogs::RemoveAllLogs(HWND parent)
 {
+    auto continuation = sally::ftp_actions::DialogActions::ParentCheckpoint(parent);
     if (!CanRemoveLog(-1))
         return;
     MSGBOXEX_PARAMS params;
@@ -2167,7 +2186,7 @@ void CLogs::RemoveAllLogs(HWND parent)
     params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT;
     params.Caption = caption.c_str();
     params.Text = text.c_str();
-    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES)
+    if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Current())
     {
         HANDLES(EnterCriticalSection(&LogCritSect));
         for (int i = Data.Count - 1; i >= 0; --i)

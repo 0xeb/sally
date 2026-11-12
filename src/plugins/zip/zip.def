@@ -2,3 +2,5 @@ LIBRARY ZIP.DLL
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+
+EXPORTS SallyPluginConnectActionsV1

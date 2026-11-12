@@ -114,3 +114,8 @@ STRINGTABLE
   IDS_NOTFOUND, "Fichero no encontrado."
   IDS_ERROR, "Error"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ACTION_PALETTE "Paleta de comandos"
+END
