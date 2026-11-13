@@ -1057,6 +1057,7 @@ BOOL DirExistsW(const wchar_t* dirName); // wide primary
 // tool tip
 void SetCurrentToolTip(HWND hNotifyWindow, DWORD id, int showDelay = 0); // description in tooltip.h
 void SuppressToolTipOnCurrentMousePos();                                 // description in tooltip.h
+void RefreshToolTip();                                                   // reloads the shown tooltip's text
 
 // Ensures cursor jumps on Ctrl+Left/Right at backslashes and spaces
 // assigns EditWordBreakProc to editline or combobox

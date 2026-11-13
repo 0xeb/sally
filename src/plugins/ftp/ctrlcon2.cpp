@@ -608,7 +608,7 @@ BOOL CControlConnectionSocket::Write(const char* buffer, int bytesToWrite, DWORD
                     // WARNING: if the TELNET protocol is ever introduced again, sending IAC+IP before aborting
                     // a command in the SendFTPCommand() method must be adjusted
 
-                    int sentLen = SSLLib.SSL_write(SSLConn, buffer + len, bytesToWrite - len);
+                    int sentLen = SSLConn->Write(buffer + len, bytesToWrite - len);
                     if (sentLen >= 0) // at least something was sent successfully (or rather taken over by Windows; delivery is uncertain)
                     {
                         len += sentLen;
@@ -620,7 +620,7 @@ BOOL CControlConnectionSocket::Write(const char* buffer, int bytesToWrite, DWORD
                     }
                     else
                     {
-                        DWORD err = SSLtoWS2Error(SSLLib.SSL_get_error(SSLConn, sentLen));
+                        DWORD err = SSLConn->LastError();
                         if (err == WSAEWOULDBLOCK) // nothing else can be sent (Windows no longer have buffer space)
                         {
                             ret = TRUE;
@@ -816,9 +816,9 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     }
                     else
                     {
-                        if (SSLLib.SSL_pending(SSLConn) > 0) // if the internal SSL buffer is not empty, recv() is not called at all and no FD_READ arrives, so post it ourselves to avoid stalling the transfer
+                        int len = SSLConn->Read(ReadBytes + ReadBytesCount, ReadBytesAllocatedSize - ReadBytesCount);
+                        if (SSLConn->Pending() > 0) // decrypted bytes left after this read get no FD_READ: post one, or the transfer stalls
                             PostMessage(SocketsThread->GetHiddenWindow(), Msg, (WPARAM)Socket, FD_READ);
-                        int len = SSLLib.SSL_read(SSLConn, ReadBytes + ReadBytesCount, ReadBytesAllocatedSize - ReadBytesCount);
                         if (len >= 0) // we may have read something (0 = the connection is already closed)
                         {
                             if (len > 0)
@@ -832,7 +832,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                         }
                         else
                         {
-                            err = SSLtoWS2Error(SSLLib.SSL_get_error(SSLConn, len));
+                            err = SSLConn->LastError();
                             ;
                             if (err != WSAEWOULDBLOCK)
                                 genEvent = TRUE; // we will generate an event with the error
@@ -1058,7 +1058,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     {
                         while (1) // loop needed because 'send' does not post FD_WRITE when 'sentLen' < 'bytesToWrite'
                         {
-                            int sentLen = SSLLib.SSL_write(SSLConn, BytesToWrite + BytesToWriteOffset + len,
+                            int sentLen = SSLConn->Write(BytesToWrite + BytesToWriteOffset + len,
                                                            BytesToWriteCount - BytesToWriteOffset - len);
                             if (sentLen >= 0) // at least something was sent successfully (or rather taken over by Windows; delivery is uncertain)
                             {
@@ -1071,7 +1071,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                             }
                             else
                             {
-                                err = SSLtoWS2Error(SSLLib.SSL_get_error(SSLConn, sentLen));
+                                err = SSLConn->LastError();
                                 if (err == WSAEWOULDBLOCK) // nothing else can be sent (Windows no longer have buffer space)
                                 {
                                     ret = TRUE;

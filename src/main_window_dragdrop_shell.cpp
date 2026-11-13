@@ -1200,6 +1200,10 @@ void CMainWindow::ChangePanel(BOOL force)
         }
     }
 
+    if (sally::commands::TraceFocusEnabled())
+        sally::commands::TraceFocus(std::wstring(L"change panel from=") + (p1 == LeftPanel ? L"L" : L"R") +
+                                    L" change=" + std::to_wstring(change) +
+                                    L" focus=" + std::to_wstring(reinterpret_cast<std::uintptr_t>(GetFocus())));
     if (change)
     {
         SetActivePanel(p2);

@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "닫기",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "탭 색"
+FONT 8, "Malgun Gothic", 400, 0, 0x81
+BEGIN
+    CONTROL         "밝은 모드(&L)",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "어두운 모드(&D)",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "빨강",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "주황",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "호박색",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "초록",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "청록",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "파랑",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "보라",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "분홍",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "기본값",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "취소",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "언어"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "패널에는 탭을 최대 %d개까지 열 수 있습니다."
  IDS_MENU_TAB_RENAME, "탭 이름 바꾸기(&M)..."
  IDS_MENU_TAB_LOCK, "탭 잠금(&L)"
+ IDS_MENU_TAB_COLOR, "탭 색(&T)..."
  IDS_MENU_TAB_MOVELEFT, "탭 왼쪽으로 이동(&F)"
  IDS_MENU_TAB_MOVERIGHT, "탭 오른쪽으로 이동(&G)"
  IDS_TAB_RENAME_TITLE, "탭 이름 바꾸기"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "먼저 현재 작업을 완료하거나 취소하세요."
     IDS_ACTION_UNAVAILABLE "현재 선택 항목 또는 위치에서는 이 명령을 사용할 수 없습니다."
     IDS_ACTION_STALE "명령을 시작한 패널이나 탭이 변경되었습니다. 명령 팔레트를 다시 여세요."
+    IDS_ACTION_STALE_MENU "메뉴가 열려 있는 동안 파일이 변경되었습니다. 명령을 다시 선택하세요."
     IDS_ACTION_LOAD_ERROR "키보드 설정을 불러오지 못했습니다. 저장된 설정은 유지되었습니다. 설정 > 키보드에서 확인하세요."
     IDS_FIND_PRESETS_CHANGED "다른 창에서 저장된 검색 설정이 변경되었습니다. 변경 사항이 적용되지 않았습니다."
     IDS_ACTION_PALETTE "명령 팔레트"

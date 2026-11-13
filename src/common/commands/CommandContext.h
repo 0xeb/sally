@@ -70,11 +70,19 @@ struct Origin
     // parameter; that target's owner validates it before delivering the effect.
     // Native core callers use one hop. It never crosses the optional C ABI.
     std::shared_ptr<const Origin> ContinuationTarget;
+    // What a menu or palette choice acts on, recorded when it opens: a fingerprint of both panels'
+    // paths, focused names and selected names (0 when not recorded). Not part of equality.
+    std::uint64_t TargetFingerprint = 0;
     bool operator==(const Origin& other) const;
     bool operator!=(const Origin& other) const { return !(*this == other); }
 };
 // Input focus can return after panel data refresh. This never authorizes an
 // action: dispatch continues to require strict Origin equality, including data.
 bool SameFocusDestination(const Origin& captured, const Origin& current);
+// A choice made from a menu or the palette is delivered after it opened. A routine folder refresh
+// in between advances the panels' data generations without changing what the command acts on.
+// True when that is the only difference and the recorded target fingerprint still matches:
+// everything else (endpoint, panel, tab, focus, context, catalogue, bindings) must be equal.
+bool SameTargetAfterPanelRefresh(const Origin& captured, const Origin& current, std::uint64_t currentFingerprint);
 
 }

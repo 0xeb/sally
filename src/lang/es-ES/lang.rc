@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Cerrar",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Color de pestaña"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "Modo &claro",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "Modo &oscuro",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Rojo",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Naranja",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Ámbar",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Verde",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Turquesa",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Azul",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Morado",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Rosa",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Predeterminado",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Cancelar",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Idioma"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Un panel puede tener como máximo %d pestañas."
  IDS_MENU_TAB_RENAME, "Cam&biar nombre de pestaña..."
  IDS_MENU_TAB_LOCK, "B&loquear pestaña"
+ IDS_MENU_TAB_COLOR, "Asi&gnar color a la pestaña..."
  IDS_MENU_TAB_MOVELEFT, "Mover pestaña a la &izquierda"
  IDS_MENU_TAB_MOVERIGHT, "Mover pestaña a la d&erecha"
  IDS_TAB_RENAME_TITLE, "Cambiar nombre de pestaña"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Primero termine o cancele la acción actual."
     IDS_ACTION_UNAVAILABLE "Este comando no está disponible para la selección o ubicación actual."
     IDS_ACTION_STALE "El panel o la pestaña de origen ha cambiado. Abra de nuevo la paleta de comandos."
+    IDS_ACTION_STALE_MENU "Los archivos han cambiado mientras el menú estaba abierto. Elija de nuevo el comando."
     IDS_ACTION_LOAD_ERROR "No se pudo cargar la configuración del teclado. Se ha conservado la configuración guardada. Revísela en Configuración > Teclado."
     IDS_FIND_PRESETS_CHANGED "La configuración de búsqueda guardada ha cambiado en otra ventana. No se han aplicado sus cambios."
     IDS_ACTION_PALETTE "Paleta de comandos"

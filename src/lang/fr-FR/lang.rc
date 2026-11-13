@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Fermer",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Couleur de l’onglet"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "Mode &clair",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "Mode &sombre",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Rouge",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Orange",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Ambre",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Vert",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Turquoise",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Bleu",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Violet",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Rose",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Par défaut",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Annuler",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Langue"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Un panneau peut contenir au maximum %d onglets."
  IDS_MENU_TAB_RENAME, "Reno&mmer l’onglet..."
  IDS_MENU_TAB_LOCK, "&Verrouiller l’onglet"
+ IDS_MENU_TAB_COLOR, "Co&uleur de l’onglet..."
  IDS_MENU_TAB_MOVELEFT, "Déplacer l’onglet vers la &gauche"
  IDS_MENU_TAB_MOVERIGHT, "Déplacer l’onglet vers la dro&ite"
  IDS_TAB_RENAME_TITLE, "Renommer l’onglet"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Terminez ou annulez d’abord l’action en cours."
     IDS_ACTION_UNAVAILABLE "Cette commande n’est pas disponible pour la sélection ou l’emplacement actuel."
     IDS_ACTION_STALE "Le panneau ou l’onglet d’origine a changé. Rouvrez la palette de commandes."
+    IDS_ACTION_STALE_MENU "Les fichiers ont changé pendant que le menu était ouvert. Choisissez de nouveau la commande."
     IDS_ACTION_LOAD_ERROR "Impossible de charger les paramètres du clavier. Les paramètres enregistrés ont été conservés. Vérifiez-les dans Configuration > Clavier."
     IDS_FIND_PRESETS_CHANGED "Les paramètres de recherche enregistrés ont été modifiés dans une autre fenêtre. Vos modifications n’ont pas été appliquées."
     IDS_ACTION_PALETTE "Palette de commandes"

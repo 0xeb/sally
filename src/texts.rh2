@@ -2768,6 +2768,7 @@
 // Edit > Undo and Ctrl+Z confirm the shell's undo (ids after the tab strings: 14292-14293)
 #define IDS_UNDO_CONFIRM                 14292
 #define IDS_UNDO_NOTHING                 14293
+#define IDS_MENU_TAB_COLOR               14294
 
 
 // Configuration navigation and explicit Apply/Save actions.

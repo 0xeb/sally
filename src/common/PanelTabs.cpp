@@ -97,6 +97,16 @@ bool PanelTabSet::SetLocked(std::size_t index, bool locked)
     return true;
 }
 
+bool PanelTabSet::SetColor(std::size_t index, bool dark, TabColor color)
+{
+    if (index >= Tabs.size())
+        return false;
+    if (static_cast<int>(color) >= kTabColorCount)
+        color = TabColor::Default;
+    (dark ? Tabs[index].DarkColor : Tabs[index].LightColor) = color;
+    return true;
+}
+
 bool PanelTabSet::Rename(std::size_t index, const std::wstring& title)
 {
     if (index >= Tabs.size())
@@ -250,6 +260,36 @@ std::wstring FullLocation(const TabRecord& record)
     return std::wstring();
 }
 
+bool ColorFromDialogCommand(int command, int focusedControl, int firstButton, int okCommand, TabColor& color)
+{
+    const auto button = [firstButton](int control) { return control >= firstButton && control < firstButton + kTabColorCount; };
+    const int picked = button(command) ? command : command == okCommand && button(focusedControl) ? focusedControl : -1;
+    if (picked < 0)
+        return false;
+    color = static_cast<TabColor>(picked - firstButton);
+    return true;
+}
+
+bool ShadesFor(TabColor color, bool dark, TabColorShades& shades)
+{
+    // Red, Orange, Amber, Green, Teal, Blue, Purple, Pink (the reviewed design sketch's shades)
+    static const COLORREF lightTint[] = {RGB(0xf9, 0xd9, 0xdd), RGB(0xf6, 0xdf, 0xc6), RGB(0xf5, 0xe8, 0xb3), RGB(0xd6, 0xea, 0xd9),
+                                         RGB(0xce, 0xe9, 0xe7), RGB(0xd5, 0xe5, 0xfa), RGB(0xe3, 0xd9, 0xf5), RGB(0xf0, 0xd9, 0xeb)};
+    static const COLORREF lightLine[] = {RGB(0xae, 0x30, 0x42), RGB(0xa6, 0x5a, 0x15), RGB(0x8a, 0x6b, 0x00), RGB(0x24, 0x74, 0x3a),
+                                         RGB(0x00, 0x74, 0x6a), RGB(0x24, 0x69, 0xb0), RGB(0x75, 0x45, 0xb3), RGB(0x9e, 0x3e, 0x87)};
+    static const COLORREF darkTint[] = {RGB(0x64, 0x38, 0x3e), RGB(0x61, 0x45, 0x2e), RGB(0x58, 0x4e, 0x29), RGB(0x31, 0x4f, 0x3a),
+                                        RGB(0x28, 0x50, 0x4d), RGB(0x30, 0x4c, 0x70), RGB(0x4c, 0x3d, 0x66), RGB(0x60, 0x3e, 0x56)};
+    static const COLORREF darkLine[] = {RGB(0xff, 0x92, 0x9f), RGB(0xff, 0xb2, 0x70), RGB(0xed, 0xce, 0x65), RGB(0x88, 0xd2, 0x9a),
+                                        RGB(0x6e, 0xd5, 0xc7), RGB(0x92, 0xbf, 0xff), RGB(0xc6, 0xa6, 0xff), RGB(0xef, 0xa2, 0xd6)};
+    const int index = static_cast<int>(color) - 1;
+    if (index < 0 || index >= kTabColorCount - 1)
+        return false;
+    shades.Tint = dark ? darkTint[index] : lightTint[index];
+    shades.Line = dark ? darkLine[index] : lightLine[index];
+    shades.Text = dark ? RGB(0xf2, 0xf2, 0xf2) : RGB(0x1c, 0x1c, 0x1c);
+    return true;
+}
+
 TabValues Encode(const TabRecord& record)
 {
     TabValues values;
@@ -270,6 +310,10 @@ TabValues Encode(const TabRecord& record)
         values.Strings[kTabValueTitle] = record.Title;
     if (record.Locked)
         values.Numbers[kTabValueLocked] = 1;
+    if (record.LightColor != TabColor::Default)
+        values.Numbers[kTabValueLightColor] = static_cast<DWORD>(record.LightColor);
+    if (record.DarkColor != TabColor::Default)
+        values.Numbers[kTabValueDarkColor] = static_cast<DWORD>(record.DarkColor);
     return values;
 }
 
@@ -306,6 +350,13 @@ bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, Tab
     record.TopIndex = top > 0x7fffffffUL ? 0 : static_cast<int>(top);
     record.Title = text(kTabValueTitle);
     record.Locked = number(kTabValueLocked, 0) != 0;
+    // a color this version does not know reads as Default
+    const auto color = [&](const wchar_t* name) {
+        const DWORD value = number(name, 0);
+        return value < static_cast<DWORD>(kTabColorCount) ? static_cast<TabColor>(value) : TabColor::Default;
+    };
+    record.LightColor = color(kTabValueLightColor);
+    record.DarkColor = color(kTabValueDarkColor);
     record.Dormant = true;
     return true;
 }
@@ -315,7 +366,19 @@ StripLayout LayOutStrip(const std::vector<int>& preferred, std::size_t active, c
     StripLayout layout;
     const std::size_t count = preferred.size();
     layout.Slots.resize(count);
-    if (count == 0 || metrics.Available <= 0)
+    // The + keeps a fixed place at the right edge; tabs and the overflow button share the rest,
+    // so the overflow button sits immediately left of the +.
+    // In a very narrow strip with tabs, the overflow button (the only mouse route to the tab list)
+    // keeps its full width before the + is placed.
+    StripMetrics space = metrics;
+    const int reserved = metrics.NewTabWidth + (count ? (std::max)(0, metrics.OverflowWidth) : 0);
+    if (metrics.NewTabWidth > 0 && metrics.Available >= reserved)
+    {
+        layout.NewTab = true;
+        layout.NewTabLeft = metrics.Available - metrics.NewTabWidth;
+        space.Available = metrics.Available - metrics.NewTabWidth;
+    }
+    if (count == 0 || space.Available <= 0)
         return layout;
     if (active >= count)
         active = 0;
@@ -330,10 +393,10 @@ StripLayout LayOutStrip(const std::vector<int>& preferred, std::size_t active, c
         total += widths[i];
     }
 
-    if (total > metrics.Available)
+    if (total > space.Available)
     {
         // Shrink every tab evenly first; they keep at least MinWidth.
-        const int even = static_cast<int>(metrics.Available / static_cast<long long>(count));
+        const int even = static_cast<int>(space.Available / static_cast<long long>(count));
         if (even >= minWidth)
         {
             for (int& width : widths)
@@ -348,7 +411,7 @@ StripLayout LayOutStrip(const std::vector<int>& preferred, std::size_t active, c
             // overflow button that lists all of them.
             layout.Overflow = true;
             // A strip too narrow for even one tab keeps just the overflow button, inside the strip.
-            const int room = (std::max)(0, metrics.Available - metrics.OverflowWidth);
+            const int room = (std::max)(0, space.Available - space.OverflowWidth);
             std::size_t visible = static_cast<std::size_t>(room / minWidth);
             if (visible > count)
                 visible = count;
@@ -394,6 +457,28 @@ std::size_t DropGapAt(const StripLayout& layout, int x)
     return gap;
 }
 
+std::wstring NewTabButtonLabel(const std::wstring& menuText)
+{
+    std::wstring text = menuText.substr(0, menuText.find(L'	'));
+    // a trailing "(&X)" group exists only to carry the mnemonic
+    const std::size_t open = text.size() >= 4 ? text.size() - 4 : std::wstring::npos;
+    if (open != std::wstring::npos && text[open] == L'(' && text[open + 1] == L'&' && text[open + 3] == L')')
+    {
+        text.erase(open);
+        while (!text.empty() && text.back() == L' ')
+            text.pop_back();
+    }
+    std::wstring label;
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        if (text[i] != L'&')
+            label += text[i];
+        else if (i + 1 < text.size() && text[i + 1] == L'&')
+            label += text[++i];
+    }
+    return label;
+}
+
 StripHit HitTestStrip(const StripLayout& layout, int x)
 {
     StripHit hit;
@@ -407,7 +492,9 @@ StripHit HitTestStrip(const StripLayout& layout, int x)
             return hit;
         }
     }
-    if (layout.Overflow && x >= layout.OverflowLeft)
+    if (layout.NewTab && x >= layout.NewTabLeft)
+        hit.Kind = StripHitKind::NewTab;
+    else if (layout.Overflow && x >= layout.OverflowLeft)
         hit.Kind = StripHitKind::Overflow;
     return hit;
 }

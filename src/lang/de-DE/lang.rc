@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Schließen",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Tab-Farbe"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "&Heller Modus",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "&Dunkler Modus",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Rot",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Orange",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Bernstein",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Grün",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Türkis",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Blau",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Lila",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Rosa",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Standard",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Abbrechen",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Sprache"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Ein Dateifenster kann höchstens %d Tabs enthalten."
  IDS_MENU_TAB_RENAME, "Tab &umbenennen..."
  IDS_MENU_TAB_LOCK, "Tab sp&erren"
+ IDS_MENU_TAB_COLOR, "Tab-&Farbe..."
  IDS_MENU_TAB_MOVELEFT, "Tab nach l&inks verschieben"
  IDS_MENU_TAB_MOVERIGHT, "Tab nach &rechts verschieben"
  IDS_TAB_RENAME_TITLE, "Tab umbenennen"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Beenden Sie zuerst die aktuelle Aktion oder brechen Sie sie ab."
     IDS_ACTION_UNAVAILABLE "Dieser Befehl ist für die aktuelle Auswahl oder den aktuellen Ort nicht verfügbar."
     IDS_ACTION_STALE "Das ursprüngliche Panel oder der ursprüngliche Tab wurde geändert. Öffnen Sie die Befehlspalette erneut."
+    IDS_ACTION_STALE_MENU "Die Dateien wurden geändert, während das Menü geöffnet war. Wählen Sie den Befehl erneut."
     IDS_ACTION_LOAD_ERROR "Die Tastatureinstellungen konnten nicht geladen werden. Die gespeicherten Einstellungen wurden beibehalten. Prüfen Sie sie unter Konfiguration > Tastatur."
     IDS_FIND_PRESETS_CHANGED "Die gespeicherten Sucheinstellungen wurden in einem anderen Fenster geändert. Ihre Änderungen wurden nicht übernommen."
     IDS_ACTION_PALETTE "Befehlspalette"

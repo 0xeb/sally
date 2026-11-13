@@ -4596,6 +4596,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_TAB_TOGGLEBAR:
         case CM_TAB_RENAME:
         case CM_TAB_LOCK:
+        case CM_TAB_COLOR:
         case CM_TAB_MOVELEFT:
         case CM_TAB_MOVERIGHT:
         {

@@ -14,7 +14,12 @@
 #include "salshlib.h"
 #include "common/IFileSystem.h"
 
+#include <algorithm>
+
 using namespace sally::tabs;
+
+// Tooltip id of the + button; tab tooltips use the tab index plus one (at most kMaxTabs).
+static const DWORD kNewTabToolTip = 0xFFFF;
 
 namespace
 {
@@ -50,6 +55,21 @@ COLORREF TabText(BOOL activeTab, BOOL activePanel, BOOL dormant)
     if (activeTab && Configuration.ShowPanelCaption)
         return GetCOLORREF(CurrentColors[activePanel ? ACTIVE_CAPTION_FG : INACTIVE_CAPTION_FG]);
     return GetSysColor(COLOR_BTNTEXT);
+}
+
+// Tab colors give way to the system's colors in high-contrast mode.
+BOOL HighContrastOn()
+{
+    HIGHCONTRASTW contrast = {sizeof(contrast)};
+    return SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) &&
+           (contrast.dwFlags & HCF_HIGHCONTRASTON) != 0;
+}
+
+// 'amount' (0-255) of 'over' laid on 'base'.
+COLORREF Blend(COLORREF base, COLORREF over, int amount)
+{
+    auto mix = [amount](int a, int b) { return (a * (255 - amount) + b * amount) / 255; };
+    return RGB(mix(GetRValue(base), GetRValue(over)), mix(GetGValue(base), GetGValue(over)), mix(GetBValue(base), GetBValue(over)));
 }
 
 void FillSolid(HDC dc, const RECT& r, COLORREF color)
@@ -220,6 +240,7 @@ CTabWindow::CTabWindow(CFilesWindow* filesWindow) : CWindow(ooStatic)
     FilesWindow = filesWindow;
     HotIndex = PanelTabSet::npos;
     HotClose = FALSE;
+    HotNewTab = FALSE;
     TrackingLeave = FALSE;
     LastEmptyClick = 0;
     LastEmptyPoint.x = LastEmptyPoint.y = -100;
@@ -277,6 +298,7 @@ void CTabWindow::Measure(HDC hDC, int width)
     metrics.MinWidth = EnvFontCharHeight * 4;
     metrics.MaxWidth = EnvFontCharHeight * 16;
     metrics.OverflowWidth = EnvFontCharHeight + 8;
+    metrics.NewTabWidth = EnvFontCharHeight + 8;
     Layout = LayOutStrip(preferred, tabs.Active(), metrics);
 }
 
@@ -315,6 +337,7 @@ void CTabWindow::Paint(HDC hDC)
     HGDIOBJ oldFont = SelectObject(dc, EnvFont);
     SetBkMode(dc, TRANSPARENT);
     const COLORREF edge = dark ? RGB(62, 62, 66) : GetSysColor(COLOR_3DSHADOW);
+    const BOOL tabColors = !HighContrastOn();
     for (std::size_t i = 0; i < Layout.Slots.size(); i++)
     {
         const auto& slot = Layout.Slots[i];
@@ -323,28 +346,39 @@ void CTabWindow::Paint(HDC hDC)
         const BOOL active = i == tabs.Active();
         const BOOL hot = i == HotIndex;
         RECT tab = {slot.Left, active ? 1 : 3, slot.Right - 1, client.bottom};
-        FillSolid(dc, tab, TabBackground(active, activePanel, hot));
+        // A colored tab is tinted for the current mode; while it is the active tab, the accent on
+        // top is its color's stronger line shade (pale tint and deep line in light mode, deep tint
+        // and bright line in dark mode).
+        TabColorShades shades{};
+        const BOOL colored = tabColors && ShadesFor(tabs.At(i).ColorFor(dark != FALSE), dark != FALSE, shades);
+        if (colored)
+            FillSolid(dc, tab, hot && !active ? Blend(shades.Tint, dark ? RGB(255, 255, 255) : RGB(0, 0, 0), dark ? 26 : 14) : shades.Tint);
+        else
+            FillSolid(dc, tab, TabBackground(active, activePanel, hot));
         if (active) // an accent on top: highlighted in the active panel, grey in the other
         {
             RECT accent = {tab.left, tab.top, tab.right, tab.top + 2};
-            FillSolid(dc, accent, activePanel ? GetSysColor(COLOR_HIGHLIGHT) : (dark ? RGB(90, 90, 96) : GetSysColor(COLOR_GRAYTEXT)));
+            FillSolid(dc, accent, colored ? shades.Line : activePanel ? GetSysColor(COLOR_HIGHLIGHT) : (dark ? RGB(90, 90, 96) : GetSysColor(COLOR_GRAYTEXT)));
         }
         RECT side = {tab.right, tab.top + 2, tab.right + 1, tab.bottom - 1};
         FillSolid(dc, side, edge);
 
         const std::wstring title = DisplayTitle(tabs.At(i));
         RECT text = {tab.left + Padding(), tab.top, tab.right - Padding() - CloseSize(), tab.bottom};
-        SetTextColor(dc, TabText(active, activePanel, tabs.At(i).Dormant));
+        // on a tint the text keeps the color's own readable shade; a dormant tab fades toward it
+        const COLORREF ink = colored ? (tabs.At(i).Dormant ? Blend(shades.Text, shades.Tint, 110) : shades.Text)
+                                     : TabText(active, activePanel, tabs.At(i).Dormant);
+        SetTextColor(dc, ink);
         DrawTextW(dc, title.c_str(), (int)title.size(), &text, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
 
         if (tabs.At(i).Locked)
-            DrawLock(dc, CloseRect(i), TabText(active, activePanel, tabs.At(i).Dormant));
+            DrawLock(dc, CloseRect(i), ink);
         else if (tabs.Count() > 1 && (hot || active))
         {
             RECT cross = CloseRect(i);
             if (hot && HotClose)
                 FillSolid(dc, cross, dark ? RGB(80, 80, 86) : GetSysColor(COLOR_3DSHADOW));
-            DrawCross(dc, cross, TabText(active, activePanel, FALSE));
+            DrawCross(dc, cross, colored ? shades.Text : TabText(active, activePanel, FALSE));
         }
     }
     if (Dragging && DropGap != PanelTabSet::npos)
@@ -367,11 +401,22 @@ void CTabWindow::Paint(HDC hDC)
     }
     if (Layout.Overflow)
     {
-        RECT button = {Layout.OverflowLeft, 3, client.right, client.bottom};
+        RECT button = {Layout.OverflowLeft, 3, Layout.NewTab ? Layout.NewTabLeft : client.right, client.bottom};
         FillSolid(dc, button, TabBackground(FALSE, activePanel, FALSE));
         SetTextColor(dc, TabText(FALSE, activePanel, FALSE));
         // a small down triangle, escaped: the sally target is not compiled with /utf-8
         DrawTextW(dc, L"\u25BE", 1, &button, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
+    }
+    if (Layout.NewTab)
+    {
+        // The new-tab button; at the tab limit it is drawn disabled (its tooltip says why).
+        const BOOL full = tabs.IsFull();
+        RECT button = {Layout.NewTabLeft, 3, client.right, client.bottom};
+        FillSolid(dc, button, TabBackground(FALSE, activePanel, HotNewTab && !full));
+        RECT side = {button.left, button.top + 2, button.left + 1, button.bottom - 1};
+        FillSolid(dc, side, edge);
+        SetTextColor(dc, full ? (dark ? RGB(110, 110, 116) : GetSysColor(COLOR_GRAYTEXT)) : TabText(FALSE, activePanel, FALSE));
+        DrawTextW(dc, L"+", 1, &button, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
     }
     // the line the tabs stand on, open under the active tab
     RECT base = {0, client.bottom - 1, client.right, client.bottom};
@@ -422,6 +467,7 @@ void CTabWindow::ShowTabMenu(std::size_t index, POINT screen)
     menu.InsertItem(0xffffffff, TRUE, &separator);
     add(IDS_MENU_TAB_RENAME, CM_TAB_RENAME, 0);
     add(IDS_MENU_TAB_LOCK, CM_TAB_LOCK, locked ? MENU_STATE_CHECKED : 0);
+    add(IDS_MENU_TAB_COLOR, CM_TAB_COLOR, 0);
     add(IDS_MENU_TAB_MOVELEFT, CM_TAB_MOVELEFT, index > 0 ? 0 : MENU_STATE_GRAYED);
     add(IDS_MENU_TAB_MOVERIGHT, CM_TAB_MOVERIGHT, index + 1 < tabs.Count() ? 0 : MENU_STATE_GRAYED);
     menu.InsertItem(0xffffffff, TRUE, &separator);
@@ -458,6 +504,9 @@ void CTabWindow::ShowTabMenu(std::size_t index, POINT screen)
             return;
         case CM_TAB_LOCK:
             FilesWindow->ToggleTabLock(index);
+            return;
+        case CM_TAB_COLOR: // acts on the clicked tab without switching to it
+            FilesWindow->ColorTab(index);
             return;
         case CM_TAB_MOVELEFT:
             if (index > 0)
@@ -496,6 +545,7 @@ void CTabWindow::ResetPointerState()
 {
     HotIndex = PanelTabSet::npos;
     HotClose = FALSE;
+    HotNewTab = FALSE;
     TrackingLeave = FALSE;
     LastEmptyClick = 0;
     WheelDelta = 0;
@@ -669,6 +719,7 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         const StripHit hit = HitTestStrip(Layout, x);
         std::size_t hot = hit.Kind == StripHitKind::Tab ? hit.Index : PanelTabSet::npos;
+        const BOOL hotNewTab = hit.Kind == StripHitKind::NewTab;
         BOOL hotClose = FALSE;
         if (hot >= FilesWindow->Tabs.Count())
             hot = PanelTabSet::npos;
@@ -678,11 +729,15 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             POINT pt = {x, y};
             hotClose = PtInRect(&cross, pt);
         }
-        if (hot != HotIndex || hotClose != HotClose)
+        if (hot != HotIndex || hotClose != HotClose || hotNewTab != HotNewTab)
         {
             HotIndex = hot;
             HotClose = hotClose;
-            SetCurrentToolTip(hot != PanelTabSet::npos ? HWindow : NULL, (DWORD)(hot + 1));
+            HotNewTab = hotNewTab;
+            if (hotNewTab)
+                SetCurrentToolTip(HWindow, kNewTabToolTip);
+            else
+                SetCurrentToolTip(hot != PanelTabSet::npos ? HWindow : NULL, (DWORD)(hot + 1));
             InvalidateRect(HWindow, NULL, FALSE);
         }
         if (!TrackingLeave)
@@ -698,10 +753,11 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_MOUSELEAVE:
     {
         TrackingLeave = FALSE;
-        if (HotIndex != PanelTabSet::npos || HotClose)
+        if (HotIndex != PanelTabSet::npos || HotClose || HotNewTab)
         {
             HotIndex = PanelTabSet::npos;
             HotClose = FALSE;
+            HotNewTab = FALSE;
             SetCurrentToolTip(NULL, 0);
             InvalidateRect(HWindow, NULL, FALSE);
         }
@@ -710,9 +766,18 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_TTGETTEXTW:
     {
-        const std::size_t index = (std::size_t)wParam - 1;
         wchar_t* text = (wchar_t*)lParam;
         text[0] = 0;
+        if ((DWORD)wParam == kNewTabToolTip)
+        {
+            // The menu's New Tab label without its mnemonic and shortcut column, or the limit.
+            const std::wstring label = FilesWindow->Tabs.IsFull()
+                                           ? FormatStrW(LoadStrW(IDS_TAB_LIMIT), (int)PanelTabSet::kMaxTabs)
+                                           : sally::tabs::NewTabButtonLabel(LoadStrW(IDS_MENU_TAB_NEW));
+            wcsncpy_s(text, TOOLTIP_TEXT_MAX, label.c_str(), _TRUNCATE);
+            return 0;
+        }
+        const std::size_t index = (std::size_t)wParam - 1;
         if (index < FilesWindow->Tabs.Count())
         {
             if (index == FilesWindow->Tabs.Active() && !FilesWindow->SwitchingTab)
@@ -760,6 +825,15 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         else if (hit.Kind == StripHitKind::Overflow)
             ShowOverflowMenu();
+        else if (hit.Kind == StripHitKind::NewTab)
+        {
+            // the + opens the current folder in a new tab; at the limit it is disabled
+            if (!FilesWindow->Tabs.IsFull())
+            {
+                FilesWindow->NewTab(FALSE);
+                RefreshToolTip(); // the 32nd tab turns the tooltip into the limit text
+            }
+        }
         else
         {
             // a double click on empty strip space opens a new tab

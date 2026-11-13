@@ -998,10 +998,10 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                                    ReadBytesAllocatedSize - ValidBytesInReadBytesBuf, 0);
                                     else
                                     {
-                                        if (SSLLib.SSL_pending(SSLConn) > 0) // if the internal SSL buffer is not empty, recv() is not called and no further FD_READ arrives, so we must post it ourselves, otherwise the data transfer stops
-                                            PostMessage(SocketsThread->GetHiddenWindow(), Msg, (WPARAM)Socket, FD_READ);
-                                        len = SSLLib.SSL_read(SSLConn, ReadBytes + ValidBytesInReadBytesBuf,
+                                        len = SSLConn->Read(ReadBytes + ValidBytesInReadBytesBuf,
                                                               ReadBytesAllocatedSize - ValidBytesInReadBytesBuf);
+                                        if (SSLConn->Pending() > 0) // decrypted bytes left after this read get no FD_READ: post one, or the transfer stalls
+                                            PostMessage(SocketsThread->GetHiddenWindow(), Msg, (WPARAM)Socket, FD_READ);
                                     }
                                     if (len >= 0) // we may have read something (0 = the connection is already closed)
                                     {
@@ -1077,7 +1077,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                         }
                                         else
                                         {
-                                            if (SSLConn && (WSAGETSELECTEVENT(lParam) == FD_READ) && (6 /*SSL_ERROR_ZERO_RETURN*/ == SSLLib.SSL_get_error(SSLConn, 0)))
+                                            if (SSLConn && (WSAGETSELECTEVENT(lParam) == FD_READ) && (SSLConn->PeerClosed()))
                                             {
                                                 // seen at ftps://ftp.smartftp.com
                                                 // SSL_ERROR_ZERO_RETURN: The TLS/SSL connection has been closed.
@@ -1092,7 +1092,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                     }
                                     else
                                     {
-                                        DWORD err = !SSLConn ? WSAGetLastError() : SSLtoWS2Error(SSLLib.SSL_get_error(SSLConn, len));
+                                        DWORD err = !SSLConn ? WSAGetLastError() : SSLConn->LastError();
                                         if (err != WSAEWOULDBLOCK)
                                         {
                                             NetEventLastError = err; // an error occurred
@@ -1157,10 +1157,10 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                                ReadBytesAllocatedSize - ValidBytesInReadBytesBuf, 0);
                                 else
                                 {
-                                    if (SSLLib.SSL_pending(SSLConn) > 0) // if the internal SSL buffer is not empty, recv() is not called and no further FD_READ arrives, so we must post it ourselves, otherwise the data transfer stops
-                                        PostMessage(SocketsThread->GetHiddenWindow(), Msg, (WPARAM)Socket, FD_READ);
-                                    len = SSLLib.SSL_read(SSLConn, ReadBytes + ValidBytesInReadBytesBuf,
+                                    len = SSLConn->Read(ReadBytes + ValidBytesInReadBytesBuf,
                                                           ReadBytesAllocatedSize - ValidBytesInReadBytesBuf);
+                                    if (SSLConn->Pending() > 0) // decrypted bytes left after this read get no FD_READ: post one, or the transfer stalls
+                                        PostMessage(SocketsThread->GetHiddenWindow(), Msg, (WPARAM)Socket, FD_READ);
                                 }
                                 if (len >= 0) // we may have read something (0 = the connection is already closed)
                                 {
@@ -1180,7 +1180,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                     }
                                     else
                                     {
-                                        if (SSLConn && (WSAGETSELECTEVENT(lParam) == FD_READ) && (6 /*SSL_ERROR_ZERO_RETURN*/ == SSLLib.SSL_get_error(SSLConn, 0)))
+                                        if (SSLConn && (WSAGETSELECTEVENT(lParam) == FD_READ) && (SSLConn->PeerClosed()))
                                         {
                                             // seen at ftps://ftp.smartftp.com
                                             // SSL_ERROR_ZERO_RETURN: The TLS/SSL connection has been closed.
@@ -1195,7 +1195,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                 }
                                 else
                                 {
-                                    DWORD err = !SSLConn ? WSAGetLastError() : SSLtoWS2Error(SSLLib.SSL_get_error(SSLConn, len));
+                                    DWORD err = !SSLConn ? WSAGetLastError() : SSLConn->LastError();
                                     if (err != WSAEWOULDBLOCK)
                                     {
                                         NetEventLastError = err; // an error occurred

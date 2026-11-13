@@ -102,6 +102,16 @@ std::map<std::wstring, std::pair<std::size_t, std::size_t>> ContextGraph::Subtre
     return result;
 }
 
+bool SameTargetAfterPanelRefresh(const Origin& captured, const Origin& current, std::uint64_t currentFingerprint)
+{
+    if (captured.TargetFingerprint == 0 || captured.TargetFingerprint != currentFingerprint)
+        return false;
+    Origin refreshed = captured;
+    refreshed.StateGeneration = current.StateGeneration;
+    refreshed.OtherStateGeneration = current.OtherStateGeneration;
+    return refreshed == current;
+}
+
 bool Origin::operator==(const Origin& other) const
 {
     return Endpoint == other.Endpoint && EndpointGeneration == other.EndpointGeneration &&

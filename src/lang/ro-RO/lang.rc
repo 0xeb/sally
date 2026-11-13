@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Închide",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Culoare filă"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "Mod &luminos",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "Mod î&ntunecat",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Roșu",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Portocaliu",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Chihlimbar",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Verde",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Turcoaz",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Albastru",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Mov",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Roz",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Implicit",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Anulare",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Limba"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Un panou poate avea cel mult %d de file."
  IDS_MENU_TAB_RENAME, "Redenu&mește fila..."
  IDS_MENU_TAB_LOCK, "&Blochează fila"
+ IDS_MENU_TAB_COLOR, "Cul&oare filă..."
  IDS_MENU_TAB_MOVELEFT, "Mută fila spre stân&ga"
  IDS_MENU_TAB_MOVERIGHT, "Mută fila spre dr&eapta"
  IDS_TAB_RENAME_TITLE, "Redenumește fila"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Mai întâi terminați sau anulați acțiunea curentă."
     IDS_ACTION_UNAVAILABLE "Această comandă nu este disponibilă pentru selecția sau locația curentă."
     IDS_ACTION_STALE "Panoul sau fila de origine s-a modificat. Deschideți din nou paleta de comenzi."
+    IDS_ACTION_STALE_MENU "Fișierele s-au modificat cât timp meniul era deschis. Alegeți din nou comanda."
     IDS_ACTION_LOAD_ERROR "Setările tastaturii nu au putut fi încărcate. Setările salvate au fost păstrate. Verificați-le în Configurare > Tastatura."
     IDS_FIND_PRESETS_CHANGED "Setările de căutare salvate au fost modificate în altă fereastră. Modificările dvs. nu au fost aplicate."
     IDS_ACTION_PALETTE "Paletă de comenzi"

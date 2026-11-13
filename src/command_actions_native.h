@@ -15,6 +15,10 @@ class CMenuPopup;
 
 namespace sally::commands
 {
+// The opt-in focus and keyboard trace (SALLY_COMMAND_FOCUS_TRACE=1, read through a DBWIN listener).
+void TraceFocus(const std::wstring& text);
+bool TraceFocusEnabled();
+
 class NativePluginActionService;
 struct ViewerEncodingSnapshot;
 inline constexpr UINT MainActionDispatchMessage = WM_APP + 0x1048;

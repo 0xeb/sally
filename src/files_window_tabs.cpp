@@ -20,6 +20,7 @@
 #include "tabwnd.h"
 #include "dialogs.h"
 #include "ui/IPrompter.h"
+#include "darkmode.h"
 
 using namespace sally::tabs;
 
@@ -44,6 +45,130 @@ BOOL SameSettings(const TabRecord& a, const TabRecord& b)
     return a.ViewTemplate == b.ViewTemplate && a.SortType == b.SortType && a.ReverseSort == b.ReverseSort &&
            a.FilterEnabled == b.FilterEnabled && a.Filter == b.Filter;
 }
+
+// Tab Color: a Light/Dark mode switch and nine owner-drawn color buttons (Default first). One click
+// on a color applies it to the mode shown and closes the dialog; Escape or Cancel changes nothing.
+class CTabColorDialog : public CCommonDialog
+{
+public:
+    CTabColorDialog(HWND parent, const TabRecord& tab)
+        : CCommonDialog(HLanguage, IDD_TAB_COLOR, IDD_TAB_COLOR, parent), Dark(DarkMode_ShouldUseDark() != FALSE), Tab(tab)
+    {
+    }
+
+    bool Dark;                           // the mode the chosen color is for
+    bool Picked = false;                 // a color was chosen (Escape and Cancel choose none)
+    TabColor Chosen = TabColor::Default; // valid when Picked
+
+protected:
+    TabRecord Tab;
+
+    INT_PTR DialogProc(UINT message, WPARAM wParam, LPARAM lParam) override
+    {
+        switch (message)
+        {
+        case WM_INITDIALOG:
+        {
+            CCommonDialog::DialogProc(message, wParam, lParam);
+            std::wstring caption(static_cast<size_t>(GetWindowTextLengthW(HWindow)) + 1, L'\0');
+            caption.resize(static_cast<size_t>(GetWindowTextW(HWindow, caption.data(), static_cast<int>(caption.size()))));
+            SetWindowTextW(HWindow, (caption + L" \x2013 " + DisplayTitle(Tab)).c_str());
+            CheckRadioButton(HWindow, IDC_TAB_COLOR_LIGHT, IDC_TAB_COLOR_DARK, Dark ? IDC_TAB_COLOR_DARK : IDC_TAB_COLOR_LIGHT);
+            SetFocus(GetDlgItem(HWindow, IDC_TAB_COLOR_FIRST + static_cast<int>(Tab.ColorFor(Dark))));
+            return FALSE; // focus set above
+        }
+
+        case WM_COMMAND:
+        {
+            const int id = LOWORD(wParam);
+            if ((id == IDC_TAB_COLOR_LIGHT || id == IDC_TAB_COLOR_DARK) && HIWORD(wParam) == BN_CLICKED)
+            {
+                Dark = id == IDC_TAB_COLOR_DARK;
+                for (int button = IDC_TAB_COLOR_FIRST; button <= IDC_TAB_COLOR_LAST; button++)
+                    InvalidateRect(GetDlgItem(HWindow, button), NULL, FALSE);
+                return TRUE;
+            }
+            if (HIWORD(wParam) == BN_CLICKED && (id == IDOK || (id >= IDC_TAB_COLOR_FIRST && id <= IDC_TAB_COLOR_LAST)))
+            {
+                // Enter picks the focused color; on the mode switch it does nothing
+                if (ColorFromDialogCommand(id, GetDlgCtrlID(GetFocus()), IDC_TAB_COLOR_FIRST, IDOK, Chosen))
+                {
+                    Picked = true;
+                    EndDialog(HWindow, IDOK);
+                }
+                return TRUE;
+            }
+            break;
+        }
+
+        case WM_DRAWITEM:
+        {
+            const DRAWITEMSTRUCT* item = reinterpret_cast<const DRAWITEMSTRUCT*>(lParam);
+            if (item->CtlID < IDC_TAB_COLOR_FIRST || item->CtlID > IDC_TAB_COLOR_LAST)
+                break;
+            DrawSwatch(*item, static_cast<TabColor>(item->CtlID - IDC_TAB_COLOR_FIRST));
+            SetWindowLongPtrW(HWindow, DWLP_MSGRESULT, TRUE);
+            return TRUE;
+        }
+        }
+        return CCommonDialog::DialogProc(message, wParam, lParam);
+    }
+
+    // A chip in the color's tint for the mode shown, its name below, and a frame in its line shade
+    // around the tab's current choice for that mode.
+    void DrawSwatch(const DRAWITEMSTRUCT& item, TabColor color)
+    {
+        HDC dc = item.hDC;
+        RECT r = item.rcItem;
+        DarkModeColors colors{};
+        const bool darkUi = DarkMode_ShouldUseDark() && DarkMode_GetColors(&colors);
+        const COLORREF background = darkUi ? colors.DialogBackground : GetSysColor(COLOR_BTNFACE);
+        const COLORREF text = darkUi ? colors.DialogText : GetSysColor(COLOR_BTNTEXT);
+        HBRUSH brush = CreateSolidBrush(background);
+        FillRect(dc, &r, brush);
+        DeleteObject(brush);
+
+        TabColorShades shades{};
+        const bool colored = ShadesFor(color, Dark, shades);
+        TEXTMETRICW metrics{};
+        const int textHeight = (GetTextMetricsW(dc, &metrics) ? metrics.tmHeight : 13) + 2; // the dialog's font
+        RECT chip = {r.left + 4, r.top + 4, r.right - 4, r.bottom - textHeight - 4};
+        if (chip.bottom > chip.top)
+        {
+            HBRUSH fill = CreateSolidBrush(colored ? shades.Tint : (Dark ? RGB(30, 30, 31) : GetSysColor(COLOR_WINDOW)));
+            FillRect(dc, &chip, fill);
+            DeleteObject(fill);
+            HBRUSH edge = CreateSolidBrush(RGB(128, 128, 128));
+            FrameRect(dc, &chip, edge);
+            DeleteObject(edge);
+        }
+
+        std::wstring name(static_cast<size_t>(GetWindowTextLengthW(item.hwndItem)) + 1, L'\0');
+        name.resize(static_cast<size_t>(GetWindowTextW(item.hwndItem, name.data(), static_cast<int>(name.size()))));
+        RECT label = {r.left + 2, r.bottom - textHeight - 3, r.right - 2, r.bottom - 2};
+        const int oldMode = SetBkMode(dc, TRANSPARENT);
+        const COLORREF oldText = SetTextColor(dc, (item.itemState & ODS_DISABLED) ? GetSysColor(COLOR_GRAYTEXT) : text);
+        DrawTextW(dc, name.c_str(), static_cast<int>(name.size()), &label, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+        SetTextColor(dc, oldText);
+        SetBkMode(dc, oldMode);
+
+        if (Tab.ColorFor(Dark) == color)
+        {
+            HBRUSH mark = CreateSolidBrush(colored ? shades.Line : text);
+            RECT frame = r;
+            FrameRect(dc, &frame, mark);
+            InflateRect(&frame, -1, -1);
+            FrameRect(dc, &frame, mark);
+            DeleteObject(mark);
+        }
+        if ((item.itemState & ODS_FOCUS) && !(item.itemState & ODS_NOFOCUSRECT))
+        {
+            RECT focus = r;
+            InflateRect(&focus, -2, -2);
+            DrawFocusRect(dc, &focus);
+        }
+    }
+};
 
 CPluginFSInterfaceEncapsulation* FindDetached(CPluginFSInterfaceAbstract* fs)
 {
@@ -289,6 +414,8 @@ void CFilesWindow::NewTab(BOOL duplicate)
     CaptureActiveTab();
     TabRecord record = Tabs.ActiveTab();
     record.Title.clear(); // a new tab shows its folder's name
+    if (!duplicate)
+        ClearColors(record); // a new tab starts uncolored; a duplicate keeps both colors
     const std::size_t at = Tabs.InsertAfterActive(record, Configuration.TabsOpenAtEnd != 0);
     if (at == PanelTabSet::npos)
         return;
@@ -336,6 +463,7 @@ void CFilesWindow::OpenPathInNewTab(const wchar_t* path)
     record.FocusedName.clear();
     record.TopIndex = 0;
     record.Title.clear();
+    ClearColors(record);
     const std::size_t at = Tabs.InsertAfterActive(record, Configuration.TabsOpenAtEnd != 0);
     if (at == PanelTabSet::npos)
         return;
@@ -426,6 +554,24 @@ void CFilesWindow::RenameTab(std::size_t index)
     if (Tabs.At(index).Title == locationName)
         Tabs.Rename(index, std::wstring());
     UpdateTabStrip();
+}
+
+void CFilesWindow::ColorTab(std::size_t index)
+{
+    CALL_STACK_MESSAGE2("CFilesWindow::ColorTab(%d)", (int)index);
+    if (index >= Tabs.Count() || SwitchingTab)
+        return;
+    if (index == Tabs.Active())
+        CaptureActiveTab();
+    const std::uint32_t id = Tabs.At(index).Id; // the dialog pumps messages: find the tab again after it
+    CTabColorDialog dlg(HWindow, Tabs.At(index));
+    if (dlg.Execute() != IDOK || !dlg.Picked)
+        return;
+    index = Tabs.IndexOf(id);
+    if (index == PanelTabSet::npos)
+        return;
+    Tabs.SetColor(index, dlg.Dark, dlg.Chosen);
+    RepaintTabStrip();
 }
 
 void CFilesWindow::ToggleTabLock(std::size_t index)
@@ -543,6 +689,10 @@ void CFilesWindow::TabCommand(int command)
         ToggleTabLock(Tabs.Active());
         break;
 
+    case CM_TAB_COLOR:
+        ColorTab(Tabs.Active());
+        break;
+
     case CM_TAB_MOVELEFT:
         if (Tabs.Active() > 0)
             MoveTab(Tabs.Active(), Tabs.Active() - 1);
@@ -658,6 +808,7 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
             TabRecord current = records.back();
             current.Title.clear();
             current.Locked = false;
+            ClearColors(current); // a tab of its own starts uncolored
             current.Kind = LocationKind::Disk;
             current.Primary.clear();
             current.Secondary.clear();

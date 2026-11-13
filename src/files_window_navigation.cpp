@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "command_actions_native.h"
 #include "common/commands/ViewerEnumerationSources.h"
 
 #include "cfgdlg.h"
@@ -1051,6 +1052,11 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
     }
 
     SkipCharacter = FALSE;
+    if (wParam == VK_TAB && sally::commands::TraceFocusEnabled())
+        sally::commands::TraceFocus(std::wstring(L"tab panel=") + (this == MainWindow->LeftPanel ? L"L" : L"R") +
+                                    L" active=" + (MainWindow->GetActivePanel() == MainWindow->LeftPanel ? L"L" : L"R") +
+                                    L" drag=" + std::to_wstring(MainWindow->DragMode) + L" dragbox=" + std::to_wstring(DragBox) +
+                                    L" enabled=" + std::to_wstring(IsWindowEnabled(MainWindow->HWindow)));
     if (wParam == VK_ESCAPE)
     {
         if (MainWindow->DragMode)

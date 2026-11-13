@@ -29,9 +29,9 @@ Sally is a fast, keyboard-first dual-panel file manager for Windows power users.
 </p>
 
 <p align="center">
-  <img src="doc/images/sally-dark-panels.png" alt="Sally in dark mode with two panels, three tabs in the left panel, and Greek and Cyrillic folder names" width="900">
+  <img src="doc/images/sally-dark-panels.png" alt="Sally in dark mode with two panels, three tabs in the left panel (two of them colored), and Greek and Cyrillic folder names" width="900">
   <br>
-  <em>Sally in dark mode on Windows: two file panels, with three tabs in the left one.</em>
+  <em>Sally in dark mode on Windows: two file panels, with three tabs in the left one, two of them colored.</em>
 </p>
 
 See the [screenshot gallery](https://get-sally.app/screenshots/) for light mode,
@@ -90,7 +90,8 @@ Each panel holds as many tabs as you need, so a dual-panel workflow no longer me
 
 - A tab shows a folder on disk, a place inside an archive, or a plugin file system such as FTP or the Registry. Each tab keeps its own view, sort order, filter, focused item, selection and Back/Forward history.
 - `Ctrl+Shift+T` opens a tab at the current folder, `Ctrl+Shift+W` closes it, and `Ctrl+Tab`/`Ctrl+Shift+Tab` (or `Alt+Shift+Right`/`Left`) switch to the next and previous tab. The command line, which `Ctrl+Tab` used to open, is now `Ctrl+Shift+Down`. A double-click on the tab bar opens a tab, a middle-click closes one, and the mouse wheel over the bar switches.
-- Right-click a tab to duplicate, rename, lock, move or close it, close the others, or reopen the tabs you closed. Locked tabs stay open; renamed tabs keep their name.
+- Right-click a tab to duplicate, rename, lock, color, move or close it, close the others, or reopen the tabs you closed. Locked tabs stay open; renamed tabs keep their name.
+- Give a tab one of eight colors, separately for light and dark mode; the active colored tab shows a thin line in a stronger shade. The **+** at the right end of the tab bar opens a new tab.
 - Drag tabs into order, and drop folders from a panel or from Explorer on the tab bar to open each in a new tab.
 - Tabs are saved with the configuration and come back at the next start. Background tabs read their folders only when you switch to them, so many tabs do not slow startup.
 - Coming from Total Commander? `Ctrl+Tab` already switches tabs; turn on its other tab keys (`Ctrl+T`, `Ctrl+W`) in Configuration, and choose whether new tabs open at the end of the bar.

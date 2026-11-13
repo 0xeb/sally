@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Закрыть",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Цвет вкладки"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "&Светлый режим",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "&Тёмный режим",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Красный",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Оранжевый",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Янтарный",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Зелёный",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Бирюзовый",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Синий",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Фиолетовый",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Розовый",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "По умолчанию",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Отмена",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Язык"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Панель может содержать не более %d вкладок."
  IDS_MENU_TAB_RENAME, "Пере&именовать вкладку..."
  IDS_MENU_TAB_LOCK, "За&блокировать вкладку"
+ IDS_MENU_TAB_COLOR, "&Цвет вкладки..."
  IDS_MENU_TAB_MOVELEFT, "Переместить вкладку вл&ево"
  IDS_MENU_TAB_MOVERIGHT, "Переместить вкладку вп&раво"
  IDS_TAB_RENAME_TITLE, "Переименовать вкладку"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Сначала завершите или отмените текущее действие."
     IDS_ACTION_UNAVAILABLE "Эта команда недоступна для текущего выделения или расположения."
     IDS_ACTION_STALE "Исходная панель или вкладка изменилась. Откройте палитру команд ещё раз."
+    IDS_ACTION_STALE_MENU "Файлы изменились, пока меню было открыто. Выберите команду ещё раз."
     IDS_ACTION_LOAD_ERROR "Не удалось загрузить настройки клавиатуры. Сохранённые настройки оставлены без изменений. Проверьте их в разделе Настройка > Клавиатура."
     IDS_FIND_PRESETS_CHANGED "Сохранённые настройки поиска изменены в другом окне. Ваши изменения не применены."
     IDS_ACTION_PALETTE "Палитра команд"

@@ -130,7 +130,7 @@ protected:
 
     int Msg;                    // message number used to receive events for this object (-1 == the object is not yet connected)
     SOCKET Socket;              // encapsulated Windows Sockets socket; if INVALID_SOCKET, the socket is not open
-    SSL* SSLConn;               // SSL connection, use instead of Socket if non-NULL
+    ftp_tls::Session* SSLConn;               // TLS (FTPS) connection, use instead of Socket if non-NULL
     int ReuseSSLSession;        // reuse the SSL session of this control connection for all its data connections: 0 = try, 1 = yes, 2 = no
     BOOL ReuseSSLSessionFailed; // TRUE = reusing the SSL session for the last data connection opened failed: if we cannot do without it, we have to reconnect this control connection
     CCertificate* pCertificate; // non-NULL on FTPS connections

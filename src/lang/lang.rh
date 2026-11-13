@@ -761,3 +761,19 @@
 #define IDS_UM_FOLDERMASK_CUE 8625
 #define IDS_UM_SHOWWHEN_FILE_HINT 8626
 #define IDS_UM_SHOWWHEN_FOLDER_HINT 8627
+
+// Panel tabs: the Tab Color dialog (a light/dark mode switch and nine color buttons).
+#define IDD_TAB_COLOR 8700
+#define IDC_TAB_COLOR_LIGHT 8701
+#define IDC_TAB_COLOR_DARK 8702
+#define IDC_TAB_COLOR_FIRST 8710 // the color buttons, in TabColor order
+#define IDC_TAB_COLOR_DEFAULT 8710
+#define IDC_TAB_COLOR_RED 8711
+#define IDC_TAB_COLOR_ORANGE 8712
+#define IDC_TAB_COLOR_AMBER 8713
+#define IDC_TAB_COLOR_GREEN 8714
+#define IDC_TAB_COLOR_TEAL 8715
+#define IDC_TAB_COLOR_BLUE 8716
+#define IDC_TAB_COLOR_PURPLE 8717
+#define IDC_TAB_COLOR_PINK 8718
+#define IDC_TAB_COLOR_LAST 8718

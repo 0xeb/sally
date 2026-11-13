@@ -4420,6 +4420,9 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     {
                         sally::commands::MainActionTargetScope targetDispatch(MainWindow);
                         haveMSG = FALSE;
+                        if (msg.message == WM_KEYDOWN && msg.wParam == VK_TAB && sally::commands::TraceFocusEnabled())
+                            sally::commands::TraceFocus(L"tab loop hwnd=" + std::to_wstring(reinterpret_cast<std::uintptr_t>(msg.hwnd)) +
+                                                        L" focus=" + std::to_wstring(reinterpret_cast<std::uintptr_t>(GetFocus())));
                         if (msg.message != WM_USER_SHOWWINDOW && msg.message != WM_USER_WAKEUP_FROM_IDLE && /*msg.message != WM_USER_SETPATHS &&*/
                             msg.message != WM_QUERYENDSESSION && msg.message != WM_USER_SALSHEXT_PASTE &&
                             msg.message != WM_USER_CLOSE_MAINWND && msg.message != WM_USER_FORCECLOSE_MAINWND &&

@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Zavřít",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Barva karty"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "&Světlý režim",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "&Tmavý režim",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Červená",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Oranžová",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Jantarová",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Zelená",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Tyrkysová",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Modrá",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Fialová",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Růžová",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Výchozí",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Storno",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Jazyk"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Panel může mít nejvýše %d karet."
  IDS_MENU_TAB_RENAME, "Přej&menovat kartu..."
  IDS_MENU_TAB_LOCK, "Zam&knout kartu"
+ IDS_MENU_TAB_COLOR, "&Barva karty..."
  IDS_MENU_TAB_MOVELEFT, "Přesunout kartu dol&eva"
  IDS_MENU_TAB_MOVERIGHT, "Přesunout kartu dop&rava"
  IDS_TAB_RENAME_TITLE, "Přejmenovat kartu"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Nejprve dokončete nebo zrušte právě prováděnou akci."
     IDS_ACTION_UNAVAILABLE "Tento příkaz není pro aktuální výběr nebo umístění dostupný."
     IDS_ACTION_STALE "Původní panel nebo karta se změnily. Otevřete paletu příkazů znovu."
+    IDS_ACTION_STALE_MENU "Soubory se změnily, zatímco byla nabídka otevřená. Zvolte příkaz znovu."
     IDS_ACTION_LOAD_ERROR "Nastavení klávesnice se nepodařilo načíst. Uložené nastavení bylo zachováno. Zkontrolujte je v Konfiguraci na stránce Klávesnice."
     IDS_FIND_PRESETS_CHANGED "Uložená nastavení hledání se změnila v jiném okně. Vaše změny nebyly použity."
     IDS_ACTION_PALETTE "Paleta příkazů"

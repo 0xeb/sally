@@ -38,6 +38,8 @@
 
 namespace sally::commands
 {
+void TraceFocus(const std::wstring& text);
+bool TraceFocusEnabled();
 namespace
 {
 constexpr wchar_t FocusProperty[] = L"Sally.NamedActionFocusIdentityV1";
@@ -64,6 +66,11 @@ void CommandFocusTrace(const std::wstring& text)
     if (CommandFocusTraceEnabled())
         OutputDebugStringW((L"Sally command focus: " + text + L"\n").c_str());
 }
+} // namespace
+void TraceFocus(const std::wstring& text) { CommandFocusTrace(text); }
+bool TraceFocusEnabled() { return CommandFocusTraceEnabled(); }
+namespace
+{
 const wchar_t* MainFileActionName(MainFileAction action)
 {
     switch (action)
@@ -146,7 +153,7 @@ bool TextOwnsChord(Chord chord)
 
 bool IsTabCommand(unsigned command)
 {
-    return command >= CM_TAB_NEW && command <= CM_TAB_MOVERIGHT;
+    return command >= CM_TAB_NEW && command <= CM_TAB_COLOR;
 }
 
 bool HasExtendedAlias(unsigned key)
@@ -1281,6 +1288,16 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             explicit ExecutionQueries(unsigned& depth) : Depth(depth), Previous(depth) { Depth = 0; }
             ~ExecutionQueries() { Depth = Previous; }
         } executionQueries(CommandStateBatchDepth);
+        Origin refreshed;
+        if (!Valid(origin) && origin.TargetFingerprint && CurrentFocusSource(origin, refreshed) &&
+            SameTargetAfterPanelRefresh(origin, refreshed, TargetFingerprint()))
+        {
+            // A routine refresh while the menu or palette was open; the files it acts on are the
+            // same, so run it on the current panel data.
+            CommandFocusTrace(L"refreshed " + requested.substr(0, 40) + L": same target, running");
+            origin.StateGeneration = refreshed.StateGeneration;
+            origin.OtherStateGeneration = refreshed.OtherStateGeneration;
+        }
         if (!Valid(origin))
         {
             if (CommandFocusTraceEnabled())
@@ -1481,6 +1498,46 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         return CurrentFocusSource(origin, current) && origin == current;
     }
 
+    // What a command started from a menu or the palette acts on: both panels' paths, focused
+    // names and selected names. Compared when the choice arrives, so a routine folder refresh
+    // that left these unchanged does not reject it (see SameTargetAfterPanelRefresh).
+    std::uint64_t TargetFingerprint()
+    {
+        std::uint64_t hash = 1469598103934665603ull;
+        // Each string is tagged with what it is, so a folder and a file of the same name, or a
+        // path and a name, never hash alike.
+        const auto mix = [&hash](wchar_t tag, const wchar_t* text)
+        {
+            const auto add = [&hash](wchar_t c) { hash ^= static_cast<std::uint16_t>(c); hash *= 1099511628211ull; };
+            add(tag);
+            for (const wchar_t* c = text ? text : L""; *c; ++c) add(*c);
+            add(0x1F); // keeps "ab"+"c" apart from "a"+"bc"
+        };
+        const auto name = [](CFilesWindow* panel, int index) -> const wchar_t*
+        {
+            if (index < 0) return L"";
+            if (index < panel->Dirs->Count) return panel->Dirs->At(index).Name;
+            index -= panel->Dirs->Count;
+            return index < panel->Files->Count ? panel->Files->At(index).Name : L"";
+        };
+        CFilesWindow* active = Main.GetActivePanel();
+        for (CFilesWindow* panel : {active, active ? Main.GetOtherPanel(active) : nullptr})
+        {
+            mix(L'|', L""); // panel boundary
+            if (!panel) continue;
+            std::wstring path;
+            panel->GetGeneralPath(path);
+            mix(L'P', path.c_str());
+            if (!panel->Dirs || !panel->Files) continue;
+            mix(L'C', name(panel, panel->GetCaretIndex()));
+            for (int i = 0; i < panel->Dirs->Count; i++)
+                if (panel->Dirs->At(i).Selected) mix(L'D', panel->Dirs->At(i).Name);
+            for (int i = 0; i < panel->Files->Count; i++)
+                if (panel->Files->At(i).Selected) mix(L'F', panel->Files->At(i).Name);
+        }
+        return hash ? hash : 1;
+    }
+
     bool CanRestoreFocus(const Origin& origin) const
     {
         Origin current;
@@ -1592,8 +1649,8 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             bool enabled = true;
             if (command == CM_TAB_NEXT || command == CM_TAB_PREV)
                 enabled = panel->Tabs.Count() > 1;
-            if (command == CM_TAB_NEW || command == CM_TAB_DUPLICATE)
-                enabled = !panel->Tabs.IsFull();
+            // New Tab and Duplicate stay available at the tab limit: running them explains the
+            // limit, where a disabled command would ignore the key or menu click silently.
             if (command == CM_TAB_CLOSE)
                 enabled = panel->Tabs.Count() > 1 && !panel->Tabs.ActiveTab().Locked;
             if (command == CM_TAB_CLOSEOTHERS)
@@ -1754,6 +1811,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                     items.push_back({std::move(record), shortcut});
                 }
             }
+            const auto paletteTarget = TargetFingerprint();
             auto focusOwnership = std::make_shared<PaletteFocus>(shared_from_this());
             const auto selected = ShowActionPalette(Main.HWindow, items, PaletteRecents);
             focusOwnership.reset();
@@ -1795,6 +1853,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             }
             auto source = origin;
             source.Source = ActionSource::Palette;
+            source.TargetFingerprint = paletteTarget;
             const auto result = Run(selected.Id, source);
             if (result == DispatchResult::Executed)
             {
@@ -2345,7 +2404,9 @@ std::shared_ptr<void> CoreActionHost::HoldMenuOrigin()
     if (GetCurrentThreadId() != State->OwnerThread) return {};
     if (const auto current = State->OpeningMenu.lock()) return current;
     RefreshTargetSnapshot();
-    auto frame = std::make_shared<Impl::MenuFrame>(State, Capture());
+    auto source = Capture();
+    source.TargetFingerprint = State->TargetFingerprint();
+    auto frame = std::make_shared<Impl::MenuFrame>(State, std::move(source));
     State->OpeningMenu = frame;
     return frame;
 }
@@ -2414,6 +2475,12 @@ void CoreActionHost::Deliver()
             const auto result = State->Run(request.ActionId, request.Source);
             if (result != DispatchResult::Executed)
                 CommandFocusTrace(L"queued " + request.ActionId.substr(0, 40) + L" result=" + std::to_wstring(static_cast<int>(result)));
+            // A menu choice whose files changed while the menu was open is refused; say so
+            // instead of closing the menu with no effect. Other stale reasons (a plugin that
+            // rebuilt its menu, a lost focus target) are not about files and stay silent.
+            if (result == DispatchResult::StaleOrigin && request.Source.Source == ActionSource::Menu &&
+                request.Source.TargetFingerprint && State->TargetFingerprint() != request.Source.TargetFingerprint)
+                gPrompter->ShowInfo(State->Main.HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_ACTION_STALE_MENU));
         }
 }
 

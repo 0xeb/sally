@@ -20,6 +20,38 @@
 namespace sally::tabs
 {
 
+// A tab's color, chosen separately for light and dark mode. The numbers are saved: keep them.
+enum class TabColor : std::uint8_t
+{
+    Default = 0, // follows the theme
+    Red,
+    Orange,
+    Amber,
+    Green,
+    Teal,
+    Blue,
+    Purple,
+    Pink,
+};
+inline constexpr int kTabColorCount = 9; // Default and the eight colors
+
+// How a colored tab is drawn in one mode: its tint, the stronger line that marks it while it is the
+// active tab, and its text. Light mode pairs pale tints with deep lines and dark text; dark mode
+// pairs deep tints with bright lines and light text.
+struct TabColorShades
+{
+    COLORREF Tint;
+    COLORREF Line;
+    COLORREF Text;
+};
+// False for Default (and any number outside the palette): the tab keeps the theme's colors.
+bool ShadesFor(TabColor color, bool dark, TabColorShades& shades);
+
+// The Tab Color dialog's buttons are kTabColorCount consecutive control ids in TabColor order. A
+// click on one picks its color; so does OK (Enter) while one of them has the focus. Anything else,
+// such as Enter on the mode switch, picks nothing and leaves the tab as it was.
+bool ColorFromDialogCommand(int command, int focusedControl, int firstButton, int okCommand, TabColor& color);
+
 // The same numbering as CPathHistoryItem's type.
 enum class LocationKind : int
 {
@@ -46,7 +78,18 @@ struct TabRecord
     bool Dormant = false;
     std::wstring Title; // a name the user gave the tab; empty shows the location's name
     bool Locked = false; // a locked tab cannot be closed (it can still change folders)
+    TabColor LightColor = TabColor::Default;
+    TabColor DarkColor = TabColor::Default;
+
+    TabColor ColorFor(bool dark) const { return dark ? DarkColor : LightColor; }
 };
+
+// A new tab starts uncolored in both modes; Duplicate and Reopen keep both colors.
+inline void ClearColors(TabRecord& record)
+{
+    record.LightColor = TabColor::Default;
+    record.DarkColor = TabColor::Default;
+}
 
 class PanelTabSet
 {
@@ -88,6 +131,8 @@ public:
     std::size_t CloseOthers(std::size_t index);
     // Locks or unlocks a tab; returns false for a bad index.
     bool SetLocked(std::size_t index, bool locked);
+    // Sets a tab's color for one mode; the other mode keeps its own. False for a bad index.
+    bool SetColor(std::size_t index, bool dark, TabColor color);
     // Gives a tab its own name; an empty name goes back to the location's name.
     bool Rename(std::size_t index, const std::wstring& title);
     bool CanReopen() const { return !Closed.empty(); }
@@ -145,9 +190,12 @@ inline constexpr wchar_t kTabValueFocus[] = L"Focus W";
 inline constexpr wchar_t kTabValueTop[] = L"Top Index";
 inline constexpr wchar_t kTabValueTitle[] = L"Title W";
 inline constexpr wchar_t kTabValueLocked[] = L"Locked";
+inline constexpr wchar_t kTabValueLightColor[] = L"Color Light";
+inline constexpr wchar_t kTabValueDarkColor[] = L"Color Dark";
 // The names Decode reads, for a loader that asks for each value by name.
 inline constexpr const wchar_t* kTabNumberValues[] = {kTabValueKind, kTabValueView, kTabValueSort, kTabValueReverse,
-                                                      kTabValueFilterEnabled, kTabValueTop, kTabValueLocked};
+                                                      kTabValueFilterEnabled, kTabValueTop, kTabValueLocked,
+                                                      kTabValueLightColor, kTabValueDarkColor};
 inline constexpr const wchar_t* kTabStringValues[] = {kTabValuePath, kTabValueInner, kTabValueFilter, kTabValueFocus,
                                                       kTabValueTitle};
 
@@ -164,6 +212,7 @@ struct StripMetrics
     int MinWidth = 60;    // narrowest tab
     int MaxWidth = 220;   // widest tab
     int OverflowWidth = 20;
+    int NewTabWidth = 0;  // the fixed new-tab (+) button at the right edge; 0 for none
 };
 
 struct StripLayout
@@ -177,6 +226,8 @@ struct StripLayout
     std::vector<Slot> Slots; // one per tab
     bool Overflow = false;   // some tabs are hidden; the overflow button lists all
     int OverflowLeft = 0;    // position of the overflow button when Overflow
+    bool NewTab = false;     // the + button is shown at NewTabLeft, the strip's right edge
+    int NewTabLeft = 0;      // the tabs and the overflow button stay left of it
 };
 
 // preferred: each tab's preferred width (title plus padding). The active tab is always visible.
@@ -191,6 +242,7 @@ enum class StripHitKind
     None,
     Tab,
     Overflow,
+    NewTab,
 };
 struct StripHit
 {
@@ -198,5 +250,9 @@ struct StripHit
     std::size_t Index = PanelTabSet::npos;
 };
 StripHit HitTestStrip(const StripLayout& layout, int x);
+
+// The + button's tooltip from a menu label: the shortcut column, a "(&N)" mnemonic group (as in
+// Korean and Chinese labels) and single ampersands are dropped; "&&" becomes "&".
+std::wstring NewTabButtonLabel(const std::wstring& menuText);
 
 } // namespace sally::tabs

@@ -1309,6 +1309,7 @@ public:
     // Asks for a name for the tab (empty: the location's name).
     void RenameTab(std::size_t index);
     void ToggleTabLock(std::size_t index);
+    void ColorTab(std::size_t index); // the Tab Color dialog for one tab; the active tab does not change
     // Moves a tab to index 'to' (the strip's drag uses the gap form).
     void MoveTab(std::size_t from, std::size_t to);
     void MoveTabToGap(std::size_t from, std::size_t gap);

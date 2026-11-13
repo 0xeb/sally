@@ -473,6 +473,7 @@
 #define CM_TAB_LOCK                2870  // a locked tab cannot be closed
 #define CM_TAB_MOVELEFT            2871
 #define CM_TAB_MOVERIGHT           2872
+#define CM_TAB_COLOR               2873  // the active tab's color for light or dark mode
 
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! FREESPACE
 

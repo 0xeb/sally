@@ -357,6 +357,7 @@
 {L"sally", 2870u, L"environment_paneltabs"}, // CM_TAB_LOCK
 {L"sally", 2871u, L"environment_paneltabs"}, // CM_TAB_MOVELEFT
 {L"sally", 2872u, L"environment_paneltabs"}, // CM_TAB_MOVERIGHT
+{L"sally", 2873u, L"environment_paneltabs"}, // CM_TAB_COLOR
 {L"sally", 2930u, L"customize_menuskilllevel"}, // CM_SKILLLEVEL
 {L"sally", 2931u, L"environment_selview"}, // CM_ACTIVEVIEWMODE
 {L"sally", 2932u, L"environment_selview"}, // CM_LEFTVIEWMODE
@@ -387,6 +388,7 @@
 {L"sally", 6220u, L"viewerdlg_gotooffset"}, // IDD_VIEWERGOTOOFFSET
 {L"sally", 7001u, L"plugins_config"}, // CM_PLUGINCFG_MIN
 {L"sally", 8300u, L"configuration_gener"}, // IDD_PROFILE_MANAGER
+{L"sally", 8700u, L"environment_paneltabs"}, // IDD_TAB_COLOR
 {L"splitcbn", 101u, L"dlgboxes_config"}, // IDD_CONFIG
 {L"splitcbn", 102u, L"dlgboxes_split"}, // IDD_SPLIT
 {L"splitcbn", 103u, L"dlgboxes_combine"}, // IDD_COMBINE

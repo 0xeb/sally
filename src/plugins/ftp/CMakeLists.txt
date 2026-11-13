@@ -58,9 +58,13 @@ sal_add_plugin(NAME ftp
     "${SAL_PLUGINS}/ftp/parser3.cpp"
     "${SAL_PLUGINS}/ftp/precomp.cpp"
     "${SAL_PLUGINS}/ftp/sockets.cpp"
+    "${SAL_PLUGINS}/ftp/ftp_tls.cpp"
     "${SAL_PLUGINS}/ftp/ssl.cpp"
   RC "${SAL_PLUGINS}/ftp/ftp.rc"
   DEF "${SAL_PLUGINS}/ftp/ftp.def"
   DEFINES ENABLE_PROPERTYDIALOG
   LIBS ws2_32 secur32 crypt32 cryptui normaliz
 )
+
+# Windows TLS for FTPS: a standalone unit that needs none of the plugin's precompiled header.
+set_source_files_properties("${SAL_PLUGINS}/ftp/ftp_tls.cpp" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)

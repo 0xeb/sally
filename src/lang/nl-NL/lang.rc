@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Sluiten",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Tabbladkleur"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "&Lichte modus",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "&Donkere modus",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Rood",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Oranje",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Amber",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Groen",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Blauwgroen",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Blauw",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Paars",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Roze",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Standaard",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Annuleren",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Taal"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Een paneel kan maximaal %d tabbladen hebben."
  IDS_MENU_TAB_RENAME, "Naam van tabblad &wijzigen..."
  IDS_MENU_TAB_LOCK, "Tabblad ver&grendelen"
+ IDS_MENU_TAB_COLOR, "Tabblad&kleur..."
  IDS_MENU_TAB_MOVELEFT, "Tabblad naar &links verplaatsen"
  IDS_MENU_TAB_MOVERIGHT, "Tabblad naar r&echts verplaatsen"
  IDS_TAB_RENAME_TITLE, "Naam van tabblad wijzigen"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Voltooi of annuleer eerst de huidige actie."
     IDS_ACTION_UNAVAILABLE "Deze opdracht is niet beschikbaar voor de huidige selectie of locatie."
     IDS_ACTION_STALE "Het oorspronkelijke paneel of tabblad is gewijzigd. Open het opdrachtenpalet opnieuw."
+    IDS_ACTION_STALE_MENU "De bestanden zijn gewijzigd terwijl het menu open was. Kies de opdracht opnieuw."
     IDS_ACTION_LOAD_ERROR "De toetsenbordinstellingen konden niet worden geladen. De opgeslagen instellingen zijn behouden. Controleer ze bij Configuratie > Toetsenbord."
     IDS_FIND_PRESETS_CHANGED "De opgeslagen zoekinstellingen zijn in een ander venster gewijzigd. Uw wijzigingen zijn niet toegepast."
     IDS_ACTION_PALETTE "Opdrachtenpalet"

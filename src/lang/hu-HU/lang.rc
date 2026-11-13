@@ -115,6 +115,26 @@ BEGIN
     DEFPUSHBUTTON   "Bezárás",IDOK,242,178,60,16
 END
 
+IDD_TAB_COLOR DIALOGEX 0, 0, 230, 128
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Lap színe"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    CONTROL         "&Világos mód",IDC_TAB_COLOR_LIGHT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,8,7,104,10
+    CONTROL         "&Sötét mód",IDC_TAB_COLOR_DARK,"Button",BS_AUTORADIOBUTTON,118,7,104,10
+    CONTROL         "Piros",IDC_TAB_COLOR_RED,"Button",BS_OWNERDRAW | WS_TABSTOP | WS_GROUP,8,22,51,30
+    CONTROL         "Narancs",IDC_TAB_COLOR_ORANGE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,22,51,30
+    CONTROL         "Borostyán",IDC_TAB_COLOR_AMBER,"Button",BS_OWNERDRAW | WS_TABSTOP,118,22,51,30
+    CONTROL         "Zöld",IDC_TAB_COLOR_GREEN,"Button",BS_OWNERDRAW | WS_TABSTOP,173,22,51,30
+    CONTROL         "Kékeszöld",IDC_TAB_COLOR_TEAL,"Button",BS_OWNERDRAW | WS_TABSTOP,8,56,51,30
+    CONTROL         "Kék",IDC_TAB_COLOR_BLUE,"Button",BS_OWNERDRAW | WS_TABSTOP,63,56,51,30
+    CONTROL         "Lila",IDC_TAB_COLOR_PURPLE,"Button",BS_OWNERDRAW | WS_TABSTOP,118,56,51,30
+    CONTROL         "Rózsaszín",IDC_TAB_COLOR_PINK,"Button",BS_OWNERDRAW | WS_TABSTOP,173,56,51,30
+    CONTROL         "Alapértelmezett",IDC_TAB_COLOR_DEFAULT,"Button",BS_OWNERDRAW | WS_TABSTOP,8,90,106,30
+    PUSHBUTTON      "Mégse",IDCANCEL,174,106,48,14,WS_GROUP
+END
+
+
 IDD_CFGPAGE_REGIONAL DIALOGEX 65, 18, 299, 231
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Nyelv"
@@ -4264,6 +4284,7 @@ BEGIN
  IDS_TAB_LIMIT, "Egy panelen legfeljebb %d lap lehet."
  IDS_MENU_TAB_RENAME, "Lap át&nevezése..."
  IDS_MENU_TAB_LOCK, "Lap &zárolása"
+ IDS_MENU_TAB_COLOR, "La&p színe..."
  IDS_MENU_TAB_MOVELEFT, "Lap mozgatása b&alra"
  IDS_MENU_TAB_MOVERIGHT, "Lap mozgatása &jobbra"
  IDS_TAB_RENAME_TITLE, "Lap átnevezése"
@@ -4307,6 +4328,7 @@ BEGIN
     IDS_ACTION_BUSY "Előbb fejezze be vagy szakítsa meg a folyamatban lévő műveletet."
     IDS_ACTION_UNAVAILABLE "Ez a parancs nem érhető el az aktuális kijelöléshez vagy helyhez."
     IDS_ACTION_STALE "Az eredeti panel vagy lap megváltozott. Nyissa meg újra a parancspalettát."
+    IDS_ACTION_STALE_MENU "A fájlok megváltoztak, amíg a menü nyitva volt. Válassza ki újra a parancsot."
     IDS_ACTION_LOAD_ERROR "A billentyűzet beállításait nem sikerült betölteni. A mentett beállítások megmaradtak. Ellenőrizze őket a Beállítások > Billentyűzet oldalon."
     IDS_FIND_PRESETS_CHANGED "A mentett keresési beállítások egy másik ablakban megváltoztak. A módosításai nem lettek alkalmazva."
     IDS_ACTION_PALETTE "Parancspaletta"
