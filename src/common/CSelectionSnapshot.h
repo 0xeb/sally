@@ -13,6 +13,7 @@
 #pragma once
 
 #include <windows.h>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,10 @@ struct CSnapshotItem
     unsigned __int64 Size;  // file size in bytes (0 for dirs unless counted)
     DWORD Attr;             // FILE_ATTRIBUTE_* flags
     FILETIME LastWrite;     // last write time
+    // Internal native-adapter metadata. Not a plugin ABI or worker path mirror.
+    std::wstring DosNameW;
+    std::size_t ExtensionOffset = std::wstring::npos;
+    bool IsLink = false, Archive = false, SizeKnown = false;
 };
 
 // Attribute change parameters (matches CAttrsData in fileswnd.h).
@@ -78,6 +83,8 @@ struct CSelectionSnapshot
 {
     // --- Source ---
     std::wstring SourcePathW;   // current panel directory
+    // Explicit directory source for read-only counting of a root; never a fake leaf.
+    bool CountSourceDirectory = false;
 
     // --- Selected items ---
     std::vector<CSnapshotItem> Items; // selected files and directories

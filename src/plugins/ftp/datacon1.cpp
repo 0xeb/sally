@@ -144,12 +144,12 @@ BOOL CDataConnectionBaseSocket::PassiveConnect(DWORD* error)
                 FTPGetErrorText(err, errorText);
                 while (!errorText.empty() && (errorText.back() == '\n' || errorText.back() == '\r'))
                     errorText.pop_back();
-                FTPFormatString(logMessage, LoadStr(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX2 : IDS_LOGMSGUNABLETOOPEN2), inet_ntoa(srvAddr),
+                FTPFormatString(logMessage, LoadStr(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX2 : IDS_LOGMSGUNABLETOOPEN2), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(),
                                 (connectToProxy ? ProxyServer->ProxyPort : auxServerPort), errorText.c_str());
             }
             else
             {
-                FTPFormatString(logMessage, LoadStr(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX : IDS_LOGMSGUNABLETOOPEN), inet_ntoa(srvAddr),
+                FTPFormatString(logMessage, LoadStr(connectToProxy ? IDS_LOGMSGUNABLETOCONPRX : IDS_LOGMSGUNABLETOOPEN), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(),
                                 (connectToProxy ? ProxyServer->ProxyPort : auxServerPort));
             }
             if (!logMessage.empty())

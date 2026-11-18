@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           ".",IDC_STATIC_8,175,181,22,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Panneaux"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,215,12
     CONTROL         "Considérer que les réper&toires ont des extensions les afficher dans la colonne Ext.)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,285,12
-    LTEXT           "Onglets",IDC_STATIC_10,1,232,28,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,31,236,266,1
-    CONTROL         "Ouvrir les nouveaux onglets à la fin de la &barre d’onglets",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Utiliser &les raccourcis d’onglets de Total Commander (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,285,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Onglets"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "Général",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Ouvrir les nouveaux onglets à la fin de la &barre d’onglets",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Arborescence",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Sélectionner les nouveaux dossiers dans l’arborescence",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "A&fficher les dossiers dans les onglets de fichiers liés à une arborescence",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Changer d’onglet ne modifie pas l’autre côté.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "Pendant la saisie, la vue Fichiers liée suit :",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Suggestions de destination",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Si aucune destinati&on utilisable n’est visible en face :",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "&Dossier de destination :",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "Pa&rcourir...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "&Noms des paramétrages :"
     IDS_ACTION_FIND_IGNORE_NAMES "&Répertoires à ignorer lors de la recherche :"
     IDS_ACTION_FIND_IGNORE_CHANGED "La liste des répertoires ignorés a été modifiée dans une autre fenêtre. Vos modifications n’ont pas été appliquées."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Arb&orescence\tCtrl+Shift+E"
+    IDS_TREE_FILES "Fichiers"
+    IDS_TREE_RETRY "&Réessayer"
+    IDS_TREE_LOADING "Lecture de %s..."
+    IDS_TREE_UNAVAILABLE "Cet emplacement n’est pas disponible dans une arborescence locale."
+    IDS_TREE_LOWMEM "Mémoire insuffisante. Réessayez de lire le dossier."
+    IDS_TREE_SHOWOWNER "Afficher l’arborescence associée"
+    IDS_TREE_SHOWFILES "Afficher le panneau de fichiers associé"
+    IDS_TREE_MENU "Menu de l’onglet"
+    IDS_TREE_STOP "&Arrêter la lecture"
+    IDS_TREE_OWNED "Cet onglet de fichiers appartient à son arborescence. Fermez ou modifiez l’arborescence associée."
+    IDS_TREE_ROOTOP "Cette opération nécessite un dossier. La racine d’un lecteur n’est pas autorisée."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Lecture arrêtée."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Dernier onglet ordinaire du côté opposé (par défaut)"
+    IDS_DESTINATION_ASK "Choisir la destination à chaque fois"
+    IDS_DESTINATION_NEAREST "Onglet ordinaire le plus proche (gauche d’abord)"
+    IDS_DESTINATION_SUCCESS "Dernière destination réussie"
+    IDS_DESTINATION_FIXED "Dossier de destination fixe"
+    IDS_DESTINATION_NOTE_RECENT "Utiliser le dernier onglet ordinaire visité en face. Un onglet ordinaire visible est prioritaire."
+    IDS_DESTINATION_NOTE_ASK "Choisir explicitement la destination si aucune destination utilisable n’est visible en face."
+    IDS_DESTINATION_NOTE_NEAREST "Chercher à gauche de l’onglet actif opposé, puis à droite, sans boucler."
+    IDS_DESTINATION_NOTE_SUCCESS "Réutiliser la dernière destination entièrement réussie du côté opposé pour cette famille d’opérations. Copier et déplacer partagent l’historique."
+    IDS_DESTINATION_NOTE_FIXED "Utiliser ce dossier pour les deux côtés sources. Un onglet ordinaire visible est prioritaire."
+    IDS_DESTINATION_INVALID "Choisissez un dossier absolu de lecteur ou de réseau comme destination fixe."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Synchroniser avec"
+    IDS_SYNC_STOP "Arrêter la synchronisation"
+    IDS_SYNC_SHOW "Afficher l’onglet synchronisé"
+    IDS_SYNC_SHOWFOLDERS "Afficher les dossiers"
+    IDS_SYNC_READY "Synchronisé avec %ls"
+    IDS_SYNC_FOLLOWING "Suivi de %ls"
+    IDS_SYNC_PAUSED "Synchronisation en pause : %ls"
+    IDS_SYNC_UNAVAILABLE "Indisponible : %ls"
+    IDS_SYNC_MARKER "Symbole de synchronisation"
+    IDS_SYNC_RETRY "Réessayer la synchronisation"
+    IDS_SYNC_CONFIG_FOLDERS "Afficher les dossiers dans les onglets de fichiers créés avec une arborescence"
+    IDS_SYNC_CONFIG_NOTE "Changer d’onglet ne modifie pas l’autre côté."
+    IDS_SYNC_MARKER_NUMBER "Symbole %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automatique"
+    IDS_SYNC_REASON_LOCAL "L’arborescence ne prend en charge que les dossiers locaux."
+    IDS_SYNC_REASON_INTERACTION "Activez cet onglet puis réessayez pour autoriser les dialogues du fournisseur."
+    IDS_SYNC_REASON_UNAVAILABLE "Le dossier demandé est actuellement indisponible."
+    IDS_SYNC_REASON_REJECTED "L’emplacement demandé n’a pas pu être ouvert exactement."
+    IDS_SYNC_ALIGN_NOTE "Cet onglet suit le dossier de l’onglet choisi."
+    IDS_SYNC_REPLACE_NOTE "Remplace les liens de synchronisation existants."
+    IDS_SYNC_REASON_TREES "Deux arborescences ne peuvent pas être synchronisées."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Modifié"
+    IDS_TREE_SORT_DATE "Date de modification"
+    IDS_TREE_SORT_AZ "De A à Z"
+    IDS_TREE_SORT_ZA "De Z à A"
+    IDS_TREE_SORT_OLDEST "Les plus anciens d’abord"
+    IDS_TREE_SORT_NEWEST "Les plus récents d’abord"
+    IDS_TREE_SORT_SIZE "Taille (indisponible dans l’arborescence)"
+    IDS_TREE_SORT_HINT "Trier les dossiers : %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Terminer la saisie"
+    IDS_TREE_SEARCH_PREVIOUS "Élément correspondant précédent"
+    IDS_TREE_SEARCH_NEXT "Élément correspondant suivant"
+    IDS_TREE_SEARCH_FIRST "Premier élément correspondant"
+    IDS_TREE_SEARCH_LAST "Dernier élément correspondant"
+    IDS_TREE_SEARCH_PAGEUP "Page de résultats précédente"
+    IDS_TREE_SEARCH_PAGEDOWN "Page de résultats suivante"
+    IDS_TREE_SEARCH_ERASE "Effacer le dernier caractère recherché"
+    IDS_TREE_SEARCH_LEFT "Raccourcir le nom correspondant"
+    IDS_TREE_SEARCH_COMPLETE "Compléter le caractère suivant du nom"
+    IDS_TREE_ACTION_EXPAND "Développer le dossier ou choisir le premier sous-dossier"
+    IDS_TREE_ACTION_COLLAPSE "Réduire le dossier ou sélectionner le parent"
+    IDS_TREE_TYPING_STATUS "Saisie : %s"
+    IDS_TREE_TYPING_EXIT "À la fin de la saisie"
+    IDS_TREE_TYPING_LIVE "Au changement de dossier correspondant"
+    IDS_TREE_TYPING_FOLLOW "Pendant la saisie, la vue Fichiers liée suit :"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — indisponible"
+    IDS_SYNC_FAILED_HEADING "Impossible d’ouvrir %s"
+    IDS_SYNC_RETURN_FOLDER "Revenir à %s"
+    IDS_SYNC_RETURN "Revenir au dossier précédent"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Nécessite deux panneaux de fichiers"
+    IDS_FOLDER_CONTEXT_MENU "Menu contextuel du dossier"
+    IDS_FOLDER_AS_OTHER "Aller au dossier de l’autre panneau"
+    IDS_FOLDER_DOCUMENTS "Aller à Documents"
+    IDS_FOLDER_NETWORK "Aller au Réseau"
+    IDS_FOLDER_HOTPATH_GO "Aller au répertoire favori"
+    IDS_FOLDER_HOTPATH_OTHER "Aller au répertoire favori dans l’autre panneau"
+    IDS_FOLDER_HOTPATH_SET "Affecter le dossier actuel au répertoire favori"
+    IDS_FOLDER_HOTPATH_FREE "Affecter le dossier actuel au premier répertoire favori libre"
+    IDS_FOLDER_DRIVE "Aller au lecteur"
+    IDS_FOLDER_INSERT_NAME "Insérer le nom de l’élément actif dans la ligne de commande"
+    IDS_FOLDER_INSERT_SHORT_NAME "Insérer le nom court de l’élément actif dans la ligne de commande"
+    IDS_FOLDER_INSERT_LEFT "Insérer le chemin du panneau gauche dans la ligne de commande"
+    IDS_FOLDER_INSERT_RIGHT "Insérer le chemin du panneau droit dans la ligne de commande"
+    IDS_FOLDER_INSERT_PATH "Insérer le chemin du panneau actif dans la ligne de commande"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Insérer le chemin court du panneau gauche dans la ligne de commande"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Insérer le chemin court du panneau droit dans la ligne de commande"
+    IDS_FOLDER_INSERT_PATH_SHORT "Insérer le chemin court du panneau actif dans la ligne de commande"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Navigation"
+    IDS_FOLDER_TYPING "Saisie"
+    IDS_FOLDER_ENTER "Entrer dans un dossier ou une archive"
 END

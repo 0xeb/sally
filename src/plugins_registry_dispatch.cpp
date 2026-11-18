@@ -1003,6 +1003,9 @@ void CPlugins::CalculateStateCache()
         }
     }
 
+    // A tree provides its path, with no flat file/folder selection contract.
+    if (MainWindow->GetActivePanel()->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree) return;
+
     // MENU_EVENT_SUBDIR
     BOOL upDir = (MainWindow->GetActivePanel()->Dirs->Count != 0 &&
                   wcscmp(MainWindow->GetActivePanel()->Dirs->At(0).Name, L"..") == 0);

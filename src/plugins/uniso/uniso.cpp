@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/ActionConnection.h"
 #include "SallyUrls.h"
 #include "dbg.h"
 
@@ -906,4 +907,10 @@ void CPluginDataInterface::ReleasePluginData(CFileData& file, BOOL isDir)
 
     delete (CISOImage::CFilePos*)(file.PluginData);
     file.PluginData = NULL;
+}
+
+extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
+    const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
+{
+    return sally::plugin_actions::Connect(host, connection, plugin);
 }

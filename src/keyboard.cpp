@@ -435,6 +435,7 @@ BOOL IsLegacySalHotKey(WORD hotKey)
         case NONE:    // quick search/type in command line
         case CONTROL: // email files
         case ALT:     // enter menu
+        case CONTROL_SHIFT: // folder tree
         case SHIFT:   // change drive
             found = TRUE;
         }

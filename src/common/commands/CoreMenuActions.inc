@@ -160,3 +160,6 @@ CORE_MENU_ACTION(CM_TASKLIST, L"core.tasklist")
 CORE_MENU_ACTION(CM_REPORTBUG, L"core.reportbug")
 CORE_MENU_ACTION(CM_HELP_CHECKNEWVERSION, L"core.help-checknewversion")
 CORE_MENU_ACTION(CM_HELP_SUPPORT, L"core.help-support")
+
+CORE_MENU_ACTION(CM_TAB_TREE, L"core.tabs.tree")
+CORE_MENU_ACTION(CM_TAB_PARTNER, L"core.tabs.partner")

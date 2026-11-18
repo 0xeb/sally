@@ -33,6 +33,11 @@ extern WSADATA WinSocketsData; // info about the implementation of Windows Socke
 // GLOBAL FUNCTIONS
 // ****************************************************************************
 
+// Intentional legacy transport boundaries: window-message event delivery and
+// the existing abbreviated/octal/hex numeric IPv4 wire syntax.
+int FTPSelectSocketWindowEvents(SOCKET socket, HWND window, UINT message, long events);
+DWORD FTPParseLegacyIPv4Address(const char* wireAddress);
+
 // initialization of the sockets module; 'parent' is the parent of the message box,
 // returns TRUE if initialization is successful
 BOOL InitSockets(HWND parent);

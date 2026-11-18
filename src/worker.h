@@ -6,6 +6,7 @@
 
 #include <vector>
 #include <string>
+#include <functional>
 
 class IWorkerObserver; // forward declaration for RunWorkerDirect
 
@@ -331,6 +332,31 @@ public:
     // TDirectArray compatibility methods
     COperation& At(int index) { return m_ops[index]; }
     const COperation& At(int index) const { return m_ops[index]; }
+
+    bool BuildHadOmissions = false;
+    std::function<void(bool)> DestinationCompleted;
+
+    bool FullyTransferred(bool loopFinished, bool error, bool cancelled) const
+    {
+        if (!IsCopyOrMoveOperation || Count == 0 || !loopFinished || error || cancelled || BuildHadOmissions) return false;
+        for (const auto& operation : m_ops)
+            switch (operation.Opcode)
+            {
+            case ocCopyFile: case ocMoveFile: case ocMoveDir:
+            case ocCreateDir: case ocCreateDirLink: case ocDeleteDir: case ocDeleteDirLink:
+                if (!operation.CopyCompleted) return false;
+                break;
+            case ocLabelForSkipOfCreateDir: case ocCopyDirTime: break;
+            default: return false;
+            }
+        return true;
+    }
+    void FinishDestination(bool loopFinished, bool error, bool cancelled) noexcept
+    {
+        auto callback = std::move(DestinationCompleted);
+        if (callback)
+            try { callback(FullyTransferred(loopFinished, error, cancelled)); } catch (...) {}
+    }
 
     void ResetCopyCompletion()
     {

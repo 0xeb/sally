@@ -69,6 +69,7 @@ public:
               HICON icon, DWORD flags, CObjectOrigin origin);
 
     virtual BOOL ValidateData();
+    int ValidationControl = 0; // Failed control survives switching a hidden tree page into view.
     virtual BOOL TransferData(CTransferType type);
 
     HPROPSHEETPAGE CreatePropSheetPage();

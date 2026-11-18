@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "common/OperationDestination.h"
 
 #include <optional>
 #include <string>
@@ -103,6 +104,7 @@ void GetNewOrBackgroundMenuW(HWND hOwnerWindow, const wchar_t* dirW, CMenuNew* m
 
 struct CDragDropOperData
 {
+    sally::tabs::OperationDestination Destination;
     std::wstring SrcPath;          // source path common to all files/dirs from Names
     TIndirectArray<wchar_t> Names; // allocated names of files/dirs (CF_HDROP does not distinguish file vs dir)
 

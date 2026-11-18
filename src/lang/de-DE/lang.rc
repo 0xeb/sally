@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "Elemente.",IDC_STATIC_8,175,181,34,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Dateifenster"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,217,12
     CONTROL         "Er&weiterungen auch bei Verzeichnissen beachten (in Spalte 'Erw' anzeigen)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,285,12
-    LTEXT           "Tabs",IDC_STATIC_10,1,232,20,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,23,236,274,1
-    CONTROL         "Neue Tabs am Ende der Ta&b-Leiste öffnen",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Total-Commander-Tasten&kürzel für Tabs verwenden (Strg+T, Strg+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,282,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Tabs"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "Allgemein",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Neue Tabs am Ende der Ta&b-Leiste öffnen",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Verzeichnisbaum",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Neu erstellte Ordner im Verzeichnisbaum auswählen",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Ordner in mit einem Baum verknüpften Dateitabs anzeigen (&F)",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Beim Tabwechsel bleibt die andere Seite unverändert.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "Bei der Eingabe folgt die verknüpfte Dateiansicht:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Zielvorschläge",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Wenn gegenüber kein nutzbares Ziel sichtbar ist: (&O)",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "Zielor&dner:",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "Du&rchsuchen...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "&Namen der Einstellungen:"
     IDS_ACTION_FIND_IGNORE_NAMES "&Verzeichnisse, die während der Suche ignoriert werden sollen:"
     IDS_ACTION_FIND_IGNORE_CHANGED "Die Liste ignorierter Verzeichnisse wurde in einem anderen Fenster geändert. Ihre Änderungen wurden nicht übernommen."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Verzeichnis&baum\tCtrl+Shift+E"
+    IDS_TREE_FILES "Dateien"
+    IDS_TREE_RETRY "&Wiederholen"
+    IDS_TREE_LOADING "%s wird gelesen..."
+    IDS_TREE_UNAVAILABLE "Dieser Ort ist im lokalen Verzeichnisbaum nicht verfügbar."
+    IDS_TREE_LOWMEM "Nicht genügend Speicher. Lesen Sie den Ordner erneut ein."
+    IDS_TREE_SHOWOWNER "Zugehörigen Baum anzeigen"
+    IDS_TREE_SHOWFILES "Zugehöriges Dateifenster anzeigen"
+    IDS_TREE_MENU "Registerkartenmenü"
+    IDS_TREE_STOP "Lesen &anhalten"
+    IDS_TREE_OWNED "Diese Dateien-Registerkarte gehört zu ihrem Baum. Schließen oder ändern Sie den zugehörigen Baum."
+    IDS_TREE_ROOTOP "Dieser Vorgang erfordert einen Ordner. Das Laufwerksstammverzeichnis ist nicht zulässig."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Lesen angehalten."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Zuletzt besuchter normaler Tab gegenüber (Standard)"
+    IDS_DESTINATION_ASK "Ziel jedes Mal auswählen"
+    IDS_DESTINATION_NEAREST "Nächster normaler Tab (zuerst links)"
+    IDS_DESTINATION_SUCCESS "Letztes erfolgreiches Ziel"
+    IDS_DESTINATION_FIXED "Fester Zielordner"
+    IDS_DESTINATION_NOTE_RECENT "Den zuletzt besuchten normalen Tab gegenüber verwenden. Ein sichtbarer normaler Tab hat Vorrang."
+    IDS_DESTINATION_NOTE_ASK "Ziel ausdrücklich wählen, wenn gegenüber kein nutzbares Ziel sichtbar ist."
+    IDS_DESTINATION_NOTE_NEAREST "Links vom aktiven Tab gegenüber suchen, danach rechts, ohne Umlauf."
+    IDS_DESTINATION_NOTE_SUCCESS "Das letzte vollständig erfolgreiche Ziel gegenüber für diese Vorgangsgruppe verwenden. Kopieren und Verschieben teilen einen Verlauf."
+    IDS_DESTINATION_NOTE_FIXED "Diesen Ordner für beide Quellseiten verwenden. Ein sichtbarer normaler Tab hat Vorrang."
+    IDS_DESTINATION_INVALID "Wählen Sie einen absoluten Laufwerks- oder Netzwerkordner als festes Ziel."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Synchronisieren mit"
+    IDS_SYNC_STOP "Synchronisierung beenden"
+    IDS_SYNC_SHOW "Synchronisierten Tab anzeigen"
+    IDS_SYNC_SHOWFOLDERS "Ordner anzeigen"
+    IDS_SYNC_READY "Synchronisiert mit %ls"
+    IDS_SYNC_FOLLOWING "Wechsel zu %ls"
+    IDS_SYNC_PAUSED "Synchronisierung pausiert: %ls"
+    IDS_SYNC_UNAVAILABLE "Nicht verfügbar: %ls"
+    IDS_SYNC_MARKER "Synchronisierungszeichen"
+    IDS_SYNC_RETRY "Synchronisierung erneut versuchen"
+    IDS_SYNC_CONFIG_FOLDERS "Ordner in Dateitabs anzeigen, die mit einem Baum erstellt wurden"
+    IDS_SYNC_CONFIG_NOTE "Beim Tabwechsel bleibt die andere Seite unverändert."
+    IDS_SYNC_MARKER_NUMBER "Zeichen %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automatisch"
+    IDS_SYNC_REASON_LOCAL "Der Ordnerbaum unterstützt nur lokale Ordner."
+    IDS_SYNC_REASON_INTERACTION "Aktivieren Sie diesen Tab und versuchen Sie es erneut, um Anbieterdialoge zuzulassen."
+    IDS_SYNC_REASON_UNAVAILABLE "Der angeforderte Ordner ist derzeit nicht verfügbar."
+    IDS_SYNC_REASON_REJECTED "Der angeforderte Ort konnte nicht exakt geöffnet werden."
+    IDS_SYNC_ALIGN_NOTE "Dieser Tab folgt dem Ordner des gewählten Tabs."
+    IDS_SYNC_REPLACE_NOTE "Ersetzt bestehende Synchronisierungsverbindungen."
+    IDS_SYNC_REASON_TREES "Zwei Ordnerbäume können nicht synchronisiert werden."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Geändert"
+    IDS_TREE_SORT_DATE "Änderungsdatum"
+    IDS_TREE_SORT_AZ "A bis Z"
+    IDS_TREE_SORT_ZA "Z bis A"
+    IDS_TREE_SORT_OLDEST "Älteste zuerst"
+    IDS_TREE_SORT_NEWEST "Neueste zuerst"
+    IDS_TREE_SORT_SIZE "Größe (im Ordnerbaum nicht verfügbar)"
+    IDS_TREE_SORT_HINT "Ordner sortieren: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Eingabe beenden"
+    IDS_TREE_SEARCH_PREVIOUS "Vorheriger passender Eintrag"
+    IDS_TREE_SEARCH_NEXT "Nächster passender Eintrag"
+    IDS_TREE_SEARCH_FIRST "Erster passender Eintrag"
+    IDS_TREE_SEARCH_LAST "Letzter passender Eintrag"
+    IDS_TREE_SEARCH_PAGEUP "Vorherige Seite mit Treffern"
+    IDS_TREE_SEARCH_PAGEDOWN "Nächste Seite mit Treffern"
+    IDS_TREE_SEARCH_ERASE "Letztes Suchzeichen löschen"
+    IDS_TREE_SEARCH_LEFT "Passenden Namen verkürzen"
+    IDS_TREE_SEARCH_COMPLETE "Nächstes Namenszeichen ergänzen"
+    IDS_TREE_ACTION_EXPAND "Ordner erweitern oder ersten Unterordner wählen"
+    IDS_TREE_ACTION_COLLAPSE "Ordner reduzieren oder übergeordneten wählen"
+    IDS_TREE_TYPING_STATUS "Eingabe: %s"
+    IDS_TREE_TYPING_EXIT "Nach Ende der Eingabe"
+    IDS_TREE_TYPING_LIVE "Beim Wechsel des passenden Ordners"
+    IDS_TREE_TYPING_FOLLOW "Bei der Eingabe folgt die verknüpfte Dateiansicht:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — nicht verfügbar"
+    IDS_SYNC_FAILED_HEADING "%s kann nicht geöffnet werden"
+    IDS_SYNC_RETURN_FOLDER "Zurück zu %s"
+    IDS_SYNC_RETURN "Zum vorherigen Ordner zurückkehren"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Erfordert zwei Dateifenster"
+    IDS_FOLDER_CONTEXT_MENU "Kontextmenü des Ordners"
+    IDS_FOLDER_AS_OTHER "Zum Ordner des anderen Fensters wechseln"
+    IDS_FOLDER_DOCUMENTS "Zu den Dokumenten wechseln"
+    IDS_FOLDER_NETWORK "Zum Netzwerk wechseln"
+    IDS_FOLDER_HOTPATH_GO "Zum Favoriten wechseln"
+    IDS_FOLDER_HOTPATH_OTHER "Zum Favoriten im anderen Fenster wechseln"
+    IDS_FOLDER_HOTPATH_SET "Aktuellen Ordner als Favorit zuweisen"
+    IDS_FOLDER_HOTPATH_FREE "Aktuellen Ordner dem ersten freien Favoriten zuweisen"
+    IDS_FOLDER_DRIVE "Zum Laufwerk wechseln"
+    IDS_FOLDER_INSERT_NAME "Namen des fokussierten Eintrags in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_SHORT_NAME "Kurznamen des fokussierten Eintrags in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_LEFT "Pfad des linken Fensters in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_RIGHT "Pfad des rechten Fensters in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_PATH "Pfad des aktiven Fensters in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Kurzpfad des linken Fensters in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Kurzpfad des rechten Fensters in die Befehlszeile einfügen"
+    IDS_FOLDER_INSERT_PATH_SHORT "Kurzpfad des aktiven Fensters in die Befehlszeile einfügen"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Navigation"
+    IDS_FOLDER_TYPING "Texteingabe"
+    IDS_FOLDER_ENTER "Ordner oder Archiv betreten"
 END

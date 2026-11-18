@@ -20,6 +20,9 @@
 #include "common/unicode/helpers.h"
 #include "common/unicode/PanelPathPolicy.h"
 #include "common/PanelCharacterRouting.h"
+#include "common/PanelTypingSearch.h"
+#include "common/FolderTree.h"
+#include "foldertree.h"
 
 //*****************************************************************************
 //
@@ -30,6 +33,11 @@
 void CFilesWindow::EndQuickSearch()
 {
     CALL_STACK_MESSAGE_NONE
+    if (Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && MainWindow->FolderTrees)
+    {
+        MainWindow->FolderTrees->FinishTyping(this);
+        return;
+    }
     QuickSearchMode = FALSE;
     QuickSearch.clear();
     QuickSearchMask.clear();
@@ -37,6 +45,76 @@ void CFilesWindow::EndQuickSearch()
     SearchIndex = INT_MAX;
     HideCaret(ListBox->HWindow);
     DestroyCaret();
+}
+
+bool CFilesWindow::PerformTypingCommand(unsigned command)
+{
+    if (Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
+        return MainWindow->FolderTrees && MainWindow->FolderTrees->TypingCommand(this, command);
+    if (!QuickSearchMode)
+        return false;
+    if (command == CM_PANEL_SEARCH_FINISH)
+    {
+        EndQuickSearch();
+        return true;
+    }
+    int index = GetCaretIndex(), found = index;
+    const int original = index;
+    if (command == CM_PANEL_SEARCH_ERASE)
+    {
+        sally::input::EraseTypingCharacter(QuickSearchMask);
+        QSFindNext(index, FALSE, FALSE, FALSE, L"", found);
+    }
+    else if (command == CM_PANEL_SEARCH_LEFT)
+    {
+        sally::input::ShortenTypingMatch(QuickSearchMask, QuickSearch, IsQSWildChar);
+    }
+    else if (command == CM_PANEL_SEARCH_COMPLETE)
+    {
+        if (index >= 0 && index < Dirs->Count + Files->Count)
+        {
+            const auto* name = index < Dirs->Count ? Dirs->At(index).Name : Files->At(index - Dirs->Count).Name;
+            if (wcscmp(name, L"..") != 0)
+            {
+                const auto added = sally::input::NextTypingCharacter(name, QuickSearch.size());
+                QuickSearch += added;
+                QuickSearchMask += added;
+            }
+        }
+    }
+    else
+    {
+        bool next = command == CM_PANEL_SEARCH_NEXT || command == CM_PANEL_SEARCH_FIRST || command == CM_PANEL_SEARCH_PAGEDOWN;
+        bool skip = true;
+        if (command == CM_PANEL_SEARCH_FIRST)
+        {
+            index = 0;
+            skip = false;
+        }
+        if (command == CM_PANEL_SEARCH_LAST)
+        {
+            index = Dirs->Count + Files->Count - 1;
+            skip = false;
+        }
+        const bool page = command == CM_PANEL_SEARCH_PAGEUP || command == CM_PANEL_SEARCH_PAGEDOWN;
+        const int limit = index + (next ? 1 : -1) * (std::max)(1, ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() - 2);
+        bool any = false;
+        while (QSFindNext(index, next, skip, FALSE, L"", found))
+        {
+            index = found;
+            skip = true;
+            any = true;
+            if (!page || (next ? index > limit : index < limit))
+                break;
+        }
+        found = any ? index : original;
+    }
+    HideCaret(ListBox->HWindow);
+    if (found != GetCaretIndex() && found >= 0 && found < Dirs->Count + Files->Count)
+        SetCaretIndex(found, FALSE);
+    SetQuickSearchCaretPos();
+    ShowCaret(ListBox->HWindow);
+    return true;
 }
 
 // Finds the next/previous item. If skip = TRUE, it skips the current item.
@@ -50,83 +128,15 @@ BOOL CFilesWindow::QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL whole
                               const std::wstring& newText, int& index)
 {
     CALL_STACK_MESSAGE5("CFilesWindow::QSFindNext(%d, %d, %d, %d)", currentIndex, next, skip, wholeString);
-    int len = (int)QuickSearchMask.size();
-    if (!newText.empty())
-    {
-        QuickSearchMask.append(newText);
-        len = (int)QuickSearchMask.size();
-    }
-
-    int delta = skip ? 1 : 0;
-
-    int offset = 0;
-    const std::wstring mask = PrepareQSMask(QuickSearchMask.c_str());
-
-    int count = Dirs->Count + Files->Count;
-    int dirCount = Dirs->Count;
-    if (next)
-    {
-        int i;
-        for (i = currentIndex + delta; i < count; i++)
-        {
-            wchar_t* name = i < dirCount ? Dirs->At(i).Name : Files->At(i - dirCount).Name;
-            BOOL hasExtension = i < dirCount ? wcschr(name, L'.') != NULL : // The extension for a directory might not be set.
-                                    *Files->At(i - dirCount).Ext != 0;
-            if (i == 0 && i < dirCount && wcscmp(name, L"..") == 0)
-            {
-                if (len == 0)
-                {
-                    QuickSearch.clear();
-                    index = i;
-                    return TRUE;
-                }
-            }
-            else
-            {
-                if (AgreeQSMask(name, hasExtension, mask.c_str(), wholeString, offset))
-                {
-                    QuickSearch.assign(name, offset);
-                    index = i;
-                    return TRUE;
-                }
-            }
-        }
-    }
-    else
-    {
-        int i;
-        for (i = currentIndex - delta; i >= 0; i--)
-        {
-            wchar_t* name = i < dirCount ? Dirs->At(i).Name : Files->At(i - dirCount).Name;
-            BOOL hasExtension = i < dirCount ? wcschr(name, L'.') != NULL : // The extension for a directory might not be set.
-                                    *Files->At(i - dirCount).Ext != 0;
-            if (i == 0 && i < dirCount && wcscmp(name, L"..") == 0)
-            {
-                if (len == 0)
-                {
-                    QuickSearch.clear();
-                    index = i;
-                    return TRUE;
-                }
-            }
-            else
-            {
-                if (AgreeQSMask(name, hasExtension, mask.c_str(), wholeString, offset))
-                {
-                    QuickSearch.assign(name, offset);
-                    index = i;
-                    return TRUE;
-                }
-            }
-        }
-    }
-
-    if (!newText.empty())
-    {
-        // Roll back the whole character, both halves of a surrogate pair included.
-        QuickSearchMask.erase(QuickSearchMask.size() - newText.size());
-    }
-    return FALSE;
+    return sally::input::FindTypingMatch(Dirs->Count + Files->Count, currentIndex, next != FALSE, skip != FALSE, wholeString != FALSE, newText, QuickSearchMask, QuickSearch, index, [&](std::size_t at)
+                                         {
+            const bool directory = at < static_cast<std::size_t>(Dirs->Count);
+            const auto& file = directory ? Dirs->At(static_cast<int>(at)) : Files->At(static_cast<int>(at) - Dirs->Count);
+            return sally::input::TypingSearchEntry{file.Name,
+                directory ? wcschr(file.Name, L'.') != nullptr : *file.Ext != 0,
+                directory && at == 0 && wcscmp(file.Name, L"..") == 0}; }, [](const std::wstring& mask)
+                                         { return PrepareQSMask(mask.c_str()); }, [](const wchar_t* name, bool extension, const std::wstring& mask, bool whole, int& offset)
+                                         { return AgreeQSMask(name, extension, mask.c_str(), whole, offset) != FALSE; });
 }
 
 // Finds the next/previous selected item. If skip = TRUE, it skips the current item.
@@ -201,33 +211,101 @@ void CFilesWindow::CtrlPageDnOrEnter(WPARAM key)
     }
 }
 
+BOOL CFilesWindow::CanNavigateToParent()
+{
+    if (!TabListingAvailable && Tabs.ActiveTab().Kind != sally::tabs::LocationKind::Disk) return FALSE;
+    if (ShowFoldersInPanel)
+        return Dirs->Count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0;
+    if (Is(ptDisk))
+    {
+        std::wstring parent = GetPathW();
+        if (parent.size() > 1 && parent[1] == L':')
+        { parent = sally::tree::Normalize(parent); if (parent.empty()) return FALSE; }
+        if (CutDirectoryW(parent)) return TRUE;
+        std::wstring name;
+        return parent.size() > 2 && parent[0] == L'\\' && parent[1] == L'\\' &&
+            Plugins.GetFirstNethoodPluginFSName(&name, nullptr);
+    }
+    if (Is(ptZIPArchive)) return TRUE; // the archive root exits to its containing directory
+    auto* dirs = Is(ptPluginFS) ? GetFSDirs() : nullptr;
+    return dirs && dirs->Count && wcscmp(dirs->At(0).Name, L"..") == 0;
+}
+
 void CFilesWindow::CtrlPageUpOrBackspace()
 {
     CALL_STACK_MESSAGE1("CFilesWindow::CtrlPageUpOrBackspace()");
-    if (Dirs->Count + Files->Count == 0)
-        RefreshDirectory();
-    else if (Dirs->Count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0)
+    if (!ShowFoldersInPanel)
     {
-        Execute(0); // ".."
+        if (!CanNavigateToParent()) return;
+        if (Is(ptDisk))
+        {
+            std::wstring parent = GetPathW(), focus;
+            if (CutDirectoryW(parent, &focus))
+            {
+                int top = -1; TopIndexMem.FindAndPop(parent.c_str(), top);
+                if (!ChangePathToDisk(HWindow, parent.c_str(), top, focus.c_str())) TopIndexMem.Clear();
+            }
+            else
+            {
+                std::wstring fs;
+                CPluginData* plugin = nullptr;
+                if (Plugins.GetFirstNethoodPluginFSName(&fs, &plugin))
+                {
+                    const auto end = parent.find(L'\\', 2);
+                    if (end != std::wstring::npos)
+                    {
+                        const auto server = parent.substr(0, end);
+                        const auto share = parent.substr(end + 1);
+                        plugin->EnsureShareExistsOnServer(HWindow, this == MainWindow->LeftPanel ? PANEL_LEFT : PANEL_RIGHT,
+                            server.c_str() + 2, share.c_str());
+                        ChangePathToPluginFS(fs.c_str(), server.c_str(), -1, share.c_str());
+                    }
+                }
+            }
+        }
+        else if (Is(ptZIPArchive))
+        {
+            std::wstring archive = GetZIPArchive(), inner = GetZIPPath(), focus;
+            if (inner.empty())
+            {
+                const auto end = archive.find_last_of(L'\\');
+                focus = end == std::wstring::npos ? archive : archive.substr(end + 1);
+                ChangePathToDisk(HWindow, GetPathW(), -1, focus.c_str());
+            }
+            else
+            {
+                const auto end = inner.find_last_of(L'\\');
+                focus = end == std::wstring::npos ? inner : inner.substr(end + 1);
+                if (end == std::wstring::npos) inner.clear(); else inner.resize(end);
+                ChangePathToArchive(archive.c_str(), inner.c_str(), -1, focus.c_str());
+            }
+        }
+        else if (Is(ptPluginFS))
+        {
+            auto* dirs = GetFSDirs();
+            std::wstring fs = GetPluginFS()->GetPluginFSName();
+            GetPluginFS()->GetPluginInterfaceForFS()->ExecuteOnFS(
+                this == MainWindow->LeftPanel ? PANEL_LEFT : PANEL_RIGHT, GetPluginFS()->GetInterface(), fs.c_str(),
+                GetPluginFS()->GetPluginFSNameIndex(), dirs->At(0), 2);
+        }
+        return;
     }
+    if (Dirs->Count + Files->Count == 0) RefreshDirectory();
+    else if (CanNavigateToParent()) Execute(0);
 }
 
 void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::FocusShortcutTarget()");
-    int index = GetCaretIndex();
-    if (index >= Dirs->Count + Files->Count)
+    if (!Is(ptDisk))
         return;
-    BOOL isDir = index < Dirs->Count;
-    CFileData* file = isDir ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
-
-    // Captured here, before the reparse-point/shortcut resolution below -
-    // file becomes unsafe to dereference once link->Resolve() may pump messages and the
-    // panel refreshes.
-    std::wstring shortNameW = file->Name;
-
-    std::wstring fullName = GetPathW();
-    SalPathAppendW(fullName, file->Name);
+    const auto subject = CaptureActionSubject(atCopy, 1);
+    if (subject.Empty() || subject.Root || !ActionSubjectCurrent(subject))
+        return;
+    const auto& item = subject.Selection.Items.front();
+    const BOOL isDir = item.IsDir;
+    const std::wstring shortNameW = item.NameW;
+    std::wstring fullName = sally::unicode::BuildPanelChildPathW(subject.Selection.SourcePathW.c_str(), item.NameW.c_str());
 
     //!!! ATTENTION, Resolve may display a dialog and messages will start to be dispatched
     // the panel can be refreshed, so from this moment on it is not possible to access
@@ -243,7 +321,7 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
         // MOUNT POINT: I can't get this path in the panel (e.g., \??\Volume{98c0ba30-71ff-11e1-9099-005056c00008}\)
         if (repPointType == 1 /* MOUNT POINT */)
             mountPoint = TRUE;
-        else
+        else if (ActionSubjectCurrent(subject))
             panel->ChangeDir(junctionOrSymlinkTgt.c_str(), -1, NULL, 3, NULL, TRUE, TRUE /* show full path in errors */);
     }
     else
@@ -271,7 +349,8 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
                             if (GetShellLinkPathOwned(link, SLGP_UNCPRIORITY, fullName, &dummyData) &&
                                 !fullName.empty() && CheckPath(FALSE, fullName.c_str()) == ERROR_SUCCESS)
                             {
-                                panel->ChangeDir(fullName.c_str());
+                                if (ActionSubjectCurrent(subject))
+                                    panel->ChangeDir(fullName.c_str());
                             }
                             else
                             {                           // we can try to open direct links to servers in the Network plugin (Nethood)
@@ -310,7 +389,10 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
                                 }
 
                                 if (linkIsNet)
-                                    panel->ChangeDir(netFSName.c_str());
+                                {
+                                    if (ActionSubjectCurrent(subject))
+                                        panel->ChangeDir(netFSName.c_str());
+                                }
                                 else
                                     wrongPath = TRUE; // the path cannot be obtained or is not available
                             }
@@ -324,6 +406,8 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
             }
         }
     }
+    if (!ActionSubjectCurrent(subject))
+        return;
     if (mountPoint || invalid)
     {
         // junctionOrSymlinkTgt is now populated via GetReparsePointDestinationW
@@ -477,6 +561,32 @@ void CFilesWindow::EndDragBox()
     }
 }
 
+BOOL CFilesWindow::HandleShellMenuMessage(UINT message, WPARAM wParam, LPARAM lParam, LRESULT* result)
+{
+    if (MainWindow->HasLockedUI()) return FALSE;
+    if (Is(ptPluginFS) && GetPluginFS()->NotEmpty() && GetPluginFS()->IsServiceSupported(FS_SERVICE_CONTEXTMENU) &&
+        GetPluginFS()->HandleMenuMsg(message, wParam, lParam, result)) return TRUE;
+    if (ContextMenu)
+    {
+        IContextMenu3* menu3 = nullptr;
+        if (SUCCEEDED(ContextMenu->QueryInterface(IID_IContextMenu3, reinterpret_cast<void**>(&menu3))))
+        {
+            *result = 0;
+            const auto status = menu3->HandleMenuMsg2(message, wParam, lParam, result);
+            menu3->Release();
+            if (message == WM_MENUCHAR && status == S_OK && HIWORD(*result) != MNC_IGNORE) return TRUE;
+        }
+        else ContextMenu->HandleMenuMsg(message, wParam, lParam);
+    }
+    if (ContextSubmenuNew && ContextSubmenuNew->MenuIsAssigned())
+    {
+        SafeHandleMenuNewMsg2(message, wParam, lParam, result);
+        return TRUE;
+    }
+    *result = 0;
+    return ContextMenu != nullptr;
+}
+
 void CFilesWindow::SafeHandleMenuNewMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult)
 {
     CALL_STACK_MESSAGE_NONE
@@ -528,6 +638,8 @@ void CFilesWindow::RevokeDragDrop()
 HWND CFilesWindow::GetListBoxHWND()
 {
     CALL_STACK_MESSAGE_NONE
+    if (MainWindow && MainWindow->FolderTrees)
+        if (HWND tree = MainWindow->FolderTrees->FocusWindow(this)) return tree;
     return ListBox->HWindow;
 }
 
@@ -751,7 +863,14 @@ std::wstring CFilesWindow::SelectFocusedItemAndGetName()
             std::wstring name = f->Name;
 
             SetSel(TRUE, deselectIndex);
-            PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
+            // Disk actions capture their selection identity before opening a modal
+            // dialog. Finish this owned mutation now so its delayed notification
+            // cannot invalidate that capture while the dialog pumps messages.
+            // Provider panels retain deferred callbacks to avoid new reentrancy.
+            if (Is(ptDisk))
+                SendMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
+            else
+                PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
             RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
             return name;
         }
@@ -881,7 +1000,7 @@ BOOL CFilesWindow::OnSysChar(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
 BOOL CFilesWindow::OnChar(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
 {
     CALL_STACK_MESSAGE_NONE
-    if (SkipCharacter || MainWindow->DragMode || DragBox || !IsWindowEnabled(MainWindow->HWindow))
+    if (SkipCharacter || (MainWindow->FolderTrees && MainWindow->FolderTrees->HasErrorView(this)) || MainWindow->DragMode || DragBox || !IsWindowEnabled(MainWindow->HWindow))
     {
         *lResult = 0;
         return TRUE;
@@ -916,6 +1035,14 @@ BOOL CFilesWindow::OnChar(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
     const sally::input::FeedResult feed = QuickSearchAssembler.Feed((wchar_t)wParam);
     if (feed == sally::input::FeedResult::Character)
         typedChar = QuickSearchAssembler.TakeCharacter();
+
+    if (Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && MainWindow->FolderTrees)
+    {
+        if (!typedChar.empty())
+            MainWindow->FolderTrees->Type(this, typedChar);
+        *lResult = 0;
+        return TRUE;
+    }
 
     if (!typedChar.empty() &&
         Dirs->Count + Files->Count > 0) // at least 1 item
@@ -1118,13 +1245,6 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         }
     }
 
-    if (wParam == 0xBF && !shiftPressed && controlPressed && !altPressed) // Ctrl+'/'
-    {
-        SkipCharacter = TRUE;
-        PostMessage(MainWindow->HWindow, WM_COMMAND, CM_DOSSHELL, 0);
-        return TRUE;
-    }
-
     if (wParam == 0xBB && !shiftPressed && controlPressed && !altPressed) // Ctrl+'+'
     {
         SkipCharacter = TRUE;
@@ -1136,72 +1256,6 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
     {
         SkipCharacter = TRUE;
         PostMessage(MainWindow->HWindow, WM_COMMAND, CM_ACTIVEUNSELECT, 0);
-        return TRUE;
-    }
-
-    if (wParam == VK_INSERT)
-    {
-        if (!shiftPressed && controlPressed && !altPressed) // clipboard: copy
-        {
-            PostMessage(MainWindow->HWindow, WM_COMMAND, CM_CLIPCOPY, 0);
-            return TRUE;
-        }
-
-        if (shiftPressed && !controlPressed && !altPressed)
-        { // clipboard: paste
-            PostMessage(MainWindow->HWindow, WM_COMMAND, CM_CLIPPASTE, 0);
-            return TRUE;
-        }
-
-        if (!shiftPressed && !controlPressed && altPressed ||
-            shiftPressed && !controlPressed && altPressed)
-        { // clipboard: (full) name of focused item
-            PostMessage(MainWindow->HWindow, WM_COMMAND, !shiftPressed ? CM_CLIPCOPYFULLNAME : CM_CLIPCOPYNAME, 0);
-            return TRUE;
-        }
-
-        if (!shiftPressed && controlPressed && altPressed)
-        { // clipboard: current full path
-            PostMessage(MainWindow->HWindow, WM_COMMAND, CM_CLIPCOPYFULLPATH, 0);
-            return TRUE;
-        }
-
-        if (shiftPressed && controlPressed && !altPressed)
-        { // clipboard: (full) UNC name of focused item
-            PostMessage(MainWindow->HWindow, WM_COMMAND, CM_CLIPCOPYUNCNAME, 0);
-            return TRUE;
-        }
-    }
-
-    if ((wParam == VK_F10 && shiftPressed || wParam == VK_APPS) &&
-        Files->Count + Dirs->Count > 0)
-    {
-        PostMessage(MainWindow->HWindow, WM_COMMAND, CM_CONTEXTMENU, 0);
-        return TRUE;
-    }
-
-    if (wParam == VK_NEXT && controlPressed && !altPressed && !shiftPressed ||
-        wParam == VK_RETURN && (!controlPressed || altPressed)) // we'll support AltGr+Enter (=Ctrl+Alt+Enter on CZ keyboard) for Properties dlg. (Explorer does it and people on the forum wanted it)
-    {
-        SkipCharacter = TRUE;
-        CtrlPageDnOrEnter(wParam);
-        return TRUE;
-    }
-
-    if (wParam == VK_PRIOR && controlPressed && !altPressed && !shiftPressed)
-    {
-        CtrlPageUpOrBackspace();
-        return TRUE;
-    }
-
-    if (controlPressed && !altPressed &&
-        (wParam == VK_RETURN || wParam == VK_LBRACKET || wParam == VK_RBRACKET ||
-         wParam == VK_SPACE))
-    {
-        SkipCharacter = TRUE;
-        SendMessage(MainWindow->HWindow, WM_COMMAND, CM_EDITLINE, 0);
-        if (MainWindow->EditWindow->IsEnabled())
-            PostMessage(GetFocus(), uMsg, wParam, lParam);
         return TRUE;
     }
 
@@ -1226,161 +1280,6 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             SkipSysCharacter = TRUE; // we prevent beeping
             return TRUE;
         }
-    }
-
-    if (shiftPressed && !controlPressed && !altPressed ||
-        !shiftPressed && controlPressed && !altPressed)
-    {
-        // change disk || hot key
-        if (wParam >= 'A' && wParam <= 'Z')
-        {
-            SkipCharacter = TRUE;
-            if (wParam == 'Z' && controlPressed && (lParam & 0x40000000) != 0)
-                return TRUE;
-            if (MainWindow->HandleCtrlLetter((wchar_t)wParam))
-                return TRUE;
-        }
-    }
-
-    //For Ctrl+Shift+= I get wParam == 0xBB, which according to SDK is:
-    //#define VK_OEM_PLUS       0xBB   // '+' any country
-    if (wParam == VK_OEM_PLUS)
-    {
-        // assign to any empty hot path
-        if (shiftPressed && controlPressed && !altPressed)
-        {
-            SkipCharacter = TRUE;
-            if (MainWindow->GetActivePanel()->SetUnescapedHotPathToEmptyPos())
-            {
-                if (!Configuration.HotPathAutoConfig)
-                    MainWindow->GetActivePanel()->DirectoryLine->FlashText();
-            }
-            return TRUE;
-        }
-    }
-
-    if (wParam >= '0' && wParam <= '9')
-    {
-        BOOL exit = FALSE;
-        // define hot path
-        if (shiftPressed && controlPressed && !altPressed)
-        {
-            SkipCharacter = TRUE;
-            MainWindow->GetActivePanel()->SetUnescapedHotPath((wchar_t)wParam == '0' ? 9 : (wchar_t)wParam - '1');
-            if (!Configuration.HotPathAutoConfig)
-                MainWindow->GetActivePanel()->DirectoryLine->FlashText();
-            exit = TRUE;
-        }
-        // go to hot path
-        if ((controlPressed && !shiftPressed) ||
-            (Configuration.ShiftForHotPaths && !controlPressed && shiftPressed))
-        {
-            SkipCharacter = TRUE;
-            if (altPressed)
-                MainWindow->GetNonActivePanel()->GotoHotPath((wchar_t)wParam == '0' ? 9 : (wchar_t)wParam - '1');
-            else
-                MainWindow->GetActivePanel()->GotoHotPath((wchar_t)wParam == '0' ? 9 : (wchar_t)wParam - '1');
-            exit = TRUE;
-        }
-        if (exit)
-            return TRUE;
-    }
-
-    if (controlPressed)
-    {
-        BOOL networkNeighborhood = FALSE;
-        BOOL asOtherPanel = FALSE;
-        BOOL myDocuments = FALSE;
-
-        switch (wParam)
-        {
-        case 0xC0: // ` || ~
-        {
-            if (shiftPressed)
-                asOtherPanel = TRUE; // ~
-            else
-                networkNeighborhood = TRUE; // `
-            break;
-        }
-
-        case 190: // .
-        {
-            asOtherPanel = TRUE;
-            break;
-        }
-
-        case 188: // ,
-        {
-            networkNeighborhood = TRUE;
-            break;
-        }
-
-        case 186: // ;
-        {
-            myDocuments = TRUE;
-            break;
-        }
-        }
-
-        if (asOtherPanel)
-        {
-            TopIndexMem.Clear(); // long jump
-            ChangePathToOtherPanelPath();
-            return TRUE;
-        }
-        if (networkNeighborhood)
-        {
-            std::wstring path;
-            if (Plugins.GetFirstNethoodPluginFSName(&path))
-            {
-                TopIndexMem.Clear(); // long jump
-                ChangePathToPluginFS(path.c_str(), L"");
-            }
-            else
-            {
-                if (SystemPolicies.GetNoNetHood())
-                {
-                    gPrompter->ShowErrorWithHelp(LoadStrW(IDS_POLICIESRESTRICTION_TITLE),
-                                                 LoadStrW(IDS_POLICIESRESTRICTION), IDH_GROUPPOLICY);
-                    return TRUE;
-                }
-
-                // wide: GetTargetDirectory's browse dialog (SHBrowseForFolder/
-                // SHGetPathFromIDList, unqualified - ANSI since core never defines UNICODE)
-                // best-fit-narrows the chosen server/share name before Sally ever sees it -
-                // same shape and fix as toolbar_drive_bar.cpp's CDriveBar::Execute
-                //. 'path' above is only the narrow plugin-FS-name buffer for the
-                // if-branch (GetFirstNethoodPluginFSName has no wide form; plugin FS names are
-                // short ASCII identifiers, not user-facing paths), untouched here.
-                std::wstring pathW;
-                if (GetTargetDirectoryW(HWindow, HWindow, LoadStrW(IDS_CHANGEDRIVE),
-                                        LoadStrW(IDS_CHANGEDRIVETEXT), pathW, TRUE))
-                {
-                    TopIndexMem.Clear(); // long jump
-                    UpdateWindow(MainWindow->HWindow);
-                    ChangePathToDisk(HWindow, pathW.c_str());
-                }
-            }
-            return TRUE;
-        }
-        if (myDocuments)
-        {
-            // real fix: see ChangePathToDrvType's identical note
-            std::wstring pathW;
-            if (GetMyDocumentsOrDesktopPathW(pathW))
-                ChangePathToDisk(HWindow, pathW.c_str());
-            return TRUE;
-        }
-    }
-
-    if (controlPressed && !shiftPressed && !altPressed && wParam == VK_BACKSLASH ||
-        (!controlPressed && shiftPressed && !altPressed ||
-         controlPressed && !shiftPressed && !altPressed) &&
-            wParam == VK_BACK)
-    { // Shift+backspace, Ctrl+backslash
-        SkipCharacter = TRUE;
-        MainWindow->GetActivePanel()->GotoRoot();
-        return TRUE;
     }
 
     if (QuickSearchMode)
@@ -1410,7 +1309,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         {
             if (!QuickSearchMask.empty())
             {
-                QuickSearchMask.pop_back();
+                sally::input::EraseTypingCharacter(QuickSearchMask);
 
                 int index;
                 QSFindNext(GetCaretIndex(), FALSE, FALSE, FALSE, (wchar_t)0, index);
@@ -1423,17 +1322,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         {
             if (!QuickSearch.empty())
             {
-                QuickSearch.pop_back();
-                int len2 = (int)QuickSearchMask.size();
-                if (len2 > 1 && !IsQSWildChar(QuickSearchMask[len2 - 1]) && !IsQSWildChar(QuickSearchMask[len2 - 2]))
-                {
-                    QuickSearchMask.pop_back();
-                }
-                else
-                {
-                    // in this case, we discard the "wild" characters and switch to normal search, because
-                    QuickSearchMask = QuickSearch;
-                }
+                sally::input::ShortenTypingMatch(QuickSearchMask, QuickSearch, IsQSWildChar);
                 SetQuickSearchCaretPos();
             }
             return TRUE;
@@ -1450,8 +1339,9 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                     name[len] != 0)
                 {
                     // if there is still another one
-                    QuickSearch.push_back(name[len]);
-                    QuickSearchMask.push_back(name[len]);
+                    const auto added = sally::input::NextTypingCharacter(name, len);
+                    QuickSearch += added;
+                    QuickSearchMask += added;
                     SetQuickSearchCaretPos();
                 }
             }
@@ -1671,7 +1561,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         {
             if (wParam == VK_BACK && !controlPressed && !altPressed && !shiftPressed) // backspace
             {
-                CtrlPageUpOrBackspace();
+                return TRUE; // parent navigation is resolved by the named binding map
                 return TRUE;
             }
         }
@@ -2064,7 +1954,8 @@ void CFilesWindow::OnSetFocus(BOOL focusVisible)
         if (!Parent->EditPermanentVisible)
             hideCommandLine = TRUE;
     }
-    MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
+    if (!(Parent->NamedActions && Parent->NamedActions->OwnsPaletteFocus() && Parent->GetActivePanel() == this))
+        MainWindow->CancelPanelsUI();
     FocusVisible = focusVisible;
     // Shift may have been pressed while another panel owned keyboard focus.
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
@@ -2102,7 +1993,7 @@ void CFilesWindow::OnKillFocus(HWND hwndGetFocus)
             ++Parent->ActionContextGeneration;
         Parent->EditMode = TRUE;
     }
-    if (QuickSearchMode)
+    if (QuickSearchMode && !(Parent->NamedActions && Parent->NamedActions->OwnsPaletteFocus() && Parent->GetActivePanel() == this))
         EndQuickSearch();
     FocusVisible = FALSE;
     // change: instead of immediate redrawing, we only invalidate the area;
@@ -2286,6 +2177,7 @@ BOOL AreTheSameFiles(DWORD validFileData, CPluginDataInterfaceEncapsulation* plu
 void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloadThumbnails, BOOL isInactiveRefresh)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::RefreshDirectory()");
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->Refresh(this)) return;
     //  if (QuickSearchMode) EndQuickSearch();   // We will try to make the quick search mode survive a refresh.
 
 #ifdef _DEBUG
@@ -3435,4 +3327,39 @@ CFilesWindow::GetIconSizeForCurrentViewMode()
         TRACE_E("GetIconSizeForCurrentViewMode() unknown ViewMode=" << viewMode);
         return ICONSIZE_16;
     }
+}
+
+void CFilesWindow::NavigateNetwork()
+{
+            std::wstring path;
+            if (Plugins.GetFirstNethoodPluginFSName(&path))
+            {
+                TopIndexMem.Clear(); // long jump
+                ChangePathToPluginFS(path.c_str(), L"");
+            }
+            else
+            {
+                if (SystemPolicies.GetNoNetHood())
+                {
+                    gPrompter->ShowErrorWithHelp(LoadStrW(IDS_POLICIESRESTRICTION_TITLE),
+                                                 LoadStrW(IDS_POLICIESRESTRICTION), IDH_GROUPPOLICY);
+                    return;
+                }
+
+                // wide: GetTargetDirectory's browse dialog (SHBrowseForFolder/
+                // SHGetPathFromIDList, unqualified - ANSI since core never defines UNICODE)
+                // best-fit-narrows the chosen server/share name before Sally ever sees it -
+                // same shape and fix as toolbar_drive_bar.cpp's CDriveBar::Execute
+                //. 'path' above is only the narrow plugin-FS-name buffer for the
+                // if-branch (GetFirstNethoodPluginFSName has no wide form; plugin FS names are
+                // short ASCII identifiers, not user-facing paths), untouched here.
+                std::wstring pathW;
+                if (GetTargetDirectoryW(HWindow, HWindow, LoadStrW(IDS_CHANGEDRIVE),
+                                        LoadStrW(IDS_CHANGEDRIVETEXT), pathW, TRUE))
+                {
+                    TopIndexMem.Clear(); // long jump
+                    UpdateWindow(MainWindow->HWindow);
+                    ChangePathToDisk(HWindow, pathW.c_str());
+                }
+            }
 }

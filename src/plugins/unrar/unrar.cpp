@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include "SallyUrls.h"
 
 #include <stdlib.h>
@@ -1621,6 +1622,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
     Salamander->ProgressDialogAddText(message.c_str(), TRUE);
     if (header->Flags & RHDF_SPLITBEFORE)
     {
+        sally::plugin_actions::ReportOperationOmission();
         TRACE_I("Skipping file continued from previuous volume: " << header->FileName);
         if (!(Config.Options & (OP_SKIPCONTINUED | OP_SKITHISFILE)) && ContinuedFileDialog(SalamanderGeneral->GetMsgBoxParent(), header->FileNameW) != IDOK)
             Abort = TRUE;
@@ -1629,7 +1631,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
     if (!(header->Flags & RHDF_SOLID) && (header->Flags & RHDF_ENCRYPTED))
     {
         if (PluginData->Silent & SF_ENCRYPTED)
-            return FALSE;
+        { sally::plugin_actions::ReportOperationOmission(); return FALSE; }
         if (!(PluginData->Silent & SF_ALLENRYPT))
         {
             switch (PasswordDialog(SalamanderGeneral->GetMsgBoxParent(), header->FileNameW, PluginData->Password, 0))
@@ -1641,6 +1643,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
             case IDSKIPALL:
                 PluginData->Silent |= SF_ENCRYPTED;
             case IDSKIP:
+                sally::plugin_actions::ReportOperationOmission();
                 return FALSE;
             default:
                 Abort = TRUE;

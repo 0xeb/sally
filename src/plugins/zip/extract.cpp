@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include <tchar.h>
 #include <crtdbg.h>
 #include <ostream>
@@ -1247,7 +1248,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                     if (fileInfo->Flag & GPF_ENCRYPTED)
                     {
                         if (SkipAllEncrypted)
-                            skip = true;
+                            { sally::plugin_actions::ReportOperationOmission(); skip = true; }
                         else
                         {
                             if (fileInfo->Method == CM_AES)
@@ -1261,7 +1262,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                                          PE_NORETRY | DialogFlags, &SkipAllEncrypted))
                                     {
                                     case ERR_SKIP:
-                                        skip = true;
+                                        { sally::plugin_actions::ReportOperationOmission(); skip = true; }
                                         break;
                                     default:
                                         errorID = IDS_NODISPLAY;
@@ -1362,7 +1363,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                                 case IDC_SKIPALL:
                                                     SkipAllEncrypted = true;
                                                 case IDC_SKIP:
-                                                    skip = true;
+                                                    { sally::plugin_actions::ReportOperationOmission(); skip = true; }
                                                     break;
                                                 case IDCANCEL:
                                                 default:
@@ -1417,7 +1418,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                             case IDC_SKIPALL:
                                                 SkipAllEncrypted = true;
                                             case IDC_SKIP:
-                                                skip = true;
+                                                { sally::plugin_actions::ReportOperationOmission(); skip = true; }
                                                 break;
                                             case IDCANCEL:
                                             default:

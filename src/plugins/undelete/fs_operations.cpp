@@ -800,6 +800,7 @@ BOOL CPluginFSInterface::CopyFileRecord(FILE_RECORD_I<wchar_t>* record, wchar_t*
         // make target path
         if (!AppendPath(path, targetPath, name, &ret))
         {
+            TransferIncomplete = true;
             SourcePath.resize(oldlen);
             return ret;
         }
@@ -883,6 +884,7 @@ BOOL CPluginFSInterface::CopyFileRecord(FILE_RECORD_I<wchar_t>* record, wchar_t*
             &SilentMask, TRUE, &skipped, NULL, 0, NULL, &file);
         if (skipped)
         {
+            TransferIncomplete = true;
             // add progress for remaining streams
             for (int i = streamIndex; i < copyStreams.Count; i++)
                 TotalProgress += copyStreams[i]->DSSize;
@@ -979,6 +981,7 @@ BOOL CPluginFSInterface::CopyFileRecord(FILE_RECORD_I<wchar_t>* record, wchar_t*
                     QWORD clustersRead; // number of read clusters
                     if (!reader.GetClusters(buffer, nc, &clustersRead))
                     {
+                        TransferIncomplete = true;
                         if (clustersRead >= 0)
                         {
                             int dlgRet;
@@ -1093,6 +1096,7 @@ BOOL CPluginFSInterface::CopyDir(FILE_RECORD_I<wchar_t>* record, wchar_t* filena
                                            &SilentMask, TRUE, &skipped, NULL, 0, NULL, NULL) == INVALID_HANDLE_VALUE)
     {
         SourcePath.resize(oldlen);
+        TransferIncomplete = true;
         return skipped;
     }
 
@@ -1301,9 +1305,9 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const wchar_t* fsName,
                         selectedFiles, selectedDirs, operationMask,
                         cancelOrHandlePath);
 
-    // let Salamander do entering path and handling path errors
-    if (mode == 1 || mode == 4)
-        return FALSE;
+    if (mode == 1 || mode == 5) PendingDestination.Capture(L"copy-move", 1, panel);
+    // The host owns its standard dialog; retain the initial ticket across modes.
+    if (mode == 1 || mode == 4) return FALSE;
 
     // let Salamander do test path validity
     if (mode == 2)
@@ -1440,7 +1444,9 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const wchar_t* fsName,
     }
 
     // copy stream
+    TransferIncomplete = false;
     ret = ret && CopyFileList(list, targetPathValue.c_str());
+    PendingDestination.Complete(ret && !TransferIncomplete, targetPathValue);
 
     // close progress
     EnableWindow(mainwnd, TRUE);

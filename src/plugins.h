@@ -1086,6 +1086,18 @@ public:
         ChngDrvDuplicateItemIndex = chngDrvDuplicateItemIndex;
     }
 
+    // A fully initialized candidate can be installed without callbacks or allocations.
+    void Swap(CPluginFSInterfaceEncapsulation& other) noexcept
+    {
+        using std::swap;
+        swap(Interface, other.Interface); swap(BuiltForVersion, other.BuiltForVersion);
+        swap(DLLName, other.DLLName); swap(Version, other.Version);
+        swap(IfaceForFS, other.IfaceForFS); swap(Iface, other.Iface);
+        swap(SupportedServices, other.SupportedServices); PluginFSName.swap(other.PluginFSName);
+        swap(PluginFSNameIndex, other.PluginFSNameIndex); swap(PluginFSCreateTime, other.PluginFSCreateTime);
+        swap(ChngDrvDuplicateItemIndex, other.ChngDrvDuplicateItemIndex);
+    }
+
     // are we encapsulating this iface?
     BOOL Contains(CPluginFSInterfaceAbstract const* iface) { return iface != NULL && Interface == iface; }
 
@@ -1544,13 +1556,33 @@ public:
 // only if listing succeeds, or note in spl_xxxx.h that this interface may be
 // accessed only when the listing returns TRUE (success)
 
+struct CViewTemplate;
+
+// Private host draft; does not change the published plugin interface.
+struct CPanelViewDraft
+{
+    CViewTemplate* View;
+    DWORD ValidData;
+    BOOL Left;
+    bool Good = true;
+    FGetPluginIconIndex IconCallback = nullptr;
+    TDirectArray<CColumn> Columns{10, 5}, TemplateColumns{10, 5};
+    CPanelViewDraft(CViewTemplate* view, DWORD valid, BOOL left) : View(view), ValidData(valid), Left(left) {}
+};
+
 class CSalamanderView : public CSalamanderViewAbstract
 {
 protected:
     CFilesWindow* Panel;
+    CPanelViewDraft* Draft = nullptr;
+    TDirectArray<CColumn>& ViewColumns();
+    CViewTemplate* ViewSettings();
+    DWORD ViewValidData();
+    BOOL ExtensionSeparate();
 
 public:
     CSalamanderView(CFilesWindow* panel);
+    CSalamanderView(CPanelViewDraft& draft);
 
     // -------------- panel ----------------
     virtual DWORD WINAPI GetViewMode();
@@ -2005,7 +2037,7 @@ public:
 
     virtual BOOL WINAPI HasTheSameRootPath(const wchar_t* path1, const wchar_t* path2);
     virtual int WINAPI CommonPrefixLength(const wchar_t* path1, const wchar_t* path2);
-    virtual BOOL WINAPI PathIsPrefix(const wchar_t* prefix, const wchar_t* path);
+    virtual BOOL WINAPI IsPathPrefix(const wchar_t* prefix, const wchar_t* path) override;
     virtual BOOL WINAPI IsTheSamePath(const wchar_t* path1, const wchar_t* path2);
     virtual BOOL WINAPI GetRootPath(const wchar_t* path, CSalamanderStringBuffer* root);
     virtual BOOL WINAPI CutDirectory(CSalamanderStringBuffer* path,
@@ -3237,6 +3269,7 @@ public:
     void HandlePluginFSTimers();
 
     void SetWorkingPluginFS(CPluginFSInterfaceEncapsulation* workingPluginFS) { WorkingPluginFS = workingPluginFS; }
+    CPluginFSInterfaceEncapsulation* GetWorkingPluginFS() const { return WorkingPluginFS; }
 
     // searches plugin menus for 'hotKey'; returns TRUE when found and provides
     // its location in 'pluginIndex' and 'menuItemIndex'

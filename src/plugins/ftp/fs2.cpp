@@ -986,7 +986,7 @@ void CPluginFSInterface::AddUpdir(BOOL& err, BOOL& needUpDir, CFTPListingPluginD
         updir.Name = SalamanderGeneral->DupStr(L"..");
         if (updir.Name != NULL)
         {
-            updir.NameLen = wcslen(updir.Name);
+            updir.NameLen = 2; // the literal parent entry ".."
             updir.Ext = updir.Name + updir.NameLen;
 
             // fill empty values into empty columns
@@ -1550,7 +1550,7 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
                         err = TRUE;
                     else
                     {
-                        file.NameLen = wcslen(file.Name);
+                        file.NameLen = 2; // the literal parent entry ".."
                         file.PluginData = NULL;
                         if (!dir->AddDir(NULL, file, NULL))
                         {

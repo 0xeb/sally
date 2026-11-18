@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "foldertree.h"
 
 #include "menu.h"
+#include "command_actions_native.h"
 #include "menu_item_text.h"
 #include "ui/IPrompter.h"
 #include "common/unicode/helpers.h"
@@ -183,6 +185,9 @@ void DoDragDropOper(BOOL copy, BOOL toArchive, const wchar_t* archiveOrFSName, c
                     CDragDropOperData* data, void* param)
 {
     CFilesWindow* panel = (CFilesWindow*)param;
+    if (data && !data->Destination.Complete && MainWindow)
+        data->Destination = MainWindow->GetFolderTrees().CaptureDestination(
+            panel == MainWindow->LeftPanel ? MainWindow->RightPanel : MainWindow->LeftPanel, L"copy-move");
     CTmpDragDropOperData* tmp = new CTmpDragDropOperData;
     if (tmp != NULL)
     {
@@ -1414,13 +1419,161 @@ BOOL GetACLUISecurityPageName(std::wstring& pageName)
     return ret;
 }
 
+namespace
+{
+    // Disk item verbs share one immutable subject in Files and Tree presentations.
+    // The shell namespace fallback receives owned names, never manufactured panel rows.
+    void ShellSubjectAction(CFilesWindow* panel, CShellAction action, BOOL posByMouse)
+    {
+        const auto subject = panel->CaptureActionSubject(atCopy);
+        const auto current = [&]()
+        { return panel->ActionSubjectCurrent(subject); };
+        if (subject.Empty() || !current() || (subject.Root && action == saCutToClipboard))
+            return;
+        struct RefreshScope
+        {
+            RefreshScope() { BeginStopRefresh(); }
+            ~RefreshScope() { EndStopRefresh(); }
+        } refresh;
+        std::vector<std::wstring> names, paths;
+        for (const auto& item : subject.Selection.Items)
+        {
+            names.push_back(item.NameW);
+            paths.push_back(BuildPathW(subject.Selection.SourcePathW.c_str(), item.NameW.c_str()));
+        }
+        if (subject.Root)
+            paths.push_back(subject.AbsoluteFolder);
+#ifndef _WIN64
+        if (action != saCopyToClipboard)
+            for (const auto& path : paths)
+                if (IsWin64RedirectedDir(path.c_str(), nullptr, action != saCutToClipboard))
+                {
+                    gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), FormatStrW(LoadStrW(
+                                                                                  action == saCutToClipboard ? IDS_ERRCUTSELCONTW64ALIAS : IDS_ERROPENPROPSELCONTW64ALIAS),
+                                                                              path.c_str())
+                                                                       .c_str());
+                    return;
+                }
+#endif
+        auto context = [&]()
+        {
+            if (!current())
+                return static_cast<IContextMenu2*>(nullptr);
+            auto* menu = subject.Root ? CreateIContextMenu2W(MainWindow->HWindow, subject.AbsoluteFolder.c_str()) : CreateIContextMenu2W(MainWindow->HWindow, subject.Selection.SourcePathW.c_str(), names);
+            if (!menu && !subject.Root)
+                menu = CreateIContextMenu2(MainWindow->HWindow, subject.Selection.SourcePathW.c_str(), static_cast<int>(names.size()), [](int i, void* data) -> const wchar_t*
+                                           { return static_cast<std::vector<std::wstring>*>(data)->at(i).c_str(); }, &names);
+            return menu;
+        };
+        auto invoke = [&](IContextMenu2* menu, const char* verb, const wchar_t* wideVerb, const wchar_t* parameters)
+        {
+            if (!current())
+            {
+                menu->Release();
+                return;
+            }
+            CShellExecuteWnd window;
+            CMINVOKECOMMANDINFOEX info{};
+            info.cbSize = sizeof(info);
+            info.fMask = CMIC_MASK_UNICODE | CMIC_MASK_PTINVOKE;
+            info.hwnd = window.Create(MainWindow->HWindow, L"SEW: ShellSubjectAction");
+            info.lpVerb = verb;
+            info.lpVerbW = wideVerb;
+            info.lpParametersW = parameters;
+            info.lpDirectoryW = subject.Selection.SourcePathW.c_str();
+            info.nShow = SW_SHOWNORMAL;
+            GetLeftTopCornert(&info.ptInvoke, posByMouse, TRUE, panel);
+            if (!current())
+            {
+                menu->Release();
+                return;
+            }
+            AuxInvokeAndRelease(menu, reinterpret_cast<CMINVOKECOMMANDINFO*>(&info));
+        };
+        if (action == saProperties || action == saPermissions)
+        {
+            auto* menu = context();
+            if (!menu)
+            {
+                if (current())
+                    gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_SHELLMENU_NOSHELLITEMS));
+                return;
+            }
+            std::wstring page;
+            if (action == saPermissions && !GetACLUISecurityPageName(page))
+                page = L"Security";
+            invoke(menu, "properties", L"properties", page.empty() ? nullptr : page.c_str());
+            return;
+        }
+        BOOL placed = FALSE, wide = FALSE;
+        IDataObject* object = nullptr;
+        const auto result = sally::clipboard::CreateShellSelectionDataObject(subject.Selection.SourcePathW, paths, &object);
+        if (SUCCEEDED(result) && object)
+        {
+            if (current())
+                placed = gClipboard->SetDataObject(object).success;
+            object->Release();
+            wide = placed;
+        }
+        if (!current())
+            return;
+        if (!placed)
+            wide = placed = SetClipboardHDropW(MainWindow->HWindow, paths);
+        if (!current())
+            return;
+        if (!placed)
+            if (auto* menu = context())
+            {
+                invoke(menu, action == saCopyToClipboard ? "copy" : "cut", action == saCopyToClipboard ? L"copy" : L"cut", nullptr);
+                placed = TRUE;
+            }
+        if (!current() || !placed || !SetClipCutCopyInfo(panel->HWindow, action == saCopyToClipboard, sally::clipboard::ShouldTagAsSalamanderObject(wide != FALSE)))
+            return;
+        IdleRefreshStates = IdleCheckClipboard = TRUE;
+        if (!current())
+            return;
+        for (auto* view : {MainWindow->LeftPanel, MainWindow->RightPanel})
+        {
+            view->ClearCutToClipFlag(TRUE);
+            if (action != saCutToClipboard || !view->Is(ptDisk) ||
+                view->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree ||
+                !IsTheSamePath(view->GetPathW(), subject.Selection.SourcePathW.c_str()))
+                continue;
+            for (const auto& item : subject.Selection.Items)
+            {
+                const int total = item.IsDir ? view->Dirs->Count : view->Files->Count;
+                for (int i = 0; i < total; ++i)
+                {
+                    auto& row = item.IsDir ? view->Dirs->At(i) : view->Files->At(i);
+                    if (item.NameW == row.Name)
+                    {
+                        row.CutToClip = row.Dirty = 1;
+                        break;
+                    }
+                }
+            }
+            view->CutToClipChanged = TRUE;
+            view->RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
+        }
+    }
+} // namespace
+
 void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                  BOOL posByMouse, BOOL onlyPanelMenu)
 {
     CALL_STACK_MESSAGE5("ShellAction(, %d, %d, %d, %d)", action, useSelection, posByMouse, onlyPanelMenu);
     if (panel->QuickSearchMode)
         panel->EndQuickSearch();
-    if (panel->Dirs->Count + panel->Files->Count == 0 && useSelection)
+    if (useSelection && panel->Is(ptDisk) && (action == saProperties || action == saPermissions || action == saCopyToClipboard || action == saCutToClipboard))
+    {
+        ShellSubjectAction(panel, action, posByMouse);
+        return;
+    }
+    const bool subjectContext = useSelection && panel->Is(ptDisk) && action == saContextMenu;
+    const auto contextSubject = subjectContext ? panel->CaptureActionSubject(atCopy) : sally::commands::PanelActionSubject{};
+    const auto contextCurrent = [&]() { return !subjectContext || panel->ActionSubjectCurrent(contextSubject); };
+    if (subjectContext && (contextSubject.Empty() || !contextCurrent())) return;
+    if (panel->Dirs->Count + panel->Files->Count == 0 && useSelection && !subjectContext)
     { // without files and directories -> nothing to do
         return;
     }
@@ -1458,7 +1611,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
     std::unique_ptr<int[]> indexes; // RAII: auto-deleted when scope exits
     int index = 0;
     int count = 0;
-    if (useSelection)
+    if (useSelection && !subjectContext)
     {
         BOOL subDir;
         if (panel->Dirs->Count > 0)
@@ -1838,292 +1991,6 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
 #endif // _WIN64
     switch (action)
     {
-    case saPermissions:
-    case saProperties:
-    {
-        CALL_STACK_MESSAGE1("ShellAction::properties");
-        if (useSelection)
-        {
-#ifndef _WIN64
-            if (ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes.get(), (count == 0) ? 1 : count, redirectedDir, TRUE))
-            {
-                std::wstring errMsg = FormatStrW(LoadStrW(IDS_ERROPENPROPSELCONTW64ALIAS), redirectedDir.c_str());
-                gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), errMsg.c_str());
-            }
-            else
-            {
-#endif // _WIN64
-                CTmpEnumData data;
-                data.Indexes = (count == 0) ? &index : indexes.get();
-                data.Panel = panel;
-                const int selCount = (count == 0) ? 1 : count;
-
-                // The same defect as the right-click selection menu, reached by a
-                // different command: the ANSI builder rebuilds every PIDL from
-                // CFileData::Name, the lossy CP_ACP mirror, and CreateItemIdList() is
-                // all-or-nothing. So one unrepresentable name suppressed the property
-                // sheet for the entire selection, with no sheet and no error (audit A17).
-                std::vector<std::wstring> selectedNamesW;
-                BOOL selHasWideName = FALSE;
-                CShellPidlResolveStats resolveStats;
-                IContextMenu2* menu = NULL;
-                if (panel->Is(ptDisk) &&
-                    CollectSelectedNamesW(panel, data.Indexes, selCount, selectedNamesW, selHasWideName))
-                {
-                    menu = CreateIContextMenu2W(MainWindow->HWindow, panel->GetPathW(),
-                                                selectedNamesW, &resolveStats);
-                }
-                if (menu == NULL)
-                {
-                    // Legacy construction still covers the "\\\\" and "\\\\server"
-                    // namespace cases the wide path deliberately does not.
-                    menu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPathW(), selCount,
-                                               EnumFileNames, &data);
-                }
-                if (menu != NULL)
-                {
-                    CShellExecuteWnd shellExecuteWnd;
-                    CMINVOKECOMMANDINFOEX ici;
-                    ZeroMemory(&ici, sizeof(CMINVOKECOMMANDINFOEX));
-                    ici.cbSize = sizeof(CMINVOKECOMMANDINFOEX);
-                    // CMIC_MASK_UNICODE tells the shell to read the W members. Without it
-                    // lpDirectory alone reaches the handler, and for a non-ANSI panel path
-                    // that is "D:\\???\\" - a working directory that does not exist.
-                    ici.fMask = CMIC_MASK_PTINVOKE | CMIC_MASK_UNICODE;
-                    ici.hwnd = shellExecuteWnd.Create(MainWindow->HWindow, L"SEW: ShellAction::properties");
-                    ici.lpVerb = "properties";
-                    ici.lpVerbW = L"properties";
-                    std::wstring pageNameW;
-                    if (action == saPermissions)
-                    {
-                        // force opening Security tab; unfortunately we need to pass string for given OS localization
-                        if (!GetACLUISecurityPageName(pageNameW))
-                            pageNameW = L"Security"; // if we failed to get the name, use English and silently won't work in localized versions
-                        ici.lpParametersW = pageNameW.c_str();
-                    }
-                    const std::wstring dirW = panel->GetPathW();
-                    ici.lpDirectoryW = dirW.c_str();
-                    ici.nShow = SW_SHOWNORMAL;
-                    GetLeftTopCornert(&ici.ptInvoke, posByMouse, useSelection, panel);
-
-                    AuxInvokeAndRelease(menu, (CMINVOKECOMMANDINFO*)&ici);
-                }
-                else if (resolveStats.Requested > 0)
-                {
-                    // Never fail silently: this command used to return with nothing at all
-                    // on screen, which reads as "Sally is broken", not "this name cannot be
-                    // addressed".
-                    gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE),
-                                         LoadStrW(IDS_SHELLMENU_NOSHELLITEMS));
-                }
-#ifndef _WIN64
-            }
-#endif // _WIN64
-        }
-        break;
-    }
-
-    case saCopyToClipboard:
-    case saCutToClipboard:
-    {
-        CALL_STACK_MESSAGE1("ShellAction::copy_cut_clipboard");
-        if (useSelection)
-        {
-#ifndef _WIN64
-            if (action == saCutToClipboard &&
-                ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes.get(), (count == 0) ? 1 : count, redirectedDir, FALSE))
-            {
-                std::wstring errMsg = FormatStrW(LoadStrW(IDS_ERRCUTSELCONTW64ALIAS), redirectedDir.c_str());
-                gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), errMsg.c_str());
-            }
-            else
-            {
-#endif // _WIN64
-                int idxCount = (count == 0) ? 1 : count;
-                int* idxs = (count == 0) ? &index : indexes.get();
-                BOOL clipboardSet = FALSE;
-                BOOL usedWideClipboardObject = FALSE;
-
-                // For disk selections, prefer the Shell's wide data object so Paste Shortcut
-                // receives both the shell ID list and CF_HDROP formats.
-                if (panel->Is(ptDisk))
-                {
-                    std::vector<std::wstring> selectedPathsW;
-                    BOOL hasWideName = FALSE;
-                    if (CollectSelectedPathsW(panel, idxs, idxCount, selectedPathsW, hasWideName))
-                    {
-                        IDataObject* shellDataObject = NULL;
-                        HRESULT createResult = sally::clipboard::CreateShellSelectionDataObject(
-                            panel->GetPathW(), selectedPathsW, &shellDataObject);
-                        if (SUCCEEDED(createResult) && shellDataObject != NULL)
-                        {
-                            clipboardSet = gClipboard->SetDataObject(shellDataObject).success;
-                            shellDataObject->Release();
-                            usedWideClipboardObject = clipboardSet;
-                        }
-
-                        if (!clipboardSet)
-                        {
-                            clipboardSet = SetClipboardHDropW(MainWindow->HWindow, selectedPathsW);
-                            usedWideClipboardObject = clipboardSet;
-                            if (!clipboardSet)
-                                TRACE_E("Unable to place wide shell selection on clipboard, falling back to shell copy/cut.");
-                        }
-                    }
-                }
-
-                if (!clipboardSet)
-                {
-                    CTmpEnumData data;
-                    data.Indexes = idxs;
-                    data.Panel = panel;
-
-                    // Reaching here means the wide clipboard object could not be
-                    // built, so this is the shell copy/cut fallback. It used to go straight to
-                    // the CP_ACP mirror, which makes the fallback lossy for exactly the
-                    // selections most likely to have needed it. Try the wide construction
-                    // first, the same way the properties/context menu above does, and keep the
-                    // narrow form for the "\\" and "\\server" namespace cases the wide path
-                    // deliberately does not cover.
-                    std::vector<std::wstring> selectedNamesW;
-                    BOOL selHasWideName = FALSE;
-                    CShellPidlResolveStats resolveStats;
-                    IContextMenu2* menu = NULL;
-                    if (panel->Is(ptDisk) &&
-                        CollectSelectedNamesW(panel, idxs, idxCount, selectedNamesW, selHasWideName))
-                    {
-                        menu = CreateIContextMenu2W(MainWindow->HWindow, panel->GetPathW(),
-                                                    selectedNamesW, &resolveStats);
-                    }
-                    if (menu == NULL)
-                    {
-                        menu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPathW(), idxCount,
-                                                   EnumFileNames, &data);
-                    }
-                    if (menu != NULL)
-                    {
-                        CShellExecuteWnd shellExecuteWnd;
-                        CMINVOKECOMMANDINFOEX ici;
-                        ZeroMemory(&ici, sizeof(CMINVOKECOMMANDINFOEX));
-                        ici.cbSize = sizeof(CMINVOKECOMMANDINFOEX);
-                        // CMIC_MASK_UNICODE + lpDirectoryW, same as the
-                        // properties/context-menu invocation above: without it, lpDirectory
-                        // alone reaches the handler, and for a non-ANSI panel path that is
-                        // "D:\???\" - a working directory that does not exist.
-                        ici.fMask = CMIC_MASK_UNICODE;
-                        ici.lpVerb = (action == saCopyToClipboard) ? "copy" : "cut";
-                        ici.lpVerbW = (action == saCopyToClipboard) ? L"copy" : L"cut";
-                        ici.hwnd = shellExecuteWnd.Create(MainWindow->HWindow, L"SEW: ShellAction::copy_cut_clipboard verb=%hs", ici.lpVerb);
-                        ici.lpParameters = NULL;
-                        const std::wstring dirW = panel->GetPathW();
-                        ici.lpDirectoryW = dirW.c_str();
-                        ici.nShow = SW_SHOWNORMAL;
-                        ici.dwHotKey = 0;
-                        ici.hIcon = 0;
-
-                        AuxInvokeAndRelease(menu, (CMINVOKECOMMANDINFO*)&ici);
-                        clipboardSet = TRUE;
-                    }
-                }
-
-                if (clipboardSet)
-                {
-                    clipboardSet = SetClipCutCopyInfo(
-                        panel->HWindow, action == saCopyToClipboard,
-                        sally::clipboard::ShouldTagAsSalamanderObject(usedWideClipboardObject != FALSE));
-                }
-
-                if (clipboardSet)
-                {
-                    // clipboard changed, let's verify...
-                    IdleRefreshStates = TRUE;  // force state variable check on next Idle
-                    IdleCheckClipboard = TRUE; // also check clipboard
-
-                    BOOL repaint = FALSE;
-                    if (panel->CutToClipChanged)
-                    {
-                        // before CUT and COPY clear CutToClip flag
-                        panel->ClearCutToClipFlag(FALSE);
-                        repaint = TRUE;
-                    }
-                    CFilesWindow* anotherPanel = MainWindow->LeftPanel == panel ? MainWindow->RightPanel : MainWindow->LeftPanel;
-                    // Both sides are panel paths, so both have a wide form. On the
-                    // CP_ACP mirrors two different unspellable directories compare EQUAL, and the
-                    // other panel's CutToClip flag was then cleared without a repaint - the cut
-                    // marks stayed on screen for files that are no longer cut.
-                    BOOL samePaths = panel->Is(ptDisk) && anotherPanel->Is(ptDisk) &&
-                                     IsTheSamePath(panel->GetPathW(), anotherPanel->GetPathW());
-                    if (anotherPanel->CutToClipChanged)
-                    {
-                        // before CUT and COPY also clear CutToClip flag for the other panel
-                        anotherPanel->ClearCutToClipFlag(!samePaths);
-                    }
-
-                    if (action != saCopyToClipboard)
-                    {
-                        // in CUT case set file's CutToClip bit (ghosted)
-                        int i;
-                        for (i = 0; i < idxCount; i++)
-                        {
-                            int idx = idxs[i];
-                            CFileData* f = (idx < panel->Dirs->Count) ? &panel->Dirs->At(idx) : &panel->Files->At(idx - panel->Dirs->Count);
-                            f->CutToClip = 1;
-                            f->Dirty = 1;
-                            if (samePaths) // mark file/directory in the other panel (quadratic complexity, we don't care...)
-                            {
-                                if (idx < panel->Dirs->Count) // searching among directories
-                                {
-                                    int total = anotherPanel->Dirs->Count;
-                                    int k;
-                                    for (k = 0; k < total; k++)
-                                    {
-                                        CFileData* f2 = &anotherPanel->Dirs->At(k);
-                                        // ANSI compare first (cheap), wide compare to
-                                        // StrICmp is wide over the only name.
-                                        if (StrICmpW(f->Name, f2->Name) == 0)
-                                        {
-                                            f2->CutToClip = 1;
-                                            f2->Dirty = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                                else // searching among files
-                                {
-                                    int total = anotherPanel->Files->Count;
-                                    int k;
-                                    for (k = 0; k < total; k++)
-                                    {
-                                        CFileData* f2 = &anotherPanel->Files->At(k);
-                                        if (StrICmpW(f->Name, f2->Name) == 0)
-                                        {
-                                            f2->CutToClip = 1;
-                                            f2->Dirty = 1;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        panel->CutToClipChanged = TRUE;
-                        if (samePaths)
-                            anotherPanel->CutToClipChanged = TRUE;
-                        repaint = TRUE;
-                    }
-
-                    if (repaint)
-                        panel->RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
-                    if (samePaths)
-                        anotherPanel->RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
-
-                }
-#ifndef _WIN64
-            }
-#endif // _WIN64
-        }
-        break;
-    }
-
     case saLeftDragFiles:
     case saRightDragFiles:
     {
@@ -2206,6 +2073,8 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
         CALL_STACK_MESSAGE1("ShellAction::context_menu");
 
         // calculate top-left corner of context menu
+        const auto folderOrigin = MainWindow->NamedActions ? MainWindow->NamedActions->Capture(panel->GetListBoxHWND()) : sally::commands::Origin{};
+        unsigned selectedFolderCommand = 0;
         POINT pt;
         GetLeftTopCornert(&pt, posByMouse, useSelection, panel);
 
@@ -2281,7 +2150,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                 if (shiftPressed)
                     flags |= CMF_EXTENDEDVERBS;
 
-                if (useSelection && count <= 1)
+                if (useSelection && (subjectContext ? !contextSubject.Root && contextSubject.Selection.Items.size() == 1 : count <= 1))
                     flags |= CMF_CANRENAME;
 
                 BOOL alreadyHaveContextMenu = FALSE;
@@ -2353,7 +2222,16 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                     if (useSelection)
                     {
 #ifndef _WIN64
-                        if (ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes.get(), (count == 0) ? 1 : count, redirectedDir, TRUE))
+                        if ([&]() {
+                            if (!subjectContext) return ContainsWin64RedirectedDir(panel, (count == 0) ? &index : indexes.get(), (count == 0) ? 1 : count, redirectedDir, TRUE);
+                            std::vector<std::wstring> paths;
+                            if (contextSubject.Root) paths.push_back(contextSubject.AbsoluteFolder);
+                            for (const auto& item : contextSubject.Selection.Items)
+                                paths.push_back(BuildPathW(contextSubject.Selection.SourcePathW.c_str(), item.NameW.c_str()));
+                            for (const auto& path : paths)
+                                if (IsWin64RedirectedDir(path.c_str(), nullptr, TRUE)) { redirectedDir = path; return TRUE; }
+                            return FALSE;
+                        }())
                         {
                             std::wstring errMsg = FormatStrW(LoadStrW(IDS_ERROPENMENUSELCONTW64ALIAS), redirectedDir.c_str());
                             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), errMsg.c_str());
@@ -2361,38 +2239,31 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                         else
                         {
 #endif // _WIN64
-                            CTmpEnumData data;
-                            data.Indexes = (count == 0) ? &index : indexes.get();
-                            data.Panel = panel;
-                            const int selCount = (count == 0) ? 1 : count;
-
-                            // Build the menu from the wide names first. The
-                            // legacy path resolves each PIDL from CFileData::Name, the
-                            // lossy CP_ACP mirror, and abandons the entire menu if any one
-                            // name fails - which is why right-clicking a file with
-                            // non-ANSI characters in its name did nothing at all.
                             std::vector<std::wstring> selectedNamesW;
                             BOOL selHasWideName = FALSE;
                             CShellPidlResolveStats resolveStats;
-                            if (panel->Is(ptDisk) &&
-                                CollectSelectedNamesW(panel, data.Indexes, selCount, selectedNamesW, selHasWideName))
+                            if (subjectContext)
                             {
-                                panel->ContextMenu = CreateIContextMenu2W(MainWindow->HWindow, panel->GetPathW(),
-                                                                          selectedNamesW, &resolveStats);
-                                ShellMenuDiagRecord* diagRec = ShellMenuDiag.Current();
-                                if (diagRec != NULL)
-                                    diagRec->AnyNameNeedsWide = selHasWideName != FALSE;
+                                for (const auto& item : contextSubject.Selection.Items) selectedNamesW.push_back(item.NameW);
+                                panel->ContextMenu = contextSubject.Root ? CreateIContextMenu2W(MainWindow->HWindow, contextSubject.AbsoluteFolder.c_str()) :
+                                    CreateIContextMenu2W(MainWindow->HWindow, contextSubject.Selection.SourcePathW.c_str(), selectedNamesW, &resolveStats);
+                                if (!panel->ContextMenu && !contextSubject.Root)
+                                    panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, contextSubject.Selection.SourcePathW.c_str(),
+                                        static_cast<int>(selectedNamesW.size()), [](int i, void* data) -> const wchar_t* {
+                                            return static_cast<std::vector<std::wstring>*>(data)->at(i).c_str();
+                                        }, &selectedNamesW);
                             }
-
-                            if (panel->ContextMenu == NULL)
+                            else
                             {
-                                // Fall back to the legacy ANSI construction. Worth keeping:
-                                // it handles the "\\\\" and "\\\\server" namespace cases the
-                                // wide path deliberately does not.
-                                panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPathW(), selCount,
-                                                                         EnumFileNames, &data);
+                                CTmpEnumData data;
+                                data.Indexes = (count == 0) ? &index : indexes.get();
+                                data.Panel = panel;
+                                const int selCount = (count == 0) ? 1 : count;
+                                if (CollectSelectedNamesW(panel, data.Indexes, selCount, selectedNamesW, selHasWideName))
+                                    panel->ContextMenu = CreateIContextMenu2W(MainWindow->HWindow, panel->GetPathW(), selectedNamesW, &resolveStats);
+                                if (!panel->ContextMenu)
+                                    panel->ContextMenu = CreateIContextMenu2(MainWindow->HWindow, panel->GetPathW(), selCount, EnumFileNames, &data);
                             }
-
                             if (panel->ContextMenu == NULL && resolveStats.Requested > 0)
                             {
                                 // Never fail silently again. The Find dialog already warns
@@ -2513,7 +2384,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
   {MNTT_PB, 0
   {MNTT_IT, IDS_MENU_EDIT_PASTE
   {MNTT_IT, IDS_PASTE_CHANGE_DIRECTORY
-  {MNTT_IT, IDS_MENU_EDIT_PASTELINKS   
+  {MNTT_IT, IDS_MENU_EDIT_PASTELINKS
   {MNTT_PE, 0
 };
 */
@@ -2593,6 +2464,24 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                         if (ShellMenuDiagRecord* record = ShellMenuDiag.Current())
                             record->BackgroundFinalCount = GetMenuItemCount(h);
                     }
+                    // Tree-only presentation controls share the normal named dispatcher.
+                    constexpr unsigned treeMenuFirst = 12020;
+                    const unsigned treeCommands[] = {CM_PANEL_TREE_EXPAND, CM_PANEL_TREE_COLLAPSE, CM_ACTIVENAME, CM_ACTIVETIME,
+                        CM_CLIPPASTE, CM_CHANGEATTR, CM_PACK};
+                    if (subjectContext && contextSubject.Tree && MainWindow->NamedActions)
+                    {
+                        std::vector<std::wstring> ids;
+                        for (const auto command : treeCommands) ids.push_back(MainWindow->NamedActions->ActionForCommand(command));
+                        const auto states = MainWindow->NamedActions->QueryMany(ids, folderOrigin);
+                        AppendMenuW(h, MF_SEPARATOR, 0, nullptr);
+                        for (unsigned i = 0; i < std::size(treeCommands); ++i)
+                        {
+                            const unsigned labels[] = {IDS_TREE_ACTION_EXPAND, IDS_TREE_ACTION_COLLAPSE, IDS_TBTT_SORTBYNAME,
+                                IDS_TBTT_SORTBYDATE, IDS_MENU_EDIT_PASTE, IDS_MENU_FILES_CHANGEATTR, IDS_MENU_FILES_PACK};
+                            const auto label = std::wstring(LoadStrW(labels[i]));
+                            AppendMenuW(h, MF_STRING | (states[i].Enabled ? MF_ENABLED : MF_GRAYED), treeMenuFirst + i, label.c_str());
+                        }
+                    }
                     if (GetMenuItemCount(h) > 0) // protection against completely stripped menu
                     {
                         CMenuPopup contextPopup;
@@ -2603,6 +2492,13 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                     else
                         cmd = 0;
 
+                    if (!contextCurrent()) cmd = 0;
+
+                    if (subjectContext && contextSubject.Tree && cmd >= treeMenuFirst && cmd < treeMenuFirst + std::size(treeCommands))
+                    {
+                        selectedFolderCommand = treeCommands[cmd - treeMenuFirst];
+                        cmd = 0;
+                    }
                     // Record what tracking returned before any interpretation. Note cmd == 0
                     // is ambiguous today: QueryContextMenu is called with idCmdFirst 0, so an
                     // extension's first command is indistinguishable from "user cancelled".
@@ -2630,12 +2526,25 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                         {
                             pastePath = panel->GetPathW();
                         }
-                        if (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"paste") == 0 && count <= 1)
+                        if (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"paste") == 0 &&
+                            (subjectContext ? contextSubject.Selection.Items.size() <= 1 : count <= 1))
                         {
-                            if (useSelection) // paste into subdirectory of panel->GetPathW()
+                            if (subjectContext && contextSubject.Selection.Items.size() == 1 && contextSubject.Selection.Items.front().IsDir)
+                            {
+                                pastePath = BuildPathW(contextSubject.Selection.SourcePathW.c_str(), contextSubject.Selection.Items.front().NameW.c_str());
+                                cmd = 10000;
+                            }
+                            else if (subjectContext && contextSubject.Root)
+                            {
+                                pastePath = contextSubject.AbsoluteFolder;
+                                cmd = 10000;
+                            }
+                            else if (useSelection) // paste into subdirectory of panel->GetPathW()
                             {
                                 int specialIndex;
-                                if (count == 1) // select
+                                if (subjectContext && !contextSubject.Tree && contextSubject.SourceIndexes.size() == 1)
+                                    specialIndex = contextSubject.SourceIndexes.front();
+                                else if (!subjectContext && count == 1) // select
                                 {
                                     panel->GetSelItems(1, &specialIndex);
                                 }
@@ -2664,12 +2573,14 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                         cmdMapNetDrv = uncRootPath && (_wcsicmp(cmdName.c_str(), L"connectNetworkDrive") == 0 ||
                                                        !WindowsVistaAndLater && cmd == 40);
 
-                        if (cmd != 10000 && cmd != 10001 && !clipCopy && !clipCut && !cmdDelete && !cmdMapNetDrv)
+                        if (contextCurrent() && cmd != 10000 && cmd != 10001 && !clipCopy && !clipCut && !cmdDelete && !cmdMapNetDrv)
                         {
                             if (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"rename") == 0)
                             {
                                 int specialIndex;
-                                if (count == 1) // select
+                                if (subjectContext && !contextSubject.Tree && contextSubject.SourceIndexes.size() == 1)
+                                    specialIndex = contextSubject.SourceIndexes.front();
+                                else if (!subjectContext && count == 1) // select
                                 {
                                     panel->GetSelItems(1, &specialIndex);
                                 }
@@ -2754,7 +2665,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 // MAKEINTRESOURCE and MAKEINTRESOURCEW carry the same
                                 // value; the verb here is a menu id, not a string.
                                 ici.lpVerbW = (LPCWSTR)ici.lpVerb;
-                                const std::wstring invokeDirW = panel->GetPathW();
+                                const std::wstring invokeDirW = subjectContext ? contextSubject.Selection.SourcePathW : panel->GetPathW();
                                 ici.lpDirectoryW = invokeDirW.c_str();
                                 ici.nShow = SW_SHOWNORMAL;
                                 ici.ptInvoke = pt;
@@ -2782,7 +2693,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                             MainWindow->RightPanel->HandsOff(TRUE);
                                     }
 
-                                    HRESULT invokeHr = AuxInvokeCommand(panel, (CMINVOKECOMMANDINFO*)&ici);
+                                    HRESULT invokeHr = contextCurrent() ? AuxInvokeCommand(panel, (CMINVOKECOMMANDINFO*)&ici) : E_ABORT;
                                     if (diag != NULL)
                                     {
                                         diag->Owner = ShellMenuOwner::ItemMenu;
@@ -2864,6 +2775,17 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                     ShellMenuDiag.End();
                 }
 
+                if (!contextCurrent())
+                {
+                    cmd = selectedFolderCommand = 0;
+                    clipCopy = clipCut = cmdDelete = FALSE;
+                }
+                if (selectedFolderCommand && contextCurrent() && MainWindow->NamedActions)
+                {
+                    auto origin = folderOrigin;
+                    origin.Source = sally::commands::ActionSource::Menu;
+                    MainWindow->NamedActions->Invoke(MainWindow->NamedActions->ActionForCommand(selectedFolderCommand), origin);
+                }
                 if (cmd == 10000) // our own "paste" to pastePath
                 {
                     if (!panel->ClipboardPaste(FALSE, FALSE, pastePath.c_str()))
@@ -2891,7 +2813,12 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             {
                                 if (cmdDelete)
                                 {
-                                    PostMessage(MainWindow->HWindow, WM_COMMAND, CM_DELETEFILES, 0);
+                                    if (subjectContext && MainWindow->NamedActions)
+                                    {
+                                        auto origin = folderOrigin; origin.Source = sally::commands::ActionSource::Menu;
+                                        MainWindow->NamedActions->Invoke(MainWindow->NamedActions->ActionForCommand(CM_DELETEFILES), origin);
+                                    }
+                                    else PostMessage(MainWindow->HWindow, WM_COMMAND, CM_DELETEFILES, 0);
                                 }
                                 else
                                 {

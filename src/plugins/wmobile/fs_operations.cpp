@@ -1324,12 +1324,15 @@ CPluginFSInterface::CopyOrMoveFromFSOwned(BOOL copy, int mode, const wchar_t* fs
                                           BOOL& operationMask, BOOL& cancelOrHandlePath,
                                           HWND dropTarget)
 {
+    bool anySkipped = false;
+    if (mode == 1 || mode == 5) PendingDestination.Capture(L"copy-move", 5, panel, fsName);
+    if (mode == 1 && PendingDestination.Supported()) targetPath = PendingDestination.Path();
     std::wstring path;
     operationMask = FALSE;
     cancelOrHandlePath = FALSE;
     if (mode == 1) // first call to CopyOrMoveFromFS
     {
-        if (targetPath.empty())
+        if (targetPath.empty() && !PendingDestination.Supported())
         {
             int targetPanel = (panel == PANEL_LEFT ? PANEL_RIGHT : PANEL_LEFT);
             int type;
@@ -1802,6 +1805,7 @@ CPluginFSInterface::CopyOrMoveFromFSOwned(BOOL copy, int mode, const wchar_t* fs
         dlg.Set(sourceName, targetName, FALSE);
 
         BOOL skip = FALSE;
+                sally::plugin_actions::OmissionGuard skippedOutcome{anySkipped, skip};
         BOOL fileMoved = FALSE;
         if (isDir && !rename)
         {
@@ -2126,6 +2130,13 @@ CPluginFSInterface::CopyOrMoveFromFSOwned(BOOL copy, int mode, const wchar_t* fs
 
     SalamanderGeneral->RestoreFocusInSourcePanel();
 
+    {
+        std::wstring primary = targetPath, secondary;
+        unsigned kind = 0;
+        const auto colon = targetPath.find(L':');
+        if (colon != std::wstring::npos && colon != 1) { kind = 2; primary = targetPath.substr(0, colon); secondary = targetPath.substr(colon + 1); }
+        PendingDestination.Complete(success && !anySkipped, primary, kind, secondary);
+    }
     if (success)
         targetPath = nextFocus;
     else
@@ -2264,6 +2275,8 @@ CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(BOOL copy, int mode, const wchar
                                                 void* nextParam, int sourceFiles, int sourceDirs,
                                                 std::wstring& targetPath, BOOL* invalidPathOrCancel)
 {
+    bool anySkipped = false;
+    if (mode == 1 || mode == 2 || mode == 3) PendingDestination.Capture(L"copy-move", 4, PANEL_SOURCE, fsName);
     if (invalidPathOrCancel != NULL)
         *invalidPathOrCancel = FALSE;
 
@@ -2534,6 +2547,7 @@ CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(BOOL copy, int mode, const wchar
         dlg.Set(sourceName, targetName, FALSE);
 
         BOOL skip = FALSE;
+                sally::plugin_actions::OmissionGuard skippedOutcome{anySkipped, skip};
         if (isDir)
         {
             if (fi.block == -1)
@@ -2809,6 +2823,7 @@ CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(BOOL copy, int mode, const wchar
 
     SalamanderGeneral->RestoreFocusInSourcePanel();
 
+    PendingDestination.Complete(success && !anySkipped, fsName, 2, targetPath.substr(userPartOffset));
     if (success)
         return TRUE; // operation finished successfully
     else

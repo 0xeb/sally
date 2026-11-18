@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/OperationOutcome.h"
 
 #include "mainwnd.h"
 #include "plugins.h"
@@ -111,6 +112,7 @@ BOOL EnsureSafeFileDirectoryPathW(const sally::safe_file::PathContext& path,
             if (silentMask != NULL)
                 *silentMask |= SILENT_SKIP_DIR_CREATE;
         case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
             if (skipped != NULL)
                 *skipped = TRUE;
             if (skipPath != NULL)
@@ -155,6 +157,7 @@ BOOL EnsureSafeFileDirectoryPathW(const sally::safe_file::PathContext& path,
                     if (silentMask != NULL)
                         *silentMask |= SILENT_SKIP_DIR_NAMEUSED;
                 case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                     if (skipped != NULL)
                         *skipped = TRUE;
                     if (skipPath != NULL)
@@ -186,6 +189,7 @@ BOOL EnsureSafeFileDirectoryPathW(const sally::safe_file::PathContext& path,
                 if (silentMask != NULL)
                     *silentMask |= SILENT_SKIP_DIR_CREATE;
             case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                 if (skipped != NULL)
                     *skipped = TRUE;
                 if (skipPath != NULL)
@@ -254,6 +258,7 @@ static BOOL SafeFileOpenWithContext(SAFE_FILE* file,
                 if (silentMask != NULL)
                     *silentMask |= SILENT_SKIP_FILE_OPEN;
             case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
             default:
             {
                 if (pressedButton != NULL)
@@ -471,6 +476,7 @@ static HANDLE SafeFileCreateWithContext(const sally::safe_file::PathContext& pat
                     *silentMask |= SILENT_SKIP_FILE_NAMEUSED;
                 // no break here
             case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                 if (skipped != NULL)
                     *skipped = TRUE;
                 return INVALID_HANDLE_VALUE;
@@ -501,6 +507,7 @@ static HANDLE SafeFileCreateWithContext(const sally::safe_file::PathContext& pat
                         *silentMask |= SILENT_SKIP_DIR_NAMEUSED;
                     // no break here
                 case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                     if (skipped != NULL)
                         *skipped = TRUE;
                     if (skipPath != NULL)
@@ -557,6 +564,7 @@ static HANDLE SafeFileCreateWithContext(const sally::safe_file::PathContext& pat
                         *silentMask |= SILENT_SKIP_FILE_EXIST;
                     // no break here
                 case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                     if (skipped != NULL)
                         *skipped = TRUE;
                     return INVALID_HANDLE_VALUE;
@@ -595,6 +603,7 @@ static HANDLE SafeFileCreateWithContext(const sally::safe_file::PathContext& pat
                                 *silentMask |= SILENT_SKIP_FILE_SYSHID;
                             // no break here
                         case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                             if (skipped != NULL)
                                 *skipped = TRUE;
                             return INVALID_HANDLE_VALUE;
@@ -667,6 +676,7 @@ CREATE_FILE:
                     *silentMask |= SILENT_SKIP_FILE_CREATE;
                 // no break here
             case DIALOG_SKIP:
+            sally::operations::OutcomeScope::Omitted();
                 if (skipped != NULL)
                     *skipped = TRUE;
                 return INVALID_HANDLE_VALUE;

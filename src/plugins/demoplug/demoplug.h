@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #pragma once
+#include "../shared/actions/OperationDestination.h"
 
 // if DEMOPLUG_QUIET is defined, keep message-box prompts to a minimum
 #define DEMOPLUG_QUIET
@@ -548,6 +549,7 @@ public:
 
 class CPluginFSInterface : public CPluginFSInterfaceAbstract
 {
+    sally::plugin_actions::OperationDestination PendingDestination;
 public:
     std::wstring Path;               // current path
     BOOL PathError;                  // TRUE if ListCurrentPath failed (path error); ChangePath will be called

@@ -358,6 +358,14 @@
 {L"sally", 2871u, L"environment_paneltabs"}, // CM_TAB_MOVELEFT
 {L"sally", 2872u, L"environment_paneltabs"}, // CM_TAB_MOVERIGHT
 {L"sally", 2873u, L"environment_paneltabs"}, // CM_TAB_COLOR
+{L"sally", 2874u, L"environment_foldertree"}, // CM_TAB_TREE
+{L"sally", 2875u, L"environment_paneltabs"}, // CM_TAB_PARTNER
+{L"sally", 2876u, L"environment_synchronization"}, // CM_TAB_SYNCHRONIZE
+{L"sally", 2877u, L"environment_synchronization"}, // CM_TAB_SYNC_STOP
+{L"sally", 2878u, L"environment_foldertree"}, // CM_TAB_SHOWFOLDERS
+{L"sally", 2879u, L"environment_synchronization"}, // CM_TAB_SYNC_MARKER
+{L"sally", 2880u, L"environment_synchronization"}, // CM_TAB_SYNC_RETRY
+{L"sally", 2881u, L"environment_synchronization"}, // CM_TAB_SYNC_RETURN
 {L"sally", 2930u, L"customize_menuskilllevel"}, // CM_SKILLLEVEL
 {L"sally", 2931u, L"environment_selview"}, // CM_ACTIVEVIEWMODE
 {L"sally", 2932u, L"environment_selview"}, // CM_LEFTVIEWMODE
@@ -389,6 +397,9 @@
 {L"sally", 7001u, L"plugins_config"}, // CM_PLUGINCFG_MIN
 {L"sally", 8300u, L"configuration_gener"}, // IDD_PROFILE_MANAGER
 {L"sally", 8700u, L"environment_paneltabs"}, // IDD_TAB_COLOR
+{L"sally", 8810u, L"configuration_tabs"}, // IDD_CFGPAGE_TABS
+{L"sally", 62210u, L"environment_foldertree"}, // CM_PANEL_TREE_EXPAND
+{L"sally", 62211u, L"environment_foldertree"}, // CM_PANEL_TREE_COLLAPSE
 {L"splitcbn", 101u, L"dlgboxes_config"}, // IDD_CONFIG
 {L"splitcbn", 102u, L"dlgboxes_split"}, // IDD_SPLIT
 {L"splitcbn", 103u, L"dlgboxes_combine"}, // IDD_COMBINE

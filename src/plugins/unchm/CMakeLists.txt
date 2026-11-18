@@ -3,6 +3,8 @@
 
 sal_add_plugin(NAME unchm
   SOURCES
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
     "${SAL_PLUGINS}/unchm/chmfile.cpp"
     "${SAL_PLUGINS}/unchm/precomp.cpp"
     "${SAL_PLUGINS}/unchm/unchm.cpp"

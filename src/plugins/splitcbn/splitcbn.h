@@ -63,7 +63,8 @@ void StripExtension(wchar_t* fileName);
 void StripExtension(std::wstring& fileName);
 BOOL Error(int title, int error, ...);
 BOOL Error2(HWND hParent, int title, int error, ...);
-BOOL GetTargetDir(std::wstring& targetDir, const wchar_t* subdirName, BOOL bSplit);
+BOOL GetTargetDir(std::wstring& targetDir, const wchar_t* subdirName, BOOL bSplit,
+    const std::wstring* source = nullptr, const std::wstring* opposite = nullptr);
 BOOL MakePathAbsolute(std::wstring& path, BOOL pathIsDir,
                       const std::wstring& absRoot, BOOL activePreferred,
                       int errorTitle);

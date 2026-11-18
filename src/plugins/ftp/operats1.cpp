@@ -132,6 +132,7 @@ void CFTPOperationsList::DeleteOperation(int uid, BOOL doNotPostChangeOnPathNoti
     CALL_STACK_MESSAGE3("CFTPOperationsList::DeleteOperation(%d, %d)", uid,
                         doNotPostChangeOnPathNotifications);
 
+    sally::plugin_actions::OperationDestination cancelledDestination;
     BOOL uploadOperDeleted = FALSE;
     std::wstring uploadUser;
     std::wstring uploadHost;
@@ -157,6 +158,7 @@ void CFTPOperationsList::DeleteOperation(int uid, BOOL doNotPostChangeOnPathNoti
             if (state != opstSuccessfullyFinished && state != opstFinishedWithSkips && state != opstFinishedWithErrors)
                 oper->PostChangeOnPathNotifications(FALSE); // the change-on-path notification has not been sent yet, send it now (later it will no longer be possible)
         }
+        cancelledDestination = std::move(oper->Destination);
         delete oper;                     // deallocate the operation object
         Operations[uid] = NULL;          // free the slot in the array
         if (uid + 1 == Operations.Count) // last element, deallocate the empty end of the array

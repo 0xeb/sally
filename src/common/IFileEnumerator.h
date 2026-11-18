@@ -15,6 +15,7 @@ struct FileEnumEntry
     FILETIME lastAccessTime;
     FILETIME lastWriteTime;
     DWORD attributes;
+    DWORD reparseTag = 0;      // tag, not just the reparse attribute (cloud placeholders differ from links)
 
     bool IsDirectory() const { return (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0; }
     bool IsHidden() const { return (attributes & FILE_ATTRIBUTE_HIDDEN) != 0; }

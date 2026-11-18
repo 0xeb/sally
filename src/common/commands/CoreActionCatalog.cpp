@@ -76,6 +76,7 @@ std::vector<CoreDefault> CoreDefaults()
         {IDA_MAINACCELS2, CM_DELETEFILES, L"core.files.delete", {L"core.main.panel", {VK_DELETE, 0}}},
         {IDA_MAINACCELS2, CM_DELETEFILES, L"core.files.delete", {L"core.main.panel", {VK_DELETE, Shift}}},
         {IDA_MAINACCELS2, CM_EDITLINE, L"core.editline", {L"core.main.panel", {VK_DOWN, Control | Shift}}},
+        {IDA_MAINACCELS2, CM_TAB_TREE, L"core.tabs.tree", {L"core.main.panel", {'E', Control | Shift}}},
         {IDA_MAINACCELS2, CM_TAB_NEW, L"core.tabs.new", {L"core.main.panel", {'T', Control | Shift}}},
         {IDA_MAINACCELS2, CM_TAB_CLOSE, L"core.tabs.close", {L"core.main.panel", {'W', Control | Shift}}},
         {IDA_MAINACCELS2, CM_TAB_NEXT, L"core.tabs.next", {L"core.main.panel", {VK_TAB, Control}}},
@@ -111,7 +112,12 @@ std::vector<CoreDefault> CoreDefaults()
 
 std::vector<CoreDefault> CorePanelDefaults()
 {
-    return {
+    std::vector<CoreDefault> defaults = {
+        {0, CM_OPEN, L"core.open", {L"core.main.panel", {VK_RETURN, 0}}},
+        {0, CM_PROPERTIES, L"core.properties", {L"core.main.panel", {VK_RETURN, Alt}}},
+        {0, CM_ACTIVEROOTDIR, L"core.panel.root", {L"core.main.panel", {VK_OEM_5, Control}}},
+        {0, CM_PANEL_TREE_EXPAND, L"core.tree.expand", {L"core.main.panel.tree.browse", {VK_RIGHT, 0}}},
+        {0, CM_PANEL_TREE_COLLAPSE, L"core.tree.collapse", {L"core.main.panel.tree.browse", {VK_LEFT, 0}}},
         {0, CM_UNDO, L"core.undo", {L"core.main.panel", {'Z', Control}}},
         {0, CM_ACTIVESELECTALL, L"core.activeselectall", {L"core.main.panel", {'A', Control}}},
         {0, CM_CLIPCOPY, L"core.clipcopy", {L"core.main.panel", {'C', Control}}},
@@ -136,6 +142,79 @@ std::vector<CoreDefault> CorePanelDefaults()
         {0, CM_RESELECT, L"core.reselect", {L"core.main.panel", {'W', Control}}},
         {0, CM_EDITLINE, L"core.editline", {L"core.main.command-line", {VK_DOWN, Control | Shift}}},
     };
+    const CoreDefault aliases[] = {
+        {0, CM_CLIPCOPY, L"core.clipcopy", {L"core.main.panel", {VK_INSERT, Control}}},
+        {0, CM_CLIPPASTE, L"core.clippaste", {L"core.main.panel", {VK_INSERT, Shift}}},
+        {0, CM_CLIPCOPYFULLNAME, L"core.clipcopyfullname", {L"core.main.panel", {VK_INSERT, Alt}}},
+        {0, CM_CLIPCOPYNAME, L"core.clipcopyname", {L"core.main.panel", {VK_INSERT, Alt | Shift}}},
+        {0, CM_CLIPCOPYFULLPATH, L"core.clipcopyfullpath", {L"core.main.panel", {VK_INSERT, Control | Alt}}},
+        {0, CM_CLIPCOPYUNCNAME, L"core.clipcopyuncname", {L"core.main.panel", {VK_INSERT, Control | Shift}}},
+        {0, CM_PROPERTIES, L"core.properties", {L"core.main.panel", {VK_RETURN, Control | Alt}}},
+        {0, CM_ACTIVEROOTDIR, L"core.panel.root", {L"core.main.panel", {VK_BACK, Control}}},
+        {0, CM_ACTIVEROOTDIR, L"core.panel.root", {L"core.main.panel", {VK_BACK, Shift}}},
+        {0, CM_ACTIVEPARENTDIR, L"core.panel.parent", {L"core.main.panel.browse", {VK_BACK, 0}}},
+        {0, CM_ACTIVEPARENTDIR, L"core.panel.parent", {L"core.main.panel.tree.browse", {VK_BACK, 0}}},
+        {0, CM_ACTIVEPARENTDIR, L"core.panel.parent", {L"core.main.panel", {VK_PRIOR, Control}}},
+        {0, CM_PANEL_ENTER, L"core.panel.enter", {L"core.main.panel", {VK_NEXT, Control}}},
+        {0, CM_OPEN, L"core.open", {L"core.main.panel", {VK_RETURN, Shift}}},
+        {0, CM_CONTEXTMENU, L"core.panel.context-menu", {L"core.main.panel", {VK_F10, Shift}}},
+        {0, CM_CONTEXTMENU, L"core.panel.context-menu", {L"core.main.panel", {VK_APPS, 0}}},
+        {0, CM_ACTIVE_AS_OTHER, L"core.panel.as-other", {L"core.main.panel", {VK_OEM_PERIOD, Control}}},
+        {0, CM_ACTIVE_AS_OTHER, L"core.panel.as-other", {L"core.main.panel", {VK_OEM_3, Control | Shift}}},
+        {0, CM_PANEL_DOCUMENTS, L"core.panel.documents", {L"core.main.panel", {VK_OEM_1, Control}}},
+        {0, CM_PANEL_NETWORK, L"core.panel.network", {L"core.main.panel", {VK_OEM_COMMA, Control}}},
+        {0, CM_PANEL_NETWORK, L"core.panel.network", {L"core.main.panel", {VK_OEM_3, Control}}},
+        {0, CM_HOTPATH_SET_FREE, L"core.hotpaths.assign-free", {L"core.main.panel", {VK_OEM_PLUS, Control | Shift}}},
+        {0, CM_DOSSHELL, L"core.dosshell", {L"core.main.panel", {VK_OEM_2, Control}}},
+    };
+    defaults.insert(defaults.end(), std::begin(aliases), std::end(aliases));
+    for (const auto& row : aliases)
+        if (row.Command == CM_CLIPCOPYFULLNAME || row.Command == CM_CLIPCOPYNAME ||
+            row.Command == CM_CLIPCOPYFULLPATH || row.Command == CM_CLIPCOPYUNCNAME ||
+            row.Command == CM_DOSSHELL || (row.Command == CM_ACTIVEROOTDIR && row.Default.Key.Modifiers == Shift))
+        {
+            auto binding = row; binding.Default.Context = L"core.main.command-line";
+            defaults.push_back(std::move(binding));
+        }
+    defaults.push_back({0, CM_ACTIVEROOTDIR, L"core.panel.root", {L"core.main.command-line", {VK_OEM_5, Control}}});
+    struct SearchDefault
+    {
+        unsigned Command, Key;
+        const wchar_t* Id;
+    };
+    for (const auto& row : {
+             SearchDefault{CM_PANEL_SEARCH_FINISH, VK_ESCAPE, L"core.search.finish"},
+             {CM_PANEL_SEARCH_PREVIOUS, VK_UP, L"core.search.previous"},
+             {CM_PANEL_SEARCH_NEXT, VK_DOWN, L"core.search.next"},
+             {CM_PANEL_SEARCH_FIRST, VK_HOME, L"core.search.first"},
+             {CM_PANEL_SEARCH_LAST, VK_END, L"core.search.last"},
+             {CM_PANEL_SEARCH_PAGEUP, VK_PRIOR, L"core.search.page-up"},
+             {CM_PANEL_SEARCH_PAGEDOWN, VK_NEXT, L"core.search.page-down"},
+             {CM_PANEL_SEARCH_ERASE, VK_BACK, L"core.search.erase"},
+             {CM_PANEL_SEARCH_LEFT, VK_LEFT, L"core.search.left"},
+             {CM_PANEL_SEARCH_COMPLETE, VK_RIGHT, L"core.search.complete"}})
+        for (const auto* context : {L"core.main.panel.typing", L"core.main.panel.tree.typing"})
+            defaults.push_back({0, row.Command, row.Id, {context, {static_cast<std::uint16_t>(row.Key), 0}}});
+    return defaults;
+}
+
+BindingMap CorePanelPreset(const CommandCatalog& catalogue, bool shiftHotPaths)
+{
+    BindingMap preset;
+    if (shiftHotPaths)
+        for (unsigned slot = 0; slot < 10; ++slot)
+            for (const auto other : {false, true})
+            {
+                const auto id = std::wstring(other ? L"core.hotpaths.other." : L"core.hotpaths.go.") + std::to_wstring(slot + 1);
+                if (const auto* action = catalogue.Find(id))
+                {
+                    auto bindings = action->Defaults;
+                    const auto key = static_cast<std::uint16_t>(slot == 9 ? '0' : '1' + slot);
+                    bindings.push_back({L"core.main.panel", {key, static_cast<std::uint16_t>(Shift | (other ? Alt : 0))}});
+                    preset[id] = std::move(bindings);
+                }
+            }
+    return preset;
 }
 
 std::shared_ptr<CommandCatalog> MakeCoreCatalog()
@@ -143,6 +222,11 @@ std::shared_ptr<CommandCatalog> MakeCoreCatalog()
     ContextGraph contexts;
     contexts.Add(L"core.main");
     contexts.Add(L"core.main.panel", L"core.main");
+    contexts.Add(L"core.main.panel.browse", L"core.main.panel");
+    contexts.Add(L"core.main.panel.typing", L"core.main.panel");
+    contexts.Add(L"core.main.panel.tree", L"core.main.panel");
+    contexts.Add(L"core.main.panel.tree.browse", L"core.main.panel.tree");
+    contexts.Add(L"core.main.panel.tree.typing", L"core.main.panel.tree");
     contexts.Add(L"core.main.edit", L"core.main");
     contexts.Add(L"core.main.command-line", L"core.main.edit");
     contexts.Add(L"core.find");
@@ -161,6 +245,20 @@ std::shared_ptr<CommandCatalog> MakeCoreCatalog()
     const Definition definitions[] = {
         {L"core.command-palette", CM_COMMAND_PALETTE, IDS_ACTION_PALETTE, L"core.main"},
         {L"core.open", CM_OPEN, IDS_SALCMD_OPEN, L"core.main"},
+        {L"core.properties", CM_PROPERTIES, IDS_MENU_FILES_PROPERTIES, L"core.main.panel"},
+        {L"core.panel.root", CM_ACTIVEROOTDIR, IDS_TBTT_ROOTDIR, L"core.main.panel"},
+        {L"core.panel.parent", CM_ACTIVEPARENTDIR, IDS_TBTT_PARENTDIR, L"core.main.panel"},
+        {L"core.panel.enter", CM_PANEL_ENTER, IDS_FOLDER_ENTER, L"core.main.panel"},
+        {L"core.panel.context-menu", CM_CONTEXTMENU, IDS_FOLDER_CONTEXT_MENU, L"core.main.panel"},
+        {L"core.panel.as-other", CM_ACTIVE_AS_OTHER, IDS_FOLDER_AS_OTHER, L"core.main.panel"},
+        {L"core.panel.documents", CM_PANEL_DOCUMENTS, IDS_FOLDER_DOCUMENTS, L"core.main.panel"},
+        {L"core.panel.network", CM_PANEL_NETWORK, IDS_FOLDER_NETWORK, L"core.main.panel"},
+        {L"core.clipcopyfullname", CM_CLIPCOPYFULLNAME, IDS_MENU_EDIT_COPYFULLNAME, L"core.main.panel"},
+        {L"core.clipcopyname", CM_CLIPCOPYNAME, IDS_MENU_EDIT_COPYNAME, L"core.main.panel"},
+        {L"core.clipcopyfullpath", CM_CLIPCOPYFULLPATH, IDS_MENU_EDIT_COPYFULLPATH, L"core.main.panel"},
+        {L"core.clipcopyuncname", CM_CLIPCOPYUNCNAME, IDS_MENU_EDIT_COPYUNCNAME, L"core.main.panel"},
+        {L"core.tree.expand", CM_PANEL_TREE_EXPAND, IDS_TREE_ACTION_EXPAND, L"core.main.panel.tree"},
+        {L"core.tree.collapse", CM_PANEL_TREE_COLLAPSE, IDS_TREE_ACTION_COLLAPSE, L"core.main.panel.tree"},
         {L"core.lchangedrive", CM_LCHANGEDRIVE, IDS_MENU_LEFT_CHANGEDRIVE, L"core.main"},
         {L"core.driveinfo", CM_DRIVEINFO, IDS_MENU_CMD_DRIVEINFO, L"core.main"},
         {L"core.help-context", CM_HELP_CONTEXT, IDS_TBTT_HELP, L"core.main"},
@@ -219,6 +317,14 @@ std::shared_ptr<CommandCatalog> MakeCoreCatalog()
         {L"core.activeinvertsel", CM_ACTIVEINVERTSEL, IDS_MENU_EDIT_INVERTSEL, L"core.main.panel"},
         {L"core.dosshell", CM_DOSSHELL, IDS_MENU_CMD_SHELL, L"core.main.panel"},
         {L"core.editline", CM_EDITLINE, IDS_COMMANDLINE, L"core.main"},
+        {L"core.tabs.tree", CM_TAB_TREE, IDS_TREE_TOGGLE, L"core.main.panel"},
+        {L"core.tabs.partner", CM_TAB_PARTNER, IDS_SYNC_SHOW, L"core.main.panel"},
+        {L"core.tabs.synchronize", CM_TAB_SYNCHRONIZE, IDS_SYNC_MENU, L"core.main.panel"},
+        {L"core.tabs.unsynchronize", CM_TAB_SYNC_STOP, IDS_SYNC_STOP, L"core.main.panel"},
+        {L"core.tabs.showfolders", CM_TAB_SHOWFOLDERS, IDS_SYNC_SHOWFOLDERS, L"core.main.panel"},
+        {L"core.tabs.syncmarker", CM_TAB_SYNC_MARKER, IDS_SYNC_MARKER, L"core.main.panel"},
+        {L"core.tabs.sync-return", CM_TAB_SYNC_RETURN, IDS_SYNC_RETURN, L"core.main.panel"},
+        {L"core.tabs.syncretry", CM_TAB_SYNC_RETRY, IDS_SYNC_RETRY, L"core.main.panel"},
         {L"core.tabs.new", CM_TAB_NEW, IDS_MENU_TAB_NEW, L"core.main.panel"},
         {L"core.tabs.close", CM_TAB_CLOSE, IDS_MENU_TAB_CLOSE, L"core.main.panel"},
         {L"core.tabs.next", CM_TAB_NEXT, IDS_MENU_TAB_NEXT, L"core.main.panel"},
@@ -246,9 +352,88 @@ std::shared_ptr<CommandCatalog> MakeCoreCatalog()
         action.LabelResource = definition.Label;
         action.Adapter = definition.Command;
         action.Contexts = {definition.Context};
+        if (definition.Command == CM_DOSSHELL || definition.Command == CM_ACTIVEROOTDIR || definition.Command == CM_CLIPCOPYFULLNAME ||
+            definition.Command == CM_CLIPCOPYNAME || definition.Command == CM_CLIPCOPYFULLPATH || definition.Command == CM_CLIPCOPYUNCNAME)
+            action.Contexts.push_back(L"core.main.command-line");
         for (const auto& row : defaults)
             if (row.ActionId == action.Id)
                 action.Defaults.push_back(row.Default);
+        if (!catalog->Add(std::move(action)))
+            return {};
+    }
+    const auto addPanelAction = [&](const std::wstring& id, unsigned command, unsigned label, BindingList bindings,
+                                    std::vector<std::wstring> contexts = {L"core.main.panel"}) {
+        Action action;
+        action.Id = id; action.Adapter = command; action.LabelResource = label;
+        action.Contexts = std::move(contexts); action.Defaults = std::move(bindings);
+        return catalog->Add(std::move(action));
+    };
+    for (unsigned slot = 0; slot <= CM_HOTPATH_GO_LAST - CM_HOTPATH_GO_FIRST; ++slot)
+    {
+        const auto key = static_cast<std::uint16_t>(slot == 9 ? '0' : '1' + slot);
+        const auto slotBindings = [&](std::uint16_t modifiers, bool commandLine) {
+            BindingList bindings;
+            if (slot < 10)
+            {
+                bindings.push_back({L"core.main.panel", {key, modifiers}});
+                if (commandLine) bindings.push_back({L"core.main.command-line", {key, modifiers}});
+            }
+            return bindings;
+        };
+        const auto suffix = std::to_wstring(slot + 1);
+        if (!addPanelAction(L"core.hotpaths.go." + suffix, CM_HOTPATH_GO_FIRST + slot, IDS_FOLDER_HOTPATH_GO,
+                            slotBindings(Control, true), {L"core.main.panel", L"core.main.command-line"}) ||
+            !addPanelAction(L"core.hotpaths.other." + suffix, CM_HOTPATH_OTHER_FIRST + slot, IDS_FOLDER_HOTPATH_OTHER,
+                            slotBindings(Control | Alt, false)) ||
+            !addPanelAction(L"core.hotpaths.assign." + suffix, CM_HOTPATH_SET_FIRST + slot, IDS_FOLDER_HOTPATH_SET,
+                            slotBindings(Control | Shift, true), {L"core.main.panel", L"core.main.command-line"})) return {};
+    }
+    if (!addPanelAction(L"core.hotpaths.assign-free", CM_HOTPATH_SET_FREE, IDS_FOLDER_HOTPATH_FREE,
+                        {{L"core.main.panel", {VK_OEM_PLUS, Control | Shift}}})) return {};
+    for (unsigned drive = 0; drive < 26; ++drive)
+        if (!addPanelAction(L"core.panel.drive." + std::wstring(1, L'a' + drive), CM_PANEL_DRIVE_FIRST + drive,
+                            IDS_FOLDER_DRIVE, {{L"core.main.panel", {static_cast<std::uint16_t>('A' + drive), Shift}}})) return {};
+    struct InsertDefinition { const wchar_t* Id; unsigned Command, Label; std::uint16_t Key, Modifiers; };
+    for (const auto& row : {
+        InsertDefinition{L"core.command-line.insert-name", CM_COMMAND_INSERT_NAME, IDS_FOLDER_INSERT_NAME, VK_RETURN, Control},
+        {L"core.command-line.insert-short-name", CM_COMMAND_INSERT_SHORT_NAME, IDS_FOLDER_INSERT_SHORT_NAME, VK_RETURN, Control | Shift},
+        {L"core.command-line.insert-left-path", CM_COMMAND_INSERT_LEFT_PATH, IDS_FOLDER_INSERT_LEFT, VK_OEM_4, Control},
+        {L"core.command-line.insert-right-path", CM_COMMAND_INSERT_RIGHT_PATH, IDS_FOLDER_INSERT_RIGHT, VK_OEM_6, Control},
+        {L"core.command-line.insert-path", CM_COMMAND_INSERT_ACTIVE_PATH, IDS_FOLDER_INSERT_PATH, VK_SPACE, Control},
+        {L"core.command-line.insert-left-short-path", CM_COMMAND_INSERT_LEFT_SHORT_PATH, IDS_FOLDER_INSERT_LEFT_SHORT, VK_OEM_4, Control | Shift},
+        {L"core.command-line.insert-right-short-path", CM_COMMAND_INSERT_RIGHT_SHORT_PATH, IDS_FOLDER_INSERT_RIGHT_SHORT, VK_OEM_6, Control | Shift},
+        {L"core.command-line.insert-short-path", CM_COMMAND_INSERT_ACTIVE_SHORT_PATH, IDS_FOLDER_INSERT_PATH_SHORT, VK_SPACE, Control | Shift}})
+    {
+        BindingList bindings;
+        for (const auto* context : {L"core.main.panel", L"core.main.command-line"})
+            bindings.push_back({context, {row.Key, row.Modifiers}});
+        if (!addPanelAction(row.Id, row.Command, row.Label, std::move(bindings), {L"core.main.panel", L"core.main.command-line"})) return {};
+    }
+    struct SearchDefinition
+    {
+        const wchar_t* Id;
+        unsigned Command, Label;
+    };
+    for (const auto& row : {
+             SearchDefinition{L"core.search.finish", CM_PANEL_SEARCH_FINISH, IDS_TREE_SEARCH_FINISH},
+             {L"core.search.previous", CM_PANEL_SEARCH_PREVIOUS, IDS_TREE_SEARCH_PREVIOUS},
+             {L"core.search.next", CM_PANEL_SEARCH_NEXT, IDS_TREE_SEARCH_NEXT},
+             {L"core.search.first", CM_PANEL_SEARCH_FIRST, IDS_TREE_SEARCH_FIRST},
+             {L"core.search.last", CM_PANEL_SEARCH_LAST, IDS_TREE_SEARCH_LAST},
+             {L"core.search.page-up", CM_PANEL_SEARCH_PAGEUP, IDS_TREE_SEARCH_PAGEUP},
+             {L"core.search.page-down", CM_PANEL_SEARCH_PAGEDOWN, IDS_TREE_SEARCH_PAGEDOWN},
+             {L"core.search.erase", CM_PANEL_SEARCH_ERASE, IDS_TREE_SEARCH_ERASE},
+             {L"core.search.left", CM_PANEL_SEARCH_LEFT, IDS_TREE_SEARCH_LEFT},
+             {L"core.search.complete", CM_PANEL_SEARCH_COMPLETE, IDS_TREE_SEARCH_COMPLETE}})
+    {
+        Action action;
+        action.Id = row.Id;
+        action.Adapter = row.Command;
+        action.LabelResource = row.Label;
+        action.Contexts = {L"core.main.panel.typing", L"core.main.panel.tree.typing"};
+        for (const auto& binding : defaults)
+            if (binding.ActionId == action.Id)
+                action.Defaults.push_back(binding.Default);
         if (!catalog->Add(std::move(action)))
             return {};
     }

@@ -6,6 +6,7 @@
 
 #include "common/widepath.h"
 #include "common/CSelectionSnapshot.h"
+#include "common/PanelActionSubject.h"
 #include "common/SurrogateAssembler.h"
 #include "common/PanelTabs.h"
 
@@ -14,6 +15,9 @@
 
 #include <string>
 #include <vector>
+
+namespace sally::tree { struct Listing; }
+class CActionSubjectMetadata;
 
 #define ICONOVR_REFRESH_PERIOD 2000              // minimum interval between icon-overlay refreshes in the panel (see IconOverlaysChangedOnPath)
 #define MIN_DELAY_BETWEENINACTIVEREFRESHES 2000  // minimum refresh interval when the main window is inactive
@@ -46,6 +50,8 @@ BOOL SnapshotSelectionNeedsLegacyADS(CActionType type, BOOL sourceSupADS,
 // same reason as the predicate above — the gate-acceptance tests must drive
 // the real production policy, not a copy.
 struct CAttrsData;
+struct CChangeAttrsData;
+struct CConvertData;
 struct CChangeCaseData;
 class CCriteriaData;
 BOOL CanBuildFirstTrancheFromSnapshot(BOOL isDiskPanel, CActionType type,
@@ -220,6 +226,9 @@ struct CFileData;
 class CIconCache;
 class CSalamanderDirectory;
 struct IContextMenu2;
+class CPreparedProviderListing;
+BOOL BuildPanelColumnsTemplate(TDirectArray<CColumn>& columns, CViewTemplate* view, BOOL disk, BOOL leftPanel);
+void FilterPanelColumns(TDirectArray<CColumn>& columns, DWORD validData);
 class CPathHistory;
 class CFilesWindow;
 class CMenuNew;
@@ -464,6 +473,7 @@ public:
 
 class CFilesWindowAncestor : public CWindow // the real object core - everything private ;-)
 {
+    friend class CFolderTreeHost; // transactional publication restores owned path state without allocating
 private:
     // The path for a ptDisk panel - normal ("c:\path") or UNC ("\\server\share\path").
     // This is the single source of truth; there is no second, narrower copy.
@@ -561,7 +571,7 @@ public:
     // If you need an ANSI form for something that will act on it, resolve it through
     // sally::unicode::ResolveAnsiToolPath() - it can tell you when no ANSI string names
     // the path at all, which is the answer the old mirror could never give.
-    const wchar_t* GetPathW() { return PathW.c_str(); }
+    const wchar_t* GetPathW() const { return PathW.c_str(); }
 
     // TRUE when CP_ACP cannot name GetPathW() exactly. Nothing routes on this to pick a
     // narrower path any more; it exists so code that must hand an ANSI string to a
@@ -582,6 +592,7 @@ public:
     BOOL GetSuppressAutoRefresh() { return SuppressAutoRefresh; }
 
     void SetPath(const wchar_t* path);
+    void AdoptProviderPath(CPanelType kind, std::wstring& path, std::wstring& archive, std::wstring& inner, BOOL lossy, UINT drive) noexcept;
     void SetMonitorChanges(BOOL monitorChanges) { MonitorChanges = monitorChanges; }
     void SetPanelType(CPanelType type) { PanelType = type; }
     void SetZIPPath(const wchar_t* path);
@@ -784,13 +795,28 @@ public:
         CPluginFSInterfaceAbstract* ParkedFS = NULL; // the tab's file system while detached in the background
     };
     std::map<std::uint32_t, CPanelTabRuntime> TabRuntime; // by TabRecord::Id; the active tab's History is NULL (PathHistory)
+    int PathNavigationDepth = 0;
+    std::uint64_t PathIntentSequence = 0, PathIntentIncarnation = 0;
+    std::uint32_t PathIntentTab = 0;
+    std::uint32_t BindingTabId = 0;
+    BOOL ExternalNavigationIntent = FALSE, ExternalIntentReserved = FALSE;
+    BOOL StrictPathNavigation = FALSE;
+    BOOL TabListingAvailable = TRUE;
+    BOOL StagingPathChange = FALSE;
+    BOOL PublishingBackend = FALSE;
+    std::unique_ptr<CPluginFSInterfaceEncapsulation> PreparedDetachedFS;
+    void PrepareBackendRetirement(BOOL detach);
+    BOOL PreparingNewLocation = FALSE;
+    BOOL ShowFoldersInPanel = TRUE;
     BOOL SwitchingTab; // a tab switch is in progress (guards re-entry)
+    BOOL TabsClosingSnapshot = FALSE; // retain live locations while shutdown unloads backends
     // A tab command (a key or menu) that arrived while a switch was pumping messages, for example
     // while an archive tab was being left; it runs when the switch ends instead of being lost.
     int PendingTabCommand = 0;
     void RunPendingTabCommand();
     // Tabs read by LoadPanelConfig, applied once the startup path is set (SetTabsFromConfig).
     std::vector<sally::tabs::TabRecord> StartupTabs;
+    std::wstring StartupTabsGeneration;
     std::size_t StartupActiveTab = 0;
 
     BOOL StatusLineVisible;
@@ -1175,6 +1201,23 @@ public:
                                 int* failReason = NULL, const wchar_t* newFSName = NULL,
                                 const wchar_t* newUserPart = NULL, int mode = -1,
                                 BOOL canFocusFileName = FALSE);
+    BOOL ChangePathToDiskImpl(HWND parent, const wchar_t* path, int suggestedTopIndex,
+                                    const wchar_t* suggestedFocusName, BOOL* noChange,
+                                    BOOL refreshListBox, BOOL canForce, BOOL isRefresh, int* failReason,
+                                    BOOL shorterPathWarning, int tryCloseReason);
+    BOOL ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t* archivePath,
+                                        int suggestedTopIndex, const wchar_t* suggestedFocusName,
+                                        BOOL forceUpdate, BOOL* noChange, BOOL refreshListBox,
+                                        int* failReason, BOOL isRefresh, BOOL canFocusFileName,
+                                        BOOL isHistory);
+    BOOL ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t* fsUserPart, int suggestedTopIndex,
+                                         const wchar_t* suggestedFocusName, BOOL forceUpdate, int mode,
+                                         BOOL* noChange, BOOL refreshListBox, int* failReason, BOOL isRefresh,
+                                         BOOL canFocusFileName, BOOL convertPathToInternal);
+    BOOL ChangePathToDetachedFSImpl(int fsIndex, int suggestedTopIndex,
+                                          const wchar_t* suggestedFocusName, BOOL refreshListBox,
+                                          int* failReason, const wchar_t* newFSName,
+                                          const wchar_t* newUserPart, int mode, BOOL canFocusFileName);
     // changes the panel path; the input may be an absolute or relative Windows path or an archive path
     // or an FS path (absolute/relative is handled directly by the plug-in). If the input path points to a file,
     // that file is focused;
@@ -1293,10 +1336,11 @@ public:
 
     // Panel tabs (files_window_tabs.cpp)
     // Saves the panel's location, view, sort, filter, focus and top index into the active tab.
-    void CaptureActiveTab();
+    void CaptureActiveTab(BOOL queryProvider = TRUE);
+    void AcceptPreparedLocation(sally::tabs::PanelLocation location) noexcept;
     // Saves the panel into the active tab and loads tab 'index'; FALSE when the panel stays on
     // the current tab (the old path could not be left, for example a declined repack).
-    BOOL SwitchToTab(std::size_t index);
+    BOOL SwitchToTab(std::size_t index, BOOL coordinated = FALSE, BOOL force = FALSE);
     // CM_TAB_NEW, CM_TAB_DUPLICATE, CM_TAB_CLOSE, ... on this panel.
     void TabCommand(int command);
     // New tab after the active one at the current location (duplicate also copies history and
@@ -1375,25 +1419,42 @@ public:
     BOOL SetUnescapedHotPathToEmptyPos();
     void GotoRoot();
 
-    void FilesAction(CActionType type, CFilesWindow* target = NULL, int countSizeMode = 0);
+    void FilesAction(CActionType type, CFilesWindow* target = NULL, int countSizeMode = 0,
+                     const sally::commands::PanelActionSubject* subject = nullptr);
     void PluginFSFilesAction(CPluginFSActionType type);
     void CreateDir(CFilesWindow* target);
     void RenameFile(int specialIndex = -1);
-    void RenameFileInternal(CFileData* f, const std::wstring& newName, BOOL* mayChange, BOOL* tryAgain);
+    void RenameFileInternal(CFileData* f, const std::wstring& newName, BOOL* mayChange, BOOL* tryAgain,
+        const wchar_t* sourceParent = nullptr, BOOL* renamed = nullptr);
+    void RenameTreeFolder(const std::wstring& folder);
     BOOL DropCopyMove(BOOL copy, const wchar_t* targetPath, CCopyMoveData* data);
 
     // performs deletion using the SHFileOperation API function (only when deleting to the Recycle Bin)
-    BOOL DeleteThroughRecycleBin(int* selection, int selCount, CFileData* oneFile);
+    BOOL DeleteThroughRecycleBin(const CSelectionSnapshot& selection);
 
     CSelectionSnapshot TakeSnapshot(CActionType type, int selCount, int* selection,
                                     CFileData* oneFile);
+    sally::commands::PanelActionSubject CaptureActionSubject(CActionType type, int countSizeMode = 0,
+                                                             const std::wstring& folder = L"");
+    bool ActionSubjectCurrent(const sally::commands::PanelActionSubject& subject) const;
+    void RunSubjectScript(const sally::commands::PanelActionSubject& subject, CActionType type,
+                          const wchar_t* title, BOOL recursive, CCriteriaData* filter = nullptr,
+                          CAttrsData* attrs = nullptr, CChangeAttrsData* changes = nullptr, CConvertData* conversion = nullptr);
+    BOOL ParseActionDestination(const sally::commands::PanelActionSubject& subject,
+                                std::wstring& path, int& type, BOOL& isDir, wchar_t*& secondPart,
+                                const wchar_t* errorTitle, std::wstring* nextFocus);
+    // Explicit folder source: never borrowed from, or inserted into, flat panel rows.
+    void TreeFilesAction(CActionType type, const std::wstring& folder);
 
     BOOL BuildScriptMain(COperations* script, CActionType type, const wchar_t* targetPath,
                          const wchar_t* mask, int selCount, int* selection,
                          CFileData* oneFile, CAttrsData* attrsData,
                          CChangeCaseData* chCaseData, BOOL onlySize,
                          CCriteriaData* filterCriteria,
-                         const wchar_t* targetPathW = NULL);
+                         const wchar_t* targetPathW = NULL,
+                         const CSelectionSnapshot* explicitSnapshot = NULL,
+                         const std::vector<int>* sourceIndexes = nullptr,
+                         const FileActionValidation& writebackValid = {});
     BOOL BuildScriptMain2(COperations* script, BOOL copy, const wchar_t* targetDir,
                           CCopyMoveData* data);
 
@@ -1405,7 +1466,10 @@ public:
     // runs out or if the path does not exist (checked before calling ReadDirectory, should not happen);
     // 'parent' is the parent of message boxes;
     // if TRUE is returned, SortDirectory() is also called
-    BOOL ReadDirectory(HWND parent, BOOL isRefresh);
+    std::unique_ptr<CPreparedProviderListing> PrepareProviderListing(CPanelType kind, CSalamanderDirectory* directory,
+        const CPluginDataInterfaceEncapsulation& data, const std::wstring& inner, FILETIME date, int icons, DWORD valid, bool preserveHidden = true);
+    void InstallProviderListing(std::unique_ptr<CPreparedProviderListing> listing) noexcept;
+    BOOL ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree::Listing* readyListing = nullptr, BOOL filesOnly = FALSE);
 
     // sorts Files and Dirs using the current ordering method; because it reorders them,
     // icon loading for Files and Dirs must be paused during sorting (see SleepIconCacheThread())
@@ -1462,7 +1526,7 @@ public:
     void OfferArchiveUpdateIfNeededAux(HWND parent, int textID, BOOL* archMaybeUpdated); // used internally only
 
     // writes the list of selected files to the file hFile
-    BOOL MakeFileList(HANDLE hFile);
+    BOOL MakeFileList(HANDLE hFile, const sally::commands::PanelActionSubject* subject = nullptr);
 
     void Pack(CFilesWindow* target, int pluginIndex = -1, const wchar_t* pluginName = NULL, int delFilesAfterPacking = 0);
     void Unpack(CFilesWindow* target, int pluginIndex = -1, const wchar_t* pluginName = NULL, const wchar_t* unpackMask = NULL);
@@ -1519,7 +1583,8 @@ public:
     // if disable==TRUE, the filter is turned off
     void ChangeFilter(BOOL disable = FALSE);
 
-    void EndQuickSearch(); // ends Quick Search mode
+    void EndQuickSearch();
+    bool PerformTypingCommand(unsigned command); // ends Quick Search mode
 
     // QuickRenameWindow
     void AdjustQuickRenameRectW(const wchar_t* text, RECT* r); // adjusts 'r' so it doesn't exceed the panel and is large enough at the same time
@@ -1555,7 +1620,10 @@ public:
     BOOL IsNethoodFS();
 
     void CtrlPageDnOrEnter(WPARAM key);
+    void NavigateNetwork();
+    std::wstring CommandLineItemName(bool shortName);
     void CtrlPageUpOrBackspace();
+    BOOL CanNavigateToParent();
 
     // attempts to open the focused file as a shortcut, extract its target
     // and focus that target in the panel 'panel'
@@ -1599,6 +1667,7 @@ public:
     // returns PANEL_LEFT or PANEL_RIGHT depending on which side this panel is on
     int GetPanelCode();
 
+    BOOL HandleShellMenuMessage(UINT message, WPARAM wParam, LPARAM lParam, LRESULT* result);
     void SafeHandleMenuNewMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult);
     void RegisterDragDrop();
     void RevokeDragDrop();
@@ -1706,6 +1775,12 @@ public:
 
 struct CPanelTmpEnumData
 {
+    const sally::commands::PanelActionSubject* Subject = nullptr;
+    std::unique_ptr<CActionSubjectMetadata> SubjectMetadata;
+    FileActionValidation SubjectValid;
+    void SetSubject(const sally::commands::PanelActionSubject& subject, FileActionValidation valid = {});
+    bool IsDirectory(int index) const;
+    CFileData& Item(int index);
     int* Indexes;
     int CurrentIndex;
     int IndexesCount;
@@ -1825,3 +1900,19 @@ struct CTileTexts
 };
 CTileTexts GetTileTexts(CFileData* file, int isDir, HDC dc, int maxTextWidth,
                        DWORD validFileData, CPluginDataInterfaceEncapsulation* pluginData, BOOL isDisk);
+
+// An SDK navigation is a fresh user intent even when a provider callback reenters
+// an older native navigation. Internal fallback calls retain their parent's token.
+class CExternalPanelNavigation
+{
+    CFilesWindow& Panel;
+    int Depth;
+    std::uint64_t Sequence, Incarnation;
+    std::uint32_t Tab;
+    BOOL External, Reserved;
+    bool Valid = true;
+public:
+    explicit CExternalPanelNavigation(CFilesWindow& panel) noexcept;
+    ~CExternalPanelNavigation();
+    explicit operator bool() const { return Valid; }
+};

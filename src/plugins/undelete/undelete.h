@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "../shared/actions/OperationDestination.h"
 
 extern HINSTANCE DLLInstance; // handle for SPL - language independent resources
 extern HINSTANCE HLanguage;   // handle to the module with language-dependent resources (this DLL)
@@ -235,6 +236,8 @@ class CFileList;
 
 class CPluginFSInterface : public CPluginFSInterfaceAbstract
 {
+    sally::plugin_actions::OperationDestination PendingDestination;
+    bool TransferIncomplete = false;
 protected:
     friend BOOL WINAPI EncryptedProgress(int inc, void* ctx);
     friend void WINAPI CPluginInterfaceForFS::ExecuteOnFS(int panel, CPluginFSInterfaceAbstract* pluginFS,

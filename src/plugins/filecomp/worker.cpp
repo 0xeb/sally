@@ -207,12 +207,12 @@ CFilecompWorker::Body()
         TRACE_I("Operation canceled. CancelFlag = " << CancelFlag);
         PostMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_WORKER_CANCELED, 0);
     }
-    catch (const CFilesDontDifferException& e)
+    catch ([[maybe_unused]] const CFilesDontDifferException& e)
     {
         TRACE_I("Files don't differ. " << e.what());
         PostMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_NO_DIFFERENCE, 0);
     }
-    catch (const CAllDiffsIgnoredException& e)
+    catch ([[maybe_unused]] const CAllDiffsIgnoredException& e)
     {
         TRACE_I("All differences were ignored. " << e.what());
         PostMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_NO_ALL_DIFFS_IGNORED, 0);

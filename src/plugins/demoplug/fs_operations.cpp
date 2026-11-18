@@ -1599,6 +1599,9 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
     const std::wstring& suppliedMask, BOOL& operationMask,
     BOOL& cancelOrHandlePath, HWND dropTarget)
 {
+    bool anySkipped = false;
+    if (mode == 1 || mode == 5) PendingDestination.Capture(L"copy-move", 5, panel, fsName);
+    if (mode == 1 && PendingDestination.Supported()) targetPath = PendingDestination.Path();
     // if the plugin opened the dialog itself, it should use CSalamanderGeneralAbstract::AlterFileName
     // ('format' according to SalamanderGeneral->GetConfigParameter(SALCFG_FILENAMEFORMAT))
     operationMask = FALSE;
@@ -1640,7 +1643,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
 */
 
         // if no path is proposed, check whether the other panel has DFS mounted and suggest it
-        if (targetPath.empty())
+        if (targetPath.empty() && !PendingDestination.Supported())
         {
             int targetPanel = (panel == PANEL_LEFT ? PANEL_RIGHT : PANEL_LEFT);
             int type;
@@ -2147,6 +2150,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
 
             if (isDir) // directory
             {
+                anySkipped = true;
                 // DEMOPLUG does not implement directory operations (recursion would need either
                 // processing items sequentially without overall progress or scripting with total progress tracking)
 
@@ -2161,6 +2165,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
             else // file
             {
                 BOOL skip = FALSE;
+                sally::plugin_actions::OmissionGuard skippedOutcome{anySkipped, skip};
                 if (diskPath) // Windows destination path
                 {
                     const std::wstring maskedName = SPLMaskNameOwned(SalamanderGeneral, f->Name, opMask);
@@ -2405,6 +2410,13 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
         SalamanderGeneral->PostChangeOnPathNotification(targetPath.c_str(), subdirsOfTargetPathChanged);
     }
 
+    {
+        std::wstring primary = targetPath, secondary;
+        unsigned kind = 0;
+        const auto colon = targetPath.find(L':');
+        if (colon != std::wstring::npos && colon != 1) { kind = 2; primary = targetPath.substr(0, colon); secondary = targetPath.substr(colon + 1); }
+        PendingDestination.Complete(success && !anySkipped, primary, kind, secondary);
+    }
     if (success)
         targetPath = nextFocus;
     else
@@ -2435,6 +2447,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
     int sourceFiles, int sourceDirs, std::wstring& targetPath,
     BOOL* invalidPathOrCancel)
 {
+    bool anySkipped = false;
+    if (mode == 1 || mode == 2 || mode == 3) PendingDestination.Capture(L"copy-move", 4, PANEL_SOURCE, fsName);
     if (invalidPathOrCancel != NULL)
         *invalidPathOrCancel = FALSE;
 
@@ -2734,6 +2748,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
 
             if (isDir) // directory
             {
+                anySkipped = true;
                 // DEMOPLUG does not implement directory operations (recursion would need either
                 // processing items sequentially without overall progress or scripting with total progress tracking)
 
@@ -2748,6 +2763,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
             else // file
             {
                 BOOL skip = FALSE;
+                sally::plugin_actions::OmissionGuard skippedOutcome{anySkipped, skip};
                 const std::wstring maskedName = SPLMaskNameOwned(SalamanderGeneral, name, opMask);
                 std::wstring targetName(targetBase);
                 SPLSalPathAppendOwned(targetName, maskedName.c_str());
@@ -2870,6 +2886,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
             SalamanderGeneral->PostChangeOnPathNotification(userPart, subdirsOfTargetPathChanged);
         }
 
+    PendingDestination.Complete(success && !anySkipped, fsName, 2, std::wstring(userPart));
         if (success)
             return TRUE; // operation finished successfully
         else

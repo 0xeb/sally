@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/OperationOutcome.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
+#include "foldertree.h"
 #include "plugins.h"
 #include "fileswnd.h"
 #include "dialogs.h"
@@ -24,6 +26,7 @@
 #include "common/IEnvironment.h"
 #include "common/IShell.h"
 #include "common/PathCompletion.h"
+#include "action_subject_native.h"
 
 //
 // ****************************************************************************
@@ -32,17 +35,16 @@
 
 // PathContainsValidComponents lives in common/PathDisplayUtils.cpp for private-test reuse.
 
-BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileData* oneFile)
+BOOL CFilesWindow::DeleteThroughRecycleBin(const CSelectionSnapshot& selection)
 {
-    CALL_STACK_MESSAGE2("CFilesWindow::DeleteThroughRecycleBin(, %d,)", selCount);
+    CALL_STACK_MESSAGE1("CFilesWindow::DeleteThroughRecycleBin()");
 
-    int i = 0;
     // Use wide path for full Unicode support (no MAX_PATH limit)
     // Take it from the wide source, not by re-widening the CP_ACP mirror: everything
     // below this line is scrupulous about wide *names* while the directory they hang off
     // was "D:\???\", so F8 to the Recycle Bin deleted nothing and let the shell report
     // its own "Could not find this item" (audit A11).
-    std::wstring pathW = GetPathW();
+    std::wstring pathW = selection.SourcePathW;
     if (!pathW.empty() && pathW.back() != L'\\')
         pathW += L'\\';
 
@@ -57,23 +59,16 @@ BOOL CFilesWindow::DeleteThroughRecycleBin(int* selection, int selCount, CFileDa
     }
 
     std::vector<std::wstring> paths;
-    paths.reserve(selCount > 0 ? selCount : 1);
-    do
+    paths.reserve(selection.Items.size());
+    for (const auto& item : selection.Items)
     {
-        if (selCount > 0)
+        if (item.NameW.empty() || item.NameW.back() <= L' ' || item.NameW.back() == L'.')
         {
-            oneFile = (selection[i] < Dirs->Count) ? &Dirs->At(selection[i]) : &Files->At(selection[i] - Dirs->Count);
-            i++;
+            gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), (item.NameW + L" - invalid filename (ends with space or dot)").c_str());
+            return FALSE;
         }
-        if (oneFile->Name[oneFile->NameLen - 1] <= ' ' || oneFile->Name[oneFile->NameLen - 1] == '.')
-        {
-            std::wstring nameW = oneFile->Name;
-            gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), (nameW + L" - invalid filename (ends with space or dot)").c_str());
-            return FALSE; // quick dirty bloody hack - Recycle Bin simply cannot handle names ending with a space or dot (it deletes a different name created by trimming those characters, which we definitely do not want)
-        }
-        // oneFile points to the selected item or the caret item in the filebox
-        paths.push_back(pathW + oneFile->Name);
-    } while (i < selCount);
+        paths.push_back(pathW + item.NameW);
+    }
 
     gEnvironment->SetCurrentDirectory(pathW.c_str()); // for faster operation
 
@@ -125,11 +120,23 @@ void PluginFSConvertPathToExternal(std::wstring& path)
 
 // countSizeMode - 0 normal calculation, 1 calculation for the selected item,
 // 2 calculation for all subdirectories
-void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int countSizeMode)
+void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int countSizeMode,
+                               const sally::commands::PanelActionSubject* explicitSubject)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::FilesAction(%d, , %d)", type, countSizeMode);
-    if (Dirs->Count + Files->Count == 0)
+    const auto subject = explicitSubject ? *explicitSubject : CaptureActionSubject(type, countSizeMode);
+    if (subject.Empty() || !ActionSubjectCurrent(subject))
         return;
+    if (subject.Root)
+    {
+        if (type != atCountSize || FilesActionInProgress)
+            return;
+        CPanelActionOperationScope operation(FilesActionInProgress);
+        RunSubjectScript(subject, atCountSize, LoadStrW(IDS_MENU_CMD_OCCUPIED), TRUE);
+        return;
+    }
+    CActionSubjectMetadata actionItems(subject);
+    const wchar_t* sourcePath = subject.Selection.SourcePathW.c_str();
 
     // restore DefaultDir
     MainWindow->UpdateDefaultDir(MainWindow->GetActivePanel() == this);
@@ -138,166 +145,97 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
     if (!FilesActionInProgress)
     {
-        if (CheckPath(TRUE) != ERROR_SUCCESS)
+        if (CheckPath(TRUE, sourcePath) != ERROR_SUCCESS)
             return; // the source is always the current directory
 
         if (type != atCountSize && countSizeMode != 0)
             countSizeMode = 0; // just to be sure (only countSizeMode is checked later)
 
-        FilesActionInProgress = TRUE;
+        CPanelActionOperationScope operationScope(FilesActionInProgress);
 
-        BeginSuspendMode(); // the snooper takes a break
-        BeginStopRefresh(); // just to prevent path change notifications from being distributed
-
-        //---  find out how many directories and files are selected
-        BOOL subDir;
-        if (Dirs->Count > 0)
-            subDir = (wcscmp(Dirs->At(0).Name, L"..") == 0);
-        else
-            subDir = FALSE;
-
-        std::unique_ptr<int[]> indexes; // RAII: auto-deleted when scope exits
-        int files = 0;
-        int dirs = 0;
-        int count = GetSelCount();
-        if (countSizeMode == 0 && count > 0)
-        {
-            indexes = std::make_unique<int[]>(count);
-            GetSelItems(count, indexes.get());
-            int i = count;
-            while (i--)
-            {
-                if (indexes[i] < Dirs->Count)
-                    dirs++;
-                else
-                    files++;
-            }
-        }
-        else
-        {
-            if (countSizeMode == 2) // calculate size of all subdirectories
-            {
-                count = Dirs->Count;
-                if (subDir)
-                    count--;
-                if (count > 0)
-                {
-                    indexes = std::make_unique<int[]>(count);
-                    int i = (subDir ? 1 : 0);
-                    int j;
-                    for (j = 0; j < count; j++)
-                        indexes[j] = i++;
-                }
-            }
-            else
-                count = 0;
-        }
+        // Metadata is borrowed only from the owned captured action input. It is
+        // never published as a Files listing, particularly for Tree subjects.
+        const BOOL subDir = FALSE;
+        const int count = actionItems.Count();
+        const int dirs = actionItems.DirCount();
+        const int files = count - dirs;
+        auto indexes = std::make_unique<int[]>(count);
+        for (int i = 0; i < count; ++i)
+            indexes[i] = i;
 
 #ifndef _WIN64
         if (Windows64Bit && (type == atMove || type == atDelete))
         {
-            int oneIndex;
-            if (count == 0)
+            for (const auto& item : subject.Selection.Items)
             {
-                oneIndex = GetCaretIndex();
-                if (oneIndex == 0 && subDir)
-                    oneIndex = -1;
-            }
-            std::wstring redirectedDir;
-            if ((count > 0 || oneIndex != -1) &&
-                ContainsWin64RedirectedDir(this, count > 0 ? indexes.get() : &oneIndex,
-                                           count > 0 ? count : 1, redirectedDir, FALSE))
-            {
-                // Was a narrow _snprintf_s format string writing into a
-                // wide scratch buffer via a %s that received a wide argument - garbage output,
-                // invisible on this build (this whole block is x86-only, #ifndef _WIN64,
-                // so it never compiled under the x64 toolchain that reports error counts).
-                std::wstring msg = FormatStrW(LoadStrW(type == atMove ? IDS_ERRMOVESELCONTW64ALIAS : IDS_ERRDELETESELCONTW64ALIAS),
-                                              redirectedDir.c_str());
-                gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), msg.c_str());
-                // RAII: indexes auto-deleted when scope exits
-                FilesActionInProgress = FALSE;
-                EndStopRefresh();
-                EndSuspendMode(); // the snooper starts again now
+                if (!item.IsDir)
+                    continue;
+                const auto full = BuildPathW(sourcePath, item.NameW.c_str());
+                if (!IsWin64RedirectedDir(full.c_str(), nullptr, FALSE))
+                    continue;
+                const auto message = FormatStrW(LoadStrW(type == atMove ? IDS_ERRMOVESELCONTW64ALIAS : IDS_ERRDELETESELCONTW64ALIAS), full.c_str());
+                gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), message.c_str());
                 return;
             }
         }
 #endif // _WIN64
 
-        //---  build the target path for copy/move
+        // Capture by value before the dialog pumps messages or tabs can change.
+        sally::tabs::OperationDestination operationDestination;
         std::wstring pathW;
-        target->GetGeneralPath(pathW);
-        if (target->Is(ptDisk))
+        if (type == atCopy || type == atMove)
         {
-            pathW = target->GetPathW();
-            SalPathAppendW(pathW, L"*.*");
-        }
-        else
-        {
-            if (target->Is(ptZIPArchive))
+            operationDestination = MainWindow->GetFolderTrees().CaptureDestination(this, L"copy-move", sally::tabs::AllDestinationKinds,
+                [](const sally::tabs::PanelLocation& location) {
+                    if (location.Kind != sally::tabs::LocationKind::Archive) return true;
+                    const auto format = PackerFormatConfig.PackIsArchive(location.Primary.c_str());
+                    return format && PackerFormatConfig.GetUsePacker(format - 1);
+                });
+            if (operationDestination.Suggested)
             {
-                SalPathAddBackslashW(pathW);
-
-                // if packing to the archive in the other panel is not possible, leave the path empty
-                int format = PackerFormatConfig.PackIsArchive(target->GetZIPArchive());
-                if (format != 0) // we found a supported archive
+                const auto& location = *operationDestination.Suggested;
+                pathW = location.Primary;
+                if (location.Kind == sally::tabs::LocationKind::PluginFS)
                 {
-                    if (!PackerFormatConfig.GetUsePacker(format - 1)) // no edit -> empty operation target
+                    pathW += L":" + location.Secondary;
+                    // Reuse only a matching cached FS to format its operation mask.
+                    // No backend pointer survives this synchronous formatting call.
+                    const auto matches = [&](CPluginFSInterfaceEncapsulation* fs) {
+                        if (!fs || !fs->NotEmpty() || _wcsicmp(fs->GetPluginFSName(), location.Primary.c_str())) return false;
+                        std::wstring current;
+                        return fs->GetCurrentPathW(current) && current == location.Secondary;
+                    };
+                    CPluginFSInterfaceEncapsulation* formatter = target && target->Is(ptPluginFS) && matches(target->GetPluginFS()) ? target->GetPluginFS() : nullptr;
+                    if (!formatter)
+                        for (int at = 0; at < MainWindow->DetachedFSList->Count; ++at)
+                            if (matches(MainWindow->DetachedFSList->At(at))) { formatter = MainWindow->DetachedFSList->At(at); break; }
+                    if (formatter)
                     {
-                        pathW.clear();
+                        const int focused = 0;
+                        const int selectedFiles = count ? files : focused >= actionItems.DirCount() ? 1
+                                                                                                    : 0;
+                        const int selectedDirs = count ? count - files : focused < actionItems.DirCount() ? 1
+                                                                                                          : 0;
+                        if (!formatter->IsServiceSupported(type == atCopy ? FS_SERVICE_COPYFROMDISKTOFS : FS_SERVICE_MOVEFROMDISKTOFS) ||
+                            !formatter->CopyOrMoveFromDiskToFS(type == atCopy, 1, formatter->GetPluginFSName(), HWindow,
+                                nullptr, nullptr, nullptr, selectedFiles, selectedDirs, pathW, nullptr)) pathW.clear();
                     }
+                    if (!pathW.empty()) PluginFSConvertPathToExternal(pathW);
                 }
-            }
-            else
-            {
-                if (target->Is(ptPluginFS) && (type == atCopy || type == atMove))
+                else
                 {
-                    if (target->GetPluginFS()->NotEmpty() &&
-                        (type == atCopy && target->GetPluginFS()->IsServiceSupported(FS_SERVICE_COPYFROMDISKTOFS) ||
-                         type == atMove && target->GetPluginFS()->IsServiceSupported(FS_SERVICE_MOVEFROMDISKTOFS)))
-                    {
-                        // // this is just a modification of the target path text in the plug-in -> no point in lowering the thread's priority
-                        int selFiles = 0;
-                        int selDirs = 0;
-                        if (count > 0) // some files are selected
-                        {
-                            selFiles = files;
-                            selDirs = count - files;
-                        }
-                        else // take the focused item
-                        {
-                            int index = GetCaretIndex();
-                            if (index >= Dirs->Count)
-                                selFiles = 1;
-                            else
-                                selDirs = 1;
-                        }
-                        std::wstring pluginTargetPath = pathW;
-                        if (!target->GetPluginFS()->CopyOrMoveFromDiskToFS(type == atCopy, 1,
-                                                                           target->GetPluginFS()->GetPluginFSName(),
-                                                                           HWindow, NULL, NULL, NULL,
-                                                                           selFiles, selDirs, pluginTargetPath, NULL))
-                        {
-                            pathW.clear(); // error while retrieving the target path
-                        }
-                        else
-                        {
-                            // convert the path to external format (before showing it in the dialog)
-                            PluginFSConvertPathToExternal(pluginTargetPath);
-                            pathW = std::move(pluginTargetPath);
-                        }
-                    }
+                    if (!location.Secondary.empty()) SalPathAppendW(pathW, location.Secondary.c_str());
+                    SalPathAddBackslashW(pathW);
+                    if (location.Kind == sally::tabs::LocationKind::Disk) pathW += L"*.*";
                     else
                     {
-                        pathW.clear(); // no copy/move from disk to FS
+                        const auto format = PackerFormatConfig.PackIsArchive(location.Primary.c_str());
+                        if (!format || !PackerFormatConfig.GetUsePacker(format - 1)) pathW.clear();
                     }
                 }
             }
         }
-        if (!pathW.empty())
-        {
-            target->UserWorkedOnThisPath = TRUE; // default action = working with the path in the target panel
-        }
+        sally::tabs::ExplicitDestinationScope destinationIdentity(operationDestination);
         //---
         int recycle = 0;
         BOOL canUseRecycleBin = TRUE;
@@ -310,11 +248,11 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 for (i = 0; i < count; i++)
                 {
                     int index = indexes[i];
-                    if (index < 0 || index >= Dirs->Count + Files->Count)
+                    if (index < 0 || index >= actionItems.DirCount() + (actionItems.Count() - actionItems.DirCount()))
                         continue;
                     if (index == 0 && subDir)
                         continue; // ".."
-                    CFileData* item = (index < Dirs->Count) ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
+                    CFileData* item = (index < actionItems.DirCount()) ? &actionItems.DirAt(index) : &actionItems.FileAt(index - actionItems.DirCount());
                     if (ShouldBypassRecycleBinForDeleteW(item->Name))
                     {
                         containsReservedNul = TRUE;
@@ -324,11 +262,11 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             }
             else
             {
-                int index = GetCaretIndex();
-                if (index >= 0 && index < Dirs->Count + Files->Count &&
+                int index = 0;
+                if (index >= 0 && index < actionItems.DirCount() + (actionItems.Count() - actionItems.DirCount()) &&
                     !(index == 0 && subDir))
                 {
-                    CFileData* item = (index < Dirs->Count) ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
+                    CFileData* item = (index < actionItems.DirCount()) ? &actionItems.DirAt(index) : &actionItems.FileAt(index - actionItems.DirCount());
                     containsReservedNul = ShouldBypassRecycleBinForDeleteW(item->Name);
                 }
             }
@@ -336,7 +274,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             // Gates whether deleted files go to the Recycle Bin; asked of the
             // CP_ACP mirror, a non-ASCII panel path could misread the drive type and
             // silently change recycle-vs-permanent-delete behavior.
-            BOOL driveIsFixed = MyGetDriveTypeW(GetPathW()) == DRIVE_FIXED;
+            BOOL driveIsFixed = MyGetDriveTypeW(sourcePath) == DRIVE_FIXED;
             canUseRecycleBin = driveIsFixed;
             recycle = ComputeDeleteRecycleMode(driveIsFixed, Configuration.UseRecycleBin,
                                                invertRecycleBin, containsReservedNul);
@@ -353,22 +291,21 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             {
                 int i;
                 if (count == 0)
-                    i = GetCaretIndex();
+                    i = 0;
                 else
-                    GetSelItems(1, &i);
+                    i = 0;
 
-                if (i < 0 || i >= Dirs->Count + Files->Count || // invalid index (no files)
-                    i == 0 && subDir)                           // we do not work with ".."
+                if (i < 0 || i >= actionItems.DirCount() + (actionItems.Count() - actionItems.DirCount()) || // invalid index (no files)
+                    i == 0 && subDir)                                                                        // we do not work with ".."
                 {
                     // RAII: indexes auto-deleted when scope exits
-                    FilesActionInProgress = FALSE;
-                    EndStopRefresh();
-                    EndSuspendMode(); // thesnooper starts again now
+
+                    // thesnooper starts again now
                     return;
                 }
-                BOOL isDir = i < Dirs->Count;
+                BOOL isDir = i < actionItems.DirCount();
                 singleItemIsFile = !isDir;
-                f = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
+                f = isDir ? &actionItems.DirAt(i) : &actionItems.FileAt(i - actionItems.DirCount());
                 if (type == atDelete && recycle != 1 && (f->Attr & FILE_ATTRIBUTE_REPARSE_POINT))
                 { // it's a link (junction, symlink or volume mount point)
                     // Probe wide. Composed from the two mirrors this asked the OS about a
@@ -377,7 +314,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     // asked to confirm deleting a "directory" that is really a junction
                     // (audit A25). Both halves have to be wide: a junction with an ASCII
                     // name inside a non-ANSI folder is mangled by the path alone.
-                    std::wstring probeW = GetPathW();
+                    std::wstring probeW = sourcePath;
                     ResolveSubstsW(probeW);
                     SalPathAppendW(probeW, f->Name);
                     int repPointType;
@@ -465,11 +402,11 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             // Asked of the CP_ACP mirror, this could misreport ADS support for
             // a non-ASCII panel path - same class of defect as the adjacent ACL-support query
             // fixed earlier, just missed for this sibling query at the time.
-            BOOL supportsADS = IsPathOnVolumeSupADSW(GetPathW(), NULL);
+            BOOL supportsADS = IsPathOnVolumeSupADSW(sourcePath, NULL);
             DWORD dummy1, flags;
             // Asked of the CP_ACP mirror, this could misreport ACL support for
-            // a non-ASCII panel path; GetPathW() is already the panel's authoritative value.
-            if (MyGetVolumeInformationW(GetPathW(), NULL, NULL, NULL, NULL, NULL, &dummy1, &flags, NULL))
+            // a non-ASCII panel path; sourcePath is already the panel's authoritative value.
+            if (MyGetVolumeInformationW(sourcePath, NULL, NULL, NULL, NULL, NULL, &dummy1, &flags, NULL))
                 havePermissions = (flags & FS_PERSISTENT_ACLS) != 0;
             while (1)
             {
@@ -483,7 +420,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                 if (Sally::PathCompletion::SuggestionKindsFor(count == 0 ? 1 : (size_t)count, singleItemIsFile != FALSE,
                                                               Is(ptDisk) != FALSE) ==
                     Sally::PathCompletion::CandidateKinds::FoldersAndFiles)
-                    copyMoveDlg.EnableFileSuggestions(GetPathW());
+                    copyMoveDlg.EnableFileSuggestions(sourcePath);
                 res = (int)copyMoveDlg.Execute();
                 if (!havePermissions)
                     criteria.CopySecurity = FALSE;
@@ -521,7 +458,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     !IsPluginFSPath(pathW.c_str()))
                 {
                     std::wstring full(pathW);
-                    if (SalGetFullNameW(full, NULL, GetPathW()))
+                    if (SalGetFullNameW(full, NULL, sourcePath))
                     {
                         int fmt = PackerFormatConfig.PackIsArchive(full.c_str());
                         DWORD attrs = (fmt != 0) ? gFileSystem->GetFileAttributes(full.c_str())
@@ -538,22 +475,24 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     }
                 }
 
-                BOOL parsedOk = ParsePathW(pathW, pathType, pathIsDir, secondPart,
-                                           type == atCopy ? LoadStrW(IDS_ERRORCOPY) : LoadStrW(IDS_ERRORMOVE),
-                                           count <= 1 ? &nextFocusW : NULL, NULL);
+                BOOL parsedOk = ParseActionDestination(subject, pathW, pathType, pathIsDir, secondPart,
+                                                       type == atCopy ? LoadStrW(IDS_ERRORCOPY) : LoadStrW(IDS_ERRORMOVE),
+                                                       count <= 1 ? &nextFocusW : NULL);
+                if (!ActionSubjectCurrent(subject))
+                    return;
                 if (parsedOk)
                 {
                     // use 'if' instead of a 'switch' to ensure that 'break' and 'continue' work correctly
                     if (pathType == PATH_TYPE_WINDOWS) // Windows path (drive + UNC)
                     {
-                        CFileData* dir = (count == 0) ? f : ((indexes[0] < Dirs->Count) ? &Dirs->At(indexes[0]) : &Files->At(indexes[0] - Dirs->Count));
+                        CFileData* dir = (count == 0) ? f : ((indexes[0] < actionItems.DirCount()) ? &actionItems.DirAt(indexes[0]) : &actionItems.FileAt(indexes[0] - actionItems.DirCount()));
                         const size_t secondPartOffset = static_cast<size_t>(secondPart - pathW.data());
                         const BOOL secondPartWasEmpty = *secondPart == L'\0';
                         BOOL splitOk = SalSplitWindowsPathOwnedW(HWindow, LoadStrW(type == atCopy ? IDS_COPY : IDS_MOVE),
-                                                                LoadStrW(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
-                                                                count, pathW, secondPartOffset, pathIsDir,
-                                                                backslashAtEnd || mustBePath, dir->Name,
-                                                                GetPathW(), operationMaskW);
+                                                                 LoadStrW(type == atCopy ? IDS_ERRORCOPY : IDS_ERRORMOVE),
+                                                                 count, pathW, secondPartOffset, pathIsDir,
+                                                                 backslashAtEnd || mustBePath, dir->Name,
+                                                                 sourcePath, operationMaskW);
                         if (splitOk)
                         {
                             if (!nextFocusW.empty() && secondPartWasEmpty)
@@ -586,16 +525,18 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             }
                             else // take the focused item
                             {
-                                oneIndex = GetCaretIndex();
+                                oneIndex = 0;
                                 data.IndexesCount = 1;
                                 data.Indexes = &oneIndex; // not deallocated
                             }
                             data.CurrentIndex = 0;
                             data.ZIPPath = GetZIPPath();
                             data.Dirs = Dirs;
+                            data.SetSubject(subject, [&]()
+                                            { return ActionSubjectCurrent(subject); });
                             data.Files = Files;
                             data.ArchiveDir = GetArchiveDir();
-                            data.WorkPathW = GetPathW();
+                            data.WorkPathW = sourcePath;
                             data.EnumLastDir = NULL;
                             data.EnumLastIndex = -1;
 
@@ -640,6 +581,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
                                 //---  if it's a zero-size file, we must delete it; archivers can not handle them
                                 DWORD nullFileAttrs;
+                                if (!ActionSubjectCurrent(subject))
+                                    return;
                                 if (nullFile)
                                 {
                                     nullFileAttrs = gFileSystem->GetFileAttributes(archivePath.c_str());
@@ -647,10 +590,13 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                     gFileSystem->DeleteFile(archivePath.c_str());
                                 }
                                 //---  custom packing
-                                gEnvironment->SetCurrentDirectory(GetPathW());
+                                gEnvironment->SetCurrentDirectory(sourcePath);
                                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-                                if (PackCompress(HWindow, this, archivePath.c_str(), pathInArchive.c_str(),
-                                                 type == atMove, GetPathW(), PanelEnumDiskSelection, &data))
+                                sally::operations::OutcomeScope outcome;
+                                const auto packed = ActionSubjectCurrent(subject) && PackCompress(HWindow, this, archivePath.c_str(), pathInArchive.c_str(),
+                                                                                                  type == atMove, sourcePath, PanelEnumDiskSelection, &data);
+                                if (operationDestination.Complete) operationDestination.Complete({sally::tabs::LocationKind::Archive, archivePath, pathInArchive}, outcome.FullSuccess(packed != FALSE));
+                                if (packed)
                                 {                   // packing succeeded
                                     if (nullFile && // a zero-size file might have a different compressed attribute; set the archive to the same
                                         nullFileAttrs != INVALID_FILE_ATTRIBUTES)
@@ -669,8 +615,11 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                             gFileSystem->SetFileAttributes(archivePath.c_str(), nullFileAttrs);
                                         }
                                     }
-                                    SetSel(FALSE, -1, TRUE);                        // explicit redraw
-                                    PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
+                                    if (!subject.Tree && ActionSubjectCurrent(subject))
+                                    {
+                                        SetSel(FALSE, -1, TRUE);
+                                        PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
+                                    }
                                 }
                                 else
                                 {
@@ -708,7 +657,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 if (type == atMove)
                                 {
                                     // changes on the source path (file/directory deletion should take place when moving a file into the archive
-                                    MainWindow->PostChangeOnPathNotificationW(GetPathW(), TRUE);
+                                    MainWindow->PostChangeOnPathNotificationW(sourcePath, TRUE);
                                 }
                             }
                             else
@@ -721,9 +670,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             }
                             // RAII: indexes auto-deleted when scope exits
                             //---  if a Salamander window is active, suspend mode ends
-                            EndStopRefresh();
-                            EndSuspendMode();
-                            FilesActionInProgress = FALSE;
+
                             return;
                         }
                         else
@@ -752,8 +699,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 }
                                 else // take the focused item
                                 {
-                                    oneIndex = GetCaretIndex();
-                                    if (oneIndex >= Dirs->Count)
+                                    oneIndex = 0;
+                                    if (oneIndex >= actionItems.DirCount())
                                         selFiles = 1;
                                     else
                                         selDirs = 1;
@@ -763,9 +710,11 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 data.CurrentIndex = 0;
                                 data.ZIPPath = GetZIPPath();
                                 data.Dirs = Dirs;
+                                data.SetSubject(subject, [&]()
+                                                { return ActionSubjectCurrent(subject); });
                                 data.Files = Files;
                                 data.ArchiveDir = GetArchiveDir();
-                                data.WorkPathW = GetPathW();
+                                data.WorkPathW = sourcePath;
                                 data.EnumLastDir = NULL;
                                 data.EnumLastIndex = -1;
 
@@ -796,14 +745,20 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                     if (fs != NULL && fs->NotEmpty() &&                          // interface is valid
                                         fs->IsFSNameFromSamePluginAsThisFS(fsName.c_str(), fsNameIndex)) // the FS name comes from the same plugin (otherwise there's no point in trying)
                                     {
-                                        BOOL invalidPathOrCancel;
+                                        BOOL invalidPathOrCancel = TRUE;
                                         std::wstring pluginTargetPath = pathW;
                                         std::wstring userPart = pluginTargetPath.substr(fsName.size() + 1);
                                         fs->GetPluginInterfaceForFS()->ConvertPathToInternalW(fsName.c_str(), fsNameIndex, userPart);
                                         pluginTargetPath.resize(fsName.size() + 1);
                                         pluginTargetPath += userPart;
+                                        if (!ActionSubjectCurrent(subject))
+                                        {
+                                            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                            SetCurrentDirectoryToSystem();
+                                            return;
+                                        }
                                         if (fs->CopyOrMoveFromDiskToFS(type == atCopy, 2, fs->GetPluginFSName(),
-                                                                       HWindow, GetPathW(), PanelEnumDiskSelection, &data,
+                                                                       HWindow, sourcePath, PanelEnumDiskSelection, &data,
                                                                        selFiles, selDirs, pluginTargetPath, &invalidPathOrCancel))
                                         {
                                             unselect = !invalidPathOrCancel;
@@ -846,15 +801,24 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                             if (pluginFS.NotEmpty())
                                             {
                                                 Plugins.SetWorkingPluginFS(&pluginFS);
-                                                BOOL invalidPathOrCancel;
+                                                BOOL invalidPathOrCancel = TRUE;
                                                 std::wstring pluginTargetPath = pathW;
                                                 std::wstring userPart = pluginTargetPath.substr(fsName.size() + 1);
                                                 pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternalW(fsName.c_str(), fsNameIndex, userPart);
                                                 pluginTargetPath.resize(fsName.size() + 1);
                                                 pluginTargetPath += userPart;
+                                                if (!ActionSubjectCurrent(subject))
+                                                {
+                                                    pluginFS.ReleaseObject(HWindow);
+                                                    plugin->GetPluginInterfaceForFS()->CloseFS(pluginFS.GetInterface());
+                                                    Plugins.SetWorkingPluginFS(NULL);
+                                                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                                    SetCurrentDirectoryToSystem();
+                                                    return;
+                                                }
                                                 if (pluginFS.CopyOrMoveFromDiskToFS(type == atCopy, 2,
                                                                                     pluginFS.GetPluginFSName(),
-                                                                                    HWindow, GetPathW(),
+                                                                                    HWindow, sourcePath,
                                                                                     PanelEnumDiskSelection, &data,
                                                                                     selFiles, selDirs, pluginTargetPath,
                                                                                     &invalidPathOrCancel))
@@ -901,14 +865,15 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
                                 if (unselect) // unselect files/directories in the panel
                                 {
-                                    SetSel(FALSE, -1, TRUE);                        // explicit redraw
-                                    PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
+                                    if (!subject.Tree && ActionSubjectCurrent(subject))
+                                    {
+                                        SetSel(FALSE, -1, TRUE);
+                                        PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
+                                    }
                                 }
                                 // RAII: indexes auto-deleted when scope exits
                                 //---  if any Salamander window is active, suspend mode ends
-                                EndStopRefresh();
-                                EndSuspendMode();
-                                FilesActionInProgress = FALSE;
+
                                 return;
                             }
                         }
@@ -921,7 +886,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
         case atDelete:
         {
             if (Configuration.CnfrmFileDirDel && recycle != 1)
-            { 
+            {
                 // Ask only if requested and if we don't use the SHFileOperation API for deletion
                 PromptResult pr = gPrompter->ConfirmDelete(str.GetW(), recycle == 1);
                 res = (pr.type == PromptResult::kYes ? IDOK : IDCANCEL);
@@ -940,7 +905,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
 
         case atChangeCase:
         {
-            CChangeCaseDlg dlg(HWindow, SelectionContainsDirectory());
+            CChangeCaseDlg dlg(HWindow, (actionItems.DirCount() != 0));
             res = (int)dlg.Execute();
             UpdateWindow(MainWindow->HWindow);
             changeCaseData.FileNameFormat = dlg.FileNameFormat;
@@ -949,24 +914,37 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
             break;
         }
         }
-        if (res == IDOK && // begin disk operation
-            CheckPath(TRUE) == ERROR_SUCCESS)
+        if (res == IDOK && ActionSubjectCurrent(subject) && // begin the captured disk operation
+            CheckPath(TRUE, sourcePath) == ERROR_SUCCESS && ActionSubjectCurrent(subject))
         {
             if (type == atDelete && recycle == 1)
             {
-                if (DeleteThroughRecycleBin(indexes.get(), count, f))
+                if (DeleteThroughRecycleBin(subject.Selection))
                 {
-                    SetSel(FALSE, -1, TRUE);                        // explicit redraw
-                    PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
+                    if (!subject.Tree && ActionSubjectCurrent(subject))
+                    {
+                        SetSel(FALSE, -1, TRUE);
+                        PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
+                    }
                     UpdateWindow(MainWindow->HWindow);
                 }
 
                 //---  refresh of directories that are not auto-refreshed
                 // change in the directory displayed in the panel and its subdirectories
-                MainWindow->PostChangeOnPathNotificationW(GetPathW(), TRUE);
+                MainWindow->PostChangeOnPathNotificationW(sourcePath, TRUE);
             }
             else
             {
+                const auto freeOperations = [](COperations* value)
+                {
+                    if (value)
+                    {
+                        if (!value->IsGood())
+                            value->ResetState();
+                        FreeScript(value);
+                    }
+                };
+                std::unique_ptr<COperations, decltype(freeOperations)> scriptOwner(nullptr, freeOperations);
                 COperations* script;
                 if (type == atCopy || type == atMove)
                 {
@@ -981,10 +959,17 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     {
                         subjectW = FormatStrW(subjectW.c_str(), formatedFileNameW.c_str());
                     }
-                    script = new COperations(1000, 500, subjectW.c_str(), GetPathW(), pathW.c_str());
+                    script = new COperations(1000, 500, subjectW.c_str(), sourcePath, pathW.c_str());
+                    scriptOwner.reset(script);
+                    if (script && operationDestination.Complete)
+                        script->DestinationCompleted = [complete = operationDestination.Complete,
+                            actual = sally::tabs::PanelLocation{sally::tabs::LocationKind::Disk, pathW, {}}](bool success) { complete(actual, success); };
                 }
                 else
+                {
                     script = new COperations(1000, 500, NULL, NULL, NULL);
+                    scriptOwner.reset(script);
+                }
                 if (script == NULL)
                     TRACE_E(LOW_MEMORY);
                 else
@@ -1006,12 +991,12 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         // Same defect as BuildScriptMain's fast-dir-move gate
                         // (fixed): asked of the CP_ACP mirrors, two different non-ASCII
                         // volumes can both render as '?'-strings and compare equal.
-                        // GetPathW()/pathW are already the wide mirrors in scope here.
-                        BOOL sameRootPath = HasTheSameRootPath(GetPathW(), pathW.c_str());
+                        // sourcePath/pathW are already the wide mirrors in scope here.
+                        BOOL sameRootPath = HasTheSameRootPath(sourcePath, pathW.c_str());
                         // Same defect, same wide mirrors, now via the new
                         // native-wide HasTheSameRootPathAndVolume implementation.
                         script->SameRootButDiffVolume = sameRootPath &&
-                                                        !HasTheSameRootPathAndVolume(GetPathW(), pathW.c_str());
+                                                        !HasTheSameRootPathAndVolume(sourcePath, pathW.c_str());
                         script->ShowStatus = !sameRootPath || script->SameRootButDiffVolume;
                         script->IsCopyOperation = FALSE;
                         script->IsCopyOrMoveOperation = TRUE;
@@ -1031,11 +1016,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     if (criteriaPtr != NULL && criteriaPtr->UseSpeedLimit)
                         script->SetSpeedLimit(TRUE, criteriaPtr->SpeedLimit);
                     HWND hFocusedWnd = GetFocus();
-                    CreateSafeWaitWindow(LoadStrW(IDS_ANALYSINGDIRTREEESC), NULL, 1000, TRUE, MainWindow->HWindow);
-                    MainWindow->StartAnimate(); // example of  its usage
-                    EnableWindow(MainWindow->HWindow, FALSE);
-
-                    HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+                    CPanelActionAnalysisScope analysis(*MainWindow);
+                    analysis.Begin(LoadStrW(IDS_ANALYSINGDIRTREEESC));
 
                     script->InvertRecycleBin = invertRecycleBin;
                     script->CanUseRecycleBin = canUseRecycleBin;
@@ -1050,7 +1032,12 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     BOOL res2 = BuildScriptMain(script, type, auxTargetPath, operationMask, count, indexes.get(),
                                                 f, NULL, type == atChangeCase ? &changeCaseData : NULL,
                                                 countSizeMode != 0,
-                                                criteriaPtr, auxTargetPathW);
+                                                criteriaPtr, auxTargetPathW, &subject.Selection,
+                                                subject.Tree ? nullptr : &subject.SourceIndexes,
+                                                [&]()
+                                                { return ActionSubjectCurrent(subject); });
+                    if (!ActionSubjectCurrent(subject))
+                        res2 = FALSE;
                     // ReanchorWideSourcePaths deleted — with the
                     // legacy do-loop gone, every op here is snapshot-built with
                     // explicit wide names; there is nothing to repair.
@@ -1058,9 +1045,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     BOOL emptyScript = script->Count == 0 && type != atCountSize;
 
                     // swapped to allow activation of the main window (must not be disabled), otherwise it switches to another app
-                    EnableWindow(MainWindow->HWindow, TRUE);
-                    DestroySafeWaitWindow();
-                    if (type == atCountSize) // additional directory sizes have been calculated
+                    analysis.EndAnalysis();
+                    if (type == atCountSize && !subject.Tree && ActionSubjectCurrent(subject)) // additional directory sizes have been calculated
                     {
                         // perform sorting if counting was done across multiple selected directories or all directories
                         if (((countSizeMode == 0 && dirs > 1) || countSizeMode == 2) && SortType == stSize)
@@ -1083,10 +1069,10 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     HWND hwnd = GetForegroundWindow();
                     while (hwnd != NULL && hwnd != MainWindow->HWindow)
                         hwnd = GetParent(hwnd);
-                    if (hwnd == MainWindow->HWindow)
+                    if (hwnd == MainWindow->HWindow && ActionSubjectCurrent(subject) && IsWindow(hFocusedWnd))
                         SetFocus(hFocusedWnd);
 
-                    SetCursor(oldCur);
+                    analysis.RestoreCursor();
 
                     BOOL cancel = FALSE;
                     if (!emptyScript && res2 && (type == atCopy || type == atMove))
@@ -1102,6 +1088,8 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                         }
                     }
 
+                    if (!ActionSubjectCurrent(subject))
+                        cancel = TRUE;
                     if (!cancel)
                     {
                         // prepare refresh of directories that are not auto-refreshed
@@ -1110,7 +1098,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             if (type == atDelete || type == atChangeCase || type == atMove)
                             {
                                 // change in the directory displayed in the panel and its subdirectories
-                                script->SetWorkPath1W(GetPathW(), TRUE);
+                                script->SetWorkPath1W(sourcePath, TRUE);
                             }
                             if (type == atCopy)
                             {
@@ -1140,16 +1128,21 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 UpdateWindow(MainWindow->HWindow);
                             if (!script->IsGood())
                                 script->ResetState();
-                            FreeScript(script);
+                            scriptOwner.reset();
                         }
                         else // removing selected index
                         {
+                            if (!emptyScript)
+                                scriptOwner.release(); // progress owns the submitted script
                             if (res2)
                             {
-                                SetSel(FALSE, -1, TRUE);                        // explicit redraw
-                                PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
+                                if (!subject.Tree && ActionSubjectCurrent(subject))
+                                {
+                                    SetSel(FALSE, -1, TRUE);
+                                    PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
+                                }
                             }
-                            if (!emptyScript && !nextFocusW.empty())
+                            if (!subject.Tree && ActionSubjectCurrent(subject) && !emptyScript && !nextFocusW.empty())
                             {
                                 NextFocusNameW = nextFocusW;
                                 DontClearNextFocusName = TRUE;
@@ -1162,7 +1155,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                             {
                                 if (!script->IsGood())
                                     script->ResetState();
-                                FreeScript(script);
+                                scriptOwner.reset();
                             }
                             UpdateWindow(MainWindow->HWindow);
                         }
@@ -1171,17 +1164,13 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                     {
                         if (!script->IsGood())
                             script->ResetState();
-                        FreeScript(script);
+                        scriptOwner.reset();
                     }
-                    MainWindow->StopAnimate(); // example of its usage
                 }
             }
         }
         // RAII: indexes auto-deleted when scope exits
         //---  if any Salamander window is active, suspend mode ends
-        EndStopRefresh();
-        EndSuspendMode();
-        FilesActionInProgress = FALSE;
     }
 }
 
@@ -1287,91 +1276,47 @@ BOOL EmailFilesAddDirectoryW(CSimpleMAPI* mapi, const wchar_t* path, BOOL* errGe
 // if everything succeeds, creates the email
 void CFilesWindow::EmailFiles()
 {
-    CALL_STACK_MESSAGE1("CFilesWindow::EmailFiles()");
-    if (Dirs->Count + Files->Count == 0)
+    if (!Is(ptDisk) || FilesActionInProgress)
         return;
-    if (!Is(ptDisk))
+    const auto subject = CaptureActionSubject(atCopy);
+    if (subject.Empty() || subject.Root || !ActionSubjectCurrent(subject))
         return;
-
-    BeginStopRefresh(); // the snooper takes a break
-
-    if (!FilesActionInProgress)
+    CPanelActionOperationScope operation(FilesActionInProgress);
+    auto mapi = std::make_unique<CSimpleMAPI>();
+    if (!mapi->Init(HWindow) || !ActionSubjectCurrent(subject))
+        return;
+    BOOL ignored = FALSE;
+    for (const auto& item : subject.Selection.Items)
     {
-        FilesActionInProgress = TRUE;
-
-        CSimpleMAPI* mapi = new CSimpleMAPI;
-        if (mapi != NULL)
+        if (!ActionSubjectCurrent(subject))
+            return;
+        const auto path = BuildPathW(subject.Selection.SourcePathW.c_str(), item.NameW.c_str());
+        if (item.IsDir)
         {
-            if (mapi->Init(HWindow))
-            {
-                BOOL send = TRUE;
-                int selCount = GetSelCount();
-                int alloc = (selCount == 0 ? 1 : selCount);
-
-                std::unique_ptr<int[]> indexes = std::make_unique<int[]>(alloc); // RAII: auto-deleted when scope exits
-                {
-                    HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-
-                    if (selCount > 0)
-                        GetSelItems(selCount, indexes.get());
-                    else
-                        indexes[0] = GetCaretIndex();
-
-                    CFileData* f;
-                    BOOL errGetFileSizeOfLnkTgtIgnAll = FALSE;
-                    for (int i = 0; i < alloc; i++)
-                    {
-                        if (indexes[i] >= 0 && indexes[i] < Dirs->Count + Files->Count)
-                        {
-                            BOOL isDir = indexes[i] < Dirs->Count;
-                            f = (indexes[i] < Dirs->Count) ? &Dirs->At(indexes[i]) : &Files->At(indexes[i] - Dirs->Count);
-                            // Built entirely from wide sources. The base is GetPathW()
-                            // rather than the removed ANSI mirror this used to be filled from, and
-                            // the leaf is f->Name, which is the exact wide name (P1.3 retired the
-                            // separate NameW mirror this comment used to reference).
-                            std::wstring itemPathW = GetPathW();
-                            SalPathAppendW(itemPathW, f->Name);
-                            if (isDir)
-                            {
-                                if (f->Attr & FILE_ATTRIBUTE_REPARSE_POINT)
-                                    continue;
-                                if (!EmailFilesAddDirectoryW(mapi, itemPathW.c_str(), &errGetFileSizeOfLnkTgtIgnAll))
-                                {
-                                    send = FALSE;
-                                    break;
-                                }
-                            }
-                            else
-                            {
-                                // links: f->Size == 0, file size must be obtained additionally via GetLinkTgtFileSize()
-                                BOOL cancel = FALSE;
-                                CQuadWord size = f->Size;
-                                if ((f->Attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0 &&
-                                    !GetLinkTgtFileSize(HWindow, itemPathW.c_str(), NULL, &size, &cancel, &errGetFileSizeOfLnkTgtIgnAll))
-                                {
-                                    size = f->Size;
-                                }
-                                std::wstring mapiName;
-                                if (cancel || !ResolveMapiAttachmentName(itemPathW, mapiName) ||
-                                    !mapi->AddFile(mapiName.c_str(), &size))
-                                {
-                                    send = FALSE;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    // RAII: indexes auto-deleted when scope exits
-                    SetCursor(oldCur);
-                }
-                if (send && mapi->GetFilesCount() == 0)
-                {
-                    // no file to send; display information and exit
-                    gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_WANTEMAIL_NOFILE));
-                    send = FALSE;
-                }
-                if (send)
-                {
+            if (item.Attr & FILE_ATTRIBUTE_REPARSE_POINT)
+                continue;
+            if (!EmailFilesAddDirectoryW(mapi.get(), path.c_str(), &ignored))
+                return;
+        }
+        else
+        {
+            BOOL cancel = FALSE;
+            CQuadWord size;
+            size.SetUI64(item.Size);
+            if (item.Attr & FILE_ATTRIBUTE_REPARSE_POINT)
+                GetLinkTgtFileSize(HWindow, path.c_str(), nullptr, &size, &cancel, &ignored);
+            std::wstring attachment;
+            if (cancel || !ResolveMapiAttachmentName(path, attachment) || !mapi->AddFile(attachment.c_str(), &size))
+                return;
+        }
+    }
+    if (!ActionSubjectCurrent(subject))
+        return;
+    if (!mapi->GetFilesCount())
+    {
+        gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_WANTEMAIL_NOFILE));
+        return;
+    }
                     bool confirmed = true;
                     bool dontShow = !Configuration.CnfrmSendEmail;
                     if (!dontShow)
@@ -1387,24 +1332,9 @@ void CFilesWindow::EmailFiles()
                         confirmed = (res.type == PromptResult::kYes);
                         Configuration.CnfrmSendEmail = !dontShow;
                     }
-                    if (confirmed)
-                    {
-                        SimpleMAPISendMail(mapi); // own thread; handles destruction of the 'mapi' object
-                    }
-                    else
-                        delete mapi;
-                }
-                else
-                    delete mapi;
-            }
-            else
-                delete mapi;
-        }
-        else
-            TRACE_E(LOW_MEMORY);
-        FilesActionInProgress = FALSE;
-    }
-    EndStopRefresh(); // the snooper starts again now
+
+                    if (confirmed && ActionSubjectCurrent(subject))
+                        SimpleMAPISendMail(mapi.release());
 }
 
 BOOL CFilesWindow::OpenFocusedInOtherPanel(BOOL activate)
@@ -1413,59 +1343,72 @@ BOOL CFilesWindow::OpenFocusedInOtherPanel(BOOL activate)
     if (otherPanel == NULL)
         return FALSE;
 
-    // allow opening the up-dir
-    //  if (FocusedIndex == 0 && FocusedIndex < Dirs->Count &&
-    //      strcmp(Dirs->At(0).Name, "..") == 0) return FALSE;   // do not handle the up-dir
-    if (FocusedIndex < 0 || FocusedIndex >= Files->Count + Dirs->Count)
-        return FALSE; // ignore invalid index
-
+    const auto destinationTab = otherPanel->Tabs.ActiveTab();
+    const auto sourceTab = Tabs.ActiveTab();
+    const auto sourceGeneration = ActionGeneration, destinationGeneration = otherPanel->ActionGeneration;
     std::wstring buff;
-
-    CFileData* file = (FocusedIndex < Dirs->Count) ? &Dirs->At(FocusedIndex) : &Files->At(FocusedIndex - Dirs->Count);
-
-    if (Is(ptDisk) || Is(ptZIPArchive))
+    if (Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
     {
-        GetGeneralPath(buff);
-        BOOL nethoodPath = FALSE;
-        if (FocusedIndex == 0 && 0 < Dirs->Count && wcscmp(Dirs->At(0).Name, L"..") == 0 &&
-            IsUNCRootPathW(buff.c_str())) // up-dir on a UNC root path => switch to Nethood
+        const auto subject = CaptureActionSubject(atCopy, 1);
+        if (subject.Empty() || !ActionSubjectCurrent(subject))
+            return FALSE;
+        buff = subject.AbsoluteFolder;
+    }
+    else
+    {
+        // allow opening the up-dir
+        //  if (FocusedIndex == 0 && FocusedIndex < Dirs->Count &&
+        //      strcmp(Dirs->At(0).Name, "..") == 0) return FALSE;   // do not handle the up-dir
+        if (FocusedIndex < 0 || FocusedIndex >= Files->Count + Dirs->Count)
+            return FALSE; // ignore invalid index
+
+        CFileData* file = (FocusedIndex < Dirs->Count) ? &Dirs->At(FocusedIndex) : &Files->At(FocusedIndex - Dirs->Count);
+
+        if (Is(ptDisk) || Is(ptZIPArchive))
         {
-            const size_t separator = buff.find(L'\\', 2);
-            CPluginData* nethoodPlugin = NULL;
-            std::wstring fsName;
-            if (separator != std::wstring::npos && Plugins.GetFirstNethoodPluginFSName(&fsName, &nethoodPlugin))
+            GetGeneralPath(buff);
+            BOOL nethoodPath = FALSE;
+            if (FocusedIndex == 0 && 0 < Dirs->Count && wcscmp(Dirs->At(0).Name, L"..") == 0 &&
+                IsUNCRootPathW(buff.c_str())) // up-dir on a UNC root path => switch to Nethood
             {
-                nethoodPath = TRUE;
-                const std::wstring server = buff.substr(0, separator);
-                buff = fsName;
-                buff += L':';
-                buff += server;
+                const size_t separator = buff.find(L'\\', 2);
+                CPluginData* nethoodPlugin = NULL;
+                std::wstring fsName;
+                if (separator != std::wstring::npos && Plugins.GetFirstNethoodPluginFSName(&fsName, &nethoodPlugin))
+                {
+                    nethoodPath = TRUE;
+                    const std::wstring server = buff.substr(0, separator);
+                    buff = fsName;
+                    buff += L':';
+                    buff += server;
+                }
+            }
+            if (!nethoodPath)
+            {
+                SalPathAppendW(buff, file->Name);
             }
         }
-        if (!nethoodPath)
+        else if (Is(ptPluginFS) && GetPluginFS()->NotEmpty())
         {
-            SalPathAppendW(buff, file->Name);
+            int isDir;
+            if (FocusedIndex == 0 && 0 < Dirs->Count && wcscmp(Dirs->At(0).Name, L"..") == 0)
+                isDir = 2;
+            else
+                isDir = (FocusedIndex < Dirs->Count ? 1 : 0);
+            std::wstring fullName;
+            if (GetPluginFS()->GetFullNameW(*file, isDir, fullName))
+            {
+                buff = GetPluginFS()->GetPluginFSName();
+                buff += L':';
+                buff += fullName;
+            }
+            else
+                buff.clear();
         }
     }
-    else if (Is(ptPluginFS) && GetPluginFS()->NotEmpty())
-    {
-        int isDir;
-        if (FocusedIndex == 0 && 0 < Dirs->Count && wcscmp(Dirs->At(0).Name, L"..") == 0)
-            isDir = 2;
-        else
-            isDir = (FocusedIndex < Dirs->Count ? 1 : 0);
-        std::wstring fullName;
-        if (GetPluginFS()->GetFullNameW(*file, isDir, fullName))
-        {
-            buff = GetPluginFS()->GetPluginFSName();
-            buff += L':';
-            buff += fullName;
-        }
-        else
-            buff.clear();
-    }
-
-    if (!buff.empty())
+    if (!buff.empty() && Tabs.ActiveTab().Id == sourceTab.Id && Tabs.ActiveTab().Lifetime == sourceTab.Lifetime &&
+        ActionGeneration == sourceGeneration && otherPanel->Tabs.ActiveTab().Id == destinationTab.Id &&
+        otherPanel->Tabs.ActiveTab().Lifetime == destinationTab.Lifetime && otherPanel->ActionGeneration == destinationGeneration)
     {
         int failReason;
         BOOL ret = otherPanel->ChangeDir(buff.c_str(), -1, NULL, 3 /* change-dir */, &failReason, FALSE);

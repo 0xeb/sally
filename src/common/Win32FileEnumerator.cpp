@@ -105,6 +105,7 @@ public:
         entry.lastAccessTime = state->findData.ftLastAccessTime;
         entry.lastWriteTime = state->findData.ftLastWriteTime;
         entry.attributes = state->findData.dwFileAttributes;
+        entry.reparseTag = state->findData.dwReserved0;
 
         return EnumResult::Ok();
     }

@@ -2172,3 +2172,32 @@ BEGIN
     IDS_ACTION_FIND_IGNORE_NAMES "&Directories to skip during search:"
     IDS_ACTION_FIND_IGNORE_CHANGED "Ignored directories changed in another window. Your edits have not been applied."
 END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "F&older tree\tCtrl+Shift+E"
+    IDS_TREE_FILES "Files"
+    IDS_TREE_RETRY "&Retry"
+    IDS_TREE_LOADING "Reading %s..."
+    IDS_TREE_UNAVAILABLE "This location is unavailable in a local folder tree."
+    IDS_TREE_LOWMEM "Not enough memory. Retry the folder listing."
+    IDS_TREE_SHOWOWNER "Show owning tree"
+    IDS_TREE_SHOWFILES "Show Files companion"
+    IDS_TREE_MENU "Tab menu"
+    IDS_TREE_STOP "&Stop reading"
+    IDS_TREE_OWNED "This Files tab belongs to its tree. Close or change the owning tree instead."
+    IDS_TREE_ROOTOP "This operation acts on a folder, not a drive root."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Reading stopped."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — unavailable"
+    IDS_SYNC_FAILED_HEADING "Cannot open %s"
+    IDS_SYNC_RETURN_FOLDER "Return to %s"
+    IDS_SYNC_RETURN "Return to previous folder"
+END

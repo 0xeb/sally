@@ -5,6 +5,8 @@
 
 #include "common/commands/ActionDispatcher.h"
 #include "plugins/shared/spl_actions.h"
+#include "common/OperationDestination.h"
+#include "common/PanelActionSubject.h"
 #include "command_actions_palette.h"
 #include "common/commands/PluginActionLifetime.h"
 #include "common/commands/PluginActionMetadata.h"
@@ -71,6 +73,9 @@ public:
     struct MainPanelCapture
     {
         std::uint32_t Panel = 0;
+        std::wstring PluginOwner;
+        bool ItemContext = true;
+        std::shared_ptr<const PanelActionSubject> Subject;
         HWND NativeMenu = nullptr;
         std::uintptr_t NativeMenuCookie = 0;
         bool MenuBarLoop = false;
@@ -84,8 +89,9 @@ public:
         std::function<std::optional<MainMenuCapture>()> Capture;
         std::function<DispatchResult(const std::wstring&, const MainMenuCapture&)> Invoke;
         std::function<std::shared_ptr<const Origin>()> CaptureTarget;
-        std::function<std::optional<MainPanelCapture>(std::uint32_t)> CapturePanel;
+        std::function<std::optional<MainPanelCapture>(std::uint32_t, const std::wstring&)> CapturePanel;
         std::function<SallyActionStatusV1(const MainPanelCapture&, SallyActionMainPanelCallbackV1, void*)> InvokePanel;
+        std::function<std::optional<sally::tabs::OperationDestination>(std::uint32_t, const std::wstring&, unsigned, const std::wstring&)> CaptureDestination;
     };
     void SetMainMenuTransport(MainMenuTransport transport);
     // Host-only native presentation transport; empty callbacks use Win32.

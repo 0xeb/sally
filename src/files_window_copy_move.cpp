@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/OperationOutcome.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
+#include "action_subject_native.h"
 #include "usermenu.h"
 #include "execute.h"
 #include "plugins.h"
@@ -37,40 +39,41 @@
 #include "common/CSelectionSnapshot.h"
 #include <limits>
 
+namespace
+{
+    EActionType SnapshotAction(CActionType type)
+    {
+        switch (type)
+        {
+        case atCopy:
+            return EActionType::Copy;
+        case atMove:
+            return EActionType::Move;
+        case atDelete:
+            return EActionType::Delete;
+        case atCountSize:
+            return EActionType::CountSize;
+        case atChangeAttrs:
+            return EActionType::ChangeAttrs;
+        case atChangeCase:
+            return EActionType::ChangeCase;
+        case atRecursiveConvert:
+            return EActionType::RecursiveConvert;
+        case atConvert:
+            return EActionType::Convert;
+        }
+
+        return EActionType::Copy;
+    }
+} // namespace
+
 CSelectionSnapshot CFilesWindow::TakeSnapshot(CActionType type, int selCount,
                                               int* selection, CFileData* oneFile)
 {
     CSelectionSnapshot snap;
     snap.SourcePathW = GetPathW();
 
-    // Map CActionType to EActionType
-    switch (type)
-    {
-    case atCopy:
-        snap.Action = EActionType::Copy;
-        break;
-    case atMove:
-        snap.Action = EActionType::Move;
-        break;
-    case atDelete:
-        snap.Action = EActionType::Delete;
-        break;
-    case atCountSize:
-        snap.Action = EActionType::CountSize;
-        break;
-    case atChangeAttrs:
-        snap.Action = EActionType::ChangeAttrs;
-        break;
-    case atChangeCase:
-        snap.Action = EActionType::ChangeCase;
-        break;
-    case atRecursiveConvert:
-        snap.Action = EActionType::RecursiveConvert;
-        break;
-    case atConvert:
-        snap.Action = EActionType::Convert;
-        break;
-    }
+    snap.Action = SnapshotAction(type);
 
     // Capture selected items
     if (selCount > 0 || oneFile != NULL)
@@ -97,6 +100,13 @@ CSelectionSnapshot CFilesWindow::TakeSnapshot(CActionType type, int selCount,
             item.Size = file->Size.Value;
             item.Attr = file->Attr;
             item.LastWrite = file->LastWrite;
+            if (file->DosName)
+                item.DosNameW = file->DosName;
+            if (file->Ext)
+                item.ExtensionOffset = static_cast<std::size_t>(file->Ext - file->Name);
+            item.IsLink = file->IsLink != 0;
+            item.Archive = file->Archive != 0;
+            item.SizeKnown = file->SizeValid != 0;
 
             snap.Items.push_back(std::move(item));
         } while (i < selCount);
@@ -750,7 +760,8 @@ BOOL CanBuildFirstTrancheFromSnapshot(BOOL isDiskPanel, CActionType type,
                                       CCriteriaData* filterCriteria,
                                       const CSelectionSnapshot& snapshot)
 {
-    if (!isDiskPanel || snapshot.Items.empty())
+    if (!isDiskPanel || (snapshot.Items.empty() && !snapshot.CountSourceDirectory) ||
+        (snapshot.CountSourceDirectory && type != atCountSize))
         return FALSE;
     if (onlySize && type != atCountSize)
         return FALSE; // counting is the one legitimate onlySize flow
@@ -1221,7 +1232,7 @@ namespace
 
 } // namespace
 
-BOOL CFilesWindow::MakeFileList(HANDLE hFile)
+BOOL CFilesWindow::MakeFileList(HANDLE hFile, const sally::commands::PanelActionSubject* explicitSubject)
 {
     CALL_STACK_MESSAGE_NONE
     BOOL ret = TRUE;
@@ -1229,48 +1240,44 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
     if (FilesActionInProgress)
         return FALSE;
 
-    FilesActionInProgress = TRUE;
-
-    int focusIndex = 0;
-    int alloc;
-    int count = GetSelCount();
-    if (count == 0)
+    const auto subject = explicitSubject ? *explicitSubject : CaptureActionSubject(atCopy);
+    if (subject.Empty() || subject.Root || !ActionSubjectCurrent(subject))
+        return FALSE;
+    CPanelActionOperationScope operation(FilesActionInProgress);
+    CActionSubjectMetadata metadata(subject);
+    const int alloc = metadata.Count();
+    // Provider PluginData belongs to the actual provider listing. Its legacy Files
+    // adapter stays synchronous and guarded; disk/Tree metadata is fully owned.
+    const auto itemAt = [&](int i) -> CFileData&
     {
-        focusIndex = GetCaretIndex();
-        alloc = 1;
-    }
-    else
-        alloc = count;
+        if (Is(ptDisk))
+            return metadata.At(i);
+        const int index = subject.SourceIndexes.at(i);
+        return index < Dirs->Count ? Dirs->At(index) : Files->At(index - Dirs->Count);
+    };
+    int files = 0;
+    int dirs = 0;
+    CFileData* f;
 
-    std::unique_ptr<int[]> indexes = std::make_unique<int[]>(alloc); // RAII: auto-deleted when scope exits
-    if (count > 0)
-        GetSelItems(count, indexes.get());
-    else
-        indexes[0] = focusIndex;
-
-        int files = 0;
-        int dirs = 0;
-        CFileData* f;
-
-        // in the first phase, compute maximum width of variables (if some use $(name:max))
-        int maxSizes[100];
-        int maxSizesCount = 100;
-        ZeroMemory(maxSizes, sizeof(maxSizes));
-        int i;
-        for (i = 0; i < alloc; i++)
+    // in the first phase, compute maximum width of variables (if some use $(name:max))
+    int maxSizes[100];
+    int maxSizesCount = 100;
+    ZeroMemory(maxSizes, sizeof(maxSizes));
+    int i;
+    for (i = 0; i < alloc; i++)
+    {
+        if (ActionSubjectCurrent(subject))
         {
-            if (indexes[i] >= 0 && indexes[i] < Dirs->Count + Files->Count)
-            {
-                f = (indexes[i] < Dirs->Count) ? &Dirs->At(indexes[i]) : &Files->At(indexes[i] - Dirs->Count);
+            f = &itemAt(i);
 
-                if (!ExpandMakeFileListW(HWindow, Configuration.FileListHistory[0], &PluginData, f,
-                                         indexes[i] < Dirs->Count, NULL, TRUE, maxSizes, maxSizesCount,
-                                         ValidFileData, GetPathW(), i != 0))
-                {
-                    FilesActionInProgress = FALSE;
-                    return FALSE;
-                }
+            if (!ExpandMakeFileListW(HWindow, Configuration.FileListHistory[0], &PluginData, f,
+                                     i < metadata.DirCount(), NULL, TRUE, maxSizes, maxSizesCount,
+                                     ValidFileData, subject.Selection.SourcePathW.c_str(), i != 0))
+            {
+
+                return FALSE;
             }
+        }
         }
         std::wstring output;
         sally::file_list::TextEncoding outputEncoding = sally::file_list::TextEncoding::LegacyAcp;
@@ -1279,24 +1286,26 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
         // in the second phase, apply these widths
         for (i = 0; i < alloc; i++)
         {
-            if (indexes[i] >= 0 && indexes[i] < Dirs->Count + Files->Count)
+            if (ActionSubjectCurrent(subject))
             {
-                f = (indexes[i] < Dirs->Count) ? &Dirs->At(indexes[i]) : &Files->At(indexes[i] - Dirs->Count);
+                f = &itemAt(i);
 
                 std::wstring buff;
                 if (ExpandMakeFileListW(HWindow, Configuration.FileListHistory[0], &PluginData, f,
-                                        indexes[i] < Dirs->Count, &buff, FALSE, maxSizes, maxSizesCount,
-                                        ValidFileData, GetPathW(), TRUE))
+                                        i < metadata.DirCount(), &buff, FALSE, maxSizes, maxSizesCount,
+                                        ValidFileData, subject.Selection.SourcePathW.c_str(), TRUE))
                 {
                     output += buff;
                 }
                 else
                 {
-                    FilesActionInProgress = FALSE;
+
                     return FALSE;
                 }
             }
         }
+        if (!ActionSubjectCurrent(subject))
+            return FALSE;
         uint64_t pos = 0;
         const FileResult position = gFileSystem->SeekHandle(hFile, 0, FILE_CURRENT, &pos);
         bool hasUtf8Bom = false;
@@ -1306,7 +1315,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
         if (!bomResult.success)
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(bomResult.errorCode).c_str());
-            FilesActionInProgress = FALSE;
+
             return FALSE;
         }
         // Appending follows the existing file's marked encoding even when this
@@ -1320,7 +1329,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE),
                                  GetErrorTextOwned(encodeResult.Win32Error).c_str());
-            FilesActionInProgress = FALSE;
+
             return FALSE;
         }
         if (outputEncoding == sally::file_list::TextEncoding::LegacyAcp)
@@ -1328,7 +1337,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
             if (!WriteAll(hFile, encodedOutput.data(), encodedOutput.length()))
             {
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(GetLastError()).c_str());
-                FilesActionInProgress = FALSE;
+
                 return FALSE;
             }
         }
@@ -1337,7 +1346,7 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
             if (pos > 0 && !hasUtf8Bom)
             {
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), L"Cannot append Unicode file-list output to a non-Unicode file.");
-                FilesActionInProgress = FALSE;
+
                 return FALSE;
             }
             const BYTE bom[] = {0xEF, 0xBB, 0xBF};
@@ -1345,12 +1354,12 @@ BOOL CFilesWindow::MakeFileList(HANDLE hFile)
                 !WriteAll(hFile, encodedOutput.data(), encodedOutput.length()))
             {
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(GetLastError()).c_str());
-                FilesActionInProgress = FALSE;
+
                 return FALSE;
             }
         }
     // RAII: indexes auto-deleted when scope exits
-    FilesActionInProgress = FALSE;
+
     return TRUE;
 }
 
@@ -1528,6 +1537,10 @@ BOOL CFilesWindow::MoveFiles(const wchar_t* source, const wchar_t* target, const
             }
             SetCursor(oldCur);
             DestroySafeWaitWindow();
+            if (!scriptOK || script->BuildHadOmissions) sally::operations::OutcomeScope::Omitted();
+            // This modal worker must preserve omissions for the enclosing archive operation.
+            if (auto outcome = sally::operations::OutcomeScope::CurrentFlag())
+                script->DestinationCompleted = [outcome](bool full) { if (!full) outcome->store(true); };
             // script built, let it execute
             if (script->Count != 0)
             {
@@ -1845,10 +1858,23 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
                                    int* selection, CFileData* oneFile,
                                    CAttrsData* attrsData, CChangeCaseData* chCaseData,
                                    BOOL onlySize, CCriteriaData* filterCriteria,
-                                   const wchar_t* targetPathW)
+                                   const wchar_t* targetPathW, const CSelectionSnapshot* explicitSnapshot,
+                                   const std::vector<int>* sourceIndexes, const FileActionValidation& writebackValid)
 {
     CALL_STACK_MESSAGE5("CFilesWindow::BuildScriptMain(, %d, %ls, %ls, %d, , , , , ,)",
                         type, targetPath, mask, selCount);
+    const auto capturedTab = Tabs.ActiveTab().Id;
+    const auto capturedLifetime = Tabs.ActiveTab().Lifetime;
+    const auto capturedGeneration = ActionGeneration;
+    const std::wstring capturedLocation = GetPathW();
+    const auto current = [&]()
+    {
+        if (writebackValid && !writebackValid())
+            return false;
+        return Tabs.ActiveTab().Id == capturedTab && Tabs.ActiveTab().Lifetime == capturedLifetime &&
+               ActionGeneration == capturedGeneration && capturedLocation == GetPathW();
+    };
+    const wchar_t* sourceRoot = explicitSnapshot ? explicitSnapshot->SourcePathW.c_str() : GetPathW();
     // count == 0, selection == NULL => oneFile points to the current file
     // otherwise selection contains indexes of the count selected items in the filebox
     if (!script->IsGood())
@@ -1869,18 +1895,18 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     if (type == atCopy || type == atMove)
     {
         UINT sourceType = DRIVE_REMOTE;
-        if (GetPathW()[0] != L'\\') // not a UNC path (those are always "remote")
+        if (sourceRoot[0] != L'\\') // not a UNC path (those are always "remote")
         {
             // Asked of the mirror, this returns the drive type of whatever
             // the '?'-string names - or DRIVE_NO_ROOT_DIR for nothing at all. It decides
             // RemovableSrcDisk, which current directory to sit in, and the fast-dir-move
             // gate below, so a wrong answer here mis-plans the whole operation.
-            sourceType = MyGetDriveTypeW(GetPathW());
+            sourceType = MyGetDriveTypeW(sourceRoot);
         }
 
         if (sourceType == DRIVE_REMOTE || sourceType == DRIVE_REMOVABLE)
         {
-            gEnvironment->SetCurrentDirectory(GetPathW());
+            gEnvironment->SetCurrentDirectory(sourceRoot);
         }
         else if (targetPathW != NULL && targetPathW[0] != 0)
             gEnvironment->SetCurrentDirectory(targetPathW); // the typed destination, unnarrowed
@@ -1892,13 +1918,13 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
 
         if (fastDirectoryMove &&                            // fast-dir-move isn't globally disabled
             sourceType == DRIVE_REMOTE && type == atMove && // network disk + move operation
-            HasTheSameRootPath(GetPathW(),
+            HasTheSameRootPath(sourceRoot,
                                targetPathW != NULL && targetPathW[0] != 0 ? targetPathW : targetPath)) // + within the same drive
         {                                                   // detect Novell disks - fast-directory-move doesn't work on them
             // Completes the fast-dir-move gate started above: the same-root
             // test went wide in the previous round, but the provider lookup was still
             // matching the CP_ACP mirror against the ANSI network enumeration.
-            if (IsNOVELLDriveW(GetPathW()))
+            if (IsNOVELLDriveW(sourceRoot))
                 fastDirectoryMove = Configuration.NetwareFastDirMove;
         }
 
@@ -1908,7 +1934,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
             if (sourceType == DRIVE_REMOTE)
             {
                 DWORD dummy, flags;
-                if (GetFileSystemNameForPathW(GetPathW(), &dummy, &flags, fsName) &&
+                if (GetFileSystemNameForPathW(sourceRoot, &dummy, &flags, fsName) &&
                     StrICmpW(fsName.c_str(), L"CDFS") == 0)
                 {
                     script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);
@@ -1946,14 +1972,14 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
 
     // file access is much faster in the current directory/disk
     if (type != atMove && type != atCopy)
-        gEnvironment->SetCurrentDirectory(GetPathW());
+        gEnvironment->SetCurrentDirectory(sourceRoot);
 
     GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
 
-    std::wstring sourcePath = GetPathW();
-    // GetPathW() is already the authoritative wide panel path; no ansi-fallback
+    std::wstring sourcePath = sourceRoot;
+    // sourceRoot is already the authoritative wide panel path; no ansi-fallback
     // projection is needed here (EffectivePanelPathW would just return it back).
-    const wchar_t* sourcePathWArg = GetPathW();
+    const wchar_t* sourcePathWArg = sourceRoot;
 
     BOOL sourceSupADS = FALSE;
     BOOL targetSupADS = FALSE;
@@ -2026,12 +2052,13 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         }
     }
 
-    CSelectionSnapshot snapshot = TakeSnapshot(type, selCount, selection, oneFile);
+    CSelectionSnapshot snapshot = explicitSnapshot ? *explicitSnapshot : TakeSnapshot(type, selCount, selection, oneFile);
+    snapshot.Action = SnapshotAction(type); // final dialog choice owns recursion/action semantics
     BOOL snapshotTargetNamesReady = TRUE;
     if (type == atCopy || type == atMove)
         snapshotTargetNamesReady = PopulateSnapshotTargetNames(snapshot, mask);
 
-    if (selCount > 0 || oneFile != NULL)
+    if (explicitSnapshot || selCount > 0 || oneFile != NULL)
     {
         if (type == atMove || type == atCopy) // outside Copy and Move it makes no sense to check
         {
@@ -2166,14 +2193,24 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
 
             // CountSize: write the per-item deltas back into the
             // panel rows (legacy did this inside its do-loop, copy_move :2408).
-            if (type == atCountSize)
+            if (type == atCountSize && current() && (!explicitSnapshot || sourceIndexes))
             {
                 for (int wj = 0; wj < selCount && wj < (int)bsState.PerItemTotalSizes.size(); wj++)
                 {
-                    CFileData* wf = (selection[wj] < Dirs->Count)
-                                        ? &Dirs->At(selection[wj])
-                                        : &Files->At(selection[wj] - Dirs->Count);
-                    if (selection[wj] < Dirs->Count)
+                    if (!current() || (sourceIndexes && static_cast<std::size_t>(wj) >= sourceIndexes->size()))
+                        break;
+                    const int liveIndex = sourceIndexes ? sourceIndexes->at(static_cast<std::size_t>(wj)) : selection[wj];
+                    if (liveIndex < 0 || liveIndex >= Dirs->Count + Files->Count ||
+                        static_cast<std::size_t>(wj) >= snapshot.Items.size())
+                        continue;
+                    const auto& captured = snapshot.Items[static_cast<std::size_t>(wj)];
+                    const auto& live = liveIndex < Dirs->Count ? Dirs->At(liveIndex) : Files->At(liveIndex - Dirs->Count);
+                    if (captured.NameW != live.Name || captured.IsDir != (liveIndex < Dirs->Count))
+                        continue;
+                    CFileData* wf = (liveIndex < Dirs->Count)
+                                        ? &Dirs->At(liveIndex)
+                                        : &Files->At(liveIndex - Dirs->Count);
+                    if (liveIndex < Dirs->Count)
                     {
                         wf->Size.SetUI64(bsState.PerItemTotalSizes[wj]);
                         wf->SizeValid = 1;

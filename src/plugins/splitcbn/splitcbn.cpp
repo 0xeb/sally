@@ -15,9 +15,6 @@
 #include "splitcbn_text.h"
 #include "split_target_path.h"
 #include "command_actions.h"
-#if defined(_M_IX86)
-#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
-#endif
 extern "C" SallyActionStatusV1 SALLY_ACTION_CALL SallyPluginConnectActionsV1(
     const SallyActionHostV1* host, std::uint64_t connection, SallyActionPluginV1* plugin)
 {
@@ -382,25 +379,24 @@ BOOL Error2(HWND hParent, int title, int error, ...)
     return FALSE;
 }
 
-BOOL GetTargetDir(std::wstring& targetDir, const wchar_t* subdirName, BOOL bSplit)
+BOOL GetTargetDir(std::wstring& targetDir, const wchar_t* subdirName, BOOL bSplit, const std::wstring* source, const std::wstring* opposite)
 {
     // This function returns the target directory for split or combine, respecting the configuration
     // configSplitToOther/configCombineToOther. If the target path would lead into an archive
     // or to a file system plugin, regardless of the configuration the source panel path is offered,
     // which is always guaranteed to be PATH_TYPE_WINDOWS (thanks to the menu enablers).
 
-    int type;
-    if (!SPLGetPanelPathOwned(
-            SalamanderGeneral,
-            (bSplit ? configSplitToOther : configCombineToOther) ? PANEL_TARGET : PANEL_SOURCE,
-            targetDir, &type))
-        return FALSE;
+    if (source && opposite)
+        targetDir = (bSplit ? configSplitToOther : configCombineToOther) ? *opposite : *source;
+    else
+    {
+        int type;
+        if (!SPLGetPanelPathOwned(SalamanderGeneral,
+            (bSplit ? configSplitToOther : configCombineToOther) ? PANEL_TARGET : PANEL_SOURCE, targetDir, &type)) return FALSE;
+        if (type != PATH_TYPE_WINDOWS && !SPLGetPanelPathOwned(SalamanderGeneral, PANEL_SOURCE, targetDir)) return FALSE;
+    }
 
-    if (type != PATH_TYPE_WINDOWS)
-        if (!SPLGetPanelPathOwned(SalamanderGeneral, PANEL_SOURCE, targetDir))
-            return FALSE;
-
-    if (bSplit && configSplitToSubdir && subdirName != NULL)
+    if (bSplit && configSplitToSubdir && subdirName != NULL && !targetDir.empty())
     {
         // StripExtension is the bare-FILENAME helper and scans the whole string, so a dot in a
         // parent directory ("C:\Builds\v1.2\bigfile") would cut the path there. SalPathRemoveExtension

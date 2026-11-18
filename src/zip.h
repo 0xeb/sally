@@ -83,8 +83,11 @@ protected:
 // CSalamanderForOperations
 //
 
+#include "common/OperationOutcome.h"
+
 class CSalamanderForOperations : public CSalamanderForOperationsAbstract
 {
+    sally::operations::OutcomeScope Outcome;
 protected:
     CFilesWindow* Panel;
     CZIPUnpackProgress UnpackProgress; // UnpackProgress dialog

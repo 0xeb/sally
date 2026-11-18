@@ -11,7 +11,7 @@ namespace sally::tabs
 PanelTabSet::PanelTabSet()
 {
     TabRecord first;
-    first.Id = TakeId();
+    first.Id = TakeId(); first.Lifetime = first.Id;
     Tabs.push_back(first);
 }
 
@@ -25,12 +25,76 @@ std::size_t PanelTabSet::IndexOf(std::uint32_t id) const
     return npos;
 }
 
+void PanelTabSet::SeedOrdinaryRecency()
+{
+    if (OrdinaryMruSeeded) return;
+    OrdinaryTabRecency seeded;
+    const auto add = [&](std::size_t at) { if (Tabs[at].Role == TabRole::Browser) seeded.Ids[seeded.Count++] = Tabs[at].Id; };
+    add(ActiveIndex);
+    for (auto at = ActiveIndex; at > 0;) add(--at);
+    for (auto at = ActiveIndex + 1; at < Tabs.size(); ++at) add(at);
+    OrdinaryMru = std::move(seeded);
+    OrdinaryMruSeeded = true;
+}
+
+void PanelTabSet::RecordCommittedActivation()
+{
+    SeedOrdinaryRecency();
+    OrdinaryTabRecency next;
+    if (ActiveTab().Role == TabRole::Browser) next.Ids[next.Count++] = ActiveTab().Id;
+    for (const auto id : OrdinaryMru)
+    {
+        const auto at = IndexOf(id);
+        if (at != npos && Tabs[at].Role == TabRole::Browser && id != ActiveTab().Id && next.Count < kMaxTabs)
+            next.Ids[next.Count++] = id;
+    }
+    OrdinaryMru = next;
+}
+
+std::size_t PanelTabSet::RestoreAfterCompanion(std::uint32_t removing) const
+{
+    if (ActiveTab().Id != removing && ActiveTab().Role != TabRole::OwnedFiles) return ActiveIndex;
+    for (auto id : OrdinaryMru)
+    {
+        const auto at = IndexOf(id);
+        if (at != npos && At(at).Id != removing && At(at).Role == TabRole::Browser) return at;
+    }
+    const auto from = IndexOf(removing);
+    if (from == npos) return npos;
+    for (bool ordinaryOnly : {true, false})
+        for (size_t distance = 1; distance < Count(); ++distance)
+        {
+            const auto eligible = [&](size_t at) { return ordinaryOnly ? At(at).Role == TabRole::Browser : At(at).Role != TabRole::OwnedFiles; };
+            if (distance <= from && eligible(from - distance)) return from - distance;
+            if (from + distance < Count() && eligible(from + distance)) return from + distance;
+        }
+    return npos;
+}
+
+std::optional<PanelLocation> PanelTabSet::SuccessfulDestination(const std::wstring& family) const
+{
+    const auto found = SuccessfulDestinations.find(family);
+    return found == SuccessfulDestinations.end() ? std::optional<PanelLocation>{} : found->second;
+}
+
+void PanelTabSet::RecordSuccessfulDestination(const std::wstring& family, PanelLocation location)
+{
+    if (!family.empty() && !location.Primary.empty() && (SuccessfulDestinations.size() < 64 || SuccessfulDestinations.count(family)))
+        SuccessfulDestinations[family] = std::move(location);
+}
+
 std::size_t PanelTabSet::InsertAfterActive(TabRecord record, bool atEnd)
 {
     if (IsFull())
         return npos;
     record.Id = TakeId();
+    if (!record.Id) return npos;
+    record.Lifetime = record.Id;
     record.Locked = false;
+    record.Role = TabRole::Browser;
+    record.PairKey = 0; record.SyncMarker = 0; record.PendingLocation.reset();
+    record.ExpandedFolders.clear();
+    record.TreeTopFolder.clear();
     const std::size_t at = atEnd ? Tabs.size() : ActiveIndex + 1;
     Tabs.insert(Tabs.begin() + static_cast<std::ptrdiff_t>(at), std::move(record));
     return at;
@@ -56,7 +120,7 @@ PanelTabSet::CloseResult PanelTabSet::Erase(std::size_t index, bool remember)
         return CloseResult::Locked;
     if (remember)
     {
-        Closed.push_back(Tabs[index]);
+        Closed.push_back({Tabs[index]});
         if (Closed.size() > kMaxClosed)
             Closed.erase(Closed.begin());
     }
@@ -77,9 +141,9 @@ std::size_t PanelTabSet::CloseOthers(std::size_t index)
     // Close from the right so indexes on the left stay valid; locked tabs stay.
     for (std::size_t i = Tabs.size(); i-- > 0;)
     {
-        if (i == index || Tabs[i].Locked)
+        if (i == index || Tabs[i].Locked || Tabs.size() <= 1)
             continue;
-        Closed.push_back(Tabs[i]);
+        Closed.push_back({Tabs[i]});
         if (Closed.size() > kMaxClosed)
             Closed.erase(Closed.begin());
         Tabs.erase(Tabs.begin() + static_cast<std::ptrdiff_t>(i));
@@ -122,12 +186,14 @@ std::size_t PanelTabSet::ReopenClosed()
 {
     if (Closed.empty() || IsFull())
         return npos;
-    TabRecord record = Closed.back();
-    Closed.pop_back();
-    const std::uint32_t id = record.Id; // a reopened tab keeps its id (it never was reused)
+    TabRecord record = Closed.back().Tab;
+    const std::uint32_t id = TakeId();
+    if (!id) return npos;
+    record.Lifetime = id; record.PairKey = 0; record.SyncMarker = 0; record.PendingLocation.reset();
     const std::size_t at = ActiveIndex + 1;
     Tabs.insert(Tabs.begin() + static_cast<std::ptrdiff_t>(at), std::move(record));
     Tabs[at].Id = id;
+    Closed.pop_back();
     return at;
 }
 
@@ -163,6 +229,11 @@ bool PanelTabSet::Activate(std::size_t index)
 
 void PanelTabSet::Replace(std::vector<TabRecord> records, std::size_t active)
 {
+    if (NextId >= UINT32_MAX - (std::max)(size_t{1}, (std::min)(records.size(), kMaxTabs))) return;
+    DestinationSessionIdentity = std::make_shared<const unsigned char>(0);
+    OrdinaryMruSeeded = false;
+    OrdinaryMru = {};
+    SuccessfulDestinations.clear();
     if (records.size() > kMaxTabs)
         records.resize(kMaxTabs);
     Tabs.clear();
@@ -170,12 +241,14 @@ void PanelTabSet::Replace(std::vector<TabRecord> records, std::size_t active)
     for (TabRecord& record : records)
     {
         record.Id = TakeId();
+        if (!record.Id) break;
+        record.Lifetime = record.Id;
         Tabs.push_back(std::move(record));
     }
     if (Tabs.empty())
     {
         TabRecord first;
-        first.Id = TakeId();
+        first.Id = TakeId(); first.Lifetime = first.Id;
         Tabs.push_back(first);
     }
     ActiveIndex = active < Tabs.size() ? active : 0;
@@ -206,7 +279,7 @@ bool IsDriveRoot(const std::wstring& path)
 
 } // namespace
 
-std::wstring DisplayTitle(const TabRecord& record)
+std::wstring DisplayTitle(const TabRecord& record, const std::wstring& filesTitle)
 {
     if (!record.Title.empty())
         return record.Title;
@@ -290,10 +363,52 @@ bool ShadesFor(TabColor color, bool dark, TabColorShades& shades)
     return true;
 }
 
+namespace
+{
+std::wstring EncodeNames(const std::vector<std::wstring>& names)
+{
+    std::wstring value;
+    for (const auto& name : names) value += std::to_wstring(name.size()) + L":" + name;
+    return value;
+}
+std::vector<std::wstring> DecodeNames(const std::wstring& value)
+{
+    std::vector<std::wstring> names;
+    size_t at = 0;
+    while (at < value.size())
+    {
+        size_t count = 0, digits = 0;
+        while (at < value.size() && value[at] >= L'0' && value[at] <= L'9')
+        {
+            const size_t digit = value[at++] - L'0';
+            if (count > (value.size() - digit) / 10) return {};
+            count = count * 10 + digit; ++digits;
+        }
+        if (!digits || at == value.size() || value[at++] != L':' || count > value.size() - at) return {};
+        names.emplace_back(value.substr(at, count)); at += count;
+    }
+    return names;
+}
+}
+
 TabValues Encode(const TabRecord& record)
 {
     TabValues values;
     values.Numbers[kTabValueKind] = static_cast<DWORD>(record.Kind);
+    values.Numbers[kTabValueSchema] = 2;
+    values.Numbers[kTabValuePresentation] = record.Role == TabRole::Tree ? 1 : 0;
+    values.Numbers[kTabValueShowFolders] = record.ShowFolders ? 1 : 0;
+    values.Numbers[kTabValueMarker] = record.SyncMarker;
+    if (record.PairKey) values.Strings[kTabValueLink] = std::to_wstring(record.PairKey);
+    if (!record.ExpandedFolders.empty()) values.Strings[kTabValueExpansion] = EncodeNames(record.ExpandedFolders);
+    if (!record.TreeTopFolder.empty()) values.Strings[kTabValueTreeTop] = record.TreeTopFolder;
+    if (!record.SelectedNames.empty()) values.Strings[kTabValueSelection] = EncodeNames(record.SelectedNames);
+    if (record.PendingLocation && record.PairKey)
+    {
+        values.Numbers[kTabValuePendingKind] = static_cast<DWORD>(record.PendingLocation->Kind);
+        values.Strings[kTabValuePendingPath] = record.PendingLocation->Primary;
+        values.Strings[kTabValuePendingInner] = record.PendingLocation->Secondary;
+    }
     values.Strings[kTabValuePath] = record.Primary;
     if (!record.Secondary.empty())
         values.Strings[kTabValueInner] = record.Secondary;
@@ -335,7 +450,43 @@ bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, Tab
     record.Primary = text(kTabValuePath);
     if (record.Primary.empty())
         return false;
+    const bool legacy = values.Numbers.find(kTabValueSchema) == values.Numbers.end();
+    const bool current = number(kTabValueSchema, 0) == 2;
+    const DWORD role = legacy ? number(kTabValueRole, 0) : current ? number(kTabValuePresentation, 0) : 0;
+    record.DecodedSchema = legacy ? 1 : current ? 2 : 0;
+    record.LegacyRole = legacy ? static_cast<int>(role) : 0;
+    const bool localSyntax = record.Primary.size() >= 3 &&
+        ((record.Primary[0] >= L'A' && record.Primary[0] <= L'Z') || (record.Primary[0] >= L'a' && record.Primary[0] <= L'z')) &&
+        record.Primary[1] == L':' && (record.Primary[2] == L'\\' || record.Primary[2] == L'/');
+    record.Role = role == 1 && record.Kind == LocationKind::Disk && localSyntax ? TabRole::Tree : TabRole::Browser;
+    record.ShowFolders = legacy ? role != 2 : current ? number(kTabValueShowFolders, 1) != 0 : true;
+    const auto key = text(legacy ? kTabValuePair : kTabValueLink);
+    if ((current && role <= 1 && (role != 1 || record.Role == TabRole::Tree)) ||
+        (legacy && ((role == 1 && record.Role == TabRole::Tree) || (role == 2 && record.Kind == LocationKind::Disk))))
+    {
+        std::uint64_t parsed = 0;
+        bool valid = !key.empty();
+        for (const auto digit : key)
+        {
+            if (digit < L'0' || digit > L'9' || parsed > (UINT64_MAX - (digit - L'0')) / 10)
+            { valid = false; break; }
+            parsed = parsed * 10 + digit - L'0';
+        }
+        if (valid && parsed != UINT64_MAX) record.PairKey = parsed;
+    }
     record.Secondary = text(kTabValueInner);
+    if (current || legacy)
+    {
+        record.ExpandedFolders = DecodeNames(text(kTabValueExpansion));
+        record.TreeTopFolder = text(kTabValueTreeTop);
+        record.SelectedNames = DecodeNames(text(kTabValueSelection));
+    }
+    const auto marker = number(kTabValueMarker, 0);
+    record.SyncMarker = current && marker <= 32 ? marker : 0;
+    const auto pending = text(kTabValuePendingPath);
+    const auto pendingKind = number(kTabValuePendingKind, 0xffffffffUL);
+    if (current && record.PairKey && !pending.empty() && pendingKind <= static_cast<DWORD>(LocationKind::PluginFS))
+        record.PendingLocation = PanelLocation{static_cast<LocationKind>(pendingKind), pending, text(kTabValuePendingInner)};
     const DWORD view = number(kTabValueView, 2);
     record.ViewTemplate = viewTemplateCount > 0 && view < static_cast<DWORD>(viewTemplateCount) ? static_cast<int>(view) : 2;
     if (viewTemplateCount > 0 && record.ViewTemplate >= viewTemplateCount)

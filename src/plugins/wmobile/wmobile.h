@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "../shared/actions/OperationDestination.h"
 
 // global data
 extern DWORD DWord;
@@ -158,6 +159,7 @@ public:
 
 class CPluginFSInterface : public CPluginFSInterfaceAbstract
 {
+    sally::plugin_actions::OperationDestination PendingDestination;
 public:
     std::wstring Path;        // current device path
     BOOL PathError;           // TRUE if ListCurrentPath failed (path error); triggers ChangePath

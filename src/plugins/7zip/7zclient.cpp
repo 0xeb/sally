@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include <assert.h>
 #include "dbg.h"
 
@@ -426,6 +427,7 @@ int C7zClient::Decompress(CSalamanderForOperationsAbstract* salamander, const wc
         dpo.Callback = extractCallback;
 
         HRESULT result = DoDecompress(salamander, &dpo);
+        if (extractCallbackSpec->NumErrors) sally::plugin_actions::ReportOperationOmission();
 
         ret = (result == E_ABORT) ? OPER_CANCEL : ((result == S_OK) ? OPER_OK : OPER_CONTINUE);
 

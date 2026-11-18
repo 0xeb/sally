@@ -237,6 +237,16 @@ BOOL CFilesWindowAncestor::GetGeneralPath(std::wstring& buf, BOOL convertFSPathT
     return FALSE;
 }
 
+void CFilesWindowAncestor::AdoptProviderPath(CPanelType kind, std::wstring& path, std::wstring& archive,
+    std::wstring& inner, BOOL lossy, UINT drive) noexcept
+{
+    PanelType = kind; PathW.swap(path); ZIPArchiveW.swap(archive); ZIPPathW.swap(inner);
+    PathIsLossy = lossy; SuppressAutoRefresh = FALSE; MonitorChanges = FALSE; DriveType = drive;
+    auto* panel = static_cast<CFilesWindow*>(this);
+    panel->FileBasedCompression = panel->FileBasedEncryption = panel->SupportACLS = FALSE;
+    panel->AutomaticRefresh = kind == ptPluginFS;
+}
+
 void CFilesWindowAncestor::SetPath(const wchar_t* path)
 {
     std::wstring newPath = path != NULL ? path : L"";
@@ -1713,6 +1723,11 @@ void CFilesWindow::RedrawFocusedIndex()
 void CFilesWindow::DirectoryLineSetText()
 {
     CALL_STACK_MESSAGE1("CFilesWindow::DirectoryLineSetText()");
+    if (MainWindow && MainWindow->FolderTrees)
+    {
+        const auto failed = MainWindow->FolderTrees->ErrorPath(this);
+        if (!failed.empty()) { DirectoryLine->SetText(failed.c_str()); return; }
+    }
     // ZIPbuf/path/buf are fully wide now: GetZIPArchive()/GetZIPPath()/
     // GetPluginFSName() are already wide (no remaining narrow form), and CStatusWindow::SetText
     // itself now only takes const wchar_t* - a prior sweep left ZIPbuf/path as narrow types
@@ -1731,13 +1746,13 @@ void CFilesWindow::DirectoryLineSetText()
         path = ownedPath.c_str();
         // AddPath collapsed to one wide value per slot (P1.5j) - no more
         // narrow+wide twin arguments.
-        PathHistory->AddPath(1, GetZIPArchive(), GetZIPPath(), NULL, NULL);
+        if (!StagingPathChange && TabListingAvailable) PathHistory->AddPath(1, GetZIPArchive(), GetZIPPath(), NULL, NULL);
     }
     else
     {
         if (Is(ptDisk))
         {
-            PathHistory->AddPath(0, GetPathW(), NULL, NULL, NULL);
+            if (!StagingPathChange && TabListingAvailable) PathHistory->AddPath(0, GetPathW(), NULL, NULL, NULL);
             path = GetPathW();
         }
         else
@@ -1751,7 +1766,7 @@ void CFilesWindow::DirectoryLineSetText()
                 if (haveUserPart)
                 {
                     ownedPath += userPart;
-                    PathHistory->AddPath(2, GetPluginFS()->GetPluginFSName(), userPart.c_str(),
+                    if (!StagingPathChange && TabListingAvailable) PathHistory->AddPath(2, GetPluginFS()->GetPluginFSName(), userPart.c_str(),
                                          GetPluginFS()->GetInterface(), GetPluginFS());
                 }
                 path = ownedPath.c_str();
@@ -1763,7 +1778,7 @@ void CFilesWindow::DirectoryLineSetText()
         return;
 
     // The active tab follows the panel; during a tab switch the panel is between tabs
-    if (!SwitchingTab)
+    if (!SwitchingTab && !StagingPathChange && TabListingAvailable)
     {
         CaptureActiveTab();
         RepaintTabStrip();

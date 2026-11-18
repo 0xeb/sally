@@ -145,11 +145,17 @@ bool EncodeSettings(const BindingSettings& settings, std::vector<std::uint8_t>& 
         if (result.size() > MaxBytes)
             return false;
     }
+    if (settings.LegacyTabPresetImported)
+    {
+        data.clear();
+        Number(data, 1);
+        Record(result, 4, data);
+    }
     for (const auto& unknown : settings.UnknownRecords)
     {
         Reader check{unknown, 0, unknown.size()};
         std::uint32_t type, size;
-        if (!check.Number(type) || type <= 3 || !check.Number(size) || size != unknown.size() - check.Pos)
+        if (!check.Number(type) || type <= 4 || !check.Number(size) || size != unknown.size() - check.Pos)
             return false;
         result.insert(result.end(), unknown.begin(), unknown.end());
         if (result.size() > MaxBytes)
@@ -177,7 +183,7 @@ bool DecodeSettings(const std::vector<std::uint8_t>& bytes, BindingSettings& set
         checksum != Checksum(bytes.data() + input.Pos, size))
         return false;
     BindingSettings result;
-    bool presetSeen = false;
+    bool presetSeen = false, tabMigrationSeen = false;
     while (input.Pos < input.End)
     {
         const auto start = input.Pos;
@@ -225,7 +231,13 @@ bool DecodeSettings(const std::vector<std::uint8_t>& bytes, BindingSettings& set
                 return false;
             result.LegacyPluginBindings.emplace(std::move(id), hotkey);
         }
-        else if (type > 3)
+        else if (type == 4)
+        {
+            std::uint32_t version;
+            if (tabMigrationSeen || !record.Number(version) || version != 1) return false;
+            tabMigrationSeen = result.LegacyTabPresetImported = true;
+        }
+        else if (type > 4)
         {
             result.UnknownRecords.emplace_back(bytes.begin() + start, bytes.begin() + input.Pos);
             record.Pos = record.End;

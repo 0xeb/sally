@@ -20,8 +20,33 @@ void BindingSnapshot::BuildIndex()
 
 bool BindingSettings::operator==(const BindingSettings& other) const
 {
-    return Preset == other.Preset && Overrides == other.Overrides &&
+    return Preset == other.Preset && LegacyTabPresetImported == other.LegacyTabPresetImported && Overrides == other.Overrides &&
            LegacyPluginBindings == other.LegacyPluginBindings && UnknownRecords == other.UnknownRecords;
+}
+
+void MigrateLegacyTabPreset(const CommandCatalog& catalog, bool enabled, BindingSettings& settings)
+{
+    if (settings.LegacyTabPresetImported) return;
+    auto next = settings;
+    if (enabled)
+    {
+        for (const auto& id : {L"core.afocusshortcut", L"core.reselect", L"core.tabs.new", L"core.tabs.close"})
+        {
+            if (next.Overrides.count(id)) continue; // Includes an explicit unbinding.
+            const auto* action = catalog.Find(id);
+            if (!action) continue;
+            auto list = action->Defaults;
+            const bool tab = std::wstring(id) == L"core.tabs.new" || std::wstring(id) == L"core.tabs.close";
+            const auto key = static_cast<std::uint16_t>(std::wstring(id) == L"core.tabs.new" || std::wstring(id) == L"core.afocusshortcut" ? 'T' : 'W');
+            if (tab) list.push_back({L"core.main.panel", {key, Control}});
+            else list.erase(std::remove_if(list.begin(), list.end(), [key](const auto& binding) {
+                return binding.Context == L"core.main.panel" && binding.Key == Chord{key, Control};
+            }), list.end());
+            next.Overrides.emplace(id, std::move(list));
+        }
+    }
+    next.LegacyTabPresetImported = true;
+    settings = std::move(next); // Receipt and overrides persist in the same atomic blob.
 }
 
 Resolution BindingSnapshot::Resolve(const ContextGraph& graph, const std::wstring& context,

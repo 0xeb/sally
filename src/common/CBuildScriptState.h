@@ -28,6 +28,7 @@ struct CBuildScriptState
     // owned now, so Sally does not pre-judge a length — it performs the
     // operation and reports whatever the filesystem says. The FAT32 latch below
     // is the opposite case and stays: 4 GB is the filesystem's limit, not ours.
+    bool HadOmissions = false;
     BOOL ConfirmADSLossAll;
     BOOL ConfirmADSLossSkipAll;
     BOOL ErrListDirSkipAll;
@@ -72,6 +73,7 @@ struct CBuildScriptState
 
     void Reset()
     {
+        HadOmissions = false;
         ConfirmADSLossAll = FALSE;
         ConfirmADSLossSkipAll = FALSE;
         ErrListDirSkipAll = FALSE;

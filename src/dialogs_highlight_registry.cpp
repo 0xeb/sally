@@ -422,6 +422,11 @@ CConfiguration::CConfiguration()
     ShowPanelZoom = TRUE;
     ShowTabBar = TRUE; // a profile without the value (new, or from before tabs) shows the strip
     TabsOpenAtEnd = FALSE;
+    TreeSelectNewFolder = TRUE;
+    TreeFilesShowFolders = FALSE;
+    TreeTypingFollow = 0;
+    DestinationPolicy = 0;
+    FixedDestinationFolder.clear();
     TabKeysTotalCommander = FALSE; // Sally's own Ctrl+T and Ctrl+W stay
     InfoLineContent = L"$(FileName): $(FileSize), $(FileDate), $(FileTime), $(FileAttributes), $(FileDOSName)";
 
@@ -739,13 +744,13 @@ namespace
 CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
                                      int mode, int param)
     : CTreePropDialog(parent, HLanguage, LoadStrW(IDS_CONFIGURATION),
-                      mode == 0 ? Configuration.LastFocusedPage : mode == 1 ? 14
-                                                              : mode == 2   ? 13
-                                                              : mode == 3   ? 21
-                                                              : mode == 4   ? 12
+                      mode == 0 ? Configuration.LastFocusedPage : mode == 1 ? 15
+                                                              : mode == 2   ? 14
+                                                              : mode == 3   ? 22
+                                                              : mode == 4   ? 13
                                                               : mode == 5   ? 1
-                                                              : mode == 7   ? 8
-                                                                            : 11 /* mode == 6 */,
+                                                              : mode == 7   ? 9
+                                                                            : 12 /* mode == 6 */,
                       PSH_NOAPPLYNOW | PSH_HASHELP,
                       &Configuration.LastFocusedPage,
                       &Configuration.ConfigurationHeight),
@@ -766,32 +771,33 @@ CConfigurationDlg::CConfigurationDlg(HWND parent, CUserMenuItems* userMenuItems,
     // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     /*00*/ Add(&PageGeneral);       // General
     /*01*/ Add(&PagePanels);        // Panels
-    /*02*/ Add(&PageHistory);       // History
-    /*03*/ Add(&PageSystem);        // System
-    /*04*/ Add(&PageRegional);      // Regional
-    /*05*/ Add(&PageMainWindow);    // MainWindow
-    /*06*/ Add(&PageAppear);        // Appearance
-    /*07*/ Add(&PageColors);        // Colors
-    /*08*/ Add(&PageKeyboard);      // Keyboard
-    /*09*/ Add(&PageConfirmations); // Confirmations
-    /*10*/ Add(&PageChangeDrive);   // Change Drive Menu
-    /*11*/ Add(&PageDrives);        // Drives
-    /*12*/ Add(&PageView);          // Views
-    /*13*/ Add(&PageUserMenu);      // User Menu
-    /*14*/ Add(&PageHotPath);       // Hot Paths
-    /*15*/ Add(&PageSecurity);      // Security
-    /*16*/ Add(&PageIconOvrls);     // Icon Overlays
-    /*17*/ Add(&PageViewEdit, NULL, &Configuration.ViewersAndEditorsExpanded);
-    /*18*/ Add(&Page13, &PageViewEdit);
-    /*19*/ Add(&Page14, &PageViewEdit);
-    /*20*/ Add(&Page15, &PageViewEdit);
-    /*21*/ Add(&PageViewer, &PageViewEdit);
-    /*22*/ Add(&PagePP, NULL, &Configuration.PackersAndUnpackersExpanded);
-    /*23*/ Add(&PageP4, &PagePP);
-    /*24*/ Add(&PageP3, &PagePP);
-    /*25*/ Add(&PageP1, &PagePP);
-    /*26*/ Add(&PageP2, &PagePP);
-    /*27*/ //  Add(&PageShellExtensions);
+    /*02*/ Add(&PageTabs);          // Tabs
+    /*03*/ Add(&PageHistory);       // History
+    /*04*/ Add(&PageSystem);        // System
+    /*05*/ Add(&PageRegional);      // Regional
+    /*06*/ Add(&PageMainWindow);    // MainWindow
+    /*07*/ Add(&PageAppear);        // Appearance
+    /*08*/ Add(&PageColors);        // Colors
+    /*09*/ Add(&PageKeyboard);      // Keyboard
+    /*10*/ Add(&PageConfirmations); // Confirmations
+    /*11*/ Add(&PageChangeDrive);   // Change Drive Menu
+    /*12*/ Add(&PageDrives);        // Drives
+    /*13*/ Add(&PageView);          // Views
+    /*14*/ Add(&PageUserMenu);      // User Menu
+    /*15*/ Add(&PageHotPath);       // Hot Paths
+    /*16*/ Add(&PageSecurity);      // Security
+    /*17*/ Add(&PageIconOvrls);     // Icon Overlays
+    /*18*/ Add(&PageViewEdit, NULL, &Configuration.ViewersAndEditorsExpanded);
+    /*19*/ Add(&Page13, &PageViewEdit);
+    /*20*/ Add(&Page14, &PageViewEdit);
+    /*21*/ Add(&Page15, &PageViewEdit);
+    /*22*/ Add(&PageViewer, &PageViewEdit);
+    /*23*/ Add(&PagePP, NULL, &Configuration.PackersAndUnpackersExpanded);
+    /*24*/ Add(&PageP4, &PagePP);
+    /*25*/ Add(&PageP3, &PagePP);
+    /*26*/ Add(&PageP1, &PagePP);
+    /*27*/ Add(&PageP2, &PagePP);
+    /*28*/ //  Add(&PageShellExtensions);
            // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
            // when the page order changes, update the constructor
            // mode == 0 ? Configuration.LastFocusedPage : 4
@@ -945,7 +951,8 @@ bool CConfigurationDlg::LayoutPage(HWND window, SIZE available, SIZE& content, b
     const bool viewer = window == PageViewer.HWindow;
     const bool colors = window == PageColors.HWindow;
     const bool keyboard = window == PageKeyboard.HWindow;
-    if (!main && !drives && !viewer && !colors && !keyboard) return false;
+    const bool tabs = window == PageTabs.HWindow;
+    if (!main && !drives && !viewer && !colors && !keyboard && !tabs) return false;
     RECT units = {0, 0, 200, 14};
     Sally::Appearance::MapCurrentDialogRect(window, units);
     const int width = (std::max<int>)(units.right, available.cx);
@@ -980,12 +987,43 @@ bool CConfigurationDlg::LayoutPage(HWND window, SIZE available, SIZE& content, b
                 bounds.bottom = (std::max)(bounds.bottom, warning.bottom);
             }
         }
+        if (tabs && id == IDC_DESTINATION_NOTE)
+        {
+            for (const int message : {IDS_DESTINATION_NOTE_RECENT, IDS_DESTINATION_NOTE_ASK,
+                IDS_DESTINATION_NOTE_NEAREST, IDS_DESTINATION_NOTE_SUCCESS, IDS_DESTINATION_NOTE_FIXED})
+            {
+                RECT note = {0, 0, textWidth, 0};
+                const auto caption = LoadStrOwned(message);
+                DrawTextW(dc, caption.c_str(), static_cast<int>(caption.size()), &note, DT_CALCRECT | DT_WORDBREAK);
+                bounds.bottom = (std::max)(bounds.bottom, note.bottom);
+            }
+        }
         SelectObject(dc, old);
         ReleaseDC(control, dc);
         return (std::max<int>)(button * 2 / 3, bounds.bottom + (check ? gap : 0));
     };
     sally::configuration::PageRows rows(width, gap, button * 2 / 3, button, measure);
-    if (keyboard)
+    if (tabs)
+    {
+        rows.Text(IDC_TABS_GENERAL);
+        rows.Text(IDC_TABSATEND, true);
+        rows.Space();
+        rows.Text(IDC_TREE_GROUP);
+        rows.Text(IDC_TREE_SELECTNEW, true);
+        rows.Text(IDC_TREE_REVEAL_ACTIVATE, true);
+        rows.Text(IDC_TREE_REVEAL_SELECT, true);
+        rows.Field(IDC_TREE_SEARCH_LABEL, IDC_TREE_SEARCH_FOLLOW);
+        rows.Space();
+        rows.Text(IDC_DESTINATION_GROUP);
+        rows.Field(IDC_DESTINATION_LABEL, IDC_DESTINATION_POLICY);
+        rows.Text(IDC_DESTINATION_NOTE);
+        rows.Text(IDC_FIXED_DESTINATION_LABEL);
+        rows.Color(IDE_FIXED_DESTINATION, IDB_FIXED_DESTINATION, button * 4);
+        if (apply)
+            for (const int id : {IDC_TABS_GENERAL_LINE, IDC_TREE_LINE, IDC_DESTINATION_LINE})
+                ShowWindow(GetDlgItem(window, id), SW_HIDE);
+    }
+    else if (keyboard)
     {
         rows.Text(IDC_STATIC_1);
         rows.Color(IDC_STATIC_2, IDC_KEYBOARD_SHORTCUTS, button * 3);
@@ -1481,6 +1519,9 @@ void CConfigurationDlg::IndexPageResource(int page, const void* source, std::siz
                                 IDS_NAMEMANGLE_PARTMIXEDCASE, IDS_NAMEMANGLE_LOWERCASE, IDS_NAMEMANGLE_UPPERCASE});
         choices(IDC_SIZEFORMAT, {IDS_SIZEMODE_BYTES, IDS_SIZEMODE_KB, IDS_SIZEMODE_MIXED});
     }
+    else if (At(page) == &PageTabs)
+        choices(IDC_DESTINATION_POLICY, {IDS_DESTINATION_RECENT, IDS_DESTINATION_NEAREST,
+            IDS_DESTINATION_SUCCESS, IDS_DESTINATION_FIXED, IDS_DESTINATION_ASK});
     else if (At(page) == &PageView)
         choices(IDC_VIEW_LIST, {IDS_BRIEF_VIEW_NAME, IDS_DETAILED_VIEW_NAME, IDS_ICONS_VIEW_NAME,
                                 IDS_THUMBNAILS_VIEW_NAME, IDS_TILES_VIEW_NAME});

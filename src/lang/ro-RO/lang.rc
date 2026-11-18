@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "obiecte.",IDC_STATIC_8,175,181,27,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Panouri"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,188,12
     CONTROL         "Tratea&ză directoarele ca având extensii (arată extensiile și în coloana Ext)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,285,12
-    LTEXT           "File",IDC_STATIC_10,1,232,18,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,21,236,276,1
-    CONTROL         "Deschide filele noi la sfârșitul &barei de file",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Fo&losește tastele din Total Commander pentru file (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,285,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "File"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "General",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Deschide filele noi la sfârșitul &barei de file",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Arbore de dosare",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Selectează dosarele nou create în arbore",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "A&fișează dosarele în filele de fișiere legate de un arbore",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Schimbarea filelor nu modifică cealaltă parte.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "În timpul tastării, vizualizarea Fișiere asociată urmează:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Sugestii de destinație",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Când nu este vizibilă &o destinație utilizabilă în partea opusă:",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "&Dosar destinație:",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "&Răsfoire...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "&Numele setărilor:"
     IDS_ACTION_FIND_IGNORE_NAMES "&Directoare de omis în timpul căutării:"
     IDS_ACTION_FIND_IGNORE_CHANGED "Lista directoarelor ignorate s-a modificat în altă fereastră. Modificările dvs. nu au fost aplicate."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Arbore de &dosare\tCtrl+Shift+E"
+    IDS_TREE_FILES "Fișiere"
+    IDS_TREE_RETRY "&Reîncearcă"
+    IDS_TREE_LOADING "Se citește %s..."
+    IDS_TREE_UNAVAILABLE "Această locație nu este disponibilă într-un arbore local de dosare."
+    IDS_TREE_LOWMEM "Memorie insuficientă. Reîncearcă citirea dosarului."
+    IDS_TREE_SHOWOWNER "Arată arborele asociat"
+    IDS_TREE_SHOWFILES "Arată panoul de fișiere asociat"
+    IDS_TREE_MENU "Meniul filei"
+    IDS_TREE_STOP "&Oprește citirea"
+    IDS_TREE_OWNED "Această filă de fișiere aparține arborelui său. Închide sau modifică arborele asociat."
+    IDS_TREE_ROOTOP "Această operație necesită un dosar. Rădăcina unei unități nu este permisă."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Citirea a fost oprită."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Ultima filă obișnuită din partea opusă (implicit)"
+    IDS_DESTINATION_ASK "Alege destinația de fiecare dată"
+    IDS_DESTINATION_NEAREST "Cea mai apropiată filă obișnuită (întâi la stânga)"
+    IDS_DESTINATION_SUCCESS "Ultima destinație reușită"
+    IDS_DESTINATION_FIXED "Dosar destinație fix"
+    IDS_DESTINATION_NOTE_RECENT "Folosește ultima filă obișnuită vizitată din partea opusă. O filă obișnuită vizibilă are prioritate."
+    IDS_DESTINATION_NOTE_ASK "Alegeți explicit destinația când nu este vizibilă una utilizabilă în partea opusă."
+    IDS_DESTINATION_NOTE_NEAREST "Caută la stânga filei active opuse, apoi la dreapta, fără reluare de la capăt."
+    IDS_DESTINATION_NOTE_SUCCESS "Reutilizează ultima destinație complet reușită din partea opusă pentru această familie de operații. Copierea și mutarea au istoric comun."
+    IDS_DESTINATION_NOTE_FIXED "Folosește acest dosar pentru ambele părți sursă. O filă obișnuită vizibilă are prioritate."
+    IDS_DESTINATION_INVALID "Alege un dosar absolut de unitate sau rețea ca destinație fixă."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Sincronizează cu"
+    IDS_SYNC_STOP "Oprește sincronizarea"
+    IDS_SYNC_SHOW "Afișează fila sincronizată"
+    IDS_SYNC_SHOWFOLDERS "Afișează dosarele"
+    IDS_SYNC_READY "Sincronizat cu %ls"
+    IDS_SYNC_FOLLOWING "Urmărește %ls"
+    IDS_SYNC_PAUSED "Sincronizare suspendată: %ls"
+    IDS_SYNC_UNAVAILABLE "Indisponibil: %ls"
+    IDS_SYNC_MARKER "Simbol de sincronizare"
+    IDS_SYNC_RETRY "Reîncearcă sincronizarea"
+    IDS_SYNC_CONFIG_FOLDERS "Afișează dosarele în filele de fișiere create împreună cu un arbore"
+    IDS_SYNC_CONFIG_NOTE "Schimbarea filelor nu modifică cealaltă parte."
+    IDS_SYNC_MARKER_NUMBER "Simbol %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automat"
+    IDS_SYNC_REASON_LOCAL "Arborele de dosare acceptă doar dosare locale."
+    IDS_SYNC_REASON_INTERACTION "Activați această filă și reîncercați pentru a permite dialogurile furnizorului."
+    IDS_SYNC_REASON_UNAVAILABLE "Dosarul solicitat nu este disponibil momentan."
+    IDS_SYNC_REASON_REJECTED "Locația solicitată nu a putut fi deschisă exact."
+    IDS_SYNC_ALIGN_NOTE "Această filă urmărește dosarul filei alese."
+    IDS_SYNC_REPLACE_NOTE "Înlocuiește legăturile de sincronizare existente."
+    IDS_SYNC_REASON_TREES "Doi arbori de dosare nu pot fi sincronizați."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Modificat"
+    IDS_TREE_SORT_DATE "Data modificării"
+    IDS_TREE_SORT_AZ "De la A la Z"
+    IDS_TREE_SORT_ZA "De la Z la A"
+    IDS_TREE_SORT_OLDEST "Cele mai vechi întâi"
+    IDS_TREE_SORT_NEWEST "Cele mai noi întâi"
+    IDS_TREE_SORT_SIZE "Dimensiune (indisponibilă în arbore)"
+    IDS_TREE_SORT_HINT "Sortare dosare: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Încheie tastarea"
+    IDS_TREE_SEARCH_PREVIOUS "Elementul corespunzător anterior"
+    IDS_TREE_SEARCH_NEXT "Elementul corespunzător următor"
+    IDS_TREE_SEARCH_FIRST "Primul element corespunzător"
+    IDS_TREE_SEARCH_LAST "Ultimul element corespunzător"
+    IDS_TREE_SEARCH_PAGEUP "Pagina anterioară de rezultate"
+    IDS_TREE_SEARCH_PAGEDOWN "Pagina următoare de rezultate"
+    IDS_TREE_SEARCH_ERASE "Șterge ultimul caracter căutat"
+    IDS_TREE_SEARCH_LEFT "Scurtează numele corespunzător"
+    IDS_TREE_SEARCH_COMPLETE "Completează următorul caracter al numelui"
+    IDS_TREE_ACTION_EXPAND "Extinde dosarul sau selectează primul subdosar"
+    IDS_TREE_ACTION_COLLAPSE "Restrânge dosarul sau selectează părintele"
+    IDS_TREE_TYPING_STATUS "Tastare: %s"
+    IDS_TREE_TYPING_EXIT "După încheierea tastării"
+    IDS_TREE_TYPING_LIVE "Când se schimbă dosarul corespunzător"
+    IDS_TREE_TYPING_FOLLOW "În timpul tastării, vizualizarea Fișiere asociată urmează:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — indisponibil"
+    IDS_SYNC_FAILED_HEADING "Nu se poate deschide %s"
+    IDS_SYNC_RETURN_FOLDER "Înapoi la %s"
+    IDS_SYNC_RETURN "Înapoi la dosarul anterior"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Necesită două panouri de fișiere"
+    IDS_FOLDER_CONTEXT_MENU "Meniul contextual al folderului"
+    IDS_FOLDER_AS_OTHER "Mergi la folderul din celălalt panou"
+    IDS_FOLDER_DOCUMENTS "Mergi la Documente"
+    IDS_FOLDER_NETWORK "Mergi la Rețea"
+    IDS_FOLDER_HOTPATH_GO "Mergi la calea rapidă"
+    IDS_FOLDER_HOTPATH_OTHER "Mergi la calea rapidă în celălalt panou"
+    IDS_FOLDER_HOTPATH_SET "Atribuie folderul curent unei căi rapide"
+    IDS_FOLDER_HOTPATH_FREE "Atribuie folderul curent primei căi rapide libere"
+    IDS_FOLDER_DRIVE "Mergi la unitate"
+    IDS_FOLDER_INSERT_NAME "Inserează numele elementului focalizat în linia de comandă"
+    IDS_FOLDER_INSERT_SHORT_NAME "Inserează numele scurt al elementului focalizat în linia de comandă"
+    IDS_FOLDER_INSERT_LEFT "Inserează calea panoului stâng în linia de comandă"
+    IDS_FOLDER_INSERT_RIGHT "Inserează calea panoului drept în linia de comandă"
+    IDS_FOLDER_INSERT_PATH "Inserează calea panoului activ în linia de comandă"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Inserează calea scurtă a panoului stâng în linia de comandă"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Inserează calea scurtă a panoului drept în linia de comandă"
+    IDS_FOLDER_INSERT_PATH_SHORT "Inserează calea scurtă a panoului activ în linia de comandă"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Navigare"
+    IDS_FOLDER_TYPING "Tastare"
+    IDS_FOLDER_ENTER "Intră în folder sau arhivă"
 END

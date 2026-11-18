@@ -83,6 +83,15 @@ struct Editor
     }
     std::wstring ContextName(const std::wstring& context) const
     {
+        if (context == L"core.main.panel.browse" || context == L"core.main.panel.typing" ||
+            context == L"core.main.panel.tree" || context == L"core.main.panel.tree.browse" || context == L"core.main.panel.tree.typing")
+        {
+            const bool tree = context.rfind(L"core.main.panel.tree", 0) == 0;
+            auto name = DisplayActionText(LoadStrW(tree ? IDS_TREE_TOGGLE : IDS_KEY_CONTEXT_PANEL));
+            if (context != L"core.main.panel.tree")
+                name += std::wstring(L" \u2014 ") + LoadStrW(context.find(L".typing") != std::wstring::npos ? IDS_FOLDER_TYPING : IDS_FOLDER_BROWSING);
+            return name;
+        }
         const std::pair<const wchar_t*, unsigned> names[] = {
             {L"core.main", IDS_KEY_CONTEXT_MAIN}, {L"core.main.panel", IDS_KEY_CONTEXT_PANEL},
             {L"core.main.edit", IDS_KEY_CONTEXT_TEXT}, {L"core.main.command-line", IDS_KEY_CONTEXT_COMMANDLINE},

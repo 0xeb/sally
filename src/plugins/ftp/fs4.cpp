@@ -953,6 +953,9 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
     CALL_STACK_MESSAGE6("CPluginFSInterface::CopyOrMoveFromFS(%d, %d, , , %d, %d, %d, , , ,)",
                         copy, mode, panel, selectedFiles, selectedDirs);
 
+    if (mode == 1 || mode == 5) PendingDestination.Capture(L"copy-move", 1, panel);
+    if (mode == 1 && PendingDestination.Supported()) targetPath = PendingDestination.Path();
+
     if (ControlConnection == NULL)
     {
         TRACE_E("Unexpected situation in CPluginFSInterface::CopyOrMoveFromFS(): ControlConnection == NULL!");
@@ -1224,6 +1227,11 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
 
                         if (ok) // the queue with the operation items is filled
                         {
+                            if (queue->GetCount() > 0)
+                            {
+                                oper->Destination = std::move(PendingDestination);
+                                oper->DestinationContainer = targetPath;
+                            }
                             oper->SetQueue(queue); // assign the queue of its items to the operation
                             queue = NULL;
                             // open the operation progress window and start the operation

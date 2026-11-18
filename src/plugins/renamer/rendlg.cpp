@@ -1176,7 +1176,8 @@ void CRenamerDialog::LoadSelection()
     if (files + dirs == 0)
     {
         fd = SG->GetPanelFocusedItem(PANEL_SOURCE, &isDir);
-        NotRenamedFiles.Add(new CSourceFile(fd, Root.c_str(), Root.size(), isDir));
+        if (fd)
+            NotRenamedFiles.Add(new CSourceFile(fd, Root.c_str(), Root.size(), isDir));
     }
     else
     {

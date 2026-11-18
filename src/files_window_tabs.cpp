@@ -9,6 +9,7 @@
 
 #include "precomp.h"
 #include "common/commands/ViewerEnumerationSources.h"
+#include "common/unicode/PanelPathPolicy.h"
 #include "command_actions_native.h"
 
 #include "cfgdlg.h"
@@ -18,9 +19,11 @@
 #include "filesbox.h"
 #include "stswnd.h"
 #include "tabwnd.h"
+#include "panel_item_commands.h"
 #include "dialogs.h"
 #include "ui/IPrompter.h"
 #include "darkmode.h"
+#include <algorithm>
 
 using namespace sally::tabs;
 
@@ -43,7 +46,7 @@ BOOL SameLocation(const TabRecord& a, const TabRecord& b)
 BOOL SameSettings(const TabRecord& a, const TabRecord& b)
 {
     return a.ViewTemplate == b.ViewTemplate && a.SortType == b.SortType && a.ReverseSort == b.ReverseSort &&
-           a.FilterEnabled == b.FilterEnabled && a.Filter == b.Filter;
+           a.FilterEnabled == b.FilterEnabled && a.Filter == b.Filter && a.ShowFolders == b.ShowFolders;
 }
 
 // Tab Color: a Light/Dark mode switch and nine owner-drawn color buttons (Default first). One click
@@ -72,7 +75,7 @@ protected:
             CCommonDialog::DialogProc(message, wParam, lParam);
             std::wstring caption(static_cast<size_t>(GetWindowTextLengthW(HWindow)) + 1, L'\0');
             caption.resize(static_cast<size_t>(GetWindowTextW(HWindow, caption.data(), static_cast<int>(caption.size()))));
-            SetWindowTextW(HWindow, (caption + L" \x2013 " + DisplayTitle(Tab)).c_str());
+            SetWindowTextW(HWindow, (caption + L" \x2013 " + DisplayTitle(Tab, LoadStrW(IDS_TREE_FILES))).c_str());
             CheckRadioButton(HWindow, IDC_TAB_COLOR_LIGHT, IDC_TAB_COLOR_DARK, Dark ? IDC_TAB_COLOR_DARK : IDC_TAB_COLOR_LIGHT);
             SetFocus(GetDlgItem(HWindow, IDC_TAB_COLOR_FIRST + static_cast<int>(Tab.ColorFor(Dark))));
             return FALSE; // focus set above
@@ -206,10 +209,31 @@ BOOL CloseParkedFS(HWND parent, CPluginFSInterfaceAbstract* fs)
 
 } // namespace
 
-void CFilesWindow::CaptureActiveTab()
+void CFilesWindow::AcceptPreparedLocation(PanelLocation location) noexcept
+{
+    const auto bound = BindingTabId ? Tabs.IndexOf(BindingTabId) : Tabs.Active();
+    if (bound == PanelTabSet::npos) return;
+    auto& record = Tabs.At(bound);
+    const bool moved = record.Kind != location.Kind || record.Primary != location.Primary || record.Secondary != location.Secondary;
+    record.Kind = location.Kind; record.Primary = std::move(location.Primary); record.Secondary = std::move(location.Secondary);
+    record.ViewTemplate = GetViewTemplateIndex(); record.ShowFolders = ShowFoldersInPanel != FALSE; record.Dormant = false;
+    if (moved) { record.FocusedName.clear(); record.SelectedNames.clear(); record.TopIndex = 0; }
+}
+
+void CFilesWindow::CaptureActiveTab(BOOL queryProvider)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::CaptureActiveTab()");
+    if (TabsClosingSnapshot || !TabListingAvailable) return;
+    Tabs.SeedOrdinaryRecency();
     TabRecord& record = Tabs.ActiveTab();
+    if (record.Role == TabRole::OwnedFiles && MainWindow && MainWindow->FolderTrees &&
+        !MainWindow->FolderTrees->HasListing(this)) return;
+    if (record.Role == TabRole::Tree && MainWindow && MainWindow->FolderTrees)
+    {
+        MainWindow->FolderTrees->Capture(this);
+        record.Dormant = false;
+        return;
+    }
     if (Is(ptZIPArchive))
     {
         record.Kind = LocationKind::Archive;
@@ -221,10 +245,11 @@ void CFilesWindow::CaptureActiveTab()
         record.Kind = LocationKind::PluginFS;
         record.Primary = GetPluginFS()->GetPluginFSName();
         std::wstring userPart;
-        if (GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPathW(userPart))
-            record.Secondary = userPart;
-        else
-            record.Secondary.clear();
+        if (queryProvider)
+        {
+            if (GetPluginFS()->NotEmpty() && GetPluginFS()->GetCurrentPathW(userPart)) record.Secondary = std::move(userPart);
+            else record.Secondary.clear();
+        }
     }
     else
     {
@@ -232,6 +257,7 @@ void CFilesWindow::CaptureActiveTab()
         record.Primary = GetPathW();
         record.Secondary.clear();
     }
+    record.ShowFolders = ShowFoldersInPanel != FALSE;
     record.ViewTemplate = GetViewTemplateIndex();
     record.SortType = (int)SortType;
     record.ReverseSort = ReverseSort != FALSE;
@@ -247,16 +273,23 @@ void CFilesWindow::CaptureActiveTab()
         record.TopIndex = ListBox->GetTopIndex();
     }
     record.Dormant = false;
+    if (record.Role == TabRole::OwnedFiles && MainWindow && MainWindow->FolderTrees) MainWindow->FolderTrees->Capture(this);
 }
 
-BOOL CFilesWindow::SwitchToTab(std::size_t index)
+BOOL CFilesWindow::SwitchToTab(std::size_t index, BOOL coordinated, BOOL force)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::SwitchToTab(%d)", (int)index);
-    if (index >= Tabs.Count() || index == Tabs.Active() || SwitchingTab)
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->DragProtected()) return FALSE;
+    if (!coordinated && MainWindow && MainWindow->FolderTrees)
+        return MainWindow->FolderTrees->Switch(this, index);
+    if (index >= Tabs.Count() || (!force && index == Tabs.Active()) || SwitchingTab)
         return FALSE;
     ++ActionGeneration;
     const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     SwitchingTab = TRUE;
+    struct ResetSwitching { BOOL& Value; std::uint32_t& Binding; std::uint32_t Before; ~ResetSwitching() { Value = FALSE; Binding = Before; } } resetSwitching{SwitchingTab, BindingTabId, BindingTabId};
+    const TabRecord incoming = Tabs.At(index);
+    BindingTabId = incoming.Id;
     CancelUI(); // quick search and quick rename belong to the tab being left
     RefreshPathHistoryData(); // A's history keeps its focus and top index
 
@@ -276,7 +309,6 @@ BOOL CFilesWindow::SwitchToTab(std::size_t index)
     out.History = PathHistory;
 
     // the incoming tab B
-    const TabRecord incoming = Tabs.At(index);
     CPanelTabRuntime& in = TabRuntime[incoming.Id];
     if (in.History == NULL)
         in.History = new CPathHistory();
@@ -288,7 +320,13 @@ BOOL CFilesWindow::SwitchToTab(std::size_t index)
     UserWorkedOnThisPath = FALSE;
 
     BOOL ok = TRUE;
-    if (SameLocation(outgoing, incoming))
+    if (MainWindow && MainWindow->FolderTrees &&
+        (incoming.Role != TabRole::Browser || incoming.PairKey || MainWindow->FolderTrees->OpeningOrdinary()))
+    {
+        ApplyTabSettings(incoming, FALSE);
+        ok = MainWindow->FolderTrees->EnterBackend(this, incoming);
+    }
+    else if (outgoing.Role == TabRole::Browser && SameLocation(outgoing, incoming))
     {
         // A duplicate or a new tab at the same folder: only its settings and selection differ.
         if (!SameSettings(outgoing, incoming))
@@ -334,8 +372,8 @@ BOOL CFilesWindow::SwitchToTab(std::size_t index)
     Tabs.Activate(index);
 
     // B's selection comes back where B is (not after a vanished folder was shortened to its parent).
-    CaptureActiveTab();
-    if (SameLocation(Tabs.ActiveTab(), incoming))
+    if (incoming.Role == TabRole::Browser) CaptureActiveTab();
+    if (incoming.Role == TabRole::Browser && SameLocation(Tabs.ActiveTab(), incoming))
     {
         CNames names;
         names.SetCaseSensitive(IsCaseSensitive());
@@ -366,6 +404,7 @@ BOOL CFilesWindow::SwitchToTab(std::size_t index)
     in.SelectedDirs.clear();
     in.SelectedFiles.clear();
 
+    if (!coordinated) Tabs.RecordCommittedActivation();
     SwitchingTab = FALSE;
     UpdateTabStrip();
     IdleRefreshStates = TRUE; // menus and toolbars follow the new location
@@ -375,6 +414,7 @@ BOOL CFilesWindow::SwitchToTab(std::size_t index)
 
 void CFilesWindow::ApplyTabSettings(const TabRecord& record, BOOL refresh)
 {
+    ShowFoldersInPanel = record.ShowFolders;
     CALL_STACK_MESSAGE2("CFilesWindow::ApplyTabSettings(%d)", refresh);
     // No refresh from SelectViewTemplate: a listing always follows, either the path change
     // (refresh == FALSE) or the refresh posted below (the last argument says just that).
@@ -402,9 +442,15 @@ void CFilesWindow::ApplyTabSettings(const TabRecord& record, BOOL refresh)
 
 void CFilesWindow::NewTab(BOOL duplicate)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->DragProtected()) return;
     CALL_STACK_MESSAGE2("CFilesWindow::NewTab(%d)", duplicate);
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->HasErrorView(this)) return;
     if (SwitchingTab)
         return; // a dialog of the path change pumped this message
+    if (MainWindow && MainWindow->FolderTrees)
+    {
+        if (MainWindow->FolderTrees->Busy()) return;
+    }
     if (Tabs.IsFull())
     {
         gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE),
@@ -413,12 +459,18 @@ void CFilesWindow::NewTab(BOOL duplicate)
     }
     CaptureActiveTab();
     TabRecord record = Tabs.ActiveTab();
-    record.Title.clear(); // a new tab shows its folder's name
+    if (!duplicate) record.Title.clear(); // duplicates preserve explicit titles
     if (!duplicate)
         ClearColors(record); // a new tab starts uncolored; a duplicate keeps both colors
     const std::size_t at = Tabs.InsertAfterActive(record, Configuration.TabsOpenAtEnd != 0);
     if (at == PanelTabSet::npos)
         return;
+    if (duplicate)
+    {
+        Tabs.At(at).Role = record.Role; Tabs.At(at).ExpandedFolders = record.ExpandedFolders;
+        Tabs.At(at).TreeTopFolder = record.TreeTopFolder;
+    }
+    else Tabs.At(at).ShowFolders = true;
     ++ActionGeneration;
     const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     CPanelTabRuntime& runtime = TabRuntime[Tabs.At(at).Id];
@@ -446,6 +498,7 @@ void CFilesWindow::NewTab(BOOL duplicate)
 
 void CFilesWindow::OpenPathInNewTab(const wchar_t* path)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->DragProtected()) return;
     CALL_STACK_MESSAGE2("CFilesWindow::OpenPathInNewTab(%ls)", path);
     if (path == NULL || *path == 0 || SwitchingTab)
         return;
@@ -487,8 +540,11 @@ void CFilesWindow::OpenPathInNewTab(const wchar_t* path)
 
 void CFilesWindow::CloseTab(std::size_t index)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->DragProtected()) return;
     CALL_STACK_MESSAGE2("CFilesWindow::CloseTab(%d)", (int)index);
-    if (index >= Tabs.Count() || Tabs.Count() <= 1 || Tabs.At(index).Locked || SwitchingTab)
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->Close(this, index)) return;
+    if (index >= Tabs.Count() || Tabs.Count() <= 1 || Tabs.At(index).Locked || SwitchingTab ||
+        std::count_if(Tabs.Records().begin(), Tabs.Records().end(), [](const auto& tab) { return tab.Role != TabRole::OwnedFiles; }) <= 1)
         return;
     const std::uint32_t id = Tabs.At(index).Id;
     if (index == Tabs.Active())
@@ -536,7 +592,7 @@ void CFilesWindow::RenameTab(std::size_t index)
     const std::uint32_t id = Tabs.At(index).Id; // the dialog pumps messages: find the tab again after it
     TabRecord automatic = Tabs.At(index);
     automatic.Title.clear();
-    const std::wstring locationName = DisplayTitle(automatic);
+    const std::wstring locationName = DisplayTitle(automatic, LoadStrW(IDS_TREE_FILES));
     std::wstring name = Tabs.At(index).Title.empty() ? locationName : Tabs.At(index).Title;
     const std::wstring title = LoadStrOwned(IDS_TAB_RENAME_TITLE);
     CTruncatedString subject;
@@ -627,7 +683,10 @@ void CFilesWindow::RunPendingTabCommand()
 
 void CFilesWindow::TabCommand(int command)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->DragProtected()) return;
     CALL_STACK_MESSAGE2("CFilesWindow::TabCommand(%d)", command);
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->HasErrorView(this) &&
+        RequiresReadableListing(command)) return;
     ++ActionGeneration;
     const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     if (SwitchingTab)
@@ -639,6 +698,36 @@ void CFilesWindow::TabCommand(int command)
     }
     switch (command)
     {
+    case CM_TAB_SYNCHRONIZE:
+        if (TabStrip) TabStrip->OpenSynchronizationMenu();
+        break;
+    case CM_TAB_SYNC_MARKER:
+        if (TabStrip) TabStrip->OpenSynchronizationMenu(true);
+        break;
+    case CM_TAB_SYNC_STOP:
+        MainWindow->GetFolderTrees().StopSynchronization(this, Tabs.ActiveTab().Id);
+        break;
+    case CM_TAB_SYNC_RETURN:
+        MainWindow->GetFolderTrees().ReturnFromError(this, Tabs.ActiveTab().Id);
+        break;
+    case CM_TAB_SYNC_RETRY:
+        MainWindow->GetFolderTrees().RetrySynchronization(this, Tabs.ActiveTab().Id);
+        break;
+    case CM_TAB_SHOWFOLDERS:
+        if (Tabs.ActiveTab().Role == TabRole::Browser)
+        {
+            ShowFoldersInPanel = !ShowFoldersInPanel; Tabs.ActiveTab().ShowFolders = ShowFoldersInPanel != FALSE;
+            RefreshDirectory(); RepaintTabStrip();
+        }
+        break;
+    case CM_TAB_TREE:
+        MainWindow->GetFolderTrees().Toggle(this, Tabs.Active());
+        break;
+
+    case CM_TAB_PARTNER:
+        if (MainWindow->FolderTrees) MainWindow->FolderTrees->ShowPartner(this, Tabs.ActiveTab().Id);
+        break;
+
     case CM_TAB_NEW:
         NewTab(FALSE);
         break;
@@ -654,16 +743,19 @@ void CFilesWindow::TabCommand(int command)
     case CM_TAB_CLOSEOTHERS:
     {
         const std::uint32_t keep = Tabs.ActiveTab().Id;
-        for (std::size_t i = Tabs.Count(); i-- > 0;)
+        std::vector<std::uint32_t> ids;
+        for (const auto& tab : Tabs.Records()) if (tab.Id != keep && tab.Role != TabRole::OwnedFiles) ids.push_back(tab.Id);
+        for (const auto id : ids)
         {
-            if (Tabs.At(i).Id != keep)
-                CloseTab(i);
+            const auto at = Tabs.IndexOf(id);
+            if (at != PanelTabSet::npos) CloseTab(at);
         }
         break;
     }
 
     case CM_TAB_REOPEN:
     {
+        if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->Reopen(this)) break;
         const std::size_t at = Tabs.ReopenClosed();
         if (at != PanelTabSet::npos)
         {
@@ -712,16 +804,10 @@ void CFilesWindow::TabCommand(int command)
     {
         if (!Is(ptDisk))
             break;
-        const int index = GetCaretIndex();
-        if (index < 0 || index >= Dirs->Count)
-            break; // a folder must be focused
-        const wchar_t* name = Dirs->At(index).Name;
-        if (wcscmp(name, L"..") == 0)
+        const auto subject = CaptureActionSubject(atCopy, 1);
+        if (subject.Empty() || (!subject.Root && !subject.DirectoryCount()) || !ActionSubjectCurrent(subject))
             break;
-        std::wstring path = GetPathW();
-        if (!path.empty() && path.back() != L'\\')
-            path += L'\\';
-        path += name;
+        const auto path = subject.Tree ? subject.AbsoluteFolder : sally::unicode::BuildPanelChildPathW(subject.Selection.SourcePathW.c_str(), subject.Selection.Items.front().NameW.c_str());
         OpenPathInNewTab(path.c_str());
         break;
     }
@@ -741,7 +827,10 @@ void CFilesWindow::TabCommand(int command)
 
 BOOL CFilesWindow::WantsTabStrip()
 {
-    return Configuration.ShowTabBar || Tabs.Count() > 1;
+    // A Tree's sort controls and its linked endpoint must remain discoverable
+    // even in profiles which auto-hide an ordinary single-tab strip.
+    return Configuration.ShowTabBar || Tabs.Count() > 1 ||
+           Tabs.ActiveTab().Role == TabRole::Tree || Tabs.ActiveTab().PairKey != 0;
 }
 
 int CFilesWindow::GetTabStripHeight()
@@ -800,6 +889,32 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
     CALL_STACK_MESSAGE1("CFilesWindow::SetTabsFromConfig()");
     if (!records.empty())
     {
+        if (!navigateActive && active < records.size() && (records[active].Role != TabRole::Browser || records[active].PairKey))
+        {
+            // Startup command-line navigation has already succeeded. Expose it
+            // in an ordinary tab without destroying the saved pair endpoint.
+            CaptureActiveTab();
+            auto requested = Tabs.ActiveTab();
+            requested.Title.clear(); requested.Locked = false; ClearColors(requested);
+            if (records.size() < PanelTabSet::kMaxTabs)
+            {
+                records.insert(records.begin() + active + 1, std::move(requested));
+                ++active;
+            }
+            else
+            {
+                // At capacity only an unlocked ordinary slot may receive a CLI
+                // override. Never replace either endpoint of a saved pair.
+                const auto reusable = std::find_if(records.begin(), records.end(), [](const TabRecord& record)
+                { return record.Role == TabRole::Browser && !record.PairKey && !record.Locked; });
+                if (reusable != records.end())
+                {
+                    active = static_cast<std::size_t>(reusable - records.begin());
+                    *reusable = std::move(requested);
+                }
+                else gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), FormatStrW(LoadStrW(IDS_TAB_LIMIT), static_cast<int>(PanelTabSet::kMaxTabs)).c_str());
+            }
+        }
         if (active >= records.size())
         {
             // the saved active tab was unreadable: the panel's location becomes a tab of its own
@@ -808,6 +923,8 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
             TabRecord current = records.back();
             current.Title.clear();
             current.Locked = false;
+            current.Role = TabRole::Browser; current.PairKey = 0; current.SyncMarker = 0; current.PendingLocation.reset(); current.ShowFolders = true;
+            current.ExpandedFolders.clear(); current.TreeTopFolder.clear(); current.SelectedNames.clear();
             ClearColors(current); // a tab of its own starts uncolored
             current.Kind = LocationKind::Disk;
             current.Primary.clear();
@@ -833,7 +950,7 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
             item.Execute(this);
             SwitchingTab = FALSE;
         }
-        CaptureActiveTab();
+        if (savedActive.Role == TabRole::Browser && !savedActive.PairKey) CaptureActiveTab();
         for (std::size_t i = 0; i < Tabs.Count(); i++)
         {
             if (i != Tabs.Active())
@@ -845,7 +962,7 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
 
 std::vector<TabRecord> CFilesWindow::GetTabsForConfig(std::size_t& active)
 {
-    if (!SwitchingTab)
+    if (!SwitchingTab && !TabsClosingSnapshot)
         CaptureActiveTab();
     active = Tabs.Active();
     return Tabs.Records();
@@ -866,4 +983,20 @@ void CFilesWindow::FreeTabRuntime(BOOL closeParkedFS)
         }
     }
     TabRuntime.clear();
+}
+
+CExternalPanelNavigation::CExternalPanelNavigation(CFilesWindow& panel) noexcept
+    : Panel(panel), Depth(panel.PathNavigationDepth), Sequence(panel.PathIntentSequence), Incarnation(panel.PathIntentIncarnation),
+      Tab(panel.PathIntentTab), External(panel.ExternalNavigationIntent), Reserved(panel.ExternalIntentReserved)
+{
+    if (panel.SwitchingTab || (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->Busy())) { Valid = false; return; }
+    panel.ExternalNavigationIntent = panel.ExternalIntentReserved = TRUE; panel.PathNavigationDepth = 0;
+    panel.PathIntentTab = panel.Tabs.ActiveTab().Id; panel.PathIntentIncarnation = panel.Tabs.ActiveTab().Lifetime;
+    try { panel.PathIntentSequence = MainWindow && MainWindow->FolderTrees ? MainWindow->FolderTrees->BeginNavigation(&panel) : 0; }
+    catch (const std::bad_alloc&) { Valid = false; }
+}
+CExternalPanelNavigation::~CExternalPanelNavigation()
+{
+    Panel.PathNavigationDepth = Depth; Panel.PathIntentSequence = Sequence; Panel.PathIntentIncarnation = Incarnation;
+    Panel.PathIntentTab = Tab; Panel.ExternalNavigationIntent = External; Panel.ExternalIntentReserved = Reserved;
 }

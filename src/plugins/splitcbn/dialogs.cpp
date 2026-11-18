@@ -359,7 +359,7 @@ namespace split
                 if (oldSplitToOther != configSplitToOther || oldSplitToSubdir != configSplitToSubdir)
                 {
                     std::wstring targetDirW;
-                    if (GetTargetDir(targetDirW, pszFileName, TRUE) && (!Actions || Actions->Continuation()))
+                    if (GetTargetDir(targetDirW, pszFileName, TRUE, &Actions->SourceBase, &Actions->DestinationBase) && (!Actions || Actions->Continuation()))
                         SetDlgItemTextW(hWnd, IDC_EDIT_DIR, targetDirW.c_str());
                 }
                 break;
@@ -377,7 +377,7 @@ using namespace split;
 
 BOOL SplitDialog(const wchar_t* fileName, CQuadWord& fileSize,
                  std::wstring& targetDir,
-                 CQuadWord* partialSize, unsigned* requestedParts, HWND hParent)
+                 CQuadWord* partialSize, unsigned* requestedParts, HWND hParent, const std::wstring& sourceBase, const std::wstring& destinationBase)
 {
     CALL_STACK_MESSAGE4("SplitDialog(%ls, %I64u, %ls, , )", fileName,
                         fileSize.Value, targetDir.c_str());
@@ -385,6 +385,7 @@ BOOL SplitDialog(const wchar_t* fileName, CQuadWord& fileSize,
     if (!call || split::Actions) return FALSE;
     sally::split_actions::DialogActions actions;
     struct Binding { ~Binding() { split::Actions = nullptr; } } binding;
+    actions.SourceBase = sourceBase; actions.DestinationBase = destinationBase;
     split::Actions = &actions;
     pszFileName = fileName;
     qwFileSize = fileSize;

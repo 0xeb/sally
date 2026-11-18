@@ -10,6 +10,7 @@
 #include "splitcbn.rh2"
 #include "lang\lang.rh"
 #include "split.h"
+#include "../shared/actions/OperationDestination.h"
 #include "dialogs.h"
 #include "splitcbn_text.h"
 #include "split_plan.h"
@@ -108,8 +109,9 @@ static BOOL SplitSystemError(DWORD error)
 }
 
 static BOOL SplitFile(const wchar_t* fileName, const wchar_t* targetDir, CQuadWord& qwPartSize, unsigned requestedParts,
-                      HWND parent, CSalamanderForOperationsAbstract* salamander)
+                      HWND parent, CSalamanderForOperationsAbstract* salamander, bool* fullyTransferred)
 {
+    *fullyTransferred = false;
     CALL_STACK_MESSAGE4("SplitFile(%ls, %ls, %I64u, , )", fileName, targetDir, qwPartSize.Value);
 
     if (requestedParts == 0 && qwPartSize != SIZE_AUTODETECT && qwPartSize.Value == 0)
@@ -318,6 +320,7 @@ static BOOL SplitFile(const wchar_t* fileName, const wchar_t* targetDir, CQuadWo
 
     const auto parts = sally::split::RunParts(plan, dwBufSize, configCreateBatchFile != FALSE, io);
     BOOL ret = parts.Success;
+    bool full = parts.Success && parts.Skipped == 0;
     const int partNum = static_cast<int>(parts.Parts) + 1;
     bytesRemaining = SplitQuad(plan.Total - parts.Bytes);
     inputOwner.Close();
@@ -457,10 +460,13 @@ static BOOL SplitFile(const wchar_t* fileName, const wchar_t* targetDir, CQuadWo
                             ret = FALSE;
                         SalamanderSafeFile->SafeFileClose(&bf);
                     }
+                    else full = false;
                 }
+                else full = false;
         }
     }
 
+    *fullyTransferred = ret && full;
     salamander->CloseProgressDialog();
     SalamanderGeneral->PostChangeOnPathNotification(targetDir, FALSE);
     return ret;
@@ -474,12 +480,21 @@ static BOOL SplitFile(const wchar_t* fileName, const wchar_t* targetDir, CQuadWo
 BOOL SplitCommand(HWND parent, CSalamanderForOperationsAbstract* salamander)
 {
     CALL_STACK_MESSAGE1("SplitCommand( , )");
+    sally::plugin_actions::OperationDestination destination(L"split");
+    std::wstring sourceBase, oppositeBase;
+    if (!SPLGetPanelPathOwned(SalamanderGeneral, PANEL_SOURCE, sourceBase)) return FALSE;
+    if (destination.Supported()) oppositeBase = destination.Path();
+    else
+    {
+        int type = 0;
+        if (!SPLGetPanelPathOwned(SalamanderGeneral, PANEL_TARGET, oppositeBase, &type) || type != PATH_TYPE_WINDOWS) oppositeBase = sourceBase;
+    }
     // obtain information about the file
     std::wstring targetdir;
     const CFileData* pfd;
     BOOL isDir;
     pfd = SalamanderGeneral->GetPanelFocusedItem(PANEL_SOURCE, &isDir);
-    if (pfd == NULL || isDir || !GetTargetDir(targetdir, pfd->Name, TRUE))
+    if (pfd == NULL || isDir || !GetTargetDir(targetdir, pfd->Name, TRUE, &sourceBase, &oppositeBase))
         return FALSE;
 
     // determine the file size
@@ -516,16 +531,19 @@ BOOL SplitCommand(HWND parent, CSalamanderForOperationsAbstract* salamander)
     // split dialog
     CQuadWord qwPartialSize;
     unsigned requestedParts = 0;
-    if (!SplitDialog(pfd->Name, qwFileSize, targetdir, &qwPartialSize, &requestedParts, parent))
+    if (!SplitDialog(pfd->Name, qwFileSize, targetdir, &qwPartialSize, &requestedParts, parent, sourceBase, oppositeBase))
         return FALSE;
 
     // validation
     std::wstring panelpath;
-    if (!GetTargetDir(panelpath, NULL, TRUE))
+    if (!GetTargetDir(panelpath, NULL, TRUE, &sourceBase, &oppositeBase))
         return FALSE;
     if (!MakePathAbsolute(targetdir, TRUE, panelpath, !configSplitToOther, IDS_SPLIT))
         return FALSE;
 
     // split the file
-    return SplitFile(path.c_str(), targetdir.c_str(), qwPartialSize, requestedParts, parent, salamander);
+    bool full = false;
+    const auto result = SplitFile(path.c_str(), targetdir.c_str(), qwPartialSize, requestedParts, parent, salamander, &full);
+    destination.Complete(full, targetdir);
+    return result;
 }

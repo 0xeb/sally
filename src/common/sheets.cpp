@@ -244,10 +244,12 @@ CPropSheetPage::~CPropSheetPage()
 
 BOOL CPropSheetPage::ValidateData()
 {
+    ValidationControl = 0;
     CTransferInfo ti(HWindow, ttDataFromWindow);
     Validate(ti);
     if (!ti.IsGood())
     {
+        ValidationControl = ti.FailCtrlID;
         if (PropSheet_GetCurrentPageHwnd(Parent) != HWindow)
             PropSheet_SetCurSel(Parent, HWindow, 0);
 
@@ -961,9 +963,7 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             for (int i = 0; i < TPD->Count; i++)
                 if (TPD->At(i)->HWindow != NULL && !TPD->At(i)->ValidateData())
                 {
-                    HWND invalidControl = GetFocus();
-                    TreeView_SelectItem(HTreeView, TPD->At(i)->HTreeItem);
-                    if (IsChild(TPD->At(i)->HWindow, invalidControl)) SetFocus(invalidControl);
+                    TPD->NavigateToPage(i, TPD->At(i)->ValidationControl);
                     return TRUE;
                 }
             for (int i = 0; i < TPD->Count; i++)

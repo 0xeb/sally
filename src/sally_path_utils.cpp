@@ -1026,8 +1026,11 @@ BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
     BOOL ret = TRUE; // normally return success
     if (!PathOrArchiveOrFSName.empty()) // valid data
     {
-        int failReason;
+        int failReason = CHPPFR_CANNOTCLOSEPATH;
         BOOL clear = TRUE;
+        const bool paired = !panel->SwitchingTab &&
+            panel->Tabs.ActiveTab().PairKey != 0;
+        const auto originalTab = panel->Tabs.ActiveTab().Id;
         if (Type == 0) // disk
         {
             // This used to pick between the native-wide ChangePathToDisk and the narrow
@@ -1179,6 +1182,11 @@ BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
                 }
             }
         }
+        if (paired && panel->Tabs.ActiveTab().Id == originalTab && failReason != CHPPFR_SUCCESS)
+        {
+            ret = FALSE;
+            clear = FALSE;
+        }
         if (clear)
             panel->TopIndexMem.Clear(); // long jump
     }
@@ -1243,7 +1251,7 @@ BOOL CPathHistoryItem::IsTheSamePath(CPathHistoryItem& item, CPluginFSInterfaceE
 // CPathHistory
 //
 
-CPathHistory::CPathHistory(BOOL dontChangeForwardIndex) : Paths(10, 5)
+CPathHistory::CPathHistory(BOOL dontChangeForwardIndex) : Paths(PATH_HISTORY_SIZE + 2, 5)
 {
     ForwardIndex = -1;
     Lock = FALSE;
@@ -1487,6 +1495,31 @@ void CPathHistory::RemoveActualPath(int type, const wchar_t* pathOrArchiveOrFSNa
         else
             TRACE_E("Unexpected situation in CPathHistory::RemoveActualPath(): ForwardIndex != -1");
     }
+}
+
+std::unique_ptr<CPathHistoryItem> CPathHistory::PreparePath(int type, const wchar_t* primary, const wchar_t* secondary,
+    CPluginFSInterfaceAbstract* fs, CPluginFSInterfaceEncapsulation* current)
+{
+    if (Lock) return {};
+    if (!Paths.IsGood()) throw std::bad_alloc();
+    auto item = std::make_unique<CPathHistoryItem>(type, primary, secondary, nullptr, fs);
+    const int at = ForwardIndex == -1 ? Paths.Count - 1 : ForwardIndex - 1;
+    if (at >= 0 && item->IsTheSamePath(*Paths[at], current)) return {};
+    return item;
+}
+
+void CPathHistory::CommitPreparedPath(std::unique_ptr<CPathHistoryItem> item) noexcept
+{
+    if (!item || Lock) return;
+    if (ForwardIndex != -1)
+    {
+        while (ForwardIndex < Paths.Count) Paths.Delete(ForwardIndex);
+        ForwardIndex = -1;
+    }
+    while (Paths.Count > PATH_HISTORY_SIZE) Paths.Delete(0);
+    // Paths' base capacity holds the entire bounded history plus this append;
+    // Delete never shrinks below that capacity, so Add cannot allocate here.
+    Paths.Add(item.release());
 }
 
 void CPathHistory::AddPath(int type, const wchar_t* pathOrArchiveOrFSName, const wchar_t* archivePathOrFSUserPart,

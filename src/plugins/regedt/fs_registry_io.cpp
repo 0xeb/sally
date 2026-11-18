@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include "regedt_registry_enum.h"
 #include "../../registry_names.h"
 
@@ -703,7 +704,12 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSCore(BOOL copy, int mode,
     if (CurrentKeyRoot == -1)
         return TRUE; //HKEY_XXX cannot be copied
 
+    sally::plugin_actions::OperationDestination destination(L"copy-move", 4, panel, fsName);
     std::wstring enteredTargetPathW;
+    bool anySkipped = false;
+    if (destination.Supported()) enteredTargetPathW = destination.Path();
+    else
+    {
     int targetPanel = (panel == PANEL_LEFT ? PANEL_RIGHT : PANEL_LEFT);
 
     // check whether the second panel shows the registry
@@ -723,6 +729,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSCore(BOOL copy, int mode,
     else
         enteredTargetPathW.clear();
 
+    }
     BOOL firstRound = TRUE;
     while (1)
     {
@@ -924,6 +931,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSCore(BOOL copy, int mode,
             {
                 CPluginData* pd = (CPluginData*)f->PluginData;
                 BOOL skip = FALSE;
+                sally::plugin_actions::OmissionGuard skippedOutcome{anySkipped, skip};
                 if (isDir)
                 {
                     if (success && !skip)
@@ -979,6 +987,8 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSCore(BOOL copy, int mode,
                 break;
         }
 
+        destination.Complete(success && !anySkipped, fsName, 2,
+            std::wstring(1, wchar_t(92)) + PredefinedHKeys[root].KeyName + wchar_t(92) + targetKey);
         if (success)
         {
             if (!sally::plugin_abi::WriteStringBuffer(*targetPath, nextFocus))

@@ -959,6 +959,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
     int sourceFiles, int sourceDirs, std::wstring& targetPath,
     BOOL* invalidPathOrCancel)
 {
+    if (mode == 1 || mode == 2 || mode == 3) PendingDestination.Capture(L"copy-move", 4, PANEL_SOURCE, fsName);
     if (invalidPathOrCancel != NULL)
         *invalidPathOrCancel = TRUE;
 
@@ -1539,6 +1540,12 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
                                     SalamanderGeneral->Free(systReply);
                             }
 
+                            if (queue->GetCount() > 0)
+                            {
+                                oper->Destination = std::move(PendingDestination);
+                                oper->DestinationFsName = fsName;
+                                oper->DestinationContainer = targetPathText.substr(wcslen(fsName) + 1);
+                            }
                             oper->SetQueue(queue); // set the queue of its items for the operation
                             queue = NULL;
                             // FIXME: there is probably no place for an "only add to queue" checkbox: if (Config.UploadAddToQueue) success = TRUE;  // perform the operation later -> for now the operation is successful

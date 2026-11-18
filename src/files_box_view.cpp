@@ -1566,44 +1566,8 @@ CFilesBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_MEASUREITEM:
     case WM_MENUCHAR:
     {
-        if (MainWindow->HasLockedUI())
-            break;
-        if (Parent->Is(ptPluginFS) && Parent->GetPluginFS()->NotEmpty() &&
-            Parent->GetPluginFS()->IsServiceSupported(FS_SERVICE_CONTEXTMENU))
-        {
-            LRESULT lResult;
-            if (Parent->GetPluginFS()->HandleMenuMsg(uMsg, wParam, lParam, &lResult))
-                return lResult;
-        }
-        if (Parent->ContextMenu != NULL)
-        {
-            IContextMenu3* contextMenu3 = NULL;
-            if (SUCCEEDED(Parent->ContextMenu->QueryInterface(IID_IContextMenu3, (void**)&contextMenu3)))
-            {
-                LRESULT lResult = 0;
-                HRESULT result = contextMenu3->HandleMenuMsg2(uMsg, wParam, lParam, &lResult);
-                contextMenu3->Release();
-                // This menu combines item and background providers. A declined
-                // or ignored mnemonic must still reach the background owner.
-                if (uMsg == WM_MENUCHAR && result == S_OK && HIWORD(lResult) != MNC_IGNORE)
-                    return lResult;
-                // for other messages, fall through so ContextSubmenuNew also gets a chance
-            }
-            else
-            {
-                Parent->ContextMenu->HandleMenuMsg(uMsg, wParam, lParam);
-            }
-        }
-        // to make the New submenu work we must also forward the message there
-        if (Parent->ContextSubmenuNew != NULL && Parent->ContextSubmenuNew->MenuIsAssigned())
-        {
-            CALL_STACK_MESSAGE1("CFilesBox::WindowProc::SafeHandleMenuNewMsg2");
-            LRESULT lResult = 0;
-            Parent->SafeHandleMenuNewMsg2(uMsg, wParam, lParam, &lResult);
-            return lResult;
-        }
-        if (Parent->ContextMenu != NULL)
-            return 0;
+        LRESULT result = 0;
+        if (Parent->HandleShellMenuMessage(uMsg, wParam, lParam, &result)) return result;
         break;
     }
 

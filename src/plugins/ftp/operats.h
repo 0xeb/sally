@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "../shared/actions/OperationDestination.h"
 
 #pragma pack(push, enter_include_operats_h_dt) // so that all structures are as small as possible (speed is not needed, we mainly save space)
 #pragma pack(1)
@@ -2271,6 +2272,9 @@ protected:
     CSynchronizedDWORD GlobalLastActivityTime;
 
 public:
+    sally::plugin_actions::OperationDestination Destination;
+    std::wstring DestinationContainer, DestinationFsName;
+    void ReportDestinationIfComplete();
     CFTPOperation();
     ~CFTPOperation();
 

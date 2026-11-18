@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/OperationOutcome.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
+#include "foldertree.h"
 #include "plugins.h"
 #include "fileswnd.h"
 #include "dialogs.h"
@@ -24,11 +26,29 @@
 #include "common/widepath.h"
 #include "common/fsutil.h"
 #include "common/IEnvironment.h"
+#include "action_subject_native.h"
 
 //
 // ****************************************************************************
 // CFilesWindow
 //
+
+void CPanelTmpEnumData::SetSubject(const sally::commands::PanelActionSubject& subject, FileActionValidation valid)
+{
+    SubjectMetadata = std::make_unique<CActionSubjectMetadata>(subject);
+    Subject = &subject;
+    SubjectValid = std::move(valid);
+}
+bool CPanelTmpEnumData::IsDirectory(int index) const
+{
+    return Subject ? Subject->Selection.Items.at(static_cast<std::size_t>(index)).IsDir : index < Dirs->Count;
+}
+CFileData& CPanelTmpEnumData::Item(int index)
+{
+    if (SubjectMetadata)
+        return SubjectMetadata->At(index);
+    return index < Dirs->Count ? Dirs->At(index) : Files->At(index - Dirs->Count);
+}
 
 CPanelTmpEnumData::CPanelTmpEnumData()
 {
@@ -132,10 +152,10 @@ ENUM_NEXT:
     if (enumFiles == 0)
     {
         int i = data->Indexes[data->CurrentIndex++];
-        BOOL localIsDir = i < data->Dirs->Count;
+        BOOL localIsDir = data->IsDirectory(i);
         if (isDir != NULL)
             *isDir = localIsDir;
-        CFileData* f = &(localIsDir ? data->Dirs->At(i) : data->Files->At(i - data->Dirs->Count));
+        CFileData* f = &data->Item(i);
         if (localIsDir)
         {
             if (size != NULL)
@@ -157,10 +177,10 @@ ENUM_NEXT:
         if (data->EnumLastDir == NULL) // the directory needs to be "opened"
         {
             int i = data->Indexes[data->CurrentIndex];
-            BOOL localIsDir = i < data->Dirs->Count;
+            BOOL localIsDir = data->IsDirectory(i);
             if (isDir != NULL)
                 *isDir = localIsDir;
-            CFileData* f = &(localIsDir ? data->Dirs->At(i) : data->Files->At(i - data->Dirs->Count));
+            CFileData* f = &data->Item(i);
             if (localIsDir)
             {
                 {
@@ -291,8 +311,8 @@ ENUM_NEXT:
                             if (fileData != NULL) // find CFileData for the subdirectory that we are exiting
                             {
                                 int i = data->Indexes[data->CurrentIndex];
-                                if (i < data->Dirs->Count)
-                                    *fileData = &data->Dirs->At(i);
+                                if (data->IsDirectory(i))
+                                    *fileData = &data->Item(i);
                                 else
                                     TRACE_E("Unexpected situation in _PanelSalEnumSelection.");
                             }
@@ -489,16 +509,9 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const w
     if (!deleteOp) // copy
     {
         //---  obtain the target directory
-        std::wstring pathW;
-        if (target != NULL && target->Is(ptDisk))
-        {
-            pathW = target->GetPathW();
-            path = target->GetPathW();
-
-            target->UserWorkedOnThisPath = TRUE; // default action = operate with the path in the target panel
-        }
-        else
-            path.clear();
+        auto operationDestination = MainWindow->GetFolderTrees().CaptureDestination(this, L"copy-move", sally::tabs::DestinationKind(sally::tabs::LocationKind::Disk));
+        std::wstring pathW = operationDestination.Path();
+        path = pathW;
 
         CCopyMoveDialog dlg(HWindow, pathW, LoadStrW(IDS_UNPACKCOPY), &str, IDD_COPYDIALOG,
                             Configuration.CopyHistory, COPY_HISTORY_SIZE, TRUE);
@@ -666,8 +679,11 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const w
 
                     //---  actual unpacking
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-                    if (PackUncompress(MainWindow->HWindow, this, GetZIPArchive(), PluginData.GetInterface(),
-                                       path.c_str(), GetZIPPath(), PanelSalEnumSelection, &data))
+                    sally::operations::OutcomeScope outcome;
+                    const auto unpacked = PackUncompress(MainWindow->HWindow, this, GetZIPArchive(), PluginData.GetInterface(),
+                                       path.c_str(), GetZIPPath(), PanelSalEnumSelection, &data);
+                    if (operationDestination.Complete) operationDestination.Complete({sally::tabs::LocationKind::Disk, path, {}}, outcome.FullSuccess(unpacked != FALSE));
+                    if (unpacked)
                     {                        // unpacking succeeded
                         if (tgtPath == NULL) // if it is not drag&drop (selection is not cleared there)
                         {
@@ -1089,8 +1105,8 @@ CSalamanderDirectory* ReadDirectoryTree(HWND parent, CPanelTmpEnumData* data, in
     while (index < data->IndexesCount)
     {
         int i = data->Indexes[index++];
-        BOOL isDir = i < data->Dirs->Count;
-        CFileData* f = &(isDir ? data->Dirs->At(i) : data->Files->At(i - data->Dirs->Count));
+        BOOL isDir = data->IsDirectory(i);
+        CFileData* f = &data->Item(i);
         // skip ".." as a precaution (there was a bug report in "1.6 beta 5" about this; unclear how it could occur here)
         if (f->Name[0] == L'.' && f->Name[1] == L'.' && f->Name[2] == 0)
             continue;
@@ -1222,6 +1238,12 @@ const wchar_t* WINAPI PanelEnumDiskSelection(HWND parent, int enumFiles, const w
         return NULL;
     }
 
+    if (data->SubjectValid && !data->SubjectValid())
+    {
+        if (errorOccured)
+            *errorOccured = SALENUM_CANCEL;
+        return nullptr;
+    }
     if (enumFiles > 0)
     {
         if (data->DiskDirectoryTree == NULL)
@@ -1229,6 +1251,12 @@ const wchar_t* WINAPI PanelEnumDiskSelection(HWND parent, int enumFiles, const w
             data->DiskDirectoryTree = ReadDirectoryTree(parent, data, errorOccured, enumFiles == 3, NULL, NULL);
             if (data->DiskDirectoryTree == NULL)
                 return NULL; // error, stop
+        }
+        if (data->SubjectValid && !data->SubjectValid())
+        {
+            if (errorOccured)
+                *errorOccured = SALENUM_CANCEL;
+            return nullptr;
         }
         const CFileData* f = NULL;
         const wchar_t* ret = _PanelSalEnumSelection(enumFiles, dosName, isDir, size, &f, data, parent, errorOccured);
@@ -1257,8 +1285,8 @@ const wchar_t* WINAPI PanelEnumDiskSelection(HWND parent, int enumFiles, const w
             return NULL;
         int i = data->Indexes[data->CurrentIndex++];
         if (isDir != NULL)
-            *isDir = i < data->Dirs->Count;
-        CFileData* f = &(i < data->Dirs->Count ? data->Dirs->At(i) : data->Files->At(i - data->Dirs->Count));
+            *isDir = data->IsDirectory(i);
+        CFileData* f = &data->Item(i);
         if (dosName != NULL)
             *dosName = (f->DosName == NULL) ? f->Name : f->DosName;
         if (size != NULL)
@@ -1274,100 +1302,33 @@ const wchar_t* WINAPI PanelEnumDiskSelection(HWND parent, int enumFiles, const w
 void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pluginName, int delFilesAfterPacking)
 {
     CALL_STACK_MESSAGE4("CFilesWindow::Pack(, %d, %ls, %d)", pluginIndex, pluginName, delFilesAfterPacking);
-    if (Files->Count + Dirs->Count == 0)
+    if (FilesActionInProgress)
         return;
-
-    // restore DefaultDir
+    const auto subject = CaptureActionSubject(atCopy);
+    if (subject.Empty() || subject.Root || !ActionSubjectCurrent(subject))
+        return;
+    CPanelActionOperationScope operation(FilesActionInProgress);
+    CActionSubjectMetadata metadata(subject);
+    const wchar_t* sourcePath = subject.Selection.SourcePathW.c_str();
     MainWindow->UpdateDefaultDir(MainWindow->GetActivePanel() == this);
-
-    BeginStopRefresh(); // the snooper takes a break
-
-    //---  obtain the files and directories to work with
     std::wstring nameByItemLeafW;
-    // wide - the Pack dialog's Subject text; subject/expanded were narrow
-    // fixed scratch buffers, used nowhere else in this function, so widened in place.
+    const BOOL nameByItem = subject.Tree || GetSelCount() == 0;
+    const int files = metadata.Count() - metadata.DirCount();
     std::wstring expandedW;
-    BOOL nameByItem;
     CPanelTmpEnumData data;
-    BOOL subDir;
-    if (Dirs->Count > 0)
-        subDir = (wcscmp(Dirs->At(0).Name, L"..") == 0);
+    std::vector<int> indexes(metadata.Count());
+    for (int i = 0; i < metadata.Count(); ++i)
+        indexes[i] = i;
+    data.Indexes = indexes.data();
+    data.IndexesCount = metadata.Count();
+    data.SetSubject(subject, [&]()
+                    { return ActionSubjectCurrent(subject); });
+    if (metadata.Count() > 1)
+        expandedW = ExpandPluralFilesDirsTextW(files, metadata.DirCount(), epfdmNormal, FALSE);
     else
-        subDir = FALSE;
-    data.IndexesCount = GetSelCount();
-    int files = 0;             // number of selected files
-    if (data.IndexesCount > 1) // valid selection
     {
-        nameByItem = FALSE;
-        data.Indexes = new int[data.IndexesCount];
-        if (data.Indexes == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            EndStopRefresh(); // the snooper resumes now
-            return;
-        }
-        else
-        {
-            GetSelItems(data.IndexesCount, data.Indexes);
-            int i = data.IndexesCount;
-            while (i--)
-            {
-                BOOL isDir = data.Indexes[i] < Dirs->Count;
-                CFileData* f = isDir ? &Dirs->At(data.Indexes[i]) : &Files->At(data.Indexes[i] - Dirs->Count);
-                if (!isDir)
-                    files++;
-            }
-        }
-        // build the subject for the dialog
-        expandedW = ExpandPluralFilesDirsTextW(files, data.IndexesCount - files, epfdmNormal, FALSE);
-    }
-    else // take the selected file or directory
-    {
-        int index;
-        if (data.IndexesCount == 0)
-        {
-            index = GetCaretIndex();
-            nameByItem = TRUE; // for compatibility with Sal 2.0
-        }
-        else
-        {
-            GetSelItems(1, &index);
-            nameByItem = FALSE; // for compatibility with Sal 2.0
-        }
-
-        // note about compatibility with 2.0
-        // the current implementation is illogical: with a single selected item
-        // Salamander behaves differently than with a single focused item, but it has one advantage:
-        // the user can choose the suggested file name
-
-        if (subDir && index == 0)
-        {
-            EndStopRefresh(); // the snooper resumes now
-            return;           // nothing to do
-        }
-        else
-        {
-            data.Indexes = new int[1];
-            if (data.Indexes == NULL)
-            {
-                TRACE_E(LOW_MEMORY);
-                EndStopRefresh(); // the snooper resumes now
-                return;
-            }
-            else
-            {
-                data.Indexes[0] = index;
-                data.IndexesCount = 1;
-                // build the subject for the dialog
-                BOOL isDir = index < Dirs->Count;
-                if (!isDir)
-                    files = 1;
-                CFileData* f = isDir ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
-                nameByItemLeafW = AlterFileNameW(f->Name,
-                                                 Configuration.FileNameFormat, 0, isDir != FALSE);
-                expandedW = LoadStrW(isDir ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE);
-            }
-        }
+        nameByItemLeafW = AlterFileNameW(metadata.At(0).Name, Configuration.FileNameFormat, 0, metadata.DirCount() != 0);
+        expandedW = LoadStrW(metadata.DirCount() ? IDS_QUESTION_DIRECTORY : IDS_QUESTION_FILE);
     }
     CTruncatedString str;
     // same two-stage %s nesting the narrow code used to rely on:
@@ -1382,7 +1343,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pl
     data.Dirs = Dirs;
     data.Files = Files;
     data.ArchiveDir = GetArchiveDir();
-    data.WorkPathW = GetPathW();
+    data.WorkPathW = sourcePath;
     data.EnumLastDir = NULL;
     data.EnumLastIndex = -1;
 
@@ -1394,7 +1355,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pl
     if (nameByItem) // if only one item (file/directory) is selected, the archive inherits its name
     {
         const size_t ext = nameByItemLeafW.find_last_of(L'.');
-        if (data.Indexes[0] < Dirs->Count || ext == std::wstring::npos) // ".cvspass" is treated as an extension in Windows ...
+        if (data.IsDirectory(0) || ext == std::wstring::npos)           // ".cvspass" is treated as an extension in Windows ...
         {                                                               // subdirectory or no extension
             fileBufW = nameByItemLeafW + L'.';
         }
@@ -1406,7 +1367,7 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pl
     else
     {
         // build the default archive name
-        std::wstring parentW = sally::unicode::TrimTrailingPathSeparatorsW(std::wstring(GetPathW()));
+        std::wstring parentW = sally::unicode::TrimTrailingPathSeparatorsW(std::wstring(sourcePath));
         std::wstring directoryNameW;
         if (CutDirectoryW(parentW, &directoryNameW))
         {
@@ -1431,8 +1392,8 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pl
         {
             std::wstring msg = FormatStrW(LoadStrW(IDS_PLUGINPACKERNOTFOUND), pluginName);
             gPrompter->ShowError(LoadStrW(IDS_PACKTITLE), msg.c_str());
-            delete[] (data.Indexes);
-            EndStopRefresh(); // the snooper resumes now
+
+            // the snooper resumes now
             return;
         }
     }
@@ -1446,19 +1407,16 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pl
 
     std::wstring fileBufAltW = fileBufW;
 
-    if (target->Is(ptDisk))
+    auto operationDestination = MainWindow->GetFolderTrees().CaptureDestination(this, L"pack", sally::tabs::DestinationKind(sally::tabs::LocationKind::Disk));
+    if (operationDestination.Suggested)
     {
-        // based on the configuration adjust one of the paths so it goes to the target panel
-        if (Configuration.UseAnotherPanelForPack)
-            target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
-
         std::wstring& buffW = Configuration.UseAnotherPanelForPack ? fileBufW : fileBufAltW;
-        std::wstring prefixW = sally::unicode::TrimTrailingPathSeparatorsW(std::wstring(target->GetPathW()));
-        buffW = prefixW + L'\\' + buffW;
+        std::wstring prefixW = sally::unicode::TrimTrailingPathSeparatorsW(operationDestination.Path());
+        buffW = prefixW + static_cast<wchar_t>(92) + buffW;
     }
+    else if (Configuration.UseAnotherPanelForPack) fileBufW.clear();
 
-    // if no item is selected, choose the focused item and store its name
-    const std::wstring temporarySelected = SelectFocusedItemAndGetName();
+    // The captured subject already includes focus when selection is empty.
 
     if (delFilesAfterPacking == 1)
         PackerConfig.Move = TRUE;
@@ -1492,18 +1450,20 @@ _PACK_AGAIN:
 
     if (dlg.Execute() == IDOK)
     {
+        if (!ActionSubjectCurrent(subject))
+            return;
         UpdateWindow(MainWindow->HWindow);
         //--- adjust the archive name to its full form
         int errTextID;
         BOOL empty = FALSE;
-        if (SalGetFullNameW(fileBufW, &errTextID, Is(ptDisk) ? GetPathW() : NULL))
+        if (SalGetFullNameW(fileBufW, &errTextID, Is(ptDisk) ? sourcePath : NULL))
         {
             //---  searching for a directory link in the packing source; cannot be combined with "delete files after packing"
             BOOL performPack = TRUE;
             if (PackerConfig.Move)
             {
                 int containsDirLinks = 0;
-                gEnvironment->SetCurrentDirectory(GetPathW());
+                gEnvironment->SetCurrentDirectory(sourcePath);
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
 
                 GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
@@ -1567,6 +1527,8 @@ _PACK_AGAIN:
                                    NULL, 0, NULL, alias, NULL, NULL);
                 int msgBoxRed = msgBox.Execute();
                 performPack = (msgBoxRed == IDYES);
+                if (!ActionSubjectCurrent(subject))
+                    return;
                 if (msgBoxRed == IDNO) // OVERWRITE
                 {
                     // fileBufW remains the authoritative normalized name.
@@ -1588,8 +1550,10 @@ _PACK_AGAIN:
             //---  actual packing
             if (performPack)
             {
+                if (!ActionSubjectCurrent(subject))
+                    return;
                 std::wstring archiveForPacker = fileBufW;
-                std::wstring sourceForPacker = GetPathW();
+                std::wstring sourceForPacker = sourcePath;
                 const int preferredPacker = PackerConfig.GetPreferedPacker();
                 if (preferredPacker != -1 &&
                     PackerConfig.GetPackerType(preferredPacker) == CUSTOMPACKER_EXTERNAL)
@@ -1621,12 +1585,15 @@ _PACK_AGAIN:
                     archiveForPacker = archiveAnsi.WidePath;
                     sourceForPacker = sourceAnsi.WidePath;
                 }
-                gEnvironment->SetCurrentDirectory(GetPathW());
+                gEnvironment->SetCurrentDirectory(sourcePath);
                 SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-                if (PackerConfig.ExecutePacker(this, archiveForPacker.c_str(), PackerConfig.Move,
-                                               sourceForPacker.c_str(),
-                                               PanelEnumDiskSelection, &data,
-                                               PanelEnumLastNameW))
+                sally::operations::OutcomeScope outcome;
+                const auto packed = PackerConfig.ExecutePacker(this, archiveForPacker.c_str(), PackerConfig.Move,
+                                               sourceForPacker.c_str(), PanelEnumDiskSelection, &data, PanelEnumLastNameW);
+                std::wstring actualContainer = fileBufW;
+                CutDirectoryW(actualContainer);
+                if (operationDestination.Complete) operationDestination.Complete({sally::tabs::LocationKind::Disk, actualContainer, {}}, outcome.FullSuccess(packed != FALSE));
+                if (packed && !subject.Tree && ActionSubjectCurrent(subject))
                 { // packing succeeded
                     // if (nextFocus[0] != 0) strcpy(NextFocusName, nextFocus);
                     FocusFirstNewItem = TRUE; // focus also archives renamed by a plugin (e.g. SFX -> archive.exe)
@@ -1646,7 +1613,7 @@ _PACK_AGAIN:
                 if (PackerConfig.Move)
                 {
                     // changes in the current directory in the panel including its subdirectories
-                    MainWindow->PostChangeOnPathNotificationW(GetPathW(), TRUE);
+                    MainWindow->PostChangeOnPathNotificationW(sourcePath, TRUE);
                 }
             }
         }
@@ -1657,14 +1624,9 @@ _PACK_AGAIN:
         }
     }
 
-    // if we selected an item, deselect it again
-    UnselectItemWithName(temporarySelected);
-
     UpdateWindow(MainWindow->HWindow);
-    delete[] (data.Indexes);
 
     //---  if any Salamander window is active, suspend mode ends
-    EndStopRefresh();
 }
 
 void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* pluginName, const wchar_t* unpackMask)
@@ -1690,17 +1652,9 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
         const std::wstring archiveW = sally::unicode::BuildPanelChildPathW(GetPathW(), file->Name);
 
         // Destination seeds and dialog buffers stay wide end-to-end.
+        auto operationDestination = MainWindow->GetFolderTrees().CaptureDestination(this, L"unpack", sally::tabs::DestinationKind(sally::tabs::LocationKind::Disk));
         std::wstring pathW, pathAltW;
-        if (target->Is(ptDisk))
-        {
-            if (Configuration.UseAnotherPanelForUnpack)
-            {
-                target->UserWorkedOnThisPath = TRUE; // default action = work with the path in the target panel
-                pathW = target->GetPathW();
-            }
-            else
-                pathAltW = target->GetPathW();
-        }
+        (Configuration.UseAnotherPanelForUnpack ? pathW : pathAltW) = operationDestination.Path();
         const std::wstring fileNameW = AlterFileNameW(archiveNameW.c_str(), Configuration.FileNameFormat, 0, false);
         if (Configuration.UseSubdirNameByArchiveForUnpack)
         {
@@ -1711,6 +1665,8 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
             sally::unicode::SplitFileNameAndExtension(fileNameW, stemW, extW);
             for (std::wstring* buff : {&pathW, &pathAltW})
             {
+                const bool opposite = buff == (Configuration.UseAnotherPanelForUnpack ? &pathW : &pathAltW);
+                if (opposite && !operationDestination.Suggested) continue;
                 if (!buff->empty() && buff->back() != L'\\')
                     *buff += L'\\';
                 *buff += stemW;
@@ -1832,9 +1788,11 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
                     // launch the unpacker
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                     CDynamicStringImp archiveVolumes;
-                    if (!UnpackerConfig.ExecuteUnpacker(MainWindow->HWindow, this, archiveForUnpacker.c_str(), maskW.c_str(),
+                    sally::operations::OutcomeScope outcome;
+                    const auto unpacked = UnpackerConfig.ExecuteUnpacker(MainWindow->HWindow, this, archiveForUnpacker.c_str(), maskW.c_str(),
                                                         targetForUnpacker.c_str(), delArchiveWhenDone,
-                                                        delArchiveWhenDone ? &archiveVolumes : NULL))
+                                                        delArchiveWhenDone ? &archiveVolumes : NULL);
+                    if (!unpacked)
                     {
                         if (!newDir.empty())
                             RemoveEmptyDirsW(newDir.c_str());
@@ -1852,7 +1810,9 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
                                     while (1)
                                     {
                                         ClearReadOnlyAttr(name); // allow deletion of read-only files too
-                                        if (!gFileSystem->DeleteFile(name).success && !skipAll)
+                                        const auto deleted = gFileSystem->DeleteFile(name);
+                                        if (!deleted.success && skipAll) sally::operations::OutcomeScope::Omitted();
+                                        if (!deleted.success && !skipAll)
                                         {
                                             DWORD err = GetLastError();
                                             if (err == ERROR_FILE_NOT_FOUND)
@@ -1861,9 +1821,10 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
                                             if (res == IDB_SKIPALL)
                                                 skipAll = TRUE;
                                             if (res == IDB_SKIPALL || res == IDB_SKIP)
-                                                break;           // skip
+                                            { sally::operations::OutcomeScope::Omitted(); break; }           // skip
                                             if (res == IDCANCEL) // cancel
                                             {
+                                                sally::operations::OutcomeScope::Omitted();
                                                 name = archiveVolumes.Text + archiveVolumes.Length - 1;
                                                 nextFocusW.clear(); // keep the cursor on the archive, do not jump to the directory with the unpacked archive
                                                 break;
@@ -1885,6 +1846,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
                             PostMessage(HWindow, WM_USER_DONEXTFOCUS, 0, 0); // it is a directory, must be
                         }
                     }
+                    if (operationDestination.Complete) operationDestination.Complete({sally::tabs::LocationKind::Disk, pathW, {}}, outcome.FullSuccess(unpacked != FALSE));
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 
                     //---  refresh directories that are not automaticallyrefreshed

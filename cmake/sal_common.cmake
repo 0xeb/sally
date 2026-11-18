@@ -134,9 +134,11 @@ endif()
 
 # Release optimizations (match VS *_release.props)
 if(MSVC)
-  add_compile_options($<$<CONFIG:Release>:/GL>)  # Whole program optimization
+  # No-CRT helpers opt out instead of overriding /GL with a conflicting /GL-.
+  set(SAL_RELEASE_LTCG "$<AND:$<CONFIG:Release>,$<NOT:$<BOOL:$<TARGET_PROPERTY:SAL_NO_LTCG>>>>")
+  add_compile_options($<${SAL_RELEASE_LTCG}:/GL>)  # Whole program optimization
   add_compile_options($<$<CONFIG:Release>:/Gy>)  # Function-level linking
-  add_link_options($<$<CONFIG:Release>:/LTCG>)   # Link-time code generation
+  add_link_options($<${SAL_RELEASE_LTCG}:/LTCG>)   # Link-time code generation
 endif()
 
 message(STATUS "Sally root: ${SAL_ROOT}")

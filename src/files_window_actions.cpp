@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/Win32TextCodec.h"
 #include "common/IChangeNotifier.h"
 #include "common/IFileSystem.h"
 #include "common/text/CaseFolding.h"
@@ -12,10 +13,12 @@
 #include "common/unicode/PanelPathPolicy.h"
 #include "cfgdlg.h"
 #include "mainwnd.h"
+#include "foldertree.h"
 #include "usermenu.h"
 #include "execute.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "provider_listing.h"
 #include "filesbox.h"
 #include "dialogs.h"
 #include "stswnd.h"
@@ -513,6 +516,7 @@ void CFilesWindow::Execute(int index)
 void CFilesWindow::ChangeSortType(CSortType newType, BOOL reverse, BOOL force)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::ChangeSortType(%d, %d)", newType, reverse);
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->ChangeSort(this, newType, reverse != FALSE, force != FALSE)) return;
     if (!force && SortType == newType && !reverse)
         return;
     if (SortType != newType)
@@ -532,7 +536,7 @@ void CFilesWindow::ChangeSortType(CSortType newType, BOOL reverse, BOOL force)
         }
     }
 
-    MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
+    CancelUI(); // sorting this listing must not end the opposite Tree's search
 
     //---  storing the focused item and sorting of old items by name
     int focusIndex = GetCaretIndex();
@@ -1064,7 +1068,13 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
         BOOL needRefresh = oldViewMode != GetViewMode() &&
                            (oldViewMode != vmBrief || GetViewMode() != vmDetailed) &&
                            (oldViewMode != vmDetailed || GetViewMode() != vmBrief);
-        if (canRefreshPath && needRefresh)
+        if (canRefreshPath && needRefresh && MainWindow->FolderTrees &&
+            MainWindow->FolderTrees->RefreshPresentation(this))
+        {
+            // Rebuild icon/thumbnail geometry from the accepted immutable listing.
+            // A view change does not invalidate the owning directory tree.
+        }
+        else if (canRefreshPath && needRefresh)
         {
             // until ReadDirectory we work with simple icons because the icon geometry changes
             TemporarilySimpleIcons = TRUE;
@@ -1180,6 +1190,7 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
 {
     CALL_STACK_MESSAGE4("CFilesWindow::PrepareCloseCurrentPath(, %d, %d, , %d)",
                         canForce, canDetach, tryCloseReason);
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->TakePrepared(this, detachFS)) return TRUE;
     if (Is(ptDisk))
     {
         detachFS = FALSE;
@@ -1345,6 +1356,16 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
     }
 }
 
+void CFilesWindow::PrepareBackendRetirement(BOOL detach)
+{
+    PreparedDetachedFS.reset();
+    if (!detach || !Is(ptPluginFS)) return;
+    auto ticket = std::make_unique<CPluginFSInterfaceEncapsulation>(*GetPluginFS());
+    if (!MainWindow->DetachedFSList->Reserve(MainWindow->DetachedFSList->Count + 1))
+    { MainWindow->DetachedFSList->ResetState(); throw std::bad_alloc(); }
+    PreparedDetachedFS = std::move(ticket);
+}
+
 void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOOL newPathIsTheSame,
                                     BOOL isRefresh, BOOL canChangeSourceUID)
 {
@@ -1450,6 +1471,8 @@ void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOO
 
                     if (detachFS) // detaching only -> add to MainWindow->DetachedFS
                     {
+                        if (PreparedDetachedFS && PreparedDetachedFS->Contains(GetPluginFS()->GetInterface())) detachedFS = PreparedDetachedFS.release();
+                        else
                         detachedFS = new CPluginFSInterfaceEncapsulation(GetPluginFS()->GetInterface(),
                                                                          GetPluginFS()->GetDLLName(),
                                                                          GetPluginFS()->GetVersion(),
@@ -1609,7 +1632,110 @@ void CFilesWindow::InvalidateChangesInPanelWeHaveNewListing()
     }
 }
 
+namespace
+{
+struct IconWorkBalance
+{
+    CFilesWindow* Panel;
+    ~IconWorkBalance() { if (Panel->UseSystemIcons || Panel->UseThumbnails) Panel->WakeupIconCacheThread(); }
+};
+struct CursorBalance
+{
+    BOOL Restore; HCURSOR Cursor;
+    ~CursorBalance() { if (Restore) SetCursor(Cursor); }
+};
+struct PriorityBalance { ~PriorityBalance() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); } };
+struct RefreshBalance
+{
+    int Before = StopRefresh;
+    ~RefreshBalance() { while (StopRefresh > Before) EndStopRefresh(); }
+};
+struct BackendPublication
+{
+    BOOL& Flag; BOOL Before;
+    explicit BackendPublication(BOOL& flag) : Flag(flag), Before(flag) { flag = TRUE; }
+    ~BackendPublication() { Flag = Before; }
+};
+struct ProviderDataLease
+{
+    CSalamanderDirectory* Directory;
+    CPluginDataInterfaceEncapsulation Data;
+    bool Active = true;
+    ProviderDataLease(CSalamanderDirectory* directory, const CPluginDataInterfaceEncapsulation& data) : Directory(directory), Data(data) {}
+    void Release() noexcept
+    {
+        if (!Active) return; Active = false;
+        if (!Data.NotEmpty()) return;
+        Directory->ReleasePluginData(Data, Data.CallReleaseForFiles(), Data.CallReleaseForDirs());
+        CPluginInterfaceEncapsulation plugin(Data.GetPluginInterface(), Data.GetBuiltForVersion());
+        plugin.ReleasePluginDataInterface(Data.GetInterface());
+    }
+    void Commit() noexcept { Active = false; }
+    ~ProviderDataLease() { Release(); }
+};
+struct ProviderFSLease
+{
+    CPluginFSInterfaceEncapsulation& FS;
+    CPluginInterfaceForFSEncapsulation& Plugin;
+    HWND Window;
+    CPluginFSInterfaceEncapsulation* WorkingBefore;
+    bool Active = true;
+    ProviderFSLease(CPluginFSInterfaceEncapsulation& fs, CPluginInterfaceForFSEncapsulation& plugin, HWND window)
+        : FS(fs), Plugin(plugin), Window(window), WorkingBefore(Plugins.GetWorkingPluginFS()) {}
+    void Commit() noexcept { Active = false; }
+    ~ProviderFSLease()
+    {
+        if (Active) { FS.ReleaseObject(Window); Plugin.CloseFS(FS.GetInterface()); }
+        Plugins.SetWorkingPluginFS(WorkingBefore);
+    }
+};
+
+}
+
 BOOL CFilesWindow::ChangePathToDisk(HWND parent, const wchar_t* path, int suggestedTopIndex,
+                                    const wchar_t* suggestedFocusName, BOOL* noChange,
+                                    BOOL refreshListBox, BOOL canForce, BOOL isRefresh, int* failReason,
+                                    BOOL shorterPathWarning, int tryCloseReason)
+{
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->CommittingBackend())
+    { if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH; if (noChange) *noChange = TRUE; return FALSE; }
+
+    const BOOL strictBefore = StrictPathNavigation;
+    if (!SwitchingTab && !isRefresh && Tabs.ActiveTab().PairKey) StrictPathNavigation = TRUE;
+    struct RestoreStrict { BOOL& Value; BOOL Before; ~RestoreStrict() { Value = Before; } } strict{StrictPathNavigation, strictBefore};
+    const BOOL stagingBefore = StagingPathChange;
+    if (StrictPathNavigation) StagingPathChange = TRUE;
+    struct RestoreStaging { BOOL& Value; BOOL Before; ~RestoreStaging() { Value = Before; } } staging{StagingPathChange, stagingBefore};
+    IconWorkBalance iconWork{this};
+    const bool outer = PathNavigationDepth == 0;
+    if (outer && !ExternalIntentReserved)
+    {
+        PathIntentTab = Tabs.ActiveTab().Id; PathIntentIncarnation = Tabs.ActiveTab().Lifetime;
+        PathIntentSequence = !isRefresh && MainWindow && MainWindow->FolderTrees ? MainWindow->FolderTrees->BeginNavigation(this) : 0;
+    }
+    ++PathNavigationDepth;
+    int reason = CHPPFR_CANNOTCLOSEPATH;
+    BOOL result;
+    try
+    {
+        if (outer && !isRefresh && !SwitchingTab && Tabs.ActiveTab().Role == sally::tabs::TabRole::Browser &&
+            Tabs.ActiveTab().PairKey && MainWindow && MainWindow->FolderTrees)
+        {
+            result = MainWindow->FolderTrees->NavigateFilesDisk(this, path ? path : L"", suggestedTopIndex, suggestedFocusName);
+            reason = result ? CHPPFR_SUCCESS : CHPPFR_INVALIDPATH;
+            if (noChange) *noChange = !result;
+        }
+        else result = ChangePathToDiskImpl(parent, path, suggestedTopIndex, suggestedFocusName, noChange, refreshListBox, canForce, isRefresh, &reason, shorterPathWarning, tryCloseReason);
+    }
+    catch (...) { --PathNavigationDepth; throw; }
+    --PathNavigationDepth;
+    if (failReason) *failReason = reason;
+    if (outer && !SwitchingTab && MainWindow && MainWindow->FolderTrees)
+        MainWindow->FolderTrees->NavigationCommitted(this, true, PathIntentTab, PathIntentSequence, isRefresh || !result || reason != CHPPFR_SUCCESS);
+    return result;
+}
+
+BOOL CFilesWindow::ChangePathToDiskImpl(HWND parent, const wchar_t* path, int suggestedTopIndex,
                                     const wchar_t* suggestedFocusName, BOOL* noChange,
                                     BOOL refreshListBox, BOOL canForce, BOOL isRefresh, int* failReason,
                                     BOOL shorterPathWarning, int tryCloseReason)
@@ -1618,6 +1744,24 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const wchar_t* path, int sugges
     CALL_STACK_MESSAGE9("CFilesWindow::ChangePathToDisk(, %ls, %d, %ls, , %d, %d, %d, , %d, %d)", requestedPath.c_str(),
                         suggestedTopIndex, suggestedFocusName, refreshListBox, canForce, isRefresh,
                         shorterPathWarning, tryCloseReason);
+
+    if (!SwitchingTab && Tabs.ActiveTab().Role != sally::tabs::TabRole::Browser && MainWindow->FolderTrees)
+    {
+        if (noChange) *noChange = TRUE;
+        std::wstring target = requestedPath;
+        int error = 0;
+        if (!SalGetFullNameW(target, &error, GetPathW())) return FALSE;
+        const bool local = sally::tree::IsLocalTreeLocation(target);
+        const bool ok = local ? MainWindow->FolderTrees->Navigate(this, target, true,
+            suggestedTopIndex, suggestedFocusName) :
+            MainWindow->FolderTrees->OpenOrdinary(this, [&]() {
+                return ChangePathToDisk(parent, target.c_str(), suggestedTopIndex, suggestedFocusName, noChange,
+                    refreshListBox, canForce, isRefresh, failReason, shorterPathWarning, tryCloseReason) != FALSE;
+            });
+        if (noChange) *noChange = !ok;
+        if (failReason) *failReason = ok ? CHPPFR_SUCCESS : CHPPFR_INVALIDPATH;
+        return ok;
+    }
 
     //TRACE_I("change-to-disk: begin");
 
@@ -1666,9 +1810,11 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const wchar_t* path, int sugges
 
     // start the waiting cursor
     BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // is it already waiting?
-    HCURSOR oldCur;
+    HCURSOR oldCur = nullptr;
     if (setWait)
         oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+    CursorBalance cursorBalance{setWait, oldCur};
+    RefreshBalance refreshBalance;
     BeginStopRefresh(); // no refreshes please -> they would cause recursion
 
     //  BOOL firstRun = TRUE;    // commented out because forceUpdate is disabled
@@ -1705,12 +1851,21 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const wchar_t* path, int sugges
             suggestedFocusName = NULL;
         }
 
+        if ((StrictPathNavigation && (cut || pathInvalid || err != ERROR_SUCCESS)) ||
+            (MainWindow->FolderTrees && !MainWindow->FolderTrees->NavigationCurrent(this)))
+        {
+            if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
+                CloseCurrentPath(parent, TRUE, detachFS, FALSE, isRefresh, FALSE);
+            if (failReason) *failReason = CHPPFR_INVALIDPATH;
+            EndStopRefresh(); if (setWait) SetCursor(oldCur); return FALSE;
+        }
         if (!pathInvalid && err == ERROR_SUCCESS)
         {
             /*    // commented optimization for cases when the new path matches the old one -> unusual for disks...
       if (!forceUpdate && firstRun && Is(ptDisk) && IsTheSamePath(changedPath, GetPathW()))
       {  // no reason to change the path
-        CloseCurrentPath(parent, TRUE, detachFS, FALSE, isRefresh, FALSE);  // "cancel" - remain on the current path
+        if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
+                CloseCurrentPath(parent, TRUE, detachFS, FALSE, isRefresh, FALSE);  // "cancel" - remain on the current path
         EndStopRefresh();
         if (setWait) SetCursor(oldCur);
         if (IsTheSamePath(path, GetPathW()))
@@ -1945,7 +2100,8 @@ BOOL CFilesWindow::ChangePathToDisk(HWND parent, const wchar_t* path, int sugges
         }
 
         if (!closeCalled)
-            CloseCurrentPath(parent, TRUE, detachFS, FALSE, isRefresh, FALSE); // failure, stay on the original path
+            if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
+                CloseCurrentPath(parent, TRUE, detachFS, FALSE, isRefresh, FALSE); // failure, stay on the original path
     }
     else
     {
@@ -1971,6 +2127,41 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
                                         int* failReason, BOOL isRefresh, BOOL canFocusFileName,
                                         BOOL isHistory)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->CommittingBackend())
+    { if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH; if (noChange) *noChange = TRUE; return FALSE; }
+
+    const BOOL strictBefore = StrictPathNavigation;
+    if (!SwitchingTab && !isRefresh && Tabs.ActiveTab().PairKey) StrictPathNavigation = TRUE;
+    struct RestoreStrict { BOOL& Value; BOOL Before; ~RestoreStrict() { Value = Before; } } strict{StrictPathNavigation, strictBefore};
+    const BOOL stagingBefore = StagingPathChange;
+    if (StrictPathNavigation) StagingPathChange = TRUE;
+    struct RestoreStaging { BOOL& Value; BOOL Before; ~RestoreStaging() { Value = Before; } } staging{StagingPathChange, stagingBefore};
+    IconWorkBalance iconWork{this};
+    const bool outer = PathNavigationDepth == 0;
+    if (outer && !ExternalIntentReserved)
+    {
+        PathIntentTab = Tabs.ActiveTab().Id; PathIntentIncarnation = Tabs.ActiveTab().Lifetime;
+        PathIntentSequence = !isRefresh && MainWindow && MainWindow->FolderTrees ? MainWindow->FolderTrees->BeginNavigation(this) : 0;
+    }
+    ++PathNavigationDepth;
+    int reason = CHPPFR_CANNOTCLOSEPATH;
+    BOOL result;
+    try { result = ChangePathToArchiveImpl(archive, archivePath, suggestedTopIndex, suggestedFocusName, forceUpdate, noChange, refreshListBox, &reason, isRefresh, canFocusFileName, isHistory); }
+    catch (...) { --PathNavigationDepth; throw; }
+    --PathNavigationDepth;
+    if (failReason) *failReason = reason;
+    if (outer && !SwitchingTab && MainWindow && MainWindow->FolderTrees)
+        MainWindow->FolderTrees->NavigationCommitted(this, true, PathIntentTab, PathIntentSequence, isRefresh || !result || reason != CHPPFR_SUCCESS);
+    return result;
+}
+
+BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t* archivePath,
+                                        int suggestedTopIndex, const wchar_t* suggestedFocusName,
+                                        BOOL forceUpdate, BOOL* noChange, BOOL refreshListBox,
+                                        int* failReason, BOOL isRefresh, BOOL canFocusFileName,
+                                        BOOL isHistory)
+{    PriorityBalance priorityBalance;
+
     std::wstring requestedArchive = archive != NULL ? archive : L"";
     std::wstring requestedArchivePath = archivePath != NULL ? archivePath : L"";
     CALL_STACK_MESSAGE10("CFilesWindow::ChangePathToArchive(%ls, %ls, %d, %ls, %d, , %d, , %d, %d, %d)",
@@ -1985,6 +2176,16 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
     {
         focusName = suggestedFocusName;
         suggestedFocusName = focusName.c_str();
+    }
+
+    if (!SwitchingTab && Tabs.ActiveTab().Role != sally::tabs::TabRole::Browser && MainWindow->FolderTrees)
+    {
+        if (noChange) *noChange = TRUE;
+        if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH;
+        return MainWindow->FolderTrees->OpenOrdinary(this, [&]() {
+            return ChangePathToArchive(requestedArchive.c_str(), requestedArchivePath.c_str(), suggestedTopIndex,
+                suggestedFocusName, forceUpdate, noChange, refreshListBox, failReason, isRefresh, canFocusFileName, isHistory) != FALSE;
+        });
     }
 
     // restore panel state info (top-index + focused-name) before potentially closing this path
@@ -2015,9 +2216,11 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
 
     //---  start the waiting cursor
     BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // is it already waiting?
-    HCURSOR oldCur;
+    HCURSOR oldCur = nullptr;
     if (setWait)
         oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+    CursorBalance cursorBalance{setWait, oldCur};
+    RefreshBalance refreshBalance;
     BeginStopRefresh(); // no refreshes, please
 
     BOOL nullFile;         // TRUE if the archive is an empty file (size==0)
@@ -2028,9 +2231,9 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
     BOOL sameArch;
     BOOL checkPath = TRUE;
     BOOL forceUpdateInt = FALSE; // is path change required? (possibly even to disk)
-    BOOL tryPathWithArchiveOnError = isHistory;
+    BOOL tryPathWithArchiveOnError = isHistory && !StrictPathNavigation;
     BOOL notCurrentArchive = StrICmpW(GetZIPArchive(), archive) != 0;
-    if (!Is(ptZIPArchive) || notCurrentArchive) // not the archive or a different archive
+    if (StrictPathNavigation || !Is(ptZIPArchive) || notCurrentArchive) // not the archive or a different archive
     {
 
     _REOPEN_ARCHIVE:
@@ -2050,6 +2253,7 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
 
             ERROR_1:
 
+                if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
                 CloseCurrentPath(HWindow, TRUE, detachFS, FALSE, isRefresh, FALSE); // failure, stay on the original path
 
                 if (forceUpdateInt) // a path change is required; opening the archive failed, go back to disk
@@ -2125,7 +2329,8 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
                     goto ERROR_1; // error
                 }
 
-                CSalamanderDirectory* newArchiveDir = new CSalamanderDirectory(FALSE);
+                auto archiveOwner = std::make_unique<CSalamanderDirectory>(FALSE);
+                CSalamanderDirectory* newArchiveDir = archiveOwner.get();
 
                 // apply optimized adding to 'newArchiveDir'
                 newArchiveDir->AllocAddCache();
@@ -2137,6 +2342,10 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
                     CreateSafeWaitWindow(LoadStrW(IDS_LISTINGARCHIVE), NULL, 2000, FALSE, MainWindow->HWindow);
                 if (nullFile || PackList(this, archive, *newArchiveDir, pluginData, plugin))
                 {
+                    CPluginDataInterfaceEncapsulation candidateData(pluginData, plugin ? plugin->DLLName.c_str() : nullptr,
+                        plugin ? plugin->Version.c_str() : nullptr, plugin ? plugin->GetPluginInterface()->GetInterface() : nullptr,
+                        plugin ? plugin->BuiltForVersion : 0);
+                    ProviderDataLease dataLease(newArchiveDir, candidateData);
                     // free the cache so it does not linger in the object
                     newArchiveDir->FreeAddCache();
 
@@ -2158,6 +2367,50 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
                             isTheSamePath = TRUE;
                     }
 
+                    std::wstring exactInner = archivePath;
+                    while (!exactInner.empty() && exactInner.front() == L'\\') exactInner.erase(exactInner.begin());
+                    while (!exactInner.empty() && exactInner.back() == L'\\') exactInner.pop_back();
+                    if ((StrictPathNavigation && !exactInner.empty() && !newArchiveDir->GetSalamanderDir(exactInner.c_str(), TRUE)) ||
+                        (MainWindow->FolderTrees && !MainWindow->FolderTrees->NavigationCurrent(this)))
+                    {
+                        dataLease.Release(); archiveOwner.reset();
+                        if (failReason) *failReason = CHPPFR_INVALIDPATH;
+                        goto ERROR_1;
+                    }
+                    if (StrictPathNavigation)
+                    {
+                        const DWORD valid = nullFile ? VALID_DATA_ALL_FS_ARC : newArchiveDir->GetValidData();
+                        auto rows = PrepareProviderListing(ptZIPArchive, newArchiveDir, candidateData, exactInner, archiveDate, pitSimple, valid, false);
+                        if (!rows) { if (failReason) *failReason = CHPPFR_INVALIDPATH; goto ERROR_1; }
+                        auto history = PathHistory->PreparePath(1, archiveName.c_str(), exactInner.c_str());
+                        sally::tabs::PanelLocation accepted{sally::tabs::LocationKind::Archive, archiveName, exactInner};
+                        std::wstring preparedPath = path;
+                        std::string exactAcp; const BOOL lossy = !Win32EncodeAcpExact(preparedPath, exactAcp);
+                        const UINT drive = MyGetDriveTypeW(preparedPath.c_str());
+                        PrepareBackendRetirement(detachFS);
+                        struct ClearTicket { CFilesWindow* Panel; ~ClearTicket() { Panel->PreparedDetachedFS.reset(); } } ticket{this};
+                        if (MainWindow->FolderTrees && !MainWindow->FolderTrees->NavigationCurrent(this))
+                        { if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH; goto ERROR_1; }
+                        BackendPublication publication(PublishingBackend);
+                        CloseCurrentPath(HWindow, FALSE, detachFS, isTheSamePath, isRefresh, !isTheSamePath);
+                        AdoptProviderPath(ptZIPArchive, preparedPath, archiveName, exactInner, lossy, drive);
+                        SetArchiveDir(archiveOwner.release()); PluginData = candidateData; dataLease.Commit();
+                        SetPluginIface(plugin ? plugin->GetPluginInterface()->GetInterface() : nullptr);
+                        SetZIPArchiveDate(archiveDate); SetZIPArchiveSize(archiveSize); SetValidFileData(valid);
+                        InstallProviderListing(std::move(rows)); PathHistory->CommitPreparedPath(std::move(history)); AcceptPreparedLocation(std::move(accepted));
+                        if (noChange) *noChange = FALSE;
+                        if (failReason) *failReason = CHPPFR_SUCCESS;
+                        // Ownership is committed; presentation/notifications cannot turn it into rejection.
+                        try
+                        {
+                            InvalidateChangesInPanelWeHaveNewListing();
+                            DetachDirectory(this); DirectoryLineSetText();
+                            CommonRefresh(HWindow, suggestedTopIndex, suggestedFocusName, refreshListBox, FALSE, isRefresh);
+                            if (MainWindow->GetActivePanel() == this) { MainWindow->EditWindowSetDirectory(); MainWindow->SetWindowTitle(); MainWindow->UpdateDefaultDir(TRUE); }
+                        }
+                        catch (const std::bad_alloc&) { OutputDebugStringW(L"Archive accepted; deferred UI update.\n"); }
+                        EndStopRefresh(); if (setWait) SetCursor(oldCur); return TRUE;
+                    }
                     // success, switch to the new path - because listing the archive can be time-consuming
                     // the path changes even if the target path doesn't exist - applies to
                     // Change Directory (Shift+F7) which otherwise wouldn't change it
@@ -2173,7 +2426,7 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
                     SetPanelType(ptZIPArchive);
                     SetPath(path.c_str());
                     UpdateDriveIcon(FALSE);
-                    SetArchiveDir(newArchiveDir);
+                    SetArchiveDir(archiveOwner.release()); dataLease.Commit();
                     SetPluginIface(plugin != NULL ? plugin->GetPluginInterface()->GetInterface() : NULL);
                     SetZIPArchive(archive);
                     SetZIPArchiveDate(archiveDate);
@@ -2198,7 +2451,7 @@ BOOL CFilesWindow::ChangePathToArchive(const wchar_t* archive, const wchar_t* ar
                     DestroySafeWaitWindow(); // nullFile must be FALSE, so the check is omitted...
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
                     TRACE_IW(L"Unable to open file " << archive << L".");
-                    delete newArchiveDir;
+                    archiveOwner.reset();
                     if (failReason != NULL)
                         *failReason = CHPPFR_INVALIDARCHIVE;
                     goto ERROR_1;
@@ -2677,6 +2930,40 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
                                          BOOL* noChange, BOOL refreshListBox, int* failReason, BOOL isRefresh,
                                          BOOL canFocusFileName, BOOL convertPathToInternal)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->CommittingBackend())
+    { if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH; return FALSE; }
+
+    const BOOL strictBefore = StrictPathNavigation;
+    if (!SwitchingTab && !isRefresh && Tabs.ActiveTab().PairKey) StrictPathNavigation = TRUE;
+    struct RestoreStrict { BOOL& Value; BOOL Before; ~RestoreStrict() { Value = Before; } } strict{StrictPathNavigation, strictBefore};
+    const BOOL stagingBefore = StagingPathChange;
+    if (StrictPathNavigation) StagingPathChange = TRUE;
+    struct RestoreStaging { BOOL& Value; BOOL Before; ~RestoreStaging() { Value = Before; } } staging{StagingPathChange, stagingBefore};
+    IconWorkBalance iconWork{this};
+    const bool outer = PathNavigationDepth == 0;
+    if (outer && !ExternalIntentReserved)
+    {
+        PathIntentTab = Tabs.ActiveTab().Id; PathIntentIncarnation = Tabs.ActiveTab().Lifetime;
+        PathIntentSequence = !isRefresh && MainWindow && MainWindow->FolderTrees ? MainWindow->FolderTrees->BeginNavigation(this) : 0;
+    }
+    ++PathNavigationDepth;
+    int reason = CHPPFR_CANNOTCLOSEPATH;
+    BOOL result;
+    try { result = ChangePathToPluginFSImpl(fsName, fsUserPart, suggestedTopIndex, suggestedFocusName, forceUpdate, mode, noChange, refreshListBox, &reason, isRefresh, canFocusFileName, convertPathToInternal); }
+    catch (...) { --PathNavigationDepth; throw; }
+    --PathNavigationDepth;
+    if (failReason) *failReason = reason;
+    if (outer && !SwitchingTab && MainWindow && MainWindow->FolderTrees)
+        MainWindow->FolderTrees->NavigationCommitted(this, true, PathIntentTab, PathIntentSequence, isRefresh || !result || reason != CHPPFR_SUCCESS);
+    return result;
+}
+
+BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t* fsUserPart, int suggestedTopIndex,
+                                         const wchar_t* suggestedFocusName, BOOL forceUpdate, int mode,
+                                         BOOL* noChange, BOOL refreshListBox, int* failReason, BOOL isRefresh,
+                                         BOOL canFocusFileName, BOOL convertPathToInternal)
+{
+    PriorityBalance priorityBalance;
     const wchar_t* requestedFSName = fsName != NULL ? fsName : L"";
     const wchar_t* requestedFSUserPart = fsUserPart != NULL ? fsUserPart : L"";
     CALL_STACK_MESSAGE11("CFilesWindow::ChangePathToPluginFS(%ls, %ls, %d, %ls, %d, %d, , %d, , %d, %d, %d)",
@@ -2706,6 +2993,16 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
         suggestedFocusName = suggestedFocusNameOwner.c_str();
     }
 
+    if (!SwitchingTab && Tabs.ActiveTab().Role != sally::tabs::TabRole::Browser && MainWindow->FolderTrees)
+    {
+        if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH;
+        return MainWindow->FolderTrees->OpenOrdinary(this, [&]() {
+            return ChangePathToPluginFS(fsNameOwner.c_str(), fsUserPartOwner.c_str(), suggestedTopIndex,
+                suggestedFocusName, forceUpdate, mode, noChange, refreshListBox, failReason, isRefresh,
+                canFocusFileName, convertPathToInternal) != FALSE;
+        });
+    }
+
     // restore panel state info (top-index + focused-name) before potentially closing this path
     RefreshPathHistoryData();
 
@@ -2714,16 +3011,18 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
 
     //---  start the waiting cursor
     BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // is it already waiting?
-    HCURSOR oldCur;
+    HCURSOR oldCur = nullptr;
     if (setWait)
         oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+    CursorBalance cursorBalance{setWait, oldCur};
+    RefreshBalance refreshBalance;
     BeginStopRefresh(); // no refreshes, please
 
     BOOL ok = FALSE;
     BOOL shorterPath;
     std::wstring cutFileNameValue;
     int fsNameIndex;
-    if (!Is(ptPluginFS) || !IsPathFromActiveFS(fsName, fsUserPartOwner, fsNameIndex, convertPathToInternal))
+    if (StrictPathNavigation || !Is(ptPluginFS) || !IsPathFromActiveFS(fsName, fsUserPartOwner, fsNameIndex, convertPathToInternal))
     { // is not FS or the path is from a different FS (even within a single plug-in - one FS name)
         BOOL detachFS;
         if (PrepareCloseCurrentPath(HWindow, FALSE, TRUE, detachFS, FSTRYCLOSE_CHANGEPATH))
@@ -2740,17 +3039,36 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
                     // open the new FS
                     // load the plug-in before obtaining DLLName, Version, and plugin interfaces
                     CPluginFSInterfaceAbstract* auxFS = plugin->OpenFS(fsName, fsNameIndex);
+                    if (StrictPathNavigation && auxFS)
+                    {
+                        bool borrowed = false;
+                        if (MainWindow->DetachedFSList)
+                            for (int i = 0; i < MainWindow->DetachedFSList->Count; ++i)
+                                borrowed = borrowed || MainWindow->DetachedFSList->At(i)->Contains(auxFS);
+                        for (auto* owner : {MainWindow->LeftPanel, MainWindow->RightPanel})
+                        {
+                            borrowed = borrowed || (owner->Is(ptPluginFS) && owner->GetPluginFS()->GetInterface() == auxFS);
+                            for (const auto& runtime : owner->TabRuntime) borrowed = borrowed || runtime.second.ParkedFS == auxFS;
+                        }
+                        // Never mutate or close an instance another tab already owns.
+                        if (borrowed) auxFS = nullptr;
+                    }
+                    auto closeUninitialized = [&](CPluginFSInterfaceAbstract* fs) { if (fs) plugin->GetPluginInterfaceForFS()->CloseFS(fs); };
+                    std::unique_ptr<CPluginFSInterfaceAbstract, decltype(closeUninitialized)> rawFS(auxFS, closeUninitialized);
                     CPluginFSInterfaceEncapsulation pluginFS(auxFS, plugin->DLLName.c_str(), plugin->Version.c_str(),
                                                              plugin->GetPluginInterfaceForFS()->GetInterface(),
                                                              plugin->GetPluginInterface()->GetInterface(),
                                                              fsName, fsNameIndex, -1, 0, plugin->BuiltForVersion);
+                    rawFS.release();
                     if (pluginFS.NotEmpty())
                     {
+                        ProviderFSLease fsLease(pluginFS, *plugin->GetPluginInterfaceForFS(), HWindow);
                         Plugins.SetWorkingPluginFS(&pluginFS);
                         if (convertPathToInternal) // convert the path to internal format
                             pluginFS.GetPluginInterfaceForFS()->ConvertPathToInternalW(fsName, fsNameIndex, fsUserPartOwner);
                         // create a new object for the contents of the current file system path
-                        CSalamanderDirectory* newFSDir = new CSalamanderDirectory(TRUE);
+                        auto fsOwner = std::make_unique<CSalamanderDirectory>(TRUE);
+                        CSalamanderDirectory* newFSDir = fsOwner.get();
                         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                         CPluginDataInterfaceAbstract* pluginData;
                         int pluginIconsType;
@@ -2759,6 +3077,66 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
                                                   shorterPath, pluginIconsType, mode, FALSE, NULL, NULL, -1,
                                                   FALSE, cutFileName, NULL))
                         {                    // success, the path (or subpath) was listed
+                            CPluginDataInterfaceEncapsulation candidateData(pluginData, plugin->DLLName.c_str(), plugin->Version.c_str(),
+                                plugin->GetPluginInterface()->GetInterface(), plugin->BuiltForVersion);
+                            ProviderDataLease dataLease(newFSDir, candidateData);
+                            std::wstring actualPath;
+                            const bool exact = !StrictPathNavigation || (!shorterPath && pluginFS.GetCurrentPathW(actualPath) && pluginFS.IsCurrentPathW(pluginFS.GetPluginFSNameIndex(), fsNameIndex, fsUserPartOwner));
+                            if (!exact || (MainWindow->FolderTrees && !MainWindow->FolderTrees->NavigationCurrent(this)))
+                            {
+                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                if (failReason) *failReason = CHPPFR_INVALIDPATH;
+                                if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
+                CloseCurrentPath(HWindow, TRUE, detachFS, FALSE, isRefresh, FALSE);
+                                EndStopRefresh(); if (setWait) SetCursor(oldCur);
+                                return FALSE;
+                            }
+                            if (StrictPathNavigation)
+                            {
+                                auto rows = PrepareProviderListing(ptPluginFS, newFSDir, candidateData, L"", FILETIME{}, pluginIconsType, newFSDir->GetValidData(), false);
+                                if (!rows)
+                                {
+                                    if (failReason) *failReason = CHPPFR_INVALIDPATH;
+                                    if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
+                CloseCurrentPath(HWindow, TRUE, detachFS, FALSE, isRefresh, FALSE);
+                                    EndStopRefresh(); if (setWait) SetCursor(oldCur); return FALSE;
+                                }
+                                auto history = PathHistory->PreparePath(2, fsName, actualPath.c_str(), pluginFS.GetInterface(), &pluginFS);
+                                sally::tabs::PanelLocation accepted{sally::tabs::LocationKind::PluginFS, fsName, actualPath};
+                                std::wstring preparedPath = GetPathW(), emptyArchive, emptyInner;
+                                std::string exactAcp; const BOOL lossy = !Win32EncodeAcpExact(preparedPath, exactAcp);
+                                PrepareBackendRetirement(detachFS);
+                                struct ClearTicket { CFilesWindow* Panel; ~ClearTicket() { Panel->PreparedDetachedFS.reset(); } } ticket{this};
+                                if (MainWindow->FolderTrees && !MainWindow->FolderTrees->NavigationCurrent(this))
+                                {
+                                    if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH;
+                                    if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
+                CloseCurrentPath(HWindow, TRUE, detachFS, FALSE, isRefresh, FALSE);
+                                    EndStopRefresh(); if (setWait) SetCursor(oldCur); return FALSE;
+                                }
+                                BackendPublication publication(PublishingBackend);
+                                SleepIconCacheThread();
+                                CloseCurrentPath(HWindow, FALSE, detachFS, FALSE, isRefresh, TRUE);
+                                AdoptProviderPath(ptPluginFS, preparedPath, emptyArchive, emptyInner, lossy, DRIVE_UNKNOWN);
+                                GetPluginFS()->Swap(pluginFS); Plugins.SetWorkingPluginFS(GetPluginFS()); fsLease.Commit();
+                                SetPluginIface(plugin->GetPluginInterface()->GetInterface());
+                                SetPluginFSDir(fsOwner.release()); PluginData = candidateData; dataLease.Commit();
+                                SetPluginIconsType(pluginIconsType); SetValidFileData(GetPluginFSDir()->GetValidData());
+                                InstallProviderListing(std::move(rows)); PathHistory->CommitPreparedPath(std::move(history)); AcceptPreparedLocation(std::move(accepted));
+                                if (noChange) *noChange = FALSE;
+                                if (failReason) *failReason = CHPPFR_SUCCESS;
+                                try
+                                {
+                                    InvalidateChangesInPanelWeHaveNewListing(); DetachDirectory(this); DirectoryLineSetText();
+                                    UpdateDriveIcon(FALSE);
+                                    CommonRefresh(HWindow, suggestedTopIndex, suggestedFocusName, refreshListBox, FALSE, isRefresh);
+                                    if (MainWindow->GetActivePanel() == this) { MainWindow->EditWindowSetDirectory(); MainWindow->SetWindowTitle(); MainWindow->UpdateDefaultDir(TRUE); }
+                                    GetPluginFS()->Event(FSE_OPENED, GetPanelCode()); GetPluginFS()->Event(FSE_PATHCHANGED, GetPanelCode());
+                                }
+                                catch (const std::bad_alloc&) { OutputDebugStringW(L"Provider location accepted; deferred UI update.\n"); }
+                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                EndStopRefresh(); if (setWait) SetCursor(oldCur); return TRUE;
+                            }
                             if (shorterPath) // subpath?
                             {
                                 // invalidate proposed listbox settings (we'll list a different path)
@@ -2792,6 +3170,8 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
 
                             SetPanelType(ptPluginFS);
                             SetPath(GetPathW()); // detach the path from Snooper (stop monitoring changes on Path)
+                            if (StrictPathNavigation) { GetPluginFS()->Swap(pluginFS); Plugins.SetWorkingPluginFS(GetPluginFS()); }
+                            else
                             SetPluginFS(pluginFS.GetInterface(), plugin->DLLName.c_str(), plugin->Version.c_str(),
                                         plugin->GetPluginInterfaceForFS()->GetInterface(),
                                         plugin->GetPluginInterface()->GetInterface(),
@@ -2799,7 +3179,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
                                         pluginFS.GetPluginFSCreateTime(), pluginFS.GetChngDrvDuplicateItemIndex(),
                                         plugin->BuiltForVersion);
                             SetPluginIface(plugin->GetPluginInterface()->GetInterface());
-                            SetPluginFSDir(newFSDir);
+                            SetPluginFSDir(fsOwner.release()); dataLease.Commit(); fsLease.Commit();
                             PluginData.Init(pluginData, plugin->DLLName.c_str(), plugin->Version.c_str(),
                                             plugin->GetPluginInterface()->GetInterface(), plugin->BuiltForVersion);
                             SetPluginIconsType(pluginIconsType);
@@ -2819,13 +3199,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
                             ok = TRUE;
                         }
                         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
-                        if (!ok)
-                        {
-                            delete newFSDir;
-                            pluginFS.ReleaseObject(HWindow);
-                            plugin->GetPluginInterfaceForFS()->CloseFS(pluginFS.GetInterface());
-                        }
-                        Plugins.SetWorkingPluginFS(NULL);
+
                     }
                     else
                         TRACE_I("Plugin has refused to open FS (maybe it even does not start).");
@@ -2837,6 +3211,7 @@ BOOL CFilesWindow::ChangePathToPluginFS(const wchar_t* fsName, const wchar_t* fs
                 TRACE_IW(L"Plugin containing file-system name " << fsName << L" is no longer available.");
 
             if (!ok)
+                if (!MainWindow->FolderTrees || MainWindow->FolderTrees->NavigationCurrent(this))
                 CloseCurrentPath(HWindow, TRUE, detachFS, FALSE, isRefresh, FALSE); // failure, stay on the original path
 
             EndStopRefresh();
@@ -3176,6 +3551,34 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
                                           int* failReason, const wchar_t* newFSName,
                                           const wchar_t* newUserPart, int mode, BOOL canFocusFileName)
 {
+    if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->CommittingBackend())
+    { if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH; return FALSE; }
+
+    IconWorkBalance iconWork{this};
+    const bool outer = PathNavigationDepth == 0;
+    if (outer && !ExternalIntentReserved)
+    {
+        PathIntentTab = Tabs.ActiveTab().Id; PathIntentIncarnation = Tabs.ActiveTab().Lifetime;
+        PathIntentSequence = MainWindow && MainWindow->FolderTrees ? MainWindow->FolderTrees->BeginNavigation(this) : 0;
+    }
+    ++PathNavigationDepth;
+    int reason = CHPPFR_CANNOTCLOSEPATH;
+    BOOL result;
+    try { result = ChangePathToDetachedFSImpl(fsIndex, suggestedTopIndex, suggestedFocusName, refreshListBox, &reason, newFSName, newUserPart, mode, canFocusFileName); }
+    catch (...) { --PathNavigationDepth; throw; }
+    --PathNavigationDepth;
+    if (failReason) *failReason = reason;
+    if (outer && result && reason == CHPPFR_SUCCESS && !SwitchingTab && MainWindow && MainWindow->FolderTrees)
+        MainWindow->FolderTrees->NavigationCommitted(this, true, PathIntentTab, PathIntentSequence);
+    return result;
+}
+
+BOOL CFilesWindow::ChangePathToDetachedFSImpl(int fsIndex, int suggestedTopIndex,
+                                          const wchar_t* suggestedFocusName, BOOL refreshListBox,
+                                          int* failReason, const wchar_t* newFSName,
+                                          const wchar_t* newUserPart, int mode, BOOL canFocusFileName)
+{    PriorityBalance priorityBalance;
+
     CALL_STACK_MESSAGE9("CFilesWindow::ChangePathToDetachedFS(%d, %d, %ls, %d, , %ls, %ls, %d, %d)", fsIndex,
                         suggestedTopIndex, suggestedFocusName, refreshListBox, newFSName, newUserPart,
                         mode, canFocusFileName);
@@ -3204,6 +3607,15 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
         newFSName = newFSNameOwner.c_str();
     }
 
+    if (!SwitchingTab && Tabs.ActiveTab().Role != sally::tabs::TabRole::Browser && MainWindow->FolderTrees)
+    {
+        if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH;
+        return MainWindow->FolderTrees->OpenOrdinary(this, [&]() {
+            return ChangePathToDetachedFS(fsIndex, suggestedTopIndex, suggestedFocusName, refreshListBox,
+                failReason, newFSName, newUserPart, mode, canFocusFileName) != FALSE;
+        });
+    }
+
     // restore panel state info (top-index + focused-name) before potentially closing this path
     RefreshPathHistoryData();
 
@@ -3225,6 +3637,24 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
         return FALSE;
     }
     CPluginFSInterfaceEncapsulation* pluginFS = MainWindow->DetachedFSList->At(fsIndex);
+    if (StrictPathNavigation || (!SwitchingTab && Tabs.ActiveTab().PairKey))
+    {
+        // Linked paths never borrow/mutate a parked instance while preparing a
+        // move. Use the exact-path fresh-instance transaction; a provider that
+        // cannot open a second instance refuses without consuming this one.
+        std::wstring fs = newFSName ? newFSName : pluginFS->GetPluginFSName();
+        std::wstring path;
+        if (newUserPart) path = newUserPart;
+        else if (!pluginFS->GetCurrentPathW(path))
+        { if (failReason) *failReason = CHPPFR_INVALIDPATH; return FALSE; }
+        if (MainWindow->FolderTrees && !MainWindow->FolderTrees->NavigationCurrent(this))
+        { if (failReason) *failReason = CHPPFR_CANNOTCLOSEPATH; return FALSE; }
+        const BOOL before = StrictPathNavigation; StrictPathNavigation = TRUE;
+        struct RestoreStrict { BOOL& Value; BOOL Before; ~RestoreStrict() { Value = Before; } } strict{StrictPathNavigation, before};
+        return ChangePathToPluginFS(fs.c_str(), path.c_str(), suggestedTopIndex, suggestedFocusName,
+            FALSE, mode == -1 ? 3 : mode, nullptr, refreshListBox, failReason, FALSE, canFocusFileName);
+    }
+
 
     // retrieve fs-name of the detached FS
     std::wstring fsName;
@@ -3265,9 +3695,11 @@ BOOL CFilesWindow::ChangePathToDetachedFS(int fsIndex, int suggestedTopIndex,
 
     //---  start the waiting cursor
     BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // is it already waiting?
-    HCURSOR oldCur;
+    HCURSOR oldCur = nullptr;
     if (setWait)
         oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
+    CursorBalance cursorBalance{setWait, oldCur};
+    RefreshBalance refreshBalance;
     BeginStopRefresh(); // no refreshes, please
 
     BOOL ok = FALSE;
@@ -3453,6 +3885,23 @@ void CFilesWindow::RefreshDiskFreeSpace(BOOL check, BOOL doNotRefreshOtherPanel)
 void CFilesWindow::GetContextMenuPos(POINT* p)
 {
     CALL_STACK_MESSAGE_NONE
+    if (Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
+    {
+        const auto window = GetListBoxHWND();
+        RECT rect{};
+        const auto item = TreeView_GetSelection(window);
+        if (item && TreeView_GetItemRect(window, item, &rect, TRUE))
+        {
+            *p = {rect.left, rect.bottom};
+            ClientToScreen(window, p);
+        }
+        else
+        {
+            GetWindowRect(window, &rect);
+            *p = {rect.left, rect.top};
+        }
+        return;
+    }
     RECT r;
     if (!ListBox->GetItemRect(FocusedIndex, &r))
     {

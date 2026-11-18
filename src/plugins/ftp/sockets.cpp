@@ -6,6 +6,25 @@
 
 #include <utility>
 
+// WSAEventSelect is not a drop-in replacement for this transport's WM_APP socket
+// dispatch, and InetPton changes inet_addr's accepted numeric wire syntax. Keep
+// these two compatibility calls explicit; other deprecated calls remain diagnosed.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
+int FTPSelectSocketWindowEvents(SOCKET socket, HWND window, UINT message, long events)
+{
+    return WSAAsyncSelect(socket, window, message, events);
+}
+DWORD FTPParseLegacyIPv4Address(const char* wireAddress)
+{
+    return inet_addr(wireAddress);
+}
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
+
 WSADATA WinSocketsData; // information about the Windows Sockets implementation
 
 CThreadQueue SocketsThreadQueue("FTP Sockets"); // queue of all threads used in connection with sockets
@@ -461,8 +480,8 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
 
         SetSndRcvBuffers();
 
-        if (WSAAsyncSelect(Socket, socketsWindow,
-                           Msg, FD_CONNECT | FD_CLOSE | FD_READ | FD_WRITE) != SOCKET_ERROR)
+        if (FTPSelectSocketWindowEvents(Socket, socketsWindow,
+                                        Msg, FD_CONNECT | FD_CLOSE | FD_READ | FD_WRITE) != SOCKET_ERROR)
         {
             SOCKADDR_IN addr;
             memset(&addr, 0, sizeof(addr));
@@ -639,8 +658,8 @@ BOOL CSocket::OpenForListening(DWORD* listenOnIP, unsigned short* listenOnPort, 
     {
         SetSndRcvBuffers();
 
-        if (WSAAsyncSelect(Socket, socketsWindow,
-                           Msg, FD_ACCEPT | FD_CLOSE | FD_READ | FD_WRITE) != SOCKET_ERROR)
+        if (FTPSelectSocketWindowEvents(Socket, socketsWindow,
+                                        Msg, FD_ACCEPT | FD_CLOSE | FD_READ | FD_WRITE) != SOCKET_ERROR)
         {
             SOCKADDR_IN addr;
             memset(&addr, 0, sizeof(addr));
@@ -897,7 +916,7 @@ void CSocket::ReceiveHostByAddress(DWORD ip, int hostUID, int err)
   {
     in_addr addr;
     addr.s_addr = ip;
-    TRACE_I("CSocket::ReceiveHostByAddress(): received IP: " << inet_ntoa(addr));
+    TRACE_I("CSocket::ReceiveHostByAddress(): received IP: " << FTPFormatIPv4ForLog(addr.s_addr).c_str());
   }
   else
   {
@@ -1158,7 +1177,7 @@ void CSocket::Socks4SendRequest(int request, int index, BOOL* csLeft, BOOL isCon
 {
     *csLeft = FALSE;
     if (isSocks4A && HostIP == INADDR_NONE)
-        HostIP = inet_addr(HostAddressWire.c_str()); // some proxy servers cannot resolve names
+        HostIP = FTPParseLegacyIPv4Address(HostAddressWire.c_str()); // some proxy servers cannot resolve names
     std::string requestBytes;
     if (!FtpBuildSocks4Request(static_cast<BYTE>(request), HostIP, HostPort,
                                HostAddressWire, ProxyUserBytes, isSocks4A,
@@ -1201,7 +1220,7 @@ void CSocket::Socks5SendRequest(int request, int index, BOOL* csLeft, BOOL isCon
 {
     *csLeft = FALSE;
     if (HostIP == INADDR_NONE)
-        HostIP = inet_addr(HostAddressWire.c_str()); // some proxy servers cannot resolve names
+        HostIP = FTPParseLegacyIPv4Address(HostAddressWire.c_str()); // some proxy servers cannot resolve names
     std::string requestBytes;
     if (!FtpBuildSocks5Request(static_cast<BYTE>(request), HostIP, HostPort,
                                HostAddressWire, requestBytes))
@@ -2235,7 +2254,7 @@ void CSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     // according to the help calling WSAAsyncSelect is not necessary, but supposedly some versions of Windows Sockets
                     // do not do it automatically, so it must be done - an anomaly occurred: when stepping through sending
                     // the LIST command it generates FD_XXX twice (the second set arrives after the first FD_CLOSE -> it is undeliverable)
-                    WSAAsyncSelect(sock, socketsWindow, Msg, FD_READ | FD_WRITE | FD_CLOSE) != SOCKET_ERROR)
+                    FTPSelectSocketWindowEvents(sock, socketsWindow, Msg, FD_READ | FD_WRITE | FD_CLOSE) != SOCKET_ERROR)
                 {
                     closesocket(Socket); // close the "listen" socket, it will no longer be needed - calling CloseSocketEx is undesirable
                     Socket = sock;
@@ -2971,12 +2990,12 @@ CSocketsThread::ReceiveNetEvent(UINT uMsg, WPARAM wParam, LPARAM lParam)
             switch (WSAGETSELECTEVENT(lParam))
             {
             case FD_READ: /*TRACE_I("Lost FD_READ on " << (uMsg - WM_APP_SOCKET_MIN));*/
-                break;    // arrives after FD_CLOSE; arrives a second time (after FD_CLOSE) if WSAAsyncSelect() is used after accept()
+                break;    // arrives after FD_CLOSE; arrives a second time (after FD_CLOSE) if FTPSelectSocketWindowEvents() is used after accept()
             case FD_WRITE:
                 TRACE_I("Lost FD_WRITE on " << (uMsg - WM_APP_SOCKET_MIN));
-                break;     // arrives a second time (after FD_CLOSE) if WSAAsyncSelect() is used after accept()
+                break;     // arrives a second time (after FD_CLOSE) if FTPSelectSocketWindowEvents() is used after accept()
             case FD_CLOSE: /*TRACE_I("Lost FD_CLOSE on " << (uMsg - WM_APP_SOCKET_MIN));*/
-                break;     // arrives a second time (after FD_CLOSE) if WSAAsyncSelect() is used after accept()
+                break;     // arrives a second time (after FD_CLOSE) if FTPSelectSocketWindowEvents() is used after accept()
             case FD_CONNECT:
                 TRACE_I("Lost FD_CONNECT on " << (uMsg - WM_APP_SOCKET_MIN));
                 break; // occurs for directories inaccessible for listing on VMS (the data connection closes before its connect completes)

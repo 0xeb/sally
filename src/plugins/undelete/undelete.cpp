@@ -51,6 +51,7 @@
 #include "dialogs.h"
 #include "undelete.h"
 #include "restore.h"
+#include "../shared/actions/OperationDestination.h"
 
 #define UNDELETE_WIDEN_IMPL(value) L##value
 #define UNDELETE_WIDEN(value) UNDELETE_WIDEN_IMPL(value)
@@ -405,10 +406,17 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
 
     case CMD_RESTORE_ENCRYPTED:
     {
-        CRestoreDialog dlg(parent);
-        if (dlg.Execute() != IDOK)
-            return FALSE;
-        return RestoreEncryptedFiles(dlg.TargetPath.c_str(), parent);
+        sally::plugin_actions::ActionCallGate::Lease admission(sally::undelete_actions::Calls());
+        if (!admission) return FALSE;
+        sally::plugin_actions::OperationDestination destination(L"restore");
+        std::wstring initial = destination.Path();
+        if (!destination.Supported()) SPLGetPanelPathOwned(SalamanderGeneral, PANEL_TARGET, initial);
+        CRestoreDialog dlg(parent, initial);
+        if (dlg.Execute() != IDOK) return FALSE;
+        bool full = false;
+        const auto result = RestoreEncryptedFiles(dlg.TargetPath.c_str(), parent, &full);
+        destination.Complete(full, dlg.TargetPath);
+        return result;
         // SalamanderGeneral->SalMessageBox(parent, "Not implemented yet.", "Restore", MB_OK | MB_ICONINFORMATION);
         // return FALSE;
     }
