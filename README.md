@@ -214,6 +214,20 @@ Pre-built binaries are available on the [Releases](https://github.com/0xeb/sally
 - Pick `Sally-<version>-x86.zip` for 32-bit systems.
 - Download `Sally-<version>-pdb.zip` only if you need symbols for debugging.
 
+### Manual update
+
+First, close Sally and the Sally update window.
+
+Download the release ZIP for your processor and leave it zipped. Save the release's `SHA256SUMS` file beside it for checksum verification.
+
+Drag the ZIP onto `utils\salupdate.exe` in your Sally installation, or open Command Prompt in that `utils` folder and run:
+
+```cmd
+salupdate.exe "%USERPROFILE%\Downloads\Sally-v1.0.51-x64.zip"
+```
+
+Replace the filename with your downloaded release and follow the prompts.
+
 ## Running on Linux with Wine
 
 Sally is a native Windows application, but it runs well under
