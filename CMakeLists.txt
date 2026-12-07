@@ -296,7 +296,8 @@ target_compile_definitions(salspawn PRIVATE
 
 if(MSVC)
   # Disable /GL (whole program optimization) - conflicts with no CRT
-  target_compile_options(salspawn PRIVATE /MP /W3 /MT /GS- /GL-)
+  set_property(TARGET salspawn PROPERTY SAL_NO_LTCG TRUE)
+  target_compile_options(salspawn PRIVATE /MP /W3 /MT /GS-)
   target_link_options(salspawn PRIVATE
     /SUBSYSTEM:CONSOLE
     /MANIFEST:NO
@@ -502,7 +503,8 @@ sal_set_rc_platform_defines("${SAL_SRC}/shellext/shellext.rc")
 
 if(MSVC)
   # No CRT — standalone COM DLL (like salspawn)
-  target_compile_options(salext PRIVATE /GS- /GL- /GR-)
+  set_property(TARGET salext PROPERTY SAL_NO_LTCG TRUE)
+  target_compile_options(salext PRIVATE /GS- /GR-)
   set_target_properties(salext PROPERTIES
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
   )

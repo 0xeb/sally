@@ -31,6 +31,7 @@ struct Resolution
 struct BindingSettings
 {
     std::wstring Preset;
+    bool LegacyTabPresetImported = false;
     BindingMap Overrides;
     // One-time migration receipts retain the exact legacy DWORD, including an
     // explicit removal and unsupported flag bits. Resetting a binding must not
@@ -64,6 +65,7 @@ bool EquivalentContextBindings(const CommandCatalog& beforeCatalog, const Bindin
 BindingMap ResolveLayers(const CommandCatalog& catalog, const BindingMap& preset, const BindingSettings& settings);
 std::vector<BindingConflict> FindConflicts(const CommandCatalog& catalog, const BindingMap& effective);
 bool ValidateBindings(const CommandCatalog& catalog, const BindingMap& effective);
+void MigrateLegacyTabPreset(const CommandCatalog& catalog, bool enabled, BindingSettings& settings);
 
 class BindingDraft
 {

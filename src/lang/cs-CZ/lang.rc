@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           ".",IDC_STATIC_8,175,181,22,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Panely"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,167,12
     CONTROL         "Nakládat s adresáři, jako by měly příp&ony (a zobrazit je ve sloupci Přípona)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,285,12
-    LTEXT           "Karty",IDC_STATIC_10,1,232,20,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,23,236,274,1
-    CONTROL         "O&tevírat nové karty na konci lišty karet",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Používat pro karty klávesy pro&gramu Total Commander (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,285,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Karty"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "Obecné",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "O&tevírat nové karty na konci lišty karet",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Strom složek",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Ve stromu vybrat nově vytvořenou složku",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Zobrazovat složky na kartách souborů propojených se stromem (&F)",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Přepínání karet nemění druhou stranu.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "Během psaní propojené Soubory přejdou:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Návrhy cíle",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "P&okud naproti není vidět použitelný cíl:",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "Cílová složka: (&D)",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "P&rocházet...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "&Názvy nastavení:"
     IDS_ACTION_FIND_IGNORE_NAMES "&Adresáře, které budou přeskočeny během hledání:"
     IDS_ACTION_FIND_IGNORE_CHANGED "Seznam ignorovaných adresářů byl změněn v jiném okně. Vaše úpravy nebyly použity."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Strom sl&ožek\tCtrl+Shift+E"
+    IDS_TREE_FILES "Soubory"
+    IDS_TREE_RETRY "&Opakovat"
+    IDS_TREE_LOADING "Načítání %s..."
+    IDS_TREE_UNAVAILABLE "Toto umístění není dostupné v místním stromu složek."
+    IDS_TREE_LOWMEM "Nedostatek paměti. Zkuste seznam složky načíst znovu."
+    IDS_TREE_SHOWOWNER "Zobrazit nadřazený strom"
+    IDS_TREE_SHOWFILES "Zobrazit přidružený panel souborů"
+    IDS_TREE_MENU "Nabídka karty"
+    IDS_TREE_STOP "&Zastavit načítání"
+    IDS_TREE_OWNED "Tato karta souborů patří ke svému stromu. Zavřete nebo změňte příslušný strom."
+    IDS_TREE_ROOTOP "Tato operace vyžaduje složku. Kořen jednotky nelze použít."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Načítání zastaveno."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Poslední běžná karta na protější straně (výchozí)"
+    IDS_DESTINATION_ASK "Pokaždé zvolit cíl"
+    IDS_DESTINATION_NEAREST "Nejbližší běžná karta (nejprve vlevo)"
+    IDS_DESTINATION_SUCCESS "Poslední úspěšný cíl"
+    IDS_DESTINATION_FIXED "Pevná cílová složka"
+    IDS_DESTINATION_NOTE_RECENT "Použít naposledy navštívenou běžnou kartu naproti. Viditelná běžná karta má přednost."
+    IDS_DESTINATION_NOTE_ASK "Vyberte cíl výslovně, pokud naproti není vidět použitelný cíl."
+    IDS_DESTINATION_NOTE_NEAREST "Hledat vlevo od protější aktivní karty, pak vpravo, bez přechodu přes okraj."
+    IDS_DESTINATION_NOTE_SUCCESS "Použít poslední zcela úspěšný cíl naproti pro tuto skupinu operací. Kopírování a přesun sdílejí historii."
+    IDS_DESTINATION_NOTE_FIXED "Použít tuto složku pro obě zdrojové strany. Viditelná běžná karta má přednost."
+    IDS_DESTINATION_INVALID "Zvolte absolutní cestu ke složce na disku nebo v síti."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Synchronizovat s"
+    IDS_SYNC_STOP "Ukončit synchronizaci"
+    IDS_SYNC_SHOW "Zobrazit synchronizovanou kartu"
+    IDS_SYNC_SHOWFOLDERS "Zobrazit složky"
+    IDS_SYNC_READY "Synchronizováno s %ls"
+    IDS_SYNC_FOLLOWING "Přechod na %ls"
+    IDS_SYNC_PAUSED "Synchronizace pozastavena: %ls"
+    IDS_SYNC_UNAVAILABLE "Nedostupné: %ls"
+    IDS_SYNC_MARKER "Značka synchronizace"
+    IDS_SYNC_RETRY "Zkusit synchronizaci znovu"
+    IDS_SYNC_CONFIG_FOLDERS "Zobrazovat složky na kartách souborů vytvořených se stromem"
+    IDS_SYNC_CONFIG_NOTE "Přepínání karet nemění druhou stranu."
+    IDS_SYNC_MARKER_NUMBER "Značka %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automaticky"
+    IDS_SYNC_REASON_LOCAL "Strom složek podporuje pouze místní složky."
+    IDS_SYNC_REASON_INTERACTION "Aktivujte tuto kartu a zkuste to znovu; poskytovatel může zobrazit dialog."
+    IDS_SYNC_REASON_UNAVAILABLE "Požadovaná složka není nyní dostupná."
+    IDS_SYNC_REASON_REJECTED "Požadované umístění se nepodařilo přesně otevřít."
+    IDS_SYNC_ALIGN_NOTE "Tato karta přejde do složky vybrané karty."
+    IDS_SYNC_REPLACE_NOTE "Nahradí stávající propojení synchronizace."
+    IDS_SYNC_REASON_TREES "Dva stromy složek nelze synchronizovat."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Změněno"
+    IDS_TREE_SORT_DATE "Datum změny"
+    IDS_TREE_SORT_AZ "A až Z"
+    IDS_TREE_SORT_ZA "Z až A"
+    IDS_TREE_SORT_OLDEST "Nejstarší první"
+    IDS_TREE_SORT_NEWEST "Nejnovější první"
+    IDS_TREE_SORT_SIZE "Velikost (ve stromu nedostupná)"
+    IDS_TREE_SORT_HINT "Řazení složek: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Ukončit psaní"
+    IDS_TREE_SEARCH_PREVIOUS "Předchozí odpovídající položka"
+    IDS_TREE_SEARCH_NEXT "Další odpovídající položka"
+    IDS_TREE_SEARCH_FIRST "První odpovídající položka"
+    IDS_TREE_SEARCH_LAST "Poslední odpovídající položka"
+    IDS_TREE_SEARCH_PAGEUP "Předchozí stránka shod"
+    IDS_TREE_SEARCH_PAGEDOWN "Další stránka shod"
+    IDS_TREE_SEARCH_ERASE "Smazat poslední znak hledání"
+    IDS_TREE_SEARCH_LEFT "Zkrátit odpovídající název"
+    IDS_TREE_SEARCH_COMPLETE "Doplnit další znak názvu"
+    IDS_TREE_ACTION_EXPAND "Rozbalit složku nebo přejít na první podsložku"
+    IDS_TREE_ACTION_COLLAPSE "Sbalit složku nebo vybrat nadřazenou"
+    IDS_TREE_TYPING_STATUS "Psaní: %s"
+    IDS_TREE_TYPING_EXIT "Po ukončení psaní"
+    IDS_TREE_TYPING_LIVE "Při změně odpovídající složky"
+    IDS_TREE_TYPING_FOLLOW "Během psaní propojené Soubory přejdou:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — nedostupné"
+    IDS_SYNC_FAILED_HEADING "Nelze otevřít %s"
+    IDS_SYNC_RETURN_FOLDER "Zpět do %s"
+    IDS_SYNC_RETURN "Zpět do předchozí složky"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Vyžaduje dva panely souborů"
+    IDS_FOLDER_CONTEXT_MENU "Místní nabídka složky"
+    IDS_FOLDER_AS_OTHER "Přejít do složky druhého panelu"
+    IDS_FOLDER_DOCUMENTS "Přejít do Dokumentů"
+    IDS_FOLDER_NETWORK "Přejít do Sítě"
+    IDS_FOLDER_HOTPATH_GO "Přejít na adresářovou zkratku"
+    IDS_FOLDER_HOTPATH_OTHER "Přejít na adresářovou zkratku v druhém panelu"
+    IDS_FOLDER_HOTPATH_SET "Přiřadit aktuální složku adresářové zkratce"
+    IDS_FOLDER_HOTPATH_FREE "Přiřadit aktuální složku první volné adresářové zkratce"
+    IDS_FOLDER_DRIVE "Přejít na jednotku"
+    IDS_FOLDER_INSERT_NAME "Vložit název zaměřené položky do příkazového řádku"
+    IDS_FOLDER_INSERT_SHORT_NAME "Vložit krátký název zaměřené položky do příkazového řádku"
+    IDS_FOLDER_INSERT_LEFT "Vložit cestu levého panelu do příkazového řádku"
+    IDS_FOLDER_INSERT_RIGHT "Vložit cestu pravého panelu do příkazového řádku"
+    IDS_FOLDER_INSERT_PATH "Vložit cestu aktivního panelu do příkazového řádku"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Vložit krátkou cestu levého panelu do příkazového řádku"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Vložit krátkou cestu pravého panelu do příkazového řádku"
+    IDS_FOLDER_INSERT_PATH_SHORT "Vložit krátkou cestu aktivního panelu do příkazového řádku"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Procházení"
+    IDS_FOLDER_TYPING "Psaní"
+    IDS_FOLDER_ENTER "Vstoupit do složky nebo archivu"
 END

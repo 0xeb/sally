@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include "SallyUrls.h"
 
 #include "array2.h"
@@ -979,6 +980,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CARJHeaderData* hdr, const wchar_t*
         Salamander->ProgressDialogAddText(message.c_str(), TRUE);
     if (hdr->Flags & FF_EXTFILE)
     {
+                sally::plugin_actions::ReportOperationOmission();
         TRACE_IW(L"Skipping file continued from previous volume: " << hdr->FileName.c_str());
         if (!(Options & OP_SKIPCONTINUED) && ContinuedFileDialog(SalamanderGeneral->GetMsgBoxParent(), hdr->FileName.c_str()) != IDOK)
             Abort = TRUE;

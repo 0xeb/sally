@@ -10,6 +10,7 @@
 #include "common/unicode/helpers.h"
 #include "common/IPathService.h"
 #include "common/OpenFileSelection.h"
+#include "common/PanelDestination.h"
 #include "common/fsutil.h" // IsTheSamePath
 #include "tasklist.h"
 #include "mainwnd.h"
@@ -3569,8 +3570,6 @@ void CCfgPagePanels::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_SORTNEWERONTOP, Configuration.SortNewerOnTop);
     ti.CheckBox(IDC_SORTDIRSBYEXT, Configuration.SortDirsByExt);
     ti.CheckBox(IDC_SORTDIRSBYNAME, Configuration.SortDirsByName);
-    ti.CheckBox(IDC_TABSATEND, Configuration.TabsOpenAtEnd);
-    ti.CheckBox(IDC_TABKEYSTC, Configuration.TabKeysTotalCommander);
 
     if (ti.Type == ttDataToWindow)
         EnableControls();
@@ -3599,6 +3598,99 @@ CCfgPagePanels::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 //
 // ****************************************************************************
+// Tab configuration uses the normal configuration draft: no live effects before Apply.
+CCfgPageTabs::CCfgPageTabs()
+    : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGE_TABS, IDD_CFGPAGE_TABS, PSP_USETITLE, NULL)
+{
+}
+
+namespace
+{
+constexpr int DestinationChoices[] = {0, 2, 3, 4, 1};
+constexpr int DestinationLabels[] = {IDS_DESTINATION_RECENT, IDS_DESTINATION_NEAREST,
+    IDS_DESTINATION_SUCCESS, IDS_DESTINATION_FIXED, IDS_DESTINATION_ASK};
+constexpr int DestinationNotes[] = {IDS_DESTINATION_NOTE_RECENT, IDS_DESTINATION_NOTE_ASK,
+    IDS_DESTINATION_NOTE_NEAREST, IDS_DESTINATION_NOTE_SUCCESS, IDS_DESTINATION_NOTE_FIXED};
+int SelectedDestinationPolicy(HWND window)
+{
+    const auto index = SendDlgItemMessage(window, IDC_DESTINATION_POLICY, CB_GETCURSEL, 0, 0);
+    return index >= 0 && index < _countof(DestinationChoices) ? DestinationChoices[index] : 0;
+}
+}
+
+void CCfgPageTabs::Transfer(CTransferInfo& ti)
+{
+    ti.CheckBox(IDC_TABSATEND, Configuration.TabsOpenAtEnd);
+    ti.CheckBox(IDC_TREE_SELECTNEW, Configuration.TreeSelectNewFolder);
+    ti.CheckBox(IDC_TREE_REVEAL_ACTIVATE, Configuration.TreeFilesShowFolders);
+    if (ti.Type == ttDataToWindow)
+    {
+        SendDlgItemMessage(HWindow, IDC_TREE_SEARCH_FOLLOW, CB_RESETCONTENT, 0, 0);
+        for (const auto text : {IDS_TREE_TYPING_EXIT, IDS_TREE_TYPING_LIVE})
+            SendDlgItemMessageW(HWindow, IDC_TREE_SEARCH_FOLLOW, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(LoadStrW(text)));
+        SendDlgItemMessage(HWindow, IDC_TREE_SEARCH_FOLLOW, CB_SETCURSEL, Configuration.TreeTypingFollow == 1 ? 1 : 0, 0);
+    }
+    else
+        Configuration.TreeTypingFollow = SendDlgItemMessage(HWindow, IDC_TREE_SEARCH_FOLLOW, CB_GETCURSEL, 0, 0) == 1 ? 1 : 0;
+    ti.EditLineW(IDE_FIXED_DESTINATION, Configuration.FixedDestinationFolder);
+    if (ti.Type == ttDataToWindow)
+    {
+        SendDlgItemMessage(HWindow, IDC_DESTINATION_POLICY, CB_RESETCONTENT, 0, 0);
+        for (int i = 0; i < _countof(DestinationChoices); ++i)
+        {
+            SendDlgItemMessageW(HWindow, IDC_DESTINATION_POLICY, CB_ADDSTRING, 0,
+                reinterpret_cast<LPARAM>(LoadStrW(DestinationLabels[i])));
+            if (DestinationChoices[i] == sally::tabs::NormalizeDestinationPolicy(Configuration.DestinationPolicy))
+                SendDlgItemMessage(HWindow, IDC_DESTINATION_POLICY, CB_SETCURSEL, i, 0);
+        }
+        EnableControls();
+    }
+    else Configuration.DestinationPolicy = SelectedDestinationPolicy(HWindow);
+}
+
+void CCfgPageTabs::Validate(CTransferInfo& ti)
+{
+    if (SelectedDestinationPolicy(HWindow) == static_cast<int>(sally::tabs::DestinationPolicy::FixedFolder))
+    {
+        const auto path = GetWindowTextStringW(GetDlgItem(HWindow, IDE_FIXED_DESTINATION));
+        if (!sally::tabs::IsAbsoluteDestinationFolder(path))
+        {
+            gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_DESTINATION_INVALID));
+            ti.ErrorOn(IDE_FIXED_DESTINATION);
+        }
+    }
+}
+
+void CCfgPageTabs::EnableControls()
+{
+    const int policy = SelectedDestinationPolicy(HWindow);
+    SetDlgItemTextW(HWindow, IDC_DESTINATION_NOTE, LoadStrW(DestinationNotes[policy]));
+    const int show = policy == 4 ? SW_SHOW : SW_HIDE;
+    for (const int id : {IDC_FIXED_DESTINATION_LABEL, IDE_FIXED_DESTINATION, IDB_FIXED_DESTINATION})
+        ShowWindow(GetDlgItem(HWindow, id), show);
+}
+
+INT_PTR CCfgPageTabs::DialogProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+    if (message == WM_NOTIFY && lParam && reinterpret_cast<NMHDR*>(lParam)->code == PSN_KILLACTIVE)
+    {
+        SetWindowLongPtr(HWindow, DWLP_MSGRESULT, FALSE); // Keep invalid drafts editable across pages; Apply/OK validates all.
+        return TRUE;
+    }
+    if (message == WM_COMMAND)
+    {
+        if (LOWORD(wParam) == IDC_DESTINATION_POLICY && HIWORD(wParam) == CBN_SELCHANGE) EnableControls();
+        if (LOWORD(wParam) == IDB_FIXED_DESTINATION)
+        {
+            const auto initial = GetWindowTextStringW(GetDlgItem(HWindow, IDE_FIXED_DESTINATION));
+            std::wstring path;
+            if (GetTargetDirectoryW(HWindow, HWindow, LoadStrW(IDS_DESTINATION_FIXED), LoadStrW(IDS_DESTINATION_NOTE_FIXED), path, FALSE, initial.c_str()))
+                SetDlgItemTextW(HWindow, IDE_FIXED_DESTINATION, path.c_str());
+        }
+    }
+    return CCommonPropSheetPage::DialogProc(message, wParam, lParam);
+}
+
 // CTaskListDialog
 //
 

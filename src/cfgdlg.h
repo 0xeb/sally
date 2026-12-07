@@ -309,6 +309,11 @@ struct CConfiguration
     int ShowPanelCaption; // should the panel caption be shown in color in the directory line?
     int ShowPanelZoom;    // should the Zoom button be shown in the directory line?
     int ShowTabBar;       // always show each panel's tab strip (otherwise only with two or more tabs)
+    int TreeSelectNewFolder; // tree-only F7 preference; defaults on
+    int TreeFilesShowFolders;
+    int TreeTypingFollow; // 0: on exit (default), 1: delayed live follow
+    int DestinationPolicy;
+    std::wstring FixedDestinationFolder;
     int TabsOpenAtEnd;    // new tabs go after the last tab (otherwise right after the active one)
     int TabKeysTotalCommander; // Ctrl+T and Ctrl+W open and close tabs
 
@@ -1205,6 +1210,17 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
+class CCfgPageTabs : public CCommonPropSheetPage
+{
+public:
+    CCfgPageTabs();
+    virtual void Transfer(CTransferInfo& ti);
+    virtual void Validate(CTransferInfo& ti);
+    void EnableControls();
+protected:
+    virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+};
+
 //
 // ****************************************************************************
 
@@ -1256,6 +1272,7 @@ public:
     CCfgPageHistory PageHistory;
     CCfgPageChangeDrive PageChangeDrive;
     CCfgPagePanels PagePanels;
+    CCfgPageTabs PageTabs;
     CCfgPageKeyboard PageKeyboard;
     CCfgPageSecurity PageSecurity;
 

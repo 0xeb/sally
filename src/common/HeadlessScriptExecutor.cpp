@@ -219,7 +219,10 @@ static CFileOperationResult HandleADSReadError(IWorkerObserver& observer,
     if (observer.IsCancelled())
         return ErrorResult(ERROR_CANCELLED);
     if (state.IgnoreAllADSReadErrors)
+    {
+        state.HadOmissions = true;
         return SuccessResult();
+    }
 
     int response = observer.AskADSReadError(sourcePath.c_str(), streamName.c_str());
     switch (response)
@@ -229,6 +232,7 @@ static CFileOperationResult HandleADSReadError(IWorkerObserver& observer,
         state.IgnoreAllADSReadErrors = true;
         [[fallthrough]];
     case IDB_IGNORE:
+        state.HadOmissions = true;
         return SuccessResult();
     case IDB_SKIPALL:
         state.SkipAllADSCopyErrors = true;
@@ -251,7 +255,10 @@ static CFileOperationResult HandleADSOpenError(IWorkerObserver& observer,
     if (observer.IsCancelled())
         return ErrorResult(ERROR_CANCELLED);
     if (state.IgnoreAllADSOpenErrors)
+    {
+        state.HadOmissions = true;
         return SuccessResult();
+    }
     if (state.SkipAllADSOpenErrors)
         return SuccessResult(true);
 
@@ -267,6 +274,7 @@ static CFileOperationResult HandleADSOpenError(IWorkerObserver& observer,
         state.IgnoreAllADSOpenErrors = true;
         [[fallthrough]];
     case IDB_IGNORE:
+        state.HadOmissions = true;
         return SuccessResult();
     case IDB_SKIPALL:
         state.SkipAllADSOpenErrors = true;
@@ -778,7 +786,10 @@ static CFileOperationResult HandleCopySecurityError(IWorkerObserver& observer,
     if (observer.IsCancelled())
         return ErrorResult(ERROR_CANCELLED);
     if (state.IgnoreAllCopySecurityErrors)
+    {
+        state.HadOmissions = true;
         return SuccessResult();
+    }
 
     int response = observer.AskCopyPermError(sourcePath.c_str(), targetPath.c_str(), error);
     switch (response)
@@ -787,6 +798,7 @@ static CFileOperationResult HandleCopySecurityError(IWorkerObserver& observer,
         state.IgnoreAllCopySecurityErrors = true;
         [[fallthrough]];
     case IDB_IGNORE:
+        state.HadOmissions = true;
         return SuccessResult();
     case IDCANCEL:
     default:
@@ -1358,6 +1370,7 @@ CScriptExecutionResult ExecuteOperationsHeadlessWithOptions(IWorkerObserver& obs
         effectiveOptions.CopySecurity = true;
 
     script.ResetCopyCompletion();
+    state.HadOmissions = false;
     int totalProgressOps = 0;
     for (int i = 0; i < script.Count; ++i)
     {
@@ -1372,6 +1385,7 @@ CScriptExecutionResult ExecuteOperationsHeadlessWithOptions(IWorkerObserver& obs
         if (observer.IsCancelled())
         {
             result.lastError = ERROR_CANCELLED;
+            script.FinishDestination(false, true, observer.IsCancelled());
             observer.SetError(true);
             if (signalDone)
                 observer.NotifyDone();
@@ -1385,10 +1399,12 @@ CScriptExecutionResult ExecuteOperationsHeadlessWithOptions(IWorkerObserver& obs
         CFileOperationResult opResult = retainSourceDirectory
                                             ? SuccessResult(true)
                                             : ExecuteScriptOperation(observer, op, state, effectiveOptions);
+        state.HadOmissions |= opResult.skipped && op.Opcode != ocLabelForSkipOfCreateDir;
         op.CopyCompleted = opResult.success && !opResult.skipped;
         if (!opResult.success)
         {
             result.lastError = opResult.lastError != ERROR_SUCCESS ? opResult.lastError : ERROR_INVALID_PARAMETER;
+            script.FinishDestination(false, true, observer.IsCancelled());
             observer.SetError(true);
             if (signalDone)
                 observer.NotifyDone();
@@ -1407,6 +1423,7 @@ CScriptExecutionResult ExecuteOperationsHeadlessWithOptions(IWorkerObserver& obs
     }
 
     result.success = true;
+    script.FinishDestination(true, state.HadOmissions, observer.IsCancelled());
     observer.SetProgress(0, 1000);
     observer.SetError(false);
     if (signalDone)

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "../shared/actions/OperationDestination.h"
 #pragma push_macro("new")
 #undef new
 #include <functional>
@@ -1534,6 +1535,7 @@ struct CFtpFileDownloadPlan
 
 class CPluginFSInterface : public CPluginFSInterfaceAbstract
 {
+    sally::plugin_actions::OperationDestination PendingDestination;
 protected:
     const std::shared_ptr<const char> CommandIdentity = std::make_shared<const char>(0);
     std::uint64_t CommandRevision = 1;

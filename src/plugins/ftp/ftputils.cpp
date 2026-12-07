@@ -1785,6 +1785,23 @@ BOOL FTPFormatIPv4Address(DWORD address, std::wstring& output) noexcept
     }
 }
 
+std::string FTPFormatIPv4ForLog(DWORD address) noexcept
+{
+    in_addr ipv4Address;
+    ipv4Address.s_addr = address;
+    char apiBuffer[INET_ADDRSTRLEN]; // RFC-defined numeric ASCII maximum including NUL
+    if (InetNtopA(AF_INET, &ipv4Address, apiBuffer, _countof(apiBuffer)) == NULL)
+        return {};
+    try
+    {
+        return apiBuffer;
+    }
+    catch (...)
+    {
+        return {};
+    }
+}
+
 BOOL FTPWindowHasClass(HWND window, const wchar_t* expectedClass) noexcept
 {
     if (window == NULL || expectedClass == NULL)

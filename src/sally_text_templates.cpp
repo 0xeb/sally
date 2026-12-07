@@ -1122,15 +1122,42 @@ CSalamanderView::CSalamanderView(CFilesWindow* panel)
     Panel->GetPluginIconIndex = InternalGetPluginIconIndex;
 }
 
+CSalamanderView::CSalamanderView(CPanelViewDraft& draft) : Panel(nullptr), Draft(&draft)
+{
+    draft.IconCallback = InternalGetPluginIconIndex;
+}
+
+TDirectArray<CColumn>& CSalamanderView::ViewColumns() { return Draft ? Draft->Columns : Panel->Columns; }
+CViewTemplate* CSalamanderView::ViewSettings() { return Draft ? Draft->View : Panel->ViewTemplate; }
+DWORD CSalamanderView::ViewValidData() { return Draft ? Draft->ValidData : Panel->ValidFileData; }
+BOOL CSalamanderView::ExtensionSeparate()
+{
+    return Draft ? Draft->View->Mode == VIEW_MODE_DETAILED && Draft->Columns.Count > 1 &&
+        Draft->Columns[1].ID == COLUMN_ID_EXTENSION : Panel->IsExtensionInSeparateColumn();
+}
+
 DWORD
 CSalamanderView::GetViewMode()
 {
-    return Panel->ViewTemplate->Mode;
+    return ViewSettings()->Mode;
 }
 
 void CSalamanderView::SetViewMode(DWORD viewMode, DWORD validFileData)
 {
-    if (Panel->ViewTemplate->Mode != viewMode)
+    if (Draft)
+    {
+        int index = viewMode == VIEW_MODE_BRIEF ? 1 : viewMode == VIEW_MODE_ICONS ? 3 :
+            viewMode == VIEW_MODE_THUMBNAILS ? 4 : viewMode == VIEW_MODE_TILES ? 5 : 2;
+        if (Draft->View->Mode != viewMode) Draft->View = &MainWindow->ViewTemplates.Items[index];
+        Draft->Good = BuildPanelColumnsTemplate(Draft->TemplateColumns, Draft->View, FALSE, Draft->Left) != FALSE;
+        Draft->Columns.DetachMembers();
+        if (Draft->TemplateColumns.Count) Draft->Columns.Add(Draft->TemplateColumns.GetData(), Draft->TemplateColumns.Count);
+        Draft->Good = Draft->Good && Draft->Columns.IsGood();
+        FilterPanelColumns(Draft->Columns, validFileData & Draft->ValidData);
+        return;
+    }
+
+    if (ViewSettings()->Mode != viewMode)
     {
         int templateIndex;
         switch (viewMode)
@@ -1166,26 +1193,26 @@ void CSalamanderView::SetViewMode(DWORD viewMode, DWORD validFileData)
 
 void CSalamanderView::SetPluginSimpleIconCallback(FGetPluginIconIndex callback)
 {
-    Panel->GetPluginIconIndex = callback;
+    if (Draft) Draft->IconCallback = callback; else Panel->GetPluginIconIndex = callback;
 }
 
 int CSalamanderView::GetColumnsCount()
 {
-    return Panel->Columns.Count;
+    return ViewColumns().Count;
 }
 
 const CColumn*
 CSalamanderView::GetColumn(int index)
 {
-    return (index >= 0 && index < Panel->Columns.Count) ? &Panel->Columns[index] : NULL;
+    return (index >= 0 && index < ViewColumns().Count) ? &ViewColumns()[index] : NULL;
 }
 
 BOOL CSalamanderView::InsertColumn(int index, const CColumn* column)
 {
     int low = 1;
-    if (Panel->Columns.Count > 1 && Panel->Columns[1].ID == COLUMN_ID_EXTENSION)
+    if (ViewColumns().Count > 1 && ViewColumns()[1].ID == COLUMN_ID_EXTENSION)
         low++; // must not let it wedge between Name and Ext
-    if (index < low || index > Panel->Columns.Count)
+    if (index < low || index > ViewColumns().Count)
     {
         TRACE_E("CSalamanderView::InsertColumn(): index=" << index << " is incorrect.");
         return FALSE;
@@ -1195,11 +1222,12 @@ BOOL CSalamanderView::InsertColumn(int index, const CColumn* column)
         TRACE_E("CSalamanderView::InsertColumn(): column->ID != COLUMN_ID_CUSTOM.");
         return FALSE;
     }
-    Panel->Columns.Insert(index, *column);
-    if (!Panel->Columns.IsGood())
+    ViewColumns().Insert(index, *column);
+    if (!ViewColumns().IsGood())
     {
         TRACE_E("CSalamanderView::InsertColumn(): Columns.Insert() failed");
-        Panel->Columns.ResetState();
+        if (Draft) Draft->Good = false;
+        ViewColumns().ResetState();
         return FALSE;
     }
     return TRUE;
@@ -1208,9 +1236,9 @@ BOOL CSalamanderView::InsertColumn(int index, const CColumn* column)
 BOOL CSalamanderView::InsertStandardColumn(int index, DWORD id)
 {
     int low = 1;
-    if (Panel->Columns.Count > 1 && Panel->Columns[1].ID == COLUMN_ID_EXTENSION)
+    if (ViewColumns().Count > 1 && ViewColumns()[1].ID == COLUMN_ID_EXTENSION)
         low++; // must not let it wedge between Name and Ext
-    if (index < low || index > Panel->Columns.Count ||
+    if (index < low || index > ViewColumns().Count ||
         index != 1 && id == COLUMN_ID_EXTENSION)
     {
         TRACE_E("CSalamanderView::InsertStandardColumn(): index=" << index << " is incorrect.");
@@ -1242,17 +1270,18 @@ BOOL CSalamanderView::InsertStandardColumn(int index, DWORD id)
         column.SupportSorting = item->SupportSorting;
         column.LeftAlignment = item->LeftAlignment;
         column.ID = item->ID;
-        CColumnConfig* colCfg = Panel->ViewTemplate->Columns;
-        BOOL leftPanel = Panel == MainWindow->LeftPanel;
+        CColumnConfig* colCfg = ViewSettings()->Columns;
+        BOOL leftPanel = Draft ? Draft->Left : Panel == MainWindow->LeftPanel;
         column.Width = leftPanel ? colCfg[i].LeftWidth : colCfg[i].RightWidth;
         column.FixedWidth = leftPanel ? colCfg[i].LeftFixedWidth : colCfg[i].RightFixedWidth;
         column.MinWidth = 0; // dummy—will be overwritten when sizing HeaderLine
 
-        Panel->Columns.Insert(index, column);
-        if (!Panel->Columns.IsGood())
+        ViewColumns().Insert(index, column);
+        if (!ViewColumns().IsGood())
         {
             TRACE_E("CSalamanderView::InsertStandardColumn(): Columns.Insert() failed");
-            Panel->Columns.ResetState();
+            if (Draft) Draft->Good = false;
+        ViewColumns().ResetState();
             return FALSE;
         }
         return TRUE;
@@ -1293,7 +1322,7 @@ BOOL CSalamanderView::SetColumnName(int index, const wchar_t* name,
                                     const wchar_t* extensionName,
                                     const wchar_t* extensionDescription)
 {
-    if (index < 0 || index >= Panel->Columns.Count)
+    if (index < 0 || index >= ViewColumns().Count)
     {
         TRACE_E("CSalamanderView::SetColumnName(): index=" << index << " is out of columns array range.");
         return FALSE;
@@ -1303,7 +1332,7 @@ BOOL CSalamanderView::SetColumnName(int index, const wchar_t* name,
         TRACE_E("CSalamanderView::SetColumnName(): name or description is NULL or empty string.");
         return FALSE;
     }
-    if (index == 0 && !Panel->IsExtensionInSeparateColumn() && (Panel->ValidFileData & VALID_DATA_EXTENSION))
+    if (index == 0 && !ExtensionSeparate() && (ViewValidData() & VALID_DATA_EXTENSION))
     {
         if (extensionName == NULL || *extensionName == 0)
         {
@@ -1315,23 +1344,23 @@ BOOL CSalamanderView::SetColumnName(int index, const wchar_t* name,
             TRACE_E("CSalamanderView::SetColumnName(): extension description is NULL or empty.");
             return FALSE;
         }
-        WriteColumnTextPairToAbiRecord(Panel->Columns[index].Name,
+        WriteColumnTextPairToAbiRecord(ViewColumns()[index].Name,
                                        COLUMN_NAME_MAX, name, extensionName);
-        WriteColumnTextPairToAbiRecord(Panel->Columns[index].Description,
+        WriteColumnTextPairToAbiRecord(ViewColumns()[index].Description,
                                        COLUMN_DESCRIPTION_MAX, description,
                                        extensionDescription);
     }
     else
     {
-        lstrcpynW(Panel->Columns[index].Name, name, COLUMN_NAME_MAX);
-        lstrcpynW(Panel->Columns[index].Description, description, COLUMN_DESCRIPTION_MAX);
+        lstrcpynW(ViewColumns()[index].Name, name, COLUMN_NAME_MAX);
+        lstrcpynW(ViewColumns()[index].Description, description, COLUMN_DESCRIPTION_MAX);
     }
     return TRUE;
 }
 
 BOOL CSalamanderView::DeleteColumn(int index)
 {
-    if (index < 0 || index >= Panel->Columns.Count)
+    if (index < 0 || index >= ViewColumns().Count)
     {
         TRACE_E("CSalamanderView::DeleteColumn(): index=" << index << " is out of columns array range.");
         return FALSE;
@@ -1341,16 +1370,17 @@ BOOL CSalamanderView::DeleteColumn(int index)
         TRACE_E("CSalamanderView::DeleteColumn(): index=" << index << " Name column can't be deleted.");
         return FALSE;
     }
-    Panel->Columns.Delete(index);
-    if (!Panel->Columns.IsGood())
-        Panel->Columns.ResetState(); // cannot fail; the array just was not shrunk
+    ViewColumns().Delete(index);
+    if (!ViewColumns().IsGood())
+        if (Draft) Draft->Good = false;
+        ViewColumns().ResetState(); // cannot fail; the array just was not shrunk
     return TRUE;
 }
 
 BOOL CSalamanderView::IsNameColumnExtensionMerged()
 {
-    return !Panel->IsExtensionInSeparateColumn() &&
-           (Panel->ValidFileData & VALID_DATA_EXTENSION) != 0;
+    return !ExtensionSeparate() &&
+           (ViewValidData() & VALID_DATA_EXTENSION) != 0;
 }
 
 //*****************************************************************************

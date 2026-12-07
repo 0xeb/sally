@@ -1982,6 +1982,7 @@ extern DWORD EnablerFileDir;              // focus is on file|directory
 extern DWORD EnablerFileDirANDSelected;   // focus is on file|directory && some files|directories are selected
 extern DWORD EnablerQuickRename;          // focus is on file|directory && panel is disk or FS (with quick-rename support)
 extern DWORD EnablerOnDisk;               // panel is disk
+extern DWORD EnablerCompareDirectories; // two readable Files presentations
 extern DWORD EnablerCalcDirSizes;         // panel is disk or archive with VALID_DATA_SIZE
 extern DWORD EnablerPasteFiles;           // can Paste be performed? (files on clipboard) (used as memory of last clipboard state for 'pasteFiles' in CMainWindow::RefreshCommandStates())
 extern DWORD EnablerPastePath;            // can Paste be performed? (path text on clipboard) (used as memory of last clipboard state for 'pastePath' in CMainWindow::RefreshCommandStates())

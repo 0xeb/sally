@@ -477,7 +477,7 @@ void CConnectDialog::InitDrives()
             else
             {
                 if (!volumeListing[i]->MountPoint.empty() &&
-                    SalamanderGeneral->PathIsPrefix(volumeListing[i]->MountPoint.c_str(), sourcePanelPath.c_str()))
+                    SalamanderGeneral->IsPathPrefix(volumeListing[i]->MountPoint.c_str(), sourcePanelPath.c_str()))
                 {
                     selected = true;
                 }
@@ -797,8 +797,8 @@ INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //  CRestoreDialog
 //
 
-CRestoreDialog::CRestoreDialog(HWND parent)
-    : CActionDialog(HLanguage, IDD_RESTORE, IDD_RESTORE, parent)
+CRestoreDialog::CRestoreDialog(HWND parent, const std::wstring& initialTarget)
+    : CActionDialog(HLanguage, IDD_RESTORE, IDD_RESTORE, parent), TargetPath(initialTarget)
 {
 }
 
@@ -827,9 +827,7 @@ INT_PTR CRestoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (Parent != NULL)
             SalamanderGeneral->MultiMonCenterWindow(HWindow, Parent, TRUE);
 
-        std::wstring targetPathW;
-        SPLGetPanelPathOwned(SalamanderGeneral, PANEL_TARGET, targetPathW);
-        SetDlgItemTextW(HWindow, IDC_EDIT_TARGET, targetPathW.c_str());
+        SetDlgItemTextW(HWindow, IDC_EDIT_TARGET, TargetPath.c_str());
 
         int files, dirs;
         wchar_t text1[200];

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/OperationOutcome.h"
 #include "command_actions_plugins.h"
 #include "command_actions_native.h"
 #include "command_actions_resources.h"
@@ -192,6 +193,13 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
         bool Connected = false;
         bool Builtin = false;
     };
+    struct PendingDestination
+    {
+        std::uint64_t Connection;
+        sally::tabs::OperationDestination Value;
+    };
+    std::map<std::uint64_t, PendingDestination> DestinationRequests;
+    std::uint64_t NextDestination = 1;
     struct Endpoint
     {
         std::shared_ptr<Connection> Owner;
@@ -792,6 +800,9 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
     SallyActionStatusV1 InvokeMainMenu(std::uint64_t connection, std::uint64_t ticket, std::uint32_t command);
     SallyActionStatusV1 CaptureMainTarget(std::uint64_t connection, std::uint64_t* ticket);
     SallyActionStatusV1 CaptureMainPanel(std::uint64_t connection, std::uint32_t panel, std::uint64_t* ticket);
+    SallyActionStatusV1 CaptureDestination(std::uint64_t, std::uint32_t, SallyActionTextV1, std::uint32_t, SallyActionTextV1, std::uint64_t*);
+    SallyActionStatusV1 ReadDestination(std::uint64_t, std::uint64_t, SallyActionDestinationBufferV1*);
+    SallyActionStatusV1 CompleteDestination(std::uint64_t, std::uint64_t, std::uint32_t, std::uint32_t, SallyActionTextV1, SallyActionTextV1);
     SallyActionStatusV1 InvokeMainPanel(std::uint64_t connection, std::uint64_t ticket, SallyActionMainPanelCallbackV1 callback, void* userData);
     static SallyActionStatusV1 SALLY_ACTION_CALL ValidatePanelCommand(void*, std::uint32_t) { return SALLY_ACTION_OK; }
     SallyActionStatusV1 InvokeMainPanelCommand(std::uint64_t connection, std::uint64_t ticket, const SallyActionMainPanelCommandV1* command);
@@ -1559,6 +1570,88 @@ SallyActionStatusV1 NativePluginActionService::Impl::PostMainTarget(std::uint64_
         SALLY_ACTION_OK : SALLY_ACTION_UNAVAILABLE;
 }
 
+SallyActionStatusV1 NativePluginActionService::Impl::CaptureDestination(std::uint64_t id, std::uint32_t panel,
+    SallyActionTextV1 encodedFamily, std::uint32_t supported, SallyActionTextV1 encodedFsName, std::uint64_t* ticket)
+{
+    if (ticket) *ticket = 0;
+    std::wstring family, fsName;
+    if (encodedFsName.Reserved || encodedFsName.Length > 128 || (encodedFsName.Length && !IdentityText(encodedFsName, fsName))) return SALLY_ACTION_INVALID_ARGUMENT;
+    if (!ticket || panel < 1 || panel > 4 || !supported || (supported & ~7u) || encodedFamily.Length > 128 || !IdentityText(encodedFamily, family))
+        return SALLY_ACTION_INVALID_ARGUMENT;
+    if (GetCurrentThreadId() != MainThread) return SALLY_ACTION_WRONG_THREAD;
+    const auto connection = Find(id);
+    if (!connection || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
+    auto lease = connection->Lifetime->AcquireCurrent(MainThread);
+    if (!lease) return SALLY_ACTION_QUIESCING;
+    std::shared_ptr<const MainMenuTransport> transport;
+    { std::lock_guard<std::mutex> lock(Mutex); if (Publishing) transport = MainMenus; }
+    if (!transport || !transport->CaptureDestination) return SALLY_ACTION_UNSUPPORTED;
+    auto captured = transport->CaptureDestination(panel, family, supported, fsName);
+    if (!captured) return SALLY_ACTION_UNAVAILABLE;
+    std::lock_guard<std::mutex> lock(Mutex);
+    if (!Publishing || connection->Status != Phase::Serving || transport != MainMenus) return SALLY_ACTION_QUIESCING;
+    if (!NextDestination || NextDestination == UINT64_MAX || DestinationRequests.size() >= 64) return SALLY_ACTION_UNAVAILABLE;
+    const auto value = NextDestination++;
+    DestinationRequests.emplace(value, PendingDestination{id, std::move(*captured)});
+    *ticket = value;
+    return SALLY_ACTION_OK;
+}
+
+SallyActionStatusV1 NativePluginActionService::Impl::ReadDestination(std::uint64_t id, std::uint64_t ticket,
+    SallyActionDestinationBufferV1* output)
+{
+    if (!Header(output) || output->Reserved || (output->PrimaryCapacity && !output->Primary) || (output->SecondaryCapacity && !output->Secondary))
+        return SALLY_ACTION_INVALID_ARGUMENT;
+    output->PrimaryRequired = output->SecondaryRequired = 0; output->Kind = UINT32_MAX;
+    if (GetCurrentThreadId() != MainThread) return SALLY_ACTION_WRONG_THREAD;
+    const auto connection = Find(id);
+    if (!connection || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
+    std::lock_guard<std::mutex> lock(Mutex);
+    const auto found = DestinationRequests.find(ticket);
+    if (!Publishing || found == DestinationRequests.end() || found->second.Connection != id) return SALLY_ACTION_STALE_ORIGIN;
+    const auto& location = found->second.Value.Suggested;
+    if (!location) return SALLY_ACTION_UNAVAILABLE;
+    output->Kind = static_cast<std::uint32_t>(location->Kind);
+    if (location->Primary.size() >= UINT32_MAX || location->Secondary.size() >= UINT32_MAX) return SALLY_ACTION_UNAVAILABLE;
+    output->PrimaryRequired = static_cast<std::uint32_t>(location->Primary.size() + 1);
+    output->SecondaryRequired = static_cast<std::uint32_t>(location->Secondary.size() + 1);
+    if (output->PrimaryCapacity < output->PrimaryRequired || output->SecondaryCapacity < output->SecondaryRequired) return SALLY_ACTION_BUFFER_TOO_SMALL;
+    if (!location->Primary.empty()) std::copy(location->Primary.begin(), location->Primary.end(), output->Primary);
+    if (!location->Secondary.empty()) std::copy(location->Secondary.begin(), location->Secondary.end(), output->Secondary);
+    output->Primary[location->Primary.size()] = 0;
+    output->Secondary[location->Secondary.size()] = 0;
+    return SALLY_ACTION_OK;
+}
+
+SallyActionStatusV1 NativePluginActionService::Impl::CompleteDestination(std::uint64_t id, std::uint64_t ticket,
+    std::uint32_t success, std::uint32_t kind, SallyActionTextV1 primary, SallyActionTextV1 secondary)
+{
+    if (success > 1 || (success && (kind > 2 || primary.Reserved || secondary.Reserved || !primary.Data || !primary.Length ||
+        primary.Length > MaximumTextUnits || secondary.Length > MaximumTextUnits || (secondary.Length && !secondary.Data)))) return SALLY_ACTION_INVALID_ARGUMENT;
+    const auto connection = Find(id);
+    if (!connection || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
+    auto lease = connection->Lifetime->AcquireCurrent(GetCurrentThreadId());
+    if (!lease) return SALLY_ACTION_QUIESCING;
+    sally::tabs::PanelLocation actual;
+    if (success)
+    {
+        actual.Kind = static_cast<sally::tabs::LocationKind>(kind);
+        actual.Primary.assign(reinterpret_cast<const wchar_t*>(primary.Data), primary.Length);
+        if (secondary.Length) actual.Secondary.assign(reinterpret_cast<const wchar_t*>(secondary.Data), secondary.Length);
+        if (actual.Primary.find(wchar_t(0)) != std::wstring::npos || actual.Secondary.find(wchar_t(0)) != std::wstring::npos ||
+            (kind == 0 && !sally::tabs::IsAbsoluteDestinationFolder(actual.Primary))) return SALLY_ACTION_INVALID_ARGUMENT;
+    }
+    sally::tabs::OperationDestination captured;
+    {
+        std::lock_guard<std::mutex> lock(Mutex);
+        const auto found = DestinationRequests.find(ticket);
+        if (!Publishing || found == DestinationRequests.end() || found->second.Connection != id) return SALLY_ACTION_STALE_ORIGIN;
+        captured = std::move(found->second.Value); DestinationRequests.erase(found);
+    }
+    if (captured.Complete) captured.Complete(actual, success != 0);
+    return SALLY_ACTION_OK;
+}
+
 SallyActionStatusV1 NativePluginActionService::Impl::CaptureMainPanel(std::uint64_t id, std::uint32_t panel, std::uint64_t* ticket)
 {
     if (!ticket || panel < SALLY_ACTION_MAIN_PANEL_SOURCE || panel > SALLY_ACTION_MAIN_PANEL_RIGHT) return SALLY_ACTION_INVALID_ARGUMENT;
@@ -1572,7 +1665,7 @@ SallyActionStatusV1 NativePluginActionService::Impl::CaptureMainPanel(std::uint6
     const auto generation = connection->Generation.load();
     { std::lock_guard<std::mutex> lock(Mutex); if (Publishing) transport = MainMenus; }
     if (!transport || !transport->CapturePanel || !transport->InvokePanel) return SALLY_ACTION_UNSUPPORTED;
-    const auto captured = transport->CapturePanel(panel);
+    const auto captured = transport->CapturePanel(panel, connection->Owner);
     if (!captured) return SALLY_ACTION_UNAVAILABLE;
     const auto now = GetTickCount64();
     std::lock_guard<std::mutex> lock(Mutex);
@@ -1735,12 +1828,30 @@ const SallyActionHostV1& NativePluginActionService::Impl::Table()
         { if (t) *t = 0; return Route(c, [&](Impl& s) { return s.CaptureMainPanel(c, p, t); }); }
         static SallyActionStatusV1 SALLY_ACTION_CALL InvokePanel(std::uint64_t c, std::uint64_t t, SallyActionMainPanelCallbackV1 f, void* data)
         { return Route(c, [&](Impl& s) { return s.InvokeMainPanel(c, t, f, data); }); }
+        static SallyActionStatusV1 SALLY_ACTION_CALL Omission(std::uint64_t c)
+        {
+            return Route(c, [&](Impl& s) {
+                if (GetCurrentThreadId() != s.MainThread) return SALLY_ACTION_WRONG_THREAD;
+                const auto connection = s.Find(c);
+                if (!connection || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
+                auto lease = connection->Lifetime->AcquireCurrent(s.MainThread);
+                if (!lease) return SALLY_ACTION_QUIESCING;
+                return sally::operations::OutcomeScope::Omitted() ? SALLY_ACTION_OK : SALLY_ACTION_UNAVAILABLE;
+            });
+        }
+        static SallyActionStatusV1 SALLY_ACTION_CALL DestinationCapture(std::uint64_t c, std::uint32_t p, SallyActionTextV1 f, std::uint32_t k, SallyActionTextV1 fs, std::uint64_t* t)
+        { if (t) *t = 0; return Route(c, [&](Impl& s) { return s.CaptureDestination(c, p, f, k, fs, t); }); }
+        static SallyActionStatusV1 SALLY_ACTION_CALL DestinationRead(std::uint64_t c, std::uint64_t t, SallyActionDestinationBufferV1* b)
+        { return Route(c, [&](Impl& s) { return s.ReadDestination(c, t, b); }); }
+        static SallyActionStatusV1 SALLY_ACTION_CALL DestinationComplete(std::uint64_t c, std::uint64_t t, std::uint32_t ok, std::uint32_t k, SallyActionTextV1 p, SallyActionTextV1 q)
+        { return Route(c, [&](Impl& s) { return s.CompleteDestination(c, t, ok, k, p, q); }); }
         static SallyActionStatusV1 SALLY_ACTION_CALL PanelCommand(std::uint64_t c, std::uint64_t t, const SallyActionMainPanelCommandV1* command)
         { return Route(c, [&](Impl& s) { return s.InvokeMainPanelCommand(c, t, command); }); }
     };
+        // API thunks are defined with the existing routing guards below.
     static const SallyActionHostV1 table{sizeof(SallyActionHostV1), SALLY_ACTIONS_ABI_V1,
         Api::Register, Api::Unregister, Api::Context, Api::Capture, Api::Query, Api::Invoke, Api::Key,
-        Api::Bindings, Api::Shortcut, Api::Palette, Api::Dynamic, Api::CaptureMain, Api::InvokeMain, Api::CaptureTarget, Api::PostTarget, Api::CapturePanel, Api::InvokePanel, Api::PanelCommand};
+        Api::Bindings, Api::Shortcut, Api::Palette, Api::Dynamic, Api::CaptureMain, Api::InvokeMain, Api::CaptureTarget, Api::PostTarget, Api::CapturePanel, Api::InvokePanel, Api::PanelCommand, Api::DestinationCapture, Api::DestinationRead, Api::DestinationComplete, Api::Omission};
     return table;
 }
 
@@ -1909,6 +2020,7 @@ bool NativePluginActionService::BuiltinConnection(const std::wstring& family, Sa
     host.CaptureMainTargetOrigin = nullptr; host.PostMainTargetCommand = nullptr;
     host.CaptureMainPanelOrigin = nullptr; host.InvokeMainPanelOrigin = nullptr;
     host.InvokeMainPanelCommand = nullptr;
+    host.CaptureDestination = nullptr; host.ReadDestination = nullptr; host.CompleteDestination = nullptr; host.ReportOperationOmission = nullptr;
     return true;
 }
 
@@ -1960,6 +2072,8 @@ void NativePluginActionService::BeginQuiesce(std::uint64_t id)
             if (request->second.Connection == id) request = State->MainTargetRequests.erase(request); else ++request;
         for (auto request = State->MainMenuRequests.begin(); request != State->MainMenuRequests.end();)
             if (request->second.Connection == id) request = State->MainMenuRequests.erase(request); else ++request;
+        for (auto request = State->DestinationRequests.begin(); request != State->DestinationRequests.end();)
+            if (request->second.Connection == id) request = State->DestinationRequests.erase(request); else ++request;
         for (auto edit = State->Edits.begin(); edit != State->Edits.end();)
             if (edit->second.Target->Owner->Id == id) edit = State->Edits.erase(edit);
             else ++edit;
@@ -2104,6 +2218,7 @@ void NativePluginActionService::StopPublishing()
         retiredActivation = std::move(State->ActivationPresenter);
         State->Edits.clear();
         State->MainMenuRequests.clear();
+        State->DestinationRequests.clear();
         State->MainTargetRequests.clear();
         for (const auto& pair : State->Windows) pair.second->Activation.reset();
         State->Pending.clear();
@@ -2166,6 +2281,7 @@ void sally::commands::NativePluginActionService::SetMainMenuTransport(MainMenuTr
         retired = std::move(State->MainMenus);
         State->MainMenus = std::move(replacement);
         State->MainMenuRequests.clear();
+        State->DestinationRequests.clear();
         State->MainTargetRequests.clear();
     }
 }

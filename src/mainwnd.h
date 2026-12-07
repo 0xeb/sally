@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "foldertree.h"
 
 #include "common/unicode/helpers.h" // AnsiToWide/WideToAnsi for the narrow hot-path accessors
 
@@ -359,6 +360,12 @@ class CMainWindow : public CMainWindowAncestor
 {
 public:
     std::unique_ptr<sally::commands::CoreActionHost> NamedActions;
+    std::unique_ptr<CFolderTreeHost> FolderTrees;
+    std::wstring TabsSaveGeneration;
+    std::vector<sally::tabs::TabRecord> TabsSaveRecords[2];
+    std::size_t TabsSaveActive[2]{};
+    CFilesWindow* TabsSavePanels[2]{};
+    CFolderTreeHost& GetFolderTrees();
     BOOL EditMode;             // the edit window is active, the rest just simulates
     BOOL EditPermanentVisible; // the edit window is always visible
     BOOL HelpMode;             // if TRUE, then Shift+F1 help mode is active
@@ -585,7 +592,6 @@ public:
     HWND GetEditLineHWND(BOOL disableSkip = FALSE);
 
     // returns TRUE if the key was handled
-    BOOL HandleCtrlLetter(wchar_t c); // Ctrl+letter hotkeys
     HWND UndoMenuTarget = nullptr;
     BOOL UndoInProgress = FALSE;
     // Edit > Undo and Ctrl+Z: text undo in an edit control, otherwise the shell's undo after a

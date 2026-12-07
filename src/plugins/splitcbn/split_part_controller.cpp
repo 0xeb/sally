@@ -56,6 +56,7 @@ namespace sally::split
                     return fail();
                 if (disposition != PartDisposition::Open && disposition != PartDisposition::Skipped)
                     return fail(ERROR_INVALID_DATA);
+                if (disposition == PartDisposition::Skipped) ++result.Skipped;
                 open = disposition == PartDisposition::Open;
                 uint64_t done = 0;
                 if (!open && !checksum)

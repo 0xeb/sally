@@ -13,3 +13,6 @@
 #include "versinfo.rc2"
 
 IDB_UNISO BITMAP "res\\uniso.bmp"
+
+#include "../shared/spl_actions.h"
+SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

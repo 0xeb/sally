@@ -470,7 +470,7 @@ int update_keys(int c)
     Keys[1] += Keys[0] & 0xff;
     Keys[1] = Keys[1] * 134775813L + 1;
     {
-        register int keyshift = (int)(Keys[1] >> 24);
+        int keyshift = (int)(Keys[1] >> 24);
         Keys[2] = CRC32(Keys[2], keyshift);
     }
     return c;

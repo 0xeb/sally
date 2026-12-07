@@ -208,35 +208,9 @@ void CMainWindow::MakeFileList()
 {
     CALL_STACK_MESSAGE1("CMainWindow::MakeFileList()");
 
-    BOOL files = FALSE; // cursor is on a file or directory or there is a selection
-    BOOL upDir = FALSE; // presence of ".."
-
     CFilesWindow* panel = GetActivePanel();
-
-    upDir = (panel->Dirs->Count != 0 && wcscmp(panel->Dirs->At(0).Name, L"..") == 0);
-    int caret = panel->GetCaretIndex();
-    if (caret >= 0)
-    {
-        if (caret == 0)
-        {
-            if (!upDir)
-                files = (panel->Dirs->Count + panel->Files->Count > 0);
-            else
-            {
-                int count = panel->GetSelCount();
-                if (count == 1)
-                {
-                    files = (panel->GetSel(0) == FALSE);
-                }
-                else
-                    files = (count > 0);
-            }
-        }
-        else
-            files = TRUE;
-    }
-
-    if (!files)
+    const auto subject = panel->CaptureActionSubject(atCopy);
+    if (subject.Empty() || subject.Root || !panel->ActionSubjectCurrent(subject))
         return;
 
     // restore DefaultDir
@@ -245,7 +219,7 @@ void CMainWindow::MakeFileList()
     BeginStopRefresh(); // snooper takes a break
 
     CFileListDialog dlg(HWindow);
-    if (dlg.Execute() == IDOK)
+    if (dlg.Execute() == IDOK && panel->ActionSubjectCurrent(subject))
     {
         std::wstring fileNameW;
 
@@ -275,8 +249,8 @@ void CMainWindow::MakeFileList()
             fileNameW = Configuration.FileListName;
             int errTextID;
             if (!SalGetFullNameW(fileNameW, &errTextID,
-                                 GetActivePanel()->Is(ptDisk) ? GetActivePanel()->GetPathW() : NULL,
-                                 &panel->NextFocusNameW))
+                                 panel->Is(ptDisk) ? subject.Location.c_str() : NULL,
+                                 nullptr))
             {
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(errTextID));
                 fileNameW.clear();
@@ -315,13 +289,16 @@ void CMainWindow::MakeFileList()
 
                 // fill the file with data -- insert one entry for each file or directory
                 BOOL deleteFile = TRUE;
-                if (prepared.success && panel->MakeFileList(hFile))
+                if (prepared.success && panel->ActionSubjectCurrent(subject) && panel->MakeFileList(hFile, &subject))
                 {
                     const FileResult committed = output.Commit();
                     if (committed.success)
                     {
-                        panel->SetSel(FALSE, -1, TRUE);                        // force redraw
-                        PostMessage(panel->HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
+                        if (!subject.Tree && panel->ActionSubjectCurrent(subject))
+                        {
+                            panel->SetSel(FALSE, -1, TRUE);
+                            PostMessage(panel->HWindow, WM_USER_SELCHANGED, 0, 0);
+                        }
                         deleteFile = FALSE;
                     }
                     else
@@ -428,15 +405,12 @@ CUMDataFromPanel::CUMDataFromPanel(CFilesWindow* window) : Owner(MainWindow), Wi
     Instance = window->ActionInstance;
     Generation = window->ActionGeneration;
     const auto path = window->GetPathW();
-    const auto count = window->Dirs->Count + window->Files->Count;
-    const auto focus = window->GetCaretIndex();
-    for (int index = 0; index < count; ++index)
-    {
-        const bool directory = index < window->Dirs->Count;
-        const auto& file = directory ? window->Dirs->At(index) : window->Files->At(index - window->Dirs->Count);
-        if ((window->SelectedCount > 0 ? file.Selected != FALSE : index == focus) && wcscmp(file.Name, L"..") != 0)
-            Files.push_back({path, file.Name, directory});
-    }
+    const auto subject = window->CaptureActionSubject(atCopy);
+    if (subject.Root)
+        Files.push_back({subject.AbsoluteFolder, {}, true});
+    else
+        for (const auto& item : subject.Selection.Items)
+            Files.push_back({subject.Selection.SourcePathW, item.NameW, item.IsDir});
     // Path-only commands historically run once even on an empty panel/up-dir.
     if (Files.empty() && !window->SelectedCount) Files.push_back({path, {}, false});
 }
@@ -448,8 +422,11 @@ CUMDataFromPanel::~CUMDataFromPanel()
     if (!Completed || MainWindow != Owner || !Owner ||
         (Owner->LeftPanel != Window && Owner->RightPanel != Window) ||
         Window->ActionInstance != Instance || Window->ActionGeneration != Generation) return;
-    Window->SetSel(FALSE, -1, TRUE);
-    PostMessageW(Window->HWindow, WM_USER_SELCHANGED, 0, 0);
+    if (Window->Tabs.ActiveTab().Role != sally::tabs::TabRole::Tree)
+    {
+        Window->SetSel(FALSE, -1, TRUE);
+        PostMessageW(Window->HWindow, WM_USER_SELCHANGED, 0, 0);
+    }
 }
 
 BOOL GetNextFileFromPanel(int index, std::wstring& path, std::wstring& name, void* param)
@@ -627,7 +604,7 @@ void RemoveRedundantBackslahes(char *text)
     return;
   char *s = text + 2;
   char *d = s;
-  while (*s != 0) 
+  while (*s != 0)
   {
     *d = *s;
     if (*s == '\\')
@@ -785,7 +762,7 @@ void CMainWindow::ExecuteUserMenuItem(HWND parent, CUserMenuItem& item, UM_GetNe
                     params.Text = LoadStrW(IDS_COMPAREFILESORDIRS);
                     /* used by the export_mnu.py script that generates salmenu.mnu for the Translator
    we let the message box buttons resolve hotkey collisions by pretending it's a menu
-MENU_TEMPLATE_ITEM MsgBoxButtons[] = 
+MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 {
   {MNTT_PB, 0
   {MNTT_IT, IDS_MSGBOXBTN_FILES
@@ -1159,18 +1136,6 @@ void CMainWindow::SetDefaultDirectories(const wchar_t* curPath)
     }
 }
 
-BOOL CMainWindow::HandleCtrlLetter(wchar_t c)
-{
-    CALL_STACK_MESSAGE2("CMainWindow::HandleCtrlLetter(%u)", c);
-    if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-    {
-        GetActivePanel()->ChangeDrive(c);
-        return TRUE;
-    }
-    // Bindable Ctrl-letter commands are resolved before window-local input.
-    return FALSE;
-}
-
 void CMainWindow::ChangePanel(BOOL force)
 {
     CALL_STACK_MESSAGE1("CMainWindow::ChangePanel()");
@@ -1251,8 +1216,11 @@ void CMainWindow::ChangePanel(BOOL force)
 void CMainWindow::FocusPanel(CFilesWindow* focus, BOOL testIfMainWndActive)
 {
     CALL_STACK_MESSAGE2("CMainWindow::FocusPanel(, %d)", testIfMainWndActive);
-    ++ActionContextGeneration;
-    MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
+    if (!(NamedActions && NamedActions->OwnsPaletteFocus() && GetActivePanel() == focus))
+    {
+        ++ActionContextGeneration;
+        MainWindow->CancelPanelsUI();
+    }
 
     if (!IsIconic(HWindow) && !focus->CanBeFocused())
         focus = ((focus == LeftPanel) ? RightPanel : LeftPanel);

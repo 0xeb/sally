@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include "dbg.h"
 
 #include "chmlib/types.h"
@@ -337,7 +338,7 @@ int CCHMFile::ExtractObject(CSalamanderForOperationsAbstract* salamander, const 
 
     // the overall operation can continue; skip only
     if (toSkip)
-        return UNPACK_ERROR;
+        return (sally::plugin_actions::ReportOperationOmission(), UNPACK_ERROR);
 
     // the overall operation cannot continue; cancel
     if (file == INVALID_HANDLE_VALUE)
@@ -441,7 +442,7 @@ BOOL CCHMFile::UnpackDir(const wchar_t* dirName, const CFileData* fileData)
     CALL_STACK_MESSAGE3("CCHMFile::UnpackDir(%ls, %p)", dirName, fileData);
 
     if (!SalamanderGeneral->CheckAndCreateDirectory(dirName))
-        return UNPACK_ERROR;
+        return (sally::plugin_actions::ReportOperationOmission(), UNPACK_ERROR);
 
     /*
   DWORD attrs = fileData->Attr;

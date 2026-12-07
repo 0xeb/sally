@@ -1005,13 +1005,13 @@ RETRY_LABEL:
                                                                "<Unicode proxy profile>", proxyNameForLog) &&
                                   GetProxyTypeName(ProxyServer->ProxyType, proxyTypeName) &&
                                   FTPFormatString(connectionLogHeader, LoadStr(IDS_PRXSRVLOGHEADER), configuredHostForLog.c_str(), Port, logUser.c_str(),
-                                                   proxyNameForLog.c_str(), proxyTypeName.c_str(),
-                                                   proxyHostForLog.c_str(), proxyScriptParams.ProxyPort,
-                                                   logProxyUser.c_str(), hostBytes.c_str(), inet_ntoa(srvAddr), port, LogUID, timestamp.c_str());
+                                                  proxyNameForLog.c_str(), proxyTypeName.c_str(),
+                                                  proxyHostForLog.c_str(), proxyScriptParams.ProxyPort,
+                                                  logProxyUser.c_str(), hostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), port, LogUID, timestamp.c_str());
                 }
                 else
                 {
-                    headerReady = headerReady && FTPFormatString(connectionLogHeader, LoadStr(IDS_LOGHEADER), configuredHostForLog.c_str(), inet_ntoa(srvAddr), Port, LogUID, timestamp.c_str());
+                    headerReady = headerReady && FTPFormatString(connectionLogHeader, LoadStr(IDS_LOGHEADER), configuredHostForLog.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), Port, LogUID, timestamp.c_str());
                 }
                 if (Config.AlwaysShowLogForActPan &&
                     (!Config.UseConnectionDataFromConfig || !Config.ChangingPathInInactivePanel))
@@ -1030,13 +1030,13 @@ RETRY_LABEL:
                                                                "<Unicode proxy profile>", proxyNameForLog) &&
                                   GetProxyTypeName(ProxyServer->ProxyType, proxyTypeName) &&
                                   FTPFormatString(connectionLogHeader, LoadStr(IDS_PRXSRVRECONLOGHEADER), configuredHostForLog.c_str(), Port, logUser.c_str(),
-                                                   proxyNameForLog.c_str(), proxyTypeName.c_str(),
-                                                   proxyHostForLog.c_str(), proxyScriptParams.ProxyPort,
-                                                  logProxyUser.c_str(), hostBytes.c_str(), inet_ntoa(srvAddr), port, attemptNum, timestamp.c_str());
+                                                  proxyNameForLog.c_str(), proxyTypeName.c_str(),
+                                                  proxyHostForLog.c_str(), proxyScriptParams.ProxyPort,
+                                                  logProxyUser.c_str(), hostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), port, attemptNum, timestamp.c_str());
                 }
                 else
                 {
-                    headerReady = headerReady && FTPFormatString(connectionLogHeader, LoadStr(IDS_RECONLOGHEADER), configuredHostForLog.c_str(), inet_ntoa(srvAddr), Port, attemptNum, timestamp.c_str());
+                    headerReady = headerReady && FTPFormatString(connectionLogHeader, LoadStr(IDS_RECONLOGHEADER), configuredHostForLog.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), Port, attemptNum, timestamp.c_str());
                 }
             }
             logUID = LogUID;
@@ -1189,7 +1189,7 @@ RETRY_LABEL:
                             {
                                 opFatalError = data1;
                                 if (!FTPFormatString(operationFormatText, LoadStr(IDS_OPENCONERROR),
-                                                     hostBytes.c_str(), inet_ntoa(srvAddr), port))
+                                                     hostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), port))
                                 {
                                     fatalErrorTextID = IDS_OPERDOPPR_LOWMEM;
                                     state = sccsFatalError;
@@ -1221,7 +1221,7 @@ RETRY_LABEL:
             {
                 opFatalError = error;
                 if (FTPFormatString(operationFormatText, LoadStr(IDS_OPENCONERROR),
-                                    hostBytes.c_str(), inet_ntoa(srvAddr), port))
+                                    hostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), port))
                 {
                     opFatalErrorTextID = -1;                // the text is in operationFormatText
                     noRetryState = sccsOperationFatalError; // if retry is not performed, execute sccsOperationFatalError

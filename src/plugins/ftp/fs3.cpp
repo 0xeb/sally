@@ -512,7 +512,7 @@ BOOL CPluginFSInterface::GetPathForMainWindowTitle(const wchar_t* fsName, int mo
     CFTPServerPathType pathType = ControlConnection != NULL ? ControlConnection->GetFTPServerPathType(Path.c_str()) : ftpsptUnknown;
     BOOL needFullPath = FALSE;
     const size_t sourceLength = Path.size();
-    if (sourceLength > (std::numeric_limits<int>::max)() - 8)
+    if (sourceLength > static_cast<size_t>((std::numeric_limits<int>::max)() - 8))
         return FALSE;
     std::vector<char> path(sourceLength + 8, '\0');
     std::vector<char> result(sourceLength + 1, '\0');

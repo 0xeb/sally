@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "panel_item_commands.h"
 #include "command_actions_native.h"
 #include "command_actions_context.h"
 #include "command_actions_palette.h"
@@ -23,7 +24,13 @@
 #include "fileswnd.h"
 #include "filesbox.h"
 #include "mainwnd.h"
+#include "foldertree.h"
 #include "editwnd.h"
+#include "stswnd.h"
+#include "worker.h"
+#include "common/CommandLinePathText.h"
+#include "common/fsutil.h"
+#include "plugin_panel_subject.h"
 #include "menu.h"
 #include "viewer.h"
 #include "usermenu.h"
@@ -122,9 +129,10 @@ std::wstring KeyName(unsigned key, bool extended)
     }
 }
 
-bool TextOwnsChord(Chord chord)
+bool TextOwnsChord(Chord chord, bool commandLine = false)
 {
     const auto modifiers = chord.Modifiers & ~Extended;
+    if (commandLine && ((chord.Key == VK_INSERT && modifiers == (Control | Shift)) || (chord.Key == VK_BACK && modifiers == Shift))) return false;
     if (modifiers == Control || modifiers == (Control | Shift))
     {
         switch (chord.Key)
@@ -153,7 +161,16 @@ bool TextOwnsChord(Chord chord)
 
 bool IsTabCommand(unsigned command)
 {
-    return command >= CM_TAB_NEW && command <= CM_TAB_COLOR;
+    switch (command)
+    {
+    case CM_TAB_NEW: case CM_TAB_DUPLICATE: case CM_TAB_CLOSE: case CM_TAB_CLOSEOTHERS:
+    case CM_TAB_REOPEN: case CM_TAB_NEXT: case CM_TAB_PREV: case CM_TAB_OPENFOCUSED:
+    case CM_TAB_TOGGLEBAR: case CM_TAB_RENAME: case CM_TAB_LOCK: case CM_TAB_MOVELEFT:
+    case CM_TAB_MOVERIGHT: case CM_TAB_COLOR: case CM_TAB_SYNCHRONIZE: case CM_TAB_SYNC_STOP: case CM_TAB_SHOWFOLDERS:
+    case CM_TAB_SYNC_MARKER: case CM_TAB_SYNC_RETURN: case CM_TAB_SYNC_RETRY: case CM_TAB_TREE: case CM_TAB_PARTNER:
+        return true;
+    default: return false;
+    }
 }
 
 bool HasExtendedAlias(unsigned key)
@@ -162,7 +179,7 @@ bool HasExtendedAlias(unsigned key)
     {
     case VK_INSERT: case VK_DELETE: case VK_HOME: case VK_END:
     case VK_PRIOR: case VK_NEXT: case VK_LEFT: case VK_RIGHT:
-    case VK_UP: case VK_DOWN: case VK_DIVIDE: case VK_RETURN:
+    case VK_UP: case VK_DOWN: case VK_DIVIDE: case VK_RETURN: case VK_APPS:
         return true;
     default:
         return false;
@@ -474,12 +491,12 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
     std::vector<std::wstring> PaletteRecents;
     std::shared_ptr<const CoreActionHost::KeyboardPresenter> KeyboardPresentation;
     BindingMap ActivePreset;
-    bool TabPreset = false;
     std::uint64_t MainMenuPolicyRevision = 1;
     void AdvanceMainMenuPolicy() { if (MainMenuPolicyRevision != UINT64_MAX) ++MainMenuPolicyRevision; }
     bool SaveBlocked = false;
     std::shared_ptr<ActionDispatcher> Dispatcher;
     Origin PanelEndpoint;
+    std::map<std::wstring, Origin> PanelContexts;
     Origin EditEndpoint;
     Origin CommandLineEndpoint;
     std::map<unsigned, std::wstring> MainCommands;
@@ -537,8 +554,9 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         Origin Source;
         std::shared_ptr<const NativeUserMenuSnapshot> Choices;
         std::shared_ptr<const FileChoiceSnapshot> Files;
+        std::shared_ptr<PaletteFocus> TypingHold;
         MenuFrame(std::shared_ptr<Impl> owner, Origin source) : Owner(std::move(owner)), Active(*Owner),
-            Source(std::move(source)), Choices(Owner->UserMenuChoices), Files(Owner->Targets->Choices()) {}
+                                                                Source(std::move(source)), Choices(Owner->UserMenuChoices), Files(Owner->Targets->Choices()), TypingHold(std::make_shared<PaletteFocus>(Owner)) {}
     };
 
     explicit Impl(CMainWindow& main) : Main(main)
@@ -561,7 +579,9 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                     if (std::find(action.Defaults.begin(), action.Defaults.end(), binding) == action.Defaults.end())
                         action.Defaults.push_back(std::move(binding));
                 }
-            if (base->Supports(action, L"core.main.panel"))
+            if (base->Supports(action, L"core.main.panel") ||
+                std::any_of(action.Contexts.begin(), action.Contexts.end(), [](const auto& context)
+                            { return context.rfind(L"core.main.panel.", 0) == 0; }))
             {
                 MainCommands.emplace(static_cast<unsigned>(action.Adapter), action.Id);
                 for (const auto& row : menu)
@@ -607,22 +627,38 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             [this](const Action& action, const Origin& origin) { return Query(action, origin); },
             [this](const Action& action, const Origin& origin) { return Execute(action, origin); }};
         PanelEndpoint = Dispatcher->Register(callbacks, L"core.main.panel");
+        for (const auto* context : {L"core.main.panel.browse", L"core.main.panel.typing", L"core.main.panel.tree", L"core.main.panel.tree.browse", L"core.main.panel.tree.typing"})
+            PanelContexts.emplace(context, Dispatcher->Register(callbacks, context));
         EditEndpoint = Dispatcher->Register(callbacks, L"core.main.edit");
         CommandLineEndpoint = Dispatcher->Register(std::move(callbacks), L"core.main.command-line");
         RefreshPreset(true);
     }
 
-    std::optional<NativePluginActionService::MainPanelCapture> CaptureNativePanel(std::uint32_t requested) const
+    std::optional<NativePluginActionService::MainPanelCapture> CaptureNativePanel(std::uint32_t requested, const std::wstring& pluginOwner = {}) const
     {
         if (GetCurrentThreadId() != OwnerThread || TargetsStopped || !Main.HWindow || !IsWindow(Main.HWindow) ||
             !Main.LeftPanel || !Main.RightPanel || Main.HelpMode || Main.DragMode) return {};
         auto panel = requested == SALLY_ACTION_MAIN_PANEL_LEFT ? Main.LeftPanel :
                      requested == SALLY_ACTION_MAIN_PANEL_RIGHT ? Main.RightPanel : Main.GetActivePanel();
-        if (requested == SALLY_ACTION_MAIN_PANEL_TARGET && panel) panel = Main.GetOtherPanel(panel);
-        if (!panel || panel->SwitchingTab) return {};
+        bool itemContext = true;
+        std::shared_ptr<const PanelActionSubject> capturedSubject;
+        CPluginData* invokingPlugin = nullptr;
+        for (int i = 0; i < Plugins.GetCount(); ++i)
+            if (PluginOwnerIdentity(Plugins.Get(i)->DLLName) == PluginOwnerIdentity(pluginOwner)) { invokingPlugin = Plugins.Get(i); break; }
+        if (const auto* scope = CPluginPanelSubjectScope::Current(invokingPlugin))
+        {
+            if (requested == SALLY_ACTION_MAIN_PANEL_SOURCE) panel = scope->Resolve(PANEL_SOURCE);
+            if (requested == SALLY_ACTION_MAIN_PANEL_TARGET) panel = scope->Resolve(PANEL_TARGET);
+            if (panel == scope->Source) { itemContext = scope->ItemContext; capturedSubject = scope->Subject; }
+        }
+        else if (requested == SALLY_ACTION_MAIN_PANEL_TARGET && panel) panel = Main.GetOtherPanel(panel);
+        if (!panel || panel->SwitchingTab || (Main.FolderTrees && Main.FolderTrees->HasErrorView(panel))) return {};
         const auto generation = Dispatcher->Read();
         NativePluginActionService::MainPanelCapture capture;
         capture.Panel = panel == Main.LeftPanel ? SALLY_ACTION_MAIN_PANEL_LEFT : SALLY_ACTION_MAIN_PANEL_RIGHT;
+        capture.PluginOwner = pluginOwner;
+        capture.ItemContext = itemContext;
+        capture.Subject = capturedSubject ? std::move(capturedSubject) : std::make_shared<const PanelActionSubject>(panel->CaptureActionSubject(atCopy));
         const auto menu = MenuWindowQueue.FindTrackingPopup(Main.HWindow, OwnerThread);
         if (menu)
         {
@@ -684,8 +720,8 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             origin.Source = ActionSource::Menu;
             return state->Main.NamedActions->Invoke(id, origin);
         }, [targets = Targets] { return targets->Read(); },
-        [owner](std::uint32_t panel) -> std::optional<NativePluginActionService::MainPanelCapture> {
-            const auto state = owner.lock(); return state ? state->CaptureNativePanel(panel) : std::nullopt;
+        [owner](std::uint32_t panel, const std::wstring& pluginOwner) -> std::optional<NativePluginActionService::MainPanelCapture> {
+            const auto state = owner.lock(); return state ? state->CaptureNativePanel(panel, pluginOwner) : std::nullopt;
         }, [owner](const NativePluginActionService::MainPanelCapture& captured, SallyActionMainPanelCallbackV1 callback, void* data) -> SallyActionStatusV1 {
             const auto state = owner.lock();
             if (!state) return SALLY_ACTION_STALE_ORIGIN;
@@ -702,7 +738,24 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             original.CatalogueGeneration = current->Identity.CatalogueGeneration;
             original.BindingGeneration = current->Identity.BindingGeneration;
             if (original != current->Identity) return SALLY_ACTION_STALE_ORIGIN;
+            auto* panel = captured.Panel == SALLY_ACTION_MAIN_PANEL_LEFT ? state->Main.LeftPanel : state->Main.RightPanel;
+            if (!captured.Subject || !panel->ActionSubjectCurrent(*captured.Subject)) return SALLY_ACTION_STALE_ORIGIN;
+            CPluginData* plugin = nullptr;
+            for (int i = 0; i < Plugins.GetCount(); ++i)
+                if (PluginOwnerIdentity(Plugins.Get(i)->DLLName) == PluginOwnerIdentity(captured.PluginOwner)) { plugin = Plugins.Get(i); break; }
+            CPluginPanelSubjectScope subject(plugin, panel, captured.Subject, captured.ItemContext);
             return callback(data, captured.Panel);
+        }, [owner](std::uint32_t source, const std::wstring& family, unsigned supported, const std::wstring& fsName) -> std::optional<sally::tabs::OperationDestination> {
+            const auto state = owner.lock();
+            if (!state || GetCurrentThreadId() != state->OwnerThread || state->TargetsStopped) return {};
+            CFilesWindow* panel = source == SALLY_ACTION_MAIN_PANEL_LEFT ? state->Main.LeftPanel :
+                source == SALLY_ACTION_MAIN_PANEL_RIGHT ? state->Main.RightPanel :
+                source == SALLY_ACTION_MAIN_PANEL_TARGET ? state->Main.GetNonActivePanel() : state->Main.GetActivePanel();
+            if (!panel) return {};
+            return state->Main.GetFolderTrees().CaptureDestination(panel, family, supported,
+                [fsName](const sally::tabs::PanelLocation& location) {
+                    return location.Kind != sally::tabs::LocationKind::PluginFS || fsName.empty() || _wcsicmp(location.Primary.c_str(), fsName.c_str()) == 0;
+                });
         }});
         PluginActions->SetShortcutEditor([owner](HWND editorOwner, const std::wstring& id)
         {
@@ -717,35 +770,22 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         if (PluginActions) PluginActions->StopPublishing();
         // Main-window callbacks are synchronous on this owner thread. All queued
         // requests are cancelled before panel/window members are destroyed.
+        for (const auto& entry : PanelContexts)
+            if (Dispatcher->Quiesce(entry.second.Endpoint, std::chrono::milliseconds(0)))
+                Dispatcher->Retire(entry.second.Endpoint);
         for (auto endpoint : {PanelEndpoint.Endpoint, EditEndpoint.Endpoint, CommandLineEndpoint.Endpoint})
             if (Dispatcher->Quiesce(endpoint, std::chrono::milliseconds(0)))
                 Dispatcher->Retire(endpoint);
     }
 
-    BindingMap MakePreset(bool totalCommander, const CommandCatalog* candidate = nullptr, const BindingSettings* settings = nullptr) const
+    BindingMap MakePreset(const CommandCatalog* candidate = nullptr, const BindingSettings* settings = nullptr) const
     {
         BindingMap preset;
-        if (totalCommander)
-        {
-            for (const auto pair : {std::pair<unsigned, unsigned>{CM_AFOCUSSHORTCUT, 'T'}, {CM_RESELECT, 'W'}})
-            {
-                const auto id = MainCommands.at(pair.first);
-                auto& list = preset[id];
-                for (const auto& binding : CoreCatalogue->Find(id)->Defaults)
-                    if (!(binding.Context == L"core.main.panel" && binding.Key.Key == pair.second && binding.Key.Modifiers == Control))
-                        list.push_back(binding);
-            }
-            for (const auto pair : {std::pair<const wchar_t*, unsigned>{L"core.tabs.new", 'T'}, {L"core.tabs.close", 'W'}})
-            {
-                auto& list = preset[pair.first];
-                list = CoreCatalogue->Find(pair.first)->Defaults;
-                list.push_back({L"core.main.panel", {static_cast<std::uint16_t>(pair.second), Control}});
-            }
-        }
         // A recommendation must never displace an existing user/plugin chord,
         // including dormant assignments and legacy migration receipts.
         const auto& store = settings ? *settings : Current;
         const auto& catalogue = candidate ? *candidate : *Dispatcher->Read()->Catalogue;
+        preset = CorePanelPreset(catalogue, Configuration.ShiftForHotPaths != FALSE);
         const Chord chord{'P', Control | Shift};
         const auto reservesMain = [&](const Binding& binding) {
             // Viewer/dialog roots can retain this chord independently of main.
@@ -784,15 +824,18 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         // priority until their connected family is migrated.
         for (const auto& pair : CoreCatalogue->All())
             for (const auto& binding : pair.second.Defaults)
-                if (binding.Key == chord && CoreCatalogue->Graph().IsWithin(L"core.main.panel", binding.Context))
+                if (binding.Key == chord && (CoreCatalogue->Graph().IsWithin(L"core.main.panel", binding.Context) || CoreCatalogue->Graph().IsWithin(binding.Context, L"core.main.panel")))
                     return false;
+        for (const auto& action : CorePanelPreset(*CoreCatalogue, Configuration.ShiftForHotPaths != FALSE))
+            for (const auto& binding : action.second)
+                if (binding.Key == chord) return false;
         return IsLegacySalHotKey(legacy) != FALSE;
     }
 
     PluginMenuBindingMigration PrepareBindings(const BindingSettings& settings) const
     {
         const auto generation = Dispatcher->Read();
-        return PreparePluginMenuBindings(*generation->Catalogue, MakePreset(Configuration.TabKeysTotalCommander != FALSE, generation->Catalogue.get(), &settings), settings,
+        return PreparePluginMenuBindings(*generation->Catalogue, MakePreset(generation->Catalogue.get(), &settings), settings,
             PluginEntries, [this](Chord chord) { return ProtectedMainChord(chord); });
     }
 
@@ -824,7 +867,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             if (!catalogue->Find(it->first)) it = targets.erase(it);
             else ++it;
         if (!AddResourceMenuTargets(sources, targets)) return false;
-        auto preset = MakePreset(Configuration.TabKeysTotalCommander != FALSE, catalogue.get());
+        auto preset = MakePreset(catalogue.get());
         auto migrated = PreparePluginMenuBindings(*catalogue, preset, Current, PluginEntries,
             [this](Chord chord) { return ProtectedMainChord(chord); });
         if (!Dispatcher->Publish(catalogue, preset, migrated.Runtime, LegacyPluginRetiredBindings(*catalogue, migrated.Store)))
@@ -836,8 +879,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         ActivePreset = std::move(preset);
         PluginConflicts = std::move(migrated.Conflicts);
         PluginInvalidBindings = std::move(migrated.Invalid);
-        if (TabPreset != (Configuration.TabKeysTotalCommander != FALSE)) AdvanceMainMenuPolicy();
-        TabPreset = Configuration.TabKeysTotalCommander != FALSE;
         PublishFileChoices();
         if (PluginActions) PluginActions->NotifyBindingsChanged();
         return true;
@@ -960,7 +1001,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             catalog = AddPluginResourceActions(*catalog, sources);
         if (!catalog || Dispatcher->CatalogueGeneration() == (std::numeric_limits<std::uint64_t>::max)())
             return false;
-        auto preset = MakePreset(Configuration.TabKeysTotalCommander != FALSE, catalog.get());
+        auto preset = MakePreset(catalog.get());
         auto migrated = PreparePluginMenuBindings(*catalog, preset, Current, entries,
             [this](Chord chord) { return ProtectedMainChord(chord); });
         if (!Dispatcher->Publish(catalog, preset, migrated.Runtime, LegacyPluginRetiredBindings(*catalog, migrated.Store)))
@@ -972,8 +1013,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         PluginConflicts = std::move(migrated.Conflicts);
         PluginInvalidBindings = std::move(migrated.Invalid);
         ActivePreset = std::move(preset);
-        if (TabPreset != (Configuration.TabKeysTotalCommander != FALSE)) AdvanceMainMenuPolicy();
-        TabPreset = Configuration.TabKeysTotalCommander != FALSE;
         PublishFileChoices();
         if (PluginActions) PluginActions->NotifyBindingsChanged();
         return true;
@@ -1376,12 +1415,12 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         return Dispatcher->Submit({id, origin}, OwnerThread);
     }
 
+    bool ShiftHotPathPreset = false;
     void RefreshPreset(bool force = false)
     {
-        const bool requested = Configuration.TabKeysTotalCommander != FALSE;
-        if (!force && TabPreset == requested)
-            return;
-        auto preset = MakePreset(requested);
+        if (!force && ShiftHotPathPreset == (Configuration.ShiftForHotPaths != FALSE)) return;
+        ShiftHotPathPreset = Configuration.ShiftForHotPaths != FALSE;
+        auto preset = MakePreset();
         const auto generation = Dispatcher->Read();
         auto migrated = PreparePluginMenuBindings(*generation->Catalogue, preset, Current, PluginEntries,
             [this](Chord chord) { return ProtectedMainChord(chord); });
@@ -1392,15 +1431,16 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             PluginInvalidBindings = std::move(migrated.Invalid);
             ActivePreset = std::move(preset);
             AdvanceMainMenuPolicy();
-            TabPreset = requested;
             if (PluginActions) PluginActions->NotifyBindingsChanged();
         }
     }
 
     Origin Capture(const std::wstring& context) const
     {
-        auto origin = context == L"core.main.command-line" ? CommandLineEndpoint :
-                      context == L"core.main.edit" ? EditEndpoint : PanelEndpoint;
+        const auto effective = context == L"core.main.panel" ? FocusContext(GetFocus()) : context;
+        auto origin = effective == L"core.main.command-line" ? CommandLineEndpoint : effective == L"core.main.edit" ? EditEndpoint
+                                                                                 : PanelContexts.count(effective)   ? PanelContexts.at(effective)
+                                                                                                                    : PanelEndpoint;
         const auto generation = Dispatcher->Read();
         origin.CatalogueGeneration = generation->CatalogueGeneration;
         origin.BindingGeneration = generation->Bindings ? generation->Bindings->Generation : 0;
@@ -1447,7 +1487,10 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 name.resize(name.size() * 2);
             }
         }
-        return L"core.main.panel";
+        const auto* panel = Main.GetActivePanel();
+        if (panel && panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
+            return panel->QuickSearchMode ? L"core.main.panel.tree.typing" : L"core.main.panel.tree.browse";
+        return panel && panel->QuickSearchMode ? L"core.main.panel.typing" : L"core.main.panel.browse";
     }
 
     void AssignFocus(Origin& origin, HWND window) const
@@ -1470,8 +1513,9 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         // allocations or callbacks. A reused HWND cannot resurrect an origin.
         origin.FocusGeneration = cookie;
         const auto context = FocusContext(window);
-        const auto endpoint = context == L"core.main.command-line" ? CommandLineEndpoint :
-                              context == L"core.main.edit" ? EditEndpoint : PanelEndpoint;
+        const auto endpoint = context == L"core.main.command-line" ? CommandLineEndpoint : context == L"core.main.edit" ? EditEndpoint
+                                                                                       : PanelContexts.count(context)   ? PanelContexts.at(context)
+                                                                                                                        : PanelEndpoint;
         origin.Endpoint = endpoint.Endpoint;
         origin.EndpointGeneration = endpoint.EndpointGeneration;
         origin.Context = endpoint.Context;
@@ -1528,6 +1572,13 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             std::wstring path;
             panel->GetGeneralPath(path);
             mix(L'P', path.c_str());
+            if (panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && Main.FolderTrees)
+            {
+                const auto cursor = Main.FolderTrees->ActionCursor(panel);
+                mix(L'T', Main.FolderTrees->ActionFolderPath(panel).c_str());
+                mix(L'E', (std::to_wstring(cursor.first) + L":" + std::to_wstring(cursor.second)).c_str());
+                continue;
+            }
             if (!panel->Dirs || !panel->Files) continue;
             mix(L'C', name(panel, panel->GetCaretIndex()));
             for (int i = 0; i < panel->Dirs->Count; i++)
@@ -1566,6 +1617,14 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             (paired && (Main.LeftPanel->SwitchingTab || Main.RightPanel->SwitchingTab)) ||
             !MainAvailable(commandPanel != PanelTargets.end() || (coreCommand && IsTabCommand(nativeCommand))))
             return {false, false, LoadStrW(IDS_ACTION_BUSY)};
+        const bool failedListing = Main.FolderTrees && Main.FolderTrees->HasErrorView(panel);
+        if (coreCommand && (nativeCommand == CM_ACTIVE_AS_OTHER || nativeCommand == CM_LEFT_AS_OTHER || nativeCommand == CM_RIGHT_AS_OTHER) &&
+            Main.FolderTrees && (Main.FolderTrees->HasErrorView(Main.LeftPanel) || Main.FolderTrees->HasErrorView(Main.RightPanel)))
+            return {false, false, LoadStrW(IDS_ACTION_UNAVAILABLE)};
+        if (failedListing && action.Id.rfind(L"core.find.", 0) != 0 &&
+            ((coreCommand && RequiresReadableListing(nativeCommand)) ||
+             action.Id.rfind(L"core.main.usermenu.command.", 0) == 0 || MainFileChoice(action.Id) || PluginTargets.count(action.Id)))
+            return {false, false, LoadStrW(IDS_ACTION_UNAVAILABLE)};
         if ((action.Adapter & UserMenuChoiceAdapter) && action.Id.rfind(L"core.main.usermenu.command.", 0) == 0)
         {
             const bool enabled = panel->Is(ptDisk) && !GetCapture() &&
@@ -1633,6 +1692,28 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             }
             return {false, false, LoadStrW(IDS_ACTION_UNAVAILABLE)};
         }
+        if (command >= CM_PANEL_SEARCH_FINISH && command <= CM_PANEL_SEARCH_COMPLETE)
+            return {panel->QuickSearchMode != FALSE, false, panel->QuickSearchMode ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
+        if (command == CM_COMPAREDIRS &&
+            (Main.LeftPanel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree ||
+             Main.RightPanel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree))
+            return {false, false, LoadStrW(IDS_COMPARE_REQUIRES_FILES)};
+        if (PanelNavigationCommand(command))
+        {
+            const bool assigning = command >= CM_HOTPATH_SET_FIRST && command <= CM_HOTPATH_SET_FREE;
+            const bool enabled = !assigning || !failedListing;
+            return {enabled, false, enabled ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
+        }
+        if (CommandLineInsertCommand(command))
+        {
+            auto source = command == CM_COMMAND_INSERT_LEFT_PATH || command == CM_COMMAND_INSERT_LEFT_SHORT_PATH ? Main.LeftPanel :
+                          command == CM_COMMAND_INSERT_RIGHT_PATH || command == CM_COMMAND_INSERT_RIGHT_SHORT_PATH ? Main.RightPanel : panel;
+            const bool name = command == CM_COMMAND_INSERT_NAME || command == CM_COMMAND_INSERT_SHORT_NAME;
+            const bool readable = source && !(Main.FolderTrees && Main.FolderTrees->HasErrorView(source));
+            const bool enabled = readable && Main.EditWindow && Main.EditWindow->IsEnabled() &&
+                (name ? !source->CommandLineItemName(false).empty() : source->Is(ptDisk));
+            return {enabled, false, enabled ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
+        }
         if (command == CM_UNDO)
         {
             const bool enabled = Main.CanUndoTarget(reinterpret_cast<HWND>(static_cast<std::uintptr_t>(origin.FocusWindow))) != FALSE;
@@ -1646,13 +1727,24 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             // transition. Its latest pending command must not be dropped here.
             if (panel->SwitchingTab)
                 return {true, false, {}};
+            const auto role = panel->Tabs.ActiveTab().Role;
+            if (Main.FolderTrees && Main.FolderTrees->Busy()) return {false, false, LoadStrW(IDS_ACTION_BUSY)};
             bool enabled = true;
+            if (command == CM_TAB_TREE)
+                enabled = role != sally::tabs::TabRole::OwnedFiles && panel->Is(ptDisk) && sally::tree::IsLocalTreeLocation(panel->GetPathW());
+            if (command == CM_TAB_PARTNER || command == CM_TAB_SYNC_STOP || command == CM_TAB_SYNC_MARKER || command == CM_TAB_SYNC_RETRY)
+                enabled = panel->Tabs.ActiveTab().PairKey != 0;
+            if (command == CM_TAB_SYNC_RETURN) enabled = failedListing;
+            if (command == CM_TAB_SYNC_RETRY) enabled = Main.FolderTrees && Main.FolderTrees->CanRetrySynchronization(panel, panel->Tabs.ActiveTab().Id);
+            if (command == CM_TAB_SHOWFOLDERS) enabled = role == sally::tabs::TabRole::Browser;
+            if ((command == CM_TAB_CLOSE || command == CM_TAB_DUPLICATE || command == CM_TAB_LOCK) && role == sally::tabs::TabRole::OwnedFiles)
+                return {false, false, LoadStrW(IDS_TREE_OWNED)};
             if (command == CM_TAB_NEXT || command == CM_TAB_PREV)
                 enabled = panel->Tabs.Count() > 1;
             // New Tab and Duplicate stay available at the tab limit: running them explains the
             // limit, where a disabled command would ignore the key or menu click silently.
             if (command == CM_TAB_CLOSE)
-                enabled = panel->Tabs.Count() > 1 && !panel->Tabs.ActiveTab().Locked;
+                enabled = std::count_if(panel->Tabs.Records().begin(), panel->Tabs.Records().end(), [](const auto& tab) { return tab.Role != sally::tabs::TabRole::OwnedFiles; }) > 1 && !panel->Tabs.ActiveTab().Locked;
             if (command == CM_TAB_CLOSEOTHERS)
             {
                 enabled = false;
@@ -1667,14 +1759,26 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             if (command == CM_TAB_OPENFOCUSED)
             {
                 const auto index = panel->GetCaretIndex();
-                enabled = !panel->Tabs.IsFull() && panel->Is(ptDisk) && index >= 0 && index < panel->Dirs->Count &&
-                          wcscmp(panel->Dirs->At(index).Name, L"..") != 0;
+                enabled = !panel->Tabs.IsFull() && panel->Is(ptDisk) &&
+                          (role == sally::tabs::TabRole::Tree || (index >= 0 && index < panel->Dirs->Count && wcscmp(panel->Dirs->At(index).Name, L"..") != 0));
             }
             if (command == CM_TAB_REOPEN)
                 enabled = panel->Tabs.CanReopen();
-            return {enabled, command == CM_TAB_LOCK && panel->Tabs.ActiveTab().Locked,
+            return {enabled, (command == CM_TAB_LOCK && panel->Tabs.ActiveTab().Locked) || (command == CM_TAB_TREE && role == sally::tabs::TabRole::Tree) || (command == CM_TAB_SHOWFOLDERS && panel->Tabs.ActiveTab().ShowFolders),
                     enabled ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
         }
+        if (panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && PanelSubjectCommand(command))
+        {
+            const auto path = Main.FolderTrees ? Main.FolderTrees->ActionFolderPath(panel) : std::wstring{};
+            const bool root = path == sally::tree::Root(path);
+            bool enabled = !path.empty() && !(Main.FolderTrees && Main.FolderTrees->Busy()) && (!root || RootSubjectCommandAllowed(command));
+            if (command == CM_AFOCUSSHORTCUT)
+                enabled = enabled && (SalLPGetFileAttributes(path.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+            return {enabled, false, enabled ? std::wstring{} : LoadStrW(root ? IDS_TREE_ROOTOP : IDS_ACTION_UNAVAILABLE)};
+        }
+        if (panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree &&
+            (RequiresPanelItems(command) || UnsupportedTreeSortCommand(command)))
+            return {false, false, LoadStrW(IDS_ACTION_UNAVAILABLE)};
         if (!CommandStateBatchDepth) Main.RefreshCommandStates();
         const auto it = Enablers.find(command);
         const bool enabled = it == Enablers.end() || !it->second || *it->second != 0;
@@ -1814,7 +1918,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             const auto paletteTarget = TargetFingerprint();
             auto focusOwnership = std::make_shared<PaletteFocus>(shared_from_this());
             const auto selected = ShowActionPalette(Main.HWindow, items, PaletteRecents);
-            focusOwnership.reset();
             // Restoring a raw HWND could focus a reused child or another tab.
             // Validate the captured source and focus cookie before any SetFocus.
             const bool focusCurrent = CanRestoreFocus(origin);
@@ -1844,6 +1947,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             }
             if (GetActiveWindow() == Main.HWindow && IsWindowEnabled(Main.HWindow) && focusCurrent && origin.FocusWindow)
                 SetFocus(reinterpret_cast<HWND>(origin.FocusWindow));
+            focusOwnership.reset(); // keep presentation ownership through native focus callbacks
             if (selected.Id.empty()) return true;
             if (selected.EditShortcut)
             {
@@ -1888,6 +1992,8 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 }
             } priority;
             const auto panel = Main.GetActivePanel();
+            if (panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && Main.FolderTrees)
+                Main.FolderTrees->FinishTyping(panel);
             BOOL unselect = FALSE;
             const bool executed = plugin->ExecuteMenuItem2(panel, Main.HWindow, index, target.Command, unselect) != FALSE;
             if (executed && unselect && Valid(origin))
@@ -1905,6 +2011,8 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         if (userMenu && !command) CommandFocusTrace(L"user menu: no shown entry for the chosen command");
         if (!command || (!userMenu && !MainCommands.count(command)))
             return false;
+        if (command >= CM_PANEL_SEARCH_FINISH && command <= CM_PANEL_SEARCH_COMPLETE)
+            return Main.GetActivePanel()->PerformTypingCommand(command);
         if (command == CM_UNDO)
         {
             Main.UndoMenuTarget = nullptr;
@@ -1914,6 +2022,69 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         if (command == CM_EDITLINE && Main.EditMode)
         {
             Main.FocusPanel(Main.GetActivePanel());
+            return true;
+        }
+        if (PanelNavigationCommand(command))
+        {
+            auto* panel = Main.GetActivePanel();
+            if (command != CM_PANEL_ENTER && Main.FolderTrees && panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
+                Main.FolderTrees->FinishTyping(panel, command >= CM_HOTPATH_SET_FIRST && command <= CM_HOTPATH_SET_FREE);
+            if (command >= CM_HOTPATH_GO_FIRST && command <= CM_HOTPATH_GO_LAST)
+                panel->GotoHotPath(command - CM_HOTPATH_GO_FIRST);
+            else if (command >= CM_HOTPATH_OTHER_FIRST && command <= CM_HOTPATH_OTHER_LAST)
+                Main.GetOtherPanel(panel)->GotoHotPath(command - CM_HOTPATH_OTHER_FIRST);
+            else if (command >= CM_HOTPATH_SET_FIRST && command <= CM_HOTPATH_SET_LAST)
+            {
+                panel->SetUnescapedHotPath(command - CM_HOTPATH_SET_FIRST);
+                if (!Configuration.HotPathAutoConfig && panel->DirectoryLine) panel->DirectoryLine->FlashText();
+            }
+            else if (command == CM_HOTPATH_SET_FREE)
+            {
+                if (panel->SetUnescapedHotPathToEmptyPos() && !Configuration.HotPathAutoConfig && panel->DirectoryLine)
+                    panel->DirectoryLine->FlashText();
+            }
+            else if (command >= CM_PANEL_DRIVE_FIRST && command <= CM_PANEL_DRIVE_LAST)
+                panel->ChangeDrive(static_cast<wchar_t>('A' + command - CM_PANEL_DRIVE_FIRST));
+            else if (command == CM_PANEL_DOCUMENTS)
+            {
+                std::wstring path;
+                if (GetMyDocumentsOrDesktopPathW(path)) panel->ChangePathToDisk(Main.HWindow, path.c_str());
+            }
+            else if (command == CM_PANEL_NETWORK)
+                panel->NavigateNetwork();
+            else if (command == CM_PANEL_ENTER)
+            {
+                if (panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && Main.FolderTrees)
+                    Main.FolderTrees->Command(panel, CM_OPEN);
+                else panel->CtrlPageDnOrEnter(VK_NEXT);
+            }
+            return true;
+        }
+        if (CommandLineInsertCommand(command))
+        {
+            auto* panel = command == CM_COMMAND_INSERT_LEFT_PATH || command == CM_COMMAND_INSERT_LEFT_SHORT_PATH ? Main.LeftPanel :
+                          command == CM_COMMAND_INSERT_RIGHT_PATH || command == CM_COMMAND_INSERT_RIGHT_SHORT_PATH ? Main.RightPanel : Main.GetActivePanel();
+            std::wstring text;
+            if (command == CM_COMMAND_INSERT_NAME || command == CM_COMMAND_INSERT_SHORT_NAME)
+            {
+                text = panel->CommandLineItemName(command == CM_COMMAND_INSERT_SHORT_NAME);
+                if (text.empty()) return false;
+                text = sally::input::QuoteCommandLinePath(text) + L' ';
+            }
+            else
+            {
+                text = panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && Main.FolderTrees ? Main.FolderTrees->ActionFolderPath(panel) : panel->GetPathW();
+                if (command >= CM_COMMAND_INSERT_LEFT_SHORT_PATH)
+                {
+                    const auto shortPath = GetShortPathW(text.c_str());
+                    if (!shortPath.empty()) text = shortPath;
+                }
+                SalPathAddBackslashW(text);
+            }
+            if (!Main.EditMode) Main.WindowProc(WM_COMMAND, CM_EDITLINE, 0);
+            if (!Main.EditWindow->IsEnabled()) return false;
+            Main.EditWindow->GetEditLine()->InsertTextW(text.c_str());
+            SetFocus(Main.EditWindow->GetEditLine()->HWindow);
             return true;
         }
         ForwardCommand = command;
@@ -2469,7 +2640,10 @@ void CoreActionHost::Deliver()
     if (GetCurrentThreadId() != State->OwnerThread)
         return;
     Impl::Invocation invocation(*State);
-    for (auto endpoint : {State->PanelEndpoint.Endpoint, State->EditEndpoint.Endpoint, State->CommandLineEndpoint.Endpoint})
+    std::vector<std::uint64_t> endpoints{State->PanelEndpoint.Endpoint, State->EditEndpoint.Endpoint, State->CommandLineEndpoint.Endpoint};
+    for (const auto& entry : State->PanelContexts)
+        endpoints.push_back(entry.second.Endpoint);
+    for (auto endpoint : endpoints)
         for (const auto& request : State->Dispatcher->TakeQueued(endpoint, GetCurrentThreadId()))
         {
             const auto result = State->Run(request.ActionId, request.Source);
@@ -2539,7 +2713,7 @@ bool CoreActionHost::TextInputProtected(const MSG& message)
         message.message == WM_KEYUP || message.message == WM_SYSKEYUP;
     const auto focus = GetFocus();
     if (!State->OwnsFocusWindow(focus)) return false;
-    const bool textContext = State->FocusContext(message.hwnd) != L"core.main.panel";
+    const bool textContext = State->FocusContext(message.hwnd).rfind(L"core.main.panel", 0) != 0;
     const bool tracked = !key || !textContext || TrackActionTextComposition(focus);
     const bool composing = key && State->CompositionKeys.Protect(ActionTextFocusToken(focus),
         static_cast<unsigned>(message.wParam), message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN,
@@ -2567,11 +2741,29 @@ bool CoreActionHost::Translate(const MSG& message)
             L" frames=" + std::to_wstring(State->TargetFrameDepth) + L"/" + std::to_wstring(State->TargetDispatchDepth));
     }
     if (GetCurrentThreadId() != State->OwnerThread || !State->OwnsFocusWindow(message.hwnd)) return false;
+    if (message.hwnd == GetFocus() && main.FolderTrees && main.FolderTrees->IsErrorControl(message.hwnd))
+    {
+        const bool down = message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN;
+        const bool up = message.message == WM_KEYUP || message.message == WM_SYSKEYUP;
+        if ((down && (message.wParam == VK_APPS || (message.wParam == VK_F10 && (GetKeyState(VK_SHIFT) & 0x8000)))) ||
+            (up && message.wParam == VK_F10))
+            return true; // F10 key-up must not activate the system menu through DefWindowProc.
+    }
+    if (message.message == WM_KEYDOWN && message.hwnd == GetFocus() &&
+        main.FolderTrees && main.FolderTrees->IsErrorControl(message.hwnd) &&
+        !(GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000) &&
+        (message.wParam == VK_RETURN || message.wParam == VK_ESCAPE || message.wParam == VK_SPACE || message.wParam == VK_TAB))
+    {
+        // Consume before the legacy accelerator table can translate Tab into a
+        // panel switch. The native recovery control owns these editing keys.
+        SendMessage(message.hwnd, message.message, message.wParam, message.lParam);
+        return true;
+    }
     const bool protectedInput = TextInputProtected(message);
     if ((message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN) && message.hwnd == GetFocus() &&
         IsCompositionTerminator(message.hwnd, message.wParam))
         return true; // Already handled by the IME, even when capture/tool gates bypass shortcut resolution.
-    const bool textContext = State->FocusContext(message.hwnd) != L"core.main.panel";
+    const bool textContext = State->FocusContext(message.hwnd).rfind(L"core.main.panel", 0) != 0;
     if ((message.message != WM_KEYDOWN && message.message != WM_SYSKEYDOWN) || !main.CaptionIsActive ||
         !main.LeftPanel || !main.RightPanel || main.QuickRenameWindowActive() || main.HasLockedUI() ||
         main.HDisabledKeyboard || main.DragMode || GetCapture() || message.wParam == VK_PROCESSKEY ||
@@ -2583,9 +2775,11 @@ bool CoreActionHost::Translate(const MSG& message)
                                ((message.lParam & (1L << 24)) ? Extended : 0);
     Chord chord{static_cast<std::uint16_t>(message.wParam), static_cast<std::uint16_t>(modifiers)};
     // AltGr composition/text belongs to the focused control and keyboard layout.
-    if (protectedInput || ((GetKeyState(VK_RMENU) & 0x8000) && (modifiers & Control)) ||
-        (textContext && TextOwnsChord(chord)) ||
-        (main.GetActivePanel()->QuickSearchMode && !(modifiers & (Control | Alt)) && TextOwnsChord(chord)) ||
+    if (protectedInput || ((GetKeyState(VK_RMENU) & 0x8000) && (modifiers & Control) && (textContext || chord.Key != VK_RETURN)) ||
+        (textContext && TextOwnsChord(chord, State->FocusContext(message.hwnd) == L"core.main.command-line")) ||
+        (main.GetActivePanel()->QuickSearchMode && !(modifiers & (Control | Alt)) && TextOwnsChord(chord) &&
+         ((chord.Key >= L'0' && chord.Key <= L'Z') || chord.Key == VK_SPACE ||
+          (chord.Key >= VK_NUMPAD0 && chord.Key <= VK_DIVIDE) || (chord.Key >= VK_OEM_1 && chord.Key <= VK_OEM_102))) ||
         (main.EditMode && main.EditWindow && main.EditWindow->Dropped() &&
          (message.wParam == VK_UP || message.wParam == VK_DOWN || message.wParam == VK_RETURN || message.wParam == VK_ESCAPE)))
         return false;
@@ -2609,6 +2803,12 @@ bool CoreActionHost::InvokeShortcut(Chord chord, bool protectedInput, bool repea
     if (resolution.Kind == ResolutionKind::Unhandled)
     {
         CommandFocusTrace(L"shortcut key=" + std::to_wstring(chord.Key) + L" unhandled in " + origin.Context);
+        // Retired native/hardcoded defaults remain consumed after explicit unbind
+        // or remap. Raw text still belongs to WM_CHAR/IME rather than this map.
+        for (const auto& entry : State->CoreCatalogue->All())
+            for (const auto& binding : entry.second.Defaults)
+                if (binding.Key == chord && State->CoreCatalogue->Graph().IsWithin(origin.Context, binding.Context))
+                    return true;
         return false;
     }
     if (resolution.Kind == ResolutionKind::Resolved)
@@ -2616,8 +2816,8 @@ bool CoreActionHost::InvokeShortcut(Chord chord, bool protectedInput, bool repea
         const auto action = generation->Catalogue->Find(resolution.ActionId);
         const bool nonRepeating = action && (action->Adapter == CM_EDITLINE || (chord.Modifiers == Control &&
             ((action->Adapter == CM_UNDO && chord.Key == 'Z') ||
-             (State->TabPreset && ((action->Adapter == CM_TAB_NEW && chord.Key == 'T') ||
-                                   (action->Adapter == CM_TAB_CLOSE && chord.Key == 'W'))))));
+            ((action->Adapter == CM_TAB_NEW && chord.Key == 'T') ||
+             (action->Adapter == CM_TAB_CLOSE && chord.Key == 'W')))));
         if (!repeat || !nonRepeating)
         {
             const auto result = State->Run(resolution.ActionId, origin, chord);
@@ -2901,7 +3101,7 @@ bool CoreActionHost::IsShortcutReserved(const Binding& binding) const
     const auto key = binding.Key;
     if (!key.Valid() || key.Key == VK_ESCAPE || key.Key == VK_TAB || (key.Key == VK_F4 && (key.Modifiers & Alt))) return true;
     const auto graph = State->Dispatcher->Read()->Catalogue;
-    if (graph->Graph().IsWithin(binding.Context, L"core.main.edit") && TextOwnsChord(key)) return true;
+    if (graph->Graph().IsWithin(binding.Context, L"core.main.edit") && TextOwnsChord(key, binding.Context == L"core.main.command-line")) return true;
     if (graph->Graph().IsWithin(binding.Context, L"core.viewer") &&
         ((key.Key >= VK_PRIOR && key.Key <= VK_DOWN) || key.Key == VK_APPS ||
             (key.Key == VK_F10 && (key.Modifiers & Shift)))) return true;
@@ -2929,7 +3129,7 @@ RegistryResult CoreActionHost::ApplySettings(const BindingSettings& settings, HK
     auto prepared = State->PrepareBindings(settings);
     if (!IsPluginBindingRepair(State->PrepareBindings(State->Current), prepared)) return RegistryResult::Error(ERROR_INVALID_DATA);
     const auto generation = State->Dispatcher->Read();
-    auto preset = State->MakePreset(Configuration.TabKeysTotalCommander != FALSE, generation->Catalogue.get(), &prepared.Store);
+    auto preset = State->MakePreset(generation->Catalogue.get(), &prepared.Store);
     const auto retired = LegacyPluginRetiredBindings(*generation->Catalogue, prepared.Store);
     RegistryResult saved = RegistryResult::Error(ERROR_INVALID_DATA);
     const bool published = saveProfile ? State->Dispatcher->PublishWithWriter(generation->Catalogue, preset, prepared.Runtime, retired,
@@ -2938,7 +3138,6 @@ RegistryResult CoreActionHost::ApplySettings(const BindingSettings& settings, HK
     if (!published) return saveProfile ? saved : RegistryResult::Error(ERROR_INVALID_DATA);
     State->AdvanceMainMenuPolicy();
     State->ActivePreset = std::move(preset);
-    State->TabPreset = Configuration.TabKeysTotalCommander != FALSE;
     State->Current = std::move(prepared.Store);
     State->PluginConflicts = std::move(prepared.Conflicts);
     State->PluginInvalidBindings = std::move(prepared.Invalid);
@@ -2957,6 +3156,7 @@ RegistryResult CoreActionHost::Load(HKEY profileConfiguration)
     auto result = LoadSettings(*gRegistry, profileConfiguration, settings);
     if (result.success)
     {
+        MigrateLegacyTabPreset(*State->CoreCatalogue, Configuration.TabKeysTotalCommander != FALSE, settings);
         State->AdvanceMainMenuPolicy();
         State->Current = std::move(settings);
         State->ProfileReady = true;
@@ -3002,6 +3202,10 @@ std::wstring CoreActionHost::Label(const Action& action) const
     auto label = !action.Label.empty() ? WithoutShortcut(action.Label) :
         action.LabelResource ? WithoutShortcut(LoadStrW(action.LabelResource)) : std::wstring{};
     const auto command = static_cast<unsigned>(action.Adapter);
+    if (command >= CM_HOTPATH_GO_FIRST && command <= CM_HOTPATH_SET_LAST)
+        label += L" " + std::to_wstring((command - CM_HOTPATH_GO_FIRST) % (CM_HOTPATH_GO_LAST - CM_HOTPATH_GO_FIRST + 1) + 1);
+    if (command >= CM_PANEL_DRIVE_FIRST && command <= CM_PANEL_DRIVE_LAST)
+        label += L" " + std::wstring(1, L'A' + command - CM_PANEL_DRIVE_FIRST) + L":";
     const auto target = State->PanelTargets.find(command);
     const auto owner = State->MainCommands.find(command);
     if (target != State->PanelTargets.end() && owner != State->MainCommands.end() && owner->second == action.Id)

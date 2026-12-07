@@ -194,7 +194,7 @@ STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
                 if (ProcessedFileInfo.IsDirectory)
                 {
                     // create the directory if it does not already exist
-                    SalamanderGeneral->CheckAndCreateDirectory(TargetFileName.c_str());
+                    if (!SalamanderGeneral->CheckAndCreateDirectory(TargetFileName.c_str())) ++NumErrors;
                     throw S_OK;
                 }
                 else

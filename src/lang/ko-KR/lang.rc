@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "항목",IDC_STATIC_8,175,181,22,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "패널"
 FONT 8, "Malgun Gothic", 400, 0, 0x81
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,141,12
     CONTROL         "디렉터리도 확장명이 있는 것처럼 처리(확장명 열에도 표시)(&C)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,265,12
-    LTEXT           "탭",IDC_STATIC_10,1,232,12,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,15,236,282,1
-    CONTROL         "새 탭을 탭 표시줄 끝에 열기(&B)",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "탭에 Total Commander 바로 가기 키 사용(Ctrl+T, Ctrl+W)(&K)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,282,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "탭"
+FONT 8, "Malgun Gothic", 400, 0, 0x81
+BEGIN
+    LTEXT "일반",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "새 탭을 탭 표시줄 끝에 열기(&B)",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "폴더 트리",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "트리에서 새로 만든 폴더 선택",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "트리에 연결된 파일 탭에 폴더 표시 (&F)",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "탭을 전환해도 반대쪽은 변경되지 않습니다.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "입력 중 연결된 파일 보기가 따라가는 시점:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "대상 제안",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "반대편에 사용 가능한 대상이 보이지 않을 때: (&O)",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "대상 폴더: (&D)",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "찾아보기... (&R)",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "설정 이름(&N):"
     IDS_ACTION_FIND_IGNORE_NAMES "검색 중 건너뛸 디렉터리(&D):"
     IDS_ACTION_FIND_IGNORE_CHANGED "다른 창에서 무시할 디렉터리 목록이 변경되었습니다. 이 창에서 편집한 내용은 적용되지 않았습니다."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "폴더 트리(&O)\tCtrl+Shift+E"
+    IDS_TREE_FILES "파일"
+    IDS_TREE_RETRY "다시 시도(&R)"
+    IDS_TREE_LOADING "%s 읽는 중..."
+    IDS_TREE_UNAVAILABLE "이 위치는 로컬 폴더 트리에서 사용할 수 없습니다."
+    IDS_TREE_LOWMEM "메모리가 부족합니다. 폴더 목록을 다시 읽어 보세요."
+    IDS_TREE_SHOWOWNER "연결된 트리 표시"
+    IDS_TREE_SHOWFILES "연결된 파일 패널 표시"
+    IDS_TREE_MENU "탭 메뉴"
+    IDS_TREE_STOP "읽기 중지(&S)"
+    IDS_TREE_OWNED "이 파일 탭은 트리에 연결되어 있습니다. 연결된 트리를 닫거나 변경하세요."
+    IDS_TREE_ROOTOP "이 작업에는 폴더가 필요합니다. 드라이브 루트에는 사용할 수 없습니다."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "읽기가 중지되었습니다."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "반대쪽의 마지막 일반 탭 (기본값)"
+    IDS_DESTINATION_ASK "매번 대상 선택"
+    IDS_DESTINATION_NEAREST "가장 가까운 일반 탭 (왼쪽 우선)"
+    IDS_DESTINATION_SUCCESS "마지막 성공 대상"
+    IDS_DESTINATION_FIXED "고정 대상 폴더"
+    IDS_DESTINATION_NOTE_RECENT "반대쪽에서 마지막으로 방문한 일반 탭을 사용합니다. 표시된 일반 탭이 우선합니다."
+    IDS_DESTINATION_NOTE_ASK "반대편에 사용 가능한 대상이 보이지 않으면 대상을 직접 선택합니다."
+    IDS_DESTINATION_NOTE_NEAREST "반대쪽 활성 탭의 왼쪽, 오른쪽 순서로 검색하며 끝에서 순환하지 않습니다."
+    IDS_DESTINATION_NOTE_SUCCESS "반대쪽에서 이 작업 그룹의 마지막 완전 성공 대상을 사용합니다. 복사와 이동은 기록을 공유합니다."
+    IDS_DESTINATION_NOTE_FIXED "양쪽 원본에 이 폴더를 사용합니다. 표시된 일반 탭이 우선합니다."
+    IDS_DESTINATION_INVALID "고정 대상으로 절대 드라이브 또는 네트워크 폴더를 선택하십시오."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "동기화 대상"
+    IDS_SYNC_STOP "동기화 중지"
+    IDS_SYNC_SHOW "동기화된 탭 표시"
+    IDS_SYNC_SHOWFOLDERS "폴더 표시"
+    IDS_SYNC_READY "%ls과(와) 동기화됨"
+    IDS_SYNC_FOLLOWING "%ls 따라가는 중"
+    IDS_SYNC_PAUSED "동기화 일시 중지: %ls"
+    IDS_SYNC_UNAVAILABLE "사용할 수 없음: %ls"
+    IDS_SYNC_MARKER "동기화 기호"
+    IDS_SYNC_RETRY "동기화 다시 시도"
+    IDS_SYNC_CONFIG_FOLDERS "트리와 함께 만든 파일 탭에 폴더 표시"
+    IDS_SYNC_CONFIG_NOTE "탭을 전환해도 반대쪽은 변경되지 않습니다."
+    IDS_SYNC_MARKER_NUMBER "기호 %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "자동"
+    IDS_SYNC_REASON_LOCAL "폴더 트리는 로컬 폴더만 지원합니다."
+    IDS_SYNC_REASON_INTERACTION "공급자 대화 상자를 허용하려면 이 탭을 활성화하고 다시 시도하세요."
+    IDS_SYNC_REASON_UNAVAILABLE "요청한 폴더를 현재 사용할 수 없습니다."
+    IDS_SYNC_REASON_REJECTED "요청한 정확한 위치를 열 수 없습니다."
+    IDS_SYNC_ALIGN_NOTE "이 탭은 선택한 탭의 폴더를 따릅니다."
+    IDS_SYNC_REPLACE_NOTE "기존 동기화 연결을 바꿉니다."
+    IDS_SYNC_REASON_TREES "두 폴더 트리는 동기화할 수 없습니다."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "수정됨"
+    IDS_TREE_SORT_DATE "수정한 날짜"
+    IDS_TREE_SORT_AZ "오름차순 (A–Z)"
+    IDS_TREE_SORT_ZA "내림차순 (Z–A)"
+    IDS_TREE_SORT_OLDEST "오래된 항목부터"
+    IDS_TREE_SORT_NEWEST "최신 항목부터"
+    IDS_TREE_SORT_SIZE "크기 (트리에서 사용 불가)"
+    IDS_TREE_SORT_HINT "폴더 정렬: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "입력 마치기"
+    IDS_TREE_SEARCH_PREVIOUS "이전 일치 항목"
+    IDS_TREE_SEARCH_NEXT "다음 일치 항목"
+    IDS_TREE_SEARCH_FIRST "첫 번째 일치 항목"
+    IDS_TREE_SEARCH_LAST "마지막 일치 항목"
+    IDS_TREE_SEARCH_PAGEUP "이전 일치 페이지"
+    IDS_TREE_SEARCH_PAGEDOWN "다음 일치 페이지"
+    IDS_TREE_SEARCH_ERASE "마지막 검색 문자 지우기"
+    IDS_TREE_SEARCH_LEFT "일치한 이름 줄이기"
+    IDS_TREE_SEARCH_COMPLETE "이름의 다음 문자 완성"
+    IDS_TREE_ACTION_EXPAND "폴더 펼치기 또는 첫 하위 폴더 선택"
+    IDS_TREE_ACTION_COLLAPSE "폴더 접기 또는 상위 폴더 선택"
+    IDS_TREE_TYPING_STATUS "입력: %s"
+    IDS_TREE_TYPING_EXIT "입력을 마칠 때"
+    IDS_TREE_TYPING_LIVE "일치하는 폴더가 바뀔 때"
+    IDS_TREE_TYPING_FOLLOW "입력 중 연결된 파일 보기가 따라가는 시점:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — 사용할 수 없음"
+    IDS_SYNC_FAILED_HEADING "%s 폴더를 열 수 없습니다"
+    IDS_SYNC_RETURN_FOLDER "%s 폴더로 돌아가기"
+    IDS_SYNC_RETURN "이전 폴더로 돌아가기"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "두 개의 파일 패널이 필요합니다"
+    IDS_FOLDER_CONTEXT_MENU "폴더 컨텍스트 메뉴"
+    IDS_FOLDER_AS_OTHER "다른 패널의 폴더로 이동"
+    IDS_FOLDER_DOCUMENTS "문서로 이동"
+    IDS_FOLDER_NETWORK "네트워크로 이동"
+    IDS_FOLDER_HOTPATH_GO "핫 경로로 이동"
+    IDS_FOLDER_HOTPATH_OTHER "다른 패널에서 핫 경로로 이동"
+    IDS_FOLDER_HOTPATH_SET "현재 폴더를 핫 경로에 할당"
+    IDS_FOLDER_HOTPATH_FREE "현재 폴더를 첫 번째 빈 핫 경로에 할당"
+    IDS_FOLDER_DRIVE "드라이브로 이동"
+    IDS_FOLDER_INSERT_NAME "포커스된 항목의 이름을 명령줄에 삽입"
+    IDS_FOLDER_INSERT_SHORT_NAME "포커스된 항목의 짧은 이름을 명령줄에 삽입"
+    IDS_FOLDER_INSERT_LEFT "왼쪽 패널의 경로를 명령줄에 삽입"
+    IDS_FOLDER_INSERT_RIGHT "오른쪽 패널의 경로를 명령줄에 삽입"
+    IDS_FOLDER_INSERT_PATH "활성 패널의 경로를 명령줄에 삽입"
+    IDS_FOLDER_INSERT_LEFT_SHORT "왼쪽 패널의 짧은 경로를 명령줄에 삽입"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "오른쪽 패널의 짧은 경로를 명령줄에 삽입"
+    IDS_FOLDER_INSERT_PATH_SHORT "활성 패널의 짧은 경로를 명령줄에 삽입"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "탐색"
+    IDS_FOLDER_TYPING "입력"
+    IDS_FOLDER_ENTER "폴더 또는 압축 파일 열기"
 END

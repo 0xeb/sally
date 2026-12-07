@@ -11,6 +11,7 @@
 #include "splitcbn.rh2"
 #include "lang\lang.rh"
 #include "combine.h"
+#include "../shared/actions/OperationDestination.h"
 #include "dialogs.h"
 
 // *****************************************************************************
@@ -356,6 +357,15 @@ BOOL CombineCommand(DWORD eventMask, HWND parent, CSalamanderForOperationsAbstra
 {
     CALL_STACK_MESSAGE2("CombineCommand(%X, , )", eventMask);
 
+    sally::plugin_actions::OperationDestination destination(L"combine");
+    std::wstring frozenSource, frozenOpposite;
+    if (!SPLGetPanelPathOwned(SalamanderGeneral, PANEL_SOURCE, frozenSource)) return FALSE;
+    if (destination.Supported()) frozenOpposite = destination.Path();
+    else
+    {
+        int type = 0;
+        if (!SPLGetPanelPathOwned(SalamanderGeneral, PANEL_TARGET, frozenOpposite, &type) || type != PATH_TYPE_WINDOWS) frozenOpposite = frozenSource;
+    }
     TIndirectArray<wchar_t> files(100, 100, dtDelete);
 
     std::wstring sourceDir;
@@ -539,7 +549,7 @@ BOOL CombineCommand(DWORD eventMask, HWND parent, CSalamanderForOperationsAbstra
         // but the previous code did not anticipate it, so I would have had to rewrite it all...
         // This code replaces the path in "name1", which points to the source panel, with the target panel path
         name1 = SalamanderGeneral->SalPathFindFileName(name1.c_str());
-        if (!GetTargetDir(name2, NULL, FALSE))
+        if (!GetTargetDir(name2, NULL, FALSE, &frozenSource, &frozenOpposite))
             return FALSE;
         SPLSalPathAppendOwned(name2, name1.c_str());
         name1 = name2;
@@ -548,11 +558,16 @@ BOOL CombineCommand(DWORD eventMask, HWND parent, CSalamanderForOperationsAbstra
     if (!CombineDialog(files, name1, bCrc, origCrc, parent, salamander))
         return FALSE;
 
-    if (!GetTargetDir(sourceDir, NULL, FALSE))
+    if (!GetTargetDir(sourceDir, NULL, FALSE, &frozenSource, &frozenOpposite))
         return FALSE;
     if (!MakePathAbsolute(name1, FALSE, sourceDir, !configCombineToOther, IDS_COMBINE))
         return FALSE;
 
-    return CombineFiles(files, name1.c_str(), FALSE, bCrc, origCrc, bTime,
+    const auto result = CombineFiles(files, name1.c_str(), FALSE, bCrc, origCrc, bTime,
                         &origTime, parent, salamander);
+    std::wstring container = name1;
+    const auto slash = container.find_last_of(static_cast<wchar_t>(92));
+    if (slash != std::wstring::npos) container.resize(slash == 2 ? 3 : slash);
+    destination.Complete(result != FALSE, container);
+    return result;
 }

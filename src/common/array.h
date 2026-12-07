@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <utility>
 
 // Use the _DEBUG or __ARRAY_DEBUG defines to enable various error state checking. Errors
 // are displayed using TRACE_E and TRACE_C macros.
@@ -127,6 +128,18 @@ public:
         Available = 0;
     }
     DATA_TYPE* GetData() { return Data; }
+    bool Reserve(int minimum)
+    {
+        while (IsGood() && Available < minimum) EnlargeArray();
+        return IsGood();
+    }
+    void Swap(TDirectArray& other) noexcept
+    {
+        using std::swap;
+        swap(Data, other.Data); swap(Count, other.Count); swap(Available, other.Available);
+        swap(Base, other.Base); swap(Delta, other.Delta); swap(State, other.State);
+    }
+
 
     void DestroyMembers();             // release items from memory (calling destructors), keep array
     void DetachMembers();              // detach all items (destructors are NOT called), keep array

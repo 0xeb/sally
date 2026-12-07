@@ -34,6 +34,8 @@ public:
     void DestroyWindow();
     int GetNeededHeight();
     void Repaint();
+    void OpenSynchronizationMenu(bool markers = false);
+    RECT TreeSortBounds(); // active Tree badge, in strip client coordinates
 
     // The strip's own window class, so tools and scripts that look for the directory line or
     // status line (CWINDOW_CLASSNAME2 children of a panel) do not mistake the strip for one.
@@ -50,6 +52,7 @@ public:
 protected:
     sally::tabs::StripLayout Layout;
     std::size_t HotIndex;  // the tab under the mouse, npos for none
+    BOOL HotMenu = FALSE; // proposed shared tab menu button
     BOOL HotClose;         // the mouse is on the hot tab's close cross
     BOOL HotNewTab;        // the mouse is on the + button
     BOOL TrackingLeave;    // TrackMouseEvent(TME_LEAVE) is pending
@@ -68,10 +71,15 @@ protected:
 
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
+    std::wstring PresentationTitle(std::size_t index) const;
+    std::wstring PresentationPath(std::size_t index) const;
     void Paint(HDC hDC);
     void Measure(HDC hDC, int width);
     RECT CloseRect(std::size_t index);
-    void ShowTabMenu(std::size_t index, POINT screen);
+    RECT MenuRect(std::size_t index);
+    RECT SortRect(std::size_t index);
+    void PaintSortBadge(HDC dc, RECT bounds, std::size_t index, BOOL focused = FALSE);
+    void ShowTabMenu(std::size_t index, POINT screen, unsigned mode = 0);
     void ShowOverflowMenu();
 };
 

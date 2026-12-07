@@ -3,6 +3,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+
+// The frozen plugin allocator accepts an int byte count. Check before narrowing
+// either a byte-protocol string or a decoded UTF-16 name, including its terminator.
+template <class Character>
+static Character* AllocParserString(size_t length)
+{
+    if (length >= static_cast<size_t>(INT_MAX) / sizeof(Character))
+        return NULL;
+    return static_cast<Character*>(SalamanderGeneral->Alloc(static_cast<int>((length + 1) * sizeof(Character))));
+}
 //
 // ****************************************************************************
 // CFTPParser
@@ -131,7 +141,7 @@ void FillEmptyValues(BOOL& err, CFileData* file, BOOL isDir,
                     char* str = NULL;
                     if (col->EmptyValue != NULL)
                     {
-                        str = (char*)SalamanderGeneral->Alloc(strlen(col->EmptyValue) + 1);
+                        str = AllocParserString<char>(strlen(col->EmptyValue));
                         if (str != NULL)
                             strcpy(str, col->EmptyValue);
                     }
@@ -661,7 +671,7 @@ BOOL AssignStringToColumn(int col, TIndirectArray<CSrvTypeColumn>* columns, cons
                 *lowMemErr = TRUE;
                 return FALSE;
             }
-            wchar_t* name = (wchar_t*)SalamanderGeneral->Alloc((nameW.size() + 1) * sizeof(wchar_t));
+            wchar_t* name = AllocParserString<wchar_t>(nameW.size());
             if (name == NULL)
             {
                 TRACE_E(LOW_MEMORY);

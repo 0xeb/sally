@@ -1933,7 +1933,7 @@ BEGIN
     LTEXT           "items.",IDC_STATIC_8,175,181,22,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Panels"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1974,13 +1974,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,141,12
     CONTROL         "Treat dire&ctories as if have extensions (also show extensions in Ext column)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,265,12
-    LTEXT           "Tabs",IDC_STATIC_10,1,232,20,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,23,236,274,1
-    CONTROL         "Open new tabs at the end of the ta&b bar",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Use Total Commander &keys for tabs (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,282,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Tabs"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "General",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Open new tabs at the end of the ta&b bar",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Folder tree",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Select newly created folders in the tree",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Show &folders in file tabs linked to a tree",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Switching tabs keeps the other side unchanged.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "While typing, linked Files follows:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Destination suggestions",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "When no usable &opposite destination is visible:",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "&Destination folder:",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "B&rowse...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -2508,4 +2528,115 @@ BEGIN
     IDS_UM_FOLDERMASK_CUE "Photos;src  (empty = any folder)"
     IDS_UM_SHOWWHEN_FILE_HINT "when %s"
     IDS_UM_SHOWWHEN_FOLDER_HINT "in %s"
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Last ordinary tab on that side (default)"
+    IDS_DESTINATION_ASK "Choose destination each time"
+    IDS_DESTINATION_NEAREST "Nearest ordinary tab (left first)"
+    IDS_DESTINATION_SUCCESS "Last successful destination"
+    IDS_DESTINATION_FIXED "Fixed destination folder"
+    IDS_DESTINATION_NOTE_RECENT "Use the last visited ordinary tab opposite. A visible ordinary tab takes priority."
+    IDS_DESTINATION_NOTE_ASK "Choose a destination explicitly when no usable opposite destination is visible."
+    IDS_DESTINATION_NOTE_NEAREST "Search left of the opposite active tab, then right, without wrapping."
+    IDS_DESTINATION_NOTE_SUCCESS "Reuse the last fully successful destination opposite for this operation family. Copy and Move share a history."
+    IDS_DESTINATION_NOTE_FIXED "Use this folder for either source side. A visible ordinary tab takes priority."
+    IDS_DESTINATION_INVALID "Choose an absolute drive or network folder for the fixed destination."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Synchronize with"
+    IDS_SYNC_STOP "Stop synchronization"
+    IDS_SYNC_SHOW "Show synchronized tab"
+    IDS_SYNC_SHOWFOLDERS "Show folders"
+    IDS_SYNC_READY "Synchronized with %ls"
+    IDS_SYNC_FOLLOWING "Following %ls"
+    IDS_SYNC_PAUSED "Synchronization paused: %ls"
+    IDS_SYNC_UNAVAILABLE "Unavailable: %ls"
+    IDS_SYNC_MARKER "Synchronization marker"
+    IDS_SYNC_RETRY "Retry synchronization"
+    IDS_SYNC_CONFIG_FOLDERS "Show folders in file tabs created with a tree"
+    IDS_SYNC_CONFIG_NOTE "Switching tabs keeps the other side unchanged."
+    IDS_SYNC_MARKER_NUMBER "Marker %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automatic"
+    IDS_SYNC_REASON_LOCAL "The folder tree supports local folders only."
+    IDS_SYNC_REASON_INTERACTION "Activate this tab and retry to allow provider dialogs."
+    IDS_SYNC_REASON_UNAVAILABLE "The requested folder is currently unavailable."
+    IDS_SYNC_REASON_REJECTED "The requested location could not be opened exactly."
+    IDS_SYNC_ALIGN_NOTE "This tab follows the selected tab’s folder."
+    IDS_SYNC_REPLACE_NOTE "Replaces existing synchronization links."
+    IDS_SYNC_REASON_TREES "Two folder trees cannot synchronize."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Modified"
+    IDS_TREE_SORT_DATE "Date modified"
+    IDS_TREE_SORT_AZ "A to Z"
+    IDS_TREE_SORT_ZA "Z to A"
+    IDS_TREE_SORT_OLDEST "Oldest first"
+    IDS_TREE_SORT_NEWEST "Newest first"
+    IDS_TREE_SORT_SIZE "Size (unavailable in Tree)"
+    IDS_TREE_SORT_HINT "Sort folders: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Finish typing"
+    IDS_TREE_SEARCH_PREVIOUS "Previous matching item"
+    IDS_TREE_SEARCH_NEXT "Next matching item"
+    IDS_TREE_SEARCH_FIRST "First matching item"
+    IDS_TREE_SEARCH_LAST "Last matching item"
+    IDS_TREE_SEARCH_PAGEUP "Previous page of matches"
+    IDS_TREE_SEARCH_PAGEDOWN "Next page of matches"
+    IDS_TREE_SEARCH_ERASE "Erase last search character"
+    IDS_TREE_SEARCH_LEFT "Shorten matched name"
+    IDS_TREE_SEARCH_COMPLETE "Complete next name character"
+    IDS_TREE_ACTION_EXPAND "Expand folder or enter first child"
+    IDS_TREE_ACTION_COLLAPSE "Collapse folder or select parent"
+    IDS_TREE_TYPING_STATUS "Typing: %s"
+    IDS_TREE_TYPING_EXIT "After typing ends"
+    IDS_TREE_TYPING_LIVE "As matching folders change"
+    IDS_TREE_TYPING_FOLLOW "While typing, linked Files follows:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Requires two Files panels"
+    IDS_FOLDER_CONTEXT_MENU "Folder context menu"
+    IDS_FOLDER_AS_OTHER "Go to the other panel folder"
+    IDS_FOLDER_DOCUMENTS "Go to Documents"
+    IDS_FOLDER_NETWORK "Go to Network"
+    IDS_FOLDER_HOTPATH_GO "Go to hot path"
+    IDS_FOLDER_HOTPATH_OTHER "Go to hot path in the other panel"
+    IDS_FOLDER_HOTPATH_SET "Assign current folder to hot path"
+    IDS_FOLDER_HOTPATH_FREE "Assign current folder to first free hot path"
+    IDS_FOLDER_DRIVE "Go to drive"
+    IDS_FOLDER_INSERT_NAME "Insert focused name into command line"
+    IDS_FOLDER_INSERT_SHORT_NAME "Insert focused short name into command line"
+    IDS_FOLDER_INSERT_LEFT "Insert left panel path into command line"
+    IDS_FOLDER_INSERT_RIGHT "Insert right panel path into command line"
+    IDS_FOLDER_INSERT_PATH "Insert active panel path into command line"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Insert left panel short path into command line"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Insert right panel short path into command line"
+    IDS_FOLDER_INSERT_PATH_SHORT "Insert active panel short path into command line"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Browsing"
+    IDS_FOLDER_TYPING "Typing"
+    IDS_FOLDER_ENTER "Enter folder or archive"
 END

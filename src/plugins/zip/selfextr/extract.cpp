@@ -719,7 +719,7 @@ void MakeCrcTable()
 
 void UpdateCrc(__UINT8* buffer, unsigned length)
 {
-    register __UINT32 c; /* temporary variable */
+    __UINT32 c; /* temporary variable */
 
     c = Crc ^ 0xffffffffL;
     while (length)

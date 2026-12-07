@@ -9,7 +9,7 @@ BOOL SplitDialog(const wchar_t* fileName, // [in]     name of the file being spl
                  std::wstring& targetDir, // [in/out] target directory
                  CQuadWord* partialSize, // [out]    size of a single part
                  unsigned* requestedParts, // [out] exact count, or zero in size/autodetect mode
-                 HWND hParent);
+                 HWND hParent, const std::wstring& sourceBase, const std::wstring& destinationBase);
 
 BOOL CombineDialog(TIndirectArray<wchar_t>& files, // [in/out] array of partial file names
                    std::wstring& targetName,        // [in/out] name of the target file

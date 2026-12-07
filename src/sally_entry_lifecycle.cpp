@@ -532,6 +532,7 @@ DWORD EnablerFilesOnDiskCompress = FALSE;
 DWORD EnablerFilesOnDiskEncrypt = FALSE;
 DWORD EnablerFilesOnDiskOrArchive = FALSE;
 DWORD EnablerOccupiedSpace = FALSE;
+DWORD EnablerCompareDirectories = FALSE;
 DWORD EnablerFilesCopy = FALSE;
 DWORD EnablerFilesMove = FALSE;
 DWORD EnablerFilesDelete = FALSE;

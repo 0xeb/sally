@@ -10,10 +10,13 @@
 #pragma once
 
 #include <windows.h>
+#include <array>
 
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -60,10 +63,35 @@ enum class LocationKind : int
     PluginFS = 2,
 };
 
+enum class TabRole : int
+{
+    Browser = 0,
+    Tree = 1,
+    OwnedFiles = 2, // legacy codec input only; new live file tabs are Browser
+};
+
+struct PanelLocation
+{
+    LocationKind Kind = LocationKind::Disk;
+    std::wstring Primary, Secondary;
+};
+
 struct TabRecord
 {
     std::uint32_t Id = 0; // unique within the session, never reused; assigned by the set
     LocationKind Kind = LocationKind::Disk;
+    TabRole Role = TabRole::Browser;
+    std::uint64_t PairKey = 0; // persisted relationship, independent of panel-local runtime ids
+    std::uint64_t Lifetime = 0; // endpoint incarnation, independent of relationship lifetime
+    // Transient decode provenance, never written. It prevents mixed/invalid legacy links.
+    unsigned DecodedSchema = 2;
+    int LegacyRole = 0;
+    bool ShowFolders = true;
+    unsigned SyncMarker = 0;
+    std::optional<PanelLocation> PendingLocation;
+    std::vector<std::wstring> ExpandedFolders;
+    std::wstring TreeTopFolder;
+    std::vector<std::wstring> SelectedNames; // value-owned selection for pair Duplicate/Reopen
     std::wstring Primary;   // disk path, archive file or plugin file system name
     std::wstring Secondary; // path inside the archive, or the file system's user part
     int ViewTemplate = 2;   // index of the panel's view template (2 = Detailed)
@@ -84,6 +112,11 @@ struct TabRecord
     TabColor ColorFor(bool dark) const { return dark ? DarkColor : LightColor; }
 };
 
+struct ClosedTabRecord
+{
+    TabRecord Tab;
+};
+
 // A new tab starts uncolored in both modes; Duplicate and Reopen keep both colors.
 inline void ClearColors(TabRecord& record)
 {
@@ -97,6 +130,13 @@ public:
     static constexpr std::size_t kMaxTabs = 32;
     static constexpr std::size_t kMaxClosed = 10;
     static constexpr std::size_t npos = static_cast<std::size_t>(-1);
+    struct OrdinaryTabRecency
+    {
+        std::array<std::uint32_t, kMaxTabs> Ids{};
+        std::size_t Count = 0;
+        const std::uint32_t* begin() const { return Ids.data(); }
+        const std::uint32_t* end() const { return Ids.data() + Count; }
+    };
 
     // A set always holds at least one tab; the first one starts empty (the panel fills it).
     PanelTabSet();
@@ -108,6 +148,15 @@ public:
     const TabRecord& ActiveTab() const { return Tabs[ActiveIndex]; }
     TabRecord& ActiveTab() { return Tabs[ActiveIndex]; }
     std::size_t IndexOf(std::uint32_t id) const;
+    void RetainIdentityHighWater(const PanelTabSet& newer) { if (newer.NextId > NextId) NextId = newer.NextId; }
+    using DestinationIdentity = std::shared_ptr<const unsigned char>;
+    const DestinationIdentity& DestinationSession() const { return DestinationSessionIdentity; }
+    std::size_t RestoreAfterCompanion(std::uint32_t removing) const;
+    void SeedOrdinaryRecency();
+    void RecordCommittedActivation();
+    const OrdinaryTabRecency& OrdinaryRecency() const { return OrdinaryMru; }
+    std::optional<PanelLocation> SuccessfulDestination(const std::wstring& family) const;
+    void RecordSuccessfulDestination(const std::wstring& family, PanelLocation location);
 
     bool IsFull() const { return Tabs.size() >= kMaxTabs; }
     // Inserts a copy of 'record' (with a fresh id) right after the active tab, or after the last
@@ -121,6 +170,7 @@ public:
         LastTab,  // the only tab cannot be closed
         NotFound, // index out of range
         Locked,   // a locked tab stays open
+        Paired,   // pair lifecycle belongs to the cross-panel coordinator
     };
     // Closes the tab; it goes onto the reopen stack. When the active tab closes, the tab to its
     // right becomes active (or the one to its left when it was the last).
@@ -154,19 +204,24 @@ public:
     std::size_t ClosedCount() const { return Closed.size(); }
 
 private:
+    friend class PanelTabPairs;
     std::vector<TabRecord> Tabs;
-    std::vector<TabRecord> Closed; // the most recent at the back
+    std::vector<ClosedTabRecord> Closed; // the most recent at the back
     std::size_t ActiveIndex = 0;
     std::uint32_t NextId = 1;
+    bool OrdinaryMruSeeded = false;
+    OrdinaryTabRecency OrdinaryMru;
+    DestinationIdentity DestinationSessionIdentity = std::make_shared<const unsigned char>(0);
+    std::map<std::wstring, PanelLocation> SuccessfulDestinations; // Session only; travels with panel on swap.
 
-    std::uint32_t TakeId() { return NextId++; }
+    std::uint32_t TakeId() { return NextId == UINT32_MAX ? 0 : NextId++; }
     CloseResult Erase(std::size_t index, bool remember);
 };
 
 // The text on a tab: the folder's name ("C:\" for a drive root, the share for "\\server\share"),
 // "pack.zip" or "pack.zip > docs" inside an archive, and the last part of a plugin file system's
 // path ("ftp: pub").
-std::wstring DisplayTitle(const TabRecord& record);
+std::wstring DisplayTitle(const TabRecord& record, const std::wstring& filesTitle = L"Files");
 // The full location for the tooltip and Copy Path.
 std::wstring FullLocation(const TabRecord& record);
 
@@ -179,6 +234,8 @@ struct TabValues
 };
 
 inline constexpr wchar_t kTabValueKind[] = L"Kind";
+inline constexpr wchar_t kTabValueRole[] = L"Role";
+inline constexpr wchar_t kTabValuePair[] = L"Pair Key";
 inline constexpr wchar_t kTabValuePath[] = L"Path W";
 inline constexpr wchar_t kTabValueInner[] = L"Inner W";
 inline constexpr wchar_t kTabValueView[] = L"View Type";
@@ -192,12 +249,25 @@ inline constexpr wchar_t kTabValueTitle[] = L"Title W";
 inline constexpr wchar_t kTabValueLocked[] = L"Locked";
 inline constexpr wchar_t kTabValueLightColor[] = L"Color Light";
 inline constexpr wchar_t kTabValueDarkColor[] = L"Color Dark";
+inline constexpr wchar_t kTabValueExpansion[] = L"Tree Expansion W";
+inline constexpr wchar_t kTabValueTreeTop[] = L"Tree Top W";
+inline constexpr wchar_t kTabValueSelection[] = L"Files Selection W";
+inline constexpr wchar_t kTabValueSchema[] = L"Schema Version";
+inline constexpr wchar_t kTabValuePresentation[] = L"Presentation";
+inline constexpr wchar_t kTabValueShowFolders[] = L"Show Folders";
+inline constexpr wchar_t kTabValueLink[] = L"Link Key";
+inline constexpr wchar_t kTabValueMarker[] = L"Link Marker";
+inline constexpr wchar_t kTabValuePendingKind[] = L"Pending Kind";
+inline constexpr wchar_t kTabValuePendingPath[] = L"Pending Path W";
+inline constexpr wchar_t kTabValuePendingInner[] = L"Pending Inner W";
 // The names Decode reads, for a loader that asks for each value by name.
-inline constexpr const wchar_t* kTabNumberValues[] = {kTabValueKind, kTabValueView, kTabValueSort, kTabValueReverse,
+inline constexpr const wchar_t* kTabNumberValues[] = {kTabValueKind, kTabValueRole, kTabValueView, kTabValueSort, kTabValueReverse,
                                                       kTabValueFilterEnabled, kTabValueTop, kTabValueLocked,
-                                                      kTabValueLightColor, kTabValueDarkColor};
-inline constexpr const wchar_t* kTabStringValues[] = {kTabValuePath, kTabValueInner, kTabValueFilter, kTabValueFocus,
-                                                      kTabValueTitle};
+                                                      kTabValueLightColor, kTabValueDarkColor, kTabValueSchema,
+                                                      kTabValuePresentation, kTabValueShowFolders, kTabValueMarker, kTabValuePendingKind};
+inline constexpr const wchar_t* kTabStringValues[] = {kTabValuePath, kTabValueInner, kTabValuePair, kTabValueFilter, kTabValueFocus,
+                                                      kTabValueTitle, kTabValueExpansion, kTabValueTreeTop, kTabValueSelection,
+                                                      kTabValueLink, kTabValuePendingPath, kTabValuePendingInner};
 
 TabValues Encode(const TabRecord& record);
 // False for a record that cannot be restored (no path, unknown kind). The view index is clamped to

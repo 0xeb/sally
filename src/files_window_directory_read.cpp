@@ -17,7 +17,10 @@
 #include "drivelst.h"
 #include "snooper.h"
 #include "zip.h"
+#include "icncache.h"
+#include "provider_listing.h"
 #include "common/IFileSystem.h"
+#include "common/FolderTree.h"
 #include "common/DiagnosticTextEncoding.h"
 #include "common/fsutil.h"
 #include "shiconov.h"
@@ -74,9 +77,19 @@ BOOL IsFilePlaceholderW(WIN32_FIND_DATAW const* findData)
            (findData->dwReserved0 == IO_REPARSE_TAG_FILE_PLACEHOLDER);
 }
 
-BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
+BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree::Listing* readyListing, BOOL filesOnly)
 {
+    const auto boundTab = BindingTabId ? Tabs.IndexOf(BindingTabId) : Tabs.Active();
+    if (boundTab != sally::tabs::PanelTabSet::npos && Tabs.At(boundTab).Role == sally::tabs::TabRole::Tree &&
+        !(PublishingBackend && readyListing) && MainWindow->FolderTrees)
+        return MainWindow->FolderTrees->Refresh(this);
+    filesOnly = filesOnly || !ShowFoldersInPanel;
     CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory()");
+    if (!readyListing && Tabs.ActiveTab().Role != sally::tabs::TabRole::Browser &&
+        MainWindow->FolderTrees && MainWindow->FolderTrees->DragProtected())
+        return MainWindow->FolderTrees->Refresh(this);
+    if (!readyListing && !SwitchingTab && Tabs.ActiveTab().Role != sally::tabs::TabRole::Browser && MainWindow->FolderTrees && !MainWindow->FolderTrees->Busy())
+        return MainWindow->FolderTrees->Refresh(this);
     ++ActionGeneration;
     const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
 
@@ -278,6 +291,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         else
             upDir = wcslen(GetPathW()) > 3;
 
+        if (filesOnly) upDir = FALSE;
         CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory::disk2");
 
         CIconData iconData;
@@ -322,7 +336,29 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
         wchar_t* st = NULL;
         HANDLE search;
         IFileSystem* fileSystem = GetPanelFileSystem();
-        search = SalFindFirstFileHW(fileNameW.c_str(), &fileDataW);
+        size_t readyAt = 0;
+        const HANDLE readyHandle = reinterpret_cast<HANDLE>(&readyAt);
+        const auto nextReady = [&](WIN32_FIND_DATAW* data) {
+            if (readyAt == readyListing->Entries.size()) { SetLastError(ERROR_NO_MORE_FILES); return FALSE; }
+            const auto& entry = readyListing->Entries[readyAt++];
+            if (entry.name.size() >= _countof(data->cFileName)) { SetLastError(ERROR_FILENAME_EXCED_RANGE); return FALSE; }
+            *data = {};
+            std::copy(entry.name.begin(), entry.name.end(), data->cFileName);
+            data->dwFileAttributes = entry.attributes; data->dwReserved0 = entry.reparseTag;
+            data->nFileSizeLow = static_cast<DWORD>(entry.size); data->nFileSizeHigh = static_cast<DWORD>(entry.size >> 32);
+            data->ftCreationTime = entry.creationTime; data->ftLastAccessTime = entry.lastAccessTime; data->ftLastWriteTime = entry.lastWriteTime;
+            return TRUE;
+        };
+        const auto closeInput = [&](HANDLE handle) { if (handle != readyHandle) SalLPFindClose(handle); };
+        const auto nextInput = [&](HANDLE handle, WIN32_FIND_DATAW* data) {
+            return handle == readyHandle ? nextReady(data) : SalLPFindNextFile(handle, data);
+        };
+        if (readyListing)
+        {
+            search = nextReady(&fileDataW) ? readyHandle : INVALID_HANDLE_VALUE;
+            if (search == INVALID_HANDLE_VALUE && GetLastError() == ERROR_NO_MORE_FILES) SetLastError(ERROR_FILE_NOT_FOUND);
+        }
+        else search = SalFindFirstFileHW(fileNameW.c_str(), &fileDataW);
         if (search == INVALID_HANDLE_VALUE)
         {
             DWORD err = GetLastError();
@@ -423,7 +459,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 NumberOfItemsInCurDir++;
 
                 // test ESC - doesn't user want to interrupt reading?
-                if (GetTickCount() - lastEscCheckTime >= 200) // 5 times per second
+                if (!readyListing && GetTickCount() - lastEscCheckTime >= 200) // 5 times per second
                 {
                     if (UserWantsToCancelSafeWaitWindow())
                     {
@@ -475,6 +511,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 BOOL isDir;
                 isDir = (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
                 isUpDir = (len == 2 && *st == '.' && *(st + 1) == '.');
+                if (filesOnly && (isDir || (len == 1 && *st == L'.'))) continue;
                 //--- handling of "." and ".." and hidden/system files (file "." is not ignored, FLAME spyware uses these files, so let them be visible)
                 if (len == 0 || len == 1 && *st == '.' && isDir ||
                     ((isRootPath || !isDir ||
@@ -511,7 +548,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 }
 
                 //--- if the name is occupied in the array HiddenNames, we will discard it
-                if (HiddenNames.Contains(isDir, st))
+                if (!PreparingNewLocation && HiddenNames.Contains(isDir, st))
                 {
                     if (isDir)
                         HiddenDirsCount++;
@@ -530,7 +567,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                     if (search != NULL)
                     {
                         DestroySafeWaitWindow();
-                        SalLPFindClose(search);
+                        closeInput(search);
                     }
                     TRACE_E(LOW_MEMORY);
                     SetCurrentDirectoryToSystem();
@@ -593,7 +630,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         if (search != NULL)
                         {
                             DestroySafeWaitWindow();
-                            SalLPFindClose(search);
+                            closeInput(search);
                         }
                         TRACE_E(LOW_MEMORY);
                         SetCurrentDirectoryToSystem();
@@ -649,7 +686,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         if (search != NULL)
                         {
                             DestroySafeWaitWindow();
-                            SalLPFindClose(search);
+                            closeInput(search);
                         }
                         SetCurrentDirectoryToSystem();
                         Files->DestroyMembers();
@@ -736,7 +773,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                         if (search != NULL)
                         {
                             DestroySafeWaitWindow();
-                            SalLPFindClose(search);
+                            closeInput(search);
                         }
                         SetCurrentDirectoryToSystem();
                         Files->DestroyMembers();
@@ -907,13 +944,13 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
 #endif                     // _WIN64
                     break; // the second pass (adding ".." or win64 redirected-dir)
                 }
-            } while (SalLPFindNextFile(search, &fileDataW));
+            } while (nextInput(search, &fileDataW));
             DWORD err = GetLastError();
 
             if (search != NULL) // the first pass
             {
                 DestroySafeWaitWindow();
-                SalLPFindClose(search);
+                closeInput(search);
             }
 
             if (testFindNextErr && err != ERROR_NO_MORE_FILES)
@@ -957,7 +994,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
                 fileDataW.dwReserved0 = fileDataW.dwReserved1 = 0;
             }
             else
-                SalLPFindClose(search);
+                closeInput(search);
             search = NULL;                                               // the second/third pass
             fileDataW.dwFileAttributes |= FILE_ATTRIBUTE_DIRECTORY;      // this is ptDisk
             fileDataW.dwFileAttributes &= ~FILE_ATTRIBUTE_REPARSE_POINT; // need to remove flag FILE_ATTRIBUTE_REPARSE_POINT, otherwise link overlay will be on ".."
@@ -974,7 +1011,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
     FIND_NEXT_WIN64_REDIRECTEDDIR:
 
         BOOL dirWithSameNameExists;
-        if (foundWin64RedirectedDirs < 10 &&
+        if (!filesOnly && foundWin64RedirectedDirs < 10 &&
             AddWin64RedirectedDir(GetPathW(), Dirs, &fileDataW, &foundWin64RedirectedDirs, &dirWithSameNameExists))
         {
             foundWin64RedirectedDirs++; // e.g. under system32 there can be 5, I've added some reserve to 10...
@@ -991,7 +1028,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
             }
 
             //--- if the name is occupied in the array HiddenNames, we will discard it
-            if (HiddenNames.Contains(TRUE, fileDataW.cFileName))
+            if (!PreparingNewLocation && HiddenNames.Contains(TRUE, fileDataW.cFileName))
             {
                 if (!dirWithSameNameExists)
                 {
@@ -1030,666 +1067,11 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
     }
     else
     {
-        if (Is(ptZIPArchive))
-        {
-            RefreshDiskFreeSpace();
-
-            if (PluginData.NotEmpty())
-            {
-                CSalamanderView view(this);
-                PluginData.SetupView(this == MainWindow->LeftPanel, &view, GetZIPPath(),
-                                     GetArchiveDir()->GetUpperDir(GetZIPPath()));
-            }
-
-            // setting of icon size for IconCache
-            CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
-            IconCache->SetIconSize(iconSize);
-
-            CFilesArray* ZIPFiles = GetArchiveDirFiles();
-            CFilesArray* ZIPDirs = GetArchiveDirDirs();
-
-            Files->SetDeleteData(FALSE); // only a shallow copy of data
-            Dirs->SetDeleteData(FALSE);  // only a shallow copy of data
-
-            if (ZIPFiles != NULL && ZIPDirs != NULL)
-            {
-                // see comment in case of ptPluginFS
-                Files->SetDelta(DeltaForTotalCount(ZIPFiles->Count));
-                Dirs->SetDelta(DeltaForTotalCount(ZIPDirs->Count));
-
-                int i;
-                for (i = 0; i < ZIPFiles->Count; i++)
-                {
-                    CFileData* f = &ZIPFiles->At(i);
-                    if (Configuration.NotHiddenSystemFiles &&
-                        (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
-                         (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
-                    { // skip hidden file/directory
-                        HiddenFilesCount++;
-                        HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
-                        continue;
-                    }
-
-                    // Name is the exact wide name now (NameW retired at P1.3);
-                    // no re-derivation needed.
-                    if (FilterEnabled)
-                    {
-                        if (!Filter.AgreeMasks(f->Name, NULL))
-                        {
-                            HiddenFilesCount++;
-                            HiddenDirsFilesReason |= HIDDEN_REASON_FILTER;
-                            continue;
-                        }
-                    }
-
-                    //--- if the name is occupied in the array HiddenNames, we will discard it
-                    if (HiddenNames.Contains(FALSE, f->Name))
-                    {
-                        HiddenFilesCount++;
-                        HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
-                        continue;
-                    }
-
-                    Files->Add(*f);
-                }
-                CFileData upDir;
-                static wchar_t buffUp[] = L"..";
-                upDir.Name = buffUp; // free() won't be called, we can afford ".."
-                upDir.Ext = upDir.Name + 2;
-                upDir.Size = CQuadWord(0, 0);
-                upDir.Attr = 0;
-                upDir.LastWrite = GetZIPArchiveDate();
-                upDir.DosName = NULL;
-                upDir.PluginData = 0; // 0 just like that, plug-in will overwrite it with its value
-                upDir.NameLen = 2;
-                upDir.Hidden = 0;
-                upDir.IsLink = 0;
-                upDir.IsOffline = 0;
-                upDir.Association = 0;
-                upDir.Selected = 0;
-                upDir.Shared = 0;
-                upDir.Archive = 0;
-                upDir.SizeValid = 0;
-                upDir.Dirty = 0; // unnecessary, just for form
-                upDir.CutToClip = 0;
-                upDir.IconOverlayIndex = ICONOVERLAYINDEX_NOTUSED;
-                upDir.IconOverlayDone = 0;
-
-                if (PluginData.NotEmpty())
-                    PluginData.GetFileDataForUpDir(GetZIPPath(), upDir);
-
-                Dirs->Add(upDir);
-                for (i = 0; i < ZIPDirs->Count; i++)
-                {
-                    CFileData* f = &ZIPDirs->At(i);
-                    if (Configuration.NotHiddenSystemFiles &&
-                        (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
-                         (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
-                    { // skip hidden file/directory
-                        HiddenDirsCount++;
-                        HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
-                        continue;
-                    }
-
-                    //--- if the name is occupied in the array HiddenNames, we will discard it
-                    if (HiddenNames.Contains(TRUE, f->Name))
-                    {
-                        HiddenDirsCount++;
-                        HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
-                        continue;
-                    }
-
-                    Dirs->Add(*f);
-                }
-                if (!Files->IsGood() || !Dirs->IsGood())
-                {
-                    if (!Files->IsGood())
-                        Files->ResetState();
-                    if (!Dirs->IsGood())
-                        Dirs->ResetState();
-                    DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
-                    //          TRACE_I("ReadDirectory: end");
-                    return FALSE;
-                }
-            }
-            else
-            {
-                DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
-                //        TRACE_I("ReadDirectory: end");
-                return FALSE; // the directory has ceased to exist ...
-            }
-
-            // sorting of Files and Dirs according to the current sorting method
-            SortDirectory();
-
-            UseSystemIcons = !Configuration.UseSimpleIconsInArchives;
-            if (UseSystemIcons)
-            {
-                // preparing for loading of icons
-                IconCacheValid = FALSE;
-                MSG msg; // need to remove any WM_USER_ICONREADING_END, which would set IconCacheValid = TRUE
-                while (PeekMessageW(&msg, HWindow, WM_USER_ICONREADING_END, WM_USER_ICONREADING_END, PM_REMOVE))
-                    ;
-
-                int i;
-                for (i = 0; i < Associations.Count; i++)
-                {
-                    if (Associations[i].GetIndex(iconSize) == -3)
-                        Associations[i].SetIndex(-1, iconSize);
-                }
-
-                // getting of necessary static icons (we won't unpack them)
-                for (i = 0; i < Files->Count; i++)
-                {
-                    // wchar_t*: CAssociationData::ExtensionAndData (returned here by
-                    // IsAssociatedStatic) is a packed [extension][DWORD-aligned zero padding]
-                    // [icon-location text] wchar_t* buffer (CAssociations::InsertData, icncache.cpp) -
-                    // never char* since the P1.5bc icncache widening.
-                    const wchar_t* iconLocation = NULL;
-                    CFileData* f = &Files->At(i);
-
-                    if (*f->Ext != 0) // an extension exists
-                    {
-                        /*
-            if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
-            {
-              f->Association = TRUE;
-              f->Archive = TRUE;
-            }
-            else
-            {
-*/
-                        const std::wstring extension = sally::text::Fold(f->Ext);
-                        f->Association = Associations.IsAssociatedStatic(extension.c_str(), iconLocation, iconSize);
-                        f->Archive = FALSE;
-                        /*
-            }
-*/
-                    }
-                    else
-                    {
-                        f->Association = FALSE;
-                        f->Archive = FALSE;
-                    }
-
-                    if (iconLocation != NULL)
-                    {
-                        CIconData iconData;
-                        iconData.FSFileData = NULL;
-                        iconData.SetReadingDone(0); // just for form
-                        // NameAndData/ExtensionAndData are wchar_t* now, so 'size'/
-                        // 'nameLen' must be BYTE offsets (matching InsertData's own '(size + 3) & ~3'
-                        // alignment) even though wcslen()/NameLen are WCHAR counts - the old char-count
-                        // math allocated/copied half the bytes these strings actually need. Pointer
-                        // arithmetic on the wchar_t* buffers stays in WCHAR units.
-                        int size = (int)((wcslen(iconLocation) + 1) * sizeof(wchar_t));
-                        size = (size + 3) & ~3;                                       // align to four bytes
-                        const wchar_t* s = iconLocation + size / sizeof(wchar_t); // skip alignment from zeros
-                        int len = (int)wcslen(s);
-                        if (len > 0) // icon-location is not empty
-                        {
-                            int nameLenBytes = f->NameLen * (int)sizeof(wchar_t);
-                            int nameLen = nameLenBytes + 4;
-                            nameLen -= (nameLen & 0x3); // nameLen % 4  (alignment per four bytes)
-                            int iLenBytes = (int)((len + 1) * sizeof(wchar_t));
-                            iconData.NameAndData = (wchar_t*)malloc(nameLen + iLenBytes);
-                            if (iconData.NameAndData != NULL)
-                            {
-                                memcpy(iconData.NameAndData, f->Name, nameLenBytes);                  // name +
-                                memset(iconData.NameAndData + f->NameLen, 0, nameLen - nameLenBytes); // zeroes alignment +
-                                memcpy(iconData.NameAndData + nameLen / sizeof(wchar_t), s, iLenBytes); // icon-location + '\0'
-
-                                iconData.SetFlag(3); // not-loaded icon given by icon-location only
-                                                     // we need to allocate space for bitmaps, can't be done in thread
-                                iconData.SetIndex(IconCache->AllocIcon(NULL, NULL));
-                                if (iconData.GetIndex() != -1)
-                                {
-                                    IconCache->Add(iconData);
-                                    if (!IconCache->IsGood())
-                                    {
-                                        free(iconData.NameAndData);
-                                        IconCache->ResetState();
-                                    }
-                                }
-                                else
-                                    free(iconData.NameAndData);
-                            }
-                        }
-                    }
-                }
-
-                // waking up icon-reading
-                if (IconCache->Count > 1)
-                    IconCache->SortArray(0, IconCache->Count - 1, NULL);
-                WakeupIconCacheThread(); // start to load icons
-            }
-            else
-            {
-                int i;
-                for (i = 0; i < Files->Count; i++)
-                {
-                    CFileData* f = &Files->At(i);
-
-                    if (*f->Ext != 0) // an extension exists
-                    {
-                        /*
-            if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
-            {
-              f->Association = TRUE;
-              f->Archive = TRUE;
-            }
-            else
-            {
-*/
-                        const std::wstring extension = sally::text::Fold(f->Ext);
-                        f->Association = Associations.IsAssociated(extension.c_str());
-                        f->Archive = FALSE;
-                        /*
-            }
-*/
-                    }
-                    else
-                    {
-                        f->Association = FALSE;
-                        f->Archive = FALSE;
-                    }
-                }
-            }
-        }
-        else
-        {
-            if (Is(ptPluginFS))
-            {
-                RefreshDiskFreeSpace();
-
-                if (PluginData.NotEmpty())
-                {
-                    CSalamanderView view(this);
-                    PluginData.SetupView(this == MainWindow->LeftPanel, &view, NULL, NULL);
-                }
-
-                // setting of icon size for IconCache
-                CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
-                IconCache->SetIconSize(iconSize);
-
-                CFilesArray* FSFiles = GetFSFiles();
-                CFilesArray* FSDirs = GetFSDirs();
-
-                Files->SetDeleteData(FALSE); // only shallow copy of data
-                Dirs->SetDeleteData(FALSE);  // only shallow copy of data
-
-                if (FSFiles != NULL && FSDirs != NULL)
-                {
-                    // The Undelete plugin can show tens of thousands of files in one heap in the merged directory
-                    // and the reallocation of CFilesArray after implicit 200 items then took several seconds.
-                    // Because we know the number of items in advance, we can choose a better strategy for reallocations.
-                    Files->SetDelta(DeltaForTotalCount(FSFiles->Count));
-                    Dirs->SetDelta(DeltaForTotalCount(FSDirs->Count));
-
-                    int i;
-                    for (i = 0; i < FSFiles->Count; i++)
-                    {
-                        CFileData* f = &FSFiles->At(i);
-
-                        if (Configuration.NotHiddenSystemFiles &&
-                            (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
-                             (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
-                        { // skip hidden file/directory
-                            HiddenFilesCount++;
-                            HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
-                            continue;
-                        }
-
-                        // Name is the exact wide name now (NameW retired at P1.3);
-                        // no re-derivation needed.
-                        if (FilterEnabled)
-                        {
-                            if (!Filter.AgreeMasks(f->Name, NULL))
-                            {
-                                HiddenFilesCount++;
-                                HiddenDirsFilesReason |= HIDDEN_REASON_FILTER;
-                                continue;
-                            }
-                        }
-
-                        //--- if the name is occupied in the array HiddenNames, we will discard it
-                        if (HiddenNames.Contains(FALSE, f->Name))
-                        {
-                            HiddenFilesCount++;
-                            HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
-                            continue;
-                        }
-
-                        Files->Add(*f);
-                    }
-
-                    for (i = 0; i < FSDirs->Count; i++)
-                    {
-                        CFileData* f = &FSDirs->At(i);
-                        if (Configuration.NotHiddenSystemFiles &&
-                            (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
-                             (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
-                        { // skip hidden file/directory
-                            HiddenDirsCount++;
-                            HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
-                            continue;
-                        }
-
-                        //--- if the name is occupied in the array HiddenNames, we will discard it
-                        if (HiddenNames.Contains(TRUE, f->Name))
-                        {
-                            HiddenDirsCount++;
-                            HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
-                            continue;
-                        }
-
-                        Dirs->Add(*f);
-                    }
-
-                    if (!Files->IsGood() || !Dirs->IsGood())
-                    {
-                        if (!Files->IsGood())
-                            Files->ResetState();
-                        if (!Dirs->IsGood())
-                            Dirs->ResetState();
-                        DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
-                        //            TRACE_I("ReadDirectory: end");
-                        return FALSE;
-                    }
-                }
-                else
-                {
-                    DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
-                    //          TRACE_I("ReadDirectory: end");
-                    return FALSE; // the directory has ceased to exist ...
-                }
-
-                // if the panel is empty, we will set infoline to "No files found"
-                if (Files->Count + Dirs->Count == 0)
-                {
-                    std::wstring buff;
-                    std::vector<sally::unicode::WideTextRange> varPlacements;
-                    if (PluginData.NotEmpty() &&
-                        PluginData.GetInfoLineContent(MainWindow->LeftPanel == this ? PANEL_LEFT : PANEL_RIGHT,
-                                                      NULL, FALSE, 0, 0, TRUE, CQuadWord(0, 0), buff,
-                                                      varPlacements))
-                    {
-                        if (StatusLine->SetText(buff.c_str()))
-                            StatusLine->SetSubTexts(varPlacements.data(), varPlacements.size());
-                    }
-                    else
-                        StatusLine->SetText(LoadStrW(IDS_NOFILESFOUND)); // wide - see files_window_windowproc.cpp's WM_USER_SELCHANGED fix
-                }
-
-                // sorting of Files and Dirs according to the current sorting method
-                SortDirectory();
-
-                if (GetPluginIconsType() == pitFromRegistry)
-                {
-                    UseSystemIcons = TRUE; // for simplification of draw-item in panel
-
-                    // preparing for loading of icons
-                    IconCacheValid = FALSE;
-                    MSG msg; // need to remove any WM_USER_ICONREADING_END, which would set IconCacheValid = TRUE
-                    while (PeekMessageW(&msg, HWindow, WM_USER_ICONREADING_END, WM_USER_ICONREADING_END, PM_REMOVE))
-                        ;
-
-                    int i;
-                    for (i = 0; i < Associations.Count; i++)
-                    {
-                        if (Associations[i].GetIndex(iconSize) == -3)
-                            Associations[i].SetIndex(-1, iconSize);
-                    }
-
-                    // getting of necessary static icons (we won't unpack anything)
-                    for (i = 0; i < Files->Count; i++)
-                    {
-                        // wchar_t*: CAssociationData::ExtensionAndData (returned here
-                        // by IsAssociatedStatic) is a packed [extension][DWORD-aligned zero padding]
-                        // [icon-location text] wchar_t* buffer (CAssociations::InsertData,
-                        // icncache.cpp) - never char* since the P1.5bc icncache widening.
-                        const wchar_t* iconLocation = NULL;
-                        CFileData* f = &Files->At(i);
-
-                        if (*f->Ext != 0) // an extension exists
-                        {
-                            /*
-              if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
-              {
-                f->Association = TRUE;
-                f->Archive = TRUE;
-              }
-              else
-              {
-*/
-                            const std::wstring extension = sally::text::Fold(f->Ext);
-                            f->Association = Associations.IsAssociatedStatic(extension.c_str(), iconLocation, iconSize);
-                            f->Archive = FALSE;
-                            /*
-              }
-*/
-                        }
-                        else
-                        {
-                            f->Association = FALSE;
-                            f->Archive = FALSE;
-                        }
-
-                        if (iconLocation != NULL)
-                        {
-                            CIconData iconData;
-                            iconData.FSFileData = NULL;
-                            iconData.SetReadingDone(0); // just for form
-                            // NameAndData/ExtensionAndData are wchar_t* now, so 'size'/
-                            // 'nameLen' must be BYTE offsets (matching InsertData's own
-                            // '(size + 3) & ~3' alignment) even though wcslen()/NameLen are WCHAR
-                            // counts - the old char-count math allocated/copied half the bytes these
-                            // strings actually need. Pointer arithmetic on the wchar_t* buffers stays
-                            // in WCHAR units.
-                            int size = (int)((wcslen(iconLocation) + 1) * sizeof(wchar_t));
-                            size = (size + 3) & ~3;                                       // align to four bytes
-                            const wchar_t* s = iconLocation + size / sizeof(wchar_t); // skip alignment from zeros
-                            int len = (int)wcslen(s);
-                            if (len > 0) // icon-location is not empty
-                            {
-                                int nameLenBytes = f->NameLen * (int)sizeof(wchar_t);
-                                int nameLen = nameLenBytes + 4;
-                                nameLen -= (nameLen & 0x3); // nameLen % 4  (alignment per four bytes)
-                                int iLenBytes = (int)((len + 1) * sizeof(wchar_t));
-                                iconData.NameAndData = (wchar_t*)malloc(nameLen + iLenBytes);
-                                if (iconData.NameAndData != NULL)
-                                {
-                                    memcpy(iconData.NameAndData, f->Name, nameLenBytes);                  // name +
-                                    memset(iconData.NameAndData + f->NameLen, 0, nameLen - nameLenBytes); // zeroes alignment +
-                                    memcpy(iconData.NameAndData + nameLen / sizeof(wchar_t), s, iLenBytes); // icon-location + '\0'
-
-                                    iconData.SetFlag(3); // not-loaded icon given by icon-location only
-                                                         // we need to allocate space for bitmaps, can't be done in thread
-                                    iconData.SetIndex(IconCache->AllocIcon(NULL, NULL));
-                                    if (iconData.GetIndex() != -1)
-                                    {
-                                        IconCache->Add(iconData);
-                                        if (!IconCache->IsGood())
-                                        {
-                                            free(iconData.NameAndData);
-                                            IconCache->ResetState();
-                                        }
-                                    }
-                                    else
-                                        free(iconData.NameAndData);
-                                }
-                            }
-                        }
-                    }
-
-                    // waking up icon-reading
-                    if (IconCache->Count > 1)
-                        IconCache->SortArray(0, IconCache->Count - 1, NULL);
-                    WakeupIconCacheThread(); // start to load icons
-                }
-                else
-                {
-                    if (GetPluginIconsType() == pitFromPlugin)
-                    {
-#ifdef _DEBUG // most likely no error, just it shouldn't happen theoretically
-                        if (SimplePluginIcons != NULL)
-                            TRACE_E("SimplePluginIcons is not NULL before GetSimplePluginIcons().");
-#endif // _DEBUG
-                        SimplePluginIcons = PluginData.GetSimplePluginIcons(iconSize);
-                        if (SimplePluginIcons == NULL) // not a success -> degradation to pitSimple
-                        {
-                            SetPluginIconsType(pitSimple);
-                        }
-                    }
-
-                    if (GetPluginIconsType() == pitSimple)
-                    {
-                        UseSystemIcons = FALSE; // for simplification of draw-item in panel
-
-                        int i;
-                        for (i = 0; i < Files->Count; i++)
-                        {
-                            CFileData* f = &Files->At(i);
-
-                            if (*f->Ext != 0) // an extension exists
-                            {
-                                /*
-                if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
-                {
-                  f->Association = TRUE;
-                  f->Archive = TRUE;
-                }
-                else
-                {
-  */
-                                const std::wstring extension = sally::text::Fold(f->Ext);
-                                f->Association = Associations.IsAssociated(extension.c_str());
-                                f->Archive = FALSE;
-                                /*
-                }
-  */
-                            }
-                            else
-                            {
-                                f->Association = FALSE;
-                                f->Archive = FALSE;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        if (GetPluginIconsType() == pitFromPlugin)
-                        {
-                            UseSystemIcons = TRUE; // for simplification of draw-item in panel
-
-                            // SimplePluginIcons is already set (code before GetPluginIconsType() == pitSimple)
-
-                            // preparing for loading of icons
-                            IconCacheValid = FALSE;
-                            MSG msg; // need to remove any WM_USER_ICONREADING_END, which would set IconCacheValid = TRUE
-                            while (PeekMessageW(&msg, HWindow, WM_USER_ICONREADING_END, WM_USER_ICONREADING_END, PM_REMOVE))
-                                ;
-
-                            // file/directories which don't have a simple icon will be addeed to icon-cache
-                            {
-                                CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory::FS-icons-from-plugin");
-
-                                int count = FSFiles->Count + FSDirs->Count;
-                                int debugCount = 0;
-                                int i;
-                                for (i = 0; i < count; i++)
-                                {
-                                    BOOL isDir = i < FSDirs->Count;
-                                    CFileData* f = (isDir ? &FSDirs->At(i) : &FSFiles->At(i - FSDirs->Count));
-
-                                    // need a pointer to CFileData for PluginFSDir, because moving occurs in Files and Dirs
-                                    // e.g. when sorting (Files and Dirs are arrays of CFileData, not (CFileData *), that's why these problems exist)
-                                    if (Configuration.NotHiddenSystemFiles &&
-                                        (f->Hidden || //both Hidden and Attr are zeroed if they are invalid -> tests fail
-                                         (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
-                                    { // skip hidden file/directory
-                                        continue;
-                                    }
-                                    if (!isDir)
-                                    {
-                                        // Name is the exact wide name now (NameW
-                                        // retired at P1.3); no re-derivation needed.
-                                        if (FilterEnabled)
-                                        {
-                                            if (!Filter.AgreeMasks(f->Name, NULL))
-                                                continue;
-                                        }
-                                    }
-                                    //--- if the name is occupied in the array HiddenNames, we will discard it
-                                    if (HiddenNames.Contains(isDir, f->Name))
-                                        continue;
-                                    debugCount++;
-
-                                    if ((!isDir || i != 0 || wcscmp(f->Name, L"..") != 0) &&
-                                        !PluginData.HasSimplePluginIcon(*f, isDir)) // add to icon-cache?
-                                    {
-                                        CIconData iconData;
-                                        iconData.FSFileData = f;
-                                        iconData.SetReadingDone(0); // just for form
-                                        // NameAndData is wchar_t*; f->NameLen is a
-                                        // WCHAR count (spl_com.h), so the DWORD-alignment and buffer
-                                        // size must be computed in BYTES - the old char-count math
-                                        // allocated/copied half the name's actual bytes.
-                                        int nameLenBytes = f->NameLen * (int)sizeof(wchar_t);
-                                        int nameLen = nameLenBytes + 4;
-                                        nameLen -= (nameLen & 0x3); // nameLen % 4  (alignment per four bytes)
-                                        iconData.NameAndData = (wchar_t*)malloc(nameLen);
-                                        if (iconData.NameAndData != NULL)
-                                        {
-                                            memcpy(iconData.NameAndData, f->Name, nameLenBytes);                  // name +
-                                            memset(iconData.NameAndData + f->NameLen, 0, nameLen - nameLenBytes); // zeroes alignment
-
-                                            iconData.SetFlag(0); // so far not loaded icon (plugin-icon)
-                                                                 // need to allocate space for bitmaps, can't be done in thread
-                                            iconData.SetIndex(IconCache->AllocIcon(NULL, NULL));
-                                            if (iconData.GetIndex() != -1)
-                                            {
-                                                IconCache->Add(iconData);
-                                                if (!IconCache->IsGood())
-                                                {
-                                                    free(iconData.NameAndData);
-                                                    IconCache->ResetState();
-                                                }
-                                            }
-                                            else
-                                                free(iconData.NameAndData);
-                                        }
-                                    }
-                                }
-                                if (debugCount != Files->Count + Dirs->Count)
-                                {
-                                    TRACE_E("CFilesWindow::ReadDirectory(): unexpected situation: different count of filtered items "
-                                            "for icon-reading ("
-                                            << debugCount << ") and panel (" << Files->Count + Dirs->Count << ")!");
-                                }
-                            }
-
-                            // waking up icon-reading
-                            if (IconCache->Count > 1)
-                                IconCache->SortArray(0, IconCache->Count - 1, &PluginData);
-                            WakeupIconCacheThread(); // start to load icons
-                        }
-                        else
-                            TRACE_E("Unexpected situation (1) in v CFilesWindow::ReadDirectory().");
-                    }
-                }
-            }
-            else
-            {
-                TRACE_E("Unexpected situation (2) in CFilesWindow::ReadDirectory().");
-                DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
-                // setting of icon size for IconCache
-                CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
-                IconCache->SetIconSize(iconSize);
-                //        TRACE_I("ReadDirectory: end");
-                return FALSE;
-            }
-        }
+        if (Is(ptZIPArchive)) RefreshDiskFreeSpace();
+        auto listing = PrepareProviderListing(GetPanelType(), Is(ptZIPArchive) ? GetArchiveDir() : GetPluginFSDir(), PluginData,
+            Is(ptZIPArchive) ? GetZIPPath() : L"", Is(ptZIPArchive) ? GetZIPArchiveDate() : FILETIME{}, GetPluginIconsType(), ValidFileData);
+        if (!listing) return FALSE;
+        InstallProviderListing(std::move(listing));
     }
     DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
 
@@ -1698,6 +1080,12 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh)
     // the matching note in files_window_delete_email.cpp.
 
     //  TRACE_I("ReadDirectory: end");
+    if (!StagingPathChange)
+    {
+        const BOOL wasUnavailable = !TabListingAvailable;
+        TabListingAvailable = TRUE;
+        if (wasUnavailable && Is(ptDisk)) DirectoryLineSetText();
+    }
     return TRUE;
 }
 
@@ -2846,4 +2234,723 @@ void CFilesWindow::UpdateDriveIcon(BOOL check)
             }
         }
     }
+}
+
+
+CPreparedProviderListing::CPreparedProviderListing(CFilesWindow& panel, CPanelType kind, CSalamanderDirectory* directory,
+    const CPluginDataInterfaceEncapsulation& data, const std::wstring& inner, FILETIME date, int icons, DWORD valid)
+    : Kind(kind), Directory(directory), PluginData(data), Inner(inner), ArchiveDate(date), IconsType(icons),
+      View(panel.ViewTemplate, valid, &panel == MainWindow->LeftPanel),
+      FileRows(std::make_unique<CFilesArray>()), DirRows(std::make_unique<CFilesArray>()), Icons(std::make_unique<CIconCache>())
+{
+    FileRows->SetDeleteData(FALSE); DirRows->SetDeleteData(FALSE);
+    View.Good = BuildPanelColumnsTemplate(View.TemplateColumns, View.View, FALSE, View.Left) != FALSE;
+    if (View.TemplateColumns.Count) View.Columns.Add(View.TemplateColumns.GetData(), View.TemplateColumns.Count);
+    View.Good = View.Good && View.Columns.IsGood();
+    FilterPanelColumns(View.Columns, valid);
+}
+CPreparedProviderListing::~CPreparedProviderListing() { delete SimplePluginIcons; }
+CFilesArray* CPreparedProviderListing::GetArchiveDirFiles() const { return Directory->GetFiles(Inner.c_str()); }
+CFilesArray* CPreparedProviderListing::GetArchiveDirDirs() const { return Directory->GetDirs(Inner.c_str()); }
+CFilesArray* CPreparedProviderListing::GetFSFiles() const { return Directory->GetFiles(L""); }
+CFilesArray* CPreparedProviderListing::GetFSDirs() const { return Directory->GetDirs(L""); }
+CIconSizeEnum CPreparedProviderListing::GetIconSizeForCurrentViewMode() const
+{
+    return View.View->Mode == VIEW_MODE_ICONS ? ICONSIZE_32 :
+        View.View->Mode == VIEW_MODE_TILES || View.View->Mode == VIEW_MODE_THUMBNAILS ? ICONSIZE_48 : ICONSIZE_16;
+}
+BOOL CPreparedProviderListing::Read(CFilesWindow& panel, BOOL filesOnly)
+{
+    if (!View.Good || !Directory) return FALSE;
+    auto* Files = FileRows.get(); auto* Dirs = DirRows.get(); auto* IconCache = Icons.get();
+    auto& Filter = panel.Filter; const BOOL FilterEnabled = panel.FilterEnabled;
+    CNames emptyHidden;
+    auto& HiddenNames = PreserveHidden ? panel.HiddenNames : emptyHidden;
+
+        if (Is(ptZIPArchive))
+        {
+
+
+            if (PluginData.NotEmpty())
+            {
+                CSalamanderView view(View);
+                PluginData.SetupView(View.Left, &view, GetZIPPath(),
+                                     GetArchiveDir()->GetUpperDir(GetZIPPath()));
+            }
+
+            // setting of icon size for IconCache
+            CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
+            IconCache->SetIconSize(iconSize);
+
+            CFilesArray* ZIPFiles = GetArchiveDirFiles();
+            CFilesArray* ZIPDirs = GetArchiveDirDirs();
+
+            Files->SetDeleteData(FALSE); // only a shallow copy of data
+            Dirs->SetDeleteData(FALSE);  // only a shallow copy of data
+
+            if (ZIPFiles != NULL && ZIPDirs != NULL)
+            {
+                // see comment in case of ptPluginFS
+                Files->SetDelta(DeltaForTotalCount(ZIPFiles->Count));
+                Dirs->SetDelta(DeltaForTotalCount(ZIPDirs->Count));
+
+                int i;
+                for (i = 0; i < ZIPFiles->Count; i++)
+                {
+                    CFileData* f = &ZIPFiles->At(i);
+                    if (Configuration.NotHiddenSystemFiles &&
+                        (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
+                         (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
+                    { // skip hidden file/directory
+                        HiddenFilesCount++;
+                        HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
+                        continue;
+                    }
+
+                    // Name is the exact wide name now (NameW retired at P1.3);
+                    // no re-derivation needed.
+                    if (FilterEnabled)
+                    {
+                        if (!Filter.AgreeMasks(f->Name, NULL))
+                        {
+                            HiddenFilesCount++;
+                            HiddenDirsFilesReason |= HIDDEN_REASON_FILTER;
+                            continue;
+                        }
+                    }
+
+                    //--- if the name is occupied in the array HiddenNames, we will discard it
+                    if (HiddenNames.Contains(FALSE, f->Name))
+                    {
+                        HiddenFilesCount++;
+                        HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
+                        continue;
+                    }
+
+                    Files->Add(*f);
+                }
+                CFileData upDir;
+                static wchar_t buffUp[] = L"..";
+                upDir.Name = buffUp; // free() won't be called, we can afford ".."
+                upDir.Ext = upDir.Name + 2;
+                upDir.Size = CQuadWord(0, 0);
+                upDir.Attr = 0;
+                upDir.LastWrite = GetZIPArchiveDate();
+                upDir.DosName = NULL;
+                upDir.PluginData = 0; // 0 just like that, plug-in will overwrite it with its value
+                upDir.NameLen = 2;
+                upDir.Hidden = 0;
+                upDir.IsLink = 0;
+                upDir.IsOffline = 0;
+                upDir.Association = 0;
+                upDir.Selected = 0;
+                upDir.Shared = 0;
+                upDir.Archive = 0;
+                upDir.SizeValid = 0;
+                upDir.Dirty = 0; // unnecessary, just for form
+                upDir.CutToClip = 0;
+                upDir.IconOverlayIndex = ICONOVERLAYINDEX_NOTUSED;
+                upDir.IconOverlayDone = 0;
+
+                if (PluginData.NotEmpty())
+                    PluginData.GetFileDataForUpDir(GetZIPPath(), upDir);
+
+                if (!filesOnly) Dirs->Add(upDir);
+                for (i = 0; i < ZIPDirs->Count; i++)
+                {
+                    CFileData* f = &ZIPDirs->At(i);
+                    if (Configuration.NotHiddenSystemFiles &&
+                        (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
+                         (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
+                    { // skip hidden file/directory
+                        HiddenDirsCount++;
+                        HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
+                        continue;
+                    }
+
+                    //--- if the name is occupied in the array HiddenNames, we will discard it
+                    if (HiddenNames.Contains(TRUE, f->Name))
+                    {
+                        HiddenDirsCount++;
+                        HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
+                        continue;
+                    }
+
+                    if (!filesOnly) Dirs->Add(*f);
+                }
+                if (!Files->IsGood() || !Dirs->IsGood())
+                {
+                    if (!Files->IsGood())
+                        Files->ResetState();
+                    if (!Dirs->IsGood())
+                        Dirs->ResetState();
+                    //          TRACE_I("ReadDirectory: end");
+                    return FALSE;
+                }
+            }
+            else
+            {
+                //        TRACE_I("ReadDirectory: end");
+                return FALSE; // the directory has ceased to exist ...
+            }
+
+            // sorting of Files and Dirs according to the current sorting method
+            SortFilesAndDirectories(Files, Dirs, panel.SortType, panel.ReverseSort, Configuration.SortDirsByName);
+
+            UseSystemIcons = !Configuration.UseSimpleIconsInArchives;
+            if (UseSystemIcons)
+            {
+                // preparing for loading of icons
+                IconCacheValid = FALSE;
+
+                int i;
+                for (i = 0; i < Associations.Count; i++)
+                {
+                    if (Associations[i].GetIndex(iconSize) == -3)
+                        Associations[i].SetIndex(-1, iconSize);
+                }
+
+                // getting of necessary static icons (we won't unpack them)
+                for (i = 0; i < Files->Count; i++)
+                {
+                    // wchar_t*: CAssociationData::ExtensionAndData (returned here by
+                    // IsAssociatedStatic) is a packed [extension][DWORD-aligned zero padding]
+                    // [icon-location text] wchar_t* buffer (CAssociations::InsertData, icncache.cpp) -
+                    // never char* since the P1.5bc icncache widening.
+                    const wchar_t* iconLocation = NULL;
+                    CFileData* f = &Files->At(i);
+
+                    if (*f->Ext != 0) // an extension exists
+                    {
+                        /*
+            if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
+            {
+              f->Association = TRUE;
+              f->Archive = TRUE;
+            }
+            else
+            {
+*/
+                        const std::wstring extension = sally::text::Fold(f->Ext);
+                        f->Association = Associations.IsAssociatedStatic(extension.c_str(), iconLocation, iconSize);
+                        f->Archive = FALSE;
+                        /*
+            }
+*/
+                    }
+                    else
+                    {
+                        f->Association = FALSE;
+                        f->Archive = FALSE;
+                    }
+
+                    if (iconLocation != NULL)
+                    {
+                        CIconData iconData;
+                        iconData.FSFileData = NULL;
+                        iconData.SetReadingDone(0); // just for form
+                        // NameAndData/ExtensionAndData are wchar_t* now, so 'size'/
+                        // 'nameLen' must be BYTE offsets (matching InsertData's own '(size + 3) & ~3'
+                        // alignment) even though wcslen()/NameLen are WCHAR counts - the old char-count
+                        // math allocated/copied half the bytes these strings actually need. Pointer
+                        // arithmetic on the wchar_t* buffers stays in WCHAR units.
+                        int size = (int)((wcslen(iconLocation) + 1) * sizeof(wchar_t));
+                        size = (size + 3) & ~3;                                       // align to four bytes
+                        const wchar_t* s = iconLocation + size / sizeof(wchar_t); // skip alignment from zeros
+                        int len = (int)wcslen(s);
+                        if (len > 0) // icon-location is not empty
+                        {
+                            int nameLenBytes = f->NameLen * (int)sizeof(wchar_t);
+                            int nameLen = nameLenBytes + 4;
+                            nameLen -= (nameLen & 0x3); // nameLen % 4  (alignment per four bytes)
+                            int iLenBytes = (int)((len + 1) * sizeof(wchar_t));
+                            iconData.NameAndData = (wchar_t*)malloc(nameLen + iLenBytes);
+                            if (iconData.NameAndData != NULL)
+                            {
+                                memcpy(iconData.NameAndData, f->Name, nameLenBytes);                  // name +
+                                memset(iconData.NameAndData + f->NameLen, 0, nameLen - nameLenBytes); // zeroes alignment +
+                                memcpy(iconData.NameAndData + nameLen / sizeof(wchar_t), s, iLenBytes); // icon-location + '\0'
+
+                                iconData.SetFlag(3); // not-loaded icon given by icon-location only
+                                                     // we need to allocate space for bitmaps, can't be done in thread
+                                iconData.SetIndex(IconCache->AllocIcon(NULL, NULL));
+                                if (iconData.GetIndex() != -1)
+                                {
+                                    IconCache->Add(iconData);
+                                    if (!IconCache->IsGood())
+                                    {
+                                        free(iconData.NameAndData);
+                                        IconCache->ResetState();
+                                    }
+                                }
+                                else
+                                    free(iconData.NameAndData);
+                            }
+                        }
+                    }
+                }
+
+                // waking up icon-reading
+                if (IconCache->Count > 1)
+                    IconCache->SortArray(0, IconCache->Count - 1, NULL);
+                WakeIcons = TRUE; // start to load icons
+            }
+            else
+            {
+                int i;
+                for (i = 0; i < Files->Count; i++)
+                {
+                    CFileData* f = &Files->At(i);
+
+                    if (*f->Ext != 0) // an extension exists
+                    {
+                        /*
+            if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
+            {
+              f->Association = TRUE;
+              f->Archive = TRUE;
+            }
+            else
+            {
+*/
+                        const std::wstring extension = sally::text::Fold(f->Ext);
+                        f->Association = Associations.IsAssociated(extension.c_str());
+                        f->Archive = FALSE;
+                        /*
+            }
+*/
+                    }
+                    else
+                    {
+                        f->Association = FALSE;
+                        f->Archive = FALSE;
+                    }
+                }
+            }
+        }
+        else
+        {
+            if (Is(ptPluginFS))
+            {
+
+
+                if (PluginData.NotEmpty())
+                {
+                    CSalamanderView view(View);
+                    PluginData.SetupView(View.Left, &view, NULL, NULL);
+                }
+
+                // setting of icon size for IconCache
+                CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
+                IconCache->SetIconSize(iconSize);
+
+                CFilesArray* FSFiles = GetFSFiles();
+                CFilesArray* FSDirs = GetFSDirs();
+
+                Files->SetDeleteData(FALSE); // only shallow copy of data
+                Dirs->SetDeleteData(FALSE);  // only shallow copy of data
+
+                if (FSFiles != NULL && FSDirs != NULL)
+                {
+                    // The Undelete plugin can show tens of thousands of files in one heap in the merged directory
+                    // and the reallocation of CFilesArray after implicit 200 items then took several seconds.
+                    // Because we know the number of items in advance, we can choose a better strategy for reallocations.
+                    Files->SetDelta(DeltaForTotalCount(FSFiles->Count));
+                    Dirs->SetDelta(DeltaForTotalCount(FSDirs->Count));
+
+                    int i;
+                    for (i = 0; i < FSFiles->Count; i++)
+                    {
+                        CFileData* f = &FSFiles->At(i);
+
+                        if (Configuration.NotHiddenSystemFiles &&
+                            (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
+                             (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
+                        { // skip hidden file/directory
+                            HiddenFilesCount++;
+                            HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
+                            continue;
+                        }
+
+                        // Name is the exact wide name now (NameW retired at P1.3);
+                        // no re-derivation needed.
+                        if (FilterEnabled)
+                        {
+                            if (!Filter.AgreeMasks(f->Name, NULL))
+                            {
+                                HiddenFilesCount++;
+                                HiddenDirsFilesReason |= HIDDEN_REASON_FILTER;
+                                continue;
+                            }
+                        }
+
+                        //--- if the name is occupied in the array HiddenNames, we will discard it
+                        if (HiddenNames.Contains(FALSE, f->Name))
+                        {
+                            HiddenFilesCount++;
+                            HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
+                            continue;
+                        }
+
+                        Files->Add(*f);
+                    }
+
+                    for (i = 0; i < FSDirs->Count; i++)
+                    {
+                        CFileData* f = &FSDirs->At(i);
+                        if (Configuration.NotHiddenSystemFiles &&
+                            (f->Hidden || // both Hidden and Attr are nulled if they are invalid -> tests fail
+                             (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
+                        { // skip hidden file/directory
+                            HiddenDirsCount++;
+                            HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
+                            continue;
+                        }
+
+                        //--- if the name is occupied in the array HiddenNames, we will discard it
+                        if (HiddenNames.Contains(TRUE, f->Name))
+                        {
+                            HiddenDirsCount++;
+                            HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
+                            continue;
+                        }
+
+                        if (!filesOnly) Dirs->Add(*f);
+                    }
+
+                    if (!Files->IsGood() || !Dirs->IsGood())
+                    {
+                        if (!Files->IsGood())
+                            Files->ResetState();
+                        if (!Dirs->IsGood())
+                            Dirs->ResetState();
+                        //            TRACE_I("ReadDirectory: end");
+                        return FALSE;
+                    }
+                }
+                else
+                {
+                    //          TRACE_I("ReadDirectory: end");
+                    return FALSE; // the directory has ceased to exist ...
+                }
+
+                // if the panel is empty, we will set infoline to "No files found"
+                if (Files->Count + Dirs->Count == 0)
+                {
+                    std::wstring buff;
+                    std::vector<sally::unicode::WideTextRange> varPlacements;
+                    if (PluginData.NotEmpty() &&
+                        PluginData.GetInfoLineContent(View.Left ? PANEL_LEFT : PANEL_RIGHT,
+                                                      NULL, FALSE, 0, 0, TRUE, CQuadWord(0, 0), buff,
+                                                      varPlacements))
+                    {
+                        StatusText = std::move(buff);
+                        StatusRanges = std::move(varPlacements);
+                    }
+                    else
+                        StatusText = LoadStrW(IDS_NOFILESFOUND); // wide - see files_window_windowproc.cpp's WM_USER_SELCHANGED fix
+                }
+
+                // sorting of Files and Dirs according to the current sorting method
+                SortFilesAndDirectories(Files, Dirs, panel.SortType, panel.ReverseSort, Configuration.SortDirsByName);
+
+                if (GetPluginIconsType() == pitFromRegistry)
+                {
+                    UseSystemIcons = TRUE; // for simplification of draw-item in panel
+
+                    // preparing for loading of icons
+                    IconCacheValid = FALSE;
+
+                    int i;
+                    for (i = 0; i < Associations.Count; i++)
+                    {
+                        if (Associations[i].GetIndex(iconSize) == -3)
+                            Associations[i].SetIndex(-1, iconSize);
+                    }
+
+                    // getting of necessary static icons (we won't unpack anything)
+                    for (i = 0; i < Files->Count; i++)
+                    {
+                        // wchar_t*: CAssociationData::ExtensionAndData (returned here
+                        // by IsAssociatedStatic) is a packed [extension][DWORD-aligned zero padding]
+                        // [icon-location text] wchar_t* buffer (CAssociations::InsertData,
+                        // icncache.cpp) - never char* since the P1.5bc icncache widening.
+                        const wchar_t* iconLocation = NULL;
+                        CFileData* f = &Files->At(i);
+
+                        if (*f->Ext != 0) // an extension exists
+                        {
+                            /*
+              if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
+              {
+                f->Association = TRUE;
+                f->Archive = TRUE;
+              }
+              else
+              {
+*/
+                            const std::wstring extension = sally::text::Fold(f->Ext);
+                            f->Association = Associations.IsAssociatedStatic(extension.c_str(), iconLocation, iconSize);
+                            f->Archive = FALSE;
+                            /*
+              }
+*/
+                        }
+                        else
+                        {
+                            f->Association = FALSE;
+                            f->Archive = FALSE;
+                        }
+
+                        if (iconLocation != NULL)
+                        {
+                            CIconData iconData;
+                            iconData.FSFileData = NULL;
+                            iconData.SetReadingDone(0); // just for form
+                            // NameAndData/ExtensionAndData are wchar_t* now, so 'size'/
+                            // 'nameLen' must be BYTE offsets (matching InsertData's own
+                            // '(size + 3) & ~3' alignment) even though wcslen()/NameLen are WCHAR
+                            // counts - the old char-count math allocated/copied half the bytes these
+                            // strings actually need. Pointer arithmetic on the wchar_t* buffers stays
+                            // in WCHAR units.
+                            int size = (int)((wcslen(iconLocation) + 1) * sizeof(wchar_t));
+                            size = (size + 3) & ~3;                                       // align to four bytes
+                            const wchar_t* s = iconLocation + size / sizeof(wchar_t); // skip alignment from zeros
+                            int len = (int)wcslen(s);
+                            if (len > 0) // icon-location is not empty
+                            {
+                                int nameLenBytes = f->NameLen * (int)sizeof(wchar_t);
+                                int nameLen = nameLenBytes + 4;
+                                nameLen -= (nameLen & 0x3); // nameLen % 4  (alignment per four bytes)
+                                int iLenBytes = (int)((len + 1) * sizeof(wchar_t));
+                                iconData.NameAndData = (wchar_t*)malloc(nameLen + iLenBytes);
+                                if (iconData.NameAndData != NULL)
+                                {
+                                    memcpy(iconData.NameAndData, f->Name, nameLenBytes);                  // name +
+                                    memset(iconData.NameAndData + f->NameLen, 0, nameLen - nameLenBytes); // zeroes alignment +
+                                    memcpy(iconData.NameAndData + nameLen / sizeof(wchar_t), s, iLenBytes); // icon-location + '\0'
+
+                                    iconData.SetFlag(3); // not-loaded icon given by icon-location only
+                                                         // we need to allocate space for bitmaps, can't be done in thread
+                                    iconData.SetIndex(IconCache->AllocIcon(NULL, NULL));
+                                    if (iconData.GetIndex() != -1)
+                                    {
+                                        IconCache->Add(iconData);
+                                        if (!IconCache->IsGood())
+                                        {
+                                            free(iconData.NameAndData);
+                                            IconCache->ResetState();
+                                        }
+                                    }
+                                    else
+                                        free(iconData.NameAndData);
+                                }
+                            }
+                        }
+                    }
+
+                    // waking up icon-reading
+                    if (IconCache->Count > 1)
+                        IconCache->SortArray(0, IconCache->Count - 1, NULL);
+                    WakeIcons = TRUE; // start to load icons
+                }
+                else
+                {
+                    if (GetPluginIconsType() == pitFromPlugin)
+                    {
+#ifdef _DEBUG // most likely no error, just it shouldn't happen theoretically
+                        if (SimplePluginIcons != NULL)
+                            TRACE_E("SimplePluginIcons is not NULL before GetSimplePluginIcons().");
+#endif // _DEBUG
+                        SimplePluginIcons = PluginData.GetSimplePluginIcons(iconSize);
+                        if (SimplePluginIcons == NULL) // not a success -> degradation to pitSimple
+                        {
+                            SetPluginIconsType(pitSimple);
+                        }
+                    }
+
+                    if (GetPluginIconsType() == pitSimple)
+                    {
+                        UseSystemIcons = FALSE; // for simplification of draw-item in panel
+
+                        int i;
+                        for (i = 0; i < Files->Count; i++)
+                        {
+                            CFileData* f = &Files->At(i);
+
+                            if (*f->Ext != 0) // an extension exists
+                            {
+                                /*
+                if (PackerFormatConfig.PackIsArchive(f->Name))   // is it an archive which we can process?
+                {
+                  f->Association = TRUE;
+                  f->Archive = TRUE;
+                }
+                else
+                {
+  */
+                                const std::wstring extension = sally::text::Fold(f->Ext);
+                                f->Association = Associations.IsAssociated(extension.c_str());
+                                f->Archive = FALSE;
+                                /*
+                }
+  */
+                            }
+                            else
+                            {
+                                f->Association = FALSE;
+                                f->Archive = FALSE;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (GetPluginIconsType() == pitFromPlugin)
+                        {
+                            UseSystemIcons = TRUE; // for simplification of draw-item in panel
+
+                            // SimplePluginIcons is already set (code before GetPluginIconsType() == pitSimple)
+
+                            // preparing for loading of icons
+                            IconCacheValid = FALSE;
+
+                            // file/directories which don't have a simple icon will be addeed to icon-cache
+                            {
+                                CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory::FS-icons-from-plugin");
+
+                                int count = FSFiles->Count + FSDirs->Count;
+                                int debugCount = 0;
+                                int i;
+                                for (i = 0; i < count; i++)
+                                {
+                                    BOOL isDir = i < FSDirs->Count;
+                                    if (filesOnly && isDir) continue;
+                                    CFileData* f = (isDir ? &FSDirs->At(i) : &FSFiles->At(i - FSDirs->Count));
+
+                                    // need a pointer to CFileData for PluginFSDir, because moving occurs in Files and Dirs
+                                    // e.g. when sorting (Files and Dirs are arrays of CFileData, not (CFileData *), that's why these problems exist)
+                                    if (Configuration.NotHiddenSystemFiles &&
+                                        (f->Hidden || //both Hidden and Attr are zeroed if they are invalid -> tests fail
+                                         (f->Attr & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))))
+                                    { // skip hidden file/directory
+                                        continue;
+                                    }
+                                    if (!isDir)
+                                    {
+                                        // Name is the exact wide name now (NameW
+                                        // retired at P1.3); no re-derivation needed.
+                                        if (FilterEnabled)
+                                        {
+                                            if (!Filter.AgreeMasks(f->Name, NULL))
+                                                continue;
+                                        }
+                                    }
+                                    //--- if the name is occupied in the array HiddenNames, we will discard it
+                                    if (HiddenNames.Contains(isDir, f->Name))
+                                        continue;
+                                    debugCount++;
+
+                                    if ((!isDir || i != 0 || wcscmp(f->Name, L"..") != 0) &&
+                                        !PluginData.HasSimplePluginIcon(*f, isDir)) // add to icon-cache?
+                                    {
+                                        CIconData iconData;
+                                        iconData.FSFileData = f;
+                                        iconData.SetReadingDone(0); // just for form
+                                        // NameAndData is wchar_t*; f->NameLen is a
+                                        // WCHAR count (spl_com.h), so the DWORD-alignment and buffer
+                                        // size must be computed in BYTES - the old char-count math
+                                        // allocated/copied half the name's actual bytes.
+                                        int nameLenBytes = f->NameLen * (int)sizeof(wchar_t);
+                                        int nameLen = nameLenBytes + 4;
+                                        nameLen -= (nameLen & 0x3); // nameLen % 4  (alignment per four bytes)
+                                        iconData.NameAndData = (wchar_t*)malloc(nameLen);
+                                        if (iconData.NameAndData != NULL)
+                                        {
+                                            memcpy(iconData.NameAndData, f->Name, nameLenBytes);                  // name +
+                                            memset(iconData.NameAndData + f->NameLen, 0, nameLen - nameLenBytes); // zeroes alignment
+
+                                            iconData.SetFlag(0); // so far not loaded icon (plugin-icon)
+                                                                 // need to allocate space for bitmaps, can't be done in thread
+                                            iconData.SetIndex(IconCache->AllocIcon(NULL, NULL));
+                                            if (iconData.GetIndex() != -1)
+                                            {
+                                                IconCache->Add(iconData);
+                                                if (!IconCache->IsGood())
+                                                {
+                                                    free(iconData.NameAndData);
+                                                    IconCache->ResetState();
+                                                }
+                                            }
+                                            else
+                                                free(iconData.NameAndData);
+                                        }
+                                    }
+                                }
+                                if (debugCount != Files->Count + Dirs->Count)
+                                {
+                                    TRACE_E("CFilesWindow::ReadDirectory(): unexpected situation: different count of filtered items "
+                                            "for icon-reading ("
+                                            << debugCount << ") and panel (" << Files->Count + Dirs->Count << ")!");
+                                }
+                            }
+
+                            // waking up icon-reading
+                            if (IconCache->Count > 1)
+                                IconCache->SortArray(0, IconCache->Count - 1, &PluginData);
+                            WakeIcons = TRUE; // start to load icons
+                        }
+                        else
+                            TRACE_E("Unexpected situation (1) in v CFilesWindow::ReadDirectory().");
+                    }
+                }
+            }
+            else
+            {
+                TRACE_E("Unexpected situation (2) in CFilesWindow::ReadDirectory().");
+                // setting of icon size for IconCache
+                CIconSizeEnum iconSize = GetIconSizeForCurrentViewMode();
+                IconCache->SetIconSize(iconSize);
+                //        TRACE_I("ReadDirectory: end");
+                return FALSE;
+            }
+        }
+
+    return View.Good && Files->IsGood() && Dirs->IsGood();
+}
+
+std::unique_ptr<CPreparedProviderListing> CFilesWindow::PrepareProviderListing(CPanelType kind, CSalamanderDirectory* directory,
+    const CPluginDataInterfaceEncapsulation& data, const std::wstring& inner, FILETIME date, int icons, DWORD valid, bool preserveHidden)
+{
+    auto listing = std::make_unique<CPreparedProviderListing>(*this, kind, directory, data, inner, date, icons, valid);
+    listing->PreserveHidden = preserveHidden;
+    if (!listing->Read(*this, !ShowFoldersInPanel)) return {};
+    return listing;
+}
+
+void CFilesWindow::InstallProviderListing(std::unique_ptr<CPreparedProviderListing> listing) noexcept
+{
+    SleepIconCacheThread();
+    auto* oldFiles = Files; auto* oldDirs = Dirs; auto* oldIcons = IconCache; auto* oldSimple = SimplePluginIcons;
+    Files = listing->FileRows.release(); Dirs = listing->DirRows.release(); IconCache = listing->Icons.release();
+    SimplePluginIcons = listing->SimplePluginIcons; listing->SimplePluginIcons = nullptr;
+    ViewTemplate = listing->View.View; Columns.Swap(listing->View.Columns); ColumnsTemplate.Swap(listing->View.TemplateColumns);
+    ColumnsTemplateIsForDisk = FALSE; GetPluginIconIndex = listing->View.IconCallback;
+    SetPluginIconsType(listing->IconsType);
+    UseSystemIcons = listing->UseSystemIcons; UseThumbnails = FALSE; IconCacheValid = listing->IconCacheValid;
+    HiddenFilesCount = listing->HiddenFilesCount; HiddenDirsCount = listing->HiddenDirsCount;
+    HiddenDirsFilesReason = listing->HiddenDirsFilesReason;
+    SortedWithRegSet = Configuration.SortUsesLocale; SortedWithDetectNum = Configuration.SortDetectNumbers;
+    TabListingAvailable = TRUE; SelectedCount = 0;
+    delete oldFiles; delete oldDirs; delete oldIcons; delete oldSimple;
+    try
+    {
+    const auto mode = ViewTemplate->Mode == VIEW_MODE_BRIEF ? vmBrief : ViewTemplate->Mode == VIEW_MODE_ICONS ? vmIcons :
+        ViewTemplate->Mode == VIEW_MODE_THUMBNAILS ? vmThumbnails : ViewTemplate->Mode == VIEW_MODE_TILES ? vmTiles : vmDetailed;
+    ListBox->SetMode(mode, HeaderLineVisible && mode == vmDetailed);
+    DirectoryLine->SetHidden(HiddenFilesCount, HiddenDirsCount);
+    if (!listing->StatusText.empty() && StatusLine->SetText(listing->StatusText.c_str()))
+        StatusLine->SetSubTexts(listing->StatusRanges.data(), listing->StatusRanges.size());
+    if (listing->WakeIcons) WakeupIconCacheThread();
+    }
+    catch (const std::bad_alloc&) { OutputDebugStringW(L"Provider listing accepted; deferred presentation update.\n"); }
 }

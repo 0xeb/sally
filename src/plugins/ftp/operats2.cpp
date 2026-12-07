@@ -975,15 +975,15 @@ BOOL CFTPOperation::GetConnectLogMsg(BOOL isReconnect, std::string& text, int at
                                                   "<Unicode proxy profile>", proxyNameForLog) &&
                      GetProxyTypeName(ProxyServer->ProxyType, proxyTypeName) &&
                      FTPFormatString(text, LoadStr(IDS_PRXSRVRECONLOGHEADER), hostBytes.c_str(), Port, userBytes.c_str(),
-                                      proxyNameForLog.c_str(), proxyTypeName.c_str(),
-                                      proxyHostBytes.c_str(), ProxyServer->ProxyPort,
-                                     proxyUserBytes.c_str(), connectToHostBytes.c_str(), inet_ntoa(srvAddr),
+                                     proxyNameForLog.c_str(), proxyTypeName.c_str(),
+                                     proxyHostBytes.c_str(), ProxyServer->ProxyPort,
+                                     proxyUserBytes.c_str(), connectToHostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(),
                                      ConnectToPort, attemptNumber, dateTime);
         }
         else
         {
-            result = result && FTPFormatString(text, LoadStr(IDS_RECONLOGHEADER), connectToHostBytes.c_str(), inet_ntoa(srvAddr), ConnectToPort,
-                                     attemptNumber, dateTime);
+            result = result && FTPFormatString(text, LoadStr(IDS_RECONLOGHEADER), connectToHostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), ConnectToPort,
+                                               attemptNumber, dateTime);
         }
     }
     else if (ProxyServer != NULL)
@@ -995,12 +995,12 @@ BOOL CFTPOperation::GetConnectLogMsg(BOOL isReconnect, std::string& text, int at
                                               "<Unicode proxy profile>", proxyNameForLog) &&
                  GetProxyTypeName(ProxyServer->ProxyType, proxyTypeName) &&
                  FTPFormatString(text, LoadStr(IDS_PRXSRVWORKERCONLOGHDR), hostBytes.c_str(), Port, userBytes.c_str(),
-                                  proxyNameForLog.c_str(), proxyTypeName.c_str(),
-                                  proxyHostBytes.c_str(), ProxyServer->ProxyPort,
-                                 proxyUserBytes.c_str(), connectToHostBytes.c_str(), inet_ntoa(srvAddr), ConnectToPort);
+                                 proxyNameForLog.c_str(), proxyTypeName.c_str(),
+                                 proxyHostBytes.c_str(), ProxyServer->ProxyPort,
+                                 proxyUserBytes.c_str(), connectToHostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), ConnectToPort);
     }
     else
-        result = result && FTPFormatString(text, LoadStr(IDS_WORKERCONLOGHDR), connectToHostBytes.c_str(), inet_ntoa(srvAddr), ConnectToPort);
+        result = result && FTPFormatString(text, LoadStr(IDS_WORKERCONLOGHDR), connectToHostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), ConnectToPort);
     HANDLES(LeaveCriticalSection(&OperCritSect));
     return result;
 }
@@ -1337,6 +1337,25 @@ CFTPOperation::GetOperationState(BOOL calledFromSetupCloseButton)
         LastReportedOperState = state;
     HANDLES(LeaveCriticalSection(&OperCritSect));
     return state;
+}
+
+void CFTPOperation::ReportDestinationIfComplete()
+{
+    // Queue lifetime is owned by this operation; the dialog holds it alive.
+    // Never enter the host capability while holding either FTP lock.
+    if (!Queue || !Queue->AllItemsDone()) return;
+    sally::plugin_actions::OperationDestination completed;
+    std::wstring container, fsName;
+    HANDLES(EnterCriticalSection(&OperCritSect));
+    if (ChildItemsNotDone == 0 && ChildItemsSkipped == 0 && ChildItemsFailed == 0 && ChildItemsUINeeded == 0)
+    {
+        completed = std::move(Destination);
+        container.swap(DestinationContainer); fsName.swap(DestinationFsName);
+    }
+    HANDLES(LeaveCriticalSection(&OperCritSect));
+    if (!container.empty())
+        if (fsName.empty()) completed.Complete(true, container);
+        else completed.Complete(true, fsName, 2, container);
 }
 
 void CFTPOperation::DebugGetCounters(int* childItemsNotDone, int* childItemsSkipped,

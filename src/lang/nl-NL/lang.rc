@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "items veranderen.",IDC_STATIC_8,175,181,60,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Schermen"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,193,12
     CONTROL         "Mappen behandelen alsof ze e&xtensies hebben(laat extensies in Ext kolom zien)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,278,12
-    LTEXT           "Tabbladen",IDC_STATIC_10,1,232,36,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,39,236,258,1
-    CONTROL         "Nieuwe tabbladen openen aan het eind van de ta&bbladbalk",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Sn&eltoetsen van Total Commander voor tabbladen (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,282,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Tabbladen"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "Algemeen",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Nieuwe tabbladen openen aan het eind van de ta&bbladbalk",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Mappenboom",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Nieuw gemaakte mappen in de boom selecteren",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Mappen tonen in bestandstabbladen die aan een boom zijn gekoppeld (&F)",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Wisselen van tabblad verandert de andere kant niet.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "Tijdens het typen volgt de gekoppelde bestandsweergave:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Doelsuggesties",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Als er tegen&over geen bruikbaar doel zichtbaar is:",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "&Doelmap:",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "Blade&ren...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "Namen van &Instellingen:"
     IDS_ACTION_FIND_IGNORE_NAMES "&Mappen tijdens zoeken overslaan:"
     IDS_ACTION_FIND_IGNORE_CHANGED "De lijst met genegeerde mappen is in een ander venster gewijzigd. Uw wijzigingen zijn niet toegepast."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Mappen&boom\tCtrl+Shift+E"
+    IDS_TREE_FILES "Bestanden"
+    IDS_TREE_RETRY "&Opnieuw"
+    IDS_TREE_LOADING "%s lezen..."
+    IDS_TREE_UNAVAILABLE "Deze locatie is niet beschikbaar in een lokale mappenboom."
+    IDS_TREE_LOWMEM "Onvoldoende geheugen. Lees de map opnieuw in."
+    IDS_TREE_SHOWOWNER "Bijbehorende boom tonen"
+    IDS_TREE_SHOWFILES "Bijbehorend bestandenpaneel tonen"
+    IDS_TREE_MENU "Tabbladmenu"
+    IDS_TREE_STOP "Lezen &stoppen"
+    IDS_TREE_OWNED "Dit bestandentabblad hoort bij de boom. Sluit of wijzig de bijbehorende boom."
+    IDS_TREE_ROOTOP "Deze bewerking vereist een map. De hoofdmap van een schijf is niet toegestaan."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Lezen gestopt."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Laatste gewone tabblad aan de overkant (standaard)"
+    IDS_DESTINATION_ASK "Elke keer een doel kiezen"
+    IDS_DESTINATION_NEAREST "Dichtstbijzijnde gewone tabblad (eerst links)"
+    IDS_DESTINATION_SUCCESS "Laatste geslaagde doel"
+    IDS_DESTINATION_FIXED "Vaste doelmap"
+    IDS_DESTINATION_NOTE_RECENT "Gebruik het laatst bezochte gewone tabblad aan de overkant. Een zichtbaar gewoon tabblad heeft voorrang."
+    IDS_DESTINATION_NOTE_ASK "Kies het doel expliciet als er tegenover geen bruikbaar doel zichtbaar is."
+    IDS_DESTINATION_NOTE_NEAREST "Zoek links van het actieve tabblad aan de overkant, daarna rechts, zonder rondgang."
+    IDS_DESTINATION_NOTE_SUCCESS "Gebruik het laatste volledig geslaagde doel aan de overkant voor deze bewerkingsgroep. Kopiëren en verplaatsen delen de geschiedenis."
+    IDS_DESTINATION_NOTE_FIXED "Gebruik deze map voor beide bronkanten. Een zichtbaar gewoon tabblad heeft voorrang."
+    IDS_DESTINATION_INVALID "Kies een absolute stations- of netwerkmap als vast doel."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Synchroniseren met"
+    IDS_SYNC_STOP "Synchronisatie stoppen"
+    IDS_SYNC_SHOW "Gesynchroniseerd tabblad tonen"
+    IDS_SYNC_SHOWFOLDERS "Mappen tonen"
+    IDS_SYNC_READY "Gesynchroniseerd met %ls"
+    IDS_SYNC_FOLLOWING "Volgt %ls"
+    IDS_SYNC_PAUSED "Synchronisatie gepauzeerd: %ls"
+    IDS_SYNC_UNAVAILABLE "Niet beschikbaar: %ls"
+    IDS_SYNC_MARKER "Synchronisatiesymbool"
+    IDS_SYNC_RETRY "Synchronisatie opnieuw proberen"
+    IDS_SYNC_CONFIG_FOLDERS "Mappen tonen in bestandstabbladen die bij een boom zijn aangemaakt"
+    IDS_SYNC_CONFIG_NOTE "Wisselen van tabblad verandert de andere kant niet."
+    IDS_SYNC_MARKER_NUMBER "Symbool %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automatisch"
+    IDS_SYNC_REASON_LOCAL "De mappenboom ondersteunt alleen lokale mappen."
+    IDS_SYNC_REASON_INTERACTION "Activeer dit tabblad en probeer opnieuw om dialoogvensters van de aanbieder toe te staan."
+    IDS_SYNC_REASON_UNAVAILABLE "De gevraagde map is momenteel niet beschikbaar."
+    IDS_SYNC_REASON_REJECTED "De gevraagde locatie kon niet exact worden geopend."
+    IDS_SYNC_ALIGN_NOTE "Dit tabblad volgt de map van het gekozen tabblad."
+    IDS_SYNC_REPLACE_NOTE "Vervangt bestaande synchronisatiekoppelingen."
+    IDS_SYNC_REASON_TREES "Twee mappenbomen kunnen niet worden gesynchroniseerd."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Gewijzigd"
+    IDS_TREE_SORT_DATE "Wijzigingsdatum"
+    IDS_TREE_SORT_AZ "A tot Z"
+    IDS_TREE_SORT_ZA "Z tot A"
+    IDS_TREE_SORT_OLDEST "Oudste eerst"
+    IDS_TREE_SORT_NEWEST "Nieuwste eerst"
+    IDS_TREE_SORT_SIZE "Grootte (niet beschikbaar in boomstructuur)"
+    IDS_TREE_SORT_HINT "Mappen sorteren: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Typen beëindigen"
+    IDS_TREE_SEARCH_PREVIOUS "Vorig overeenkomend item"
+    IDS_TREE_SEARCH_NEXT "Volgend overeenkomend item"
+    IDS_TREE_SEARCH_FIRST "Eerste overeenkomende item"
+    IDS_TREE_SEARCH_LAST "Laatste overeenkomende item"
+    IDS_TREE_SEARCH_PAGEUP "Vorige pagina met overeenkomsten"
+    IDS_TREE_SEARCH_PAGEDOWN "Volgende pagina met overeenkomsten"
+    IDS_TREE_SEARCH_ERASE "Laatste zoekteken wissen"
+    IDS_TREE_SEARCH_LEFT "Overeenkomende naam inkorten"
+    IDS_TREE_SEARCH_COMPLETE "Volgend teken van de naam aanvullen"
+    IDS_TREE_ACTION_EXPAND "Map uitvouwen of eerste submap kiezen"
+    IDS_TREE_ACTION_COLLAPSE "Map samenvouwen of bovenliggende map kiezen"
+    IDS_TREE_TYPING_STATUS "Typen: %s"
+    IDS_TREE_TYPING_EXIT "Na het typen"
+    IDS_TREE_TYPING_LIVE "Als de overeenkomende map verandert"
+    IDS_TREE_TYPING_FOLLOW "Tijdens het typen volgt de gekoppelde bestandsweergave:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — niet beschikbaar"
+    IDS_SYNC_FAILED_HEADING "Kan %s niet openen"
+    IDS_SYNC_RETURN_FOLDER "Terug naar %s"
+    IDS_SYNC_RETURN "Terug naar de vorige map"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Vereist twee bestandspanelen"
+    IDS_FOLDER_CONTEXT_MENU "Contextmenu van map"
+    IDS_FOLDER_AS_OTHER "Ga naar de map in het andere paneel"
+    IDS_FOLDER_DOCUMENTS "Ga naar Documenten"
+    IDS_FOLDER_NETWORK "Ga naar Netwerk"
+    IDS_FOLDER_HOTPATH_GO "Ga naar favoriet"
+    IDS_FOLDER_HOTPATH_OTHER "Ga naar favoriet in het andere paneel"
+    IDS_FOLDER_HOTPATH_SET "Huidige map aan favoriet toewijzen"
+    IDS_FOLDER_HOTPATH_FREE "Huidige map aan eerste vrije favoriet toewijzen"
+    IDS_FOLDER_DRIVE "Ga naar station"
+    IDS_FOLDER_INSERT_NAME "Naam van item met focus in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_SHORT_NAME "Korte naam van item met focus in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_LEFT "Pad van linkerpaneel in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_RIGHT "Pad van rechterpaneel in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_PATH "Pad van actief paneel in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Kort pad van linkerpaneel in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Kort pad van rechterpaneel in opdrachtregel invoegen"
+    IDS_FOLDER_INSERT_PATH_SHORT "Kort pad van actief paneel in opdrachtregel invoegen"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Bladeren"
+    IDS_FOLDER_TYPING "Typen"
+    IDS_FOLDER_ENTER "Map of archief openen"
 END

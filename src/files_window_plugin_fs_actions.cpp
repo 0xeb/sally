@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/OperationOutcome.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
+#include "foldertree.h"
 #include "plugins.h"
 #include "fileswnd.h"
 #include "filesbox.h"
@@ -125,11 +127,8 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             BOOL operationMask = FALSE;
             BOOL cancelOrHandlePath = FALSE;
 
-            std::wstring targetPath;
-            if (target->Is(ptDisk))
-                target->GetGeneralPath(targetPath);
-            else
-                targetPath.clear();
+            auto operationDestination = MainWindow->GetFolderTrees().CaptureDestination(this, L"copy-move", sally::tabs::DestinationKind(sally::tabs::LocationKind::Disk));
+            std::wstring targetPath = operationDestination.Path();
 
             BOOL ret = GetPluginFS()->CopyOrMoveFromFS(copy, 1, GetPluginFS()->GetPluginFSName(),
                                                        HWindow, panel, count - selectedDirs,
@@ -351,6 +350,7 @@ void CFilesWindow::RefreshVisibleItemsArray()
 void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
 {
     CALL_STACK_MESSAGE1("CFilesWindow::DragDropToArcOrFS()");
+    sally::tabs::ExplicitDestinationScope destinationScope(data->Data->Destination);
     if (data->Data->Names.Count == 0)
         return; // nothing to do
     if (data->Data->SrcPath.empty())
@@ -595,8 +595,12 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                     //---  actual packing
                     gEnvironment->SetCurrentDirectory(data->Data->SrcPath.c_str());
                     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
-                    if (PackCompress(HWindow, this, data->ArchiveOrFSName.c_str(), data->ArchivePathOrUserPart.c_str(),
-                                     !data->Copy, data->Data->SrcPath.c_str(), PanelEnumDiskSelection, &dataEnum))
+                    sally::operations::OutcomeScope outcome;
+                    const auto packed = PackCompress(HWindow, this, data->ArchiveOrFSName.c_str(), data->ArchivePathOrUserPart.c_str(),
+                                     !data->Copy, data->Data->SrcPath.c_str(), PanelEnumDiskSelection, &dataEnum);
+                    if (data->Data->Destination.Complete) data->Data->Destination.Complete(
+                        {sally::tabs::LocationKind::Archive, data->ArchiveOrFSName, data->ArchivePathOrUserPart}, outcome.FullSuccess(packed != FALSE));
+                    if (packed)
                     {                   // packing succeeded
                         if (nullFile && // zero-length file might have had a different compressed attribute, set archive accordingly
                             nullFileAttrs != INVALID_FILE_ATTRIBUTES)

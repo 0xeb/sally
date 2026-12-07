@@ -7,6 +7,7 @@
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
 #include "common/IClipboard.h"
+#include "common/fsutil.h"
 #include "common/Win32ClipboardFileDropSource.h"
 #include "common/Win32TextCodec.h"
 #include "common/clipboard/ClipboardCopyMoveBridge.h"
@@ -17,12 +18,12 @@
 #include "sal_colors.h"
 
 #include <shlwapi.h>
-#undef PathIsPrefix // otherwise collision with CSalamanderGeneral::PathIsPrefix
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "foldertree.h"
 #include "stswnd.h"
 #include "filesbox.h"
 #include "dialogs.h"
@@ -1342,6 +1343,9 @@ BOOL CFilesWindow::CanBeFocused()
 {
     CALL_STACK_MESSAGE_NONE
     RECT r = ListBox->FilesRect;
+    if (MainWindow && MainWindow->FolderTrees)
+        if (const HWND tree = MainWindow->FolderTrees->FocusWindow(this))
+            GetClientRect(MainWindow->FolderTrees->HasErrorView(this) ? GetParent(tree) : tree, &r);
     return (r.right - r.left >= MIN_PANELWIDTH);
 }
 
@@ -1884,6 +1888,20 @@ BOOL CFilesWindow::CopyFocusedNameToClipboard(CCopyFocusedNameModeEnum mode)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::CopyFocusedNameToClipboard(%d)", mode);
 
+    if (Is(ptDisk))
+    {
+        const auto subject = CaptureActionSubject(atCopy, 1);
+        if (subject.Empty() || !ActionSubjectCurrent(subject))
+            return FALSE;
+        if (subject.Root)
+            return mode == cfnmUNC ? CopyUNCPathToClipboardW(subject.AbsoluteFolder.c_str(), nullptr, TRUE, MainWindow->HWindow, 0) : CopyTextToClipboardW(subject.AbsoluteFolder.c_str());
+        const auto& item = subject.Selection.Items.front();
+        const auto name = AlterFileNameW(item.NameW.c_str(), Configuration.FileNameFormat, 0, item.IsDir);
+        if (mode == cfnmUNC)
+            return CopyUNCPathToClipboardW(subject.Selection.SourcePathW.c_str(), name.c_str(), item.IsDir, MainWindow->HWindow, 0);
+        const auto text = mode == cfnmFull ? BuildPathW(subject.Selection.SourcePathW.c_str(), name.c_str()) : name;
+        return CopyTextToClipboardW(text.c_str());
+    }
     if (FocusedIndex == 0 && FocusedIndex < Dirs->Count &&
         wcscmp(Dirs->At(0).Name, L"..") == 0)
         return FALSE; // do not accept up-directory entries
@@ -2010,11 +2028,16 @@ static void WriteColumnTextPairToAbiRecord(wchar_t* output, int outputCapacity,
 
 BOOL CFilesWindow::BuildColumnsTemplate()
 {
+    ColumnsTemplateIsForDisk = Is(ptDisk);
+    return BuildPanelColumnsTemplate(ColumnsTemplate, ViewTemplate, Is(ptDisk), this == MainWindow->LeftPanel);
+}
+
+BOOL BuildPanelColumnsTemplate(TDirectArray<CColumn>& ColumnsTemplate, CViewTemplate* ViewTemplate, BOOL disk, BOOL leftPanel)
+{
     CALL_STACK_MESSAGE1("CFilesWindow::BuildColumnsTemplate()");
     // clear existing template
     ColumnsTemplate.DetachMembers();
 
-    ColumnsTemplateIsForDisk = Is(ptDisk);
 
     if (ViewTemplate->Mode == VIEW_MODE_BRIEF)
     {
@@ -2047,7 +2070,6 @@ BOOL CFilesWindow::BuildColumnsTemplate()
     column.CustomData = 0;
     CColumDataItem* item;
 
-    BOOL leftPanel = (this == MainWindow->LeftPanel);
 
     // select from the template the views corresponding to the configuration array
     CColumnConfig* colCfg = ViewTemplate->Columns;
@@ -2056,7 +2078,7 @@ BOOL CFilesWindow::BuildColumnsTemplate()
     int i;
     for (i = 0; i < STANDARD_COLUMNS_COUNT; i++)
     {
-        item = GetStdColumn(i, Is(ptDisk));
+        item = GetStdColumn(i, disk);
         // the Name column (i==0) is always visible
         if (i == 0 || ViewTemplate->Flags & item->Flag)
         {
@@ -2116,7 +2138,11 @@ BOOL CFilesWindow::CopyColumnsTemplateToColumns()
 
 void CFilesWindow::DeleteColumnsWithoutData(DWORD columnValidMask)
 {
-    columnValidMask &= ValidFileData;
+    FilterPanelColumns(Columns, columnValidMask & ValidFileData);
+}
+
+void FilterPanelColumns(TDirectArray<CColumn>& Columns, DWORD columnValidMask)
+{
     int i;
     for (i = Columns.Count - 1; i >= 0; i--)
     {

@@ -17,8 +17,9 @@ struct CoreDefault
 // Shipped defaults are explicit source data, independent of current profile state.
 // Native window/system controls and Escape cancellation are deliberately excluded.
 std::vector<CoreDefault> CoreDefaults();
-// Ctrl-letter actions formerly owned by CMainWindow::HandleCtrlLetter. Editing,
-// composition and Ctrl+Shift+letter drive selection retain protected local input.
+// Panel folder actions and legacy aliases. Editing and composition retain their
+// native input ownership; all command shortcuts use the same binding layers.
 std::vector<CoreDefault> CorePanelDefaults();
 std::shared_ptr<CommandCatalog> MakeCoreCatalog();
+BindingMap CorePanelPreset(const CommandCatalog& catalogue, bool shiftHotPaths);
 }

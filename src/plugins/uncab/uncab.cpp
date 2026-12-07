@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include "SallyUrls.h"
 
 #include <new>
@@ -1642,6 +1643,7 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
                 return -1;
             if (DoThisFile(partialName) && (Action != CA_UNPACK_WHOLE_ARCHIVE || FirstCAB))
             {
+                sally::plugin_actions::ReportOperationOmission();
                 INT_PTR ret;
                 if ((Options & OP_SKIPCONTINUED) || (Silent & SF_CONTINUED))
                     ret = IDSKIP;

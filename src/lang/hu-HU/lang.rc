@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "elemek láthatóságát.",IDC_STATIC_8,175,181,69,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Panelek"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,186,12
     CONTROL         "Mint&ha a mappáknak kiterjesztése lenne (kiterjesztés látszik a Kit oszlopban)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,265,12
-    LTEXT           "Lapok",IDC_STATIC_10,1,232,22,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,25,236,272,1
-    CONTROL         "Új lapok megnyitása a lapsáv &végén",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Total Commander-&billentyűk használata a lapokhoz (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,285,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Lapok"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "Általános",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Új lapok megnyitása a lapsáv &végén",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Mappafa",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Újonnan létrehozott mappák kijelölése a fában",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Mappák megjelenítése a &fához kapcsolt fájllapokon",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "A lapváltás nem módosítja a másik oldalt.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "Gépelés közben a kapcsolt Fájlok nézet követése:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Céljavaslatok",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Ha nincs látható, használható cél a túl&oldalon:",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "Célmappa: (&D)",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "Tallózás... (&R)",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "Beállítási &nevek:"
     IDS_ACTION_FIND_IGNORE_NAMES "Kereséskor kihagyan&dó mappák:"
     IDS_ACTION_FIND_IGNORE_CHANGED "Az átugrandó mappák listája egy másik ablakban megváltozott. A módosításai nem léptek érvénybe."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "&Mappafa\tCtrl+Shift+E"
+    IDS_TREE_FILES "Fájlok"
+    IDS_TREE_RETRY "Ú&jra"
+    IDS_TREE_LOADING "%s olvasása..."
+    IDS_TREE_UNAVAILABLE "Ez a hely nem érhető el a helyi mappafában."
+    IDS_TREE_LOWMEM "Nincs elég memória. Próbálja újra beolvasni a mappát."
+    IDS_TREE_SHOWOWNER "A hozzá tartozó fa megjelenítése"
+    IDS_TREE_SHOWFILES "A hozzá tartozó fájlpanel megjelenítése"
+    IDS_TREE_MENU "Lap menüje"
+    IDS_TREE_STOP "Olvasás &leállítása"
+    IDS_TREE_OWNED "Ez a fájllap a fához tartozik. A hozzá tartozó fát zárja be vagy módosítsa."
+    IDS_TREE_ROOTOP "Ehhez a művelethez mappa szükséges. A meghajtó gyökere nem használható."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Az olvasás leállítva."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "A szemközti oldal utolsó normál lapja (alapértelmezett)"
+    IDS_DESTINATION_ASK "Cél kiválasztása minden alkalommal"
+    IDS_DESTINATION_NEAREST "Legközelebbi normál lap (először balra)"
+    IDS_DESTINATION_SUCCESS "Utolsó sikeres cél"
+    IDS_DESTINATION_FIXED "Rögzített célmappa"
+    IDS_DESTINATION_NOTE_RECENT "A szemközti oldal utoljára megnyitott normál lapja. A látható normál lap elsőbbséget élvez."
+    IDS_DESTINATION_NOTE_ASK "Válasszon célt külön, ha nincs látható, használható cél a túloldalon."
+    IDS_DESTINATION_NOTE_NEAREST "Keresés a szemközti aktív laptól balra, majd jobbra, körbefordulás nélkül."
+    IDS_DESTINATION_NOTE_SUCCESS "A szemközti oldal utolsó teljesen sikeres célja ehhez a műveletcsoporthoz. A másolás és az áthelyezés előzménye közös."
+    IDS_DESTINATION_NOTE_FIXED "Ez a mappa mindkét forrásoldalhoz használható. A látható normál lap elsőbbséget élvez."
+    IDS_DESTINATION_INVALID "Adjon meg abszolút meghajtó- vagy hálózati mappát rögzített célként."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Szinkronizálás ezzel"
+    IDS_SYNC_STOP "Szinkronizálás leállítása"
+    IDS_SYNC_SHOW "Szinkronizált lap megjelenítése"
+    IDS_SYNC_SHOWFOLDERS "Mappák megjelenítése"
+    IDS_SYNC_READY "Szinkronizálva ezzel: %ls"
+    IDS_SYNC_FOLLOWING "Követés: %ls"
+    IDS_SYNC_PAUSED "Szinkronizálás szüneteltetve: %ls"
+    IDS_SYNC_UNAVAILABLE "Nem érhető el: %ls"
+    IDS_SYNC_MARKER "Szinkronizálási jel"
+    IDS_SYNC_RETRY "Szinkronizálás újrapróbálása"
+    IDS_SYNC_CONFIG_FOLDERS "Mappák megjelenítése a fával létrehozott fájllapokon"
+    IDS_SYNC_CONFIG_NOTE "A lapváltás nem módosítja a másik oldalt."
+    IDS_SYNC_MARKER_NUMBER "Jel %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automatikus"
+    IDS_SYNC_REASON_LOCAL "A mappafa csak helyi mappákat támogat."
+    IDS_SYNC_REASON_INTERACTION "Aktiválja ezt a lapot, majd próbálja újra a szolgáltató párbeszédablakainak engedélyezéséhez."
+    IDS_SYNC_REASON_UNAVAILABLE "A kért mappa jelenleg nem érhető el."
+    IDS_SYNC_REASON_REJECTED "A kért helyet nem sikerült pontosan megnyitni."
+    IDS_SYNC_ALIGN_NOTE "Ez a lap a kiválasztott lap mappáját követi."
+    IDS_SYNC_REPLACE_NOTE "Lecseréli a meglévő szinkronizálási kapcsolatokat."
+    IDS_SYNC_REASON_TREES "Két mappafa nem szinkronizálható."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Módosítva"
+    IDS_TREE_SORT_DATE "Módosítás dátuma"
+    IDS_TREE_SORT_AZ "A–Z"
+    IDS_TREE_SORT_ZA "Z–A"
+    IDS_TREE_SORT_OLDEST "Legrégebbi elöl"
+    IDS_TREE_SORT_NEWEST "Legújabb elöl"
+    IDS_TREE_SORT_SIZE "Méret (fanézetben nem érhető el)"
+    IDS_TREE_SORT_HINT "Mappák rendezése: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Gépelés befejezése"
+    IDS_TREE_SEARCH_PREVIOUS "Előző egyező elem"
+    IDS_TREE_SEARCH_NEXT "Következő egyező elem"
+    IDS_TREE_SEARCH_FIRST "Első egyező elem"
+    IDS_TREE_SEARCH_LAST "Utolsó egyező elem"
+    IDS_TREE_SEARCH_PAGEUP "Találatok előző oldala"
+    IDS_TREE_SEARCH_PAGEDOWN "Találatok következő oldala"
+    IDS_TREE_SEARCH_ERASE "Utolsó keresési karakter törlése"
+    IDS_TREE_SEARCH_LEFT "Egyező név rövidítése"
+    IDS_TREE_SEARCH_COMPLETE "Következő névkarakter kiegészítése"
+    IDS_TREE_ACTION_EXPAND "Mappa kibontása vagy az első almappa kiválasztása"
+    IDS_TREE_ACTION_COLLAPSE "Mappa összecsukása vagy szülő kiválasztása"
+    IDS_TREE_TYPING_STATUS "Gépelés: %s"
+    IDS_TREE_TYPING_EXIT "A gépelés befejezésekor"
+    IDS_TREE_TYPING_LIVE "Az egyező mappa változásakor"
+    IDS_TREE_TYPING_FOLLOW "Gépelés közben a kapcsolt Fájlok nézet követése:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — nem érhető el"
+    IDS_SYNC_FAILED_HEADING "Nem nyitható meg: %s"
+    IDS_SYNC_RETURN_FOLDER "Vissza ide: %s"
+    IDS_SYNC_RETURN "Vissza az előző mappába"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Két fájlpanel szükséges"
+    IDS_FOLDER_CONTEXT_MENU "Mappa helyi menüje"
+    IDS_FOLDER_AS_OTHER "Ugrás a másik panel mappájába"
+    IDS_FOLDER_DOCUMENTS "Ugrás a Dokumentumokhoz"
+    IDS_FOLDER_NETWORK "Ugrás a Hálózathoz"
+    IDS_FOLDER_HOTPATH_GO "Ugrás a gyors elérési útra"
+    IDS_FOLDER_HOTPATH_OTHER "Ugrás a gyors elérési útra a másik panelen"
+    IDS_FOLDER_HOTPATH_SET "Aktuális mappa hozzárendelése a gyors elérési úthoz"
+    IDS_FOLDER_HOTPATH_FREE "Aktuális mappa hozzárendelése az első szabad gyors elérési úthoz"
+    IDS_FOLDER_DRIVE "Ugrás a meghajtóra"
+    IDS_FOLDER_INSERT_NAME "Fókuszban lévő elem nevének beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_SHORT_NAME "Fókuszban lévő elem rövid nevének beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_LEFT "Bal panel útvonalának beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_RIGHT "Jobb panel útvonalának beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_PATH "Aktív panel útvonalának beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Bal panel rövid útvonalának beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Jobb panel rövid útvonalának beszúrása a parancssorba"
+    IDS_FOLDER_INSERT_PATH_SHORT "Aktív panel rövid útvonalának beszúrása a parancssorba"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Böngészés"
+    IDS_FOLDER_TYPING "Gépelés"
+    IDS_FOLDER_ENTER "Belépés mappába vagy archívumba"
 END

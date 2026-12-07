@@ -469,7 +469,8 @@ BOOL CFATImage::AddDirectory(std::wstring& root, TDirectArray<DWORD>* fat,
             file.DosName = NULL;
         }
 
-        file.NameLen = wcslen(file.Name);
+        // FAT directory entries hold at most 255 UTF-16 name units.
+        file.NameLen = static_cast<DWORD>(wcslen(file.Name));
         if (!SortByExtDirsAsFiles && (dirEnt.Short.Attr & ATTR_DIRECTORY))
         {
             // directories have no extension

@@ -2,3 +2,5 @@ LIBRARY unchm.dll
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+
+EXPORTS SallyPluginConnectActionsV1

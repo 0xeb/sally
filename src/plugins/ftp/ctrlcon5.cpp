@@ -1182,13 +1182,13 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
                         errorText.pop_back();
                 }
                 if (FTPFormatString(logMessage, LoadStr(IDS_LOGMSGUNABLETOCONPRX2),
-                                    inet_ntoa(srvAddr), proxyPort, errorText.c_str()))
+                                    FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), proxyPort, errorText.c_str()))
                     Logs.LogMessage(logUID, logMessage.c_str(), -1, TRUE);
             }
             else
             {
                 std::string logMessage;
-                if (FTPFormatString(logMessage, LoadStr(IDS_LOGMSGUNABLETOCONPRX), inet_ntoa(srvAddr), proxyPort))
+                if (FTPFormatString(logMessage, LoadStr(IDS_LOGMSGUNABLETOCONPRX), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), proxyPort))
                     Logs.LogMessage(logUID, logMessage.c_str(), -1, TRUE);
             }
 

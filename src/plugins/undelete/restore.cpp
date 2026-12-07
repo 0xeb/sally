@@ -65,7 +65,7 @@ static DWORD WINAPI RestoreCallback(PBYTE data, PVOID _ctx, PULONG plen)
     return ERROR_SUCCESS;
 }
 
-static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, const wchar_t* targetPath)
+static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, const wchar_t* targetPath, bool& complete)
 {
     CALL_STACK_MESSAGE4("RestoreFile(%ls, %ls, %ls)", fileName, sourcePath, targetPath);
 
@@ -83,6 +83,7 @@ static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, cons
     if (!SalamanderSafeFile->SafeFileOpen(&srcfile, srcpath.c_str(), GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING,
                                           FILE_FLAG_SEQUENTIAL_SCAN, hProgressWnd, BUTTONS_RETRYSKIPCANCEL, &button, &SrcSilentMask))
     {
+        complete = false;
         return button != DIALOG_CANCEL;
     }
 
@@ -133,6 +134,7 @@ static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, cons
                                                      sourceInfo.c_str(), &DstSilentMask, TRUE, &skipped, NULL, 0, NULL, &dstfile);
     if (skipped)
     {
+        complete = false;
         SalamanderSafeFile->SafeFileClose(&srcfile);
         // skip file in progress
         FileProgress = 0;
@@ -210,7 +212,7 @@ static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, cons
     return ret;
 }
 
-static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const wchar_t* targetPath)
+static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const wchar_t* targetPath, bool& complete)
 {
     CALL_STACK_MESSAGE4("RestoreDir(%ls, %ls, %ls)", fileName, sourcePath, targetPath);
 
@@ -233,6 +235,7 @@ static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const
     if (SalamanderSafeFile->SafeFileCreate(dstpath.c_str(), 0, 0, 0, TRUE, hProgressWnd, NULL, NULL,
                                            &DirSilentMask, TRUE, &skipped, NULL, 0, NULL, NULL) == INVALID_HANDLE_VALUE)
     {
+        complete = false;
         return skipped;
     }
 
@@ -250,13 +253,15 @@ static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const
             if (fd.cFileName[0] != 0 && wcscmp(fd.cFileName, L".") && wcscmp(fd.cFileName, L".."))
             {
                 if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-                    ret = RestoreDir(fd.cFileName, srcpath.c_str(), dstpath.c_str());
+                    ret = RestoreDir(fd.cFileName, srcpath.c_str(), dstpath.c_str(), complete);
                 else
-                    ret = RestoreFile(fd.cFileName, srcpath.c_str(), dstpath.c_str());
+                    ret = RestoreFile(fd.cFileName, srcpath.c_str(), dstpath.c_str(), complete);
             }
         } while (ret && FindNextFileW(hFind, &fd));
+        if (ret && GetLastError() != ERROR_NO_MORE_FILES) complete = false;
         HANDLES(FindClose(hFind));
     }
+    else if (GetLastError() != ERROR_FILE_NOT_FOUND) complete = false;
     // set attribute
     DWORD attr = SalamanderGeneral->SalGetFileAttributes(srcpath.c_str());
     if (attr != INVALID_FILE_ATTRIBUTES)
@@ -266,7 +271,7 @@ static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const
 }
 
 static QWORD GetDirSize(const std::wstring& parentPath, const wchar_t* dirname,
-                        BOOL* cancel)
+                        BOOL* cancel, bool& complete)
 {
     SLOW_CALL_STACK_MESSAGE3("GetDirSize(%ls, %ls)", parentPath.c_str(), dirname);
 
@@ -285,7 +290,7 @@ static QWORD GetDirSize(const std::wstring& parentPath, const wchar_t* dirname,
             if (fd.cFileName[0] != 0 && wcscmp(fd.cFileName, L".") && wcscmp(fd.cFileName, L".."))
             {
                 if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-                    total += GetDirSize(path, fd.cFileName, cancel) + 1;
+                    total += GetDirSize(path, fd.cFileName, cancel, complete) + 1;
                 else
                     total += MAKEQWORD(fd.nFileSizeLow, fd.nFileSizeHigh) + 1;
             }
@@ -298,8 +303,10 @@ static QWORD GetDirSize(const std::wstring& parentPath, const wchar_t* dirname,
                 return 0;
             }
         } while (FindNextFileW(hFind, &fd));
+        if (GetLastError() != ERROR_NO_MORE_FILES) complete = false;
         HANDLES(FindClose(hFind));
     }
+    else if (GetLastError() != ERROR_FILE_NOT_FOUND) complete = false;
     return total;
 }
 
@@ -315,9 +322,11 @@ BOOL PrepareRestoreDirectory(const wchar_t* targetPath, HWND parent)
     return SalamanderGeneral->CheckAndCreateDirectory(targetPath, parent, FALSE);
 }
 
-BOOL RestoreEncryptedFiles(const wchar_t* targetPath, HWND parent)
+BOOL RestoreEncryptedFiles(const wchar_t* targetPath, HWND parent, bool* fullSuccess)
 {
     CALL_STACK_MESSAGE2("RestoreEncryptedFiles(%ls, )", targetPath);
+    if (fullSuccess) *fullSuccess = false;
+    bool complete = true;
 
     if (!PrepareRestoreDirectory(targetPath, parent))
         return FALSE;
@@ -359,7 +368,7 @@ BOOL RestoreEncryptedFiles(const wchar_t* targetPath, HWND parent)
             break;
 
         if (isdir)
-            GrandTotal += GetDirSize(sourcePath, fd->Name, &cancel);
+            GrandTotal += GetDirSize(sourcePath, fd->Name, &cancel, complete);
         else
             GrandTotal += fd->Size.Value;
 
@@ -399,9 +408,9 @@ BOOL RestoreEncryptedFiles(const wchar_t* targetPath, HWND parent)
             break;
 
         if (isdir)
-            ret = RestoreDir(fd->Name, sourcePath.c_str(), targetPath);
+            ret = RestoreDir(fd->Name, sourcePath.c_str(), targetPath, complete);
         else
-            ret = RestoreFile(fd->Name, sourcePath.c_str(), targetPath);
+            ret = RestoreFile(fd->Name, sourcePath.c_str(), targetPath, complete);
 
         if (focused)
             break;
@@ -410,6 +419,6 @@ BOOL RestoreEncryptedFiles(const wchar_t* targetPath, HWND parent)
     // close progress
     EnableWindow(parent, TRUE);
     DestroyWindow(hProgressWnd);
-
+    if (fullSuccess) *fullSuccess = ret && complete;
     return ret;
 }

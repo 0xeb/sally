@@ -8,9 +8,6 @@
 #include <cstdint>
 #include <cwchar>
 
-#if defined(_M_IX86)
-#pragma comment(linker, "/EXPORT:SallyPluginConnectActionsV1=_SallyPluginConnectActionsV1@16")
-#endif
 
 namespace pictview
 {

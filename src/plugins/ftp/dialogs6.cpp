@@ -1326,6 +1326,7 @@ void COperationDlg::SetupCloseButton(BOOL flashTitle)
 {
     BOOL winStaysOpened = TRUE;
     COperationState state = Oper->GetOperationState(TRUE);
+    if (state == opstSuccessfullyFinished) Oper->ReportDestinationIfComplete();
     switch (state)
     {
     case opstInProgress:

@@ -240,6 +240,22 @@ typedef struct SallyActionMainPanelCommandV1
     void* UserData;
 } SallyActionMainPanelCommandV1;
 
+// Optional destination capability. Location kinds are disk=0, archive=1, FS=2.
+// Required counts include NUL; writes occur only when BOTH buffers fit. Missing
+// suggestions return UNAVAILABLE, Kind=UINT32_MAX and zero lengths, without fallback lookup.
+// Capture optionally restricts plugin destinations to the supplied FS name (empty accepts any).
+// Capture/Read run on the main UI thread; Complete may run on a worker. The ticket
+// owns copied values, survives tab changes, and is consumed by Complete (0 cancels,
+// 1 means FULL success; partial/error/cancel use 0). No historical SDK slots change.
+typedef struct SallyActionDestinationBufferV1
+{
+    uint32_t Size, Version, Kind, Reserved;
+    uint16_t* Primary;
+    uint32_t PrimaryCapacity, PrimaryRequired;
+    uint16_t* Secondary;
+    uint32_t SecondaryCapacity, SecondaryRequired;
+} SallyActionDestinationBufferV1;
+
 typedef struct SallyActionHostV1
 {
     uint32_t Size;
@@ -285,7 +301,16 @@ typedef struct SallyActionHostV1
     // Optional tail. Consumes a CaptureMainPanelOrigin ticket, then submits the
     // named menu command through shared dispatch for that captured destination.
     SallyActionStatusV1 (SALLY_ACTION_CALL* InvokeMainPanelCommand)(uint64_t, uint64_t, const SallyActionMainPanelCommandV1*);
+    SallyActionStatusV1 (SALLY_ACTION_CALL* CaptureDestination)(uint64_t, uint32_t, SallyActionTextV1, uint32_t, SallyActionTextV1, uint64_t*);
+    SallyActionStatusV1 (SALLY_ACTION_CALL* ReadDestination)(uint64_t, uint64_t, SallyActionDestinationBufferV1*);
+    SallyActionStatusV1 (SALLY_ACTION_CALL* CompleteDestination)(uint64_t, uint64_t, uint32_t, uint32_t, SallyActionTextV1, SallyActionTextV1);
+    // UI thread only, while a synchronous archive operation is active. Worker
+    // engines aggregate errors and report after joining. Preserves legacy BOOL.
+    SallyActionStatusV1 (SALLY_ACTION_CALL* ReportOperationOmission)(uint64_t);
 } SallyActionHostV1;
+#define SALLY_ACTION_HOST_V1_OUTCOME_SIZE (offsetof(SallyActionHostV1, ReportOperationOmission) + sizeof(((SallyActionHostV1*)0)->ReportOperationOmission))
+#define SALLY_ACTION_HOST_V1_COMMAND_SIZE offsetof(SallyActionHostV1, CaptureDestination)
+#define SALLY_ACTION_HOST_V1_DESTINATION_SIZE (offsetof(SallyActionHostV1, CompleteDestination) + sizeof(((SallyActionHostV1*)0)->CompleteDestination))
 #define SALLY_ACTION_HOST_V1_PANEL_SIZE offsetof(SallyActionHostV1, InvokeMainPanelCommand)
 #define SALLY_ACTION_HOST_V1_TARGET_SIZE offsetof(SallyActionHostV1, CaptureMainPanelOrigin)
 #define SALLY_ACTION_HOST_V1_MENU_SIZE offsetof(SallyActionHostV1, CaptureMainTargetOrigin)

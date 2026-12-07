@@ -277,7 +277,7 @@ BOOL CSocket::EncryptSocket(int logUID, int* sslErrorOccured, CCertificate** unv
     // messages afterwards.
     HWND hWnd = SocketsThread->GetHiddenWindow();
     u_long blocking = 0;
-    WSAAsyncSelect(Socket, hWnd, 0, 0);
+    FTPSelectSocketWindowEvents(Socket, hWnd, 0, 0);
     ioctlsocket(Socket, FIONBIO, &blocking);
 
     // A data connection belongs to its control connection's server: it uses that host name, for
@@ -439,7 +439,7 @@ BOOL CSocket::EncryptSocket(int logUID, int* sslErrorOccured, CCertificate** unv
             return FALSE;
         }
     }
-    WSAAsyncSelect(Socket, hWnd, Msg, FD_READ | FD_CLOSE | FD_WRITE);
+    FTPSelectSocketWindowEvents(Socket, hWnd, Msg, FD_READ | FD_CLOSE | FD_WRITE);
     SSLConn = session;
     // bytes that came with the end of the handshake are already decrypted: no FD_READ comes for them
     if (session->Pending() > 0)

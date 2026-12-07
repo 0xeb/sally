@@ -187,6 +187,12 @@ public:
     // replaces this history with a copy of 'other' (Duplicate Tab)
     void CopyFrom(CPathHistory& other);
 
+    // Stage an append without changing cursor/items. A locked Back/Forward or
+    // same-path request produces no item. Commit transfers ownership without allocation.
+    std::unique_ptr<CPathHistoryItem> PreparePath(int type, const wchar_t* primary, const wchar_t* secondary,
+        CPluginFSInterfaceAbstract* fs = nullptr, CPluginFSInterfaceEncapsulation* current = nullptr);
+    void CommitPreparedPath(std::unique_ptr<CPathHistoryItem> item) noexcept;
+
     // adds a path to the history. The wide-twin arguments that used to
     // ride alongside these are gone: the item holds one wide value, and Execute() replays
     // it through ChangePathToDisk / ChangePathToArchive unconditionally.

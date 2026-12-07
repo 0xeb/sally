@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../shared/actions/OperationDestination.h"
 #include "dbg.h"
 
 #include "uniso.h"
@@ -1461,12 +1462,12 @@ int CISOImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const st
     CALL_STACK_MESSAGE6("CISOImage::UnpackFile(, %ls, %ls, %p, %u, %d)", archivePath.c_str(), targetPath.c_str(), fileData, silent, toSkip);
 
     if (fileData == NULL)
-        return UNPACK_ERROR;
+        return (sally::plugin_actions::ReportOperationOmission(), UNPACK_ERROR);
 
     CFilePos* fp = (CFilePos*)fileData->PluginData;
     // is it virtual file ? (audio track)
     if (fp == NULL)
-        return UNPACK_AUDIO_UNSUP;
+        return (sally::plugin_actions::ReportOperationOmission(), UNPACK_AUDIO_UNSUP);
 
     //  BYTE track = fp->Track;
     //  DWORD e = fp->Extent;
@@ -1479,7 +1480,7 @@ int CISOImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const st
     if (!OpenTrack(track))
     {
         Error(IDS_UNKNOWN_TRACK_TYPE);
-        return UNPACK_ERROR;
+        return (sally::plugin_actions::ReportOperationOmission(), UNPACK_ERROR);
     }
 
     std::wstring nameInArc(FileName);
@@ -1489,9 +1490,13 @@ int CISOImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const st
 
     CUnISOFSAbstract* fileSystem = Tracks[track]->FileSystem;
     if (fileSystem != NULL)
-        return fileSystem->UnpackFile(salamander, targetPath, nameInArc, fileData, silent, toSkip);
+    {
+        const auto result = fileSystem->UnpackFile(salamander, targetPath, nameInArc, fileData, silent, toSkip);
+        if (result != UNPACK_OK) sally::plugin_actions::ReportOperationOmission();
+        return result;
+    }
     else
-        return Error(IDS_INTERNAL_PLUGIN_ERROR);
+        return (sally::plugin_actions::ReportOperationOmission(), Error(IDS_INTERNAL_PLUGIN_ERROR));
 }
 
 BOOL CISOImage::UnpackDir(const wchar_t* dirName, const CFileData* fileData)
@@ -1499,7 +1504,7 @@ BOOL CISOImage::UnpackDir(const wchar_t* dirName, const CFileData* fileData)
     CALL_STACK_MESSAGE3("CISOImage::UnpackDir(%ls, %p)", dirName, fileData);
 
     if (!SalamanderGeneral->CheckAndCreateDirectory(dirName))
-        return UNPACK_ERROR;
+        return (sally::plugin_actions::ReportOperationOmission(), UNPACK_ERROR);
 
     DWORD attrs = fileData->Attr;
 

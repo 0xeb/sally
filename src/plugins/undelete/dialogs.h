@@ -96,7 +96,7 @@ protected:
 class CRestoreDialog : public CActionDialog
 {
 public:
-    CRestoreDialog(HWND parent);
+    CRestoreDialog(HWND parent, const std::wstring& initialTarget);
 
     std::wstring TargetPath;
 

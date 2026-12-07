@@ -2,3 +2,5 @@ LIBRARY uniso.dll
 
 EXPORTS SalamanderPluginEntry
 EXPORTS SalamanderPluginGetReqVer
+
+EXPORTS SallyPluginConnectActionsV1

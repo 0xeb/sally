@@ -22,6 +22,7 @@ bool Release(bool force);
 class DialogActions
 {
 public:
+    std::wstring SourceBase, DestinationBase;
     bool Initialize(HWND, const wchar_t*, plugin_actions::DialogActionWindow::Snapshot,
                     plugin_actions::DialogActionWindow::Availability, plugin_actions::DialogActionWindow::ExtraKey = {});
     bool Route(unsigned command);

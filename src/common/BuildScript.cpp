@@ -308,12 +308,16 @@ DecideADSProbeError(const std::wstring& source,
                     CBuildScriptState* state)
 {
     if (state != nullptr && state->ErrReadingADSIgnoreAll)
+    {
+        state->HadOmissions = true;
         return CBuildConfig::CBuildADSProbeErrorAction::Ignore;
+    }
     if (config.ADSProbeErrorCallback == nullptr)
         return CBuildConfig::CBuildADSProbeErrorAction::Cancel; // headless default: propagate, as before
 
     const CBuildConfig::CBuildADSProbeErrorAction action =
         config.ADSProbeErrorCallback(source.c_str(), winError, config.ADSProbeErrorContext);
+    if (state && (action == CBuildConfig::CBuildADSProbeErrorAction::Ignore || action == CBuildConfig::CBuildADSProbeErrorAction::IgnoreAll)) state->HadOmissions = true;
     if (action == CBuildConfig::CBuildADSProbeErrorAction::IgnoreAll && state != nullptr)
         state->ErrReadingADSIgnoreAll = TRUE;
     return action;
@@ -355,6 +359,7 @@ static bool ConfigureADSForOperation(const std::wstring& source,
         if (r == CBuildAdsLossPromptResult::Skip && skipItem != nullptr)
         {
             *skipItem = true;
+            if (state) state->HadOmissions = true;
             return true; // op is NOT built; caller drops the item and continues
         }
         if (r != CBuildAdsLossPromptResult::Proceed)
@@ -428,7 +433,10 @@ static bool ListDirErrorSaysContinue(const std::wstring& dirW, DWORD err,
                                      bool feasibilityOnly)
 {
     if (state != nullptr && state->ErrListDirSkipAll)
-        return true; // the user already said Skip All — do not ask again
+    {
+        if (!feasibilityOnly) state->HadOmissions = true;
+        return true;
+    } // the user already said Skip All — do not ask again
     if (config.ListDirErrorCallback == nullptr)
         return false;
 
@@ -443,6 +451,7 @@ static bool ListDirErrorSaysContinue(const std::wstring& dirW, DWORD err,
         config.ListDirErrorCallback(dirW.c_str(), err, config.ListDirErrorContext);
     if (action == CBuildConfig::CBuildSkipAction::Cancel)
         return false;
+    if (state) state->HadOmissions = true;
     if (action == CBuildConfig::CBuildSkipAction::SkipAll && state != nullptr)
         state->ErrListDirSkipAll = TRUE;
     return true;
@@ -683,6 +692,7 @@ static bool AddFileOperation(EActionType action,
         case Fat32TooBigOutcome::Cancel:
             return false; // abort the whole build
         case Fat32TooBigOutcome::Skip:
+            if (state) state->HadOmissions = true;
             if (skippedItem != nullptr)
                 *skippedItem = true; // drop this file, the parent survives
             return true;
@@ -1124,7 +1134,8 @@ static bool BuildDirectoryTree(EActionType action,
                                bool& emittedAny,
                                bool& movedAll,
                                int depth = 0,
-                               int inheritedTargetEncrypted = -1)
+                               int inheritedTargetEncrypted = -1,
+                               bool countSourceDirectory = false)
 {
     // legacy counts the directory at BuildScriptDir ENTRY
     // (copy_move.cpp:2443) — fast-moved, self-renamed and prompt-skipped dirs
@@ -1137,11 +1148,20 @@ static bool BuildDirectoryTree(EActionType action,
     bool removeFollowedLink = false;
 
     opplan::CPlannedSnapshotItem dirPlan;
-    if (!opplan::TryPlanChildItem(action,
-                                  sourceParentW, targetParentW,
-                                  itemNameW, targetNameW,
-                                  true, 0, attr, lastWrite,
-                                  dirPlan))
+    if (countSourceDirectory)
+    {
+        if (action != EActionType::CountSize || sourceParentW.empty())
+            return false;
+        dirPlan.Action = action;
+        dirPlan.IsDir = true;
+        dirPlan.Kind = opplan::PlannedOperationKind::CountSizeDirectory;
+        dirPlan.SourcePathW = sourceParentW;
+    }
+    else if (!opplan::TryPlanChildItem(action,
+                                       sourceParentW, targetParentW,
+                                       itemNameW, targetNameW,
+                                       true, 0, attr, lastWrite,
+                                       dirPlan))
     {
         return false;
     }
@@ -1350,6 +1370,7 @@ static bool BuildDirectoryTree(EActionType action,
     bool incompleteListing = false;
     if (!EnumerateDirectoryEntries(sourceDirW, entries, config, state, false, &incompleteListing))
         return false;
+    if (incompleteListing && state) state->HadOmissions = true;
     movedAll = !incompleteListing;
 
     // ChangeAttrs / ChangeCase directory. ChangeAttrs applies the dir's own
@@ -1702,6 +1723,9 @@ static bool ValidateFirstTrancheSnapshot(const CSelectionSnapshot& snapshot,
                                          const std::wstring& sourcePathW,
                                          const std::wstring& targetPathW)
 {
+    if (snapshot.CountSourceDirectory && (snapshot.Action != EActionType::CountSize ||
+                                          !snapshot.Items.empty() || !config.EnableRecursiveDirectories))
+        return false;
     switch (snapshot.Action)
     {
     case EActionType::Delete:
@@ -1793,6 +1817,11 @@ BOOL BuildScriptFromSnapshot(
 {
     if (script == NULL)
         return FALSE;
+    struct OmissionReceipt
+    {
+        COperations& Script; CBuildScriptState& State;
+        ~OmissionReceipt() { Script.BuildHadOmissions |= State.HadOmissions; }
+    } receipt{*script, state};
 
     const std::wstring& sourcePathW = snapshot.SourcePathW;
     const std::wstring& targetPathW = snapshot.TargetPathW;
@@ -1843,6 +1872,13 @@ BOOL BuildScriptFromSnapshot(
         runConfig.ChangeCaseFormat = snapshot.ChangeCaseData.FileNameFormat;
         runConfig.ChangeCaseChange = snapshot.ChangeCaseData.Change;
         runConfig.ChangeCaseSubDirs = snapshot.ChangeCaseData.SubDirs;
+    }
+
+    if (snapshot.CountSourceDirectory)
+    {
+        bool emitted = false, moved = true;
+        return BuildDirectoryTree(EActionType::CountSize, sourcePathW, {}, {}, {},
+                                  FILE_ATTRIBUTE_DIRECTORY, {}, runConfig, script, &state, emitted, moved, 0, -1, true);
     }
 
     // Process each item in the snapshot

@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "elementos.",IDC_STATIC_8,175,181,37,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Paneles"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,190,12
     CONTROL         "Tr&atar directorios como si tuvieran extensiones (verlas también en columna Ext)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,275,12
-    LTEXT           "Pestañas",IDC_STATIC_10,1,232,32,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,35,236,262,1
-    CONTROL         "A&brir las pestañas nuevas al final de la barra de pestañas",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "Usar &las teclas de Total Commander para pestañas (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,285,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Pestañas"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "General",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "A&brir las pestañas nuevas al final de la barra de pestañas",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Árbol de carpetas",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Seleccionar las carpetas recién creadas en el árbol",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Mostrar carpetas en las pestañas de archivos vinculadas a un árbol (&F)",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Cambiar de pestaña no modifica el otro lado.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "Al escribir, la vista Archivos vinculada sigue:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Sugerencias de destino",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Si n&o hay un destino utilizable visible enfrente:",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "Carpeta &de destino:",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "Examina&r...",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "&Nombres de configuraciones:"
     IDS_ACTION_FIND_IGNORE_NAMES "&Directorios que deben omitirse de la búsqueda:"
     IDS_ACTION_FIND_IGNORE_CHANGED "La lista de directorios ignorados ha cambiado en otra ventana. No se han aplicado sus cambios."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Árbol de carpeta&s\tCtrl+Shift+E"
+    IDS_TREE_FILES "Archivos"
+    IDS_TREE_RETRY "&Reintentar"
+    IDS_TREE_LOADING "Leyendo %s..."
+    IDS_TREE_UNAVAILABLE "Esta ubicación no está disponible en un árbol de carpetas local."
+    IDS_TREE_LOWMEM "No hay memoria suficiente. Vuelva a leer la carpeta."
+    IDS_TREE_SHOWOWNER "Mostrar árbol asociado"
+    IDS_TREE_SHOWFILES "Mostrar panel de archivos asociado"
+    IDS_TREE_MENU "Menú de pestaña"
+    IDS_TREE_STOP "&Detener lectura"
+    IDS_TREE_OWNED "Esta pestaña de archivos pertenece a su árbol. Cierre o cambie el árbol asociado."
+    IDS_TREE_ROOTOP "Esta operación requiere una carpeta. No se permite la raíz de una unidad."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Lectura detenida."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Última pestaña normal del lado opuesto (predeterminado)"
+    IDS_DESTINATION_ASK "Elegir el destino cada vez"
+    IDS_DESTINATION_NEAREST "Pestaña normal más cercana (primero a la izquierda)"
+    IDS_DESTINATION_SUCCESS "Último destino correcto"
+    IDS_DESTINATION_FIXED "Carpeta de destino fija"
+    IDS_DESTINATION_NOTE_RECENT "Usar la última pestaña normal visitada del lado opuesto. Una pestaña normal visible tiene prioridad."
+    IDS_DESTINATION_NOTE_ASK "Elija el destino explícitamente si no hay un destino utilizable visible enfrente."
+    IDS_DESTINATION_NOTE_NEAREST "Buscar a la izquierda de la pestaña activa opuesta y después a la derecha, sin volver al inicio."
+    IDS_DESTINATION_NOTE_SUCCESS "Reutilizar el último destino completado correctamente del lado opuesto para esta familia de operaciones. Copiar y mover comparten el historial."
+    IDS_DESTINATION_NOTE_FIXED "Usar esta carpeta para ambos lados de origen. Una pestaña normal visible tiene prioridad."
+    IDS_DESTINATION_INVALID "Elija una carpeta absoluta de unidad o red como destino fijo."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Sincronizar con"
+    IDS_SYNC_STOP "Detener sincronización"
+    IDS_SYNC_SHOW "Mostrar pestaña sincronizada"
+    IDS_SYNC_SHOWFOLDERS "Mostrar carpetas"
+    IDS_SYNC_READY "Sincronizado con %ls"
+    IDS_SYNC_FOLLOWING "Siguiendo %ls"
+    IDS_SYNC_PAUSED "Sincronización en pausa: %ls"
+    IDS_SYNC_UNAVAILABLE "No disponible: %ls"
+    IDS_SYNC_MARKER "Símbolo de sincronización"
+    IDS_SYNC_RETRY "Reintentar sincronización"
+    IDS_SYNC_CONFIG_FOLDERS "Mostrar carpetas en las pestañas de archivos creadas con un árbol"
+    IDS_SYNC_CONFIG_NOTE "Cambiar de pestaña no modifica el otro lado."
+    IDS_SYNC_MARKER_NUMBER "Símbolo %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Automático"
+    IDS_SYNC_REASON_LOCAL "El árbol de carpetas solo admite carpetas locales."
+    IDS_SYNC_REASON_INTERACTION "Active esta pestaña y reintente para permitir los diálogos del proveedor."
+    IDS_SYNC_REASON_UNAVAILABLE "La carpeta solicitada no está disponible actualmente."
+    IDS_SYNC_REASON_REJECTED "No se pudo abrir la ubicación solicitada exacta."
+    IDS_SYNC_ALIGN_NOTE "Esta pestaña sigue la carpeta de la pestaña elegida."
+    IDS_SYNC_REPLACE_NOTE "Sustituye los enlaces de sincronización existentes."
+    IDS_SYNC_REASON_TREES "No se pueden sincronizar dos árboles de carpetas."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Modificado"
+    IDS_TREE_SORT_DATE "Fecha de modificación"
+    IDS_TREE_SORT_AZ "De A a Z"
+    IDS_TREE_SORT_ZA "De Z a A"
+    IDS_TREE_SORT_OLDEST "Más antiguas primero"
+    IDS_TREE_SORT_NEWEST "Más recientes primero"
+    IDS_TREE_SORT_SIZE "Tamaño (no disponible en el árbol)"
+    IDS_TREE_SORT_HINT "Ordenar carpetas: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Finalizar escritura"
+    IDS_TREE_SEARCH_PREVIOUS "Elemento coincidente anterior"
+    IDS_TREE_SEARCH_NEXT "Elemento coincidente siguiente"
+    IDS_TREE_SEARCH_FIRST "Primer elemento coincidente"
+    IDS_TREE_SEARCH_LAST "Último elemento coincidente"
+    IDS_TREE_SEARCH_PAGEUP "Página anterior de coincidencias"
+    IDS_TREE_SEARCH_PAGEDOWN "Página siguiente de coincidencias"
+    IDS_TREE_SEARCH_ERASE "Borrar el último carácter de búsqueda"
+    IDS_TREE_SEARCH_LEFT "Acortar el nombre coincidente"
+    IDS_TREE_SEARCH_COMPLETE "Completar el siguiente carácter del nombre"
+    IDS_TREE_ACTION_EXPAND "Expandir carpeta o entrar en la primera subcarpeta"
+    IDS_TREE_ACTION_COLLAPSE "Contraer carpeta o seleccionar la superior"
+    IDS_TREE_TYPING_STATUS "Escritura: %s"
+    IDS_TREE_TYPING_EXIT "Al finalizar la escritura"
+    IDS_TREE_TYPING_LIVE "Al cambiar la carpeta coincidente"
+    IDS_TREE_TYPING_FOLLOW "Al escribir, la vista Archivos vinculada sigue:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — no disponible"
+    IDS_SYNC_FAILED_HEADING "No se puede abrir %s"
+    IDS_SYNC_RETURN_FOLDER "Volver a %s"
+    IDS_SYNC_RETURN "Volver a la carpeta anterior"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Requiere dos paneles de archivos"
+    IDS_FOLDER_CONTEXT_MENU "Menú contextual de la carpeta"
+    IDS_FOLDER_AS_OTHER "Ir a la carpeta del otro panel"
+    IDS_FOLDER_DOCUMENTS "Ir a Documentos"
+    IDS_FOLDER_NETWORK "Ir a Red"
+    IDS_FOLDER_HOTPATH_GO "Ir a ruta rápida"
+    IDS_FOLDER_HOTPATH_OTHER "Ir a ruta rápida en el otro panel"
+    IDS_FOLDER_HOTPATH_SET "Asignar la carpeta actual a una ruta rápida"
+    IDS_FOLDER_HOTPATH_FREE "Asignar la carpeta actual a la primera ruta rápida libre"
+    IDS_FOLDER_DRIVE "Ir a unidad"
+    IDS_FOLDER_INSERT_NAME "Insertar el nombre del elemento enfocado en la línea de comandos"
+    IDS_FOLDER_INSERT_SHORT_NAME "Insertar el nombre corto del elemento enfocado en la línea de comandos"
+    IDS_FOLDER_INSERT_LEFT "Insertar la ruta del panel izquierdo en la línea de comandos"
+    IDS_FOLDER_INSERT_RIGHT "Insertar la ruta del panel derecho en la línea de comandos"
+    IDS_FOLDER_INSERT_PATH "Insertar la ruta del panel activo en la línea de comandos"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Insertar la ruta corta del panel izquierdo en la línea de comandos"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Insertar la ruta corta del panel derecho en la línea de comandos"
+    IDS_FOLDER_INSERT_PATH_SHORT "Insertar la ruta corta del panel activo en la línea de comandos"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Navegación"
+    IDS_FOLDER_TYPING "Escritura"
+    IDS_FOLDER_ENTER "Entrar en carpeta o archivo comprimido"
 END

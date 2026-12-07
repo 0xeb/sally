@@ -33,6 +33,7 @@ namespace sally::split
     {
         bool Success = false;
         unsigned Parts = 0;
+        unsigned Skipped = 0;
         uint64_t Bytes = 0;
     };
     PartResult RunParts(const Plan& plan, size_t bufferBytes, bool checksum, IPartIo& io);

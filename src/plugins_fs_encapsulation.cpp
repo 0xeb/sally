@@ -21,6 +21,8 @@
 #include "fileswnd.h"
 #include "stswnd.h"
 #include "mainwnd.h"
+#include "plugin_panel_subject.h"
+#include <optional>
 #include "zip.h"
 #include "pack.h"
 #include "cache.h"
@@ -3669,9 +3671,13 @@ BOOL CPluginData::Unload(HWND parent, BOOL ask)
 BOOL CPluginData::GetMenuItemStateType(int pluginIndex, int menuItemIndex, MENU_ITEM_INFO* mii)
 {
     CPluginMenuItem* item = MenuItems[menuItemIndex];
-
+    std::optional<CPluginPanelSubjectScope> subject;
+    const auto* existing = CPluginPanelSubjectScope::Current(this);
+    const bool itemContext = CPluginPanelSubjectScope::NeedsItems(item->StateMask);
+    if (!existing || existing->ItemContext != itemContext)
+        subject.emplace(this, existing ? existing->Source : MainWindow ? MainWindow->GetActivePanel() : nullptr,
+                        existing ? existing->Subject : nullptr, itemContext);
     DWORD mask = GetMaskForMenuItems(pluginIndex);
-
     if (item->StateMask == -1) // should the item’s state be queried directly from the plug-in?
     {
         DWORD state = 0;
@@ -3889,12 +3895,15 @@ CPluginData::GetMaskForMenuItems(int index)
     {
         mask |= MENU_EVENT_ARCHIVE_FOCUSED;
     }
+    if (auto* scope = CPluginPanelSubjectScope::Current(this)) mask = scope->MenuMask(mask);
     return mask;
 }
 
 void CPluginData::InitMenuItems(HWND parent, int index, CMenuPopup* menu)
 {
     CALL_STACK_MESSAGE4("CPluginData::InitMenuItems(, %d, ) (%ls v. %ls)", index, DLLName.c_str(), Version.c_str());
+    std::optional<CPluginPanelSubjectScope> subject;
+    if (!CPluginPanelSubjectScope::Current(this)) subject.emplace(this, MainWindow ? MainWindow->GetActivePanel() : nullptr);
     int count = menu->GetItemCount();
     if (count == 0) // submenu needs to be initialized
     {
@@ -3995,8 +4004,16 @@ BOOL CPluginData::ExecuteMenuItem(CFilesWindow* panel, HWND parent, int index, i
         if (MenuItems[i]->SUID == suid) // comparing the menu item's SUID with the executed command
         {
             id = MenuItems[i]->ID;
+            CPluginPanelSubjectScope subject(this, panel, {}, CPluginPanelSubjectScope::NeedsItems(MenuItems[i]->StateMask));
+            if (!subject.Current()) return FALSE;
             if (InitDLL(parent) && PluginIfaceForMenuExt.NotEmpty())
             {
+                int currentIndex = 0;
+                while (currentIndex < MenuItems.Count && MenuItems[currentIndex]->ID != id) ++currentIndex;
+                if (currentIndex == MenuItems.Count || !subject.Current()) return FALSE;
+                subject.ItemContext = CPluginPanelSubjectScope::NeedsItems(MenuItems[currentIndex]->StateMask);
+                MENU_ITEM_INFO state{};
+                if (!GetMenuItemStateType(index, currentIndex, &state) || (state.State & MENU_STATE_GRAYED) || !subject.Current()) return FALSE;
                 DWORD mask = GetMaskForMenuItems(index);
                 CSalamanderForOperations sm(panel);
                 unselect = PluginIfaceForMenuExt.ExecuteMenuItem(&sm, parent, id, mask);
@@ -4017,8 +4034,16 @@ BOOL CPluginData::ExecuteMenuItem2(CFilesWindow* panel, HWND parent, int index, 
     {
         if (MenuItems[i]->ID == id) // comparing the menu item's ID with the executed command
         {
+            CPluginPanelSubjectScope subject(this, panel, {}, CPluginPanelSubjectScope::NeedsItems(MenuItems[i]->StateMask));
+            if (!subject.Current()) return FALSE;
             if (PluginIfaceForMenuExt.NotEmpty())
             {
+                int currentIndex = 0;
+                while (currentIndex < MenuItems.Count && MenuItems[currentIndex]->ID != id) ++currentIndex;
+                if (currentIndex == MenuItems.Count || !subject.Current()) return FALSE;
+                subject.ItemContext = CPluginPanelSubjectScope::NeedsItems(MenuItems[currentIndex]->StateMask);
+                MENU_ITEM_INFO state{};
+                if (!GetMenuItemStateType(index, currentIndex, &state) || (state.State & MENU_STATE_GRAYED) || !subject.Current()) return FALSE;
                 DWORD mask = GetMaskForMenuItems(index);
                 CSalamanderForOperations sm(panel);
                 unselect = PluginIfaceForMenuExt.ExecuteMenuItem(&sm, parent, id, mask);
@@ -4054,6 +4079,8 @@ BOOL CPluginData::HelpForMenuItem(HWND parent, int index, int suid, BOOL& helpDi
 BOOL CPluginData::BuildMenu(HWND parent, BOOL force)
 {
     CALL_STACK_MESSAGE3("CPluginData::BuildMenu() (%ls v. %ls)", DLLName.c_str(), Version.c_str());
+    std::optional<CPluginPanelSubjectScope> subject;
+    if (!CPluginPanelSubjectScope::Current(this)) subject.emplace(this, MainWindow ? MainWindow->GetActivePanel() : nullptr);
     if (GetLoaded() && SupportDynMenuExt && (!DynMenuWasAlreadyBuild || force))
     {
         auto lifetimeLease = ActionLifetime->Read().Status == sally::commands::PluginActionLifetime::Phase::Connecting ?

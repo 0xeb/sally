@@ -347,7 +347,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
             {
                 if (!skipPath.empty())
                 {
-                    if (SalamanderGeneral->PathIsPrefix(skipPath.c_str(), destPath.c_str()))
+                    if (SalamanderGeneral->IsPathPrefix(skipPath.c_str(), destPath.c_str()))
                         continue; // the item lies under skipPath so it is ignored
                     else
                         skipPath.clear(); // the item does not belong under skipPath, discard skipPath
@@ -519,7 +519,7 @@ BOOL ExtractArchive(CSalamanderDirectoryAbstract const* dir, CSalamanderMaskGrou
             BOOL unpack = TRUE;
             if (!skipPath.empty())
             {
-                if (SalamanderGeneral->PathIsPrefix(skipPath.c_str(), myTargetDir.c_str()))
+                if (SalamanderGeneral->IsPathPrefix(skipPath.c_str(), myTargetDir.c_str()))
                 {
                     unpack = FALSE; // the item lies under skipPath so it is ignored
                 }
@@ -561,7 +561,7 @@ BOOL ExtractArchive(CSalamanderDirectoryAbstract const* dir, CSalamanderMaskGrou
             std::wstring testPath(targetDir);
             SPLSalPathAppendOwned(testPath, path.c_str());
 
-            if (SalamanderGeneral->PathIsPrefix(skipPath.c_str(), testPath.c_str()))
+            if (SalamanderGeneral->IsPathPrefix(skipPath.c_str(), testPath.c_str()))
             {
                 unpack = FALSE; // the item lies under skipPath so it is ignored
             }

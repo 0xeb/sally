@@ -12,13 +12,6 @@
 #include <limits>
 #include <new>
 #include <stdexcept>
-// shlwapi.h's PathIsPrefix macro (-> PathIsPrefixA, since this project never
-// defines UNICODE) silently renames plugins.h's CSalamanderGeneral::PathIsPrefix override to
-// PathIsPrefixA if left active across that include - it then fails to satisfy
-// CSalamanderGeneralAbstract::PathIsPrefix's pure virtual, and CSalamanderGeneral becomes
-// non-instantiable. Same guard already used in files_window_clipboard_paths.cpp,
-// main_window_commands_help.cpp, and main_window_config_persistence.cpp for the same reason.
-#undef PathIsPrefix // otherwise, collision with CSalamanderGeneral::PathIsPrefix
 
 #include "shellib.h"
 #include "drop_effect_policy.h"

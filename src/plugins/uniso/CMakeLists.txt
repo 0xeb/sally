@@ -3,6 +3,8 @@
 
 sal_add_plugin(NAME uniso
   SOURCES
+    "${SAL_SHARED}/actions/ActionConnection.cpp"
+    "${SAL_SHARED}/actions/ActionEndpoint.cpp"
     "${SAL_PLUGINS}/uniso/audio.cpp"
     "${SAL_PLUGINS}/uniso/blockedfile.cpp"
     "${SAL_PLUGINS}/uniso/dialogs.cpp"

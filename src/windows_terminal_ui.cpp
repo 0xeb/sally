@@ -15,6 +15,7 @@
 #include "filesbox.h"
 #include "editwnd.h"
 #include "mainwnd.h"
+#include "foldertree.h"
 #include "menu.h"
 #include "ui/IPrompter.h"
 
@@ -214,6 +215,8 @@ bool HandleCommandShellMenuCommand(CMainWindow* mainWindow, CFilesWindow* active
 
     if (mainWindow == nullptr || activePanel == nullptr)
         return true;
+    if (commandId != CM_DEFAULT_SHELL && commandId != CM_WT_REFRESH_PROFILES &&
+        mainWindow->FolderTrees && mainWindow->FolderTrees->HasErrorView(activePanel)) return true;
     activePanel->UserWorkedOnThisPath = TRUE;
 
     const WindowsTerminalCatalog& catalog = gWindowsTerminalService != nullptr

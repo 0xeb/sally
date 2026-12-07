@@ -173,6 +173,8 @@ BOOL GetAttrsFromUNIXRights(DWORD* actAttr, DWORD* attrDiff, const char* rights)
 // Isolates InetNtopW's documented IPv4 caller-storage contract and publishes
 // dynamically owned presentation text only after the complete address exists.
 BOOL FTPFormatIPv4Address(DWORD address, std::wstring& output) noexcept;
+// Numeric ASCII for the existing byte-log formatting boundary; owns its storage.
+std::string FTPFormatIPv4ForLog(DWORD address) noexcept;
 
 // Dynamically queries a window class and compares the complete result.
 BOOL FTPWindowHasClass(HWND window, const wchar_t* expectedClass) noexcept;

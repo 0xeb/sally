@@ -1893,7 +1893,7 @@ BEGIN
     LTEXT           "в меню смены диска.",IDC_STATIC_8,175,181,74,8
 END
 
-IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 270
+IDD_CFGPAGE_PANELS DIALOGEX 64, 22, 299, 230
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
 CAPTION "Панели"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -1934,13 +1934,33 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,202,161,12
     CONTROL         "Учитыват&ь расширения в именах папок (и показывать их в столбце Расш)",IDC_SORTDIRSBYEXT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,214,285,12
-    LTEXT           "Вкладки",IDC_STATIC_10,1,232,30,8
-    CONTROL         "",IDC_STATIC_11,"Static",SS_ETCHEDHORZ | WS_GROUP,33,236,264,1
-    CONTROL         "Открывать новые вкладки в &конце строки вкладок",IDC_TABSATEND,
-                    "Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,10,242,282,12
-    CONTROL         "&Горячие клавиши Total Commander для вкладок (Ctrl+T, Ctrl+W)",IDC_TABKEYSTC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,254,285,12
 END
+
+IDD_CFGPAGE_TABS DIALOGEX 64, 22, 299, 296
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CAPTION
+CAPTION "Вкладки"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT "Общие",IDC_TABS_GENERAL,1,1,90,8
+    CONTROL "",IDC_TABS_GENERAL_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,94,5,203,1
+    CONTROL "Открывать новые вкладки в &конце строки вкладок",IDC_TABSATEND,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,12,282,22
+    LTEXT "Дерево папок",IDC_TREE_GROUP,1,40,96,8
+    CONTROL "",IDC_TREE_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,100,44,197,1
+    CONTROL "Выбирать вновь созданные папки в дереве",IDC_TREE_SELECTNEW,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_GROUP | WS_TABSTOP,10,52,282,22
+    CONTROL "Показывать папки во вкладках файлов, связанных с деревом (&F)",IDC_TREE_REVEAL_ACTIVATE,"Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,10,76,282,22
+    LTEXT "Переключение вкладок не меняет другую панель.",IDC_TREE_REVEAL_SELECT,10,100,282,22
+    LTEXT "При вводе связанная панель файлов переходит:",IDC_TREE_SEARCH_LABEL,10,123,282,10
+    COMBOBOX IDC_TREE_SEARCH_FOLLOW,10,136,282,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Предлагаемое назначение",IDC_DESTINATION_GROUP,1,168,180,8
+    CONTROL "",IDC_DESTINATION_LINE,"Static",SS_ETCHEDHORZ | WS_GROUP,184,172,113,1
+    LTEXT "Если напротив не видна подходящая папка назначения: (&O)",IDC_DESTINATION_LABEL,10,181,282,18
+    COMBOBOX IDC_DESTINATION_POLICY,10,202,282,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "",IDC_DESTINATION_NOTE,10,222,282,30
+    LTEXT "Папка назначения: (&D)",IDC_FIXED_DESTINATION_LABEL,10,256,232,10
+    EDITTEXT IDE_FIXED_DESTINATION,10,268,232,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON "Обзор... (&R)",IDB_FIXED_DESTINATION,247,268,45,14
+END
+
 
 IDD_CANNOTSETATTRSINFO DIALOGEX 15, 33, 353, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
@@ -4452,4 +4472,144 @@ BEGIN
     IDS_ACTION_FIND_SETTINGS_NAMES "&Профили:"
     IDS_ACTION_FIND_IGNORE_NAMES "Не осуществлять поиск в &папках:"
     IDS_ACTION_FIND_IGNORE_CHANGED "Список пропускаемых каталогов изменён в другом окне. Ваши изменения не применены."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_TOGGLE "Дерево пап&ок\tCtrl+Shift+E"
+    IDS_TREE_FILES "Файлы"
+    IDS_TREE_RETRY "&Повторить"
+    IDS_TREE_LOADING "Чтение %s..."
+    IDS_TREE_UNAVAILABLE "Это расположение недоступно в локальном дереве папок."
+    IDS_TREE_LOWMEM "Недостаточно памяти. Повторите чтение папки."
+    IDS_TREE_SHOWOWNER "Показать связанное дерево"
+    IDS_TREE_SHOWFILES "Показать связанную панель файлов"
+    IDS_TREE_MENU "Меню вкладки"
+    IDS_TREE_STOP "&Остановить чтение"
+    IDS_TREE_OWNED "Эта вкладка файлов принадлежит своему дереву. Закройте или измените связанное дерево."
+    IDS_TREE_ROOTOP "Для этой операции нужна папка. Корень диска использовать нельзя."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_STOPPED "Чтение остановлено."
+END
+
+
+// BEGIN TABS POLICY STRINGS
+STRINGTABLE
+BEGIN
+    IDS_DESTINATION_RECENT "Последняя обычная вкладка напротив (по умолчанию)"
+    IDS_DESTINATION_ASK "Выбирать назначение каждый раз"
+    IDS_DESTINATION_NEAREST "Ближайшая обычная вкладка (сначала слева)"
+    IDS_DESTINATION_SUCCESS "Последнее успешное назначение"
+    IDS_DESTINATION_FIXED "Постоянная папка назначения"
+    IDS_DESTINATION_NOTE_RECENT "Использовать последнюю посещённую обычную вкладку напротив. Видимая обычная вкладка имеет приоритет."
+    IDS_DESTINATION_NOTE_ASK "Выбирать назначение явно, если напротив не видна подходящая папка назначения."
+    IDS_DESTINATION_NOTE_NEAREST "Искать слева от активной вкладки напротив, затем справа, без перехода через край."
+    IDS_DESTINATION_NOTE_SUCCESS "Использовать последнее полностью успешное назначение напротив для этой группы операций. Копирование и перенос имеют общую историю."
+    IDS_DESTINATION_NOTE_FIXED "Использовать эту папку для обеих исходных сторон. Видимая обычная вкладка имеет приоритет."
+    IDS_DESTINATION_INVALID "Укажите абсолютную папку диска или сети как постоянное назначение."
+END
+// END TABS POLICY STRINGS
+
+// Navigation synchronization
+STRINGTABLE
+BEGIN
+    IDS_SYNC_MENU "Синхронизировать с"
+    IDS_SYNC_STOP "Остановить синхронизацию"
+    IDS_SYNC_SHOW "Показать синхронизированную вкладку"
+    IDS_SYNC_SHOWFOLDERS "Показывать папки"
+    IDS_SYNC_READY "Синхронизировано с %ls"
+    IDS_SYNC_FOLLOWING "Переход к %ls"
+    IDS_SYNC_PAUSED "Синхронизация приостановлена: %ls"
+    IDS_SYNC_UNAVAILABLE "Недоступно: %ls"
+    IDS_SYNC_MARKER "Значок синхронизации"
+    IDS_SYNC_RETRY "Повторить синхронизацию"
+    IDS_SYNC_CONFIG_FOLDERS "Показывать папки во вкладках файлов, созданных вместе с деревом"
+    IDS_SYNC_CONFIG_NOTE "Переключение вкладок не меняет другую панель."
+    IDS_SYNC_MARKER_NUMBER "Значок %u"
+END
+
+// Synchronization choices and explanations
+STRINGTABLE
+BEGIN
+    IDS_SYNC_AUTOMATIC "Автоматически"
+    IDS_SYNC_REASON_LOCAL "Дерево папок поддерживает только локальные папки."
+    IDS_SYNC_REASON_INTERACTION "Активируйте эту вкладку и повторите попытку, чтобы разрешить диалоги поставщика."
+    IDS_SYNC_REASON_UNAVAILABLE "Запрошенная папка сейчас недоступна."
+    IDS_SYNC_REASON_REJECTED "Не удалось открыть именно запрошенное расположение."
+    IDS_SYNC_ALIGN_NOTE "Эта вкладка следует за папкой выбранной вкладки."
+    IDS_SYNC_REPLACE_NOTE "Заменяет существующие связи синхронизации."
+    IDS_SYNC_REASON_TREES "Два дерева папок нельзя синхронизировать."
+END
+
+// Folder tree sorting
+STRINGTABLE
+BEGIN
+    IDS_TREE_SORT_MODIFIED "Изменено"
+    IDS_TREE_SORT_DATE "Дата изменения"
+    IDS_TREE_SORT_AZ "От А до Я"
+    IDS_TREE_SORT_ZA "От Я до А"
+    IDS_TREE_SORT_OLDEST "Сначала старые"
+    IDS_TREE_SORT_NEWEST "Сначала новые"
+    IDS_TREE_SORT_SIZE "Размер (недоступен в дереве)"
+    IDS_TREE_SORT_HINT "Сортировка папок: %ls, %ls"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_TREE_SEARCH_FINISH "Завершить ввод"
+    IDS_TREE_SEARCH_PREVIOUS "Предыдущее совпадение"
+    IDS_TREE_SEARCH_NEXT "Следующее совпадение"
+    IDS_TREE_SEARCH_FIRST "Первое совпадение"
+    IDS_TREE_SEARCH_LAST "Последнее совпадение"
+    IDS_TREE_SEARCH_PAGEUP "Предыдущая страница совпадений"
+    IDS_TREE_SEARCH_PAGEDOWN "Следующая страница совпадений"
+    IDS_TREE_SEARCH_ERASE "Удалить последний символ поиска"
+    IDS_TREE_SEARCH_LEFT "Сократить совпавшее имя"
+    IDS_TREE_SEARCH_COMPLETE "Дополнить следующий символ имени"
+    IDS_TREE_ACTION_EXPAND "Развернуть папку или выбрать первую вложенную"
+    IDS_TREE_ACTION_COLLAPSE "Свернуть папку или выбрать родительскую"
+    IDS_TREE_TYPING_STATUS "Ввод: %s"
+    IDS_TREE_TYPING_EXIT "После завершения ввода"
+    IDS_TREE_TYPING_LIVE "При смене совпавшей папки"
+    IDS_TREE_TYPING_FOLLOW "При вводе связанная панель файлов переходит:"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_SYNC_FAILED_TITLE "%s — недоступно"
+    IDS_SYNC_FAILED_HEADING "Не удалось открыть %s"
+    IDS_SYNC_RETURN_FOLDER "Вернуться в %s"
+    IDS_SYNC_RETURN "Вернуться в предыдущую папку"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_COMPARE_REQUIRES_FILES "Требуются две файловые панели"
+    IDS_FOLDER_CONTEXT_MENU "Контекстное меню папки"
+    IDS_FOLDER_AS_OTHER "Перейти к папке другой панели"
+    IDS_FOLDER_DOCUMENTS "Перейти к Документам"
+    IDS_FOLDER_NETWORK "Перейти к Сети"
+    IDS_FOLDER_HOTPATH_GO "Перейти по избранному пути"
+    IDS_FOLDER_HOTPATH_OTHER "Перейти по избранному пути в другой панели"
+    IDS_FOLDER_HOTPATH_SET "Назначить текущую папку избранному пути"
+    IDS_FOLDER_HOTPATH_FREE "Назначить текущую папку первому свободному избранному пути"
+    IDS_FOLDER_DRIVE "Перейти на диск"
+    IDS_FOLDER_INSERT_NAME "Вставить имя элемента в фокусе в командную строку"
+    IDS_FOLDER_INSERT_SHORT_NAME "Вставить короткое имя элемента в фокусе в командную строку"
+    IDS_FOLDER_INSERT_LEFT "Вставить путь левой панели в командную строку"
+    IDS_FOLDER_INSERT_RIGHT "Вставить путь правой панели в командную строку"
+    IDS_FOLDER_INSERT_PATH "Вставить путь активной панели в командную строку"
+    IDS_FOLDER_INSERT_LEFT_SHORT "Вставить короткий путь левой панели в командную строку"
+    IDS_FOLDER_INSERT_RIGHT_SHORT "Вставить короткий путь правой панели в командную строку"
+    IDS_FOLDER_INSERT_PATH_SHORT "Вставить короткий путь активной панели в командную строку"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FOLDER_BROWSING "Навигация"
+    IDS_FOLDER_TYPING "Ввод"
+    IDS_FOLDER_ENTER "Войти в папку или архив"
 END

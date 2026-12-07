@@ -75,8 +75,15 @@ SallyActionStatusV1 Connect(const SallyActionHostV1* host, std::uint64_t connect
             if (!candidate->Host.CaptureMainPanelOrigin || !candidate->Host.InvokeMainPanelOrigin)
                 candidate->Host.CaptureMainPanelOrigin = nullptr, candidate->Host.InvokeMainPanelOrigin = nullptr;
         }
-        if (host->Size >= sizeof(SallyActionHostV1) && candidate->Host.CaptureMainPanelOrigin)
+        if (host->Size >= SALLY_ACTION_HOST_V1_COMMAND_SIZE && candidate->Host.CaptureMainPanelOrigin)
             candidate->Host.InvokeMainPanelCommand = host->InvokeMainPanelCommand;
+        if (host->Size >= SALLY_ACTION_HOST_V1_DESTINATION_SIZE && host->CaptureDestination && host->ReadDestination && host->CompleteDestination)
+        {
+            candidate->Host.CaptureDestination = host->CaptureDestination;
+            candidate->Host.ReadDestination = host->ReadDestination;
+            candidate->Host.CompleteDestination = host->CompleteDestination;
+        }
+        if (host->Size >= SALLY_ACTION_HOST_V1_OUTCOME_SIZE) candidate->Host.ReportOperationOmission = host->ReportOperationOmission;
         candidate->Host.Size = sizeof(candidate->Host);
         candidate->Connection = connection;
         {
