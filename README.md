@@ -11,7 +11,7 @@
 [![Stars](https://img.shields.io/github/stars/0xeb/sally?style=social)](https://github.com/0xeb/sally)
 [![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
-Sally is a fast, keyboard-first dual-panel file manager for Windows power users. It keeps the classic [Open Salamander](https://github.com/OpenSalamander/salamander) workflow alive and moves it forward for current machines: tabs in both panels, Unicode and long paths, dark mode, Windows Terminal integration, native ARM64, modern viewing, active plugin packaging, Wine compatibility, built-in languages, and a real release pipeline.
+Sally is a fast, keyboard-first dual-panel file manager for Windows power users. It keeps the classic [Open Salamander](https://github.com/OpenSalamander/salamander) workflow alive and moves it forward for current machines: tabs in both panels, Folder Tree tabs and linked navigation, Unicode and long paths, dark mode, Windows Terminal integration, native ARM64, modern viewing, active plugin packaging, Wine compatibility, built-in languages, and a real release pipeline.
 
 <p align="center">
   <a href="https://github.com/0xeb/sally/releases/latest"><img alt="Download Sally" src="https://img.shields.io/badge/Download-Sally_for_Windows-1e6fd9?style=for-the-badge"></a>
@@ -34,8 +34,14 @@ Sally is a fast, keyboard-first dual-panel file manager for Windows power users.
   <em>Sally in dark mode on Windows: two file panels, with three tabs in the left one, two of them colored.</em>
 </p>
 
+<p align="center">
+  <a href="doc/images/sally-dark-folder-tree.png"><img src="doc/images/sally-dark-folder-tree.png" alt="Sally 1.0.52 in dark mode with the Projects folder selected in a Folder Tree on the left and its files in the synchronized Files tab on the right" width="900"></a>
+  <br>
+  <em>Folder Tree tabs, new in Sally 1.0.52: browse folders on the left with a synchronized Files tab on the right.</em>
+</p>
+
 See the [screenshot gallery](https://get-sally.app/screenshots/) for light mode,
-archive browsing, viewers, Find and plugin dialogs.
+Folder Tree navigation, archive browsing, viewers, Find and plugin dialogs.
 
 ## Why Sally
 
@@ -44,6 +50,7 @@ Open Salamander became loved because it made serious file work feel direct: two 
 - **Command palette and custom shortcuts (new in 1.0.50)**: find commands by name or plugin with `Ctrl+Shift+P`, see effective shortcuts, and customize bindings for each window and profile.
 - **Configuration profiles**: keep separate setups side by side. Each profile has its own settings and shortcuts and runs in its own window; pick one for the next start, or launch it directly with `sally.exe -profile name`.
 - **Tabs in both panels**: keep several folders, archives and FTP sites open per panel, each with its own view, sort, filter, selection and history, and get them back at the next start.
+- **Folder Tree tabs and linked navigation (new in 1.0.52)**: browse folders in a tree beside a linked Files tab, with folder navigation following in both directions.
 - **Built for real file names**: Unicode and Windows long paths work through copy, move, delete, rename, drag/drop, panel state, directory history, Find, viewers, editors, startup paths, and network/UNC navigation.
 - **Classic workflow, current polish**: the dense dual-panel interface remains, now with `Light`, `Dark`, and `System` theme modes across the core UI and first-party plugins.
 - **Small project, fast movement**: user reports have turned into fixes for ARM64 FTP, Unicode context menus, viewer edge cases, Windows 11 automation changes, network long paths, release packaging, and translations.
@@ -51,6 +58,17 @@ Open Salamander became loved because it made serious file work feel direct: two 
 - **AI-assisted development velocity**: AI helps grind through modernization work, tests, translations, and release plumbing while the project stays open source and user-driven.
 
 ## Feature Highlights
+
+### Folder Tree Tabs And Linked Navigation — New In 1.0.52
+
+On a local folder tab, choose **Folder tree** from its tab menu or press `Ctrl+Shift+E`. Sally shows the drive's folder tree and creates a linked Files tab in the opposite panel.
+
+- Folder navigation follows in both directions. Matching tab markers identify the pair; closing, duplicating or reopening one tab leaves the other alone. Regular Files tabs can also synchronize with each other.
+- Type to search folders in expanded branches, and sort the tree by Name or Date modified using its tab badge. The linked Files tab keeps its own sorting.
+- Copy, move, rename or delete the selected Tree folder, open Properties, calculate occupied space, use Hot Paths, or run compatible folder-capable plugin commands.
+- The linked Files tab hides folders by default; use **Show folders** in its tab menu to reveal them. **Options > Configuration > Tabs** groups tab, synchronization and destination-suggestion preferences.
+
+See [Folder Tree](https://get-sally.app/manual/sally/environment_foldertree.html) and [Synchronizing tabs](https://get-sally.app/manual/sally/environment_synchronization.html) for navigation, linking and recovery details.
 
 ### Command Palette And Custom Shortcuts — New In 1.0.50
 

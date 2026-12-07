@@ -27,3 +27,17 @@ Martin Prikryl). See doc/third_party.txt for the complete list.
 
 The original Open Salamander authors are not responsible for this project and do
 not provide support for it.
+
+README Folder Tree screenshot
+----------------------------
+
+File: doc/images/sally-dark-folder-tree.png
+SPDX-FileCopyrightText: 1997-2023 Open Salamander Authors
+SPDX-FileCopyrightText: 2025-2026 Sally Authors
+SPDX-FileCopyrightText: 2026 Elias Bachaalany
+SPDX-License-Identifier: GPL-2.0-or-later
+
+Unedited native Sally 1.0.52 development Release screenshot, captured in Windows
+Sandbox on 2026-11-16 with synthetic demonstration folders. Reused byte-for-byte
+from the published website gallery:
+https://get-sally.app/images/screenshots/dark-folder-tree.png
