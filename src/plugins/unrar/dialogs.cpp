@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "plugindarkmode.h"
 
 WNDPROC OrigTextControlProc;
 
@@ -358,10 +359,14 @@ INT_PTR WINAPI ConfigDlgProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
     switch (uMsg)
     {
     case WM_INITDIALOG:
+    {
         // SalamanderGUI->ArrangeHorizontalLines(hDlg); // should be called, but we skip it here because there are no horizontal lines
         dlg = (CConfigDialog*)lParam;
         dlg->Dlg = hDlg;
-        return dlg->DialogProc(uMsg, wParam, lParam);
+        const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        PluginDarkMode_ApplyDialogTheme(hDlg);
+        return result;
+    }
 
     default:
         if (dlg)
@@ -612,6 +617,9 @@ CAttentionDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         CenterDlgToParent();
         break;
 
+    case WM_CLOSE:
+        return DialogProc(WM_COMMAND, IDCANCEL, 0);
+
     case WM_COMMAND:
         switch (LOWORD(wParam))
         {
@@ -619,6 +627,8 @@ CAttentionDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             return OnOK(HIWORD(wParam), LOWORD(wParam), (HWND)lParam);
 
         case IDCANCEL:
+            if (SendDlgItemMessageW(Dlg, IDC_DONTSHOW, BM_GETCHECK, 0, 0) == BST_CHECKED)
+                Config.Options |= OP_NO_VOL_ATTENTION;
             EndDialog(Dlg, IDCANCEL);
             return FALSE;
         }

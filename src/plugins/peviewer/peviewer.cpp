@@ -5,6 +5,7 @@
 // vim: et:sw=2:ts=2
 
 #include "precomp.h"
+#include "file_size.h"
 #include "SallyUrls.h"
 
 #include "peviewer.h"
@@ -329,8 +330,7 @@ BOOL MapFileToMemory(const wchar_t* name, HANDLE& hFile, HANDLE& hFileMapping,
         return FALSE;
     }
 
-    fileSize = GetFileSize(hFile, NULL);
-    if (fileSize == -1)
+    if (!ReadPeViewerFileSize(hFile, fileSize))
     {
         if (!quietMode)
         {

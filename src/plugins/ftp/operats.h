@@ -3456,6 +3456,10 @@ protected:
     alignas(std::wstring) std::wstring Path; // semantic path to the opened file on the server
     CFTPServerPathType PathType;              // type of the cached path
     alignas(std::wstring) std::wstring Name; // semantic name of the opened file
+    // Lock adapter identity when a server violates its negotiated encoding.
+    // Exact bytes are never converted to display text or used as a local path.
+    alignas(std::string) std::string WireName;
+    bool NameDecoded = true;
 
 public:
     CFTPOpenedFile() = default;

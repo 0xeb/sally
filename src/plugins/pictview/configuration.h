@@ -16,6 +16,11 @@ class CSalamanderRegistryAbstract;
 namespace pictview
 {
 
+inline constexpr int MaxSelectionRatio = 999;
+inline constexpr int MaxThumbnailMegapixels = 100000;
+inline bool IsValidSelectionRatio(int value) { return value >= 1 && value <= MaxSelectionRatio; }
+inline bool IsValidThumbnailMegapixels(int value) { return value >= 0 && value <= MaxThumbnailMegapixels; }
+
 // The configuration version found by the last load (0 for a new installation); the plugin's
 // Connect uses it to adjust registered extensions on upgrades.
 DWORD LoadedConfigurationVersion();

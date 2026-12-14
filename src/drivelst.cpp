@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ShellVerbPolicy.h"
 
 #include "menu.h"
 #include "ui/IPrompter.h"
@@ -3084,7 +3085,7 @@ BOOL CDrivesList::OnContextMenu(BOOL posByMouse, int itemIndex, int panel, const
                 ici.ptInvoke.y = pt.y;
             }
 
-            BOOL changeToFixedDrv = cmd == 35; // "format" is not modal, we need to change to fixed drive
+            BOOL changeToFixedDrv = ShellVerbRequiresPermanentPanelRelease(cmdName);
             if (releaseLeft)
             {
                 if (changeToFixedDrv)

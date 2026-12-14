@@ -25,7 +25,7 @@ BEGIN
     DEFPUSHBUTTON   "Inchide",IDCANCEL,337,113,50,14
     ICON            "",IDC_MAIN_ICON,11,9,20,20
     LTEXT           "MMViewer %s - Vizualizator Multimedia pentru Sally",IDC_ABOUT_TITLE,46,9,344,8
-    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,177,8,SS_NOPREFIX
+    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,344,16,SS_NOPREFIX
     ICON            "",IDC_DISKEXPLORER_ICON,11,42,20,20
     LTEXT           "MPEG, ID3 Tag version 1 and 2, OGG, WMA, VQF and Tracker parsers",IDC_STATIC_1,46,41,238,8
     LTEXT           "cu licenta de la",IDC_STATIC_2,46,51,52,8

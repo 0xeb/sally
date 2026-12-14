@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include <cmath>
+#include "plugindarkmode.h"
 #include <vector>
 #include <crtdbg.h>
 #include <ostream>
@@ -598,7 +600,6 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 
         bool mb = SendDlgItemMessage(Dlg, IDC_UNITS, CB_GETCURSEL, 0, 0) == 1;
         bool ok = false;
-        CQuadWord size;
         wchar_t volSize[MAX_VOL_STR];
 
         PackOptions->Action |= PA_MULTIVOL;
@@ -626,10 +627,12 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                 // narrow registry field, so the same bridge serves both.
                 if (Atod(ZipLegacyFormatBytes(sour).c_str(), DecimalSeparator, &aux))
                 {
-                    size.SetDouble(aux);
-                    if (size < CQuadWord((mb ? 40960 : 41943040), 0) && size > CQuadWord(0, 0))
+                    const double bytes = aux * (mb ? 1024.0 * 1024.0 : 1024.0);
+                    // The existing input bound also keeps the byte conversion
+                    // well below QWORD's limit. Floor only after unit scaling.
+                    if (std::isfinite(aux) && aux > 0 && bytes < 4294967296.0 && bytes >= 1024.0)
                     {
-                        QWORD u = size.Value * (mb ? 1024 * 1024 : 1024);
+                        const QWORD u = static_cast<QWORD>(bytes);
 
                         if (u >= 1024)
                         {
@@ -720,9 +723,19 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         std::string pwd1;
         std::string pwd2;
 
-        if (ReadDlgItemZipLegacyTextExact(Dlg, IDC_PASSWORD1, pwd1) &&
-            ReadDlgItemZipLegacyTextExact(Dlg, IDC_PASSWORD2, pwd2) &&
-            !pwd1.empty() && !pwd2.empty())
+        const auto firstRead = ReadDlgItemZipLegacyTextResult(Dlg, IDC_PASSWORD1, pwd1);
+        if (!firstRead.Succeeded())
+        {
+            ShowZipTextInputError(Dlg, firstRead, sizeof(PackOptions->Password) - 1);
+            return TRUE;
+        }
+        const auto secondRead = ReadDlgItemZipLegacyTextResult(Dlg, IDC_PASSWORD2, pwd2);
+        if (!secondRead.Succeeded())
+        {
+            ShowZipTextInputError(Dlg, secondRead, sizeof(PackOptions->Password) - 1);
+            return TRUE;
+        }
+        if (!pwd1.empty() && !pwd2.empty())
         {
             if (pwd1 == pwd2)
             {
@@ -814,6 +827,7 @@ try
         SetWindowLongPtrW(hDlg, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(dlg));
         SalamanderGUI->ArrangeHorizontalLines(hDlg);
         const auto result = dlg->DialogProc(uMsg, wParam, lParam);
+        PluginDarkMode_ApplyDialogTheme(hDlg);
         if (IsWindow(hDlg) && !dlg->InitializeActions(IDD_CONFIG, [dlg](unsigned command) {
                 return dlg->DialogProc(WM_COMMAND, MAKEWPARAM(command, BN_CLICKED), reinterpret_cast<LPARAM>(GetDlgItem(dlg->Dlg, command)));
             })) PostMessageW(hDlg, WM_COMMAND, IDCANCEL, 0);
@@ -2119,14 +2133,24 @@ BOOL CRenFavDialog::OnInit(WPARAM wParam, LPARAM lParam)
     return TRUE;
 }
 
+void ShowZipTextInputError(HWND owner, const Win32TextConversionResult& result, size_t byteLimit)
+{
+    const int id = result.Succeeded() ? IDS_ZIP_TEXT_LENGTH :
+        result.Error == Win32TextConversionError::OutOfMemory ? IDS_LOWMEM :
+        result.Error == Win32TextConversionError::UnrepresentableCharacter || result.Error == Win32TextConversionError::InvalidInput ? IDS_ZIP_TEXT_ENCODING : IDS_ZIP_TEXT_READ;
+    const auto text = result.Succeeded() ? SPLFormatStringOwned(LoadStrW(id).c_str(), static_cast<unsigned>(byteLimit)) : LoadStrW(id);
+    SalamanderGeneral->SalMessageBox(owner, text.c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
+}
+
 BOOL CRenFavDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 {
     CALL_STACK_MESSAGE3("CRenFavDialog::OnOK(0x%X, 0x%X, )", wNotifyCode, wID);
     std::string staged;
-    if (!ReadDlgItemZipLegacyTextExact(Dlg, IDC_NAME, staged) ||
+    const auto read = ReadDlgItemZipLegacyTextResult(Dlg, IDC_NAME, staged);
+    if (!read.Succeeded() ||
         staged.size() + 1 > MAX_FAVNAME)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_LOWMEM).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
+        ShowZipTextInputError(Dlg, read, MAX_FAVNAME - 1);
         return TRUE;
     }
     char* buf = TrimTralingSpaces(staged.data());
@@ -2138,6 +2162,8 @@ BOOL CRenFavDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     const auto favorites = sally::zip_actions::Favorites().Read();
     for (const auto& favorite : favorites->Values)
     {
+        if (!EditedIdentity.empty() && favorite.Identity == EditedIdentity)
+            continue;
         if (CompareMenuItems(buf, const_cast<char*>(favorite.Value.Name)) == 0)
         {
             SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_USEDNAME).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
@@ -2267,6 +2293,17 @@ BOOL CCreateSFXDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         return TRUE;
     }
 
+    for (auto* path : {&archive, &newArchive})
+    {
+        int error = GFN_INCOMLETEFILENAME;
+        if (BaseDirectory.empty() || !SPLSalGetFullNameOwned(SalamanderGeneral, *path, &error, BaseDirectory.c_str()))
+        {
+            std::wstring text;
+            SPLGetGFNErrorTextOwned(SalamanderGeneral, error, text);
+            SalamanderGeneral->SalMessageBox(Dlg, text.c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONERROR);
+            return TRUE;
+        }
+    }
     ZipName = std::move(archive);
     ExeName = std::move(newArchive);
     EndDialog(Dlg, IDOK);

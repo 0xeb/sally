@@ -292,11 +292,11 @@ BOOL CEditListBox::GetCurSelItemID(INT_PTR& itemID)
     return FALSE;
 }
 
-BOOL CEditListBox::MakeHeader(int ctrlID)
+BOOL CEditListBox::MakeHeader(int ctrlID, bool wrapCaption)
 {
     Header = new CToolbarHeader(HDlg, ctrlID, HWindow,
                                 TLBHDRMASK_MODIFY | TLBHDRMASK_NEW | TLBHDRMASK_DELETE |
-                                    TLBHDRMASK_UP | TLBHDRMASK_DOWN);
+                                    TLBHDRMASK_UP | TLBHDRMASK_DOWN, wrapCaption);
     if (Header == NULL)
     {
         TRACE_E(LOW_MEMORY);

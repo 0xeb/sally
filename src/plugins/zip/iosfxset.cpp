@@ -670,13 +670,14 @@ ParseTargetDir(const char* path, unsigned* targetDir, const char** subDir,
             }
 
             // also check that the string inside the brackets is valid
-            if (iterator - path + 2 <= 0)
+            if (iterator == path + 2)
             {
                 return 3 + (2 << 16); // empty brackets
             }
             if (path[1] == '(')
             {
-                if (StrNICmp(path, SFX_TDTEMP, (int)(iterator - path)) == 0)
+                if (strlen(SFX_TDTEMP) == static_cast<size_t>(iterator - path + 1) &&
+                    StrNICmp(path, SFX_TDTEMP, (int)(iterator - path + 1)) == 0)
                 {
                     if (iterator[1] != 0)
                     {
@@ -686,7 +687,8 @@ ParseTargetDir(const char* path, unsigned* targetDir, const char** subDir,
                         *targetDir = SE_TEMPDIREX;
                     goto L_KEYS_OK;
                 }
-                if (StrNICmp(path, SFX_TDPROGFILES, (int)(iterator - path)) == 0)
+                if (strlen(SFX_TDPROGFILES) == static_cast<size_t>(iterator - path + 1) &&
+                    StrNICmp(path, SFX_TDPROGFILES, (int)(iterator - path + 1)) == 0)
                 {
                     if (targetDir)
                         *targetDir = SE_REGVALUE;
@@ -698,13 +700,15 @@ ParseTargetDir(const char* path, unsigned* targetDir, const char** subDir,
                         *dirSpecRight = SFX_PROGFILES_REGVAL + lstrlenA(SFX_PROGFILES_REGVAL);
                     goto L_KEYS_OK;
                 }
-                if (StrNICmp(path, SFX_TDWINDIR, (int)(iterator - path)) == 0)
+                if (strlen(SFX_TDWINDIR) == static_cast<size_t>(iterator - path + 1) &&
+                    StrNICmp(path, SFX_TDWINDIR, (int)(iterator - path + 1)) == 0)
                 {
                     if (targetDir)
                         *targetDir = SE_WINDIR;
                     goto L_KEYS_OK;
                 }
-                if (StrNICmp(path, SFX_TDSYSDIR, (int)(iterator - path)) == 0)
+                if (strlen(SFX_TDSYSDIR) == static_cast<size_t>(iterator - path + 1) &&
+                    StrNICmp(path, SFX_TDSYSDIR, (int)(iterator - path + 1)) == 0)
                 {
                     if (targetDir)
                         *targetDir = SE_SYSDIR;

@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "common/commands/ViewerEnumerationSources.h"
+#include "common/TileGeometry.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -443,8 +444,8 @@ void CFilesMap::SetPoint(int x, int y)
                     }
                     else
                     {
-                        mw = 32;
-                        mh = 32;
+                        mw = GetIconSizePx(ICONSIZE_32);
+                        mh = GetIconSizePx(ICONSIZE_32);
                     }
                     int mx = col * Panel->ListBox->ItemWidth;
                     mx += (Panel->ListBox->ItemWidth - mw) / 2;
@@ -457,8 +458,8 @@ void CFilesMap::SetPoint(int x, int y)
                 {
                     int mw = GetIconSizePx(ICONSIZE_48);
                     int mh = GetIconSizePx(ICONSIZE_48);
-                    int mx = col * Panel->ListBox->ItemWidth + 4;
-                    int my = row * Panel->ListBox->ItemHeight + 4;
+                    int mx = col * Panel->ListBox->ItemWidth + TILE_LEFT_MARGIN;
+                    int my = row * Panel->ListBox->ItemHeight + TileIconOffsetY(Panel->ListBox->ItemHeight, mh);
                     if (oldRectRight < mx || oldRectLeft > mx + mw ||
                         oldRectBottom < my || oldRectTop > my + mh)
                         inOld = FALSE;
@@ -485,8 +486,8 @@ void CFilesMap::SetPoint(int x, int y)
                     }
                     else
                     {
-                        mw = 32;
-                        mh = 32;
+                        mw = GetIconSizePx(ICONSIZE_32);
+                        mh = GetIconSizePx(ICONSIZE_32);
                     }
                     int mx = col * Panel->ListBox->ItemWidth;
                     mx += (Panel->ListBox->ItemWidth - mw) / 2;
@@ -499,8 +500,8 @@ void CFilesMap::SetPoint(int x, int y)
                 {
                     int mw = GetIconSizePx(ICONSIZE_48);
                     int mh = GetIconSizePx(ICONSIZE_48);
-                    int mx = col * Panel->ListBox->ItemWidth + 4;
-                    int my = row * Panel->ListBox->ItemHeight + 4;
+                    int mx = col * Panel->ListBox->ItemWidth + TILE_LEFT_MARGIN;
+                    int my = row * Panel->ListBox->ItemHeight + TileIconOffsetY(Panel->ListBox->ItemHeight, mh);
                     if (newRectRight < mx || newRectLeft > mx + mw ||
                         newRectBottom < my || newRectTop > my + mh)
                         inNew = FALSE;

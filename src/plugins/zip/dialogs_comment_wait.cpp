@@ -280,10 +280,11 @@ BOOL CCommentDialog::Save()
     if (PackObject->MultiVol)
         return FALSE;
     std::string staged;
-    if (!ReadDlgItemZipLegacyTextExact(Dlg, IDC_COMMENT, staged) ||
+    const auto read = ReadDlgItemZipLegacyTextResult(Dlg, IDC_COMMENT, staged);
+    if (!read.Succeeded() ||
         staged.size() > MAX_ZIPCOMMENT)
     {
-        SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_LOWMEM).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
+        ShowZipTextInputError(Dlg, read, MAX_ZIPCOMMENT);
         return FALSE;
     }
     if (sally::plugin_actions::GetConnection() && !NamedActions.Continuation()) return FALSE;

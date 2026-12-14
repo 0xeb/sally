@@ -5,6 +5,9 @@
 #pragma once
 #include "favorite_settings.h"
 #include "command_actions.h"
+#include "zip_text.h"
+
+void ShowZipTextInputError(HWND owner, const Win32TextConversionResult& result, size_t byteLimit);
 
 
 //#define PD_NO_SELFEXT   0x1
@@ -407,9 +410,10 @@ class CRenFavDialog : public CDlgRoot
 {
     bool Rename;
     char* Name;
+    std::wstring EditedIdentity;
 
 public:
-    CRenFavDialog(HWND parent, char* name, bool rename) : CDlgRoot(parent)
+    CRenFavDialog(HWND parent, char* name, bool rename, std::wstring editedIdentity = {}) : CDlgRoot(parent), EditedIdentity(std::move(editedIdentity))
     {
         Name = name;
         Rename = rename;
@@ -428,6 +432,7 @@ class CCreateSFXDialog : public CDlgRoot
     CExtendedOptions* PackOptions;
     std::wstring& ZipName;
     std::wstring& ExeName;
+    std::wstring BaseDirectory;
 
 public:
     CCreateSFXDialog(HWND parent, std::wstring& zipName, std::wstring& exeName,
@@ -435,6 +440,9 @@ public:
     {
         PackOptions = options;
         PackObject = packObject;
+        BaseDirectory = zipName;
+        if (!SPLCutDirectoryOwned(SalamanderGeneral, BaseDirectory))
+            BaseDirectory.clear();
     }
 
     INT_PTR Proceed();

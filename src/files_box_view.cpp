@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/TileGeometry.h"
 
 #include "filesbox.h"
 #include "cfgdlg.h"
@@ -1961,8 +1962,8 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             pt.y = (y + TopIndex) % ItemHeight;
 
             rect.top = 2;
-            int iconW = 32;
-            int iconH = 32;
+            int iconW = GetIconSizePx(ICONSIZE_32);
+            int iconH = GetIconSizePx(ICONSIZE_32);
 
             // detect a click on the icon
             if (ViewMode == vmThumbnails)
@@ -2012,7 +2013,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             if (isItemUpDir) // updir is just "..", we must extend it to the displayed size
             {
                 // see CFilesWindow::DrawIconThumbnailItem
-                maxWidth = max(maxWidth, (Parent->GetViewMode() == vmThumbnails ? ThumbnailWidth : 32) + 4);
+                maxWidth = max(maxWidth, (Parent->GetViewMode() == vmThumbnails ? ThumbnailWidth : GetIconSizePx(ICONSIZE_32)) + 4);
             }
 
             rect.left = (ItemWidth - maxWidth) / 2;
@@ -2048,7 +2049,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             int iconH = GetIconSizePx(ICONSIZE_48);
 
             // detect a click on the icon
-            rect.top = (ItemHeight - iconH) / 2;
+            rect.top = TileIconOffsetY(ItemHeight, iconH);
             rect.left = TILE_LEFT_MARGIN;
             rect.right = rect.left + iconW;
             rect.bottom = rect.top + iconH;

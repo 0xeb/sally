@@ -383,7 +383,7 @@ BOOL CArchive::UnpackArchive(const wchar_t* targetPath, const wchar_t* archiveRo
     }
     // check free space; assume TestFreeSpace displays an appropriate message
     if (!SalamanderGeneral->TestFreeSpace(SalamanderGeneral->GetMsgBoxParent(),
-                                          targetPath, totalSize, LangStr(IDS_TARERR_HEADER).c_str()))
+                                          targetPath, totalSize, LangStr(IDS_PLUGINNAME).c_str()))
         return FALSE;
 
     // perform the actual extraction by the collected names

@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "Nu sunt alte imagini disponibile"
   IDS_UNSUPPORTED_IMAGE_TYPE, "Imagine in format nesuportat."
   IDS_MUSTBEPOSITIVE,   "Introdu un numar mai mare decat zero."
+  IDS_PV_NUMBER_RANGE, "Introduceți o valoare între %d și %d."
   IDS_SB_TIP_SELECT_SQUARE, "Indiciu: Foloseste Unelte Configurare pentru a selecta un poligon fix ne-patrat."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Nu pot prelua imaginea de la device. Verifica daca device-ul e conectat in mod corect si reincearca. Eroare: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "Mod pe tot ecranul: T&ransparent"
     IDS_PV_COLOR_4_CUSTOM "Mod pe tot ecranul: T&ransparent — Parti&cularizare culoare..."
     IDS_PV_COLOR_4_AUTOMATIC "Mod pe tot ecranul: T&ransparent — Culoare &automata"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "Lățimea și înălțimea trebuie să fie mai mari decât zero."
 END

@@ -3,6 +3,7 @@
 
 #include "configuration.h"
 #include "codec_masks.h"
+#include "exif_highlight.h"
 
 #include "viewer.h"
 
@@ -64,6 +65,7 @@ const wchar_t* ConfigFullScreenTransparentColor = L"FullScreenBGColor";
 const wchar_t* ConfigExifDialogWidth = L"ExifDlgWidth";
 const wchar_t* ConfigExifDialogHeight = L"ExifDlgHeight";
 const wchar_t* ConfigExifHighlights = L"ExifHighlights";
+const wchar_t* ConfigExifHighlightsV2 = L"ExifHighlightsV2";
 const wchar_t* ConfigExifGroupHighlights = L"ExifGroupHighlights";
 const wchar_t* ConfigOfferedCodecExtensions = L"Codec Extensions Offered";
 
@@ -336,15 +338,14 @@ COLORREF SanitizeColorValue(DWORD value, COLORREF defaultValue)
 
 int SanitizeSelectRatio(DWORD value)
 {
-    if (value == 0 || value > 999)
+    if (value > static_cast<DWORD>(MaxSelectionRatio) || !IsValidSelectionRatio(static_cast<int>(value)))
         return 1;
     return static_cast<int>(value);
 }
 
 int SanitizeMaxThumbImgSize(DWORD value)
 {
-    constexpr DWORD maxReasonableMegapixels = 100000;
-    if (value > maxReasonableMegapixels)
+    if (value > static_cast<DWORD>(MaxThumbnailMegapixels) || !IsValidThumbnailMegapixels(static_cast<int>(value)))
         return 90;
     return static_cast<int>(value);
 }
@@ -777,21 +778,10 @@ void LoadMetadataDetailsConfiguration(HKEY regKey, CSalamanderRegistryAbstract* 
                                                                    preferences.WindowHeight);
         preferences.GroupHighlights = LoadRegistryBool(registry, regKey, ConfigExifGroupHighlights, false);
         std::wstring highlights;
-        if (LoadRegistryString(registry, regKey, ConfigExifHighlights, highlights))
-        {
-            // Comma-separated EXIF tag numbers.
-            size_t start = 0;
-            while (start < highlights.size())
-            {
-                size_t end = highlights.find(L',', start);
-                if (end == std::wstring::npos)
-                    end = highlights.size();
-                const unsigned long tag = wcstoul(highlights.substr(start, end - start).c_str(), nullptr, 10);
-                if (tag > 0 && tag <= 0xFFFF)
-                    preferences.HighlightedTags.push_back(static_cast<uint16_t>(tag));
-                start = end + 1;
-            }
-        }
+        if (LoadRegistryString(registry, regKey, ConfigExifHighlightsV2, highlights))
+            preferences.HighlightedTags = ParseExifHighlights(highlights, false);
+        else if (LoadRegistryString(registry, regKey, ConfigExifHighlights, highlights))
+            preferences.HighlightedTags = ParseExifHighlights(highlights, true);
     }
     SetMetadataDetailsPreferences(preferences);
 }
@@ -806,13 +796,15 @@ void SaveMetadataDetailsConfiguration(HKEY regKey, CSalamanderRegistryAbstract* 
     SaveRegistryDword(registry, regKey, ConfigExifDialogHeight, static_cast<DWORD>(SanitizeMetadataDetailsDimension(static_cast<DWORD>(preferences.WindowHeight), 440)));
     SaveRegistryBool(registry, regKey, ConfigExifGroupHighlights, preferences.GroupHighlights);
     std::wstring highlights;
-    for (const uint16_t tag : preferences.HighlightedTags)
+    for (const uint32_t tag : preferences.HighlightedTags)
     {
         if (!highlights.empty())
             highlights += L',';
         highlights += std::to_wstring(tag);
     }
-    SaveRegistryString(registry, regKey, ConfigExifHighlights, highlights);
+    // A present empty V2 value means the user cleared highlights. Deleting it
+    // would wrongly revive the old tag-only preferences on the next startup.
+    SPLRegistrySetString(registry, regKey, ConfigExifHighlightsV2, highlights);
 }
 
 } // namespace pictview

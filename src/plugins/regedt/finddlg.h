@@ -230,6 +230,7 @@ public:
     void LayoutControls(BOOL showOrHideControls);
 
     void EnableControls(BOOL enable);
+    bool HasSearchDomain() const;
     void UpdateListViewItems();
     void UpdateStatusText(BOOL searchFinished = FALSE);
     void OnEnterIdle();

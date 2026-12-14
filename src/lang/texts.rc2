@@ -2176,6 +2176,7 @@ END
 STRINGTABLE
 BEGIN
     IDS_TREE_TOGGLE "F&older tree\tCtrl+Shift+E"
+    IDS_TREE_RETURN_FILES "Return to f&ile list"
     IDS_TREE_FILES "Files"
     IDS_TREE_RETRY "&Retry"
     IDS_TREE_LOADING "Reading %s..."

@@ -50,7 +50,7 @@ static BOOL ReadActivationRequest(const CActivationRequestRef& ref,
         return FALSE;
     *processedEvent = NULL;
     if (ref.StructSize != sizeof(ref) ||
-        ref.ProtocolVersion != SALLY_ACTIVATION_PROTOCOL_VERSION ||
+        (ref.ProtocolVersion != SALLY_ACTIVATION_PROTOCOL_VERSION && ref.ProtocolVersion != SALLY_ACTIVATION_ACTIONS_VERSION) ||
         ref.RequestUID == 0 || ref.SenderPID == 0 || ref.Generation == 0 ||
         ref.PayloadBytes < sizeof(CActivationPayloadHeader) || ref.Reserved != 0)
     {
@@ -78,8 +78,9 @@ static BOOL ReadActivationRequest(const CActivationRequestRef& ref,
         BOOL ok = FALSE;
         if (view != NULL)
         {
-            ok = ParseActivationPayload(view, ref.PayloadBytes, ref.RequestUID,
-                                        ref.Generation, ref.SenderPID, request)
+            ok = static_cast<const CActivationPayloadHeader*>(view)->Version == ref.ProtocolVersion &&
+                         ParseActivationPayload(view, ref.PayloadBytes, ref.RequestUID,
+                                                ref.Generation, ref.SenderPID, request)
                      ? TRUE
                      : FALSE;
             NOHANDLES(UnmapViewOfFile(view));
@@ -972,7 +973,7 @@ BOOL CTaskList::ActivateRunningInstance(
     CActivationRequestRef& ref = ProcessList->ActivationRequest;
     ZeroMemory(&ref, sizeof(ref));
     ref.StructSize = sizeof(ref);
-    ref.ProtocolVersion = SALLY_ACTIVATION_PROTOCOL_VERSION;
+    ref.ProtocolVersion = reinterpret_cast<const CActivationPayloadHeader*>(payload.data())->Version;
     ref.RequestUID = requestUID;
     ref.RequestTimestamp = ProcessList->TodoTimestamp;
     ref.SenderPID = GetCurrentProcessId();

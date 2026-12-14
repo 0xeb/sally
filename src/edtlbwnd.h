@@ -134,7 +134,7 @@ public:
     int GetCount() { return ItemsCount; }
 
     // modifies the static control so it covers the entire window and adds a toolbar to it
-    BOOL MakeHeader(int ctrlID);
+    BOOL MakeHeader(int ctrlID, bool wrapCaption = false);
 
     //    BOOL OnWMNotify(LPARAM lParam, LRESULT &result);
     void OnSelChanged();

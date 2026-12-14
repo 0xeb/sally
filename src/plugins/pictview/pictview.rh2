@@ -366,6 +366,8 @@
 #define IDS_IMGPROP_GRAY_NBIT   1117
 #define IDS_UNSUPPORTED_IMAGE_TYPE 1118
 #define IDS_MUSTBEPOSITIVE      1119
+#define IDS_PV_NUMBER_RANGE     3350
+#define IDS_PV_PRINT_POSITIVE_SIZE 3351
 
 #define IDS_SB_XY               1120
 #define IDS_SB_WH               1121

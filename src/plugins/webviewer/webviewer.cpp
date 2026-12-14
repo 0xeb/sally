@@ -928,7 +928,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         if (data.HtmlContent.empty())
         {
             SalamanderGeneral->SalMessageBox(NULL,
-                                             SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_UNABLETOOPENIE).c_str(),
+                                             SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_NAVIGATIONFAILED).c_str(),
                                              SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_ERRORTITLE).c_str(),
                                              MB_ICONEXCLAMATION | MB_OK | MB_SETFOREGROUND);
             return FALSE;

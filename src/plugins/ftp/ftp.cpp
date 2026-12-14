@@ -657,7 +657,7 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             Config.SetResumeMinFileSize(dw);
         registry->GetValue(regKey, CONFIG_KASENDEVERY, REG_DWORD, &Config.KeepAliveSendEvery, sizeof(DWORD));
         if (Config.KeepAliveSendEvery < 0 || Config.KeepAliveSendEvery > 10000)
-            Config.KeepAliveSendEvery = 60;
+            Config.KeepAliveSendEvery = 90;
         registry->GetValue(regKey, CONFIG_KASTOPAFTER, REG_DWORD, &Config.KeepAliveStopAfter, sizeof(DWORD));
         if (Config.KeepAliveStopAfter < 0 || Config.KeepAliveStopAfter > 10000)
             Config.KeepAliveStopAfter = 30;

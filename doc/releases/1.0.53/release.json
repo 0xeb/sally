@@ -1,0 +1,35 @@
+{
+  "_copyright": "SPDX-FileCopyrightText: 2026 Elias Bachaalany",
+  "_license": "SPDX-License-Identifier: GPL-2.0-or-later",
+  "announcements": [],
+  "notes_source_sha256": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+  "notes_titles": {
+    "cs-CZ": "Novinky",
+    "de-DE": "Was ist neu?",
+    "en-US": "What's new",
+    "es-ES": "Novedades",
+    "fr-FR": "Nouveautés",
+    "hu-HU": "Újdonságok",
+    "ko-KR": "새로운 기능",
+    "nl-NL": "Wat is er nieuw?",
+    "ro-RO": "Noutăți",
+    "ru-RU": "Что нового",
+    "sk-SK": "Novinky",
+    "zh-CN": "更新内容"
+  },
+  "notes_translation_source_sha256": {
+    "cs-CZ": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "de-DE": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "es-ES": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "fr-FR": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "hu-HU": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "ko-KR": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "nl-NL": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "ro-RO": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "ru-RU": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "sk-SK": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235",
+    "zh-CN": "efe2acfea0c530712e980d504f45f43a72d789627575ef8aa15384c61712d235"
+  },
+  "release_version": "1.0.53",
+  "schema_version": 1
+}

@@ -4,6 +4,7 @@
 
 #pragma once
 #include "common/artwork/IdentityStyle.h"
+#include "common/UnpackDestination.h"
 
 #include <string>
 #include <cstdint>
@@ -73,6 +74,7 @@ public:
                        wchar_t* history[], int historyCount);
 
 protected:
+    bool SaveCurrentNameAsDefault();
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 };
 
@@ -136,6 +138,9 @@ protected:
     HDWP OffsetControl(HDWP hdwp, int id, int yOffset);
     void EnableControls();
     void TransferCriteriaControls(CTransferInfo& ti);
+    void ValidateCriteriaControls(CTransferInfo& ti);
+    void SaveOptionsAsDefaults();
+    void ResetOptionsAndDefaults();
     void UpdateAdvancedText();
 };
 
@@ -507,6 +512,14 @@ protected:
 //
 // ****************************************************************************
 
+struct COverwriteQuestionNames
+{
+    std::wstring Source;
+    std::wstring Target;
+};
+
+COverwriteQuestionNames ResolveOverwriteQuestionNames(const wchar_t* source, const wchar_t* target, COperations* script);
+
 class COverwriteDlg : public CCommonDialog
 {
 public:
@@ -835,7 +848,7 @@ class CUnpackerConfig;
 class CUnpackDialog : public CCommonDialog
 {
 public:
-    CUnpackDialog(HWND parent, std::wstring& path, const std::wstring& pathAlt, std::wstring& mask,
+    CUnpackDialog(HWND parent, sally::archives::UnpackDestination& destination, std::wstring& mask,
                   CTruncatedString* subject, CUnpackerConfig* config,
                   BOOL* delArchiveWhenDone);
 
@@ -846,10 +859,10 @@ protected:
     virtual INT_PTR DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     void EnableDelArcCheckbox();
+    void UpdateDestinationPreview();
 
     std::wstring& Mask;
-    std::wstring& Path;
-    const std::wstring& PathAlt;
+    sally::archives::UnpackDestination& Destination;
     CTruncatedString* Subject;
     CUnpackerConfig* UnpackerConfig;
     BOOL* DelArchiveWhenDone;

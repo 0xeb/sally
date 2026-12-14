@@ -7,6 +7,7 @@
 #include "renamer_history_combo.h"
 
 #include <vector>
+#include <charconv>
 
 TDirectArray<DWORD_PTR> DialogStack(4, 4);
 CCS DialogStackCS;
@@ -768,9 +769,15 @@ void CAddCounterDialog::Validate(CTransferInfo& ti)
     int i;
     double f;
     ti.EditLine(IDE_START, i);
-    const wchar_t buff[] = L"%.f";
+    if (!ti.IsGood())
+        return;
+    const wchar_t buff[] = L"%.17g";
     ti.EditLine(IDE_STEP, f, buff);
+    if (!ti.IsGood())
+        return;
     ti.EditLine(IDE_MINWIDTH, i);
+    if (!ti.IsGood())
+        return;
     if (i < 0)
     {
         SG->SalMessageBox(HWindow, LangStr(IDS_BADCUTOFFSET).c_str(), LangStr(IDS_ERROR).c_str(),
@@ -790,17 +797,39 @@ void CAddCounterDialog::Transfer(CTransferInfo& ti)
     int fill = LastCounterFill;
     double step = LastCounterStep;
     BOOL left = LastCounterLeft;
-    char stepStr[100];
+    std::string stepStr;
 
     ti.EditLine(IDE_START, start);
-    const wchar_t buff[] = L"%.f";
-    ti.EditLine(IDE_STEP, step, buff);
-    if (ti.Type == ttDataFromWindow)
+    if (ti.Type == ttDataToWindow)
     {
-        ti.EditLine(IDE_STEP, stepStr, 100);
-        char* comma = strchr(stepStr, ',');
-        if (comma)
-            *comma = '.';
+        // Counter expressions accept decimal notation, not exponents. The
+        // shortest fixed representation round-trips small and large steps.
+        std::vector<char> text(64);
+        for (;;)
+        {
+            const auto converted = std::to_chars(text.data(), text.data() + text.size(), step, std::chars_format::fixed);
+            if (converted.ec == std::errc::value_too_large)
+            {
+                text.resize(text.size() * 2);
+                continue;
+            }
+            if (converted.ec != std::errc())
+            {
+                ti.ErrorOn(IDE_STEP);
+                return;
+            }
+            stepStr.assign(text.data(), converted.ptr);
+            break;
+        }
+        RenamerEditLine(ti, IDE_STEP, stepStr);
+    }
+    else
+    {
+        ti.EditLine(IDE_STEP, step, L"%g");
+        RenamerEditLine(ti, IDE_STEP, stepStr);
+        const auto comma = stepStr.find(',');
+        if (comma != std::string::npos)
+            stepStr[comma] = '.';
     }
     int baseCombos[] =
         {
@@ -832,10 +861,10 @@ void CAddCounterDialog::Transfer(CTransferInfo& ti)
         LastCounterLeft = left;
 
         int i = 0;
-        if (start > 0 || step != 1 || base != 'd' || minwidth > 0)
+        if (start != 0 || step != 1 || base != 'd' || minwidth > 0)
             i += sprintf(Buffer, "%d", start);
         if (step != 1 || base != 'd' || minwidth > 0)
-            i += sprintf(Buffer + i, ",%s", stepStr);
+            i += sprintf(Buffer + i, ",%s", stepStr.c_str());
         if (base != 'd' || minwidth > 0)
             i += sprintf(Buffer + i, ",%c", (char)base);
         if (minwidth > 0)
@@ -858,9 +887,15 @@ void CAddCounterDialog::Transfer(CTransferInfo& ti)
 void CDefineClassDialog::Validate(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CDefineClassDialog::Validate()");
-    char buffer[512];
-    RenamerEditLine(ti, IDE_SET, buffer, 512);
-    if (strlen(buffer) == 0)
+    std::string buffer;
+    if (!RenamerEditLine(ti, IDE_SET, buffer) || buffer.size() >= 512)
+    {
+        SG->SalMessageBox(HWindow, LangStr(IDS_REETOOBIG).c_str(), LangStr(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
+        ti.ErrorOn(IDE_SET);
+        return;
+    }
+    if (!ti.IsGood()) return;
+    if (buffer.empty())
     {
         SG->SalMessageBox(HWindow, LangStr(IDS_EMPTYSTR).c_str(), LangStr(IDS_ERROR).c_str(),
                           MB_OK | MB_ICONEXCLAMATION);
@@ -875,7 +910,18 @@ void CDefineClassDialog::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataToWindow)
         SG->MultiMonCenterWindow(HWindow, Parent, FALSE);
 
-    RenamerEditLine(ti, IDE_SET, Buffer, 512);
+    if (ti.Type == ttDataToWindow)
+    {
+        if (!RenamerEditLine(ti, IDE_SET, Buffer, 512)) ti.ErrorOn(IDE_SET);
+    }
+    else
+    {
+        std::string staged;
+        if (!RenamerEditLine(ti, IDE_SET, staged) || staged.empty() || staged.size() >= 512)
+            ti.ErrorOn(IDE_SET);
+        else
+            memcpy(Buffer, staged.c_str(), staged.size() + 1);
+    }
 }
 
 //******************************************************************************
@@ -923,6 +969,7 @@ void CSubexpressionDialog::Transfer(CTransferInfo& ti)
             ccLower, IDS_CASE_LOWER,
             ccUpper, IDS_CASE_UPPER,
             ccMixed, IDS_CASE_MIXED,
+            ccStripDia, IDS_VAR_STRIPDIA,
             -1, -1};
     int c = (int)*Case;
     TransferCombo(ti, IDC_CASE, caseCombos, c);

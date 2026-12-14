@@ -35,6 +35,8 @@
 #include "gui.h"
 #include "darkmode.h"
 
+COLORREF GetFullRowHighlight(COLORREF bkHighlightColor);
+
 // Keep the message explicit at this local helper boundary.
 #define ListView_SetItemTextW(hwndLV, i, iSubItem_, pszText_) \
     {                                                         \
@@ -1095,7 +1097,8 @@ bool CConfigurationDlg::LayoutPage(HWND window, SIZE available, SIZE& content, b
             rows.Color(IDC_C_ITEM1_L + index, IDC_C_ITEM1_C + index, button * 4);
         rows.Space();
         rows.Text(IDC_STATIC_5);
-        rows.List(IDC_C_LIST_HEADER, IDC_C_LIST, button * 4);
+        auto* header = static_cast<CToolbarHeader*>(WindowsManager.GetWindowPtr(GetDlgItem(window, IDC_C_LIST_HEADER)));
+        rows.List(IDC_C_LIST_HEADER, IDC_C_LIST, button * 4, header != NULL ? header->GetNeededHeight(width - 2 * gap) : button);
         rows.Text(IDC_STATIC_3);
         rows.Checks({IDC_C_ARCHIVE, IDC_C_READONLY, IDC_C_HIDDEN, IDC_C_SYSTEM, IDC_C_COMPRESSED, IDC_C_ENCRYPTED, IDC_C_DIRECTORY}, 3);
         rows.Text(IDC_STATIC_6);
@@ -2675,7 +2678,7 @@ void CCfgPageViewer::Validate(CTransferInfo& ti)
 {
     int dummy;
     ti.EditLine(IDC_TABSIZE, dummy);
-    if (dummy <= 0 || dummy > 30)
+    if (ti.IsGood() && (dummy <= 0 || dummy > 30))
     {
         gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_BADTABSIZE));
         ti.ErrorOn(IDC_TABSIZE);
@@ -2802,7 +2805,7 @@ void CCfgPageViewer::LoadControls()
     wchar_t buf[LF_FACESIZE + 200];
     swprintf_s(buf, _countof(buf), LoadStrW(IDS_FONTDESCRIPTION),
                MulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
-               LocalViewerLogFont.lfFaceName,
+               logFont.lfFaceName,
                LoadStrW(LocalUseCustomViewerFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
     SetWindowTextW(hEdit, buf);
 
@@ -4261,7 +4264,7 @@ void CCfgPageSystem::Transfer(CTransferInfo& ti)
     ti.RadioButton(IDR_RECYCLE3, 2, Configuration.UseRecycleBin);
     if (ti.Type == ttDataToWindow)
         SetDlgItemTextW(HWindow, IDE_RECYCLEMASKS, Configuration.RecycleMasks.GetMasksString());
-    else
+    else if (Configuration.UseRecycleBin == 2)
     {
         const std::wstring masks = GetWindowTextStringW(GetDlgItem(HWindow, IDE_RECYCLEMASKS));
         Configuration.RecycleMasks.SetMasksString(masks.c_str());
@@ -4273,6 +4276,7 @@ void CCfgPageSystem::Transfer(CTransferInfo& ti)
 
 void CCfgPageSystem::EnableControls()
 {
+    EnableWindow(GetDlgItem(HWindow, IDE_RECYCLEMASKS), IsDlgButtonChecked(HWindow, IDR_RECYCLE3) == BST_CHECKED);
 }
 
 INT_PTR
@@ -4485,13 +4489,15 @@ void CCfgPageColors::Transfer(CTransferInfo& ti)
                 UserColors[i] = TmpColors[i];
         }
 
-        ColorsChanged(TRUE, TRUE, FALSE); // save time, change only color-dependent items, do not reload icons
-
         SourceHighlightMasks->Load(HighlightMasks);
         int errPos;
         int i;
         for (i = 0; i < SourceHighlightMasks->Count; i++)
             SourceHighlightMasks->At(i)->Masks->PrepareMasks(errPos);
+
+        // Repaint only after the live rules are ready. Directory refresh is
+        // deferred while Configuration remains open.
+        ColorsChanged(TRUE, TRUE, FALSE);
     }
 }
 
@@ -4575,7 +4581,22 @@ void CCfgPageColors::LoadColors()
                 fg = ResolvePanelColor(maskSwatches[m].panelFg, tmpColors[maskSwatches[m].panelFg], isDark, tmpColors == TmpColors);
             if (GetFValue(maskSwatches[m].bk) & SCF_DEFAULT)
                 bk = ResolvePanelColor(maskSwatches[m].panelBk, tmpColors[maskSwatches[m].panelBk], isDark, tmpColors == TmpColors);
-            Masks[m]->SetColor(fg, bk);
+            // Full-row highlighting inherits this rule's normal colors, just as
+            // UpdateDefaultColors does, rather than the scheme's highlight text.
+            if (isDark && m == 4)
+            {
+                COLORREF normalFg = GetCOLORREF(item->NormalFg);
+                COLORREF normalBk = GetCOLORREF(item->NormalBk);
+                if (GetFValue(item->NormalFg) & SCF_DEFAULT)
+                    normalFg = ResolvePanelColor(ITEM_FG_NORMAL, tmpColors[ITEM_FG_NORMAL], isDark, tmpColors == TmpColors);
+                if (GetFValue(item->NormalBk) & SCF_DEFAULT)
+                    normalBk = ResolvePanelColor(ITEM_BK_NORMAL, tmpColors[ITEM_BK_NORMAL], isDark, tmpColors == TmpColors);
+                if (GetFValue(maskSwatches[m].fg) & SCF_DEFAULT)
+                    fg = normalFg;
+                if (GetFValue(maskSwatches[m].bk) & SCF_DEFAULT)
+                    bk = GetFullRowHighlight(normalBk);
+            }
+            Masks[m]->SetColor(ResolveHighlightTextColor(fg, bk, isDark), bk);
         }
     }
 }
@@ -4711,7 +4732,7 @@ CCfgPageColors::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         EditLB = new CEditListBox(HWindow, IDC_C_LIST);
         if (EditLB == NULL)
             TRACE_E(LOW_MEMORY);
-        EditLB->MakeHeader(IDC_C_LIST_HEADER);
+        EditLB->MakeHeader(IDC_C_LIST_HEADER, true);
         EditLB->EnableDrag(::GetParent(HWindow));
 
         // dialog elements should stretch with the dialog size, set split controls
@@ -4883,8 +4904,7 @@ MENU_TEMPLATE_ITEM CfgPageColorsMenu1[] =
 };
 */
                 InsertMenuW(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrW(IDS_SETCOLOR_CUSTOM));
-                InsertMenuW(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledFg ? 0
-                                                                                                                       : MF_GRAYED,
+                InsertMenuW(hMenu, 0xFFFFFFFF, (checkedDefaultFg ? MF_CHECKED : 0) | MF_BYCOMMAND | MF_STRING | (enabledFg ? 0 : MF_GRAYED),
                            2, LoadStrW(IDS_SETCOLOR_SYSTEM));
                 maxCmd = 2;
             }
@@ -4913,14 +4933,12 @@ MENU_TEMPLATE_ITEM CfgPageColorsMenu3[] =
 */
                 InsertMenuW(hMenu, 0xFFFFFFFF, checkedDefaultFg ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 1, LoadStrW(IDS_SETCOLOR_CUSTOM_FG));
                 int textResID = (item || id == IDC_C_MASK5_C) ? IDS_SETCOLOR_SYSTEM_FG : IDS_SETCOLOR_DEFAULT_FG;
-                InsertMenuW(hMenu, 0xFFFFFFFF, checkedDefaultFg ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledFg ? 0
-                                                                                                                        : MF_GRAYED,
+                InsertMenuW(hMenu, 0xFFFFFFFF, (checkedDefaultFg ? MF_CHECKED : 0) | MF_BYCOMMAND | MF_STRING | (enabledFg ? 0 : MF_GRAYED),
                            2, LoadStrW(textResID));
                 InsertMenuW(hMenu, 0xFFFFFFFF, MF_BYCOMMAND | MF_SEPARATOR, 0, NULL);
                 InsertMenuW(hMenu, 0xFFFFFFFF, checkedDefaultBk ? 0 : MF_CHECKED | MF_BYCOMMAND | MF_STRING, 3, LoadStrW(IDS_SETCOLOR_CUSTOM_BK));
                 textResID = (item || id == IDC_C_MASK5_C) ? IDS_SETCOLOR_SYSTEM_BK : IDS_SETCOLOR_DEFAULT_BK;
-                InsertMenuW(hMenu, 0xFFFFFFFF, checkedDefaultBk ? MF_CHECKED : 0 | MF_BYCOMMAND | MF_STRING | enabledBk ? 0
-                                                                                                                        : MF_GRAYED,
+                InsertMenuW(hMenu, 0xFFFFFFFF, (checkedDefaultBk ? MF_CHECKED : 0) | MF_BYCOMMAND | MF_STRING | (enabledBk ? 0 : MF_GRAYED),
                            4, LoadStrW(textResID));
                 maxCmd = 4;
             }

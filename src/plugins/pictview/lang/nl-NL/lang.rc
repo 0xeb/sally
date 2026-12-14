@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "Geen afbeeldingen meer beschikbaar"
   IDS_UNSUPPORTED_IMAGE_TYPE, "De afbeelding heeft een niet ondersteund bestandsformaat."
   IDS_MUSTBEPOSITIVE,   "Geef een nummer op groter dan nul."
+  IDS_PV_NUMBER_RANGE, "Voer een waarde tussen %d en %d in."
   IDS_SB_TIP_SELECT_SQUARE, "Tip: Gebruik Extra Configuratie om vaste niet-vierkante rechthoeken."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Kan image niet van apparaat terughalen. Kontroleer of het apparaat correct is aangesloten en probeer opnieuw. Fout: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "Volledig schermmodus: D&oorzichtig"
     IDS_PV_COLOR_4_CUSTOM "Volledig schermmodus: D&oorzichtig — &Aangepaste kleur..."
     IDS_PV_COLOR_4_AUTOMATIC "Volledig schermmodus: D&oorzichtig — A&utomatische kleur"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "Breedte en hoogte moeten groter zijn dan nul."
 END

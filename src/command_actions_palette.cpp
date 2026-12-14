@@ -93,7 +93,8 @@ struct Palette
         GetClientRect(Window, &bounds);
         const int pad = Scale(16), width = bounds.right - 2 * pad, bottom = bounds.bottom - pad;
         const int button = Scale(102), row = Scale(28);
-        auto move = [&](int id, int x, int y, int w, int h) { MoveWindow(Control(id), x, y, (std::max)(1, w), (std::max)(1, h), TRUE); };
+        // Finish all geometry changes before repainting overlapping old/new bounds.
+        auto move = [&](int id, int x, int y, int w, int h) { MoveWindow(Control(id), x, y, (std::max)(1, w), (std::max)(1, h), FALSE); };
         move(SearchLabel, pad, pad, width, Scale(20));
         move(SearchEdit, pad, pad + Scale(24), width, Scale(30));
         move(AvailableOnly, pad, pad + Scale(62), width, Scale(25));
@@ -111,6 +112,7 @@ struct Palette
         ListView_SetColumnWidth(List, 0, (std::max)(1, usable - shortcut - provider));
         ListView_SetColumnWidth(List, 1, shortcut);
         ListView_SetColumnWidth(List, 2, provider);
+        RedrawWindow(Window, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
     }
     int Selection() const { return ListView_GetNextItem(List, -1, LVNI_SELECTED); }
     void Status()
@@ -247,7 +249,7 @@ struct Palette
             state->Add(L"STATIC", LoadStrW(IDS_ACTION_SEARCH), 0, SearchLabel);
             state->Edit = state->Add(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, SearchEdit, WS_EX_CLIENTEDGE);
             state->Add(L"BUTTON", LoadStrW(IDS_ACTION_AVAILABLE_ONLY), WS_TABSTOP | BS_AUTOCHECKBOX, AvailableOnly);
-            state->List = state->Add(WC_LISTVIEWW, LoadStrW(IDS_ACTION_COMMAND), WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER,
+            state->List = state->Add(WC_LISTVIEWW, LoadStrW(IDS_ACTION_COMMAND), WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
                 ResultsList, WS_EX_CLIENTEDGE);
             state->Add(L"EDIT", L"", WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, StatusText);
             state->Add(L"BUTTON", LoadStrW(IDS_KEY_EDIT), WS_TABSTOP | BS_PUSHBUTTON, EditShortcut);
@@ -370,7 +372,7 @@ NativePaletteResult ShowActionPalette(HWND owner,
     // dynamically owned UTF-16 and the system's current message font at this DPI.
     std::vector<DWORD> storage((sizeof(DLGTEMPLATE) + 3 * sizeof(WORD) + sizeof(DWORD) - 1) / sizeof(DWORD), 0);
     auto* dialog = reinterpret_cast<DLGTEMPLATE*>(storage.data());
-    dialog->style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | DS_MODALFRAME;
+    dialog->style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN | DS_MODALFRAME;
     dialog->dwExtendedStyle = WS_EX_CONTROLPARENT;
     dialog->cx = 420; dialog->cy = 260;
     DialogBoxIndirectParamW(HInstance, dialog, owner, Palette::Procedure, reinterpret_cast<LPARAM>(&state));

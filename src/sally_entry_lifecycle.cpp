@@ -5,6 +5,9 @@
 
 #include "precomp.h"
 #include "command_actions_native.h"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+#include "common/update/BootUpdateCourtesy.h"
+#endif
 #include "windows_terminal_ui.h"
 #include "tabwnd.h"
 #include "SallyUrls.h"
@@ -465,7 +468,7 @@ SYSTEMTIME SalamanderStartSystemTime = {0}; // Salamander start time (GetSystemT
 
 BOOL WaitForESCReleaseBeforeTestingESC = FALSE; // should we wait for ESC release before starting path browsing in panel?
 
-int SPACE_WIDTH = 10;
+int SPACE_WIDTH = 10; // set to 10 px * DPI scale in InitializeGraphics()
 
 const char* LOW_MEMORY = "Low memory.";
 
@@ -2172,6 +2175,19 @@ static HBITMAP CreateBottomTBKeyCapStrip(int capW, int capH, COLORREF fill, COLO
     return hBmp;
 }
 
+// loads a PNG strip (cells 'srcCellWidth' wide) into 'list'; when the target size differs from the
+// size of the cell in the PNG (higher system DPI), the frames are scaled to 'width' x 'height'
+static BOOL CreateScaledIconListFromPNG(CIconList* list, int pngResourceID, int srcCellWidth, int width, int height)
+{
+    if (width == srcCellWidth)
+        return list->CreateFromPNG(HInstance, MAKEINTRESOURCEW(pngResourceID), srcCellWidth);
+
+    CIconList source;
+    if (!source.CreateFromPNG(HInstance, MAKEINTRESOURCEW(pngResourceID), srcCellWidth))
+        return FALSE;
+    return list->CreateAsScaledCopy(&source, width, height);
+}
+
 BOOL InitializeGraphics(BOOL colorsOnly)
 {
     // 48x48 only from XP
@@ -2192,6 +2208,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
     IconSizes[ICONSIZE_16] = GetIconSizeForSystemDPI(ICONSIZE_16);
     IconSizes[ICONSIZE_32] = GetIconSizeForSystemDPI(ICONSIZE_32);
     IconSizes[ICONSIZE_48] = GetIconSizeForSystemDPI(ICONSIZE_48);
+    SPACE_WIDTH = 10 * GetScaleForSystemDPI() / 100; // gap between columns in detailed view: 10 px at 100% DPI
 
     HKEY hKey;
     IRegistry* registry = GetMainSalamanderRegistry();
@@ -2325,13 +2342,14 @@ BOOL InitializeGraphics(BOOL colorsOnly)
             SimpleIconLists[i]->SetBkColor(GetCOLORREF(CurrentColors[ITEM_BK_NORMAL]));
         }
 
-        if (!ThrobberFrames->CreateFromPNG(HInstance, MAKEINTRESOURCEW(IDB_THROBBER), THROBBER_WIDTH))
+        // the PNGs are drawn for 100% DPI; at higher DPI the frames are scaled (the size on screen is THROBBER_WIDTH/HEIGHT, LOCK_WIDTH/HEIGHT)
+        if (!CreateScaledIconListFromPNG(ThrobberFrames, IDB_THROBBER, THROBBER_SRC_WIDTH, THROBBER_WIDTH, THROBBER_HEIGHT))
         {
             TRACE_E("Unable to create throbber.");
             return FALSE;
         }
 
-        if (!LockFrames->CreateFromPNG(HInstance, MAKEINTRESOURCEW(IDB_LOCK), LOCK_WIDTH))
+        if (!CreateScaledIconListFromPNG(LockFrames, IDB_LOCK, LOCK_SRC_WIDTH, LOCK_WIDTH, LOCK_HEIGHT))
         {
             TRACE_E("Unable to create lock.");
             return FALSE;
@@ -4117,42 +4135,18 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
 
     // shell extensions registration
     // if we find library in "utils" subdirectory, we'll verify its registration and potentially register it
-    // wide: GetModuleFileName (ANSI) narrowed Sally's own install path via CP_ACP
-    // right at the source - a non-ASCII install path (Unicode user-profile name, non-English
-    // portable install) could produce a '?'-collapsed path that FileExists() reports missing
-    // (silently skipping registration) or, worse, one that happens to match a DIFFERENT real
-    // file. SECRegisterToRegistry (shexreg.c) is narrow-only throughout, and widening its
-    // registry read/write format is a bigger, separate job (deferred - the value it writes is
-    // also read back narrow elsewhere, so switching the write format alone risks breaking that
-    // readback for everyone, not just non-ASCII installs). Resolve the narrow representation
-    // through an exact round-trip or 8.3 short-path fallback instead of blind best-fit, matching
-    // the ANSI-boundary policy already established at ChangePathToArchive
-    // (files_window_actions.cpp) - if neither succeeds, skip registering that DLL rather than
-    // risk registering (or reporting missing) the wrong file.
+    // Registration and file discovery are UTF-16 throughout, including paths
+    // with no ACP representation or 8.3 alias.
     std::wstring shellExtX86PathW, shellExtX64PathW, shellExtARM64PathW;
     BOOL haveX86PathW = BuildModuleRelativePathW(HInstance, L"utils\\salextx86.dll", shellExtX86PathW);
     BOOL haveX64PathW = BuildModuleRelativePathW(HInstance, L"utils\\salextx64.dll", shellExtX64PathW);
     BOOL haveARM64PathW = BuildModuleRelativePathW(HInstance, L"utils\\salextARM64.dll", shellExtARM64PathW);
     auto resolveShellExtPath = [](const std::wstring& wide, std::wstring& outPath) -> BOOL
     {
-        // SECRegisterToRegistry takes const wchar_t* directly - the ANSI
-        // round-trip is a VALIDATION that this path is safe for whatever narrow registry
-        // format it writes internally, not the value to store. Storing the ansi bytes here
-        // (reinterpreted as wide chars) was a real bug: it would hand SECRegisterToRegistry
-        // and FileExistsW a corrupted path instead of the verified wide one.
-        std::string ansi;
-        const std::wstring* verified = &wide;
-        std::wstring shortWide;
-        if (!Win32EncodeAcpExact(wide, ansi))
-        {
-            shortWide = GetShortPathW(wide.c_str());
-            if (shortWide.empty() || !Win32EncodeAcpExact(shortWide, ansi))
-                return FALSE;
-            verified = &shortWide;
-        }
-        if (verified->empty())
+        // Registration and discovery both consume the original UTF-16 path.
+        if (wide.empty())
             return FALSE;
-        outPath = *verified;
+        outPath = wide;
         return TRUE;
     };
     std::wstring shellExtX86Path, shellExtX64Path, shellExtARM64Path;
@@ -4404,6 +4398,9 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     if (PublishConfigurationProfile(MainWindow->HWindow))
                         TaskList.SetProcessState(PROCESS_STATE_RUNNING, MainWindow->HWindow);
                     FinishConfigurationProfileStartup();
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+                    Sally::Update::InitializeBootUpdateCourtesy();
+#endif
 
                     // ask Salmon to check if there are old bug reports on disk that need to be sent
                     SalmonCheckBugs();

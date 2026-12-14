@@ -487,7 +487,6 @@ BOOL CAdvancedSEDialog::OnRemove(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     }
     else
     {
-        SendDlgItemMessage(Dlg, IDC_HIDEMAINDLG, BM_SETCHECK, (WPARAM)BST_UNCHECKED, 0);
         EnableWindow(GetDlgItem(Dlg, IDC_WAITFOR), FALSE);
     }
     return TRUE;
@@ -1890,7 +1889,7 @@ BOOL CManageFavoritiesDialog::OnRenameFavorite()
     const auto selected = FavoriteListSnapshot[index];
     const auto before = sally::zip_actions::Favorites().Read();
     auto candidate = selected;
-    CRenFavDialog dialog(Dlg, candidate.Value.Name, true);
+    CRenFavDialog dialog(Dlg, candidate.Value.Name, true, selected.Identity);
     const auto result = dialog.Proceed();
     if (!NamedActions.Continuation()) return TRUE;
     if (result != IDOK) return TRUE;

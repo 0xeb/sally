@@ -308,6 +308,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "No more images available"
   IDS_UNSUPPORTED_IMAGE_TYPE, "This image is in a format that is not supported."
   IDS_MUSTBEPOSITIVE,   "Please enter a number greater than zero."
+  IDS_PV_NUMBER_RANGE, "Please enter a value from %d to %d."
   IDS_SB_TIP_SELECT_SQUARE, "Tip: Use Tools Configuration to select fixed non-square rectangles."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Unable to retrieve image from device. Verify the device is properly connected and try again. Error: (0x%08X) %s"
@@ -699,3 +700,8 @@ STRINGTABLE
   IDS_EXIF_VALUE_FLASH_RED_EYE, "red-eye reduction"
   IDS_EXIF_VALUE_FLASH_NO_FUNCTION, "No flash function"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "Width and height must be greater than zero."
+END

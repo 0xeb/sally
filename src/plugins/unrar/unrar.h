@@ -137,6 +137,8 @@ protected:
     CSalamanderForOperationsAbstract* Salamander;
     std::wstring ArcFileName;
     HANDLE ArcHandle;
+    bool AcceptedPasswordPending = false;
+    void SeedPasswordForCallback();
     unsigned ArcFlags;
     BOOL List;
     //unsigned int Silent;

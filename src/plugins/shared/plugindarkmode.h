@@ -35,6 +35,7 @@ BOOL PluginDarkMode_GetColors(PluginDarkModeColors* colors);
 BOOL PluginDarkMode_OnSettingChange(LPARAM lParam);
 
 void PluginDarkMode_ApplyTitleBar(HWND hwnd);
+void PluginDarkMode_ApplyDialogTheme(HWND hwnd);
 void PluginDarkMode_ApplyListTreeThemeRecursive(HWND root);
 void PluginDarkMode_ApplyTooltipTheme(HWND hwndTooltip);
 

@@ -4,6 +4,9 @@
 
 #include "precomp.h"
 
+#include <cerrno>
+#include <cwctype>
+
 #include "bitmap.h"
 #include "toolbar.h"
 #include "mainwnd.h"
@@ -1163,7 +1166,14 @@ BOOL CMainToolBar::Load(const wchar_t* data)
     wchar_t* p = wcstok_s(tmp.data(), L",", &tokCtx);
     while (p != NULL)
     {
-        int tbbeIndex = _wtoi(p);
+        wchar_t* end = nullptr;
+        errno = 0;
+        const auto parsed = wcstoll(p, &end, 10);
+        const bool converted = end != p;
+        while (end && iswspace(*end)) ++end;
+        const int tbbeIndex = converted && *end == L'\0' && errno != ERANGE &&
+                                     parsed >= -1 && parsed < TBBE_TERMINATOR
+                                 ? static_cast<int>(parsed) : TBBE_TERMINATOR;
         if (tbbeIndex >= -1 && tbbeIndex < TBBE_TERMINATOR)
         {
             TLBI_ITEM_INFO2 tii;

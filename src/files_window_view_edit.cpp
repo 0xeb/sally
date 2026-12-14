@@ -272,7 +272,23 @@ void CFilesWindow::FindFile()
         return;
     }
 
-    OpenFindDialog(MainWindow->HWindow, Is(ptDisk) ? GetPathW() : L"");
+    sally::find::LookInSeed seed;
+    if (Is(ptDisk))
+    {
+        for (int index = 0; Tabs.ActiveTab().Role != sally::tabs::TabRole::Tree && index < Dirs->Count; ++index)
+        {
+            const auto& directory = Dirs->At(index);
+            if (directory.Selected && wcscmp(directory.Name, L"..") != 0)
+            {
+                std::wstring path = GetPathW();
+                SalPathAppendW(path, directory.Name);
+                seed.Paths.push_back(std::move(path));
+            }
+        }
+        if (!sally::find::HasInitialLookInSeed(seed))
+            seed = sally::find::BuildLookInSeed(GetPathW());
+    }
+    OpenFindDialog(MainWindow->HWindow, seed);
 }
 
 void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, int enumFileNamesSourceUID,

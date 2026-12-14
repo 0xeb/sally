@@ -700,3 +700,10 @@ BEGIN
     IDS_ACTION_PREVIEW_ABOUT "정보"
     IDS_ACTION_PREVIEW_WEBSITE "웹 사이트"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "현재 Windows 코드 페이지로 저장할 수 없는 문자가 포함되어 있습니다."
+    IDS_ZIP_TEXT_LENGTH, "인코딩된 텍스트가 %u바이트 제한을 초과합니다. 텍스트를 줄인 후 다시 시도하십시오."
+    IDS_ZIP_TEXT_READ, "텍스트를 읽을 수 없습니다. 다시 시도하십시오."
+END

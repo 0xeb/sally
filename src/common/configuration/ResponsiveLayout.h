@@ -109,13 +109,14 @@ namespace sally::configuration
             Place(button, Width - Gap - buttonWidth, Y, buttonWidth, height);
             Y += height + Gap;
         }
-        void List(int label, int list, int height)
+        void List(int label, int list, int height, int headerHeight = 0)
         {
             // CEditListBox's toolbar is a CHILD of the header. Its rectangle
             // itself must be tall enough; blank space below cannot prevent
             // child clipping.
-            Place(label, Gap, Y, Width - 2 * Gap, Button);
-            Y += Button;
+            const int captionHeight = (std::max)(Button, headerHeight);
+            Place(label, Gap, Y, Width - 2 * Gap, captionHeight);
+            Y += captionHeight;
             Place(list, Gap, Y, Width - 2 * Gap, height);
             Y += height + Gap;
         }

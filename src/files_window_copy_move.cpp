@@ -2266,6 +2266,12 @@ void GetADSStreamsNames(const std::wstring& fileNameW, BOOL isDir,
             size_t end = streamNames[i].find(L':', start);
             if (end == std::wstring::npos)
                 end = streamNames[i].size();
+            const std::wstring name = streamNames[i].substr(start, end - start);
+            if (_wcsicmp(name.c_str(), L"Zone.Identifier") == 0 ||
+                _wcsicmp(name.c_str(), L"encryptable") == 0)
+                continue;
+            if (!list.empty())
+                list.append(L", ");
             for (size_t pos = start; pos < end; pos++)
             {
                 const wchar_t ch = streamNames[i][pos];
@@ -2278,16 +2284,9 @@ void GetADSStreamsNames(const std::wstring& fileNameW, BOOL isDir,
                 else
                     list.push_back(ch);
             }
-            if (i + 1 < streamNames.size())
-                list.append(L", ");
         }
     }
 
-    if (_wcsicmp(list.c_str(), L"Zone.Identifier") == 0 || // created by Windows and safe to ignore
-        _wcsicmp(list.c_str(), L"encryptable") == 0)      // commonly attached to thumbs.db
-    {
-        list.clear();
-    }
 }
 
 // The COperation leg is gone: both call sites pass op == NULL with

@@ -110,7 +110,7 @@ struct ViewerMetadataDetailsPreferences
     int WindowWidth = 520;
     int WindowHeight = 440;
     bool GroupHighlights = false;
-    std::vector<uint16_t> HighlightedTags; // EXIF tag numbers, as the old PictView stored them
+    std::vector<uint32_t> HighlightedTags; // Stable group/tag keys; legacy bare tags migrate on load
 };
 
 enum class ViewerHostEvent

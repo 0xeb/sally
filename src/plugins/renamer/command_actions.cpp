@@ -232,7 +232,12 @@ void RefreshLabels(plugin_actions::DialogActionWindow& owner, const wchar_t* con
     {
         MENU_ITEM_INFO item{}; item.Mask = MENU_MASK_ID | MENU_MASK_SUBMENU;
         if (!menu->GetItemInfo(index, TRUE, &item)) continue;
-        if (item.SubMenu) RefreshLabels(owner, context, item.SubMenu);
+        if (item.SubMenu)
+        {
+            RefreshLabels(owner, context, item.SubMenu);
+            // Legacy popup IDs overlap leaf commands; only leaves name actions.
+            continue;
+        }
         const auto entry = Command(context, item.ID);
         if (!entry && item.ID != PaletteCommand) continue;
         auto label = owner.MenuLabel(item.ID, LangStr(entry ? entry->Label : IDS_ACTION_PALETTE).c_str());

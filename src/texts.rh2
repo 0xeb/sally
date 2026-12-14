@@ -2834,6 +2834,7 @@
 #define IDS_TREE_SORT_NEWEST 14318
 #define IDS_TREE_SORT_SIZE 14319
 #define IDS_TREE_SORT_HINT 14320
+#define IDS_TREE_RETURN_FILES 14321
 
 #include "common/commands/CommandActions.rh"
 

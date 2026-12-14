@@ -84,6 +84,8 @@ BOOL FtpEncodeLocalTextForByteLog(const wchar_t* text, std::string_view fallback
 // control offset used by the UI. The offset must end on a valid character boundary.
 BOOL FtpLocalByteOffsetToUtf16(std::string_view bytes, size_t byteOffset,
                                size_t& utf16Offset) noexcept;
+int FtpLocalParserCaretOffset(std::string_view bytes, int byteOffset) noexcept;
+int FtpParserCaretOffset(const CFtpTextCodec& codec, std::string_view bytes, int byteOffset) noexcept;
 
 // Keeps only complete lines from an interrupted encoded listing and wipes the
 // discarded tail before releasing its logical ownership.

@@ -922,7 +922,7 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_CANCELMODE:
     {
         MouseIsTracked = FALSE;
-        SetCurrentToolTip(NULL, 0); // vykopneme tooltip
+        ClearCurrentToolTip(HWindow); // vykopneme tooltip
         if (!MonitorCapture)
             break;
         if (HotIndex != -1)

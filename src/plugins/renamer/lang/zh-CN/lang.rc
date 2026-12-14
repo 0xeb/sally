@@ -106,7 +106,7 @@ BEGIN
     EDITTEXT        IDE_SET,7,17,255,12,ES_AUTOHSCROLL
     LTEXT           "提示:\n\n用 '-' 来包括一个字符范围(例如 A-Z)。\n\n要包括 '-' 字符，将它写在集合的开始或结尾(例如 -AZ)。",IDC_STATIC_2,7,36,255,40
     LTEXT           "要包括 ']' 字符，将它写在集合的开始或结尾。\n\n要在正字符集中包括 '^' 字符，将它写在除了集合开始或结尾以外的任意位置。",IDC_STATIC_3,7,84,255,32
-    LTEXT           "要包括 POSIX 字符类，使用 [:class:]，类可以是 字母，字母数字，ascii，空白，cntrl，数字，图形，小写，打印，点状，空格，大写，单词，十六进制数字中的一个。\n\n要包括反斜杠，使用 \\\\.",IDC_STATIC_4,7,124,255,40
+    LTEXT           "要包含 POSIX 字符类，请使用 [:class:]，其中 class 为以下名称之一：alpha, alnum, ascii, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit。\n\n要包括反斜杠，使用 \\\\.",IDC_STATIC_4,7,124,255,40
     DEFPUSHBUTTON   "确定",IDOK,82,171,50,14
     PUSHBUTTON      "取消",IDCANCEL,136,171,50,14
 END

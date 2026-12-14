@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ShellVerbPolicy.h"
 #include "foldertree.h"
 
 #include "menu.h"
@@ -2673,7 +2674,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 panel->FocusFirstNewItem = TRUE; // both for WinZip and its archives, and for New menu (works well only with panel autorefresh)
                                 if (cmd < 5000)
                                 {
-                                    BOOL changeToFixedDrv = cmd == 35; // "format" is not modal, change to fixed drive necessary
+                                    BOOL changeToFixedDrv = ShellVerbRequiresPermanentPanelRelease(cmdName);
                                     if (releaseLeft)
                                     {
                                         if (changeToFixedDrv)

@@ -443,7 +443,9 @@ CZIPUnpackProgress::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 FlushDataToControls();
 
                 // ask the user whether they want to abort the operation
-                Cancel = (gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), LoadStrW(IDS_CANCELOPERATION)).type == PromptResult::kYes);
+                Cancel = (gPrompter->AskYesNo(HWindow, LoadStrW(IDS_QUESTION), LoadStrW(IDS_CANCELOPERATION)).type == PromptResult::kYes);
+                if (Cancel)
+                    EnableCancel(FALSE);
             }
         }
         // do not let the command fall through, otherwise the dialog would close

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/CompareSubtreeOutcome.h"
 #include "common/commands/ViewerEnumerationSources.h"
 
 #include "ui/IPrompter.h"
@@ -1553,7 +1554,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                         }
                                     }
 
-                                    BOOL different;
+                                    BOOL different = FALSE;
                                     CQuadWord lastTotal; // if the subdirectory differs, skip its size using 'lastTotal' + 'dirSubTotal'
                                     if (!getTotal)
                                         progressDlg.GetActualTotalSize(lastTotal);
@@ -1564,44 +1565,29 @@ void CMainWindow::CompareDirectories(DWORD flags)
                                                               RightPanel, rightSubDir.c_str(), rightFAT,
                                                               flags, &different, &canceled,
                                                               getTotal, &subTotal, &foundDSTShiftsInSubDir);
-                                    if (ret)
+                                    const auto outcome = ResolveCompareSubtreeOutcome(getTotal != FALSE,
+                                        ret != FALSE, different != FALSE, canceled != FALSE);
+                                    if (outcome.Abort)
+                                        goto ABORT_COMPARE;
+                                    if (outcome.Select)
+                                        select = TRUE;
+                                    if (ret && (different || !getTotal))
+                                        foundDSTShifts += foundDSTShiftsInSubDir;
+                                    if (outcome.CacheSize)
                                     {
-                                        if (different)
-                                        {
-                                            foundDSTShifts += foundDSTShiftsInSubDir;
-                                            select = TRUE; // set select even when getTotal is TRUE; optimization, skips the entire tree in the second pass
-                                            if (!getTotal && (flags & COMPARE_DIRECTORIES_BYCONTENT))
-                                            {
-                                                if (dirSubTotal.IsGood() && dirSubTotal.Count > subTotalIndex)
-                                                    progressDlg.SetActualTotalSize(lastTotal + dirSubTotal[subTotalIndex]);
-                                                else
-                                                    TRACE_E("Error total size adjusting, please report it to Honza.");
-                                            }
-                                        }
+                                        if (dirSubTotal.IsGood())
+                                            dirSubTotal.Add(subTotal);
+                                        total += subTotal;
+                                    }
+                                    if (outcome.SettleCachedSize && (flags & COMPARE_DIRECTORIES_BYCONTENT))
+                                    {
+                                        if (dirSubTotal.IsGood() && dirSubTotal.Count > subTotalIndex)
+                                            progressDlg.SetActualTotalSize(lastTotal + dirSubTotal[subTotalIndex]);
                                         else
-                                        {
-                                            // add to total only if we compare the entire tree by content
-                                            if (getTotal)
-                                            {
-                                                if (dirSubTotal.IsGood())
-                                                    dirSubTotal.Add(subTotal);
-                                                total += subTotal;
-                                            }
-                                            else
-                                                foundDSTShifts += foundDSTShiftsInSubDir;
-                                        }
+                                            TRACE_E("Error total size adjusting, please report it to Honza.");
+                                    }
+                                    if (outcome.ConsumeCachedSize)
                                         subTotalIndex++;
-                                    }
-                                    else
-                                    {
-                                        if (canceled)
-                                            goto ABORT_COMPARE;
-                                        else // if it is not 'canceled', an error message was shown and the user wants to continue
-                                        {
-                                            if (!getTotal)
-                                                select = TRUE;
-                                        }
-                                    }
                                 }
 
                                 if (select) // note: used even when getTotal == TRUE (optimization)

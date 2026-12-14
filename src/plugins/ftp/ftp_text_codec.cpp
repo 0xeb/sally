@@ -223,6 +223,21 @@ BOOL FtpLocalByteOffsetToUtf16(std::string_view bytes, size_t byteOffset,
     return TRUE;
 }
 
+int FtpLocalParserCaretOffset(std::string_view bytes, int byteOffset) noexcept
+{
+    return FtpParserCaretOffset(FtpLocalTextCodec(), bytes, byteOffset);
+}
+
+int FtpParserCaretOffset(const CFtpTextCodec& codec, std::string_view bytes, int byteOffset) noexcept
+{
+    if (byteOffset < 0) return -1;
+    std::wstring prefix;
+    if (static_cast<size_t>(byteOffset) > bytes.size() ||
+        !codec.Decode(bytes.data(), static_cast<size_t>(byteOffset), prefix) || prefix.size() > INT_MAX)
+        return 0;
+    return static_cast<int>(prefix.size());
+}
+
 void FtpTrimIncompleteListingBytes(std::string& listing) noexcept
 {
     const size_t lastLineEnd = listing.find_last_of('\n');

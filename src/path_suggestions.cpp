@@ -4,6 +4,7 @@
 #include "precomp.h"
 
 #include "path_suggestions.h"
+#include "consts.h"
 
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -24,6 +25,18 @@
 
 namespace
 {
+
+    // Autocomplete handles Ctrl+Backspace itself without native undo. Keep Sally's
+    // existing word deletion above that subclass, sharing the ordinary edit path.
+    LRESULT CALLBACK SuggestionWordDeleteProc(HWND edit, UINT message, WPARAM key, LPARAM parameter,
+                                              UINT_PTR id, DWORD_PTR)
+    {
+        if (HandleBackspaceWordEditMessage(edit, message, key))
+            return 0;
+        if (message == WM_NCDESTROY)
+            RemoveWindowSubclass(edit, SuggestionWordDeleteProc, id);
+        return DefSubclassProc(edit, message, key, parameter);
+    }
 
 // The dialog manager handles Enter/Escape before forwarding key messages to an edit. When
 // a suggestion is visible, let autocomplete consume that key instead of submitting/canceling
@@ -304,6 +317,7 @@ void AttachPathSuggestions(HWND dialog, int controlId, const PathSuggestionOptio
     if (SUCCEEDED(autoComplete->Init(edit, static_cast<IEnumString*>(source), NULL, NULL)))
     {
         autoComplete->SetOptions(ACO_AUTOSUGGEST | ACO_UPDOWNKEYDROPSLIST);
+        SetWindowSubclass(edit, SuggestionWordDeleteProc, 1, 0);
         if (options.AcceptOnlyWhileVisible)
             KeepSuggestionKeysInEdit(edit, autoComplete);
     }

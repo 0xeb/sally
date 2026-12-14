@@ -11,6 +11,7 @@
 #include "common/Win32ClipboardFileDropSource.h"
 #include "common/Win32TextCodec.h"
 #include "common/clipboard/ClipboardCopyMoveBridge.h"
+#include "common/IFileSystem.h"
 #include "common/clipboard/ClipboardPasteService.h"
 #include "common/unicode/helpers.h"
 #include "common/unicode/PanelPathPolicy.h"
@@ -221,8 +222,15 @@ public:
 
     bool Execute(const sally::clipboard::ClipboardFileTransfer& transfer) override
     {
+        sally::clipboard::ClipboardFileTransfer prepared;
+        const auto preparation = sally::clipboard::PrepareMoveForTarget(transfer, TargetPath, *gFileSystem, prepared);
+        if (preparation == sally::clipboard::MovePreparation::Invalid)
+            return false;
+        const auto& effective = preparation == sally::clipboard::MovePreparation::Prepared ? prepared : transfer;
+        if (effective.SourcePaths.empty())
+            return true;
         CCopyMoveData* data = NULL;
-        if (!sally::clipboard::CreateCopyMoveData(transfer, &data))
+        if (!sally::clipboard::CreateCopyMoveData(effective, &data))
             return false;
 
         const BOOL copy = transfer.Effect == sally::clipboard::ClipboardFileEffect::Copy;
@@ -1016,7 +1024,7 @@ BOOL CFilesWindow::OnRButtonUp(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
     int mx = abs(LButtonDown.x - x);
     int my = abs(LButtonDown.y - y);
 
-    BOOL contextMenu = (mx <= GetSystemMetrics(SM_CXDRAG) || my < GetSystemMetrics(SM_CYDRAG)) && !DragSelect || DragBox;
+    BOOL contextMenu = (mx <= GetSystemMetrics(SM_CXDRAG) && my < GetSystemMetrics(SM_CYDRAG)) && !DragSelect || DragBox;
 
     if (DragSelect)
     {

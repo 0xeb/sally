@@ -1815,10 +1815,10 @@ BOOL ExpandArguments(HWND msgParent, const wchar_t* name, const wchar_t* dosName
 BOOL ValidateInitDir(HWND msgParent, const wchar_t* varText, int& errorPos1, int& errorPos2)
 {
     CALL_STACK_MESSAGE2("ValidateInitDir(, %ls, ,)", varText);
-    if (*varText == 0)
+    if (!ValidatePathIsNotEmpty(msgParent, varText))
     {
-        gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_EXP_EMPTYSTR));
-        errorPos1 = errorPos2 = 0;
+        errorPos1 = 0;
+        errorPos2 = -1;
         return FALSE;
     }
     return ValidateWideVarStringW(msgParent, varText, errorPos1, errorPos2, InitDirExpArrayW);

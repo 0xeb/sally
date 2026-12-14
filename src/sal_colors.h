@@ -11,3 +11,6 @@ COLORREF ResolvePanelColor(int colorIndex, DWORD storedColor, bool darkMode, boo
 
 // Source and destination are separate owners; destination retains the flags.
 void ResolvePanelPalette(const DWORD* stored, DWORD* effective, bool darkMode, bool customScheme);
+
+// Draw-time RGB only: preserve readable colors and the caller's stored RGB/flags.
+COLORREF ResolveHighlightTextColor(COLORREF foreground, COLORREF background, bool darkMode);

@@ -214,7 +214,7 @@ void CFilesWindow::CtrlPageDnOrEnter(WPARAM key)
 BOOL CFilesWindow::CanNavigateToParent()
 {
     if (!TabListingAvailable && Tabs.ActiveTab().Kind != sally::tabs::LocationKind::Disk) return FALSE;
-    if (ShowFoldersInPanel)
+    if (ShowFoldersInPanel || Is(ptZIPArchive))
         return Dirs->Count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0;
     if (Is(ptDisk))
     {
@@ -226,7 +226,6 @@ BOOL CFilesWindow::CanNavigateToParent()
         return parent.size() > 2 && parent[0] == L'\\' && parent[1] == L'\\' &&
             Plugins.GetFirstNethoodPluginFSName(&name, nullptr);
     }
-    if (Is(ptZIPArchive)) return TRUE; // the archive root exits to its containing directory
     auto* dirs = Is(ptPluginFS) ? GetFSDirs() : nullptr;
     return dirs && dirs->Count && wcscmp(dirs->At(0).Name, L"..") == 0;
 }
@@ -234,7 +233,7 @@ BOOL CFilesWindow::CanNavigateToParent()
 void CFilesWindow::CtrlPageUpOrBackspace()
 {
     CALL_STACK_MESSAGE1("CFilesWindow::CtrlPageUpOrBackspace()");
-    if (!ShowFoldersInPanel)
+    if (!ShowFoldersInPanel && !Is(ptZIPArchive))
     {
         if (!CanNavigateToParent()) return;
         if (Is(ptDisk))
@@ -261,23 +260,6 @@ void CFilesWindow::CtrlPageUpOrBackspace()
                         ChangePathToPluginFS(fs.c_str(), server.c_str(), -1, share.c_str());
                     }
                 }
-            }
-        }
-        else if (Is(ptZIPArchive))
-        {
-            std::wstring archive = GetZIPArchive(), inner = GetZIPPath(), focus;
-            if (inner.empty())
-            {
-                const auto end = archive.find_last_of(L'\\');
-                focus = end == std::wstring::npos ? archive : archive.substr(end + 1);
-                ChangePathToDisk(HWindow, GetPathW(), -1, focus.c_str());
-            }
-            else
-            {
-                const auto end = inner.find_last_of(L'\\');
-                focus = end == std::wstring::npos ? inner : inner.substr(end + 1);
-                if (end == std::wstring::npos) inner.clear(); else inner.resize(end);
-                ChangePathToArchive(archive.c_str(), inner.c_str(), -1, focus.c_str());
             }
         }
         else if (Is(ptPluginFS))
@@ -3158,7 +3140,7 @@ void CFilesWindow::SetQuickSearchCaretPos()
         case vmIcons:
         {
             // we'll have to deal with the situation where the cursor could be on the second line later
-            int iconH = 2 + 32;
+            int iconH = 2 + GetIconSizePx(ICONSIZE_32);
             if (GetViewMode() == vmThumbnails)
             {
                 iconH = 3 + ListBox->ThumbnailHeight + 2;

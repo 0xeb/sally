@@ -294,7 +294,7 @@ void CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* vi
         lstrcpynW(column.Name, LoadStrW(IDS_SIZE).c_str(), _countof(column.Name));
         lstrcpynW(column.Description, LoadStrW(IDS_SIZE).c_str(), _countof(column.Description));
         column.GetText = GetSizeText;
-        column.SupportSorting = 1;
+        column.SupportSorting = 0; // custom column has no host comparator
         column.LeftAlignment = 0;
         column.ID = COLUMN_ID_CUSTOM;
         column.Width = leftPanel ? LOWORD(SizeColW) : HIWORD(SizeColW);

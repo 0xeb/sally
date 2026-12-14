@@ -67,6 +67,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "You can download and install Sally updates manually for free."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Applied immediately. Your acknowledgement remains after the support term ends."
  IDS_SUP_RENEW_SUPPORT "Renew support"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Courtesy access: automatic updating is available for this Windows boot."
+ IDS_SUP_BOOT_HINT "Active support keeps Install and Restart available on every boot. Manual updates are always free."
+#endif
 END
 
 // cs-CZ
@@ -133,6 +137,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Aktualizace Sally můžete ručně stahovat a instalovat zdarma."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Použije se okamžitě. Poděkování zůstává i po skončení podpory."
  IDS_SUP_RENEW_SUPPORT "Obnovit podporu"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Bezplatná výhoda: automatické aktualizace jsou dostupné po dobu tohoto spuštění Windows."
+ IDS_SUP_BOOT_HINT "Aktivní podpora umožňuje instalaci a restart při každém spuštění Windows. Ruční aktualizace jsou vždy zdarma."
+#endif
 END
 
 // sk-SK
@@ -199,6 +207,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Aktualizácie Sally môžete ručne sťahovať a inštalovať zadarmo."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Použije sa okamžite. Poďakovanie zostáva aj po skončení podpory."
  IDS_SUP_RENEW_SUPPORT "Obnoviť podporu"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Bezplatná výhoda: automatické aktualizácie sú dostupné počas tohto spustenia Windows."
+ IDS_SUP_BOOT_HINT "Aktívna podpora umožňuje inštaláciu a reštart pri každom spustení Windows. Ručné aktualizácie sú vždy zadarmo."
+#endif
 END
 
 // de-DE
@@ -265,6 +277,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Sie können Sally-Updates kostenlos manuell herunterladen und installieren."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Sofort angewendet. Ihre Würdigung bleibt nach Ende des Unterstützungszeitraums erhalten."
  IDS_SUP_RENEW_SUPPORT "Unterstützung verlängern"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Kostenloser Zusatz: Automatische Updates sind für diesen Windows-Start verfügbar."
+ IDS_SUP_BOOT_HINT "Mit aktiver Unterstützung ist Installieren und Neustarten bei jedem Windows-Start verfügbar. Manuelle Updates sind immer kostenlos."
+#endif
 END
 
 // fr-FR
@@ -331,6 +347,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Vous pouvez télécharger et installer manuellement les mises à jour de Sally gratuitement."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Appliqué immédiatement. Votre contribution reste reconnue après la fin de votre période de soutien."
  IDS_SUP_RENEW_SUPPORT "Renouveler le soutien"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Accès offert : la mise à jour automatique est disponible pour ce démarrage de Windows."
+ IDS_SUP_BOOT_HINT "Un soutien actif permet d’installer et de redémarrer à chaque démarrage de Windows. Les mises à jour manuelles restent gratuites."
+#endif
 END
 
 // es-ES
@@ -397,6 +417,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Puede descargar e instalar manualmente las actualizaciones de Sally gratis."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Se aplica de inmediato. Su reconocimiento permanece cuando termina el período de apoyo."
  IDS_SUP_RENEW_SUPPORT "Renovar el apoyo"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Acceso de cortesía: la actualización automática está disponible durante este arranque de Windows."
+ IDS_SUP_BOOT_HINT "El apoyo activo permite instalar y reiniciar en cada arranque de Windows. Las actualizaciones manuales siempre son gratuitas."
+#endif
 END
 
 // nl-NL
@@ -463,6 +487,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "U kunt Sally-updates gratis handmatig downloaden en installeren."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Direct toegepast. Uw erkenning blijft na afloop van de steunperiode behouden."
  IDS_SUP_RENEW_SUPPORT "Steun verlengen"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Gratis extra: automatisch bijwerken is beschikbaar tot de volgende Windows-start."
+ IDS_SUP_BOOT_HINT "Met actieve ondersteuning is installeren en herstarten na elke Windows-start beschikbaar. Handmatige updates zijn altijd gratis."
+#endif
 END
 
 // hu-HU
@@ -529,6 +557,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "A Sally frissítései kézzel ingyenesen letölthetők és telepíthetők."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Azonnal érvényesül. A köszönet a támogatási időszak után is megmarad."
  IDS_SUP_RENEW_SUPPORT "Támogatás megújítása"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Ajándék hozzáférés: az automatikus frissítés a Windows jelenlegi indítása során elérhető."
+ IDS_SUP_BOOT_HINT "Az aktív támogatás minden Windows-indításkor elérhetővé teszi a telepítést és újraindítást. A kézi frissítések mindig ingyenesek."
+#endif
 END
 
 // ro-RO
@@ -595,6 +627,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Puteți descărca și instala manual actualizările Sally gratuit."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Se aplică imediat. Recunoașterea rămâne după încheierea perioadei de sprijin."
  IDS_SUP_RENEW_SUPPORT "Reînnoiți sprijinul"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Acces gratuit oferit: actualizarea automată este disponibilă pe durata acestei porniri Windows."
+ IDS_SUP_BOOT_HINT "Susținerea activă permite instalarea și repornirea la fiecare pornire Windows. Actualizările manuale sunt întotdeauna gratuite."
+#endif
 END
 
 // ru-RU
@@ -661,6 +697,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Вы можете бесплатно скачивать и устанавливать обновления Sally вручную."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "Применяется сразу. Благодарность остаётся после окончания срока поддержки."
  IDS_SUP_RENEW_SUPPORT "Продлить поддержку"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "Бесплатный доступ: автоматическое обновление доступно до следующей загрузки Windows."
+ IDS_SUP_BOOT_HINT "При активной поддержке установка и перезапуск доступны при каждой загрузке Windows. Ручное обновление всегда бесплатно."
+#endif
 END
 
 // zh-CN
@@ -727,6 +767,10 @@ BEGIN
  IDS_SUP_MANUAL_HINT "您可以免费手动下载和安装 Sally 更新。"
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "立即应用。支持期结束后，致谢仍会保留。"
  IDS_SUP_RENEW_SUPPORT "续期支持"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "免费体验：本次 Windows 启动期间可使用自动更新。"
+ IDS_SUP_BOOT_HINT "有效支持期间，每次启动 Windows 后均可安装并重启。手动更新始终免费。"
+#endif
 END
 
 // ko-KR
@@ -793,4 +837,8 @@ BEGIN
  IDS_SUP_MANUAL_HINT "Sally 업데이트는 수동으로 무료 다운로드 및 설치할 수 있습니다."
  IDS_SUP_TITLE_ACKNOWLEDGEMENT "즉시 적용됩니다. 후원 기간이 끝난 후에도 감사 표시는 유지됩니다."
  IDS_SUP_RENEW_SUPPORT "후원 갱신"
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+ IDS_SUP_BOOT_COURTESY "무료 이용: 이번 Windows 부팅 동안 자동 업데이트를 사용할 수 있습니다."
+ IDS_SUP_BOOT_HINT "유효한 후원 기간에는 Windows를 부팅할 때마다 설치 및 다시 시작을 사용할 수 있습니다. 수동 업데이트는 언제나 무료입니다."
+#endif
 END

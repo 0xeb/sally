@@ -25,7 +25,7 @@ BEGIN
     DEFPUSHBUTTON   "Cerrar",IDCANCEL,303,113,50,14
     ICON            "",IDC_MAIN_ICON,11,9,20,20
     LTEXT           "MMViewer %s - Visor multimedia para Sally",IDC_ABOUT_TITLE,46,9,310,8
-    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,177,8,SS_NOPREFIX
+    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,310,16,SS_NOPREFIX
     ICON            "",IDC_DISKEXPLORER_ICON,11,42,20,20
     LTEXT           "MPEG, ID3 Tag version 1 y 2; analizadores OGG, WMA, VQF y Tracker",IDC_STATIC_1,46,41,237,8
     LTEXT           "bajo licencia de",IDC_STATIC_2,46,51,56,8

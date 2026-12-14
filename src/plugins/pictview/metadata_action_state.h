@@ -20,7 +20,7 @@ enum class MetadataActionKind { Highlight, Copy, Group };
 class MetadataActionState
 {
 public:
-    MetadataActionState(std::size_t count, bool group, std::vector<std::uint16_t> highlights)
+    MetadataActionState(std::size_t count, bool group, std::vector<std::uint32_t> highlights)
         : Count(count), Group(group), Highlights(std::move(highlights)) {}
     MetadataActionState(const MetadataActionState&) = delete;
     MetadataActionState& operator=(const MetadataActionState&) = delete;
@@ -32,8 +32,8 @@ public:
     bool CanExecute(MetadataActionKind kind) const { return Live() && (kind == MetadataActionKind::Group || Focused >= 0); }
     int Focus() const { return Focused; }
     bool Grouped() const { return Group; }
-    const std::vector<std::uint16_t>& HighlightedTags() const { return Highlights; }
-    bool Highlighted(std::uint16_t tag) const { return std::find(Highlights.begin(), Highlights.end(), tag) != Highlights.end(); }
+    const std::vector<std::uint32_t>& HighlightedTags() const { return Highlights; }
+    bool Highlighted(std::uint32_t tag) const { return std::find(Highlights.begin(), Highlights.end(), tag) != Highlights.end(); }
 
     bool SetFocus(int entry)
     {
@@ -51,7 +51,7 @@ public:
         ++Generation;
         return true;
     }
-    bool ToggleHighlight(std::uint16_t tag)
+    bool ToggleHighlight(std::uint32_t tag)
     {
         if (!CanExecute(MetadataActionKind::Highlight)) return false;
         const auto found = std::find(Highlights.begin(), Highlights.end(), tag);
@@ -66,7 +66,7 @@ public:
 private:
     const std::size_t Count;
     bool Group;
-    std::vector<std::uint16_t> Highlights;
+    std::vector<std::uint32_t> Highlights;
     int Focused = -1;
     std::uint64_t Generation = 1;
 };

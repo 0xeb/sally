@@ -60,6 +60,8 @@ public:
     bool SetSynchronizationMarker(CFilesWindow* panel, std::uint32_t tab, unsigned marker);
     bool TakePrepared(CFilesWindow* panel, BOOL& detach);
     bool Toggle(CFilesWindow* panel, std::size_t index);
+    bool IsTreeMode(CFilesWindow* panel, std::size_t index) const;
+    unsigned ToggleLabelResource(CFilesWindow* panel, std::size_t index) const;
     bool Switch(CFilesWindow* panel, std::size_t index, bool revealPartner = false);
     bool ShowPartner(CFilesWindow* panel, std::uint32_t tabId);
     bool RefreshPresentation(CFilesWindow* panel);

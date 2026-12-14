@@ -17,23 +17,51 @@ UpdateAccess EvaluateUpdateAccess(const Supporter::Certificate& certificate, uin
 }
 
 namespace { std::atomic<uint64_t> NextAttempt{0}; }
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+UpdateAccess ResolveUpdateAccess(const Supporter::Certificate& certificate, uint64_t now, bool updateAvailable, bool canInstall,
+                                IBootUpdateCourtesy* courtesy)
+{
+    const auto support = EvaluateUpdateAccess(certificate, now, updateAvailable, canInstall);
+    if (support.Allowed() || !updateAvailable || !canInstall)
+        return support;
+    if ((courtesy ? *courtesy : Win32BootUpdateCourtesy()).Evaluate() == BootCourtesy::Granted)
+        return {UpdateAccessReason::Courtesy};
+    return support;
+}
+#endif
 ManagedUpdateAttempt::ManagedUpdateAttempt(const ReleaseCheckResult& release, std::wstring profile, std::wstring installRoot, std::wstring arch)
     : Id(++NextAttempt), Release(release), Profile(std::move(profile)), InstallRoot(std::move(installRoot)), Arch(std::move(arch)) {}
 
 std::shared_ptr<ManagedUpdateAttempt> ManagedUpdateAttempt::Accept(const std::string& token, uint64_t now,
     const std::vector<Supporter::PublicKey>& keys, const ReleaseCheckResult& release,
-    std::wstring profile, std::wstring installRoot, std::wstring arch)
+    std::wstring profile, std::wstring installRoot, std::wstring arch
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    , IBootUpdateCourtesy* courtesy
+#endif
+    )
 {
     const auto certificate = Supporter::VerifyCertificate(token, now, keys);
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    if (!ResolveUpdateAccess(certificate, now, release.UpdateAvailable, release.CanInstall, courtesy).Allowed()) return {};
+#else
     if (!EvaluateUpdateAccess(certificate, now, release.UpdateAvailable, release.CanInstall).Allowed()) return {};
+#endif
     return std::shared_ptr<ManagedUpdateAttempt>(new ManagedUpdateAttempt(release, std::move(profile), std::move(installRoot), std::move(arch)));
 }
 
 std::shared_ptr<ManagedUpdateAttempt> ManagedUpdateAttempt::AcceptForProfile(IRegistry& registry, const std::wstring& profile,
     uint64_t now, const std::vector<Supporter::PublicKey>& keys, const ReleaseCheckResult& release,
-    std::wstring installRoot, std::wstring arch)
+    std::wstring installRoot, std::wstring arch
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    , IBootUpdateCourtesy* courtesy
+#endif
+    )
 {
-    return Accept(Supporter::ReadSupporterState(profile, registry).Token, now, keys, release, profile, std::move(installRoot), std::move(arch));
+    return Accept(Supporter::ReadSupporterState(profile, registry).Token, now, keys, release, profile, std::move(installRoot), std::move(arch)
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+                  , courtesy
+#endif
+                  );
 }
 
 bool ManagedUpdateAttempt::Run(const std::function<ManagedUpdateResult(const ManagedUpdateAttempt&)>& work)

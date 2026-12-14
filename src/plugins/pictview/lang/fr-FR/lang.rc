@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "Pas d'autres images disponibles"
   IDS_UNSUPPORTED_IMAGE_TYPE, "Cette image est dans un format non supporté."
   IDS_MUSTBEPOSITIVE,   "Veuillez entrer un nombre positif."
+  IDS_PV_NUMBER_RANGE, "Veuillez saisir une valeur comprise entre %d et %d."
   IDS_SB_TIP_SELECT_SQUARE, "Astuce: utiliser Configuration Outils pour sélectionner les rectangles fixes non carrés."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Impossible de récupérer une image de l'appareil. Vérifiez que l'appareil est bien branché et recommencez. Erreur: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "Mode plein écran: T&ransparent"
     IDS_PV_COLOR_4_CUSTOM "Mode plein écran: T&ransparent — &Couleur personnalisée..."
     IDS_PV_COLOR_4_AUTOMATIC "Mode plein écran: T&ransparent — Couleur &automatique"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "La largeur et la hauteur doivent être supérieures à zéro."
 END

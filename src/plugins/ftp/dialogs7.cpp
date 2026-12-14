@@ -1874,9 +1874,9 @@ CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 CSolveServerCmdErr2::CSolveServerCmdErr2(HWND parent, int titleID, const wchar_t* ftpPath,
                                          const wchar_t* ftpName, const wchar_t* diskPath,
                                          const wchar_t* diskName, const wchar_t* errorDescr,
-                                         BOOL* applyToAll, CSolveItemErrorSrvCmdDlgType2 dlgType)
+                                         BOOL* applyToAll, CSolveItemErrorSrvCmdDlgType2 dlgType, bool allowPlainResume)
     : CCenteredDialog(HLanguage, dlgType == siscdt2Simple ? IDD_SOLVESERVERCMDERR2 : IDD_SOLVESERVERCMDERR2EX,
-                      IDH_SOLVEERROR, parent)
+                      IDH_SOLVEERROR, parent), AllowPlainResume(allowPlainResume)
 {
     TitleID = titleID;
     FtpPath = ftpPath;
@@ -1928,6 +1928,11 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
     {
         Actions.SetMenuResource([this] { return ActionMenuResource(); });
+        Actions.SetAvailability([this](unsigned command) {
+            return (!ParentOrigin || ParentOrigin->Current()) && (command != CM_SSCD_RESUME || AllowPlainResume);
+        });
+        if (!AllowPlainResume)
+            EnableWindow(GetDlgItem(HWindow, CM_SSCD_RESUME), FALSE);
         FTPAttachItemRetryHint(HWindow);
         SetWindowTextW(HWindow, SPLLoadStrOwned(SalamanderGeneral, HLanguage, TitleID).c_str());
         if (DlgType != siscdt2Simple)
@@ -1990,6 +1995,8 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case CM_SSCD_REDUCEFILESIZE:
         case CM_SSCD_MARKASUPLOADED:
         {
+            if (LOWORD(wParam) == CM_SSCD_RESUME && !AllowPlainResume)
+                return TRUE;
             if (!ValidateData() ||
                 !TransferData(ttDataFromWindow))
                 return TRUE;

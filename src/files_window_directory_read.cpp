@@ -753,7 +753,8 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                                             addtoIconCache = FALSE;
                                         }
                                     }
-                                    addtoIconCache = TRUE;
+                                    if (!file.Archive)
+                                        addtoIconCache = TRUE;
                                 }
                             }
                         }
@@ -2923,7 +2924,9 @@ std::unique_ptr<CPreparedProviderListing> CFilesWindow::PrepareProviderListing(C
 {
     auto listing = std::make_unique<CPreparedProviderListing>(*this, kind, directory, data, inner, date, icons, valid);
     listing->PreserveHidden = preserveHidden;
-    if (!listing->Read(*this, !ShowFoldersInPanel)) return {};
+    // The disk tree cannot navigate inside archives. Keep their folders and
+    // parent row available without changing the tab's saved disk preference.
+    if (!listing->Read(*this, !ShowFoldersInPanel && kind != ptZIPArchive)) return {};
     return listing;
 }
 

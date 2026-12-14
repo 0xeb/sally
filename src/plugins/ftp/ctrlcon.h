@@ -995,6 +995,8 @@ public:
     // message; returns TRUE when the log is updated successfully or if the log does not exist at all
     BOOL LogMessage(const char* str, int len, BOOL addTimeToLog = FALSE);
     BOOL LogMessage(const wchar_t* str, int len, BOOL addTimeToLog = FALSE);
+    BOOL LogServerText(int resource, std::string_view first);
+    BOOL LogServerText(int resource, std::string_view first, std::string_view second);
 
     // if the welcome-message window is open and the main Salamander window becomes active, activates
     // the welcome-message window (e.g. after closing an error message box the main window would become

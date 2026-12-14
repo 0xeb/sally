@@ -2375,7 +2375,7 @@ BOOL AreNextPathComponents(const wchar_t* relPath, const wchar_t* nextComp)
 void CFilesWindow::OpenActiveFolder()
 {
     CALL_STACK_MESSAGE1("CFilesWindow::OpenActiveFolder()");
-    if (Is(ptDisk) && CheckPath(TRUE) != ERROR_USER_TERMINATED)
+    if (Is(ptDisk) && CheckPath(TRUE) == ERROR_SUCCESS)
     {
         UserWorkedOnThisPath = TRUE;
         const wchar_t* path = GetPathW();

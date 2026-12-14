@@ -78,7 +78,7 @@ struct Editor
     std::wstring Label(const std::wstring& id) const
     {
         const auto action = Catalogue->Find(id);
-        const auto label = action ? Host.Label(*action) : id;
+        const auto label = action ? Host.Label(*action, false) : id;
         return DisplayActionText(label);
     }
     std::wstring ContextName(const std::wstring& context) const
@@ -444,7 +444,7 @@ struct Editor
             SetWindowTextW(window, LoadStrW(IDS_KEY_TITLE)); state->SetupFont();
             state->AddControl(L"STATIC", LoadStrW(IDS_ACTION_SEARCH), 0, QueryLabel);
             state->AddControl(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, Query, WS_EX_CLIENTEDGE);
-            const auto list = state->AddControl(WC_LISTVIEWW, LoadStrW(IDS_ACTION_COMMAND), WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER, Commands, WS_EX_CLIENTEDGE);
+            const auto list = state->AddControl(WC_LISTVIEWW, LoadStrW(IDS_ACTION_COMMAND), WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS, Commands, WS_EX_CLIENTEDGE);
             ListView_SetExtendedListViewStyle(list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
             LVCOLUMNW column{}; column.mask = LVCF_TEXT | LVCF_WIDTH; column.cx = 200; column.pszText = const_cast<wchar_t*>(LoadStrW(IDS_ACTION_COMMAND)); ListView_InsertColumn(list, 0, &column);
             state->AddControl(L"STATIC", LoadStrW(IDS_KEY_BINDINGS), 0, BindingLabel);

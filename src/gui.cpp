@@ -2659,12 +2659,13 @@ int TlbHdrTooltips[TLBHDR_COUNT] =
         IDS_EDTLB_DOWN,
 };
 
-CToolbarHeader::CToolbarHeader(HWND hDlg, int ctrlID, HWND hAlignWindow, DWORD buttonMask)
+CToolbarHeader::CToolbarHeader(HWND hDlg, int ctrlID, HWND hAlignWindow, DWORD buttonMask, bool wrapCaption)
     : CWindow(hDlg, ctrlID, ooAllocated)
 {
     CALL_STACK_MESSAGE3("CToolbarHeader::CToolbarHeader(, %d, , %u)", ctrlID, buttonMask);
     HNotifyWindow = hDlg;
     ButtonMask = buttonMask;
+    WrapCaption = wrapCaption;
     ToolBar = new CToolBar(HWindow);
     ToolBar->CreateWnd(HWindow);
 
@@ -2816,6 +2817,26 @@ void CToolbarHeader::CheckToolbar(DWORD checkMask)
     }
 }
 
+int CToolbarHeader::GetNeededHeight(int width) const
+{
+    const int toolbarHeight = ToolBar != NULL ? ToolBar->GetNeededHeight() + 2 : 0;
+    if (!WrapCaption)
+        return toolbarHeight;
+    HDC dc = GetDC(HWindow);
+    if (dc == NULL)
+        return toolbarHeight;
+    const auto caption = GetWindowTextStringW(HWindow);
+    HFONT font = reinterpret_cast<HFONT>(SendMessageW(HWindow, WM_GETFONT, 0, 0));
+    HGDIOBJ previous = SelectObject(dc, font);
+    const int toolbarWidth = ToolBar != NULL ? ToolBar->GetNeededWidth() : 0;
+    RECT text = {0, 0, (std::max)(1, width - toolbarWidth - 9), 0};
+    DrawTextW(dc, caption.c_str(), static_cast<int>(caption.size()), &text, DT_CALCRECT | DT_WORDBREAK);
+    if (previous != NULL && previous != HGDI_ERROR)
+        SelectObject(dc, previous);
+    ReleaseDC(HWindow, dc);
+    return (std::max<int>)(toolbarHeight, text.bottom + 4);
+}
+
 void CToolbarHeader::OnPaint(HDC hDC, BOOL hideAccel, BOOL prefixOnly)
 {
     RECT r;
@@ -2836,17 +2857,21 @@ void CToolbarHeader::OnPaint(HDC hDC, BOOL hideAccel, BOOL prefixOnly)
         DrawEdge(hDC, &r, BDR_SUNKENOUTER, BF_RECT);
     r.left += 5;
     if (ToolBar != NULL) r.right = (std::max)(r.left, r.right - ToolBar->GetNeededWidth() - 4);
-    wchar_t buff[100];
-    GetWindowTextW(HWindow, buff, 100);
+    const auto caption = GetWindowTextStringW(HWindow);
     SetBkMode(hDC, TRANSPARENT);
     COLORREF oldTextColor = SetTextColor(hDC, useDark ? colors.DialogText : GetSysColor(COLOR_WINDOWTEXT));
     HFONT hOldFont = (HFONT)SelectObject(hDC, (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0));
-    DWORD dtFlags = DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS;
+    DWORD dtFlags = DT_LEFT | (WrapCaption ? DT_WORDBREAK : DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    if (WrapCaption)
+    {
+        r.top += 2;
+        r.bottom -= 2;
+    }
     if (hideAccel)
         dtFlags |= DT_HIDEPREFIX;
     if (prefixOnly)
         dtFlags |= DT_PREFIXONLY;
-    DrawTextW(hDC, buff, -1, &r, dtFlags);
+    DrawTextW(hDC, caption.c_str(), static_cast<int>(caption.size()), &r, dtFlags);
     SelectObject(hDC, hOldFont);
     SetTextColor(hDC, oldTextColor);
 }
@@ -2912,7 +2937,7 @@ CToolbarHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (showAccel)
         {
             HDC hDC = HANDLES(GetDC(HWindow));
-            OnPaint(hDC, FALSE, TRUE);
+            OnPaint(hDC, FALSE, WrapCaption ? FALSE : TRUE);
             HANDLES(ReleaseDC(HWindow, hDC));
         }
         return 0;

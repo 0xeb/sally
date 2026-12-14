@@ -122,6 +122,33 @@ CBottomBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CHeaderLine
 //
 
+BOOL ResolveHeaderColumnSort(DWORD id, BOOL extensionInName, BOOL supportSorting, CSortType& result)
+{
+    if (!supportSorting)
+        return FALSE;
+    switch (id)
+    {
+    case COLUMN_ID_NAME:
+        result = extensionInName ? stExtension : stName;
+        return TRUE;
+    case COLUMN_ID_EXTENSION:
+        result = stExtension;
+        return TRUE;
+    case COLUMN_ID_SIZE:
+        result = stSize;
+        return TRUE;
+    case COLUMN_ID_DATE:
+    case COLUMN_ID_TIME:
+        result = stTime;
+        return TRUE;
+    case COLUMN_ID_ATTRIBUTES:
+        result = stAttr;
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 CHeaderLine::CHeaderLine()
     : CWindow(ooStatic)
 {
@@ -187,8 +214,27 @@ void CHeaderLine::PaintAllItems(HDC hDC, HRGN hUpdateRgn)
     ValidateRect(HWindow, NULL);
 }
 
-#define SORT_BITMAP_W 8 // width of the bitmap for sorting
-#define SORT_BITMAP_H 8 // height of the bitmap for sorting
+#define SORT_SRC_SIZE 8 // size of one arrow in the HHeaderSort bitmap (two arrows side by side: up, down)
+
+// size of the sort arrow on screen: 8 px at 100% DPI, scaled with the system DPI
+static int GetSortBitmapSize()
+{
+    return SORT_SRC_SIZE * GetScaleForSystemDPI() / 100;
+}
+
+#define SORT_BITMAP_W GetSortBitmapSize() // width of the arrow for sorting
+#define SORT_BITMAP_H GetSortBitmapSize() // height of the arrow for sorting
+
+// draws the sort arrow (HHeaderSort is selected into hArrowDC) scaled to the current DPI;
+// COLORONCOLOR keeps the 3-color pixel art crisp (no blended colors)
+static void DrawSortArrow(HDC hDC, HDC hArrowDC, int x, int y, BOOL reverse)
+{
+    int size = GetSortBitmapSize();
+    int oldMode = SetStretchBltMode(hDC, COLORONCOLOR);
+    StretchBlt(hDC, x, y, size, size,
+               hArrowDC, reverse ? SORT_SRC_SIZE : 0, 0, SORT_SRC_SIZE, SORT_SRC_SIZE, SRCCOPY);
+    SetStretchBltMode(hDC, oldMode);
+}
 
 void CHeaderLine::PaintItem(HDC hDC, int index, int x)
 {
@@ -270,11 +316,10 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
         hMemDC = HANDLES(CreateCompatibleDC(hDC));
         SelectObject(hMemDC, HHeaderSort);
         if (sort)
-            BitBlt(ItemBitmap.HMemDC,
-                   r.left + 3 + sz.cx + SORT_BITMAP_W,
-                   (r.bottom - SORT_BITMAP_H) / 2,
-                   SORT_BITMAP_W, SORT_BITMAP_H,
-                   hMemDC, panel->ReverseSort ? SORT_BITMAP_W : 0, 0, SRCCOPY);
+            DrawSortArrow(ItemBitmap.HMemDC, hMemDC,
+                          r.left + 3 + sz.cx + SORT_BITMAP_W,
+                          (r.bottom - SORT_BITMAP_H) / 2,
+                          panel->ReverseSort);
 
         // "Ext" inside the "Name" column
         if (index == 0 && !Parent->Parent->IsExtensionInSeparateColumn() &&
@@ -294,11 +339,10 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
                 // arrow indicating sort direction
                 GetTextExtentPoint32W(ItemBitmap.HMemDC, colExtStr, colExtStrLen, &sz);
 
-                BitBlt(ItemBitmap.HMemDC,
-                       textLeft + sz.cx + SORT_BITMAP_W,
-                       (r.bottom - SORT_BITMAP_H) / 2,
-                       SORT_BITMAP_W, SORT_BITMAP_H,
-                       hMemDC, panel->ReverseSort ? SORT_BITMAP_W : 0, 0, SRCCOPY);
+                DrawSortArrow(ItemBitmap.HMemDC, hMemDC,
+                              textLeft + sz.cx + SORT_BITMAP_W,
+                              (r.bottom - SORT_BITMAP_H) / 2,
+                              panel->ReverseSort);
             }
         }
         if (hMemDC != NULL)
@@ -394,7 +438,8 @@ void CHeaderLine::SetMinWidths()
         column->MinWidth = 1 + 3 + sz.cx + 3 + 1;
 
         // if the column is sortable, add width of the bitmap and the spacing around it
-        if (column->SupportSorting == 1)
+        CSortType supportedSort;
+        if (ResolveHeaderColumnSort(column->ID, FALSE, column->SupportSorting, supportedSort))
             column->MinWidth += 2 * SORT_BITMAP_W;
 
         // when measuring the "Name" column and the next column isn't "Ext"
@@ -461,7 +506,7 @@ CHeaderLine::HitTest(int xPos, int yPos, int& index, BOOL& extInName)
 
 void CHeaderLine::Cancel()
 {
-    SetCurrentToolTip(NULL, 0);
+    ClearCurrentToolTip(HWindow);
     MouseIsTracked = FALSE;
     if (DownVisible && DownIndex != -1)
     {
@@ -662,7 +707,8 @@ CHeaderLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
                 if (ht == hhtItem)
                 {
-                    if (Columns->At(index).SupportSorting == 1)
+                    CSortType supportedSort;
+                    if (ResolveHeaderColumnSort(Columns->At(index).ID, extInName, Columns->At(index).SupportSorting, supportedSort))
                     {
                         HotIndex = index;
                         HotExt = extInName;
@@ -719,7 +765,8 @@ CHeaderLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         int index;
         BOOL extInName;
         CHeaderHitTestEnum ht = HitTest(xPos, yPos, index, extInName);
-        if (ht == hhtItem && Columns->At(index).SupportSorting == 1)
+        CSortType requestedSort;
+        if (ht == hhtItem && ResolveHeaderColumnSort(Columns->At(index).ID, extInName, Columns->At(index).SupportSorting, requestedSort))
         {
             HotIndex = -1;
             DownIndex = index;
@@ -757,20 +804,9 @@ CHeaderLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (ht == hhtItem && index >= 0 && index < Columns->Count)
             {
                 CColumn* column = &Columns->At(index);
-                CSortType st = stName;
-                if (index == 0 && extInName)
-                    st = stExtension;
-                else if (column->ID == COLUMN_ID_NAME)
-                    st = stName;
-                else if (column->ID == COLUMN_ID_EXTENSION)
-                    st = stExtension;
-                else if (column->ID == COLUMN_ID_SIZE)
-                    st = stSize;
-                else if (column->ID == COLUMN_ID_DATE || column->ID == COLUMN_ID_TIME)
-                    st = stTime;
-                else if (column->ID == COLUMN_ID_ATTRIBUTES)
-                    st = stAttr;
-                Parent->Parent->ChangeSortType(st, TRUE);
+                CSortType st;
+                if (ResolveHeaderColumnSort(column->ID, index == 0 && extInName, column->SupportSorting, st))
+                    Parent->Parent->ChangeSortType(st, TRUE);
             }
         }
         else

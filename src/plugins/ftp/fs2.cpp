@@ -262,13 +262,11 @@ BOOL CPluginFSInterface::ResolveFullServerPathBytes(HWND parent, std::string& pa
     if (ControlConnection == NULL)
         return FALSE; // translation is not possible (the FS has not been connected yet); let Salamander report the error
 
-    std::string logMessage;
-    if (!FTPFormatString(logMessage, LoadStr(IDS_LOGMSGCHANGINGPATH), path.c_str()))
+    if (!ControlConnection->LogServerText(IDS_LOGMSGCHANGINGPATH, path))
     {
         TRACE_E(LOW_MEMORY);
         return FALSE;
     }
-    ControlConnection->LogMessage(logMessage.c_str(), -1, TRUE);
 
     int panel;
     BOOL notInPanel = !SalamanderGeneral->GetPanelWithPluginFS(this, panel);
@@ -1252,9 +1250,8 @@ BOOL CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
         PathListingStartTime = 0;
     }
 
-    std::string logBuf;
-    if (FTPFormatString(logBuf, LoadStr(PathListing.has_value() ? IDS_LOGMSGLISTINGCACHEDPATH : IDS_LOGMSGLISTINGPATH), Path.c_str()))
-        ControlConnection->LogMessage(logBuf.c_str(), -1, TRUE);
+    ControlConnection->LogServerText(PathListing.has_value() ? IDS_LOGMSGLISTINGCACHEDPATH : IDS_LOGMSGLISTINGPATH, Path);
+    std::string logBuf; // later messages contain local parser configuration, not server bytes
 
     //  if (PathListing.has_value() && forceRefresh && !NextRefreshCanUseOldListing)  // may happen when the user requests a hard refresh and refuses to reconnect - then the cached listing is used (if available)
     //    TRACE_E("Unexpected situation in CPluginFSInterface::ListCurrentPath() - cached refresh!");

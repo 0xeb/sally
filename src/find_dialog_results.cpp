@@ -13,6 +13,8 @@
 #include "menu.h"
 #include "find_dialog_theme_ids.h"
 #include "find_dialog_skin_style.h"
+#include "window_placement_policy.h"
+#include "common/multimon.h"
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
 #include "common/PathDisplayUtils.h" // MakeCompactPathBuffer
@@ -55,7 +57,6 @@ static const UINT_PTR FIND_COMBO_EDIT_SKIN_SUBCLASS_ID = 2;
 static const UINT_PTR FIND_ADVANCED_TEXT_SKIN_SUBCLASS_ID = 3;
 static const UINT_PTR FIND_STATUS_SKIN_SUBCLASS_ID = 1;
 static const UINT WM_USER_FIND_DELAYED_THEME = WM_APP + 500;
-// Reapply the active-panel seed after the framework's initial transfer.
 static const COLORREF FIND_DARK_LINE = RGB(55, 55, 58);
 static const COLORREF FIND_DARK_FRAME = RGB(62, 62, 66);
 static const COLORREF FIND_DARK_BUTTON = RGB(52, 52, 56);
@@ -807,11 +808,25 @@ static LRESULT CALLBACK FindComboSkinSubclassProc(HWND hwnd, UINT uMsg, WPARAM w
     case WM_SETFOCUS:
     case WM_KILLFOCUS:
     {
+        // Native combo theme changes can restore a prefix-matching history item
+        // into the edit despite CB_GETCURSEL == CB_ERR. Preserve the current
+        // user text/selection, including edits made after the startup seed.
+        const bool preserveInput = uMsg == WM_THEMECHANGED && GetDlgCtrlID(hwnd) == IDC_FIND_LOOKIN;
+        const auto currentInput = preserveInput ? GetWindowTextWide(hwnd) : std::wstring{};
+        DWORD selectionStart = 0, selectionEnd = 0;
+        if (preserveInput)
+            SendMessageW(GetWindow(hwnd, GW_CHILD), EM_GETSEL, reinterpret_cast<WPARAM>(&selectionStart), reinterpret_cast<LPARAM>(&selectionEnd));
         LRESULT ret = DefSubclassProc(hwnd, uMsg, wParam, lParam);
         if (state != NULL && !state->ApplyingTheme)
             UpdateFindComboSkin(hwnd, state);
         else
             RedrawWindow(hwnd, NULL, NULL, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
+        if (preserveInput)
+        {
+            if (GetWindowTextWide(hwnd) != currentInput)
+                SendMessageW(hwnd, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(currentInput.c_str()));
+            SendMessageW(GetWindow(hwnd, GW_CHILD), EM_SETSEL, selectionStart, selectionEnd);
+        }
         return ret;
     }
 
@@ -1578,10 +1593,6 @@ void CFoundFilesListView::SortItems(int sortBy)
             QuickSortDuplicates(0, Data.Count - 1, sortBy == 0);
             SetDifferentByGroup();
         }
-        else
-        {
-            QuickSort(0, Data.Count - 1, sortBy);
-        }
 
         // restore the item states
         RestoreItemsState();
@@ -1898,8 +1909,7 @@ static void ApplyInitialFindLookInSeed(HWND hCombo, const sally::find::LookInSee
     if (hCombo == NULL || !sally::find::HasInitialLookInSeed(seed))
         return;
 
-    std::wstring initialLookInW = seed.wide;
-    EscapeFindLookInPathSeparatorsW(initialLookInW);
+    const std::wstring initialLookInW = sally::find::SerializeLookInSeed(seed);
     if (initialLookInW.empty())
         return;
 
@@ -2349,6 +2359,12 @@ BOOL CFoundFilesListView::InitColumns()
 
 CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath,
     std::shared_ptr<sally::commands::ActionDispatcher> dispatcher)
+    : CFindDialog(hCenterAgainst, sally::find::BuildLookInSeed(initPath), std::move(dispatcher))
+{
+}
+
+CFindDialog::CFindDialog(HWND hCenterAgainst, const sally::find::LookInSeed& seed,
+    std::shared_ptr<sally::commands::ActionDispatcher> dispatcher)
     : CCommonDialog(HLanguage, IDD_FIND, NULL, ooStandard, hCenterAgainst),
       SearchForData(50, 10)
 {
@@ -2436,16 +2452,14 @@ CFindDialog::CFindDialog(HWND hCenterAgainst, const wchar_t* initPath,
     // data for controls
     //
     // The first control transfer consumes this seed after loading combo history.
-    InitialLookInSeed = sally::find::BuildLookInSeed(initPath);
+    InitialLookInSeed = seed;
     LookInUnicodeFont = NULL;  // made only if the dialog font cannot render
     if (Data.NamedText.empty())
         Data.NamedText = L"*.*";
 
     if (sally::find::HasInitialLookInSeed(InitialLookInSeed))
     {
-        std::wstring initialLookIn = InitialLookInSeed.wide;
-        EscapeFindLookInPathSeparatorsW(initialLookIn);
-        Data.LookInText = initialLookIn;
+        Data.LookInText = sally::find::SerializeLookInSeed(InitialLookInSeed);
     }
 }
 
@@ -2788,6 +2802,7 @@ void CFindDialog::Transfer(CTransferInfo& ti)
         ApplyInitialFindLookInSeed(GetDlgItem(HWindow, IDC_FIND_LOOKIN), seed, Data.LookInText);
         ActivateWideLookInCombo(HWindow, Data.LookInText, LookInUnicodeFont);
         ApplyFindComboSkin(GetDlgItem(HWindow, IDC_FIND_LOOKIN));
+
     }
 
     ti.CheckBox(IDC_FIND_INCLUDE_SUBDIR, Data.SubDirectories);
@@ -2845,6 +2860,7 @@ void CFindDialog::LoadControls(const CFindOptionsItem& item)
     if (!Data.GrepText.empty() && !Expanded)
     {
         CheckDlgButton(HWindow, IDC_FIND_GREP, TRUE);
+        Configuration.SearchFileContent = TRUE;
         SetContentVisible(TRUE);
     }
 
@@ -3659,7 +3675,7 @@ BOOL CFindDialog::GetFocusedFile(std::wstring& fullName, int* viewedIndex)
 void CFindDialog::UpdateInternalViewerData()
 {
     // copy the find text to the internal viewer
-    if (Configuration.CopyFindText)
+    if (Configuration.CopyFindText && GetWindowTextLengthW(GetDlgItem(HWindow, IDC_FIND_CONTAINING)) != 0)
     { // Alt+F3 never reaches here, so no alternate viewer...
         CFindSetDialog oldGlobalFindDialog = GlobalFindDialog;
 
@@ -3979,7 +3995,9 @@ void CFindDialog::InsertDrives(HWND hEdit, BOOL network)
     *iterator = L'\0';
 
     SetWindowTextW(hEdit, drives);
-    SendMessageW(hEdit, EM_SETSEL, lstrlenW(drives), lstrlenW(drives));
+    COMBOBOXINFO combo = {sizeof(combo)};
+    const HWND edit = GetComboBoxInfo(hEdit, &combo) ? combo.hwndItem : hEdit;
+    SendMessageW(edit, EM_SETSEL, lstrlenW(drives), lstrlenW(drives));
 }
 
 BOOL CFindDialog::CanCloseWindow()
@@ -4300,15 +4318,6 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // load parameters for laying out the window
         GetLayoutParams();
 
-        WINDOWPLACEMENT* wp = &Configuration.FindDialogWindowPlacement;
-        if (wp->length != 0)
-        {
-            RECT r = wp->rcNormalPosition;
-            SetWindowPos(HWindow, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
-            if (wp->showCmd == SW_MAXIMIZE || wp->showCmd == SW_SHOWMAXIMIZED)
-                ShowWindow(HWindow, SW_MAXIMIZE);
-        }
-
         SetWindowPos(HWindow, Configuration.AlwaysOnTop ? HWND_TOPMOST : HWND_NOTOPMOST,
                      0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
 
@@ -4417,9 +4426,24 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 [this] { return NamedActions ? NamedActions->RevisionIdentity() : sally::commands::Origin{}; });
             if (!DialogActionSource) { DlgFailed = TRUE; DestroyWindow(HWindow); return TRUE; }
         }
+        // The common dialog centers at initialization. Restore saved geometry
+        // afterwards so that centering cannot overwrite the persisted position.
+        CCommonDialog::DialogProc(uMsg, wParam, lParam);
         ApplyFindDialogTheme(HWindow, HStatusBar);
+        if (IsValidSavedWindowPlacement(Configuration.FindDialogWindowPlacement))
+        {
+            WINDOWPLACEMENT placement = Configuration.FindDialogWindowPlacement;
+            // Compare saved workspace coordinates only with workspace areas;
+            // MonitorFromRect would require screen coordinates instead.
+            const auto areas = MultiMonGetWorkspaceAreas();
+            placement.rcNormalPosition = SanitizeWindowRect(placement.rcNormalPosition, areas.data(), static_cast<int>(areas.size()), MinDlgW, MinDlgH);
+            placement.flags = 0;
+            if (placement.showCmd != SW_SHOWMAXIMIZED)
+                placement.showCmd = SW_SHOWNORMAL;
+            SetWindowPlacement(HWindow, &placement);
+        }
         PostMessage(HWindow, WM_USER_FIND_DELAYED_THEME, 0, 0);
-        break;
+        return TRUE;
     }
 
     case WM_TIMER:
@@ -5144,7 +5168,6 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
 
             case CM_HELP_CONTENTS:
             {
-                OpenHtmlHelp(NULL, HWindow, HHCDisplayTOC, 0, TRUE); // avoid two message boxes in a row
                 command = HHCDisplayContext;
                 dwData = IDD_FIND;
                 break;

@@ -500,6 +500,15 @@ std::wstring RemapNames(const wchar_t* source, COperations* script)
     return result;
 }
 
+COverwriteQuestionNames ResolveOverwriteQuestionNames(const wchar_t* source, const wchar_t* target, COperations* script)
+{
+    const auto* sourceName = source ? source : L"";
+    const auto* targetName = target ? target : L"";
+    if (script && script->RemapNameFrom && script->RemapNameTo)
+        return {RemapNames(sourceName, script), RemapNames(targetName, script)};
+    return {sourceName, targetName};
+}
+
 BOOL CProgressDialog::FlushCachedData()
 {
     BOOL changed = CacheIsDirty | OperationProgressCacheIsDirty | SummaryProgressCacheIsDirty;
@@ -857,22 +866,10 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             const wchar_t* srcInfoW = (const wchar_t*)dataW[2];
             const wchar_t* tgtInfoW = (const wchar_t*)dataW[4];
             BOOL dirOverwrite = (BOOL)(DWORD_PTR)dataW[5];
-            if (Script != NULL && Script->RemapNameFrom != NULL)
-            {
-                // The remap table is const wchar_t* (worker.h:384/386); the
-                // two WideToAnsi round trips here served a premise that expired at P1.4.
-                const std::wstring filename1 = RemapNames(srcW, Script);
-                const std::wstring filename2 = RemapNames(tgtW, Script);
-                COverwriteDlg dlg(HWindow, filename1.c_str(), srcInfoW, filename2.c_str(), tgtInfoW,
-                                  FALSE, dirOverwrite);
-                *(int*)dataW[0] = (int)dlg.Execute();
-            }
-            else
-            {
-                COverwriteDlg dlg(HWindow, srcW, srcInfoW, tgtW, tgtInfoW,
-                                  FALSE, dirOverwrite);
-                *(int*)dataW[0] = (int)dlg.Execute();
-            }
+            const auto names = ResolveOverwriteQuestionNames(srcW, tgtW, Script);
+            COverwriteDlg dlg(HWindow, names.Source.c_str(), srcInfoW, names.Target.c_str(), tgtInfoW,
+                              FALSE, dirOverwrite);
+            *(int*)dataW[0] = (int)dlg.Execute();
             break;
         }
 
@@ -916,11 +913,9 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case 7:
         {
-            // The names are wide now too - the comment above described a
-            // constraint that the duplicate parameters no longer impose. Two more
-            // WideToAnsi calls gone.
-            COverwriteDlg dlg(HWindow, (const wchar_t*)dataW[1], (const wchar_t*)dataW[2],
-                              (const wchar_t*)dataW[3], (const wchar_t*)dataW[4],
+            const auto names = ResolveOverwriteQuestionNames((const wchar_t*)dataW[1], (const wchar_t*)dataW[3], Script);
+            COverwriteDlg dlg(HWindow, names.Source.c_str(), (const wchar_t*)dataW[2],
+                              names.Target.c_str(), (const wchar_t*)dataW[4],
                               FALSE, TRUE);
             *(int*)dataW[0] = (int)dlg.Execute();
             break;
@@ -1424,7 +1419,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                     PostMessage(HWindow, WM_TIMER, IDT_UPDATESTATUS, 0); // send one more timer so the "stopped" status is displayed
                 }
 
-                PromptResult res = gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), LoadStrW(IDS_CANCELOPERATION));
+                PromptResult res = gPrompter->AskYesNo(HWindow, LoadStrW(IDS_QUESTION), LoadStrW(IDS_CANCELOPERATION));
                 // Escape key is not enabled -- Zarevak accidentally started deleting a large batch of files, then began hitting Escape (the machine was
                 // heavily loaded so it did not respond immediately) canceling the confirmation, therefore the confirmation can
                 // no longer be closed with Escape.

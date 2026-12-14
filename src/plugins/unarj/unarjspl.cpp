@@ -528,7 +528,8 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                 match = TRUE;
                 if (header.Flags & FF_EXTFILE)
                 {
-                    ContinuedFileDialog(SalamanderGeneral->GetMsgBoxParent(), header.FileName.c_str());
+                    if (!(Options & OP_SKIPCONTINUED))
+                        ContinuedFileDialog(SalamanderGeneral->GetMsgBoxParent(), header.FileName.c_str());
                     goto UOF_NEXT;
                 }
                 const std::wstring info = GetInfo(&header.Time, header.Size);

@@ -76,6 +76,14 @@ struct PanelLocation
     std::wstring Primary, Secondary;
 };
 
+struct FilesTabPreferences
+{
+    bool ShowFolders = true;
+    int ViewTemplate = 2, SortType = 0;
+    bool ReverseSort = false, FilterEnabled = false;
+    std::wstring Filter, Folder;
+};
+
 struct TabRecord
 {
     std::uint32_t Id = 0; // unique within the session, never reused; assigned by the set
@@ -87,6 +95,11 @@ struct TabRecord
     unsigned DecodedSchema = 2;
     int LegacyRole = 0;
     bool ShowFolders = true;
+    // Optional, independently versioned Tree-mode provenance. A link alone
+    // never grants authority to remove its other endpoint.
+    std::uint64_t TreeModeEntry = 0, TreeModeReturn = 0, ReturnAnchor = 0;
+    bool TreeModeCompanion = false, TreeModeCleanup = false;
+    std::optional<FilesTabPreferences> BeforeTree;
     unsigned SyncMarker = 0;
     std::optional<PanelLocation> PendingLocation;
     std::vector<std::wstring> ExpandedFolders;
@@ -110,6 +123,19 @@ struct TabRecord
     TabColor DarkColor = TabColor::Default;
 
     TabColor ColorFor(bool dark) const { return dark ? DarkColor : LightColor; }
+    void AdoptTreeCompanion() { TreeModeCleanup = false; }
+    void ObserveFilesSettings(bool folders, int view, int sort, bool reverse, bool filtered, const wchar_t* mask)
+    {
+        if (TreeModeCompanion && (Kind != LocationKind::Disk || ShowFolders != folders || ViewTemplate != view ||
+            SortType != sort || ReverseSort != reverse || FilterEnabled != filtered || Filter != mask))
+            AdoptTreeCompanion();
+    }
+    void ClearTreeModeClaim()
+    {
+        TreeModeEntry = TreeModeReturn = 0;
+        TreeModeCompanion = TreeModeCleanup = false;
+    }
+    void ClearCopiedTreeIdentity() { ClearTreeModeClaim(); ReturnAnchor = 0; }
 };
 
 struct ClosedTabRecord
@@ -260,6 +286,7 @@ inline constexpr wchar_t kTabValueMarker[] = L"Link Marker";
 inline constexpr wchar_t kTabValuePendingKind[] = L"Pending Kind";
 inline constexpr wchar_t kTabValuePendingPath[] = L"Pending Path W";
 inline constexpr wchar_t kTabValuePendingInner[] = L"Pending Inner W";
+inline constexpr wchar_t kTabValueTreeMode[] = L"Tree Toggle W";
 // The names Decode reads, for a loader that asks for each value by name.
 inline constexpr const wchar_t* kTabNumberValues[] = {kTabValueKind, kTabValueRole, kTabValueView, kTabValueSort, kTabValueReverse,
                                                       kTabValueFilterEnabled, kTabValueTop, kTabValueLocked,
@@ -267,7 +294,7 @@ inline constexpr const wchar_t* kTabNumberValues[] = {kTabValueKind, kTabValueRo
                                                       kTabValuePresentation, kTabValueShowFolders, kTabValueMarker, kTabValuePendingKind};
 inline constexpr const wchar_t* kTabStringValues[] = {kTabValuePath, kTabValueInner, kTabValuePair, kTabValueFilter, kTabValueFocus,
                                                       kTabValueTitle, kTabValueExpansion, kTabValueTreeTop, kTabValueSelection,
-                                                      kTabValueLink, kTabValuePendingPath, kTabValuePendingInner};
+                                                      kTabValueLink, kTabValuePendingPath, kTabValuePendingInner, kTabValueTreeMode};
 
 TabValues Encode(const TabRecord& record);
 // False for a record that cannot be restored (no path, unknown kind). The view index is clamped to

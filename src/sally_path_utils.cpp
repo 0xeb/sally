@@ -1516,7 +1516,7 @@ void CPathHistory::CommitPreparedPath(std::unique_ptr<CPathHistoryItem> item) no
         while (ForwardIndex < Paths.Count) Paths.Delete(ForwardIndex);
         ForwardIndex = -1;
     }
-    while (Paths.Count > PATH_HISTORY_SIZE) Paths.Delete(0);
+    while (Paths.Count >= PATH_HISTORY_SIZE) Paths.Delete(0);
     // Paths' base capacity holds the entire bounded history plus this append;
     // Delete never shrinks below that capacity, so Add cannot allocate here.
     Paths.Add(item.release());
@@ -1564,7 +1564,7 @@ void CPathHistory::AddPath(int type, const wchar_t* pathOrArchiveOrFSName, const
         }
         ForwardIndex = -1;
     }
-    while (Paths.IsGood() && Paths.Count > PATH_HISTORY_SIZE)
+    while (Paths.IsGood() && Paths.Count >= PATH_HISTORY_SIZE)
     {
         Paths.Delete(0);
     }
@@ -1664,7 +1664,7 @@ void CPathHistory::AddPathUnique(int type, const wchar_t* pathOrArchiveOrFSName,
         }
         ForwardIndex = -1;
     }
-    while (Paths.IsGood() && Paths.Count > PATH_HISTORY_SIZE)
+    while (Paths.IsGood() && Paths.Count >= PATH_HISTORY_SIZE)
     {
         Paths.Delete(0);
     }

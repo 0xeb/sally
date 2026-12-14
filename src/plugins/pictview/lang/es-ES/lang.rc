@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "No hay más imágenes disponibles"
   IDS_UNSUPPORTED_IMAGE_TYPE, "Esta imagen tiene un formato no admitido."
   IDS_MUSTBEPOSITIVE,   "Escriba un número mayor que cero."
+  IDS_PV_NUMBER_RANGE, "Introduzca un valor entre %d y %d."
   IDS_SB_TIP_SELECT_SQUARE, "Ayuda: Use Herramientas Configuración para seleccionar rectángulos fijos no cuadrados."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Imposible recoger imagen del dispositivo. Verifique que el dispositivo está bien conectado y pruebe de nuevo. Error: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "Modo pantalla completa: T&ransparente"
     IDS_PV_COLOR_4_CUSTOM "Modo pantalla completa: T&ransparente — &Color personalizado..."
     IDS_PV_COLOR_4_AUTOMATIC "Modo pantalla completa: T&ransparente — Color &automático"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "La anchura y la altura deben ser mayores que cero."
 END

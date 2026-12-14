@@ -6,11 +6,62 @@
 #include "ClipboardCopyMoveBridge.h"
 #include "ClipboardPasteService.h"
 #include "shellib.h"
+#include "common/IFileSystem.h"
+#include "common/fsutil.h"
 
 namespace sally
 {
     namespace clipboard
     {
+        MovePreparation PrepareMoveForTarget(const ClipboardFileTransfer& transfer,
+                                             const std::wstring& target, IFileSystem& files,
+                                             ClipboardFileTransfer& prepared)
+        {
+            try
+            {
+                if (transfer.Effect != ClipboardFileEffect::Move)
+                    return MovePreparation::Unchanged;
+                if (transfer.SourcePaths.empty())
+                    return MovePreparation::Invalid;
+                for (const auto& source : transfer.SourcePaths)
+                    if (source.empty() || source.find(L'\0') != std::wstring::npos)
+                        return MovePreparation::Invalid;
+                bool mayContainInPlace = false;
+                for (const auto& source : transfer.SourcePaths)
+                    mayContainInPlace |= IsTheSamePath(GetParentPathW(source.c_str()).c_str(), target.c_str()) != FALSE;
+                if (!mayContainInPlace)
+                    return MovePreparation::Unchanged;
+                FileInfo info{};
+                if (!files.GetFileInfo(target.c_str(), info).success || !info.isDirectory)
+                    return MovePreparation::Unchanged;
+                // Validate the entire selection before accepting any no-op. Failures
+                // retain the ordinary builder's reporting and clipboard ownership.
+                for (const auto& source : transfer.SourcePaths)
+                    if (!files.GetFileInfo(source.c_str(), info).success)
+                        return MovePreparation::Unchanged;
+                std::wstring targetKey;
+                if (!files.ResolvePathForComparison(target.c_str(), targetKey).success)
+                    return MovePreparation::Unchanged;
+                ClipboardFileTransfer result = transfer;
+                result.SourcePaths.clear();
+                for (const auto& source : transfer.SourcePaths)
+                {
+                    const auto parent = GetParentPathW(source.c_str());
+                    std::wstring parentKey;
+                    if (!IsTheSamePath(parent.c_str(), target.c_str()) ||
+                        !files.ResolvePathForComparison(parent.c_str(), parentKey).success ||
+                        parentKey != targetKey)
+                        result.SourcePaths.push_back(source);
+                }
+                prepared = std::move(result);
+                return MovePreparation::Prepared;
+            }
+            catch (const std::bad_alloc&)
+            {
+                return MovePreparation::Unchanged;
+            }
+        }
+
         bool CreateCopyMoveData(const ClipboardFileTransfer& transfer,
                                 CCopyMoveData** data) noexcept
         {

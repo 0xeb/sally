@@ -13,6 +13,8 @@
 
 #define SALLY_ACTIVATION_PROTOCOL_MAGIC 0x32544341u /* ACT2 */
 #define SALLY_ACTIVATION_PROTOCOL_VERSION 2u
+#define SALLY_ACTIVATION_ACTIONS_MAGIC 0x33544341u /* ACT3 */
+#define SALLY_ACTIVATION_ACTIONS_VERSION 3u
 #define SALLY_ACTIVATION_FLAG_SET_TITLE 0x00000001u
 #define SALLY_ACTIVATION_FLAG_SET_ICON 0x00000002u
 
@@ -71,11 +73,20 @@ struct CActivationPayloadHeader
     CActivationPayloadField TitlePrefix;
 };
 
+// Actions extend only the request payload, never the shared process-list ABI.
+// Requests without actions retain their V2 encoding for existing peers.
+struct CActivationActionsHeader
+{
+    CActivationPayloadHeader Common;
+    DWORD ActionCount;
+};
+
 #pragma pack(pop)
 
 static_assert(sizeof(CActivationRequestRef) == 32, "activation control ABI drift");
 static_assert(sizeof(CActivationPayloadField) == 8, "activation field ABI drift");
 static_assert(sizeof(CActivationPayloadHeader) == 72, "activation payload ABI drift");
+static_assert(sizeof(CActivationActionsHeader) == 76, "activation actions ABI drift");
 
 bool BuildActivationPayload(const sally::cmdline::CommandLineRequest& request,
                             DWORD requestUID, DWORD generation, DWORD senderPID,

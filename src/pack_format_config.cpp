@@ -14,6 +14,7 @@
 #include "plugins.h"
 #include "pack.h"
 #include "common/ExternalToolRunner.h"
+#include "common/Win32SpawnResultChannel.h"
 #include "common/IFileSystem.h"
 #include "common/IPathService.h"
 #include "common/fsutil.h"
@@ -1792,10 +1793,18 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
     }
     const std::wstring command(commandBegin, commandEnd);
 
+    Win32SpawnResultChannel spawnResult;
+    if (!spawnResult.Create())
+    {
+        const std::string message = "CreateFileMapping: " + PackSystemErrorPresentation(GetLastError());
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, message.c_str());
+    }
     std::wstring spawnCommand = L"\"";
     spawnCommand += SpawnExe;
     spawnCommand += L"\" ";
     spawnCommand += SPAWN_EXE_PARAMS;
+    spawnCommand += L" ";
+    spawnCommand += spawnResult.Argument();
     spawnCommand += L" ";
     spawnCommand += cmdLine;
     // launch the external program
@@ -1805,6 +1814,7 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
     ExternalToolResult launchResult = gExternalToolRunner != NULL
                                           ? gExternalToolRunner->Launch(request)
                                           : ExternalToolResult::Error(ERROR_INVALID_PARAMETER);
+    spawnResult.FinishLaunch();
     if (!launchResult.success)
     {
         DWORD err = launchResult.errorCode;
@@ -1953,37 +1963,21 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
     // release handles of the process
     HANDLES(CloseHandle(processHandle));
 
+    SpawnResultRecord record{};
+    if (!spawnResult.Read(record) || record.Outcome == SpawnOutcome::InvalidArguments)
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN,
+                                      PackErrorPresentation(SPAWN_EXE_NAME).c_str(), PackErrorPresentation(LoadStrOwned(IDS_PACKRET_SPAWN).c_str()).c_str());
+    if (record.Outcome != SpawnOutcome::ChildExited)
+    {
+        const std::string error = PackSystemErrorPresentation(record.Error);
+        if (record.Outcome == SpawnOutcome::CreateFailed)
+            return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PROCESS, PackErrorPresentation(command.c_str()).c_str(), error.c_str());
+        const std::string message = std::string(record.Outcome == SpawnOutcome::WaitFailed ? "WaitForSingleObject: " : "GetExitCodeProcess: ") + error;
+        return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, message.c_str());
+    }
+    exitCode = record.ChildExit;
     if (exitCode != 0)
     {
-        //
-        // First handle salspawn.exe errors if we used it
-        //
-        if (exitCode >= SPAWN_ERR_BASE)
-        {
-            // salspawn.exe error - bad parameters or similar
-            if (exitCode >= SPAWN_ERR_BASE && exitCode < SPAWN_ERR_BASE * 2)
-                return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN,
-                                              PackErrorPresentation(SPAWN_EXE_NAME).c_str(), PackErrorPresentation(LoadStrOwned(IDS_PACKRET_SPAWN).c_str()).c_str());
-            // CreateProcess error
-            if (exitCode >= SPAWN_ERR_BASE * 2 && exitCode < SPAWN_ERR_BASE * 3)
-            {
-                const std::string errorText = PackSystemErrorPresentation(exitCode - SPAWN_ERR_BASE * 2);
-                return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_PROCESS,
-                                              PackErrorPresentation(command.c_str()).c_str(), errorText.c_str());
-            }
-            // WaitForSingleObject error
-            if (exitCode >= SPAWN_ERR_BASE * 3 && exitCode < SPAWN_ERR_BASE * 4)
-            {
-                const std::string message = "WaitForSingleObject: " + PackSystemErrorPresentation(exitCode - SPAWN_ERR_BASE * 3);
-                return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, message.c_str());
-            }
-            // GetExitCodeProcess error
-            if (exitCode >= SPAWN_ERR_BASE * 4)
-            {
-                const std::string message = "GetExitCodeProcess: " + PackSystemErrorPresentation(exitCode - SPAWN_ERR_BASE * 4);
-                return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, message.c_str());
-            }
-        }
         //
         // now come the external program errors
         //

@@ -700,3 +700,10 @@ BEGIN
     IDS_ACTION_PREVIEW_ABOUT "Acerca de"
     IDS_ACTION_PREVIEW_WEBSITE "Sitio web"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "Este texto contiene caracteres que no se pueden guardar con la página de códigos actual de Windows."
+    IDS_ZIP_TEXT_LENGTH, "Este texto supera el límite de %u bytes codificados. Acórtelo e inténtelo de nuevo."
+    IDS_ZIP_TEXT_READ, "No se puede leer el texto. Inténtelo de nuevo."
+END

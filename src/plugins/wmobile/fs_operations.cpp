@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "attribute_time.h"
 #include "wmobile_delete_plan_core.h"
 #include "wmobile_fileops_core.h"
 #include "wmobile_path_core.h"
@@ -2989,12 +2990,7 @@ CPluginFSInterface::ChangeAttributes(const wchar_t* fsName, HWND parent, int pan
         return FALSE;
     }
 
-    if (count > 1)
-    {
-        GetSystemTime(&timeModified);
-        timeCreated = timeModified;
-        timeAccessed = timeModified;
-    }
+    SetMultiSelectionAttributeTimeDefaults(count, timeModified, timeCreated, timeAccessed);
 
     CChangeAttrDialog dlgAttr(parent, ooStatic, attr, attrDiff, selectedDirectory, &timeModified, &timeCreated, &timeAccessed);
     if (dlgAttr.Execute() != IDOK)

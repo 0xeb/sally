@@ -25,7 +25,7 @@ BEGIN
     DEFPUSHBUTTON   "Закрыть",IDCANCEL,319,113,50,14
     ICON            "",IDC_MAIN_ICON,11,9,20,20
     LTEXT           "MMViewer %s - Просмотр мультимедиа в Sally",IDC_ABOUT_TITLE,46,9,326,8
-    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,177,8,SS_NOPREFIX
+    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,326,16,SS_NOPREFIX
     ICON            "",IDC_DISKEXPLORER_ICON,11,42,20,20
     LTEXT           "Библиотеки MPEG, ID3v1,  ID3v2, OGG, WMA, VQF, Tracker",IDC_STATIC_1,46,41,233,8
     LTEXT           "лицензированы из",IDC_STATIC_2,46,51,68,8

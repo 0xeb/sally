@@ -9,6 +9,7 @@
 #include "viewer.h"
 #include "command_actions.h"
 #include "viewer_modal_origin.h"
+#include "clipboard_image_policy.h"
 #include "copy_to_path_resolver.h"
 #include "thread_lifetime.h"
 #include "load_mailbox.h"
@@ -18,6 +19,7 @@
 #include "engine/wic_engine.h"
 #include "rename_utils.h"
 #include "dialogs.h"
+#include "save_format.h"
 #include "plugin_services.h"
 #include "exif_text.h"
 #include "selection_outline.h"
@@ -1145,18 +1147,7 @@ DWORD ClampSaveFilterIndex(int filterIndex)
 
 ImageSaveFormat SaveFormatFromPathOrFilter(const std::wstring& path, DWORD filterIndex)
 {
-    const std::wstring ext = LowerExtension(path);
-    if (ext == L".jpg" || ext == L".jpeg")
-        return ImageSaveFormat::Jpeg;
-    if (ext == L".bmp" || ext == L".dib")
-        return ImageSaveFormat::Bmp;
-    if (ext == L".tif" || ext == L".tiff")
-        return ImageSaveFormat::Tiff;
-    if (ext == L".gif")
-        return ImageSaveFormat::Gif;
-    if (ext == L".png")
-        return ImageSaveFormat::Png;
-    return SaveFormatFromFilterIndex(filterIndex);
+    return ResolveImageSaveFormat(path, SaveFormatFromFilterIndex(filterIndex));
 }
 
 std::wstring SaveInitialDirectoryForDialog(const std::wstring& currentPath, const ViewerPreferences& preferences)
@@ -7754,19 +7745,24 @@ private:
             return;
         }
 
-        ClipboardImageResult pasted;
-        if (IsClipboardFormatAvailable(CF_DIBV5))
-        {
-            pasted = SurfaceFromDibMemory(static_cast<HGLOBAL>(GetClipboardData(CF_DIBV5)));
-        }
-        else if (IsClipboardFormatAvailable(CF_DIB))
-        {
-            pasted = SurfaceFromDibMemory(static_cast<HGLOBAL>(GetClipboardData(CF_DIB)));
-        }
-        else if (IsClipboardFormatAvailable(CF_BITMAP))
-        {
-            pasted = SurfaceFromBitmapHandle(static_cast<HBITMAP>(GetClipboardData(CF_BITMAP)));
-        }
+        const auto nativeFormat = [](ClipboardImageFormat format) -> UINT {
+            switch (format)
+            {
+            case ClipboardImageFormat::DibV5: return CF_DIBV5;
+            case ClipboardImageFormat::Dib: return CF_DIB;
+            case ClipboardImageFormat::Bitmap: return CF_BITMAP;
+            }
+            return 0;
+        };
+        ClipboardImageResult pasted = ReadClipboardImageFormats(
+            [&](ClipboardImageFormat format) { return IsClipboardFormatAvailable(nativeFormat(format)) != FALSE; },
+            [&](ClipboardImageFormat format) {
+                const HANDLE data = GetClipboardData(nativeFormat(format));
+                auto result = format == ClipboardImageFormat::Bitmap
+                    ? SurfaceFromBitmapHandle(static_cast<HBITMAP>(data))
+                    : SurfaceFromDibMemory(static_cast<HGLOBAL>(data));
+                return result;
+            });
         CloseClipboard();
 
         if (!pasted.Success)
@@ -8237,8 +8233,8 @@ private:
         info.Page = m_currentFrame;
         info.PageCount = (std::max)(1u, FrameCount());
         info.Animation = CanAnimate();
-        info.Width = frame->Width;
-        info.Height = frame->Height;
+        info.Width = m_surface.Width;
+        info.Height = m_surface.Height;
         info.PixelFormat = frame->PixelFormat;
         info.BitsPerPixel = frame->BitsPerPixel;
         info.ChannelCount = frame->ChannelCount;

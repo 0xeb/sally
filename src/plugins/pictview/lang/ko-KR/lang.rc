@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "더 이상 이미지가 없습니다."
   IDS_UNSUPPORTED_IMAGE_TYPE, "지원되지 않는 형식의 이미지입니다."
   IDS_MUSTBEPOSITIVE,   "0보다 큰 숫자를 입력하십시오."
+  IDS_PV_NUMBER_RANGE, "%d부터 %d까지의 값을 입력하십시오."
   IDS_SB_TIP_SELECT_SQUARE, "팁: 고정 비율의 직사각형을 선택하려면 도구 설정을 사용하십시오."
   
   IDS_WIA_ERROR_ACQUIREIMG, "장치에서 이미지를 가져올 수 없습니다. 장치가 올바르게 연결되어 있는지 확인하고 다시 시도하십시오. 오류: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "전체 화면 모드: 투명(&R)"
     IDS_PV_COLOR_4_CUSTOM "전체 화면 모드: 투명(&R) — 사용자 지정 색(&C)..."
     IDS_PV_COLOR_4_AUTOMATIC "전체 화면 모드: 투명(&R) — 자동 색(&A)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "너비와 높이는 0보다 커야 합니다."
 END

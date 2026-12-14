@@ -1202,6 +1202,7 @@ class CCfgPagePanels : public CCommonPropSheetPage
 public:
     CCfgPagePanels();
 
+    virtual void Validate(CTransferInfo& ti);
     virtual void Transfer(CTransferInfo& ti);
 
     void EnableControls();

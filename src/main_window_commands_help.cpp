@@ -4,6 +4,7 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "common/PathNameComparison.h"
 #include "common/commands/UserMenuComparison.h"
 #include "panel_item_commands.h"
 #include "command_actions_native.h"
@@ -545,7 +546,11 @@ BOOL OpenHtmlHelp(const wchar_t* helpFileName, HWND parent, CHtmlHelpCommand com
     }
 
     const std::wstring url = BuildWebHelpUrl(Sally::Urls::Website, manual, request, page);
-    if ((INT_PTR)ShellExecuteW(parent, L"open", url.c_str(), NULL, NULL, SW_SHOWNORMAL) > 32)
+    ShellExecInfo launch;
+    launch.hwnd = parent;
+    launch.verb = L"open";
+    launch.file = url.c_str();
+    if (gShell->Execute(launch).success)
         return TRUE;
     if (!quiet)
     {
@@ -4152,7 +4157,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             std::wstring rightPath;
             LeftPanel->GetGeneralPath(leftPath);
             RightPanel->GetGeneralPath(rightPath);
-            if (leftPath == rightPath) // case sensitive; if this condition fails, it's fine
+            if (leftPath == rightPath ||
+                (LeftPanel->Is(ptDisk) && RightPanel->Is(ptDisk) &&
+                 FilesystemPathNamesEqual(leftPath, rightPath, gFileSystem)))
             {
                 gPrompter->ShowInfo(LoadStrW(IDS_COMPAREDIRSTITLE), LoadStrW(IDS_COMPARE_SAMEPATH));
                 return 0;
@@ -5419,6 +5426,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
                 int splitWidth = MainWindow->GetSplitBarWidth();
                 DragSplitPosition = SplitPosition;
+                DragStartSplitPosition = SplitPosition;
                 POINT mp;
                 GetCursorPos(&mp);
                 POINT p2;
@@ -5526,12 +5534,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     }
 
     case WM_CANCELMODE:
+    case WM_CAPTURECHANGED:
     case WM_LBUTTONUP:
     {
-        if (HasLockedUI())
+        if (uMsg == WM_LBUTTONUP && HasLockedUI())
             break;
         if (DragMode)
         {
+            DragMode = FALSE;
             RECT r;
             GetClientRect(HWindow, &r);
             RECT r2;
@@ -5541,17 +5551,12 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             DrawSplitLine(HWindow, -1, DragSplitX, r2);
             SendMessage(ToolTipWindow.HWindow, TTM_ACTIVATE, FALSE, 0);
             DestroyWindow(ToolTipWindow.HWindow); // just detaches the tooltip from the control
-            if (uMsg == WM_LBUTTONUP)
-            {
-                // accept the position only when the drag finishes legally
-                //          int splitWidth = MainWindow->GetSplitBarWidth();
-                //          SplitPosition = (double)DragSplitX / (WindowWidth - splitWidth);
-                SplitPosition = DragSplitPosition;
-                LayoutWindows();
-            }
-            DragMode = FALSE;
-            ReleaseCapture();
-            FocusPanel(GetActivePanel());
+            SplitPosition = uMsg == WM_LBUTTONUP ? DragSplitPosition : DragStartSplitPosition;
+            LayoutWindows();
+            if (GetCapture() == HWindow)
+                ReleaseCapture();
+            if (uMsg != WM_CAPTURECHANGED)
+                FocusPanel(GetActivePanel());
             EndStopIconRepaint(TRUE); // resume icon repainting and repaint them now
             if (!DragFullWindows)
                 EndStopStatusbarRepaint(); // resume throbber repaints when dragging the XOR split bar
@@ -6891,12 +6896,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         // Freeze live tab locations before unloading archive/plugin backends.
         // SaveConfig runs after CloseCurrentPath, when panels may already be disk
         // parents; recapturing then would lose an escaped tab's archive location.
-        for (auto* panel : {LeftPanel, RightPanel})
-            if (panel)
-            {
-                panel->CaptureActiveTab();
-                panel->TabsClosingSnapshot = TRUE;
-            }
+        if (!FreezeTabsForShutdown())
+        {
+            gPrompter->ShowError(SALAMANDER_TEXT_VERSIONW(), GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str());
+            goto EXIT_WM_USER_CLOSE_MAINWND;
+        }
 
         // unload all plugins (paths in panels may point to fixed drives)
         SetDoNotLoadAnyPlugins(TRUE); // for now due to thumbnails
@@ -6908,8 +6912,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 TRACE_I("WM_QUERYENDSESSION: cancelling shutdown: unable to unload all plugins");
 
         EXIT_WM_USER_CLOSE_MAINWND:
-            for (auto* panel : {LeftPanel, RightPanel})
-                if (panel) panel->TabsClosingSnapshot = FALSE;
+            CancelClosingTabsSnapshot();
             if (shutdown)
             {
                 GlobalSaveWaitWindow = NULL;
@@ -7358,9 +7361,11 @@ MENU_TEMPLATE_ITEM TaskBarIconMenu[] =
             POINT p;
             GetCursorPos(&p);
 
+            SetForegroundWindow(GetLastActivePopup(HWindow));
             DWORD cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_LEFTBUTTON | TPM_RIGHTBUTTON,
                                        p.x, p.y, 0, HWindow, NULL);
             DestroyMenu(hMenu);
+            PostMessage(HWindow, WM_NULL, 0, 0);
             if (cmd != 0)
                 PostMessage(HWindow, WM_COMMAND, CM_EXIT, 0);
         }

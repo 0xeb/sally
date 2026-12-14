@@ -2159,7 +2159,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                                     openDlgWithID == 22 ? siscdt2ResumeTestFailed : openDlgWithID == 26                                                                    ? siscdt2Simple
                                                                                 : openDlgWithID == 44 || openDlgWithID == 45 || openDlgWithID == 46 || openDlgWithID == 47 ? siscdt2UploadUnableToStore
                                                                                 : openDlgWithID == 51                                                                      ? siscdt2UploadTestIfFinished
-                                                                                                                                                                           : siscdt2ResumeFile);
+                                                                                                                                                                           : siscdt2ResumeFile, openDlgWithID != 44);
             dlgResult = dlg.Execute();
             break;
         }

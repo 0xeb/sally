@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "Keine weiteren Grafikdateien verfügbar"
   IDS_UNSUPPORTED_IMAGE_TYPE, "Das Format dieser Datei wird nicht unterstützt."
   IDS_MUSTBEPOSITIVE,   "Bitte eine Zahl größer 0 eingeben."
+  IDS_PV_NUMBER_RANGE, "Bitte geben Sie einen Wert von %d bis %d ein."
   IDS_SB_TIP_SELECT_SQUARE, "Tipp: Im Werkzeug-Menü kann die nicht-quadtratischen Auswahl definiert werden."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Das Bild kann vom Gerät nicht abgerufen werden. Überprüfen Sie die Verbindung und versuchen Sie es erneut. Fehler: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "Vollbildeinstellungen: T&ransparent"
     IDS_PV_COLOR_4_CUSTOM "Vollbildeinstellungen: T&ransparent — &Benutzerdefinierte Farbe..."
     IDS_PV_COLOR_4_AUTOMATIC "Vollbildeinstellungen: T&ransparent — &Automatische Farbe"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "Breite und Höhe müssen größer als null sein."
 END

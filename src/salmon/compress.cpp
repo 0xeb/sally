@@ -5,6 +5,7 @@
 #include "precomp.h"
 
 #include "zip/ZipWriter.h"
+#include "common/IThreadStartup.h"
 
 //------------------------------------------------------------------------------------------------
 //
@@ -106,10 +107,18 @@ HANDLE HCompressThread = NULL;
 
 BOOL StartCompressThread(CCompressParams* params)
 {
+    params->Result = FALSE;
+    params->ErrorMessage.clear();
     if (HCompressThread != NULL)
+    {
+        params->ErrorMessage = FormatThreadStartupErrorW(ERROR_BUSY);
         return FALSE;
+    }
     DWORD id;
-    HCompressThread = CreateThread(NULL, 0, CompressThreadF, params, 0, &id);
+    const StartupHandleResult started = gThreadStartup->StartThread(CompressThreadF, params, &id);
+    HCompressThread = started.Handle;
+    if (!HCompressThread)
+        params->ErrorMessage = FormatThreadStartupErrorW(started.Error);
     return HCompressThread != NULL;
 }
 

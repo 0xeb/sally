@@ -338,6 +338,7 @@ protected:
     int AddBookmarkMode;                       // 0 - connect, 1 - organize bookmarks, 2 - organize bookmarks + focus last bookmark
 
     std::wstring LastRawHostAddress; // raw address text before URL decomposition
+    bool HostAddressValid = true;
 
 public:
     CConnectDlg(HWND parent, int addBookmarkMode = 0);
@@ -1502,6 +1503,7 @@ enum CSolveItemErrorSrvCmdDlgType2
 class CSolveServerCmdErr2 : public CCenteredDialog
 {
 protected:
+    const bool AllowPlainResume;
     unsigned ActionMenuResource() const;
     int TitleID;
     const wchar_t* FtpPath;
@@ -1517,7 +1519,7 @@ public:
     CSolveServerCmdErr2(HWND parent, int titleID, const wchar_t* ftpPath,
                         const wchar_t* ftpName, const wchar_t* diskPath,
                         const wchar_t* diskName, const wchar_t* errorDescr,
-                        BOOL* applyToAll, CSolveItemErrorSrvCmdDlgType2 dlgType);
+                        BOOL* applyToAll, CSolveItemErrorSrvCmdDlgType2 dlgType, bool allowPlainResume = true);
 
     virtual void Transfer(CTransferInfo& ti);
 

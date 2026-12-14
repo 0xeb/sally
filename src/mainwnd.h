@@ -365,6 +365,10 @@ public:
     std::vector<sally::tabs::TabRecord> TabsSaveRecords[2];
     std::size_t TabsSaveActive[2]{};
     CFilesWindow* TabsSavePanels[2]{};
+    bool TabsClosingSnapshotValid = false;
+    bool FreezeTabsForShutdown();
+    void CancelClosingTabsSnapshot() noexcept;
+    void CaptureTabsForSave();
     CFolderTreeHost& GetFolderTrees();
     BOOL EditMode;             // the edit window is active, the rest just simulates
     BOOL EditPermanentVisible; // the edit window is always visible
@@ -484,7 +488,8 @@ protected:
         DragAnchorX;
     double SplitPosition,        // current split position (0..1)
         BeforeZoomSplitPosition, // split position before panel zoom
-        DragSplitPosition;       // shown in the tooltip
+        DragSplitPosition,       // shown in the tooltip
+        DragStartSplitPosition;  // restored if a splitter drag is canceled
     CToolTipWindow ToolTipWindow;
 
     BOOL FirstActivateApp; // WM_ACTIVATEAPP uses this variable during startup

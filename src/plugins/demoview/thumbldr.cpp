@@ -155,7 +155,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
     // open the file
     HANDLE hFile = HANDLES_Q(CreateFile(filename, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                         NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL));
-    if (hFile != NULL)
+    if (hFile != INVALID_HANDLE_VALUE)
     {
         // read the DIB information (BITMAPFILEHEADER)
         BITMAPFILEHEADER bfh;

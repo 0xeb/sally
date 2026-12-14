@@ -9,11 +9,13 @@
 #endif
 
 #include "common/ActivationIpcProtocol.h"
+#include "common/StartupActions.h"
 
 #include <cstdio>
 #include <cstring>
 #include <limits>
 #include <new>
+#include <stdexcept>
 #include <utility>
 
 namespace
@@ -94,7 +96,8 @@ bool BuildActivationPayload(const CommandLineRequest& request,
         return false;
     }
 
-    std::size_t total = sizeof(CActivationPayloadHeader);
+    const bool hasActions = !request.actions.empty();
+    std::size_t total = hasActions ? sizeof(CActivationActionsHeader) : sizeof(CActivationPayloadHeader);
     if (!AddFieldSize(request.leftPath, total) ||
         !AddFieldSize(request.rightPath, total) ||
         !AddFieldSize(request.activePath, total) ||
@@ -103,15 +106,26 @@ bool BuildActivationPayload(const CommandLineRequest& request,
     {
         return false;
     }
+    if (request.actions.size() > ((std::numeric_limits<DWORD>::max)() - total) / sizeof(DWORD))
+        return false;
+    for (const auto& name : request.actions)
+    {
+        sally::actions::StartupAction action;
+        if (name.find(L'\0') != std::wstring::npos || !sally::actions::FindStartupAction(name, action))
+            return false;
+    }
+    total += request.actions.size() * sizeof(DWORD);
 
     try
     {
         std::vector<BYTE> built(total, 0);
         CActivationPayloadHeader* header =
             reinterpret_cast<CActivationPayloadHeader*>(built.data());
-        header->Magic = SALLY_ACTIVATION_PROTOCOL_MAGIC;
-        header->Version = SALLY_ACTIVATION_PROTOCOL_VERSION;
-        header->HeaderSize = sizeof(*header);
+        header->Magic = hasActions ? SALLY_ACTIVATION_ACTIONS_MAGIC : SALLY_ACTIVATION_PROTOCOL_MAGIC;
+        header->Version = hasActions ? SALLY_ACTIVATION_ACTIONS_VERSION : SALLY_ACTIVATION_PROTOCOL_VERSION;
+        header->HeaderSize = hasActions ? sizeof(CActivationActionsHeader) : sizeof(*header);
+        if (hasActions)
+            reinterpret_cast<CActivationActionsHeader*>(header)->ActionCount = static_cast<DWORD>(request.actions.size());
         header->TotalSize = static_cast<DWORD>(total);
         header->RequestUID = requestUID;
         header->Generation = generation;
@@ -121,17 +135,30 @@ bool BuildActivationPayload(const CommandLineRequest& request,
                         (request.setMainWindowIconIndex ? SALLY_ACTIVATION_FLAG_SET_ICON : 0);
         header->MainWindowIconIndex = request.mainWindowIconIndex;
 
-        std::size_t cursor = sizeof(*header);
+        std::size_t cursor = header->HeaderSize;
         WriteField(built, header->LeftPath, request.leftPath, cursor);
         WriteField(built, header->RightPath, request.rightPath, cursor);
         WriteField(built, header->ActivePath, request.activePath, cursor);
         WriteField(built, header->TitlePrefix, request.titlePrefix, cursor);
+        for (const auto& name : request.actions)
+        {
+            sally::actions::StartupAction action;
+            sally::actions::FindStartupAction(name, action);
+            const DWORD code = action == sally::actions::StartupAction::View ? 1u : 2u;
+            // UTF-16 field lengths need not leave the cursor DWORD-aligned.
+            std::memcpy(built.data() + cursor, &code, sizeof(code));
+            cursor += sizeof(code);
+        }
         if (cursor != total)
             return false;
         payload.swap(built);
         return true;
     }
     catch (const std::bad_alloc&)
+    {
+        return false;
+    }
+    catch (const std::length_error&)
     {
         return false;
     }
@@ -150,9 +177,12 @@ bool ParseActivationPayload(const void* payload, std::size_t payloadBytes,
     const BYTE* bytes = static_cast<const BYTE*>(payload);
     const CActivationPayloadHeader* header =
         reinterpret_cast<const CActivationPayloadHeader*>(bytes);
-    if (header->Magic != SALLY_ACTIVATION_PROTOCOL_MAGIC ||
-        header->Version != SALLY_ACTIVATION_PROTOCOL_VERSION ||
-        header->HeaderSize != sizeof(*header) ||
+    const bool hasActions = header->Version == SALLY_ACTIVATION_ACTIONS_VERSION;
+    const auto headerSize = hasActions ? sizeof(CActivationActionsHeader) : sizeof(*header);
+    if (payloadBytes < headerSize ||
+        header->Magic != (hasActions ? SALLY_ACTIVATION_ACTIONS_MAGIC : SALLY_ACTIVATION_PROTOCOL_MAGIC) ||
+        header->Version != (hasActions ? SALLY_ACTIVATION_ACTIONS_VERSION : SALLY_ACTIVATION_PROTOCOL_VERSION) ||
+        header->HeaderSize != headerSize ||
         header->TotalSize != payloadBytes ||
         header->RequestUID != expectedRequestUID ||
         header->Generation != expectedGeneration ||
@@ -179,7 +209,7 @@ bool ParseActivationPayload(const void* payload, std::size_t payloadBytes,
             (header->Flags & SALLY_ACTIVATION_FLAG_SET_ICON) != 0;
         parsed.mainWindowIconIndex = header->MainWindowIconIndex;
 
-        std::size_t cursor = sizeof(*header);
+        std::size_t cursor = headerSize;
         if (!ReadField(bytes, payloadBytes, header->LeftPath, cursor,
                        parsed.leftPath) ||
             !ReadField(bytes, payloadBytes, header->RightPath, cursor,
@@ -188,15 +218,37 @@ bool ParseActivationPayload(const void* payload, std::size_t payloadBytes,
                        parsed.activePath) ||
             !ReadField(bytes, payloadBytes, header->TitlePrefix, cursor,
                        parsed.titlePrefix) ||
-            cursor != payloadBytes ||
             parsed.setTitlePrefix != !parsed.titlePrefix.empty())
         {
             return false;
         }
+        if (hasActions)
+        {
+            const auto count = reinterpret_cast<const CActivationActionsHeader*>(header)->ActionCount;
+            if (count == 0 || count > (payloadBytes - cursor) / sizeof(DWORD) ||
+                count * sizeof(DWORD) != payloadBytes - cursor)
+                return false;
+            parsed.actions.reserve(count);
+            for (DWORD index = 0; index < count; ++index)
+            {
+                DWORD code;
+                std::memcpy(&code, bytes + cursor, sizeof(code));
+                cursor += sizeof(code);
+                if (code != 1 && code != 2)
+                    return false;
+                parsed.actions.emplace_back(code == 1 ? L"view" : L"edit");
+            }
+        }
+        if (cursor != payloadBytes)
+            return false;
         request = std::move(parsed);
         return true;
     }
     catch (const std::bad_alloc&)
+    {
+        return false;
+    }
+    catch (const std::length_error&)
     {
         return false;
     }

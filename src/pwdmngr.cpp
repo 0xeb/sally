@@ -1667,7 +1667,7 @@ void CPasswordManager::NotifyAboutMasterPasswordChange(HWND hParent)
     if (set)
         gPrompter->ShowInfo(LoadStrW(IDS_MASTERPASSWORD_CHANGED_TITLE), LoadStrW(IDS_MASTERPASSWORD_SET));
     else
-        gPrompter->ShowError(LoadStrW(IDS_MASTERPASSWORD_CHANGED_TITLE), LoadStrW(IDS_MASTERPASSWORD_REMOVED));
+        gPrompter->ShowInfo(LoadStrW(IDS_MASTERPASSWORD_CHANGED_TITLE), LoadStrW(IDS_MASTERPASSWORD_REMOVED));
 }
 
 BOOL CPasswordManager::Save(HKEY hKey)

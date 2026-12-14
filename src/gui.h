@@ -338,9 +338,12 @@ protected:
     DWORD ButtonMask;   // used buttons
     HWND HNotifyWindow; // where I send commands
     WORD UIState;       // display of accelerators
+    bool WrapCaption = false;
 
 public:
-    CToolbarHeader(HWND hDlg, int ctrlID, HWND hAlignWindow, DWORD buttonMask);
+    CToolbarHeader(HWND hDlg, int ctrlID, HWND hAlignWindow, DWORD buttonMask, bool wrapCaption = false);
+
+    int GetNeededHeight(int width) const;
 
     void EnableToolbar(DWORD enableMask);
     void CheckToolbar(DWORD checkMask);

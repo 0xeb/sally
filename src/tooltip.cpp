@@ -433,22 +433,34 @@ void CToolTip::MyKillTimer()
     TimerID = 0;
 }
 
+void CToolTip::ClearCurrentToolTip(HWND owner)
+{
+    if (owner != NULL && HNotifyWindow == owner)
+        SetCurrentToolTip(NULL, 0, 0);
+}
+
 void CToolTip::SetCurrentToolTip(HWND hNotifyWindow, DWORD id, int showDelay)
 {
     CALL_STACK_MESSAGE2("CToolTip::SetCurrentToolTip(, 0x%X)", id);
     if (IsModal)
         return; // during modal tooltip we don't accept this call
 
-    HWND hOldNotifyWindow = HNotifyWindow;
-    HNotifyWindow = hNotifyWindow;
-    DWORD oldLastID = LastID;
-    LastID = id;
-
     // prevent unwanted tooltip display when switching to window
     POINT currentPos;
     GetCursorPos(&currentPos);
     BOOL sameCursorPos = (currentPos.x == LastCursorPos.x && currentPos.y == LastCursorPos.y);
     LastCursorPos = currentPos;
+
+    // Synthetic moves at an unchanged position must leave the previous owner,
+    // id and timer intact. Otherwise an unarmed pair can suppress the next real
+    // move. Explicit owner setup for immediate/modal Show still has to proceed.
+    if (hNotifyWindow != NULL && showDelay >= 0 && sameCursorPos)
+        return;
+
+    HWND hOldNotifyWindow = HNotifyWindow;
+    HNotifyWindow = hNotifyWindow;
+    DWORD oldLastID = LastID;
+    LastID = id;
 
     if (HNotifyWindow == NULL)
     {
@@ -470,9 +482,6 @@ void CToolTip::SetCurrentToolTip(HWND hNotifyWindow, DWORD id, int showDelay)
             Hide();
         }
     }
-
-    if (sameCursorPos)
-        return;
 
     if (HWindow != NULL || WaitingMode == ttmWaitingKill)
     {

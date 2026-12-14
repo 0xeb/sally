@@ -17,3 +17,6 @@
 // the array of monitor WORK areas; pass count 0 to only enforce the minimum size at the
 // saved top-left. Pure so it can be exercised headlessly.
 RECT SanitizeWindowRect(RECT rect, const RECT* monitors, int monitorCount, int minW, int minH);
+
+// A complete persisted placement must have usable, non-overflowing geometry.
+bool IsValidSavedWindowPlacement(const WINDOWPLACEMENT& placement);

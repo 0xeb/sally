@@ -507,6 +507,25 @@ BOOL CControlConnectionSocket::LogMessage(const wchar_t* str, int len, BOOL addT
     return Logs.LogMessage(logUID, str, len, addTimeToLog);
 }
 
+BOOL CControlConnectionSocket::LogServerText(int resource, std::string_view first)
+{
+    std::wstring argument, message;
+    if (!FtpDecodeServerTextForPresentation(GetTextCodec(), first, argument) ||
+        !FtpFormatWideText(LangStr(resource).c_str(), argument, message))
+        return FALSE;
+    LogMessage(message.c_str(), -1, TRUE);
+    return TRUE; // a closed/disabled log must not change the FTP operation
+}
+
+BOOL CControlConnectionSocket::LogServerText(int resource, std::string_view first, std::string_view second)
+{
+    std::wstring message;
+    if (!FtpFormatServerReplyMessage(GetTextCodec(), LangStr(resource).c_str(), first, second, message))
+        return FALSE;
+    LogMessage(message.c_str(), -1, TRUE);
+    return TRUE;
+}
+
 BOOL CControlConnectionSocket::ReadFTPReply(char** reply, int* replySize, int* replyCode)
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::ReadFTPReply(, ,)");

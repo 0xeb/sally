@@ -73,6 +73,12 @@ void SuppressToolTipOnCurrentMousePos()
         MainWindow->ToolTip->SuppressToolTipOnCurrentMousePos();
 }
 
+void ClearCurrentToolTip(HWND owner)
+{
+    if (MainWindow != NULL && MainWindow->ToolTip != NULL)
+        MainWindow->ToolTip->ClearCurrentToolTip(owner);
+}
+
 void RefreshToolTip()
 {
     if (MainWindow != NULL && MainWindow->ToolTip != NULL)
@@ -2456,10 +2462,10 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
                 hdrP.x = xPos;
                 hdrP.y = yPos;
                 ScreenToClient(hdrLine->HWindow, &hdrP);
-                int index;
+                int index = -1;
                 BOOL extInName;
                 CHeaderHitTestEnum ht = hdrLine->HitTest(hdrP.x, hdrP.y, index, extInName);
-                if (index >= 0 && (ht == hhtItem || ht == hhtDivider))
+                if ((ht == hhtItem || ht == hhtDivider) && index >= 0)
                 {
                     HeaderLineItem = index;
                     CColumn* column = &panel->Columns[index];
@@ -2935,8 +2941,8 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
         leftViewMode = obj->LeftPanel->GetViewTemplateIndex();
         rightViewMode = obj->RightPanel->GetViewTemplateIndex();
 
-        customizeLeftView = leftViewMode > 1;
-        customizeRightView = rightViewMode > 1;
+        customizeLeftView = obj->LeftPanel->GetViewMode() == vmDetailed;
+        customizeRightView = obj->RightPanel->GetViewMode() == vmDetailed;
 
         int caret = activePanel->GetCaretIndex();
         if (caret >= 0)

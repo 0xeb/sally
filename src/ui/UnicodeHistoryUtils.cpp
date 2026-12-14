@@ -38,7 +38,7 @@ BOOL IsWideHistoryEmpty(wchar_t* history[], int count)
 void AddValueToWideHistory(wchar_t** historyArr, int historyItemsCount,
                            const wchar_t* value, BOOL caseSensitiveValue)
 {
-    if (historyItemsCount <= 0 || historyArr == NULL || value == NULL)
+    if (historyItemsCount <= 0 || historyArr == NULL || value == NULL || *value == L'\0')
         return;
 
     int from = -1;

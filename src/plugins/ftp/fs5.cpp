@@ -615,9 +615,7 @@ void CPluginFSInterface::ViewFile(const wchar_t* fsName, HWND parent,
         salamander->FreeFileNameInCache(uniqueFileName.c_str(), fileExists, FALSE, CQuadWord(0, 0), NULL, FALSE, TRUE);
     }
 
-    std::string logBuf;
-    if (FTPFormatString(logBuf, LoadStr(fileExists ? IDS_LOGMSGVIEWCACHEDFILE : IDS_LOGMSGVIEWFILE), fileNameA))
-        ControlConnection->LogMessage(logBuf.c_str(), -1, TRUE);
+    ControlConnection->LogServerText(fileExists ? IDS_LOGMSGVIEWCACHEDFILE : IDS_LOGMSGVIEWFILE, fileNameA);
 
     // determine whether a copy of the file needs to be prepared in the disk cache (download)
     BOOL newFileCreated = FALSE;
@@ -694,9 +692,7 @@ BOOL CPluginFSInterface::CreateDirOwned(const wchar_t* fsName, int mode, HWND pa
                 return FALSE;
             }
 
-            std::string logBuf;
-            if (FTPFormatString(logBuf, LoadStr(IDS_LOGMSGCREATEDIR), encodedName.c_str()))
-                ControlConnection->LogMessage(logBuf.c_str(), -1, TRUE);
+            ControlConnection->LogServerText(IDS_LOGMSGCREATEDIR, encodedName);
 
             TotalConnectAttemptNum = 1; // start of a user-requested action -> if reconnecting is needed, this is the first reconnect attempt
             int panel;
@@ -841,9 +837,7 @@ BOOL CPluginFSInterface::QuickRenameOwned(const wchar_t* fsName, int mode, HWND 
                 }
                 const char* fromNameA = fromNameBytes.c_str();
 
-                std::string logBuf;
-                if (FTPFormatString(logBuf, LoadStr(IDS_LOGMSGQUICKRENAME), fromNameA, encodedNewName.c_str()))
-                    ControlConnection->LogMessage(logBuf.c_str(), -1, TRUE);
+                ControlConnection->LogServerText(IDS_LOGMSGQUICKRENAME, fromNameA, encodedNewName);
 
                 TotalConnectAttemptNum = 1; // start of a user-requested action -> if reconnecting is needed, this is the first reconnect attempt
                 int panel;

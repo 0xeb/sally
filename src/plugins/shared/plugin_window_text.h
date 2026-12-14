@@ -9,20 +9,27 @@
 #include <new>
 #include <string>
 
-inline bool ReadWindowTextOwnedW(HWND window, std::wstring& output)
+inline bool ReadWindowTextOwnedW(HWND window, std::wstring& output, DWORD* failure = nullptr)
 {
+    if (failure) *failure = ERROR_SUCCESS;
     try
     {
         for (int attempt = 0; attempt < 3; ++attempt)
         {
             const int length = GetWindowTextLengthW(window);
             if (length < 0)
+            {
+                if (failure) *failure = GetLastError();
                 return false;
+            }
             std::wstring staged(static_cast<size_t>(length) + 1, L'\0');
             SetLastError(ERROR_SUCCESS);
             const int copied = GetWindowTextW(window, staged.data(), length + 1);
             if (copied == 0 && length != 0 && GetLastError() != ERROR_SUCCESS)
+            {
+                if (failure) *failure = GetLastError();
                 return false;
+            }
             if (GetWindowTextLengthW(window) > copied)
                 continue;
             staged.resize(static_cast<size_t>(copied));
@@ -32,7 +39,10 @@ inline bool ReadWindowTextOwnedW(HWND window, std::wstring& output)
     }
     catch (const std::bad_alloc&)
     {
+        if (failure) *failure = ERROR_NOT_ENOUGH_MEMORY;
+        return false;
     }
+    if (failure) *failure = ERROR_RETRY;
     return false;
 }
 

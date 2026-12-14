@@ -700,3 +700,10 @@ BEGIN
     IDS_ACTION_PREVIEW_ABOUT "Névjegy"
     IDS_ACTION_PREVIEW_WEBSITE "Webhely"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "A szöveg olyan karaktereket tartalmaz, amelyek nem menthetők a Windows jelenlegi kódlapjával."
+    IDS_ZIP_TEXT_LENGTH, "A szöveg meghaladja a %u kódolt bájtos korlátot. Rövidítse le, majd próbálja újra."
+    IDS_ZIP_TEXT_READ, "A szöveg nem olvasható. Próbálja újra."
+END

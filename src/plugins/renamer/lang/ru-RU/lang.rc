@@ -106,7 +106,7 @@ BEGIN
     EDITTEXT        IDE_SET,7,17,261,12,ES_AUTOHSCROLL
     LTEXT           "Советы:\n\nИспользуйте ""-"" (дефис) для указания набора символов (например A-Z).\n\nДля включения в набор символа ""-"", введите его в начале или конце (например -AZ).",IDC_STATIC_2,7,36,261,48
     LTEXT           "Для включения в набор символа ""]"", введите его в начале набора.\n\nДля включения в набор символов знака ""^"", введите его в любом месте, кроме начала набора.",IDC_STATIC_3,7,92,261,32
-    LTEXT           "Для включения символьного класса POSIX используйте [:class:], где ""class"" один из: alpha, alnum, ascii, blank, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit.\n\nДля включения обратной косой черты, используйте \\\\.",IDC_STATIC_4,7,132,261,40
+    LTEXT           "Для включения символьного класса POSIX используйте [:class:], где ""class"" один из: alpha, alnum, ascii, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit.\n\nДля включения обратной косой черты, используйте \\\\.",IDC_STATIC_4,7,132,261,40
     DEFPUSHBUTTON   "ОК",IDOK,85,179,50,14
     PUSHBUTTON      "Отмена",IDCANCEL,139,179,50,14
 END

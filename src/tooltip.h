@@ -85,6 +85,9 @@ public:
     // if it is -1, the timer is not started at all
     void SetCurrentToolTip(HWND hNotifyWindow, DWORD id, int showDelay);
 
+    // A queued leave/cancel from another control must not dismiss the current owner.
+    void ClearCurrentToolTip(HWND owner);
+
     // suppresses tooltip display at current mouse coordinates
     // useful to call when activating a window that uses tooltips
     // prevents unwanted tooltip display

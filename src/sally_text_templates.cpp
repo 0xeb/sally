@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PathNameComparison.h"
 
 #include "cfgdlg.h"
 #include "plugins.h"
@@ -138,6 +139,25 @@ const wchar_t*
 CTruncatedString::GetW()
 {
     return Get();
+}
+
+std::wstring CTruncatedString::GetForPrefixControl()
+{
+    std::wstring result = Get();
+    if (SubStrIndex < 0)
+        return result;
+    const size_t suffix = TextW.size() - static_cast<size_t>(SubStrIndex) - static_cast<size_t>(SubStrLen);
+    size_t end = result.size() >= suffix ? result.size() - suffix : 0;
+    for (size_t i = static_cast<size_t>(SubStrIndex); i < end; ++i)
+    {
+        if (result[i] == L'&')
+        {
+            result.insert(i, 1, L'&');
+            ++i;
+            ++end;
+        }
+    }
+    return result;
 }
 
 BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
@@ -1410,9 +1430,8 @@ CFileHistoryItem::~CFileHistoryItem()
 
 BOOL CFileHistoryItem::Equal(CFileHistoryItemTypeEnum type, DWORD handlerID, const wchar_t* fileName)
 {
-    // wcscmp, case-SENSITIVE, matching the lstrcmp it replaces. The wide confirmation that used
-    // to be ANDed on was already case-sensitive for exactly the same reason.
-    return Type == type && HandlerID == handlerID && wcscmp(FileName.c_str(), fileName) == 0;
+    return Type == type && HandlerID == handlerID && fileName != NULL &&
+           FilesystemPathNamesEqual(FileName, fileName, gFileSystem);
 }
 
 BOOL CFileHistoryItem::Execute()

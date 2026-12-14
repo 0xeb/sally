@@ -106,7 +106,7 @@ BEGIN
     EDITTEXT        IDE_SET,7,17,255,12,ES_AUTOHSCROLL
     LTEXT           "힌트:\n\n문자 범위를 포함하려면 '-'를 사용합니다(예: A-Z).\n\n'-' 문자를 포함하려면 집합의 맨 앞이나 맨 뒤에 씁니다(예: -AZ).",IDC_STATIC_2,7,36,255,40
     LTEXT           "']' 문자를 포함하려면 집합의 맨 앞에 씁니다.\n\n긍정 문자 집합에 '^' 문자를 포함하려면 집합의 맨 앞이 아닌 곳에 씁니다.",IDC_STATIC_3,7,84,255,32
-    LTEXT           "POSIX 문자 클래스를 포함하려면 [:class:]를 사용합니다. class는 alpha, alnum, ascii, blank, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit 중 하나입니다.\n\n백슬래시를 포함하려면 \\\\를 사용합니다.",IDC_STATIC_4,7,124,255,40
+    LTEXT           "POSIX 문자 클래스를 포함하려면 [:class:]를 사용합니다. class는 alpha, alnum, ascii, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit 중 하나입니다.\n\n백슬래시를 포함하려면 \\\\를 사용합니다.",IDC_STATIC_4,7,124,255,40
     DEFPUSHBUTTON   "확인",IDOK,82,171,50,14
     PUSHBUTTON      "취소",IDCANCEL,136,171,50,14
 END

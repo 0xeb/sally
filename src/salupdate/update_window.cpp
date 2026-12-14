@@ -522,13 +522,19 @@ void Layout()
     int statusHeight = status ? TextHeight(s.Font, GetText(Control(kIdStatus)), width) + Px(4) : 0;
     const bool support = release;
     const bool active = s.Certificate.State == Sally::Supporter::Status::Active;
+#ifndef SAL_ENABLE_BOOT_UPDATE_COURTESY
     const bool future = s.Certificate.State == Sally::Supporter::Status::NotYetValid;
+#endif
     const int headingHeight = support ? TextHeight(s.Bold, GetText(Control(kIdBenefit)), width) + Px(6) : 0;
     const int invitationHeight = support ? TextHeight(s.Font, GetText(Control(kIdInvitation)), width) + Px(10) : 0;
     const bool install = s.Current == View::Newer && !s.Offline;
     const bool page = release && !active && (install || s.Current == View::CheckFailed);
     std::vector<int> links;
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    if (support && !active) links.push_back(kIdSupport);
+#else
     if (support && !active && !future) links.push_back(kIdSupport);
+#endif
     if (support && !active) links.push_back(kIdSupporter);
     if (support && s.Certificate.Authentic()) links.push_back(kIdDetails);
     std::vector<RECT> linkBounds;
@@ -670,7 +676,13 @@ void RefreshSupportState()
     auto certificate = Sally::Supporter::VerifyCertificate(preferences.Token, now, Sally::Supporter::BuiltinPublicKeys());
     if (s.Certificate.State != certificate.State) s.LayoutKind = -1;
     s.Certificate = certificate;
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    const auto access = ResolveUpdateAccess(certificate, now, s.Release.UpdateAvailable, s.Release.CanInstall);
+    if (access.Reason != s.Access.Reason) s.LayoutKind = -1;
+    s.Access = access;
+#else
     s.Access = EvaluateUpdateAccess(certificate, now, s.Release.UpdateAvailable, s.Release.CanInstall);
+#endif
     const bool active = certificate.State == Sally::Supporter::Status::Active;
     UINT heading = active ? IDS_SUP_AUTO_ACTIVE : certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_AUTO_RENEW_TITLE : IDS_SUP_AUTO_TITLE;
     UINT explanation = certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_AUTO_EXPIRED_HINT :
@@ -685,6 +697,21 @@ void RefreshSupportState()
     {
         hint = T(IDS_SUP_AUTO_END); hint.replace(hint.find(L"%s"), 2, Sally::Supporter::SupporterUtcDate(certificate.ValidUntil));
     }
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    if (!active && certificate.State == Sally::Supporter::Status::NotYetValid)
+        title = T(IDS_SUP_SUPPORT_STARTS) + L" " + Sally::Supporter::SupporterUtcDate(certificate.ValidFrom);
+    if (s.Access.Reason == UpdateAccessReason::Courtesy)
+    {
+        title = T(IDS_SUP_BOOT_COURTESY);
+        hint = T(IDS_SUP_BOOT_HINT);
+        if (certificate.State == Sally::Supporter::Status::Expired)
+            hint += L" " + T(IDS_SUP_EXPIRED);
+        else if (certificate.State == Sally::Supporter::Status::NotYetValid)
+            hint += L" " + T(IDS_SUP_SUPPORT_STARTS) + L" " + Sally::Supporter::SupporterUtcDate(certificate.ValidFrom);
+        else if (certificate.State == Sally::Supporter::Status::Invalid)
+            hint += L" " + T(IDS_SUP_INVALID);
+    }
+#endif
     SetText(kIdBenefit, title); SetText(kIdInvitation, hint);
     // Expose the same unavailable reason to assistive technology as to sighted users.
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -701,7 +728,11 @@ void RefreshSupportState()
         for (size_t at = 0; (at = label.find(L'&', at)) != std::wstring::npos; at += 5) label.replace(at, 1, L"&amp;");
         SetText(id, L"<a>" + label + L"</a>");
     };
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    link(kIdSupport, certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_RENEW_SUPPORT : IDS_SUP_SUPPORT);
+#else
     link(kIdSupport, certificate.State == Sally::Supporter::Status::Expired ? IDS_SUP_AUTO_RENEW : IDS_SUP_AUTO_SUPPORT);
+#endif
     link(kIdSupporter, IDS_SUP_ENTER); link(kIdDetails, IDS_SUP_DETAILS);
     SetText(kIdReleasePage, T(IDS_SUP_DOWNLOAD_MANUAL));
     s.NextContentTime = 0;
@@ -974,7 +1005,7 @@ void ApplyAppearance(const Sally::Appearance::Snapshot& value)
     Session& s = TheSession;
     s.Appearance = value;
     Sally::Appearance::SetWindowIcon(s.Window, GetModuleHandleW(nullptr), value.Icon);
-    LOGFONTW font = Sally::Appearance::FontForDpi(value, s.Dpi);
+    LOGFONTW font = DialogFontForDpi(value, s.Dpi, Language);
     HFONT normal = CreateFontIndirectW(&font);
     font.lfWeight = FW_BOLD;
     HFONT bold = CreateFontIndirectW(&font);
@@ -1044,6 +1075,12 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     {
         auto info = reinterpret_cast<MINMAXINFO*>(lParam); info->ptMinTrackSize = {Px(420), Px(s.MinimumHeight)}; return 0;
     }
+#ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
+    case WM_POWERBROADCAST:
+        if ((wParam == PBT_APMRESUMEAUTOMATIC || wParam == PBT_APMRESUMESUSPEND) && !s.Installing && !s.InstallStopped)
+            RefreshContent();
+        return TRUE;
+#endif
     case WM_TIMER:
         if (!s.Installing && !s.InstallStopped && s.NextContentTime && Sally::Supporter::NowUtc() >= s.NextContentTime)
         { if (s.Current == View::Report) { RefreshSupportState(); s.LayoutKind = -1; Layout(); } else RefreshContent(); }
@@ -1216,7 +1253,7 @@ bool CreateUpdateWindow()
     if (s.Profile.empty()) s.Profile = Sally::Supporter::ResolveProfileRoot();
     PluginDarkMode_SetProfileRoot(s.Profile.c_str()); PluginDarkMode_Initialize();
     s.Appearance = Sally::Appearance::Read(s.Profile, s.InstallRoot, *GetWin32Registry());
-    LOGFONTW font = Sally::Appearance::FontForDpi(s.Appearance, s.Dpi);
+    LOGFONTW font = DialogFontForDpi(s.Appearance, s.Dpi, Language);
     s.Font = CreateFontIndirectW(&font);
     LOGFONTW bold = font;
     bold.lfWeight = FW_BOLD;

@@ -8,6 +8,7 @@
 #include <mutex>
 #include "plugindarkmode.h"
 #include "combo_dark_paint.h"
+#include "button_dark_paint.h"
 #include "plugin_window_text.h"
 
 #include <climits>
@@ -632,6 +633,206 @@ void ApplyComboBoxChildThemes(HWND hwnd, BOOL useDark)
         MaybeSetWindowTheme(cbi.hwndList, useDark); // the drop-down list
 }
 
+const UINT_PTR PLUGIN_BUTTON_SUBCLASS_ID = 0x1831;
+const wchar_t* PLUGIN_BUTTON_HOT_PROP = L"Sally.Plugin.DarkButtonHot";
+
+LRESULT CALLBACK PluginButtonSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
+                                         UINT_PTR subclass, DWORD_PTR)
+{
+    switch (message)
+    {
+    case WM_PAINT:
+    case WM_PRINTCLIENT:
+    {
+        PluginDarkModeColors colors;
+        if (PluginDarkMode_GetColors(&colors))
+        {
+            const ButtonDarkColors buttonColors{colors.DialogBackground, colors.DialogText, colors.DisabledText, colors.Border};
+            HDC dc = message == WM_PRINTCLIENT ? reinterpret_cast<HDC>(wParam) : nullptr;
+            const auto style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+            const BOOL painted = (style & BS_TYPEMASK) == BS_GROUPBOX
+                ? ButtonDarkPaintGroupBox(hwnd, dc, buttonColors)
+                : ButtonDarkPaintCheckRadio(hwnd, dc, buttonColors, GetPropW(hwnd, PLUGIN_BUTTON_HOT_PROP) != nullptr);
+            if (painted) return 0;
+        }
+        break;
+    }
+    case WM_ERASEBKGND:
+    {
+        const auto style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        if (PluginDarkMode_ShouldUseDark() &&
+            ((style & BS_TYPEMASK) == BS_GROUPBOX || ButtonDarkIsCheckOrRadioStyle(style))) return TRUE;
+        break;
+    }
+    case WM_MOUSEMOVE:
+        if (!GetPropW(hwnd, PLUGIN_BUTTON_HOT_PROP))
+        {
+            SetPropW(hwnd, PLUGIN_BUTTON_HOT_PROP, reinterpret_cast<HANDLE>(1));
+            TRACKMOUSEEVENT tracking{sizeof(tracking), TME_LEAVE, hwnd, 0};
+            TrackMouseEvent(&tracking);
+            InvalidateRect(hwnd, nullptr, FALSE);
+        }
+        break;
+    case WM_MOUSELEAVE:
+        RemovePropW(hwnd, PLUGIN_BUTTON_HOT_PROP);
+        InvalidateRect(hwnd, nullptr, FALSE);
+        break;
+    case WM_SETTEXT:
+    case WM_SETFONT:
+    case WM_ENABLE:
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_UPDATEUISTATE:
+    case WM_THEMECHANGED:
+    case WM_SETTINGCHANGE:
+    case WM_SYSCOLORCHANGE:
+    case WM_SIZE:
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+    case WM_LBUTTONUP:
+    case WM_KEYDOWN:
+    case WM_KEYUP:
+    case WM_CANCELMODE:
+    case WM_CAPTURECHANGED:
+    case BM_SETSTYLE:
+    case BM_SETCHECK:
+    case BM_SETSTATE:
+    {
+        const auto result = DefSubclassProc(hwnd, message, wParam, lParam);
+        InvalidateRect(hwnd, nullptr, TRUE);
+        return result;
+    }
+    case WM_NCDESTROY:
+        RemovePropW(hwnd, PLUGIN_BUTTON_HOT_PROP);
+        RemoveWindowSubclass(hwnd, PluginButtonSubclassProc, subclass);
+        break;
+    }
+    return DefSubclassProc(hwnd, message, wParam, lParam);
+}
+
+const UINT_PTR PLUGIN_TAB_SUBCLASS_ID = 0x1832;
+const UINT_PTR PLUGIN_DIALOG_SUBCLASS_ID = 0x1833;
+
+BOOL PaintPluginTabs(HWND hwnd, HDC supplied)
+{
+    PluginDarkModeColors colors;
+    if (!PluginDarkMode_GetColors(&colors)) return FALSE;
+    PAINTSTRUCT paint{};
+    HDC dc = supplied ? supplied : BeginPaint(hwnd, &paint);
+    if (!dc) return FALSE;
+    const int saved = SaveDC(dc);
+    RECT client{};
+    GetClientRect(hwnd, &client);
+    PluginDarkMode_FillRect(dc, &client, colors.DialogBackground);
+    HFONT font = reinterpret_cast<HFONT>(SendMessageW(hwnd, WM_GETFONT, 0, 0));
+    SelectObject(dc, font ? font : GetStockObject(DEFAULT_GUI_FONT));
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, IsWindowEnabled(hwnd) ? colors.DialogText : colors.DisabledText);
+    const int selected = TabCtrl_GetCurSel(hwnd);
+    HBRUSH border = CreateSolidBrush(colors.Border);
+    for (int index = 0; index < TabCtrl_GetItemCount(hwnd); ++index)
+    {
+        RECT tab{};
+        if (!TabCtrl_GetItemRect(hwnd, index, &tab)) continue;
+        PluginDarkMode_FillRect(dc, &tab, index == selected ? colors.DialogBackground : colors.InputBackground);
+        if (border) FrameRect(dc, &tab, border);
+        std::vector<wchar_t> text(64);
+        TCITEMW item{};
+        for (;;)
+        {
+            item.mask = TCIF_TEXT | TCIF_IMAGE;
+            item.pszText = text.data();
+            item.cchTextMax = static_cast<int>(text.size());
+            item.iImage = -1;
+            if (!SendMessageW(hwnd, TCM_GETITEMW, index, reinterpret_cast<LPARAM>(&item)))
+            { text[0] = 0; break; }
+            if (wcslen(text.data()) + 1 < text.size()) break;
+            text.resize(text.size() * 2);
+        }
+        InflateRect(&tab, -4, -2);
+        const HIMAGELIST images = TabCtrl_GetImageList(hwnd);
+        if (images && item.iImage >= 0)
+        {
+            int width = 0, height = 0;
+            ImageList_GetIconSize(images, &width, &height);
+            ImageList_Draw(images, item.iImage, dc, tab.left, tab.top + (tab.bottom - tab.top - height) / 2, ILD_TRANSPARENT);
+            tab.left += width + 4;
+        }
+        DWORD flags = DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_END_ELLIPSIS;
+        const auto uiState = SendMessageW(hwnd, WM_QUERYUISTATE, 0, 0);
+        if (uiState & UISF_HIDEACCEL) flags |= DT_HIDEPREFIX;
+        DrawTextW(dc, text.data(), -1, &tab, flags);
+        if (index == selected && GetFocus() == hwnd && !(uiState & UISF_HIDEFOCUS))
+            DrawFocusRect(dc, &tab);
+    }
+    if (border) DeleteObject(border);
+    RestoreDC(dc, saved);
+    if (!supplied) EndPaint(hwnd, &paint);
+    return TRUE;
+}
+
+LRESULT CALLBACK PluginTabSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
+                                      UINT_PTR subclass, DWORD_PTR)
+{
+    if ((message == WM_PAINT || message == WM_PRINTCLIENT) &&
+        PaintPluginTabs(hwnd, message == WM_PRINTCLIENT ? reinterpret_cast<HDC>(wParam) : nullptr)) return 0;
+    if (message == WM_ERASEBKGND && PluginDarkMode_ShouldUseDark()) return TRUE;
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(hwnd, PluginTabSubclassProc, subclass);
+    const auto result = DefSubclassProc(hwnd, message, wParam, lParam);
+    switch (message)
+    {
+    case WM_SETFOCUS: case WM_KILLFOCUS: case WM_SETFONT: case WM_SETTEXT:
+    case WM_UPDATEUISTATE: case WM_THEMECHANGED: case WM_SIZE: case TCM_SETCURSEL:
+    case WM_KEYDOWN: case WM_LBUTTONDOWN:
+        InvalidateRect(hwnd, nullptr, TRUE);
+        break;
+    }
+    return result;
+}
+
+LRESULT CALLBACK PluginDialogSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
+                                         UINT_PTR subclass, DWORD_PTR)
+{
+    // Native property sheets paint their frame with their own light brush,
+    // including during PrintWindow, independently of WM_CTLCOLORDLG.
+    const bool sheetPaint = (message == WM_PAINT || message == WM_PRINTCLIENT) && GetDlgItem(hwnd, 0x3020) != nullptr;
+    if ((message == WM_ERASEBKGND || sheetPaint) && PluginDarkMode_ShouldUseDark())
+    {
+        PAINTSTRUCT paint{};
+        HDC dc = message == WM_PAINT ? BeginPaint(hwnd, &paint) : reinterpret_cast<HDC>(wParam);
+        if (!dc) return DefSubclassProc(hwnd, message, wParam, lParam);
+        RECT client;
+        GetClientRect(hwnd, &client);
+        EnsureDialogBrushes();
+        const int saved = SaveDC(dc);
+        for (HWND child = GetWindow(hwnd, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+        {
+            if (!IsWindowVisible(child)) continue;
+            RECT bounds;
+            GetWindowRect(child, &bounds);
+            MapWindowPoints(nullptr, hwnd, reinterpret_cast<POINT*>(&bounds), 2);
+            ExcludeClipRect(dc, bounds.left, bounds.top, bounds.right, bounds.bottom);
+        }
+        FillRect(dc, &client, DialogDarkBrush);
+        if (saved) RestoreDC(dc, saved);
+        if (message == WM_PAINT) EndPaint(hwnd, &paint);
+        return message == WM_ERASEBKGND ? TRUE : 0;
+    }
+    if (message >= WM_CTLCOLORMSGBOX && message <= WM_CTLCOLORSTATIC)
+        if (const auto brush = PluginDarkMode_GetDialogCtlColorBrush(message, reinterpret_cast<HDC>(wParam), reinterpret_cast<HWND>(lParam)))
+            return reinterpret_cast<LRESULT>(brush);
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(hwnd, PluginDialogSubclassProc, subclass);
+    const auto result = DefSubclassProc(hwnd, message, wParam, lParam);
+    if (message == WM_THEMECHANGED || message == WM_SYSCOLORCHANGE ||
+        (message == WM_SETTINGCHANGE && (wParam == SPI_SETHIGHCONTRAST || PluginDarkMode_OnSettingChange(lParam))))
+    {
+        PluginDarkMode_ApplyTitleBar(hwnd);
+        PluginDarkMode_ApplyListTreeThemeRecursive(hwnd);
+        RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    }
+    return result;
+}
+
 void ApplyListTreeThemeToControl(HWND hwnd, BOOL useDark)
 {
     if (hwnd == NULL || !IsWindow(hwnd))
@@ -643,6 +844,14 @@ void ApplyListTreeThemeToControl(HWND hwnd, BOOL useDark)
 
     PluginDarkModeColors colors;
     PluginDarkMode_GetColors(&colors);
+
+    if (_wcsicmp(className.c_str(), WC_TABCONTROLW) == 0)
+    {
+        if (useDark) SetWindowSubclass(hwnd, PluginTabSubclassProc, PLUGIN_TAB_SUBCLASS_ID, 0);
+        else RemoveWindowSubclass(hwnd, PluginTabSubclassProc, PLUGIN_TAB_SUBCLASS_ID);
+        InvalidateRect(hwnd, nullptr, TRUE);
+        return;
+    }
 
     if (_wcsicmp(className.c_str(), SCROLLBAR_CLASS_NAME) == 0)
     {
@@ -685,6 +894,14 @@ void ApplyListTreeThemeToControl(HWND hwnd, BOOL useDark)
     if (_wcsicmp(className.c_str(), BUTTON_CLASS_NAME) == 0)
     {
         MaybeSetWindowTheme(hwnd, useDark);
+        const auto style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        if (useDark && ((style & BS_TYPEMASK) == BS_GROUPBOX || ButtonDarkIsCheckOrRadioStyle(style)))
+            SetWindowSubclass(hwnd, PluginButtonSubclassProc, PLUGIN_BUTTON_SUBCLASS_ID, 0);
+        else
+        {
+            RemoveWindowSubclass(hwnd, PluginButtonSubclassProc, PLUGIN_BUTTON_SUBCLASS_ID);
+            RemovePropW(hwnd, PLUGIN_BUTTON_HOT_PROP);
+        }
         InvalidateRect(hwnd, NULL, TRUE);
         return;
     }
@@ -843,6 +1060,15 @@ void PluginDarkMode_ApplyTitleBar(HWND hwnd)
         if (FAILED(hrText))
             TextColorAttrSupported = FALSE;
     }
+}
+
+void PluginDarkMode_ApplyDialogTheme(HWND hwnd)
+{
+    if (!hwnd || !IsWindow(hwnd)) return;
+    SetWindowSubclass(hwnd, PluginDialogSubclassProc, PLUGIN_DIALOG_SUBCLASS_ID, 0);
+    PluginDarkMode_ApplyTitleBar(hwnd);
+    PluginDarkMode_ApplyListTreeThemeRecursive(hwnd);
+    RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
 void PluginDarkMode_ApplyListTreeThemeRecursive(HWND root)

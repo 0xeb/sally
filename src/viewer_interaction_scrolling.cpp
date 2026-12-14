@@ -2724,6 +2724,24 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         BOOL fatalErr = FALSE;
         if (GetOffset((short)LOWORD(lParam), (short)HIWORD(lParam), off, fatalErr) && !fatalErr)
         {
+            if (HasDecodedTextMode() && !wholeLine)
+            {
+                Sally::Viewer::TextEngine engine(DecodedSource, DecodedLayoutConfig(0, FALSE));
+                const auto word = [](std::uint32_t scalar) -> bool
+                {
+                    return scalar == L'_' || scalar > 0xFFFF || IsCharAlphaNumericW(static_cast<wchar_t>(scalar));
+                };
+                if (engine.FindWordRange(off, word, StartSelection, EndSelection) != Sally::Viewer::TextStatus::Ok)
+                {
+                    FatalFileErrorOccured();
+                    return 0;
+                }
+                SelectionIsFindResult = FALSE;
+                InvalidateRect(HWindow, NULL, FALSE);
+                if (Configuration.AutoCopySelection && StartSelection != EndSelection)
+                    PostNamedAction(CM_COPYTOCLIP);
+                return 0;
+            }
             __int64 selStart = 0;
             __int64 seek = off;
             BOOL breakOnCR = FALSE; // to locate the '\r' in a '\r\n' line ending

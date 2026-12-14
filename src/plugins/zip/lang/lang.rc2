@@ -244,3 +244,10 @@ STRINGTABLE
   IDS_SFX_COMMENT_WAITFOR3, ";In this manner behaves e.g like some versions of Install Shield.\r\n;This option is ignored unless 'remove_temp' is set to 1.\r\n\r\n"
   IDS_SFX_COMMENT_REQUIRESADMIN, "\r\n;requires administrative privileges to run on Windows Vista or later\r\n\r\n"
 }
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "This text contains characters that cannot be stored using the current Windows code page."
+    IDS_ZIP_TEXT_LENGTH, "This text exceeds the limit of %u encoded bytes. Shorten it and try again."
+    IDS_ZIP_TEXT_READ, "Unable to read the text. Please try again."
+END

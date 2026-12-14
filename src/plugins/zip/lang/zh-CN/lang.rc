@@ -700,3 +700,10 @@ BEGIN
     IDS_ACTION_PREVIEW_ABOUT "关于"
     IDS_ACTION_PREVIEW_WEBSITE "网站"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "此文本包含无法使用当前 Windows 代码页保存的字符。"
+    IDS_ZIP_TEXT_LENGTH, "此文本超出了 %u 个编码字节的限制。请缩短文本后重试。"
+    IDS_ZIP_TEXT_READ, "无法读取文本。请重试。"
+END

@@ -226,6 +226,12 @@ public:
     // decodes as U+FFFD; without it, it is left out.
     TextStatus DecodeRange(std::int64_t start, std::int64_t end, bool flush, DecodedRun& run);
 
+    // Word selection retains raw-byte offsets, but walks complete scalars.
+    // offset is a scalar boundary supplied by decoded hit-testing (or EOF).
+    // Presentation supplies character classification without a Win32 dependency.
+    TextStatus FindWordRange(std::int64_t offset, bool (*isWord)(std::uint32_t),
+                             std::int64_t& start, std::int64_t& end);
+
     // viewer_text_seek.cpp: walking back to earlier rows.
     TextStatus FindPreviousLine(const PreviousLineQuery& query, PreviousLineResult& result, int* lines);
     TextStatus FindSeekBefore(std::int64_t seek, int lines, std::int64_t& result,

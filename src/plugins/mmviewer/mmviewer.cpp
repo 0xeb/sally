@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "SallyUrls.h"
+#include "viewer_registration.h"
 
 #include "mmviewer.rh"
 #include "mmviewer.rh2"
@@ -66,7 +67,8 @@ const wchar_t* PLUGIN_NAME = L"MMVIEWER"; // plugin name required for WinLib
 
 // CURRENT_CONFIG_VERSION: 0 - default,
 //                         1 - po 2.5b6 major upgrade
-#define CURRENT_CONFIG_VERSION 1
+//                         2 - remove unsupported OGG viewer registration
+#define CURRENT_CONFIG_VERSION 2
 int ConfigVersion = 0;
 
 LOGFONT CfgLogFont;
@@ -487,10 +489,23 @@ void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamand
                           ,
                           FALSE); // default (plugin installation), otherwise Salamander ignores it
 
-    if (ConfigVersion < 1) // extensions added after 2.5b6
-    {
-        salamander->AddViewer(L"*.wav;*.wave;*.wma;*.ogg", TRUE);
-    }
+    ApplyMMViewerUpgrade(*salamander, ConfigVersion,
+#ifdef _WAV_SUPPORT_
+            true,
+#else
+            false,
+#endif
+#ifdef _WMA_SUPPORT_
+            true,
+#else
+            false,
+#endif
+#ifdef _OGG_SUPPORT_
+            true
+#else
+            false
+#endif
+    );
 
     /* used by the export_mnu.py script, which generates salmenu.mnu for the Translator
    keep it synchronized with the salamander->AddMenuItem() calls below...

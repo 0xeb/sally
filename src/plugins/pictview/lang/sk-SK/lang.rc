@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "Viac obrázkov nie je k dispozícii"
   IDS_UNSUPPORTED_IMAGE_TYPE, "Tento obrázok je v nepodporovanom alebo neznámom formáte."
   IDS_MUSTBEPOSITIVE,   "Prosím, zadajte číslo väčšie ako nula."
+  IDS_PV_NUMBER_RANGE, "Zadajte hodnotu od %d do %d."
   IDS_SB_TIP_SELECT_SQUARE, "Tip: V Nastavení - Nástroje je voľba obdĺžnik s presne daným pomerom strán."
   
   IDS_WIA_ERROR_ACQUIREIMG, "Zo zariadenia nie je možné získať obrázok. Overte, či je zariadenie správne pripojené a skúste to znova. Chyba: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "Zobrazenie cez celú obrazovku: Priehľadná f&arba"
     IDS_PV_COLOR_4_CUSTOM "Zobrazenie cez celú obrazovku: Priehľadná f&arba — &Vlastná farba..."
     IDS_PV_COLOR_4_AUTOMATIC "Zobrazenie cez celú obrazovku: Priehľadná f&arba — &Automatická farba"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "Šírka a výška musia byť väčšie ako nula."
 END

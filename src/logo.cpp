@@ -732,6 +732,8 @@ CAboutDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             Sally::Supporter::ShowSupportHub(HWindow, LanguageID, SALAMANDER_ROOT_REG, *gRegistry);
             refreshSupporter();
+            if (MainWindow != NULL)
+                MainWindow->SetWindowTitle();
             return TRUE;
         }
         if (LOWORD(wParam) == 62045)

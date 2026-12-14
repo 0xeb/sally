@@ -5,6 +5,21 @@
 #include <windows.h>
 
 #include "lstrfix.h"
+#include "SpawnResultProtocol.h"
+
+static SpawnResultRecord* Result = NULL;
+__declspec(noreturn) static void Finish(SpawnOutcome outcome, DWORD error, DWORD childExit, DWORD legacyExit)
+{
+    if (Result)
+    {
+        Result->Outcome = outcome;
+        Result->Error = error;
+        Result->ChildExit = childExit;
+        WriteRelease(&Result->Completed, 1);
+        UnmapViewOfFile(Result);
+    }
+    ExitProcess(legacyExit);
+}
 
 #pragma warning(3 : 4706) // warning C4706: assignment within conditional expression
 
@@ -79,6 +94,7 @@ void mainCRTStartup()
     BOOL help = FALSE;
     BOOL error = FALSE;
     int retBase = 10000;
+    HANDLE resultHandle = NULL;
     // Wide. salspawn launches whatever command line Salamander hands it, so a
     // non-ANSI path in that line was being flattened through CP_ACP before CreateProcess ever
     // saw it - the one satellite still doing that (salmon went wide already, and salopen was retired).
@@ -143,6 +159,30 @@ void mainCRTStartup()
                     break;
                 }
                 break;
+            case L'r':
+            {
+                UINT_PTR handle = 0;
+                if (*cmdline < L'0' || *cmdline > L'9')
+                {
+                    help = TRUE;
+                    break;
+                }
+                while (*cmdline >= L'0' && *cmdline <= L'9')
+                {
+                    const UINT_PTR digit = *cmdline++ - L'0';
+                    if (handle > (((UINT_PTR)-1) - digit) / 10)
+                    {
+                        help = TRUE;
+                        break;
+                    }
+                    handle = handle * 10 + digit;
+                }
+                if (resultHandle || !handle || (*cmdline && *cmdline != L' ' && *cmdline != L'\t'))
+                    help = TRUE;
+                else
+                    resultHandle = (HANDLE)handle;
+                break;
+            }
             default:
                 ExitProcess(retBase);
             }
@@ -168,16 +208,30 @@ void mainCRTStartup()
         }
     }
 
+    if (resultHandle)
+    {
+        Result = (SpawnResultRecord*)MapViewOfFile(resultHandle, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, sizeof(SpawnResultRecord));
+        // Neither this handle nor a duplicate may leak into the external archiver.
+        const BOOL restricted = SetHandleInformation(resultHandle, HANDLE_FLAG_INHERIT, 0);
+        CloseHandle(resultHandle);
+        if (!Result || !restricted || !IsSpawnResultRecord(*Result) || Result->Completed != 0 || Result->Outcome != SpawnOutcome::Pending)
+        {
+            if (Result)
+                UnmapViewOfFile(Result);
+            Result = NULL;
+            ExitProcess(retBase + 1);
+        }
+    }
+
     if (exeName == NULL || exeName[0] == L'\0' || help)
     {
         // The banner stays a narrow WriteFile on purpose: this is raw BYTE output to a console
         // handle, not text handed to a Win32 text API, and every character in it is ASCII by
         // construction. Widening it would mean emitting UTF-16 bytes to a byte stream.
         DWORD written;
-        WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),
-                  "SALSPAWN: Spawn for Open Salamander, Copyright (C) 1998-2023 Open Salamander Authors\n\nUsage: salspawn [-|/<switch>] <executable> [exe params]\n\nAvailable switches:\n  ?,h,H - this help screen\n  c<num> - sets base of SALSPAWN error level to <num>\n\n",
-                  221, &written, NULL);
-        ExitProcess(retBase + 1);
+        const char helpText[] = "SALSPAWN: Spawn for Open Salamander, Copyright (C) 1998-2023 Open Salamander Authors\n\nUsage: salspawn [-|/<switch>] <executable> [exe params]\n\nAvailable switches:\n  ?,h,H - this help screen\n  c<num> - sets base of SALSPAWN error level to <num>\n\n";
+        WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), helpText, sizeof(helpText) - 1, &written, NULL);
+        Finish(SpawnOutcome::InvalidArguments, ERROR_INVALID_PARAMETER, 0, retBase + 1);
     }
 
     PROCESS_INFORMATION pi;
@@ -196,22 +250,26 @@ void mainCRTStartup()
     {
         DWORD createError = GetLastError();
         HeapFree(GetProcessHeap(), 0, exeName);
-        ExitProcess(createError + retBase * 2);
+        Finish(SpawnOutcome::CreateFailed, createError, 0, createError + retBase * 2);
     }
     HeapFree(GetProcessHeap(), 0, exeName);
 
     if (WaitForSingleObject(pi.hProcess, INFINITE) == WAIT_FAILED)
     {
-        exitCode = GetLastError() + retBase * 3;
-        goto EXIT1;
+        const DWORD error = GetLastError();
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+        Finish(SpawnOutcome::WaitFailed, error, 0, error + retBase * 3);
     }
 
     if (!GetExitCodeProcess(pi.hProcess, &exitCode))
     {
-        exitCode = GetLastError() + retBase * 4;
+        const DWORD error = GetLastError();
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+        Finish(SpawnOutcome::ExitQueryFailed, error, 0, error + retBase * 4);
     }
-EXIT1:
     CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
-    ExitProcess(exitCode);
+    Finish(SpawnOutcome::ChildExited, 0, exitCode, exitCode);
 }

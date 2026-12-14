@@ -1656,22 +1656,10 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
         std::wstring pathW, pathAltW;
         (Configuration.UseAnotherPanelForUnpack ? pathW : pathAltW) = operationDestination.Path();
         const std::wstring fileNameW = AlterFileNameW(archiveNameW.c_str(), Configuration.FileNameFormat, 0, false);
-        if (Configuration.UseSubdirNameByArchiveForUnpack)
-        {
-            // The subdirectory is named after the archive, so it has to be cut from the
-            // wide name too - derived from the mirror it unpacks into a folder called
-            // "???", and two different archives then collide on one folder.
-            std::wstring stemW, extW;
-            sally::unicode::SplitFileNameAndExtension(fileNameW, stemW, extW);
-            for (std::wstring* buff : {&pathW, &pathAltW})
-            {
-                const bool opposite = buff == (Configuration.UseAnotherPanelForUnpack ? &pathW : &pathAltW);
-                if (opposite && !operationDestination.Suggested) continue;
-                if (!buff->empty() && buff->back() != L'\\')
-                    *buff += L'\\';
-                *buff += stemW;
-            }
-        }
+        std::wstring stemW, extW;
+        sally::unicode::SplitFileNameAndExtension(fileNameW, stemW, extW);
+        sally::archives::UnpackDestination destination{pathW, pathAltW, GetPathW(), stemW,
+                                                       Configuration.UseSubdirNameByArchiveForUnpack != FALSE};
         std::wstring maskW = unpackMask != NULL ? unpackMask : L"*.*";
         CTruncatedString str;
         // wide - fileNameW is the audited archive name (see the comment
@@ -1736,9 +1724,10 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
         BOOL delArchiveWhenDone = FALSE;
     DO_AGAIN:
 
-        CUnpackDialog unpackDlg(HWindow, pathW, pathAltW, maskW, &str, &UnpackerConfig, &delArchiveWhenDone);
+        CUnpackDialog unpackDlg(HWindow, destination, maskW, &str, &UnpackerConfig, &delArchiveWhenDone);
         if (unpackDlg.Execute() == IDOK)
         {
+            pathW = destination.Target();
             UpdateWindow(MainWindow->HWindow);
             //--- adjust the archive name to its full form
             int errTextID;

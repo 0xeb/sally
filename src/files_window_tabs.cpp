@@ -257,6 +257,8 @@ void CFilesWindow::CaptureActiveTab(BOOL queryProvider)
         record.Primary = GetPathW();
         record.Secondary.clear();
     }
+    record.ObserveFilesSettings(ShowFoldersInPanel != FALSE, GetViewTemplateIndex(), static_cast<int>(SortType),
+                               ReverseSort != FALSE, FilterEnabled != FALSE, Filter.GetMasksString());
     record.ShowFolders = ShowFoldersInPanel != FALSE;
     record.ViewTemplate = GetViewTemplateIndex();
     record.SortType = (int)SortType;
@@ -714,8 +716,9 @@ void CFilesWindow::TabCommand(int command)
         MainWindow->GetFolderTrees().RetrySynchronization(this, Tabs.ActiveTab().Id);
         break;
     case CM_TAB_SHOWFOLDERS:
-        if (Tabs.ActiveTab().Role == TabRole::Browser)
+        if (Tabs.ActiveTab().Role == TabRole::Browser && !Is(ptZIPArchive))
         {
+            Tabs.ActiveTab().AdoptTreeCompanion();
             ShowFoldersInPanel = !ShowFoldersInPanel; Tabs.ActiveTab().ShowFolders = ShowFoldersInPanel != FALSE;
             RefreshDirectory(); RepaintTabStrip();
         }
@@ -924,6 +927,7 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
             current.Title.clear();
             current.Locked = false;
             current.Role = TabRole::Browser; current.PairKey = 0; current.SyncMarker = 0; current.PendingLocation.reset(); current.ShowFolders = true;
+            current.ClearCopiedTreeIdentity(); current.BeforeTree.reset();
             current.ExpandedFolders.clear(); current.TreeTopFolder.clear(); current.SelectedNames.clear();
             ClearColors(current); // a tab of its own starts uncolored
             current.Kind = LocationKind::Disk;
@@ -938,6 +942,17 @@ void CFilesWindow::SetTabsFromConfig(std::vector<TabRecord> records, std::size_t
         }
         const TabRecord savedActive = records[active];
         Tabs.Replace(std::move(records), active);
+        const bool ordinary = navigateActive && savedActive.Role == TabRole::Browser && !savedActive.PairKey;
+        const bool refreshDisk = ordinary && savedActive.Kind == LocationKind::Disk &&
+            ((ShowFoldersInPanel != FALSE) != savedActive.ShowFolders || GetViewTemplateIndex() != savedActive.ViewTemplate ||
+             static_cast<int>(SortType) != savedActive.SortType || (ReverseSort != FALSE) != savedActive.ReverseSort ||
+             (FilterEnabled != FALSE) != savedActive.FilterEnabled || (savedActive.FilterEnabled &&
+              std::wstring(savedActive.Filter.empty() ? L"*.*" : savedActive.Filter.c_str()) != Filter.GetMasksString()));
+        // An unlinked Files tab has no later EnterBackend activation to restore
+        // its preferences. Install them before archive navigation/capture can
+        // overwrite the saved values with the startup panel defaults.
+        if (ordinary)
+            ApplyTabSettings(savedActive, refreshDisk);
         // The panel is already at its saved disk path (or where the command line put it). An
         // active tab that was inside an archive goes back there.
         if (navigateActive && savedActive.Kind == LocationKind::Archive && Is(ptDisk))

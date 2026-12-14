@@ -15,6 +15,7 @@ enum CSortType
     stSize,
     stAttr
 };
+BOOL ResolveHeaderColumnSort(DWORD id, BOOL extensionInName, BOOL supportSorting, CSortType& result);
 
 void SortFilesAndDirectories(CFilesArray* files, CFilesArray* dirs,
                              CSortType sortType, BOOL reverseSort, BOOL sortDirsByName);

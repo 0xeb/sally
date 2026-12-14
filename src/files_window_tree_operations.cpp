@@ -168,7 +168,7 @@ void CFilesWindow::RunSubjectScript(const sally::commands::PanelActionSubject& s
     script->SetWorkPath1W(subject.Selection.SourcePathW.c_str(), recursive);
     if (!ready || (!script->Count && type != atCountSize))
     {
-        if (script->IsGood() && script->Count == 0 && conversion)
+        if (ready && script->IsGood() && script->Count == 0 && conversion)
             gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_NOFILE_MATCHEDMASK));
         return;
     }

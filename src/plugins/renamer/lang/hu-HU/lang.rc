@@ -106,7 +106,7 @@ BEGIN
     EDITTEXT        IDE_SET,7,17,255,12,ES_AUTOHSCROLL
     LTEXT           "Megjegyzés:\n\nA '-' karaktert használja karakteres tartomány megadásához (pl. A-Z).\n\n'-' karakter megadásához írja azt a megadás elejére vagy végére (pl. -AZ).",IDC_STATIC_2,7,36,255,40
     LTEXT           "']' karakter beszúrásához írja a megadás elejére.\n\n'^' karakter megadásához írja azt bárhova, kivéve a megadás elejére.",IDC_STATIC_3,7,84,255,32
-    LTEXT           "Egy POSIX karakter beszúrásához használja a class-t [:class:], ahol a class egy alpha, alnum, ascii, blank, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit.\n\nFordított perjel beszúrása: \\\\.",IDC_STATIC_4,7,124,255,40
+    LTEXT           "Egy POSIX karakter beszúrásához használja a class-t [:class:], ahol a class egy alpha, alnum, ascii, cntrl, digit, graph, lower, print, punct, space, upper, word, xdigit.\n\nFordított perjel beszúrása: \\\\.",IDC_STATIC_4,7,124,255,40
     DEFPUSHBUTTON   "OK",IDOK,82,171,50,14
     PUSHBUTTON      "Mégse",IDCANCEL,136,171,50,14
 END

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include <vector>
 
 HWND GetTopVisibleParent(HWND hParent);
 BOOL MultiMonGetDefaultWindowPos(HWND hByWnd, POINT* p);
@@ -10,3 +11,5 @@ void MultiMonGetClipRectByWindow(HWND hByWnd, RECT* workClipRect, RECT* monitorC
 void MultiMonCenterWindow(HWND hWindow, HWND hByWnd, BOOL findTopWindow);
 void MultiMonCenterWindowByRect(HWND hWindow, const RECT& clipR, const RECT& byR);
 BOOL MultiMonEnsureRectVisible(RECT* rect, BOOL partialOK);
+// Work areas expressed in WINDOWPLACEMENT's workspace coordinate system.
+std::vector<RECT> MultiMonGetWorkspaceAreas();

@@ -686,6 +686,8 @@ void CAutomationConfigDialog::BrowseDirectory()
     if (selected < 0) return;
     const std::wstring initial = IsWindow(m_hwndSubclassedEdit) ? SPLGetWindowTextOwned(m_hwndSubclassedEdit) :
         sally::automation::GetListViewItemTextOwned(list, selected);
+    std::wstring expanded;
+    if (!g_oAutomationPlugin.ExpandPath(initial.c_str(), expanded)) return;
     // End the native label editor before opening the picker. Cancellation must
     // not delete its empty row until the original list generation is revalidated.
     struct BrowsingScope { bool& Flag; ~BrowsingScope() { Flag = false; } } browsing{m_bBrowsing};
@@ -697,7 +699,7 @@ void CAutomationConfigDialog::BrowseDirectory()
     std::wstring directory;
     const bool accepted = SPLGetTargetDirectoryOwned(SalamanderGeneral, HWindow, HWindow,
         SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRTITLE).c_str(),
-        SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRDESCR).c_str(), directory, FALSE, initial.c_str());
+        SPLLoadStrOwned(SalamanderGeneral, g_hLangInst, IDS_ADDDIRDESCR).c_str(), directory, FALSE, expanded.c_str());
     const bool current = operation.Finish();
     m_bBrowsing = false;
     if (!current) return;

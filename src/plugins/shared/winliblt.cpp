@@ -381,7 +381,7 @@ CWindow::CWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     }
 
-    if ((uMsg == WM_SETTINGCHANGE && PluginDarkMode_OnSettingChange(lParam)) ||
+    if ((uMsg == WM_SETTINGCHANGE && (wParam == SPI_SETHIGHCONTRAST || PluginDarkMode_OnSettingChange(lParam))) ||
         uMsg == WM_THEMECHANGED)
     {
         PluginDarkMode_ApplyTitleBar(hwnd);
@@ -558,11 +558,11 @@ CDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SETTINGCHANGE:
     {
-        if (PluginDarkMode_OnSettingChange(lParam))
+        if ((wParam == SPI_SETHIGHCONTRAST || PluginDarkMode_OnSettingChange(lParam)))
         {
             PluginDarkMode_ApplyTitleBar(HWindow);
             PluginDarkMode_ApplyListTreeThemeRecursive(HWindow);
-            InvalidateRect(HWindow, NULL, TRUE);
+            RedrawWindow(HWindow, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
         }
         break;
     }
@@ -571,7 +571,7 @@ CDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         PluginDarkMode_ApplyTitleBar(HWindow);
         PluginDarkMode_ApplyListTreeThemeRecursive(HWindow);
-        InvalidateRect(HWindow, NULL, TRUE);
+        RedrawWindow(HWindow, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
         break;
     }
     }
@@ -752,6 +752,7 @@ CPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case sally::ui::PropertySheetLanguageFontMessage:
         if (ParentDialog && ParentDialog->LanguageFont) ParentDialog->LanguageFont->Apply(Parent);
+        PluginDarkMode_ApplyDialogTheme(Parent);
         return TRUE;
     case WM_INITDIALOG:
     {
@@ -848,11 +849,11 @@ CPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_SETTINGCHANGE:
     {
-        if (PluginDarkMode_OnSettingChange(lParam))
+        if ((wParam == SPI_SETHIGHCONTRAST || PluginDarkMode_OnSettingChange(lParam)))
         {
             PluginDarkMode_ApplyTitleBar(HWindow);
             PluginDarkMode_ApplyListTreeThemeRecursive(HWindow);
-            InvalidateRect(HWindow, NULL, TRUE);
+            RedrawWindow(HWindow, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
         }
         break;
     }
@@ -861,7 +862,7 @@ CPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         PluginDarkMode_ApplyTitleBar(HWindow);
         PluginDarkMode_ApplyListTreeThemeRecursive(HWindow);
-        InvalidateRect(HWindow, NULL, TRUE);
+        RedrawWindow(HWindow, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
         break;
     }
     }

@@ -67,7 +67,7 @@ public:
 
         if (m_strPrompt && *m_strPrompt)
         {
-            DWORD dwFlags = 0;
+            DWORD dwFlags = STF_END_ELLIPSIS;
             LPCOLESTR s;
             OLECHAR chSep = 0;
 

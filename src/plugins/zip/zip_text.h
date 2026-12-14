@@ -59,11 +59,24 @@ inline bool SetDlgItemZipLegacyText(HWND dialog, int item, const char* bytes)
            SetWindowTextW(GetDlgItem(dialog, item), text.c_str()) != FALSE;
 }
 
-inline bool ReadDlgItemZipLegacyTextExact(HWND dialog, int item, std::string& bytes)
+inline Win32TextConversionResult ReadDlgItemZipLegacyTextResult(HWND dialog, int item, std::string& bytes)
 {
     std::wstring text;
-    return ReadWindowTextOwnedW(GetDlgItem(dialog, item), text) &&
-           EncodeZipLegacyTextExact(text, bytes);
+    const auto control = GetDlgItem(dialog, item);
+    if (!control || !IsWindow(control))
+        return {Win32TextConversionError::InvalidArgument, ERROR_INVALID_WINDOW_HANDLE};
+    DWORD error = ERROR_SUCCESS;
+    if (!ReadWindowTextOwnedW(control, text, &error))
+    {
+        return {error == ERROR_NOT_ENOUGH_MEMORY || error == ERROR_OUTOFMEMORY ? Win32TextConversionError::OutOfMemory : Win32TextConversionError::SystemError,
+                error == ERROR_SUCCESS ? ERROR_INVALID_DATA : error};
+    }
+    return Win32EncodeText(ZIP_LEGACY_CODE_PAGE, text.data(), text.size(), bytes);
+}
+
+inline bool ReadDlgItemZipLegacyTextExact(HWND dialog, int item, std::string& bytes)
+{
+    return ReadDlgItemZipLegacyTextResult(dialog, item, bytes).Succeeded();
 }
 
 // ZIP's legacy parser remains byte-oriented, but application-owned text in that parser is

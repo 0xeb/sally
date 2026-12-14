@@ -277,6 +277,24 @@ EditWordBreakProcUNICODE(LPWSTR text, int current, int textLen, int code)
 const char* BACKSPACE_SUBCLASSPROC = "SALBSSubClass";
 int CALLBACK EditWordBreakProc(char* text, int current, int textLen, int code);
 
+BOOL HandleBackspaceWordEditMessage(HWND hwnd, UINT message, WPARAM key)
+{
+    if (message == WM_CHAR && key == 127)
+        return TRUE;
+    if (message != WM_KEYDOWN || key != VK_BACK ||
+        !(GetKeyState(VK_CONTROL) & 0x8000) ||
+        (GetKeyState(VK_MENU) & 0x8000) || (GetKeyState(VK_SHIFT) & 0x8000))
+        return FALSE;
+    int start = 0, end = 0;
+    SendMessageW(hwnd, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+    // Keep the existing selection/caret convention and native undo ownership.
+    const std::wstring text = GetWindowTextStringW(hwnd);
+    start = EditWordBreakCoreW(text.c_str(), end, end + 1, WB_LEFT);
+    SendMessageW(hwnd, EM_SETSEL, start, end);
+    SendMessageW(hwnd, EM_REPLACESEL, TRUE, (LPARAM)L"");
+    return TRUE;
+}
+
 LRESULT CALLBACK
 BSHandlerSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -289,59 +307,10 @@ BSHandlerSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
         TRACE_E("BSHandlerSubclassProc: OldWndProc == NULL");
         return 0;
     }
+    if (HandleBackspaceWordEditMessage(hwnd, message, wParam))
+        return 0;
     switch (message)
     {
-    case WM_CHAR:
-    {
-        if (wParam == 127) // discard the "Ctrl+Backspace" character
-            return 0;      // we handled it
-        break;
-    }
-
-    case WM_KEYDOWN:
-    {
-        // handles Ctrl+Backspace for deleting a word
-        if (wParam == VK_BACK)
-        {
-            BOOL controlPressed = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-            BOOL altPressed = (GetKeyState(VK_MENU) & 0x8000) != 0;
-            BOOL shiftPressed = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-            if (controlPressed && !altPressed && !shiftPressed)
-            {
-                int iStart, iEnd;
-                SendMessage(hwnd, EM_GETSEL, (WPARAM)&iStart, (LPARAM)&iEnd);
-
-                // if a selection exists, cancel it and move the cursor to the end
-                if (iStart != iEnd)
-                {
-                    SendMessage(hwnd, EM_SETSEL, iEnd, iEnd);
-                    iStart = iEnd;
-                }
-                //          if (iStart == iEnd) // nothing can't be selected
-                //          {
-                // iStart/iEnd come from EM_GETSEL as CHARACTER indices. This
-                // used to read the text narrow and hand the mirror to the narrow word-break
-                // proc, so the boundary it computed indexed a different string from the one
-                // EM_SETSEL then selects - Ctrl+Backspace deleted the wrong range. Read wide
-                // and use the wide proc, so index space is the same on both sides.
-                wchar_t buffW[10000];
-                int len = GetWindowTextLengthW(hwnd);
-                if (len >= 10000 - 1)
-                    break;
-                buffW[0] = 0;
-                GetWindowTextW(hwnd, buffW, 10000);
-
-                // delete the word
-                iStart = EditWordBreakCoreW(buffW, iStart, iStart + 1, WB_LEFT);
-                SendMessage(hwnd, EM_SETSEL, iStart, iEnd);
-                SendMessageW(hwnd, EM_REPLACESEL, TRUE, (LPARAM)L"");
-                //          }
-                return 0; // we handled it
-            }
-        }
-        break;
-    }
-
     case WM_NCDESTROY:
     {
         // Keep the entire subclass chain through WM_NCDESTROY. Autocomplete

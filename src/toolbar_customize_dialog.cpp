@@ -371,7 +371,7 @@ CTBCustomizeDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (DragMode == tbcdDragCurrent)
             {
                 HWND hWindow = WindowFromPoint(dli->ptCursor);
-                if (hWindow == HAvailableLB)
+                if (hWindow == HAvailableLB || index == -1)
                     OnRemove();
                 else if (index != -1)
                 {

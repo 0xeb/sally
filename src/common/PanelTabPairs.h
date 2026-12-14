@@ -29,6 +29,13 @@ enum class PairResult
     Exhausted,
 };
 
+struct TreeExitPlan
+{
+    TabHandle Tree, Companion, ReturnTab;
+    bool CleanupCompanion = false;
+    explicit operator bool() const { return static_cast<bool>(Tree); }
+};
+
 // Value-only two-panel transactions. Native adapters preflight cancellable host
 // transitions before calling these operations; no UI or filesystem work occurs here.
 class PanelTabPairs
@@ -46,6 +53,7 @@ public:
     PairResult Connect(TabHandle first, TabHandle chosen, unsigned marker = 0);
     void Unlink(TabHandle endpoint);
     PairResult LeaveTree(TabHandle owner);
+    TreeExitPlan PlanTreeExit(TabHandle origin) const;
     PairResult Activate(TabHandle member);
     PairResult Duplicate(TabHandle source, TabHandle* duplicate = nullptr);
     PairResult Close(TabHandle owner);
@@ -61,6 +69,8 @@ private:
     std::array<PanelTabSet*, 2> Panels;
     std::uint64_t NextKey = 1;
     std::uint64_t NextLifetime = 1;
+    std::uint64_t NextTreeModeToken = 1;
+    std::uint64_t TakeTreeModeToken();
     static std::size_t Insert(PanelTabSet& set, TabRecord record, std::size_t position);
     static void Remove(PanelTabSet& set, std::size_t index);
     static void Ordinary(TabRecord& record);

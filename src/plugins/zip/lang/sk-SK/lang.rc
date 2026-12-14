@@ -700,3 +700,10 @@ BEGIN
     IDS_ACTION_PREVIEW_ABOUT "O programe"
     IDS_ACTION_PREVIEW_WEBSITE "Webová stránka"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "Text obsahuje znaky, ktoré nemožno uložiť v aktuálnej kódovej stránke Windows."
+    IDS_ZIP_TEXT_LENGTH, "Text prekračuje limit %u bajtov po zakódovaní. Skráťte ho a skúste to znova."
+    IDS_ZIP_TEXT_READ, "Text nemožno načítať. Skúste to znova."
+END

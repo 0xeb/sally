@@ -25,7 +25,7 @@ BEGIN
     DEFPUSHBUTTON   "닫기",IDCANCEL,276,113,50,14
     ICON            "",IDC_MAIN_ICON,11,9,20,20
     LTEXT           "MMViewer %s - Sally용 멀티미디어 뷰어",IDC_ABOUT_TITLE,46,9,283,8
-    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,177,8,SS_NOPREFIX
+    LTEXT           "dummy",IDC_ABOUT_COPYRIGHT,46,19,283,16,SS_NOPREFIX
     ICON            "",IDC_DISKEXPLORER_ICON,11,42,20,20
     LTEXT           "MPEG, ID3 태그 버전 1 및 2, OGG, WMA, VQF, Tracker 파서의",IDC_STATIC_1,46,41,238,8
     LTEXT           "라이선스 제공:",IDC_STATIC_2,46,51,37,8

@@ -1392,60 +1392,47 @@ int StrICmpIgnoreSpacesOnStartAndEnd(const wchar_t* s1, const wchar_t* s2)
 void CSalamanderConnect::ForceRemoveViewer(const wchar_t* mask)
 {
     CALL_STACK_MESSAGE2("CSalamanderConnect::ForceRemoveViewer(%ls)", mask);
-    wchar_t ext2[300]; // used to split found masks (replace ';' with '\0')
     int i;
     for (i = 0; i < MainWindow->ViewerMasks->Count; i++)
     {
         if (MainWindow->ViewerMasks->At(i)->ViewerType == -Index - 1) // correct plug-in
         {
             const wchar_t* m = MainWindow->ViewerMasks->At(i)->Masks->GetMasksString();
-            int len = (int)wcslen(m);
-            if (len > 299)
-                len = 299;
-            wmemcpy(ext2, m, len);
-            ext2[len] = 0;
-            wchar_t* s = ext2 + len;
-            // find and eliminate the extension 'mask', side effect of removing the ';' (replacing it with 0)
-            while (s > ext2)
+            const std::wstring original(m);
+            std::wstring ext2;
+            bool first = true;
+            size_t begin = 0;
+            for (;;)
             {
-                while (--s >= ext2)
+                size_t end = begin;
+                while (end < original.size())
                 {
-                    if (*s == L';')
+                    if (original[end] == L';')
                     {
-                        wchar_t* p = s;
-                        while (--p >= ext2 && *p == L';')
-                            ;
-                        if (((s - p) & 1) == 1)
+                        if (end + 1 == original.size() || original[end + 1] != L';')
                             break;
-                        s = p + 1;
+                        ++end; // doubled semicolon belongs to this mask
                     }
+                    ++end;
                 }
-                if (s >= ext2)
-                    *s = 0;
-                if (StrICmpIgnoreSpacesOnStartAndEnd(s + 1, mask) == 0) // we are looking for this mask, we will delete it
+                const std::wstring part = original.substr(begin, end - begin);
+                if (StrICmpIgnoreSpacesOnStartAndEnd(part.c_str(), mask) != 0)
                 {
-                    int sLen = (int)wcslen(s + 1);
-                    wmemmove(s + 1, s + 1 + sLen + 1, len - ((s + 1) - ext2) - sLen);
-                    if (len > sLen + 1)
-                        len -= sLen + 1;
-                    else
-                        ext2[(len = 0)] = 0;
+                    if (!first)
+                        ext2 += L';';
+                    ext2 += part;
+                    first = false;
                 }
+                if (end == original.size())
+                    break;
+                begin = end + 1;
             }
-            // restore ';'
-            s = ext2;
-            while (s - ext2 < len)
+            if (!ext2.empty())
             {
-                if (*s == 0)
-                    *s = L';';
-                s++;
-            }
-            if (ext2[0] != 0) // mask changed
-            {
-                if (wcscmp(ext2, m) != 0)
+                if (ext2 != original)
                 {
                     MainWindow->EnterViewerMasksCS();
-                    MainWindow->ViewerMasks->At(i)->Set(ext2, L"", L"", L"");
+                    MainWindow->ViewerMasks->At(i)->Set(ext2.c_str(), L"", L"", L"");
                     MainWindow->MarkFileChoicesChanged();
                     MainWindow->LeaveViewerMasksCS();
                 }
@@ -4409,7 +4396,9 @@ CPluginData::CreateImageList(BOOL gray)
     if (srcList == NULL)
         return NULL; // the plugin has no bitmap assigned
 
-    HIMAGELIST ret = srcList->GetImageList();
+    // the plugin icons are 16x16; show them at the size of Sally's own menu icons (scaled with the system DPI)
+    int iconSize = GetIconSizeForSystemDPI(ICONSIZE_16);
+    HIMAGELIST ret = srcList->GetImageListScaled(iconSize, iconSize);
     if (deleteSrcList)
         delete srcList;
     return ret;

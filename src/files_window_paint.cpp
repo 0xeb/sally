@@ -11,6 +11,7 @@
 #include "filesbox.h"
 #include "shiconov.h"
 #include "common/PanelTextPainter.h"
+#include "common/TileGeometry.h"
 #include "common/Win32LocaleText.h"
 #include <limits>
 #include "common/text/CaseFolding.h"
@@ -129,6 +130,7 @@ void CFilesWindow::SetFontAndColors(HDC hDC, CHighlightMasksItem* highlightMasks
     }
     COLORREF bk = GetCOLORREF(*bkColor);
     SetBkColor(hDC, bk);
+    SetTextColor(hDC, ResolveHighlightTextColor(GetTextColor(hDC), bk, DarkMode_ShouldUseDark()));
 }
 
 //****************************************************************************
@@ -854,14 +856,11 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 COLORREF bkClr = GetCOLORREF(*bkColor);
                 if (DarkMode_ShouldUseDark() && highlightMasksItem != NULL)
                 {
-                    BYTE fgGray = GetGrayscaleFromRGB(GetRValue(fgClr), GetGValue(fgClr), GetBValue(fgClr));
-                    if (fgGray < 96)
-                        fgClr = GetCOLORREF((fullRowHighlight && isItemFocusedOrEditMode) ? CurrentColors[ITEM_FG_HIGHLIGHT] : CurrentColors[ITEM_FG_NORMAL]);
                     BYTE bkGray = GetGrayscaleFromRGB(GetRValue(bkClr), GetGValue(bkClr), GetBValue(bkClr));
                     if (bkGray > 160)
                         bkClr = GetCOLORREF((fullRowHighlight && isItemFocusedOrEditMode) ? CurrentColors[ITEM_BK_HIGHLIGHT] : CurrentColors[ITEM_BK_NORMAL]);
                 }
-                SetTextColor(hDC, fgClr);
+                SetTextColor(hDC, ResolveHighlightTextColor(fgClr, bkClr, DarkMode_ShouldUseDark()));
                 SetBkColor(hDC, bkClr);
                 if (drawFlags & DRAWFLAG_MASK) // mask is b&w; we must not paint a colored background into it
                     SetBkColor(hDC, RGB(255, 255, 255));
@@ -1597,7 +1596,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
         if (isItemUpDir)
         {
             out1Len = 0;
-            maxWidth = (GetViewMode() == vmThumbnails) ? ListBox->ThumbnailWidth : 32;
+            maxWidth = (GetViewMode() == vmThumbnails) ? ListBox->ThumbnailWidth : GetIconSizePx(ICONSIZE_32);
             out1Width = maxWidth;
             out2Len = 0;
         }
@@ -1898,7 +1897,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
 
         // icon position
         int iconX = rect.left + TILE_LEFT_MARGIN;
-        int iconY = rect.top + (rect.bottom - rect.top - iconH) / 2; // center it
+        int iconY = rect.top + TileIconOffsetY(rect.bottom - rect.top, iconH);
 
         // outer rectangle from which we clear towards the inner one
         RECT outerRect = rect;
@@ -2111,7 +2110,7 @@ BOOL StateImageList_Draw(CIconList* iconList, int imageIndex, HDC hDC, int xDst,
     if (iconSize == ICONSIZE_48 && overlayRect == NULL)
     {
         iconSize = ICONSIZE_32;
-        yOverlayDst += 48 - 32;
+        yOverlayDst += GetIconSizePx(ICONSIZE_48) - GetIconSizePx(ICONSIZE_32);
     }
 
     int iconW = GetIconSizePx(iconSize);

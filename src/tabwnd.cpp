@@ -473,7 +473,7 @@ void CTabWindow::Paint(HDC hDC)
             RECT accent = {tab.left, tab.top, tab.right, tab.top + ActiveLineSize()};
             FillSolid(dc, accent, colored ? shades.Line : activePanel ? GetSysColor(COLOR_HIGHLIGHT) : (dark ? RGB(90, 90, 96) : GetSysColor(COLOR_GRAYTEXT)));
         }
-        RECT side = {tab.right, tab.top + (active ? ActiveLineSize() : 2), tab.right + 1, tab.bottom - 1};
+        RECT side = {tab.right, 1, tab.right + 1, tab.bottom - 1};
         FillSolid(dc, side, edge);
 
         const std::wstring title = PresentationTitle(i);
@@ -562,7 +562,7 @@ void CTabWindow::Paint(HDC hDC)
         const BOOL full = tabs.IsFull() || (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->HasErrorView(FilesWindow));
         RECT button = {Layout.NewTabLeft, 3, client.right, client.bottom};
         FillSolid(dc, button, TabBackground(FALSE, activePanel, HotNewTab && !full));
-        RECT side = {button.left, button.top + 2, button.left + 1, button.bottom - 1};
+        RECT side = {button.left, 1, button.left + 1, button.bottom - 1};
         FillSolid(dc, side, edge);
         SetTextColor(dc, full ? (dark ? RGB(110, 110, 116) : GetSysColor(COLOR_GRAYTEXT)) : TabText(FALSE, activePanel, FALSE));
         DrawTextW(dc, L"+", 1, &button, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
@@ -573,7 +573,9 @@ void CTabWindow::Paint(HDC hDC)
     if (tabs.Active() < Layout.Slots.size() && Layout.Slots[tabs.Active()].Visible)
     {
         RECT open = {Layout.Slots[tabs.Active()].Left, client.bottom - 1, Layout.Slots[tabs.Active()].Right - 1, client.bottom};
-        FillSolid(dc, open, TabBackground(TRUE, activePanel, FALSE));
+        TabColorShades shades{};
+        const BOOL colored = tabColors && ShadesFor(tabs.At(tabs.Active()).ColorFor(dark != FALSE), dark != FALSE, shades);
+        FillSolid(dc, open, colored ? shades.Tint : TabBackground(TRUE, activePanel, FALSE));
     }
 
     SelectObject(dc, oldFont);
@@ -610,15 +612,27 @@ void CTabWindow::ShowTabMenu(std::size_t index, POINT screen, unsigned mode)
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STATE | MENU_MASK_STRING;
     mii.Type = MENU_TYPE_STRING;
     auto add = [&](UINT text, DWORD id, DWORD state) {
-        mii.String = LoadStrW(text);
+        std::wstring label = LoadStrW(text);
+        if (id == CM_TAB_TREE)
+        {
+            const auto tab = label.find(L'\t');
+            if (tab != std::wstring::npos) label.resize(tab);
+            const auto& actions = sally::commands::MainActions(*MainWindow);
+            const auto context = index == tabs.Active() ? actions.ShortcutContext(FilesWindow) :
+                tabs.At(index).Role == TabRole::Tree ? L"core.main.panel.tree.browse" : L"core.main.panel.browse";
+            const auto shortcut = actions.ShortcutText(L"core.tabs.tree", context);
+            if (!shortcut.empty()) label += L'\t' + shortcut;
+        }
+        mii.String = label.data();
         mii.ID = id;
         mii.State = state;
         menu.InsertItem(0xffffffff, TRUE, &mii);
     };
     const BOOL owned = index < tabs.Count() && tabs.At(index).Role == TabRole::OwnedFiles;
     const BOOL tree = index < tabs.Count() && tabs.At(index).Role == TabRole::Tree;
-    const BOOL canTree = index < tabs.Count() && !owned && tabs.At(index).Kind == LocationKind::Disk && sally::tree::IsLocalTreeLocation(tabs.At(index).Primary);
-    add(IDS_TREE_TOGGLE, CM_TAB_TREE, !canTree ? MENU_STATE_GRAYED : tree ? MENU_STATE_CHECKED : 0);
+    const BOOL treeMode = index < tabs.Count() && MainWindow->GetFolderTrees().IsTreeMode(FilesWindow, index);
+    const BOOL canTree = treeMode || (index < tabs.Count() && !owned && tabs.At(index).Kind == LocationKind::Disk && sally::tree::IsLocalTreeLocation(tabs.At(index).Primary));
+    add(host.ToggleLabelResource(FilesWindow, index), CM_TAB_TREE, !canTree ? MENU_STATE_GRAYED : treeMode ? MENU_STATE_CHECKED : 0);
     if (tree)
     {
         add(IDS_MENU_LEFT_SORTBY, IDC_TREE_SORT, 0);
@@ -681,7 +695,12 @@ void CTabWindow::ShowTabMenu(std::size_t index, POINT screen, unsigned mode)
     auto* markerPopup = markers.get(); if (menu.InsertItem(0xffffffff, TRUE, &popup)) markers.release();
     add(IDS_SYNC_RETRY, CM_TAB_SYNC_RETRY, host.CanRetrySynchronization(FilesWindow, sourceId) ? 0 : MENU_STATE_GRAYED);
     if (host.HasErrorView(FilesWindow, sourceId)) add(IDS_SYNC_RETURN, CM_TAB_SYNC_RETURN, 0);
-    if (!tree) add(IDS_SYNC_SHOWFOLDERS, CM_TAB_SHOWFOLDERS, tabs.At(index).ShowFolders ? MENU_STATE_CHECKED : 0);
+    if (!tree)
+    {
+        const bool archive = tabs.At(index).Kind == sally::tabs::LocationKind::Archive;
+        add(IDS_SYNC_SHOWFOLDERS, CM_TAB_SHOWFOLDERS, archive ? MENU_STATE_CHECKED | MENU_STATE_GRAYED :
+            tabs.At(index).ShowFolders ? MENU_STATE_CHECKED : 0);
+    }
     menu.InsertItem(0xffffffff, TRUE, &separator);
     add(IDS_MENU_TAB_NEW, CM_TAB_NEW, host.HasErrorView(FilesWindow, sourceId) ? MENU_STATE_GRAYED : 0);
     add(IDS_MENU_TAB_DUPLICATE, CM_TAB_DUPLICATE, (owned || host.HasErrorView(FilesWindow, sourceId)) ? MENU_STATE_GRAYED : 0);
@@ -728,6 +747,7 @@ void CTabWindow::ShowTabMenu(std::size_t index, POINT screen, unsigned mode)
     }
     if (command == CM_TAB_SHOWFOLDERS)
     {
+        if (tabs.At(index).Kind == sally::tabs::LocationKind::Archive) return;
         tabs.At(index).ShowFolders = !tabs.At(index).ShowFolders;
         if (index == tabs.Active()) { FilesWindow->ShowFoldersInPanel = tabs.At(index).ShowFolders; FilesWindow->RefreshDirectory(); }
         FilesWindow->RepaintTabStrip(); return;
@@ -1035,12 +1055,14 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HotIndex = hot;
             HotClose = hotClose;
             HotNewTab = hotNewTab;
-            if (hotNewTab)
-                SetCurrentToolTip(HWindow, kNewTabToolTip);
-            else
-                SetCurrentToolTip(hot != PanelTabSet::npos ? HWindow : NULL, (DWORD)(hot + 1));
             InvalidateRect(HWindow, NULL, FALSE);
         }
+        // Keyboard and menu activity can clear the shared tooltip while the pointer
+        // remains over the same tab. Rearm it independently of hover repainting.
+        if (hotNewTab)
+            SetCurrentToolTip(HWindow, kNewTabToolTip);
+        else
+            SetCurrentToolTip(hot != PanelTabSet::npos ? HWindow : NULL, (DWORD)(hot + 1));
         if (!TrackingLeave)
         {
             TRACKMOUSEEVENT tme = {sizeof(tme)};
@@ -1059,7 +1081,7 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HotIndex = PanelTabSet::npos;
             HotClose = FALSE;
             HotNewTab = FALSE;
-            SetCurrentToolTip(NULL, 0);
+            ClearCurrentToolTip(HWindow);
             InvalidateRect(HWindow, NULL, FALSE);
         }
         break;
@@ -1071,11 +1093,22 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         text[0] = 0;
         if ((DWORD)wParam == kNewTabToolTip)
         {
-            // The menu's New Tab label without its mnemonic and shortcut column, or the limit.
-            const std::wstring label = MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->HasErrorView(FilesWindow)
-                                           ? std::wstring(LoadStrW(IDS_ACTION_UNAVAILABLE)) : FilesWindow->Tabs.IsFull()
-                                           ? FormatStrW(LoadStrW(IDS_TAB_LIMIT), (int)PanelTabSet::kMaxTabs)
-                                           : sally::tabs::NewTabButtonLabel(LoadStrW(IDS_MENU_TAB_NEW));
+            std::wstring label;
+            if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->HasErrorView(FilesWindow))
+                label = LoadStrW(IDS_ACTION_UNAVAILABLE);
+            else if (FilesWindow->Tabs.IsFull())
+                label = FormatStrW(LoadStrW(IDS_TAB_LIMIT), (int)PanelTabSet::kMaxTabs);
+            else
+            {
+                label = sally::tabs::NewTabButtonLabel(LoadStrW(IDS_MENU_TAB_NEW));
+                if (MainWindow)
+                {
+                    const auto& actions = sally::commands::MainActions(*MainWindow);
+                    const auto shortcut = actions.ShortcutText(L"core.tabs.new", actions.ShortcutContext(FilesWindow));
+                    if (!shortcut.empty())
+                        label += L" (" + shortcut + L")";
+                }
+            }
             wcsncpy_s(text, TOOLTIP_TEXT_MAX, label.c_str(), _TRUNCATE);
             return 0;
         }
@@ -1204,7 +1237,25 @@ CTabWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_CONTEXTMENU:
         return 0; // handled in WM_RBUTTONUP (no panel context menu for the strip)
 
-    case WM_MOUSEWHEEL:      // delivered when Windows scrolls inactive windows
+    case WM_MOUSEWHEEL:
+    {
+        // The hook forwards queued wheel messages without removing the original.
+        // Follow the panel's fallback route when a driver bypasses that hook.
+        if (MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (GetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
+            return 0;
+        MouseWheelMSGThroughHook = FALSE;
+        MouseWheelMSGTime = GetTickCount();
+        MSG message{};
+        const DWORD position = GetMessagePos();
+        message.pt = {GET_X_LPARAM(position), GET_Y_LPARAM(position)};
+        message.message = WM_MOUSEWHEEL;
+        message.hwnd = HWindow;
+        message.wParam = wParam;
+        message.lParam = lParam;
+        PostMouseWheelMessage(&message);
+        return 0;
+    }
+
     case WM_USER_MOUSEWHEEL: // Sally's wheel hook sends the window under the cursor this
     {
         if ((MainWindow != NULL && MainWindow->HasLockedUI()) || FilesWindow->Tabs.Count() < 2)

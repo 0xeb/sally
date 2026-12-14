@@ -93,6 +93,8 @@ std::size_t PanelTabSet::InsertAfterActive(TabRecord record, bool atEnd)
     record.Locked = false;
     record.Role = TabRole::Browser;
     record.PairKey = 0; record.SyncMarker = 0; record.PendingLocation.reset();
+    record.ClearCopiedTreeIdentity();
+    record.BeforeTree.reset();
     record.ExpandedFolders.clear();
     record.TreeTopFolder.clear();
     const std::size_t at = atEnd ? Tabs.size() : ActiveIndex + 1;
@@ -157,6 +159,7 @@ bool PanelTabSet::SetLocked(std::size_t index, bool locked)
 {
     if (index >= Tabs.size())
         return false;
+    if (locked) Tabs[index].AdoptTreeCompanion();
     Tabs[index].Locked = locked;
     return true;
 }
@@ -167,7 +170,9 @@ bool PanelTabSet::SetColor(std::size_t index, bool dark, TabColor color)
         return false;
     if (static_cast<int>(color) >= kTabColorCount)
         color = TabColor::Default;
-    (dark ? Tabs[index].DarkColor : Tabs[index].LightColor) = color;
+    auto& previous = dark ? Tabs[index].DarkColor : Tabs[index].LightColor;
+    if (previous != color) Tabs[index].AdoptTreeCompanion();
+    previous = color;
     return true;
 }
 
@@ -178,7 +183,9 @@ bool PanelTabSet::Rename(std::size_t index, const std::wstring& title)
     // surrounding blanks are not part of a name
     const std::size_t first = title.find_first_not_of(L" \t");
     const std::size_t last = title.find_last_not_of(L" \t");
-    Tabs[index].Title = first == std::wstring::npos ? std::wstring() : title.substr(first, last - first + 1);
+    auto trimmed = first == std::wstring::npos ? std::wstring() : title.substr(first, last - first + 1);
+    if (trimmed != Tabs[index].Title) Tabs[index].AdoptTreeCompanion();
+    Tabs[index].Title = std::move(trimmed);
     return true;
 }
 
@@ -190,6 +197,7 @@ std::size_t PanelTabSet::ReopenClosed()
     const std::uint32_t id = TakeId();
     if (!id) return npos;
     record.Lifetime = id; record.PairKey = 0; record.SyncMarker = 0; record.PendingLocation.reset();
+    record.ClearCopiedTreeIdentity();
     const std::size_t at = ActiveIndex + 1;
     Tabs.insert(Tabs.begin() + static_cast<std::ptrdiff_t>(at), std::move(record));
     Tabs[at].Id = id;
@@ -396,6 +404,20 @@ TabValues Encode(const TabRecord& record)
     TabValues values;
     values.Numbers[kTabValueKind] = static_cast<DWORD>(record.Kind);
     values.Numbers[kTabValueSchema] = 2;
+    if (record.TreeModeEntry || record.TreeModeReturn || record.ReturnAnchor || record.BeforeTree)
+    {
+        std::vector<std::wstring> mode{L"1", std::to_wstring(record.TreeModeEntry), std::to_wstring(record.TreeModeReturn),
+            std::to_wstring(record.ReturnAnchor), record.TreeModeCompanion ? L"1" : L"0", record.TreeModeCleanup ? L"1" : L"0",
+            record.BeforeTree ? L"1" : L"0"};
+        if (record.BeforeTree)
+        {
+            const auto& before = *record.BeforeTree;
+            mode.insert(mode.end(), {before.ShowFolders ? L"1" : L"0", std::to_wstring(before.ViewTemplate),
+                std::to_wstring(before.SortType), before.ReverseSort ? L"1" : L"0", before.FilterEnabled ? L"1" : L"0",
+                before.Filter, before.Folder});
+        }
+        values.Strings[kTabValueTreeMode] = EncodeNames(mode);
+    }
     values.Numbers[kTabValuePresentation] = record.Role == TabRole::Tree ? 1 : 0;
     values.Numbers[kTabValueShowFolders] = record.ShowFolders ? 1 : 0;
     values.Numbers[kTabValueMarker] = record.SyncMarker;
@@ -508,6 +530,44 @@ bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, Tab
     };
     record.LightColor = color(kTabValueLightColor);
     record.DarkColor = color(kTabValueDarkColor);
+    if (current)
+    {
+        const auto mode = DecodeNames(text(kTabValueTreeMode));
+        std::vector<std::uint64_t> numbers;
+        bool valid = (mode.size() == 7 || mode.size() == 14) && mode[0] == L"1";
+        const auto count = mode.size() == 14 ? 12u : 7u;
+        for (size_t i = 1; valid && i < count; ++i)
+        {
+            std::uint64_t value = 0;
+            valid = !mode[i].empty();
+            for (const auto digit : mode[i])
+            {
+                if (digit < L'0' || digit > L'9' || value > (UINT64_MAX - (digit - L'0')) / 10)
+                { valid = false; break; }
+                value = value * 10 + digit - L'0';
+            }
+            if (value == UINT64_MAX) valid = false;
+            numbers.push_back(value);
+        }
+        if (valid)
+        {
+            valid = numbers[3] <= 1 && numbers[4] <= 1 && numbers[5] <= 1 &&
+                    ((mode.size() == 14) == (numbers[5] == 1)) &&
+                    (numbers[0] || (!numbers[1] && !numbers[3] && !numbers[4])) &&
+                    (!numbers[4] || numbers[3]) && (!numbers[3] || !numbers[1]);
+            if (mode.size() == 14)
+                valid = valid && record.Role == TabRole::Tree && !mode[13].empty() && numbers[6] <= 1 && numbers[7] < static_cast<unsigned>(viewTemplateCount) &&
+                        numbers[8] <= static_cast<unsigned>(maxSortType) && numbers[9] <= 1 && numbers[10] <= 1;
+        }
+        if (valid)
+        {
+            record.TreeModeEntry = numbers[0]; record.TreeModeReturn = numbers[1]; record.ReturnAnchor = numbers[2];
+            record.TreeModeCompanion = numbers[3] != 0; record.TreeModeCleanup = numbers[4] != 0;
+            if (mode.size() == 14 && record.Role == TabRole::Tree)
+                record.BeforeTree = FilesTabPreferences{numbers[6] != 0, static_cast<int>(numbers[7]), static_cast<int>(numbers[8]),
+                    numbers[9] != 0, numbers[10] != 0, mode[12], mode[13]};
+        }
+    }
     record.Dormant = true;
     return true;
 }

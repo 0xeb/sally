@@ -1963,16 +1963,21 @@ BOOL CFTPOpenedFile::Set(const CFtpTextCodec& codec, int myUID, const wchar_t* u
         std::wstring stagedName;
         const char* pathBytes = path != NULL ? path : "";
         const char* nameBytes = name != NULL ? name : "";
+        std::string stagedWireName;
+        const auto nameStatus = codec.DecodeForComparison(nameBytes, strlen(nameBytes), stagedName);
         if (!FtpStoreWideText(user != NULL ? user : L"", stagedUser) ||
             !FtpStoreWideText(host != NULL ? host : L"", stagedHost) ||
             !codec.Decode(pathBytes, strlen(pathBytes), stagedPath) ||
-            !codec.Decode(nameBytes, strlen(nameBytes), stagedName))
+            nameStatus == CFtpTextDecodeStatus::Failure ||
+            !FtpStoreProtocolBytes(nameBytes, stagedWireName))
             return FALSE;
 
         User.swap(stagedUser);
         Host.swap(stagedHost);
         Path.swap(stagedPath);
         Name.swap(stagedName);
+        WireName.swap(stagedWireName);
+        NameDecoded = nameStatus == CFtpTextDecodeStatus::Success;
         UID = myUID;
         AccessType = accessType;
         Port = port;
@@ -1997,18 +2002,19 @@ BOOL CFTPOpenedFile::IsSameFile(const CFtpTextCodec& codec, const wchar_t* user,
         std::wstring otherName;
         const char* pathBytes = path != NULL ? path : "";
         const char* nameBytes = name != NULL ? name : "";
+        const auto nameStatus = codec.DecodeForComparison(nameBytes, strlen(nameBytes), otherName);
         if (!FtpStoreWideText(user != NULL ? user : L"", otherUser) ||
             !FtpStoreWideText(host != NULL ? host : L"", otherHost) ||
             !codec.Decode(pathBytes, strlen(pathBytes), otherPath) ||
-            !codec.Decode(nameBytes, strlen(nameBytes), otherName))
+            nameStatus == CFtpTextDecodeStatus::Failure)
             return FALSE;
 
         return User == otherUser &&
                CompareStringOrdinal(Host.c_str(), -1, otherHost.c_str(), -1, TRUE) == CSTR_EQUAL &&
                Port == port &&
                FTPIsPrefixOfServerPathW(pathType, Path.c_str(), otherPath.c_str(), TRUE) &&
-               (FTPIsCaseSensitive(pathType) ? Name == otherName :
-                                                CompareStringOrdinal(Name.c_str(), -1, otherName.c_str(), -1, TRUE) == CSTR_EQUAL);
+               (!NameDecoded || nameStatus == CFtpTextDecodeStatus::InvalidInput ? WireName == nameBytes : FTPIsCaseSensitive(pathType) ? Name == otherName
+                                                                                                                                        : CompareStringOrdinal(Name.c_str(), -1, otherName.c_str(), -1, TRUE) == CSTR_EQUAL);
     }
     catch (...)
     {

@@ -1,7 +1,9 @@
-// SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
+﻿// SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "save_format.h"
+#include "exif_highlight.h"
 #include "SallyUrls.h"
 
 #include <algorithm>
@@ -598,7 +600,7 @@ private:
             ~CancelBrowse() { State.Finish(Ticket, std::nullopt); }
         } guard{m_actionState, *browse};
         std::wstring chosen;
-        const bool accepted = SPLGetTargetDirectoryOwned(DialogGeneral, HWindow, HWindow, initial.c_str(),
+        const bool accepted = SPLGetTargetDirectoryOwned(DialogGeneral, HWindow, HWindow, ViewerText(IDS_PLUGINNAME),
             ViewerText(IDS_SELECTTARGETDIR), chosen, FALSE, initial.c_str()) != FALSE;
         if (!m_actionState.Live() || !HWindow || !IsWindow(HWindow)) return SALLY_ACTION_STALE_ORIGIN;
         SyncFromControls(); // catches programmatic edits/radio changes during the nested picker
@@ -1109,7 +1111,7 @@ private:
         CheckDlgButton(HWindow, IDC_IMGEXIF_GROUP, m_actionState.Grouped() ? BST_CHECKED : BST_UNCHECKED);
         const auto entry = m_actionState.Focus();
         CheckDlgButton(HWindow, IDC_IMGEXIF_HIGHLIGHT,
-            entry >= 0 && m_actionState.Highlighted(m_entries[static_cast<size_t>(entry)].Tag) ? BST_CHECKED : BST_UNCHECKED);
+                       entry >= 0 && IsHighlighted(m_entries[static_cast<size_t>(entry)]) ? BST_CHECKED : BST_UNCHECKED);
         for (const auto command : {IDC_IMGEXIF_GROUP, IDC_IMGEXIF_HIGHLIGHT, IDC_IMGEXIF_COPY})
         {
             MetadataActionKind kind{};
@@ -1140,7 +1142,7 @@ private:
         query->Flags = dialog.ActionAvailable(action->Command) ? SALLY_ACTION_AVAILABLE : 0;
         if ((action->Command == IDC_IMGEXIF_GROUP && dialog.m_actionState.Grouped()) ||
             (action->Command == IDC_IMGEXIF_HIGHLIGHT && dialog.m_actionState.Focus() >= 0 &&
-             dialog.m_actionState.Highlighted(dialog.m_entries[static_cast<size_t>(dialog.m_actionState.Focus())].Tag)))
+             dialog.IsHighlighted(dialog.m_entries[static_cast<size_t>(dialog.m_actionState.Focus())])))
             query->Flags |= SALLY_ACTION_CHECKED;
         query->ReasonLength = 0;
         return SALLY_ACTION_OK;
@@ -1255,9 +1257,9 @@ private:
         ListView_InsertColumn(m_list, index, &column);
     }
 
-    bool IsHighlighted(uint16_t tag) const
+    bool IsHighlighted(const ImageExifEntry& entry) const
     {
-        return m_actionState.Highlighted(tag);
+        return m_actionState.Highlighted(ExifHighlightKey(entry.Group, entry.Tag));
     }
 
     int FocusedEntry() const
@@ -1287,7 +1289,7 @@ private:
         {
             for (size_t i = 0; i < m_entries.size(); ++i)
             {
-                const bool highlighted = IsHighlighted(m_entries[i].Tag);
+                const bool highlighted = IsHighlighted(m_entries[i]);
                 if (grouped && highlighted != (pass == 0))
                     continue;
                 LVITEMW lvi = {};
@@ -1317,7 +1319,8 @@ private:
     void ToggleHighlight()
     {
         const int entry = m_actionState.Focus();
-        if (entry >= 0 && m_actionState.ToggleHighlight(m_entries[static_cast<size_t>(entry)].Tag)) FillList();
+        if (entry >= 0 && m_actionState.ToggleHighlight(ExifHighlightKey(m_entries[static_cast<size_t>(entry)].Group, m_entries[static_cast<size_t>(entry)].Tag)))
+            FillList();
     }
 
     void ShowFocusedInfo()
@@ -1333,7 +1336,7 @@ private:
         swprintf(tag, std::size(tag), L"0x%04X", static_cast<unsigned>(item.Tag));
         const std::wstring info = item.Name + L" (" + tag + L", " + item.Group + L")\r\n" + item.Value;
         SetDlgItemTextW(HWindow, IDC_IMGEXIF_INFO, info.c_str());
-        CheckDlgButton(HWindow, IDC_IMGEXIF_HIGHLIGHT, IsHighlighted(item.Tag) ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(HWindow, IDC_IMGEXIF_HIGHLIGHT, IsHighlighted(item) ? BST_CHECKED : BST_UNCHECKED);
     }
 
     bool HandleListNotify(NMHDR* header, LRESULT& result)
@@ -1351,7 +1354,7 @@ private:
             if (draw->nmcd.dwDrawStage == CDDS_ITEMPREPAINT)
             {
                 const size_t entry = static_cast<size_t>(draw->nmcd.lItemlParam);
-                if (entry < m_entries.size() && IsHighlighted(m_entries[entry].Tag))
+                if (entry < m_entries.size() && IsHighlighted(m_entries[entry]))
                 {
                     draw->clrTextBk = RGB(255, 255, 0);
                     draw->clrText = RGB(0, 0, 0);
@@ -1433,9 +1436,9 @@ private:
                 item.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_ID | MENU_MASK_STATE;
                 item.Type = MENU_TYPE_STRING; item.String = text.data(); item.ID = static_cast<DWORD>(button);
                 item.State = (button == IDC_IMGEXIF_HIGHLIGHT ? MENU_STATE_DEFAULT : 0) |
-                    (button == IDC_IMGEXIF_GROUP && m_actionState.Grouped() ? MENU_STATE_CHECKED : 0) |
-                    (button == IDC_IMGEXIF_HIGHLIGHT && m_actionState.Focus() >= 0 && IsHighlighted(m_entries[static_cast<size_t>(m_actionState.Focus())].Tag) ? MENU_STATE_CHECKED : 0) |
-                    (!ActionAvailable(button, true) ? MENU_STATE_GRAYED : 0);
+                             (button == IDC_IMGEXIF_GROUP && m_actionState.Grouped() ? MENU_STATE_CHECKED : 0) |
+                             (button == IDC_IMGEXIF_HIGHLIGHT && m_actionState.Focus() >= 0 && IsHighlighted(m_entries[static_cast<size_t>(m_actionState.Focus())]) ? MENU_STATE_CHECKED : 0) |
+                             (!ActionAvailable(button, true) ? MENU_STATE_GRAYED : 0);
             }
             popup->InsertItem(0xFFFFFFFF, TRUE, &item);
         }
@@ -1610,7 +1613,11 @@ struct SaveAsHookState
 {
     SaveAsRequest* Request = nullptr;
     bool Expanded = false;
-    DialogActionWindow Actions;
+    std::unique_ptr<DialogActionWindow> Actions;
+    HWND Hook = nullptr;
+    HWND Common = nullptr;
+    ImageSaveFormat DisplayedFormat = ImageSaveFormat::Png;
+    bool RefreshQueued = false;
 };
 
 RECT ChildRect(HWND parent, HWND child)
@@ -1691,11 +1698,11 @@ int LowestSaveAsOptionBottom(HWND dialog)
     return (std::max)(flip.bottom, jpeg.bottom);
 }
 
-ImageSaveFormat SaveAsFormat(const SaveAsRequest& request, DWORD filterIndex)
+ImageSaveFormat SaveAsFormat(const SaveAsRequest& request, DWORD filterIndex, std::wstring_view filename)
 {
     if (filterIndex >= 1 && filterIndex <= request.FilterFormats.size())
-        return request.FilterFormats[filterIndex - 1];
-    return ImageSaveFormat::Png;
+        return ResolveImageSaveFormat(filename, request.FilterFormats[filterIndex - 1]);
+    return ResolveImageSaveFormat(filename, ImageSaveFormat::Png);
 }
 
 void FillSaveAsCompression(HWND dialog, ImageSaveFormat format, ViewerTiffCompression selected)
@@ -1775,6 +1782,67 @@ void ReadSaveAsOptions(HWND dialog, SaveAsRequest& request, ImageSaveFormat form
     request.Flip = static_cast<SaveAsFlip>((std::max)(LRESULT(0), SendDlgItemMessageW(dialog, IDC_SAVE_FLIP, CB_GETCURSEL, 0, 0)));
 }
 
+constexpr UINT SaveAsFormatRefresh = WM_APP + 0x3c2;
+
+std::wstring CurrentSaveAsName(HWND common)
+{
+    LRESULT capacity = SendMessageW(common, CDM_GETSPEC, 0, 0);
+    while (capacity > 0)
+    {
+        std::wstring value(static_cast<size_t>(capacity), L'\0');
+        const LRESULT needed = SendMessageW(common, CDM_GETSPEC, value.size(), reinterpret_cast<LPARAM>(value.data()));
+        if (needed <= 0)
+            break;
+        if (static_cast<size_t>(needed) <= value.size())
+        {
+            value.resize(wcslen(value.c_str()));
+            return value;
+        }
+        capacity = needed;
+    }
+    if (GetDlgItem(common, 1148))
+        return SPLGetDlgItemTextOwned(common, 1148);
+    return SPLGetDlgItemTextOwned(common, 1152);
+}
+
+void RefreshSaveAsFormat(HWND dialog, SaveAsHookState& state, DWORD filter, const wchar_t* accepted = nullptr)
+{
+    ReadSaveAsOptions(dialog, *state.Request, state.DisplayedFormat);
+    const auto filename = accepted ? std::wstring(accepted) : CurrentSaveAsName(state.Common);
+    const auto format = SaveAsFormat(*state.Request, filter, filename);
+    if (format != state.DisplayedFormat)
+    {
+        state.DisplayedFormat = format;
+        FillSaveAsCompression(dialog, format, state.Request->TiffCompression);
+        UpdateSaveAsControls(dialog, state, format);
+    }
+    state.Actions->RefreshInputs();
+}
+
+void QueueSaveAsFormatRefresh(SaveAsHookState& state)
+{
+    if (state.Hook && !state.RefreshQueued)
+        state.RefreshQueued = PostMessageW(state.Hook, SaveAsFormatRefresh, 0, 0) != FALSE;
+}
+
+LRESULT CALLBACK ObserveSaveAsFilename(HWND common, UINT message, WPARAM command, LPARAM parameter, UINT_PTR id, DWORD_PTR value)
+{
+    auto& state = *reinterpret_cast<SaveAsHookState*>(value);
+    const bool filenameChanged = message == WM_COMMAND &&
+                                 ((LOWORD(command) == 1148 && (HIWORD(command) == CBN_EDITCHANGE || HIWORD(command) == CBN_SELCHANGE)) ||
+                                  (LOWORD(command) == 1152 && HIWORD(command) == EN_CHANGE) ||
+                                  (LOWORD(command) == SaveDialogTypeCombo && HIWORD(command) == CBN_SELCHANGE));
+    if (message == WM_NCDESTROY)
+    {
+        RemoveWindowSubclass(common, ObserveSaveAsFilename, id);
+        state.Common = nullptr;
+    }
+    const auto result = DefSubclassProc(common, message, command, parameter);
+    if (filenameChanged && state.Common == common)
+        QueueSaveAsFormatRefresh(state);
+    return result;
+}
+
 UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam)
 {
     SaveAsHookState* state = reinterpret_cast<SaveAsHookState*>(GetWindowLongPtrW(dialog, GWLP_USERDATA));
@@ -1784,6 +1852,12 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
     {
         const OPENFILENAMEW* ofn = reinterpret_cast<const OPENFILENAMEW*>(lParam);
         state = reinterpret_cast<SaveAsHookState*>(ofn->lCustData);
+        state->RefreshQueued = false;
+        state->Expanded = false;
+        state->Actions = std::make_unique<DialogActionWindow>();
+        state->Hook = dialog;
+        state->Common = GetParent(dialog);
+        SetWindowSubclass(state->Common, ObserveSaveAsFilename, 1, reinterpret_cast<DWORD_PTR>(state));
         SetWindowLongPtrW(dialog, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(state));
         const SaveAsRequest& request = *state->Request;
 
@@ -1803,39 +1877,55 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
         SendMessageW(subsampling, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"2:1:1"));
         SendMessageW(subsampling, CB_SETCURSEL, request.JpegSubsampling == ViewerJpegSubsampling::OneToOneOne ? 0 : 1, 0);
 
-        const ImageSaveFormat format = SaveAsFormat(request, ofn->nFilterIndex);
+        const ImageSaveFormat format = SaveAsFormat(request, ofn->nFilterIndex, request.FileName);
+        state->DisplayedFormat = format;
         FillSaveAsCompression(dialog, format, request.TiffCompression);
         UpdateSaveAsControls(dialog, *state, format);
         if (DialogGeneral != nullptr)
             DialogGeneral->MultiMonCenterWindow(GetParent(dialog), GetParent(GetParent(dialog)), FALSE);
-        state->Actions.Initialize(dialog, L"save-as", ViewerText(IDS_PV_COMMAND_PALETTE),
-            [state, dialog]
-            {
+        state->Actions->Initialize(dialog, L"save-as", ViewerText(IDS_PV_COMMAND_PALETTE), [state, dialog]
+                                   {
                 auto fields = DialogActionWindow::Controls(dialog, {IDC_SAVE_ADVANCED, IDC_SAVE_COMPRESSION, IDC_SAVE_ROTATION, IDC_SAVE_FLIP, IDC_SAVE_JPEG_QUALITY, IDC_SAVE_JPEG_SUBSAMPLING});
                 auto common = DialogActionWindow::Controls(GetParent(dialog), {SaveDialogTypeCombo, 1148, 1152});
                 fields.insert(fields.end(), std::make_move_iterator(common.begin()), std::make_move_iterator(common.end()));
                 fields.push_back({0, state->Expanded ? 1u : 0u, {}});
-                return fields;
-            },
-            [dialog](unsigned command) { return command == IDC_SAVE_ADVANCED && IsWindowEnabled(GetDlgItem(dialog, IDC_SAVE_ADVANCED)); },
-            [state, dialog](unsigned command)
-            {
+                return fields; }, [dialog](unsigned command)
+                                   { return command == IDC_SAVE_ADVANCED && IsWindowEnabled(GetDlgItem(dialog, IDC_SAVE_ADVANCED)); }, [state, dialog](unsigned command)
+                                   {
                 if (command != IDC_SAVE_ADVANCED) return SALLY_ACTION_UNSUPPORTED;
                 const auto filter = static_cast<DWORD>(SendDlgItemMessageW(GetParent(dialog), SaveDialogTypeCombo, CB_GETCURSEL, 0, 0) + 1);
-                ToggleSaveAsOptions(dialog, *state, SaveAsFormat(*state->Request, filter));
-                state->Actions.Invalidate();
-                return SALLY_ACTION_OK;
-            }, true);
+                RefreshSaveAsFormat(dialog,*state,filter);
+                ToggleSaveAsOptions(dialog, *state, state->DisplayedFormat);
+                state->Actions->Invalidate();
+                return SALLY_ACTION_OK; }, true);
         break;
     }
 
     case WM_DESTROY:
-        if (state) state->Actions.Close();
+        SetWindowLongPtrW(dialog, GWLP_USERDATA, 0);
+        if (state)
+        {
+            if (state->Common)
+                RemoveWindowSubclass(state->Common, ObserveSaveAsFilename, 1);
+            state->Hook = nullptr;
+            state->Common = nullptr;
+            state->RefreshQueued = false;
+            state->Actions->Close();
+            state->Actions.reset();
+        }
+        break;
+    case SaveAsFormatRefresh:
+        if (state && state->Hook == dialog)
+        {
+            state->RefreshQueued = false;
+            const auto selected = SendDlgItemMessageW(state->Common, SaveDialogTypeCombo, CB_GETCURSEL, 0, 0);
+            RefreshSaveAsFormat(dialog, *state, selected == CB_ERR ? state->Request->FilterIndex : static_cast<DWORD>(selected + 1));
+        }
         break;
     case WM_COMMAND:
         if (state != nullptr && LOWORD(wParam) == IDC_SAVE_ADVANCED)
         {
-            state->Actions.Route(IDC_SAVE_ADVANCED);
+            state->Actions->Route(IDC_SAVE_ADVANCED);
             CheckDlgButton(dialog, IDC_SAVE_ADVANCED, state->Expanded ? BST_CHECKED : BST_UNCHECKED);
         }
         break;
@@ -1845,21 +1935,22 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
         if (state == nullptr)
             break;
         const OFNOTIFYW* notify = reinterpret_cast<const OFNOTIFYW*>(lParam);
-        const ImageSaveFormat format = SaveAsFormat(*state->Request, notify->lpOFN->nFilterIndex);
-        if (notify->hdr.code == CDN_INITDONE) state->Actions.RefreshInputs();
-        if (notify->hdr.code == CDN_TYPECHANGE)
+        if (notify->hdr.code == CDN_INITDONE)
+            state->Actions->RefreshInputs();
+        if (notify->hdr.code == CDN_TYPECHANGE || notify->hdr.code == CDN_SELCHANGE || notify->hdr.code == CDN_INITDONE)
         {
-            FillSaveAsCompression(dialog, format, state->Request->TiffCompression);
-            UpdateSaveAsControls(dialog, *state, format);
+            QueueSaveAsFormatRefresh(*state);
         }
         else if (notify->hdr.code == CDN_FILEOK)
         {
-            ReadSaveAsOptions(dialog, *state->Request, format);
+            RefreshSaveAsFormat(dialog, *state, notify->lpOFN->nFilterIndex, notify->lpOFN->lpstrFile);
+            ReadSaveAsOptions(dialog, *state->Request, state->DisplayedFormat);
         }
         break;
     }
     }
-    if (state && (message == WM_COMMAND || message == WM_NOTIFY)) state->Actions.Observe();
+    if (state && (message == WM_COMMAND || message == WM_NOTIFY))
+        state->Actions->Observe();
     return FALSE;
 }
 
@@ -2058,6 +2149,27 @@ public:
         return printer;
     }
 
+    void Validate(CTransferInfo& ti) override
+    {
+        if (m_settings.Fit) return;
+        for (int id : {IDC_PRINT_WIDTH, IDC_PRINT_HEIGHT})
+        {
+            double value = 0;
+            if (!ParsePrintNumber(SPLGetDlgItemTextOwned(HWindow, id), value) || !(value > 0))
+            {
+                ViewerMessageBox(HWindow, ViewerText(IDS_PV_PRINT_POSITIVE_SIZE), MB_OK | MB_ICONEXCLAMATION);
+                ti.ErrorOn(id);
+                return;
+            }
+        }
+    }
+
+    void Transfer(CTransferInfo& ti) override
+    {
+        if (ti.Type == ttDataFromWindow)
+            m_request.Settings = m_settings;
+    }
+
     void PaintPreview(HDC dc, const RECT& client);
 
 protected:
@@ -2125,7 +2237,6 @@ protected:
                 // A value still being typed counts.
                 if (HWND focus = GetFocus(); focus != nullptr && GetParent(focus) == HWindow)
                     ReadNumber(GetDlgCtrlID(focus), focus);
-                m_request.Settings = m_settings;
                 break;
             }
             break;
@@ -2543,8 +2654,9 @@ bool PromptForSaveAs(HWND owner, SaveAsRequest& request)
     std::replace(filter.begin(), filter.end(), L'|', L'\0');
     filter.push_back(L'\0');
 
+    SaveAsRequest draft = request;
     SaveAsHookState state;
-    state.Request = &request;
+    state.Request = &draft;
     OPENFILENAMEW ofn = {};
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = owner;
@@ -2561,8 +2673,9 @@ bool PromptForSaveAs(HWND owner, SaveAsRequest& request)
     std::wstring fileName = request.FileName;
     if (!SPLSafeGetSaveFileNameOwned(DialogGeneral, &ofn, fileName))
         return false;
-    request.FileName = std::move(fileName);
-    request.FilterIndex = ofn.nFilterIndex;
+    draft.FileName = std::move(fileName);
+    draft.FilterIndex = ofn.nFilterIndex;
+    request = std::move(draft);
     return true;
 }
 

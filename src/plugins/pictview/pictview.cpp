@@ -346,7 +346,7 @@ void UpdateThumbnails(CSalamanderForOperationsAbstract* salamander, HWND parent)
         salamander->CloseProgressDialog();
 
     if (summary.Updated < summary.Total)
-        ShowPluginMessage(summary.Updated == 0 ? LoadPluginString(IDS_NO_FILES_FOUND) : ThumbnailSummaryText(summary.Updated, summary.Total));
+        ShowPluginMessage(ThumbnailSummaryText(summary.Updated, summary.Total));
 }
 
 void InstallPluginMenuIcon(CSalamanderConnectAbstract* salamander)

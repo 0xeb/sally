@@ -14,6 +14,8 @@ BOOL CPluginFSInterface::TryCloseOrDetach(BOOL forceClose, BOOL canDetach, BOOL&
     InvalidateCommandOrigin();
     if (CommandCalls) { detach = FALSE; return FALSE; }
     detach = FALSE;
+    if (ControlConnection == NULL || !ControlConnection->IsConnected())
+        return TRUE;
     BOOL ret = TRUE;
     BOOL close = TRUE;
     if (!CalledFromDisconnectDialog &&                // when called from the Disconnect dialog there is no point in asking about anything

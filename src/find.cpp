@@ -2455,11 +2455,16 @@ DWORD WINAPI ThreadFindDialogMessageLoop(void* param)
 BOOL OpenFindDialog(HWND hCenterAgainst, const wchar_t* initPath)
 {
     CALL_STACK_MESSAGE3("OpenFindDialog(0x%p, %ls)", hCenterAgainst, initPath);
+    return OpenFindDialog(hCenterAgainst, sally::find::BuildLookInSeed(initPath));
+}
+
+BOOL OpenFindDialog(HWND hCenterAgainst, const sally::find::LookInSeed& seed)
+{
 
     HCURSOR hOldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
     const auto dispatcher = sally::commands::MainActionDispatcher();
-    CFindDialog* findDlg = new CFindDialog(hCenterAgainst, initPath, dispatcher);
+    CFindDialog* findDlg = new CFindDialog(hCenterAgainst, seed, dispatcher);
     if (findDlg)
     {
         findDlg->ActionTargets = sally::commands::MainActionTargetService();

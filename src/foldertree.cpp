@@ -307,6 +307,7 @@ struct CFolderTreeHost::Implementation
         std::map<std::uint64_t, std::uint64_t> LoadingBranches;
         bool NeedsRender = false;
         bool EnsureSelectionVisible = false;
+        bool PreserveSelectionVisible = false;
         std::optional<std::pair<int, bool>> PendingSort;
         struct TypingInput { std::wstring Text; unsigned Command; std::uint64_t Sequence; };
         std::vector<TypingInput> PendingTyping;
@@ -396,6 +397,24 @@ struct CFolderTreeHost::Implementation
     WPARAM DeferredCloseLow = 0;
     LPARAM DeferredCloseHigh = 0;
     bool Protected() const { return Dragging || TargetPair[0] || TargetPair[1] || Panels[0]->PublishingBackend || Panels[1]->PublishingBackend; }
+    void TraceToggle(const wchar_t* stage, CFilesWindow* panel, std::size_t index) const noexcept
+    {
+        try
+        {
+            if (!sally::commands::TraceFocusEnabled()) return;
+            std::wstring text = L"tree toggle "; text += stage;
+            text += L" side=" + std::to_wstring(Side(panel)) + L" index=" + std::to_wstring(index);
+            text += L" count=" + std::to_wstring(panel->Tabs.Count()) + L" busy=" + std::to_wstring(Busy);
+            text += L" dragging=" + std::to_wstring(Dragging) + L" targets=" + std::to_wstring(TargetPair[0]) + L"/" + std::to_wstring(TargetPair[1]);
+            text += L" publishing=" + std::to_wstring(Panels[0]->PublishingBackend != FALSE) + L"/" + std::to_wstring(Panels[1]->PublishingBackend != FALSE);
+            text += L" sessions=" + std::to_wstring(Sessions.size()) + L" epoch=" + std::to_wstring(IntentEpoch);
+            if (index < panel->Tabs.Count())
+                text += L" tab=" + std::to_wstring(panel->Tabs.At(index).Id) + L" role=" + std::to_wstring(static_cast<int>(panel->Tabs.At(index).Role));
+            sally::commands::TraceFocus(text);
+        }
+        catch (...) {} // Optional diagnostics must not affect navigation or unwind.
+    }
+
     Presenter Views[2];
     std::map<CFilesWindow*, BOOL> Prepared;
     bool Busy = false, Closed = false, Polling = false, OpeningOrdinary = false, Dragging = false, DeferredLayout = false;
@@ -989,6 +1008,34 @@ struct CFolderTreeHost::Implementation
         }
         DarkMode_ApplyListTreeThemeRecursive(panel->HWindow);
     }
+    bool SelectionVisible(HWND window) const
+    {
+        RECT client{}, row{};
+        const auto selected = TreeView_GetSelection(window);
+        return selected && GetClientRect(window, &client) && client.bottom > client.top &&
+               TreeView_GetItemRect(window, selected, &row, FALSE) && row.top >= client.top && row.bottom <= client.bottom;
+    }
+    void ApplySelectionVisibility(Session& session)
+    {
+        if ((!session.EnsureSelectionVisible && !session.PreserveSelectionVisible) || Closed || Protected()) return;
+        const auto& record = session.Owner->Tabs.ActiveTab();
+        auto& view = Views[Side(session.Owner)];
+        RECT client{};
+        if (record.Role != TabRole::Tree || record.Id != session.OwnerId || record.Lifetime != session.Lifetime ||
+            view.Pair != session.Key || !IsWindowVisible(view.Tree) || !GetClientRect(view.Tree, &client) ||
+            client.right <= client.left || client.bottom <= client.top) return;
+        const auto selected = session.Search.Active ? session.Search.Node : session.Model.FindPath(session.Model.Selected());
+        const auto found = view.Items.find(selected);
+        if (found == view.Items.end() || TreeView_GetSelection(view.Tree) != found->second) return;
+        BusyGuard busy(Busy), rendering(view.Rendering);
+        const int horizontal = GetScrollPos(view.Tree, SB_HORZ);
+        TreeView_EnsureVisible(view.Tree, found->second);
+        // Background insertion must not undo an intentional horizontal pan.
+        if (!session.EnsureSelectionVisible)
+            SendMessage(view.Tree, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, horizontal), 0);
+        if (SelectionVisible(view.Tree))
+            session.EnsureSelectionVisible = session.PreserveSelectionVisible = false;
+    }
     void Render(Session& session)
     {
         BusyGuard busy(Busy);
@@ -997,13 +1044,14 @@ struct CFolderTreeHost::Implementation
         auto& view = Views[Side(session.Owner)];
         if (!view.Tree) return;
         const bool same = view.Pair == session.Key;
+        const bool selectionVisible = same && IsWindowVisible(view.Tree) && SelectionVisible(view.Tree);
         const auto top = same ? TreeView_GetFirstVisible(view.Tree) : nullptr;
         const int horizontal = GetScrollPos(view.Tree, SB_HORZ);
         view.Rendering = true;
         SendMessage(view.Tree, WM_SETREDRAW, FALSE, 0);
         ScopeExit redraw{[&]() {
-            view.Rendering = false;
             SendMessage(view.Tree, WM_SETREDRAW, TRUE, 0);
+            view.Rendering = false;
             InvalidateRect(view.Tree, nullptr, FALSE);
             Caret(session.Owner);
         }};
@@ -1091,8 +1139,10 @@ struct CFolderTreeHost::Implementation
                 if (saved != view.Items.end()) TreeView_SelectSetFirstVisible(view.Tree, saved->second);
             }
             SendMessage(view.Tree, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, horizontal), 0);
-            if ((changed || session.EnsureSelectionVisible) && found != view.Items.end()) TreeView_EnsureVisible(view.Tree, found->second);
-            session.EnsureSelectionVisible = false;
+            // Ancestor results can move an unchanged selected item below the
+            // viewport. Preserve its visibility, not merely its native identity.
+            session.EnsureSelectionVisible = session.EnsureSelectionVisible || changed;
+            session.PreserveSelectionVisible = session.PreserveSelectionVisible || selectionVisible;
         }
         else
         {
@@ -1185,6 +1235,10 @@ void CFolderTreeHost::CaptureSaveSnapshot(std::vector<TabRecord> (&records)[2], 
                 record.Secondary = endpoint->Accepted.Secondary; record.PendingLocation = endpoint->Desired;
             }
             if (record.Id != panel->Tabs.ActiveTab().Id || record.Role == TabRole::Tree || !panel->TabListingAvailable || !panel->ListBox || !panel->ViewTemplate) continue;
+            auto& live = panel->Tabs.ActiveTab();
+            live.ObserveFilesSettings(panel->ShowFoldersInPanel != FALSE, panel->GetViewTemplateIndex(), static_cast<int>(panel->SortType),
+                                       panel->ReverseSort != FALSE, panel->FilterEnabled != FALSE, panel->Filter.GetMasksString());
+            if (!live.TreeModeCleanup) record.AdoptTreeCompanion();
             record.ShowFolders = panel->ShowFoldersInPanel != FALSE;
             record.ViewTemplate = panel->GetViewTemplateIndex(); record.SortType = panel->SortType;
             record.ReverseSort = panel->ReverseSort != FALSE; record.FilterEnabled = panel->FilterEnabled != FALSE;
@@ -1457,7 +1511,12 @@ bool CFolderTreeHost::NavigationCurrent(CFilesWindow* panel) const
     if (State->ApplyingSynchronization && State->SynchronizingPanel == panel && !panel->ExternalNavigationIntent)
         return (State->ApplyingManual || !State->ApplyingRequest ? State->ApplyingEpoch == State->IntentEpoch : State->Synchronization.Current(*State->ApplyingRequest)) && State->Endpoint(panel) == State->ApplyingEndpoint &&
             (!State->RequiredPartner || State->Endpoint(State->Panels[State->RequiredPartner.Container], State->RequiredPartner.Tab) == State->RequiredPartner);
-    if (!panel->PathIntentSequence || panel->SwitchingTab) return true;
+    // ChangePath retains its intent fields for the commit notification after
+    // leaving the navigation scope. They cannot veto later independent work
+    // (for example leaving a tree after switching tabs or selecting a folder).
+    // External modal navigation reserves an active intent even at depth zero.
+    if ((!panel->PathNavigationDepth && !panel->ExternalNavigationIntent && !panel->ExternalIntentReserved) ||
+        !panel->PathIntentSequence || panel->SwitchingTab) return true;
     const auto id = State->Endpoint(panel);
     if (id.Tab != panel->PathIntentTab || id.Incarnation != panel->PathIntentIncarnation) return false;
     const auto* link = State->Synchronization.LinkFor(id); const auto* endpoint = State->Synchronization.Find(id);
@@ -1475,6 +1534,8 @@ try
     const auto location = State->Location(panel->Tabs.At(at));
     const auto* prior = State->Synchronization.Find(endpoint);
     const bool changed = prior && !SameNavigationLocation(prior->Accepted, location);
+    if (changed && !passive && (!State->ApplyingSynchronization || panel->ExternalNavigationIntent))
+        panel->Tabs.At(at).AdoptTreeCompanion();
     State->RegisterSynchronization();
     if (!State->Synchronization.LinkFor(endpoint) && sequence && (!passive || changed))
     { State->Synchronization.Committed(endpoint, location, Now(), true, immediate, sequence); return; }
@@ -1971,38 +2032,139 @@ catch (const std::bad_alloc&)
     if (auto* session = State->Find(panel)) { session->Error = LoadStrW(IDS_TREE_LOWMEM); Layout(panel); }
 }
 
+bool CFolderTreeHost::IsTreeMode(CFilesWindow* panel, std::size_t index) const
+{
+    return index < panel->Tabs.Count() && static_cast<bool>(State->Pairs.PlanTreeExit(State->Handle(panel, index)));
+}
+
+unsigned CFolderTreeHost::ToggleLabelResource(CFilesWindow* panel, std::size_t index) const
+{
+    return IsTreeMode(panel, index) ? IDS_TREE_RETURN_FILES : IDS_TREE_TOGGLE;
+}
+
 bool CFolderTreeHost::Toggle(CFilesWindow* panel, std::size_t index)
 try
 {
-    if (State->Busy || State->Protected() || index >= panel->Tabs.Count()) return false;
-    const auto record = panel->Tabs.At(index);
-    if (record.Role == TabRole::OwnedFiles) return false;
-    if (record.Kind != LocationKind::Disk || !tree::IsLocalTreeLocation(record.Primary)) return false;
-    if (record.Role == TabRole::Tree)
+    State->TraceToggle(L"request", panel, index);
+    const auto reject = [&](const wchar_t* reason) { State->TraceToggle(reason, panel, index); return false; };
+    if (State->Busy) return reject(L"busy");
+    if (State->Protected()) return reject(L"protected");
+    if (index >= panel->Tabs.Count()) return reject(L"missing-index");
+    const auto origin = State->Handle(panel, index);
+    for (auto* current : State->Panels) current->CaptureActiveTab();
+    if (!State->Pairs.Resolve(origin)) return reject(L"stale-origin");
+    index = panel->Tabs.IndexOf(origin.Id);
+    const auto exit = State->Pairs.PlanTreeExit(origin);
+    if (exit)
     {
-        if (index != panel->Tabs.Active() && !Switch(panel, index)) return false;
-        auto* session = State->Find(panel, record.Id); if (!session) return false;
+        auto* owner = State->Panels[exit.Tree.Panel];
+        auto* opposite = State->Panels[1 - exit.Tree.Panel];
+        const auto ownerAt = owner->Tabs.IndexOf(exit.Tree.Id);
+        const auto record = owner->Tabs.At(ownerAt);
+        auto* session = State->Find(owner, record.Id);
+        if (!session) return reject(L"missing-session");
+        const auto* cursor = State->Cursor(*session);
+        const auto selected = cursor ? cursor->Path : session->Model.Selected();
         const auto key = session->Key, lifetime = session->Lifetime;
-        tree::Request request{key, lifetime, 1, 0, session->Model.Selected(), true, false, true};
+        const auto epoch = State->IntentEpoch;
+        tree::Request request{key, lifetime, 1, 0, selected, true, false, true};
         std::atomic<bool> cancelled{false};
         const auto listing = State->PanelReader->Read(request, cancelled);
-        if (listing.Error != ERROR_SUCCESS) return false;
-        BusyGuard guard(State->Busy);
-        if (!State->Publish(panel, listing, !record.ShowFolders)) return false;
-        State->Pairs.LeaveTree(State->Handle(panel, panel->Tabs.IndexOf(record.Id)));
-        State->Service.Cancel(key, lifetime); State->Sessions.erase(key);
-        State->RegisterSynchronization(); Activated(panel); State->Changed();
+        if (listing.Error != ERROR_SUCCESS || listing.Cancelled)
+        {
+            gPrompter->ShowError(LoadStrW(IDS_ERRORCHANGINGDIR), GetErrorTextOwned(listing.Cancelled ? ERROR_CANCELLED : listing.Error).c_str());
+            return reject(L"exit-listing-failed");
+        }
+        if (State->IntentEpoch != epoch || State->Pairs.Resolve(exit.Tree) == nullptr) return reject(L"superseded-exit");
+        const bool visible = owner->Tabs.ActiveTab().Id == exit.Tree.Id;
+        const HWND treeFocus = State->Views[exit.Tree.Panel].Tree;
+        const bool returnFocus = visible && State->Main.GetActivePanel() == owner && GetFocus() == treeFocus;
+        auto staged = std::array<PanelTabSet, 2>{State->Panels[0]->Tabs, State->Panels[1]->Tabs};
+        staged[exit.Tree.Panel].At(ownerAt).Primary = listing.Identity.Path;
+        PanelTabPairs transaction(staged[0], staged[1]);
+        if (transaction.LeaveTree(exit.Tree) != PairResult::Ok) return reject(L"exit-plan-refused");
+        auto converted = staged[exit.Tree.Panel].At(ownerAt);
+        converted.Dormant = !visible;
+        const auto* peer = exit.Companion ? State->Pairs.Resolve(exit.Companion) : nullptr;
+        const auto companion = peer ? std::optional<TabRecord>(*peer) : std::nullopt;
+        {
+            BusyGuard guard(State->Busy);
+            ScopeExit restorePresentation{[&]() noexcept {
+                if (visible)
+                    try { owner->ApplyTabSettings(record, FALSE); } catch (...) {}
+            }};
+            if (visible)
+            {
+                owner->ApplyTabSettings(converted, FALSE);
+                if (!State->Publish(owner, listing, !converted.ShowFolders, -1, nullptr, &converted))
+                    return reject(L"exit-publication-failed");
+            }
+            staged[exit.Tree.Panel].At(ownerAt) = std::move(converted);
+            if (visible) State->EndSearch(*session);
+            State->Service.Cancel(key, lifetime);
+            State->Sessions.erase(key);
+            State->Panels[0]->Tabs = std::move(staged[0]);
+            State->Panels[1]->Tabs = std::move(staged[1]);
+            restorePresentation.Active = false;
+            ++owner->ActionGeneration;
+            State->RegisterSynchronization();
+            Activated(owner); Activated(opposite); State->Changed();
+        }
+        if (exit.CleanupCompanion && companion)
+        {
+            auto at = opposite->Tabs.IndexOf(exit.Companion.Id);
+            const auto runtime = opposite->TabRuntime.find(exit.Companion.Id);
+            const bool parked = runtime != opposite->TabRuntime.end() && runtime->second.ParkedFS != nullptr;
+            if (at != PanelTabSet::npos && !parked)
+            {
+                bool mayClose = true;
+                if (opposite->Tabs.ActiveTab().Id == exit.Companion.Id)
+                {
+                    const auto previous = exit.ReturnTab ? opposite->Tabs.IndexOf(exit.ReturnTab.Id) : PanelTabSet::npos;
+                    mayClose = previous != PanelTabSet::npos && opposite->Tabs.At(previous).Lifetime == exit.ReturnTab.Lifetime &&
+                               opposite->SwitchToTab(previous);
+                }
+                at = opposite->Tabs.IndexOf(exit.Companion.Id);
+                if (mayClose && at != PanelTabSet::npos)
+                {
+                    const auto& now = opposite->Tabs.At(at);
+                    // Switching can pump backend callbacks. Revalidate the exact
+                    // tab and user settings before using its normal close path.
+                    if (now.Lifetime == exit.Companion.Lifetime && now.Kind == LocationKind::Disk && now.Role == TabRole::Browser &&
+                        !now.Locked && !now.PairKey && now.Primary == companion->Primary && now.Title == companion->Title &&
+                        now.LightColor == companion->LightColor && now.DarkColor == companion->DarkColor &&
+                        now.ViewTemplate == companion->ViewTemplate && now.SortType == companion->SortType &&
+                        now.ReverseSort == companion->ReverseSort && now.FilterEnabled == companion->FilterEnabled &&
+                        now.Filter == companion->Filter && now.ShowFolders == companion->ShowFolders)
+                        opposite->CloseTab(at);
+                }
+            }
+        }
+        // Hiding the Tree control can clear keyboard focus before Activated()
+        // can recognize it. Restore only that initiating Files panel, while no
+        // different control/window has taken focus during callback-capable work.
+        if (returnFocus && State->Main.GetActivePanel() == owner && owner->Tabs.ActiveTab().Id == exit.Tree.Id &&
+            GetForegroundWindow() == State->Main.HWindow)
+        {
+            const HWND focus = GetFocus();
+            if (!focus || focus == treeFocus || focus == owner->HWindow || focus == State->Main.HWindow)
+                SetFocus(owner->GetListBoxHWND());
+        }
+        State->TraceToggle(L"left-tree", panel, index);
         return true;
     }
+    const auto record = panel->Tabs.At(index);
+    if (record.Role == TabRole::OwnedFiles) return reject(L"owned-files");
+    if (record.Kind != LocationKind::Disk || !tree::IsLocalTreeLocation(record.Primary)) return reject(L"unsupported-location");
 
     BusyGuard guard(State->Busy);
     for (auto* p : State->Panels) p->CaptureActiveTab();
     auto* opposite = State->Panels[1 - State->Side(panel)];
-    if (!State->Prepare(opposite) || (index != panel->Tabs.Active() && !State->Prepare(panel))) { State->CancelPrepared(); return false; }
+    if (!State->Prepare(opposite) || (index != panel->Tabs.Active() && !State->Prepare(panel))) { State->CancelPrepared(); return reject(L"prepare-backend-failed"); }
     Implementation::Transaction transaction(*State);
     const auto oldA = panel->Tabs.ActiveTab().Id, oldB = opposite->Tabs.ActiveTab().Id;
     const auto result = State->Pairs.Convert(State->Handle(panel, index), nullptr, Configuration.TreeFilesShowFolders != FALSE);
-    if (result != PairResult::Ok) { State->CancelPrepared(); State->Fail(result); return false; }
+    if (result != PairResult::Ok) { State->CancelPrepared(); State->Fail(result); return reject(L"conversion-refused"); }
     transaction.Changed = true;
     const auto ownerIndex = panel->Tabs.IndexOf(record.Id);
     const auto mate = State->Pairs.Mate(State->Handle(panel, ownerIndex));
@@ -2015,10 +2177,12 @@ try
     transaction.Changed = false;
     Activated(panel); Activated(opposite);
     State->Changed();
+    State->TraceToggle(okB ? L"entered-tree" : L"switch-targets-failed", panel, index);
     return okB;
 }
 catch (const std::bad_alloc&)
 {
+    State->TraceToggle(L"allocation-failed", panel, index);
     State->CancelPrepared();
     State->Fail(PairResult::NoMemory);
     return false;
@@ -2636,6 +2800,10 @@ void CFolderTreeHost::Layout(CFilesWindow* panel)
         if (State->Main.GetActivePanel() == panel && GetForegroundWindow() == State->Main.HWindow) State->Main.FocusPanel(panel);
     if (wasError != error || frameChanged) State->Main.SetWindowTitle();
     panel->RepaintTabStrip();
+    // Render always hands off to Layout. Consume reveal intent only after the
+    // final geometry is installed, including a reused control's changed size.
+    if (treeMode)
+        if (auto* session = State->Find(panel)) State->ApplySelectionVisibility(*session);
     State->Caret(panel);
 }
 
@@ -2960,7 +3128,7 @@ bool CFolderTreeHost::Command(CFilesWindow* panel, unsigned command)
     }
     }
     // Path/location/tab commands adopt the search cursor before the existing controller.
-    if (command != CM_COMMAND_PALETTE && command != CM_MENU && command != CM_ACTIVEREFRESH &&
+    if (command != CM_TAB_TREE && command != CM_COMMAND_PALETTE && command != CM_MENU && command != CM_ACTIVEREFRESH &&
         command != CM_LEFTREFRESH && command != CM_RIGHTREFRESH && command != CM_CONTEXTMENU)
         FinishTyping(panel);
     return false;

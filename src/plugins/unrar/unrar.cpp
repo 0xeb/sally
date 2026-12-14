@@ -103,9 +103,6 @@ std::wstring LangStr(int resID)
     return SPLLoadStrOwned(SalamanderGeneral, HLanguage, resID);
 }
 
-// Defined next to RARCallback, which is the reason it needs a narrow form at all.
-static void RARSetPasswordNarrow(HANDLE arcHandle, const wchar_t* password);
-
 int WINAPI SalamanderPluginGetReqVer()
 {
     CALL_STACK_MESSAGE_NONE
@@ -399,7 +396,7 @@ BOOL CPluginInterfaceForArchiver::SetSolidPassword()
         else
             return FALSE;
     }
-    RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+    SeedPasswordForCallback();
     return TRUE;
 }
 
@@ -488,7 +485,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
               default: Abort = TRUE; goto UA_NEXT;
             }
           }
-          RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+          SeedPasswordForCallback();
         }*/
                 int i;
                 for (i = 0; i < files.Count; i++)
@@ -642,6 +639,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
 
     PluginData->Silent &= SF_ALLENRYPT;
 
+    bool missingMember = false;
     if (OpenArchive())
     {
         if (PluginData->SolidEncrypted)
@@ -659,8 +657,13 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
         const wchar_t* selectedNameW = rarFileData != NULL && rarFileData->FileNameW != NULL
                                            ? rarFileData->FileNameW
                                            : nameInArchive;
-        while (ReadHeader(&header) && *header.FileName)
+        while (ReadHeader(&header))
         {
+            if (!*header.FileName)
+            {
+                missingMember = !match;
+                break;
+            }
             TargetFile = INVALID_HANDLE_VALUE;
             op = RAR_SKIP;
             /*if ((header.Flags & RHDF_SOLID) && FirstFile && (header.Flags & RHDF_ENCRYPTED))
@@ -676,7 +679,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
             default: Abort = TRUE; goto UOF_NEXT;
           }
         }
-        RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+        SeedPasswordForCallback();
             }*/
             if (!(header.Flags & RHDF_DIRECTORY) &&
                 (CompareArchiveName(selectedNameW, header.FileName, header.FileNameW) == CSTR_EQUAL) &&
@@ -685,7 +688,8 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                 match = TRUE;
                 if (header.Flags & RHDF_SPLITBEFORE)
                 {
-                    ContinuedFileDialog(SalamanderGeneral->GetMsgBoxParent(), header.FileNameW);
+                    if (!(Config.Options & OP_SKIPCONTINUED))
+                        ContinuedFileDialog(SalamanderGeneral->GetMsgBoxParent(), header.FileNameW);
                     goto UOF_NEXT;
                 }
                 std::wstring justName(selectedNameW);
@@ -710,7 +714,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                             goto UOF_NEXT;
                         }
                     }
-                    RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+                    SeedPasswordForCallback();
                 }
                 wchar_t buf[100];
                 GetInfo(buf, _countof(buf), &header.Time, header.Size);
@@ -755,7 +759,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
     }
 
     Salamander = NULL;
-    if (!ret)
+    if (missingMember)
     {
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_FILENOTFOUND).c_str(), LangStr(IDS_PLUGINNAME).c_str(), MSGBOX_ERROR);
     }
@@ -851,7 +855,7 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
             default: Abort = TRUE; goto UWA_NEXT;
           }
         }
-        RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+        SeedPasswordForCallback();
       }*/
 
             // Match the mask against the entry's GENUINE wide name, and fall back to the
@@ -983,21 +987,13 @@ RARProcessDataProc(unsigned char *addr, int size)
   return InterfaceForArchiver.ProcessDataProc(addr, size);
 }*/
 
-// [narrow-ok: vendored ABI] RARSetPassword is unrar's own C entry point and has no wide form
-// (unrarsrc/dll.hpp declares only the char* one, and unrarsrc is vendored - rewriting it would
-// breach the provenance rules in CLAUDE.md). It is also not the path a password normally takes:
-// unrarsrc asks through UCM_NEEDPASSWORDW first, which IS lossless, and only reaches
-// Cmd.Password when it was pre-set here. So the loss is confined to pre-seeding a password that
-// cannot be spelled in the machine code page, and only for archives where the library never
-// calls back.
-static void RARSetPasswordNarrow(HANDLE arcHandle, const wchar_t* password)
+void CPluginInterfaceForArchiver::SeedPasswordForCallback()
 {
-    std::string narrow;
-    if (!EncodeRarPasswordExact(password, narrow) || narrow.size() >= MAX_PASSWORD)
-        return; // cannot be represented; leave Cmd.Password unset and let the W callback ask
-    // The frozen UnRAR C ABI predates const-correctness and declares this input as char*.
-    // Keep the mutable view call-scoped; ownership remains with the exact projection above.
-    RARSetPassword(arcHandle, narrow.data());
+    // [narrow-ok: vendored ABI] The DLL only has a narrow seed API. Clear that cache so its wide
+    // callback consumes the password already accepted by the user, exactly once.
+    char empty[] = "";
+    RARSetPassword(ArcHandle, empty);
+    AcceptedPasswordPending = true;
 }
 
 int CALLBACK RARCallback(UINT msg, LPARAM UserData, LPARAM P1, LPARAM P2)
@@ -1026,6 +1022,7 @@ int CALLBACK RARCallback(UINT msg, LPARAM UserData, LPARAM P1, LPARAM P2)
 BOOL CPluginInterfaceForArchiver::OpenArchive()
 {
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::OpenArchive()");
+    AcceptedPasswordPending = false;
     RAROpenArchiveDataEx oad;
     ZeroMemory(&oad, sizeof(oad));
     // ArcNameW is authoritative (the RAR SDK prefers it when set); ArcName is a best-effort
@@ -1096,7 +1093,7 @@ BOOL CPluginInterfaceForArchiver::OpenArchive()
             else
                 PluginData->Silent |= SF_ALLENRYPT;
         }
-        RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+        SeedPasswordForCallback();
     }
     return TRUE;
 }
@@ -1208,6 +1205,7 @@ BOOL CPluginInterfaceForArchiver::ProcessFile(int operation, const wchar_t* file
     Success = FALSE;
     wchar_t destPathW[] = L"";
     int ret = RARProcessFileW(ArcHandle, operation, destPathW, NULL);
+    AcceptedPasswordPending = false;
     if (Abort)
         return FALSE;
     switch (ret)
@@ -1412,7 +1410,11 @@ int CPluginInterfaceForArchiver::ProcessDataProc(unsigned char* addr, int size)
 
 int CPluginInterfaceForArchiver::NeedPassword(wchar_t* password, int size)
 {
-    if (!(PluginData->Silent & SF_ALLENRYPT))
+    if (password == NULL || size <= 0)
+        return -1;
+    const bool accepted = AcceptedPasswordPending;
+    AcceptedPasswordPending = false;
+    if (!accepted && !(PluginData->Silent & SF_ALLENRYPT))
     {
         switch (PasswordDialog(SalamanderGeneral->GetMsgBoxParent(), ArcFileName.c_str(), PluginData->Password,
                                PD_NOSKIP | PD_NOSKIPALL | (PluginData->PasswordForOpenArchive ? PD_NOALL : 0)))
@@ -1650,7 +1652,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
                 return FALSE;
             }
         }
-        RARSetPasswordNarrow(ArcHandle, PluginData->Password);
+        SeedPasswordForCallback();
     }
     const wchar_t* relativeName;
     if (header->FileNameW[0] != L'\0')

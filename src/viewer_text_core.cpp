@@ -319,6 +319,53 @@ bool TextEngine::ColumnsBetween(std::int64_t from, std::int64_t to, bool wrappin
 // ---------------------------------------------------------------------------------------------
 // TextEngine: forward
 
+TextStatus TextEngine::FindWordRange(std::int64_t offset, bool (*isWord)(std::uint32_t),
+                                    std::int64_t& start, std::int64_t& end)
+{
+    ChunkedByteSource::Scope scope(m_source);
+    start = end = Align(std::min(std::max(offset, m_config.TextStart), m_config.FileSize));
+    while (start > m_config.TextStart)
+    {
+        std::int64_t previous = start - UnitSize();
+        if (m_config.Encoding == BomEncoding::Utf8)
+        {
+            for (unsigned i = 0; i < 3 && previous > m_config.TextStart; ++i)
+            {
+                std::uint8_t byte;
+                if (m_source.Copy(previous, &byte, 1) != 1)
+                    return TextStatus::IoError;
+                if ((byte & 0xC0) != 0x80)
+                    break;
+                --previous;
+            }
+        }
+        else if (previous >= m_config.TextStart + 2)
+        {
+            ScalarStep preceding;
+            if (!ReadScalar(previous - 2, start, true, preceding))
+                return TextStatus::IoError;
+            if (preceding.Length == 4)
+                previous -= 2;
+        }
+        ScalarStep step;
+        if (!ReadScalar(previous, start, true, step))
+            return TextStatus::IoError;
+        if (step.Length == 0 || previous + step.Length != start || !isWord(step.Scalar))
+            break;
+        start = previous;
+    }
+    while (end < m_config.FileSize)
+    {
+        ScalarStep step;
+        if (!ReadScalar(end, m_config.FileSize, true, step))
+            return TextStatus::IoError;
+        if (step.Length == 0 || !isWord(step.Scalar))
+            break;
+        end += step.Length;
+    }
+    return TextStatus::Ok;
+}
+
 TextStatus TextEngine::LayoutRow(std::int64_t rowBegin, ICellSink* sink, RowLayout& row)
 {
     row = RowLayout();

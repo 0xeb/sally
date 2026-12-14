@@ -525,6 +525,8 @@ public:
     // returns the truncated version of the text (if truncation was needed)
     const wchar_t* Get();
     const wchar_t* GetW();
+    // Escape only the inserted filename after truncation; retain template mnemonics.
+    std::wstring GetForPrefixControl();
     // IsWide() is gone - it could only ever answer TRUE. Its callers each had
     // an if/else whose two arms did the same thing; see dialogs_file_transforms.cpp.
 

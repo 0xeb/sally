@@ -5,6 +5,7 @@
 
 #include "common/unicode/helpers.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -13,20 +14,39 @@ namespace sally::find
 {
 struct LookInSeed
 {
-    std::wstring wide;
+    std::vector<std::wstring> Paths;
 };
 
 inline LookInSeed BuildLookInSeed(const wchar_t* path)
 {
     LookInSeed seed;
-    if (path != nullptr)
-        seed.wide = path;
+    if (path != nullptr && *path != 0)
+        seed.Paths.emplace_back(path);
     return seed;
 }
 
 inline bool HasInitialLookInSeed(const LookInSeed& seed)
 {
-    return !seed.wide.empty();
+    return std::any_of(seed.Paths.begin(), seed.Paths.end(), [](const auto& path) { return !path.empty(); });
+}
+
+inline std::wstring SerializeLookInSeed(const LookInSeed& seed)
+{
+    std::wstring text;
+    for (const auto& path : seed.Paths)
+    {
+        if (path.empty())
+            continue;
+        if (!text.empty())
+            text.push_back(L';');
+        for (const wchar_t character : path)
+        {
+            text.push_back(character);
+            if (character == L';')
+                text.push_back(L';');
+        }
+    }
+    return text;
 }
 
 inline int NormalizeFindFileTypeMode(int mode)

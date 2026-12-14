@@ -10,6 +10,7 @@
 #include "common/unicode/helpers.h"
 #include "common/unicode/ComboSyncPolicy.h"
 #include "common/IEnvironment.h"
+#include "common/CreateDirectoryFlow.h"
 #include "mainwnd.h"
 #include "plugins.h"
 #include "fileswnd.h"
@@ -26,6 +27,33 @@
 
 #include <vector>
 #include "path_suggestions.h"
+
+namespace
+{
+LRESULT CALLBACK CopyTargetThemeSubclass(HWND window, UINT message, WPARAM low, LPARAM high, UINT_PTR id, DWORD_PTR)
+{
+    if (message == WM_THEMECHANGED || message == WM_SETFONT)
+    {
+        // Native combo font/theming changes can replace a path with a matching
+        // history entry, even when CB_GETCURSEL reports no selected item.
+        const std::wstring text = GetWindowTextStringW(window);
+        COMBOBOXINFO info{sizeof(COMBOBOXINFO)};
+        const BOOL hasEdit = GetComboBoxInfo(window, &info) && info.hwndItem != NULL;
+        DWORD start = 0, end = 0;
+        if (hasEdit)
+            SendMessageW(info.hwndItem, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+        const LRESULT result = DefSubclassProc(window, message, low, high);
+        if (GetWindowTextStringW(window) != text)
+            SendMessageW(window, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(text.c_str()));
+        if (hasEdit)
+            SendMessageW(info.hwndItem, EM_SETSEL, start, end);
+        return result;
+    }
+    if (message == WM_NCDESTROY)
+        RemoveWindowSubclass(window, CopyTargetThemeSubclass, id);
+    return DefSubclassProc(window, message, low, high);
+}
+}
 
 //
 // ****************************************************************************
@@ -290,8 +318,12 @@ void CFilterDialog::Validate(CTransferInfo& ti)
             !candidateMasks.PrepareMasks(errorPos))
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_INCORRECTSYNTAX));
-            SetFocus(GetDlgItem(HWindow, IDE_FILTER));
-            SendMessage(GetDlgItem(HWindow, IDE_FILTER), EM_SETSEL, errorPos, errorPos + 1);
+            COMBOBOXINFO combo = {sizeof(combo)};
+            if (GetComboBoxInfo(GetDlgItem(HWindow, IDE_FILTER), &combo))
+            {
+                SetFocus(combo.hwndItem);
+                SendMessageW(combo.hwndItem, EM_SETSEL, errorPos, errorPos + 1);
+            }
             ti.ErrorOn(IDE_FILTER);
         }
     }
@@ -322,7 +354,7 @@ void CFilterDialog::Transfer(CTransferInfo& ti)
             // same control wide; seeding it narrow mangled a non-ASCII mask on open.
             SendMessageW(hWnd, WM_SETTEXT, 0, (LPARAM)Filter->GetMasksString());
         }
-        else
+        else if (*UseFilter)
         {
             const std::wstring masks = GetWindowTextStringW(hWnd);
             Filter->SetMasksString(masks.c_str());
@@ -466,6 +498,8 @@ CCopyMoveDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        if (History != NULL && HistoryCount > 0)
+            SetWindowSubclass(GetDlgItem(HWindow, IDE_PATH), CopyTargetThemeSubclass, 0, 0);
         InstallWordBreakProc(GetDlgItem(HWindow, IDE_PATH)); // install WordBreakProc into the combobox
 
         if (DirectoryHelper) // a target folder is typed here (not a new name)
@@ -565,6 +599,31 @@ CEditNewFileDialog::CEditNewFileDialog(HWND parent, std::wstring& path, CTruncat
     ResID = IDD_COPYMOVEDIALOG_CB_BTSML;
 }
 
+bool CEditNewFileDialog::SaveCurrentNameAsDefault()
+{
+    const std::wstring value = GetWindowTextStringW(GetDlgItem(HWindow, IDE_PATH));
+    std::wstring normalized = value;
+    sally::filesystem::NormalizeManualCreateInputW(normalized);
+    normalized.resize(wcslen(normalized.c_str()));
+    sally::filesystem::CreateDirectoryPlan plan;
+    auto* panel = MainWindow ? MainWindow->GetActivePanel() : NULL;
+    const wchar_t* current = panel && panel->Is(ptDisk) ? panel->GetPathW() : NULL;
+    const bool valid = !normalized.empty() && normalized.back() != L'\\' &&
+        normalized.find_first_of(L"<>\"|?*") == std::wstring::npos &&
+        normalized.find_first_of(L"\r\n\t") == std::wstring::npos &&
+        sally::filesystem::PrepareCreateDirectoryTargetW(normalized, current, plan) &&
+        !sally::filesystem::IsManualCreateLeafInvalidW(plan.fullPath);
+    if (!valid)
+    {
+        gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(value.empty() ? IDS_EMPTYNAMENOTALLOWED : IDS_PATHISINVALID));
+        SetFocus(GetDlgItem(HWindow, IDE_PATH));
+        return false;
+    }
+    Configuration.EditNewFileDefault = value;
+    Configuration.UseEditNewFileDefault = TRUE;
+    return true;
+}
+
 INT_PTR
 CEditNewFileDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -606,8 +665,7 @@ MENU_TEMPLATE_ITEM EditNewFileDialogMenu[] =
                                          HWindow, &tpmPar);
             if (cmd == 1)
             {
-                Configuration.UseEditNewFileDefault = TRUE;
-                Configuration.EditNewFileDefault = GetWindowTextStringW(GetDlgItem(HWindow, IDE_PATH));
+                SaveCurrentNameAsDefault();
             }
             if (cmd == 2)
             {
@@ -825,6 +883,26 @@ void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
     }
 }
 
+void CCopyMoveMoreDialog::SaveOptionsAsDefaults()
+{
+    CTransferInfo ti(HWindow, ttDataFromWindow);
+    ValidateCriteriaControls(ti);
+    if (ti.IsGood())
+        TransferCriteriaControls(ti);
+    if (ti.IsGood())
+        CopyMoveOptions.Set(Criteria->IsDirty() ? Criteria : NULL);
+    else
+        ti.EnsureControlIsFocused(ti.FailCtrlID);
+}
+
+void CCopyMoveMoreDialog::ResetOptionsAndDefaults()
+{
+    CopyMoveOptions.Set(NULL);
+    Criteria->Reset();
+    CTransferInfo ti(HWindow, ttDataToWindow);
+    TransferCriteriaControls(ti);
+}
+
 void CCopyMoveMoreDialog::UpdateAdvancedText()
 {
     BOOL dirty;
@@ -846,6 +924,11 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
         return;
     }
 
+    ValidateCriteriaControls(ti);
+}
+
+void CCopyMoveMoreDialog::ValidateCriteriaControls(CTransferInfo& ti)
+{
     BOOL useSpeedLimit;
     ti.CheckBox(IDC_CM_SPEEDLIMIT, useSpeedLimit);
     if (useSpeedLimit)
@@ -872,8 +955,12 @@ void CCopyMoveMoreDialog::Validate(CTransferInfo& ti)
         if (!masks.PrepareMasks(errorPos))
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_INCORRECTSYNTAX));
-            SetFocus(GetDlgItem(HWindow, IDC_CM_NAMED_MASK));
-            SendMessage(GetDlgItem(HWindow, IDC_CM_NAMED_MASK), EM_SETSEL, errorPos, errorPos + 1);
+            COMBOBOXINFO combo = {sizeof(combo)};
+            if (GetComboBoxInfo(GetDlgItem(HWindow, IDC_CM_NAMED_MASK), &combo))
+            {
+                SetFocus(combo.hwndItem);
+                SendMessageW(combo.hwndItem, EM_SETSEL, errorPos, errorPos + 1);
+            }
             ti.ErrorOn(IDC_CM_NAMED_MASK);
         }
     }
@@ -1012,6 +1099,7 @@ CCopyMoveMoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
     case WM_INITDIALOG:
     {
+        SetWindowSubclass(GetDlgItem(HWindow, IDE_PATH), CopyTargetThemeSubclass, 0, 0);
         InstallWordBreakProc(GetDlgItem(HWindow, IDE_PATH)); // install WordBreakProc into the combobox
 
         // since 2.53 we can save options, so IDC_CM_STARTONIDLE must always be enabled so the user can preset it
@@ -1048,36 +1136,8 @@ CCopyMoveMoreDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HWND hSubject = GetDlgItem(HWindow, IDS_SUBJECT);
         if (Subject->TruncateText(hSubject))
         {
-            // BUG FIX, found by collapsing the CTruncatedString mirror rather
-            // than by a report. This used to branch on Subject->IsWide(): the wide arm set the
-            // text directly, the narrow arm escaped ampersands first. IsWide() has answered
-            // TRUE for every Subject since the mirror's only setter started forcing it, so the
-            // escaping arm has been DEAD - and it is the one that was right here.
-            //
-            // IDD_COPYMOVEMOREDIALOG is the ONLY subject static in lang.rc declared WITHOUT
-            // SS_NOPREFIX (its four IDD_COPYMOVEDIALOG siblings, IDD_PACK and IDD_UNPACK all
-            // have it). So in THIS dialog a literal '&' in a file name is an accelerator
-            // prefix: "R&D report.txt" rendered as "RD report.txt" with a underlined D.
-            //
-            // The two sibling sites a few hundred lines away in this file collapsed to the
-            // plain call, correctly - their controls carry SS_NOPREFIX and their two arms were
-            // genuinely identical. This one is not a symmetric pair and must not be flattened
-            // the same way.
-            std::wstring buff = Subject->Get();
-            bool firstAmpersand = true;
-            for (size_t i = 0; i < buff.length(); ++i)
-            {
-                if (buff[i] != L'&')
-                    continue;
-                if (firstAmpersand)
-                    firstAmpersand = false;
-                else
-                {
-                    buff.insert(i, 1, L'&');
-                    ++i;
-                }
-            }
-            SetWindowTextW(hSubject, buff.c_str());
+            const std::wstring subject = Subject->GetForPrefixControl();
+            SetWindowTextW(hSubject, subject.c_str());
         }
 
         // now we are at full size => measure the dialog
@@ -1192,21 +1252,13 @@ MENU_TEMPLATE_ITEM CopyMoveMoreDialogMenu[] =
                 case 2: // Save options as defaults
                 {
                     // to save the options, they must pass validation
-                    if (ValidateData())
-                    {
-                        if (TransferData(ttDataFromWindow))
-                            CopyMoveOptions.Set(Criteria->IsDirty() ? Criteria : NULL); // save the new default
-                    }
+                    SaveOptionsAsDefaults();
                     break;
                 }
 
                 case 3: // Reset options and defaults
                 {
-                    CopyMoveOptions.Set(NULL);
-
-                    // clear the dialog
-                    Criteria->Reset();
-                    TransferData(ttDataToWindow);
+                    ResetOptionsAndDefaults();
                     break;
                 }
                 }
@@ -2078,8 +2130,8 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 else
                 {
                     // if the editline was modified, change the extension there as well
-                    if (ChangeExtension(name2, PackerConfig->GetPackerExt(i)))
-                        SetWindowTextW(GetDlgItem(HWindow, IDE_PATH), name2.c_str());
+                    ChangeExtension(name2, PackerConfig->GetPackerExt(i));
+                    SetWindowTextW(GetDlgItem(HWindow, IDE_PATH), name2.c_str());
                 }
 
                 BOOL supMove = TRUE;
@@ -2102,13 +2154,12 @@ CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CUnpackDialog
 //
 
-CUnpackDialog::CUnpackDialog(HWND parent, std::wstring& path, const std::wstring& pathAlt, std::wstring& mask,
+CUnpackDialog::CUnpackDialog(HWND parent, sally::archives::UnpackDestination& destination, std::wstring& mask,
                              CTruncatedString* subject, CUnpackerConfig* config,
                              BOOL* delArchiveWhenDone)
     : CCommonDialog(HLanguage, IDD_UNPACK, IDD_UNPACK, parent),
       Mask(mask),
-      Path(path),
-      PathAlt(pathAlt)
+      Destination(destination)
 {
     Subject = subject;
     UnpackerConfig = config;
@@ -2166,18 +2217,20 @@ void CUnpackDialog::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataToWindow)
     {
         ti.GetControl(combo, IDE_PATH);
-        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)Path.c_str());
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)Destination.Parent.c_str());
         // if the alternative path matches the first one, don't add it (target isn't ptDisk)
-        if (_wcsicmp(Path.c_str(), PathAlt.c_str()) != 0)
-            SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)PathAlt.c_str());
+        if (_wcsicmp(Destination.Parent.c_str(), Destination.AlternateParent.c_str()) != 0)
+            SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)Destination.AlternateParent.c_str());
         SendMessageW(combo, CB_SETCURSEL, 0, 0);
+        CheckDlgButton(HWindow, IDC_UNPACK_SUBFOLDER, Destination.CreateSubfolder ? BST_CHECKED : BST_UNCHECKED);
         ti.CheckBox(IDC_DELETEARCHIVEFILES, *DelArchiveWhenDone);
     }
     else
     {
         HWND hEdit;
         if (ti.GetControl(hEdit, IDE_PATH))
-            Path = GetWindowTextStringW(hEdit);
+            Destination.Parent = GetWindowTextStringW(hEdit);
+        Destination.CreateSubfolder = IsDlgButtonChecked(HWindow, IDC_UNPACK_SUBFOLDER) == BST_CHECKED;
         if (IsWindowEnabled(GetDlgItem(HWindow, IDC_DELETEARCHIVEFILES)))
             ti.CheckBox(IDC_DELETEARCHIVEFILES, *DelArchiveWhenDone);
         else
@@ -2192,6 +2245,19 @@ void CUnpackDialog::Transfer(CTransferInfo& ti)
         else
             Mask = GetWindowTextStringW(maskEdit);
     }
+}
+
+void CUnpackDialog::UpdateDestinationPreview()
+{
+    auto draft = Destination;
+    draft.Parent = GetWindowTextStringW(GetDlgItem(HWindow, IDE_PATH));
+    draft.CreateSubfolder = IsDlgButtonChecked(HWindow, IDC_UNPACK_SUBFOLDER) == BST_CHECKED;
+    auto target = draft.Target();
+    int error = 0;
+    auto absolute = target;
+    if (SalGetFullNameW(absolute, &error, draft.SourceFolder.c_str()))
+        target = std::move(absolute);
+    SetDlgItemTextW(HWindow, IDE_UNPACK_TARGET, target.c_str());
 }
 
 INT_PTR
@@ -2218,13 +2284,22 @@ CUnpackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (hl != NULL)
             hl->SetActionShowHint(LoadStrW(IDS_MASKS_HINT));
 
-        break;
+        const auto result = CCommonDialog::DialogProc(uMsg, wParam, lParam);
+        UpdateDestinationPreview();
+        return result;
     }
+
+    case WM_APP + 191:
+        UpdateDestinationPreview();
+        return TRUE;
 
     case WM_COMMAND:
     {
         if (HIWORD(wParam) == CBN_SELCHANGE && LOWORD(wParam) == IDC_PACKER)
             EnableDelArcCheckbox();
+        if ((LOWORD(wParam) == IDE_PATH && (HIWORD(wParam) == CBN_EDITCHANGE || HIWORD(wParam) == CBN_SELCHANGE)) ||
+            (LOWORD(wParam) == IDC_UNPACK_SUBFOLDER && HIWORD(wParam) == BN_CLICKED))
+            PostMessage(HWindow, WM_APP + 191, 0, 0);
         break;
     }
     }

@@ -1629,6 +1629,12 @@ void CRenamerDialog::Transfer(CTransferInfo& ti)
     TransferCombo(ti, IDC_EXTCASE, caseCombos, extCase);
     RenamerOptions.ExtCase = (CChangeCase)extCase;
     ti.CheckBox(IDC_PATHPART, RenamerOptions.IncludePath);
+    if (ti.Type == ttDataToWindow)
+    {
+        EnableWindow(GetDlgItem(HWindow, IDC_WHOLEWORDS), !RenamerOptions.RegExp);
+        if (RenamerOptions.RegExp)
+            CheckDlgButton(HWindow, IDC_WHOLEWORDS, BST_UNCHECKED);
+    }
 }
 
 INT_PTR CRenamerDialog::NativeCommand(WPARAM wParam, LPARAM lParam)

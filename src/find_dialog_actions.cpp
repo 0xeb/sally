@@ -722,6 +722,7 @@ void CFindTBHeader::SetFoundCount(int foundCount)
 {
     if (foundCount != FoundCount)
     {
+        FoundCount = foundCount;
         WCHAR buff[200];
         GetWindowTextW(HWindow, buff, 200);
         swprintf_s(Text, buff, foundCount);
@@ -2188,7 +2189,7 @@ BOOL CFindLog::Add(DWORD flags, const wchar_t* text, const wchar_t* path)
     else
         InfoCount++;
 
-    if (Items.Count > DEFERRED_ERRORS_MAX)
+    if (Items.Count >= DEFERRED_ERRORS_MAX)
     {
         SkippedErrors++;
         return TRUE;

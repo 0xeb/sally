@@ -274,7 +274,7 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
             }
             SendMessage(combo, CB_SETCURSEL, focus, 0);
             PostMessage(HWindow, WM_COMMAND, MAKELONG(IDC_COL_TYPE, CBN_SELCHANGE), 0);
-            FirstSelNotifyAfterTransfer = TRUE;
+            FirstSelNotifyAfterTransfer = Edit;
         }
         else
         {
@@ -299,7 +299,7 @@ void CEditSrvTypeColumnDlg::Transfer(CTransferInfo& ti)
             SendMessage(combo, CB_RESETCONTENT, 0, 0);
             SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)LangStr(IDS_SRVTYPECOL_ALIGNLEFT).c_str());  // add the string "left"
             SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)LangStr(IDS_SRVTYPECOL_ALIGNRIGHT).c_str()); // add the string "right"
-            SendMessage(combo, CB_SETCURSEL, ColumnsData->At(*EditedColumn)->Type >= stctFirstGeneral ? (ColumnsData->At(*EditedColumn)->LeftAlignment ? 0 : 1) : -1, 0);
+            SendMessage(combo, CB_SETCURSEL, Edit && ColumnsData->At(*EditedColumn)->Type >= stctFirstGeneral ? (ColumnsData->At(*EditedColumn)->LeftAlignment ? 0 : 1) : -1, 0);
         }
         else
         {

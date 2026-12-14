@@ -646,6 +646,7 @@ STRINGTABLE
   IDS_NO_MORE_IMAGES,   "没有更多可用的图像"
   IDS_UNSUPPORTED_IMAGE_TYPE, "这个图像使用了不被支持的格式。"
   IDS_MUSTBEPOSITIVE,   "请输入一个大于零的数字。"
+  IDS_PV_NUMBER_RANGE, "请输入 %d 到 %d 之间的值。"
   IDS_SB_TIP_SELECT_SQUARE, "提示: 使用工具配置来选择固定的非正方形矩形。"
   
   IDS_WIA_ERROR_ACQUIREIMG, "无法从设备获取图像。请验证设备已正确连接然后重试。错误: (0x%08X) %s"
@@ -1096,4 +1097,9 @@ BEGIN
     IDS_PV_COLOR_4_MENU "全屏模式: 透明(&R)"
     IDS_PV_COLOR_4_CUSTOM "全屏模式: 透明(&R) — 自定义颜色(&C)..."
     IDS_PV_COLOR_4_AUTOMATIC "全屏模式: 透明(&R) — 自动颜色(&A)"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_PV_PRINT_POSITIVE_SIZE, "宽度和高度必须大于零。"
 END

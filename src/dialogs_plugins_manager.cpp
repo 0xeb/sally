@@ -5,6 +5,8 @@
 #include "precomp.h"
 
 #include <algorithm>
+#include <cerrno>
+#include <climits>
 
 #include "ui/IPrompter.h"
 #include "common/unicode/helpers.h"
@@ -186,9 +188,10 @@ void CPluginsDlg::EnableButtons(CPluginData* plugin)
     if (GetDlgItem(HWindow, IDB_PLUGINTEST) == focus && plugin == NULL)
         changeFocus = TRUE;
     EnableWindow(GetDlgItem(HWindow, IDB_PLUGINTEST), plugin != NULL);
-    if (GetDlgItem(HWindow, IDB_PLUGINTESTALL) == focus && plugin == NULL)
+    const BOOL canTestAll = Plugins.GetCount() > 0;
+    if (GetDlgItem(HWindow, IDB_PLUGINTESTALL) == focus && !canTestAll)
         changeFocus = TRUE;
-    EnableWindow(GetDlgItem(HWindow, IDB_PLUGINTESTALL), plugin != NULL);
+    EnableWindow(GetDlgItem(HWindow, IDB_PLUGINTESTALL), canTestAll);
     if (GetDlgItem(HWindow, IDB_PLUGINABOUT) == focus && plugin == NULL)
         changeFocus = TRUE;
     EnableWindow(GetDlgItem(HWindow, IDB_PLUGINFOCUS), plugin != NULL);
@@ -642,6 +645,7 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDB_PLUGINKEYS:
         {
+            RefreshPanels = TRUE;
         AGAIN:
             CPluginData* p = GetSelectedPlugin();
             if (p != NULL && (p->MenuItems.Count > 0 || p->SupportDynMenuExt))
@@ -773,13 +777,13 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     // A plugin from the plugins folder (a relative name) is remembered, so
                     // plugins.ver does not install it again at the next release.
                     const std::wstring dllName = p->DLLName;
-                    if (!dllName.empty() && dllName.find(L':') == std::wstring::npos &&
+                    if (Plugins.Remove(HWindow, index, TRUE) &&
+                        !dllName.empty() && dllName.find(L':') == std::wstring::npos &&
                         dllName.compare(0, 2, L"\\\\") != 0)
                     {
                         Configuration.RemovedBundledPlugins =
                             sally::plugins_ver::ListWith(Configuration.RemovedBundledPlugins, dllName);
                     }
-                    Plugins.Remove(HWindow, index, TRUE);
                     RefreshListView(FALSE, lvIndex); // a DLL was removed, we have fresher data ...
                 }
             }
@@ -3502,6 +3506,22 @@ CCfgPagePanels::CCfgPagePanels()
 {
 }
 
+void CCfgPagePanels::Validate(CTransferInfo& ti)
+{
+    if (!IsDlgButtonChecked(HWindow, IDC_DISABLEDANDD))
+        return;
+    const std::wstring text = GetWindowTextStringW(GetDlgItem(HWindow, IDE_DRAGDROPDELAY));
+    wchar_t* end = nullptr;
+    errno = 0;
+    const auto delay = wcstoll(text.c_str(), &end, 10);
+    if (text.empty() || (text.front() != L'+' && (text.front() < L'0' || text.front() > L'9')) ||
+        end == text.c_str() || *end != L'\0' || errno == ERANGE || delay < 0 || delay > INT_MAX)
+    {
+        gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_INVALIDNUMBER));
+        ti.ErrorOn(IDE_DRAGDROPDELAY);
+    }
+}
+
 void CCfgPagePanels::Transfer(CTransferInfo& ti)
 {
     CALL_STACK_MESSAGE1("CCfgPagePanels::Transfer()");
@@ -3560,7 +3580,8 @@ void CCfgPagePanels::Transfer(CTransferInfo& ti)
     ti.CheckBox(IDC_NOTHIDDENSYSTEM, Configuration.NotHiddenSystemFiles);
     ti.CheckBox(IDC_INCLUDEDIRS, Configuration.IncludeDirs);
     ti.CheckBox(IDC_DISABLEDANDD, Configuration.UseDragDropMinTime);
-    ti.EditLine(IDE_DRAGDROPDELAY, Configuration.DragDropMinTime);
+    if (ti.Type == ttDataToWindow || Configuration.UseDragDropMinTime)
+        ti.EditLine(IDE_DRAGDROPDELAY, Configuration.DragDropMinTime);
     ti.CheckBox(IDC_QUICKSEARCH_ALT, Configuration.QuickSearchEnterAlt);
     ti.CheckBox(IDE_PRIMARYCTXMENU, Configuration.PrimaryContextMenu);
     ti.CheckBox(IDC_SHIFTFORHOTPATHS, Configuration.ShiftForHotPaths);

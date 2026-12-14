@@ -193,6 +193,13 @@ void CFindDialog::LayoutControls(BOOL showOrHideControls)
     }
 }
 
+bool CFindDialog::HasSearchDomain() const
+{
+    return IsDlgButtonChecked(HWindow, IDC_KEYS) == BST_CHECKED ||
+           IsDlgButtonChecked(HWindow, IDC_VALUES) == BST_CHECKED ||
+           IsDlgButtonChecked(HWindow, IDC_DATA) == BST_CHECKED;
+}
+
 void CFindDialog::EnableControls(BOOL enable)
 {
     CALL_STACK_MESSAGE2("CFindDialog::EnableControls(%d)", enable);
@@ -202,6 +209,7 @@ void CFindDialog::EnableControls(BOOL enable)
     EnableWindow(GetDlgItem(HWindow, IDC_KEYS), enable);
     EnableWindow(GetDlgItem(HWindow, IDC_VALUES), enable);
     EnableWindow(GetDlgItem(HWindow, IDC_DATA), enable);
+    EnableWindow(GetDlgItem(HWindow, IDOK), SearchInProgress || HasSearchDomain());
     EnableWindow(GetDlgItem(HWindow, IDC_HEX),
                  enable && SendDlgItemMessage(HWindow, IDC_REGEXP, BM_GETCHECK, 0, 0) == BST_UNCHECKED);
     EnableWindow(GetDlgItem(HWindow, IDC_CASE), enable);
@@ -417,6 +425,11 @@ void CFindDialog::StopSearch()
 void CFindDialog::Validate(CTransferInfoEx& ti)
 {
     CALL_STACK_MESSAGE1("CFindDialog::Validate()");
+    if (!HasSearchDomain())
+    {
+        ti.ErrorOn(IDC_KEYS);
+        return;
+    }
     BOOL b;
     ti.CheckBox(IDC_HEX, b);
     if (b)
@@ -561,7 +574,7 @@ sally::plugin_actions::ActionState::Fields CFindDialog::ActionSnapshot()
 
 bool CFindDialog::ActionAvailable(unsigned command)
 {
-    if (command == sally::regedt_actions::FindStart) return !SearchInProgress;
+    if (command == sally::regedt_actions::FindStart) return !SearchInProgress && HasSearchDomain();
     if (command == sally::regedt_actions::FindStop) return SearchInProgress && CancelEvent && !Stopped;
     if (command == CMD_FINDFOCUS) return List && ListView_GetSelectedCount(List->HWindow) > 0 && (!Destination.Supported() || Destination.Token());
     return CDialogEx::ActionAvailable(command);
@@ -735,6 +748,13 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 UpdateStatusText();
             break;
         }
+
+        case IDC_KEYS:
+        case IDC_VALUES:
+        case IDC_DATA:
+            if (!SearchInProgress)
+                EnableWindow(GetDlgItem(HWindow, IDOK), HasSearchDomain());
+            break;
 
         case IDC_OPTIONS:
         {

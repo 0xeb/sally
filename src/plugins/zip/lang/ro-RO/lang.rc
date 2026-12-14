@@ -700,3 +700,10 @@ BEGIN
     IDS_ACTION_PREVIEW_ABOUT "Despre"
     IDS_ACTION_PREVIEW_WEBSITE "Site web"
 END
+
+STRINGTABLE
+BEGIN
+    IDS_ZIP_TEXT_ENCODING, "Textul conține caractere care nu pot fi salvate folosind pagina de cod Windows curentă."
+    IDS_ZIP_TEXT_LENGTH, "Textul depășește limita de %u de octeți codificați. Scurtați-l și încercați din nou."
+    IDS_ZIP_TEXT_READ, "Textul nu poate fi citit. Încercați din nou."
+END

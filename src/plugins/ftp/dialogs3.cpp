@@ -658,8 +658,8 @@ void CEditServerTypeDlg::Validate(CTransferInfo& ti)
                                              MB_OK | MB_ICONEXCLAMATION);
             // mark the error location in the condition text
             SendMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDE_AUTODETECTCOND), TRUE);
-            SendDlgItemMessage(HWindow, IDE_AUTODETECTCOND, EM_SETSEL, (WPARAM)errorPos,
-                               (LPARAM)errorPos);
+            const int caret = FtpLocalParserCaretOffset(cond, errorPos);
+            SendDlgItemMessage(HWindow, IDE_AUTODETECTCOND, EM_SETSEL, caret, caret);
             ti.ErrorOn(IDE_AUTODETECTCOND);
         }
     }
@@ -696,8 +696,8 @@ void CEditServerTypeDlg::Validate(CTransferInfo& ti)
                 SalamanderGeneral->SalMessageBox(HWindow, message.c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_FTPERRORTITLE).c_str(),
                                                  MB_OK | MB_ICONEXCLAMATION);
                 // mark the error location in the parsing rules text
-                SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SETSEL, (WPARAM)errorPos,
-                                   (LPARAM)errorPos);
+                const int caret = FtpLocalParserCaretOffset(rules, errorPos);
+                SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SETSEL, caret, caret);
                 SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SCROLLCARET, 0, 0); // scroll caret into view
                 SendMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDE_PARSINGRULES), TRUE);
                 ti.ErrorOn(IDE_PARSINGRULES);
@@ -1698,8 +1698,8 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
                     SalamanderGeneral->SalMessageBox(HWindow, message.c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_FTPERRORTITLE).c_str(),
                                                      MB_OK | MB_ICONEXCLAMATION);
                     // mark the error location in the parsing rules text
-                    SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SETSEL, (WPARAM)errorPos,
-                                       (LPARAM)errorPos);
+                    const int caret = FtpLocalParserCaretOffset(rules, errorPos);
+                    SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SETSEL, caret, caret);
                     SendDlgItemMessage(HWindow, IDE_PARSINGRULES, EM_SCROLLCARET, 0, 0); // scroll caret into view
                     SendMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDE_PARSINGRULES), TRUE);
                 }

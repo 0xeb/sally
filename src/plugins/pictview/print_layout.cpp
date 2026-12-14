@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cwchar>
+#include <cwctype>
 
 namespace pictview
 {
@@ -69,6 +70,8 @@ bool ParsePrintNumber(const std::wstring& text, double& value)
     const double parsed = wcstod(normalized.c_str(), &end);
     if (end == normalized.c_str() || !std::isfinite(parsed))
         return false;
+    while (iswspace(*end)) ++end;
+    if (*end != L'\0') return false;
     value = parsed;
     return true;
 }

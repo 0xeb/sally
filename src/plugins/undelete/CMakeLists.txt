@@ -8,6 +8,7 @@ sal_add_plugin(NAME undelete
     "${SAL_SHARED}/dbg.cpp"
     "${SAL_SHARED}/plugindarkmode.cpp"
     "${SAL_SRC}/combo_dark_paint.cpp"
+    "${SAL_SRC}/button_dark_paint.cpp"
     "${SAL_SHARED}/winliblt.cpp"
     "${SAL_SHARED}/actions/ActionConnection.cpp"
     "${SAL_SHARED}/actions/ActionEndpoint.cpp"

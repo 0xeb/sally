@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "plugindarkmode.h"
 #include "SallyUrls.h"
 #include <string>
 
@@ -177,6 +178,7 @@ INT_PTR CALLBACK DlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         CheckDlgButton(hWnd, IDC_CHECK_APPEND, G.bAppendCharset ? BST_CHECKED : BST_UNCHECKED);
         CheckDlgButton(hWnd, IDC_CHECK_ATTACHMENTS, G.bListAttachments ? BST_CHECKED : BST_UNCHECKED);
         SendMessage(hWnd, WM_COMMAND, IDC_CHECK_BODIES, 0);
+        PluginDarkMode_ApplyDialogTheme(hWnd);
         return TRUE;
 
     case WM_COMMAND:

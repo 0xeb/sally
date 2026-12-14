@@ -1,6 +1,7 @@
 ﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-FileCopyrightText: 2026 Sally Authors
 
 #include "precomp.h"
 
@@ -22,6 +23,32 @@
 #include "array.h"
 #include "winlib.h"
 #include "multimon.h"
+
+namespace
+{
+BOOL CALLBACK CollectWorkspaceArea(HMONITOR monitor, HDC, LPRECT, LPARAM data)
+{
+    MONITORINFO info{sizeof(info)};
+    if (GetMonitorInfoW(monitor, &info))
+    {
+        RECT area = info.rcWork;
+        OffsetRect(&area, info.rcMonitor.left - area.left, info.rcMonitor.top - area.top);
+        auto& areas = *reinterpret_cast<std::vector<RECT>*>(data);
+        if (info.dwFlags & MONITORINFOF_PRIMARY)
+            areas.insert(areas.begin(), area);
+        else
+            areas.push_back(area);
+    }
+    return TRUE;
+}
+}
+
+std::vector<RECT> MultiMonGetWorkspaceAreas()
+{
+    std::vector<RECT> areas;
+    EnumDisplayMonitors(NULL, NULL, CollectWorkspaceArea, reinterpret_cast<LPARAM>(&areas));
+    return areas;
+}
 
 HWND GetTopVisibleParent(HWND hParent)
 {

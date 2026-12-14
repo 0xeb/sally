@@ -106,6 +106,9 @@ std::wstring WithoutShortcut(const std::wstring& label)
 
 std::wstring KeyName(unsigned key, bool extended)
 {
+    // These virtual keys have no nonextended counterpart. In particular scan
+    // 0x35 without E0 names a printable key on layouts such as French.
+    extended = extended || key == VK_DIVIDE || key == VK_APPS;
     const auto scan = MapVirtualKeyExW(key, MAPVK_VK_TO_VSC, GetKeyboardLayout(0));
     const auto parameter = static_cast<LONG>((scan & 0xff) << 16) | (extended ? 1L << 24 : 0);
     std::wstring text(32, L'\0');
@@ -803,12 +806,14 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 for (const auto& binding : pair.second)
                     if (reservesMain(binding)) occupied = true;
         for (const auto& pair : store.LegacyPluginBindings)
-            if (DecodeLegacyPluginHotKey(static_cast<std::uint16_t>(pair.second)) == chord) occupied = true;
+            if (store.Overrides.find(pair.first) == store.Overrides.end() &&
+                DecodeLegacyPluginHotKey(static_cast<std::uint16_t>(pair.second)) == chord) occupied = true;
         for (int index = 0; index < Plugins.GetCount(); ++index)
         {
             const auto plugin = Plugins.Get(index);
             for (int item = 0; item < plugin->MenuItems.Count; ++item)
-                if (DecodeLegacyPluginHotKey(static_cast<std::uint16_t>(plugin->MenuItems[item]->HotKey)) == chord) occupied = true;
+                if (store.Overrides.find(PluginMenuActionId(plugin->DLLName, plugin->MenuItems[item]->ID)) == store.Overrides.end() &&
+                    DecodeLegacyPluginHotKey(static_cast<std::uint16_t>(plugin->MenuItems[item]->HotKey)) == chord) occupied = true;
         }
         if (!occupied) preset[L"core.command-palette"] = {{L"core.main", chord}};
         return preset;
@@ -1464,6 +1469,13 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                (window == Main.HWindow || IsChild(Main.HWindow, window));
     }
 
+    static std::wstring PanelContext(const CFilesWindow* panel)
+    {
+        if (panel && panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
+            return panel->QuickSearchMode ? L"core.main.panel.tree.typing" : L"core.main.panel.tree.browse";
+        return panel && panel->QuickSearchMode ? L"core.main.panel.typing" : L"core.main.panel.browse";
+    }
+
     std::wstring FocusContext(HWND window) const
     {
         if (Main.EditMode)
@@ -1487,10 +1499,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 name.resize(name.size() * 2);
             }
         }
-        const auto* panel = Main.GetActivePanel();
-        if (panel && panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree)
-            return panel->QuickSearchMode ? L"core.main.panel.tree.typing" : L"core.main.panel.tree.browse";
-        return panel && panel->QuickSearchMode ? L"core.main.panel.typing" : L"core.main.panel.browse";
+        return PanelContext(Main.GetActivePanel());
     }
 
     void AssignFocus(Origin& origin, HWND window) const
@@ -1730,13 +1739,14 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             const auto role = panel->Tabs.ActiveTab().Role;
             if (Main.FolderTrees && Main.FolderTrees->Busy()) return {false, false, LoadStrW(IDS_ACTION_BUSY)};
             bool enabled = true;
+            const bool treeMode = Main.FolderTrees && Main.FolderTrees->IsTreeMode(panel, panel->Tabs.Active());
             if (command == CM_TAB_TREE)
-                enabled = role != sally::tabs::TabRole::OwnedFiles && panel->Is(ptDisk) && sally::tree::IsLocalTreeLocation(panel->GetPathW());
+                enabled = treeMode || (role != sally::tabs::TabRole::OwnedFiles && panel->Is(ptDisk) && sally::tree::IsLocalTreeLocation(panel->GetPathW()));
             if (command == CM_TAB_PARTNER || command == CM_TAB_SYNC_STOP || command == CM_TAB_SYNC_MARKER || command == CM_TAB_SYNC_RETRY)
                 enabled = panel->Tabs.ActiveTab().PairKey != 0;
             if (command == CM_TAB_SYNC_RETURN) enabled = failedListing;
             if (command == CM_TAB_SYNC_RETRY) enabled = Main.FolderTrees && Main.FolderTrees->CanRetrySynchronization(panel, panel->Tabs.ActiveTab().Id);
-            if (command == CM_TAB_SHOWFOLDERS) enabled = role == sally::tabs::TabRole::Browser;
+            if (command == CM_TAB_SHOWFOLDERS) enabled = role == sally::tabs::TabRole::Browser && !panel->Is(ptZIPArchive);
             if ((command == CM_TAB_CLOSE || command == CM_TAB_DUPLICATE || command == CM_TAB_LOCK) && role == sally::tabs::TabRole::OwnedFiles)
                 return {false, false, LoadStrW(IDS_TREE_OWNED)};
             if (command == CM_TAB_NEXT || command == CM_TAB_PREV)
@@ -1764,7 +1774,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             }
             if (command == CM_TAB_REOPEN)
                 enabled = panel->Tabs.CanReopen();
-            return {enabled, (command == CM_TAB_LOCK && panel->Tabs.ActiveTab().Locked) || (command == CM_TAB_TREE && role == sally::tabs::TabRole::Tree) || (command == CM_TAB_SHOWFOLDERS && panel->Tabs.ActiveTab().ShowFolders),
+            return {enabled, (command == CM_TAB_LOCK && panel->Tabs.ActiveTab().Locked) || (command == CM_TAB_TREE && treeMode) || (command == CM_TAB_SHOWFOLDERS && (panel->Is(ptZIPArchive) || panel->Tabs.ActiveTab().ShowFolders)),
                     enabled ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
         }
         if (panel->Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && PanelSubjectCommand(command))
@@ -1904,12 +1914,23 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 for (const auto& pair : generation->Catalogue->All())
                 {
                     const auto& row = pair.second;
-                    if (row.Id == action.Id || !generation->Catalogue->Supports(row, origin.Context)) continue;
+                    if (!generation->Catalogue->Supports(row, origin.Context)) continue;
                     std::wstring name = Main.NamedActions ? Main.NamedActions->Label(row) : std::wstring{};
                     if (name.empty()) continue;
                     auto plain = DisplayActionText(name);
                     const auto available = Dispatcher->Query({row.Id, origin}, OwnerThread);
-                    SearchRecord record{row.Id, std::move(plain), row.Category, row.Aliases, available.Enabled, available.Reason, row.Provider};
+                    auto aliases = row.Aliases;
+                    if (row.Id == L"core.tabs.tree" && Main.NamedActions)
+                    {
+                        const auto stable = DisplayActionText(Main.NamedActions->Label(row, false));
+                        if (stable != plain) aliases.push_back(stable);
+                    }
+                    SearchRecord record{row.Id, std::move(plain), row.Category, std::move(aliases), available.Enabled, available.Reason, row.Provider};
+                    if (row.Id == action.Id)
+                    {
+                        record.Available = false;
+                        record.UnavailableReason = LoadStrW(IDS_ACTION_UNAVAILABLE);
+                    }
                     if (record.Category.empty() && row.CategoryResource) record.Category = LoadStrW(row.CategoryResource);
                     const auto shortcut = Main.NamedActions ? Main.NamedActions->ShortcutText(row.Id, origin.Context) : std::wstring{};
                     items.push_back({std::move(record), shortcut});
@@ -1955,6 +1976,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 ShowKeyboardEditor(Main.HWindow, *Main.NamedActions, selected.Id);
                 return true;
             }
+            if (selected.Id == action.Id) return true;
             auto source = origin;
             source.Source = ActionSource::Palette;
             source.TargetFingerprint = paletteTarget;
@@ -2396,7 +2418,7 @@ DispatchResult CoreActionHost::DeliverTarget(WPARAM cookie, LPARAM token)
     }
     else
     {
-        if (Configuration.CopyFindText)
+        if (Configuration.CopyFindText && !request->FindSeed.Text.empty())
         {
             auto previous = GlobalFindDialog;
             GlobalFindDialog.Forward = TRUE;
@@ -2540,6 +2562,29 @@ bool CoreActionHost::PostCommand(WPARAM command, LPARAM parameter, bool menuSele
             return true;
         }
     }
+    if (menuSelection)
+    {
+        const auto id = PluginActionForMenuCommand(LOWORD(command));
+        const auto found = State->PluginTargets.find(id);
+        if (found != State->PluginTargets.end())
+        {
+            const auto target = found->second;
+            auto source = Capture();
+            source.Source = ActionSource::Menu;
+            // A cold menu can connect a viewer provider. Settle its dependent
+            // catalogue before capturing the final generations for this new
+            // request; outer dispatch cleanup would otherwise stale it at once.
+            if (!State->RefreshFileChoices() || !State->RefreshUserMenu() || !State->RefreshSavedFind()) return true;
+            const auto current = State->PluginTargets.find(id);
+            if (current == State->PluginTargets.end() || current->second.Instance != target.Instance ||
+                current->second.MenuGeneration != target.MenuGeneration || current->second.Command != target.Command) return true;
+            const auto generation = State->Dispatcher->Read();
+            source.CatalogueGeneration = generation->CatalogueGeneration;
+            source.BindingGeneration = generation->Bindings ? generation->Bindings->Generation : 0;
+            if (!State->Valid(source)) return true;
+            return QueueAction(id, source);
+        }
+    }
     auto source = Capture();
     source.Source = menuSelection ? ActionSource::Menu : ActionSource::Direct;
     if (menuSelection && LOWORD(command) == CM_UNDO)
@@ -2589,9 +2634,11 @@ std::shared_ptr<void> HoldMainActionMenu(HWND window)
     return MainActions(*MainWindow).HoldMenuOrigin();
 }
 
-std::wstring CoreActionHost::ShortcutContext() const
+std::wstring CoreActionHost::ShortcutContext(const CFilesWindow* panel) const
 {
-    return GetCurrentThreadId() == State->OwnerThread ? State->FocusContext(GetFocus()) : std::wstring{};
+    if (GetCurrentThreadId() != State->OwnerThread)
+        return {};
+    return panel != nullptr ? State->PanelContext(panel) : State->FocusContext(GetFocus());
 }
 
 bool CoreActionHost::ValidateServiceOrigin(const Origin& origin) const
@@ -3186,22 +3233,35 @@ std::wstring CoreActionHost::ShortcutText(const std::wstring& id, const std::wst
     if (it == snapshot->Effective.end())
         return {};
     std::wstring text;
+    std::vector<std::wstring> labels;
     for (const auto& binding : it->second)
         if (generation->Catalogue->Graph().IsWithin(context, binding.Context))
         {
+            auto label = FormatActionChord(binding.Key);
+            if (std::find(labels.begin(), labels.end(), label) != labels.end())
+                continue;
+            labels.push_back(label);
             if (!text.empty()) text += L", ";
-            text += FormatActionChord(binding.Key);
+            text += label;
         }
     return text;
 }
 
-std::wstring CoreActionHost::Label(const Action& action) const
+std::wstring CoreActionHost::Label(const Action& action, bool contextual) const
 {
     // Plugin resource references belong to their module, not sally.exe. Native
     // discovery has already copied their localized text into the catalogue.
     auto label = !action.Label.empty() ? WithoutShortcut(action.Label) :
         action.LabelResource ? WithoutShortcut(LoadStrW(action.LabelResource)) : std::wstring{};
     const auto command = static_cast<unsigned>(action.Adapter);
+    const auto canonical = State->MainCommands.find(command);
+    if (contextual && action.Id == L"core.tabs.tree" && command == CM_TAB_TREE &&
+        canonical != State->MainCommands.end() && canonical->second == action.Id)
+    {
+        auto* panel = State->Main.GetActivePanel();
+        if (panel && State->Main.FolderTrees)
+            label = WithoutShortcut(LoadStrW(State->Main.FolderTrees->ToggleLabelResource(panel, panel->Tabs.Active())));
+    }
     if (command >= CM_HOTPATH_GO_FIRST && command <= CM_HOTPATH_SET_LAST)
         label += L" " + std::to_wstring((command - CM_HOTPATH_GO_FIRST) % (CM_HOTPATH_GO_LAST - CM_HOTPATH_GO_FIRST + 1) + 1);
     if (command >= CM_PANEL_DRIVE_FIRST && command <= CM_PANEL_DRIVE_LAST)
@@ -3245,6 +3305,8 @@ void CoreActionHost::UpdateMenuLabels(CMenuPopup& menu)
             continue;
         text.resize(wcslen(text.c_str()));
         text = WithoutShortcut(text);
+        if (item.ID == CM_TAB_TREE && id == L"core.tabs.tree")
+            if (const auto* action = Catalog()->Find(id)) text = Label(*action);
         const auto keys = ShortcutText(id, State->FocusContext(GetFocus()));
         if (!keys.empty()) text += L'\t' + keys;
         menu.SetItemTextW(i, TRUE, text.c_str());

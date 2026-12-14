@@ -341,6 +341,9 @@ add_executable(salupdate WIN32
   ${SAL_ZLIB_SOURCES}
 )
 sal_set_rc_platform_defines("${SAL_SRC}/salupdate/salupdate.rc")
+if(SAL_ENABLE_BOOT_UPDATE_COURTESY)
+  target_sources(salupdate PRIVATE "${SAL_SRC}/common/Win32SecureRandom.cpp")
+endif()
 
 target_include_directories(salupdate PRIVATE
   "${SAL_SRC}/salupdate"

@@ -839,6 +839,8 @@ public:
 public:
     CFindDialog(HWND hCenterAgainst, const wchar_t* initPath,
         std::shared_ptr<sally::commands::ActionDispatcher> dispatcher = {});
+    CFindDialog(HWND hCenterAgainst, const sally::find::LookInSeed& seed,
+        std::shared_ptr<sally::commands::ActionDispatcher> dispatcher);
     std::shared_ptr<sally::commands::ActionDispatcher> ActionService;
     std::shared_ptr<sally::commands::NativePluginActionService> WindowActionService;
     std::shared_ptr<sally::commands::FindDialogActionSource> DialogActionSource;
@@ -994,6 +996,7 @@ public:
 
 // Open the Find dialog seeded with the panel's UTF-16 path.
 BOOL OpenFindDialog(HWND hCenterAgainst, const wchar_t* initPath);
+BOOL OpenFindDialog(HWND hCenterAgainst, const sally::find::LookInSeed& seed);
 
 extern CFindOptions FindOptions;
 extern CFindIgnore FindIgnore;

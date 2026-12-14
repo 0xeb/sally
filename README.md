@@ -68,6 +68,16 @@ On a local folder tab, choose **Folder tree** from its tab menu or press `Ctrl+S
 - Copy, move, rename or delete the selected Tree folder, open Properties, calculate occupied space, use Hot Paths, or run compatible folder-capable plugin commands.
 - The linked Files tab hides folders by default; use **Show folders** in its tab menu to reveal them. **Options > Configuration > Tabs** groups tab, synchronization and destination-suggestion preferences.
 
+Press `Ctrl+Shift+E` again, or choose **Return to file list**, to return to the selected folder with your original Files view. You can change the shortcut in Keyboard configuration.
+
+The linked file list can hide folders on disk. Inside an archive it keeps folders and the parent row available, so you can browse the archive normally.
+
+<p align="center">
+  <a href="doc/images/sally-tree-return.png"><img src="doc/images/sally-tree-return.png" alt="Folder Tree beside its linked file list, with Return to file list and Ctrl+Shift+E in the tab menu" width="900"></a>
+  <br>
+  <em>Return to the file list at the folder selected in the tree.</em>
+</p>
+
 See [Folder Tree](https://get-sally.app/manual/sally/environment_foldertree.html) and [Synchronizing tabs](https://get-sally.app/manual/sally/environment_synchronization.html) for navigation, linking and recovery details.
 
 ### Command Palette And Custom Shortcuts — New In 1.0.50

@@ -13,6 +13,7 @@
 #include "pack.h"
 #include "pack_listing_date.h"
 #include "common/ExternalToolRunner.h"
+#include "common/Win32SpawnResultChannel.h"
 #include "common/IFileSystem.h"
 #include "common/PackerCommandLinePolicy.h"
 #include "common/PackerListingOutput.h"
@@ -652,15 +653,24 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     }
     const std::wstring cmdForErrors(commandBegin, commandEnd);
 
+    Win32SpawnResultChannel spawnResult;
+    if (!spawnResult.Create())
+    {
+        const std::string message = PackApiErrorPresentation("CreateFileMapping: ", GetLastError());
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
+    }
     std::wstring cmdLine = L"\"";
     cmdLine += SpawnExe;
     cmdLine += L"\" ";
     cmdLine += SPAWN_EXE_PARAMS;
     cmdLine += L" ";
+    const auto resultArgument = spawnResult.Argument();
+    cmdLine += resultArgument;
+    cmdLine += L" ";
     cmdLine += packerCommand;
 
     // check whether the command line is too long
-    if (sally::pack::ShouldRejectLegacyCommandLine(browseTable->SupportLongNames, cmdLine.length(), false))
+    if (sally::pack::ShouldRejectLegacyCommandLine(browseTable->SupportLongNames, cmdLine.length() - resultArgument.length() - 1, false))
     {
         const std::string commandPresentation = PackErrorPresentation(cmdLine.c_str());
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_CMDLNLEN, commandPresentation.c_str());
@@ -704,6 +714,7 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     ExternalToolResult launchResult = gExternalToolRunner != NULL
                                           ? gExternalToolRunner->Launch(request)
                                           : ExternalToolResult::Error(ERROR_INVALID_PARAMETER);
+    spawnResult.FinishLaunch();
     if (!launchResult.success)
     {
         // if this failed, we have a bad path to salspawn
@@ -784,37 +795,21 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     // release the process handles
     HANDLES(CloseHandle(processHandle));
 
+    SpawnResultRecord record{};
+    if (!spawnResult.Read(record) || record.Outcome == SpawnOutcome::InvalidArguments)
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_RETURN,
+                                      PackErrorPresentation(SPAWN_EXE_NAME).c_str(), PackErrorPresentation(LoadStrOwned(IDS_PACKRET_SPAWN).c_str()).c_str());
+    if (record.Outcome != SpawnOutcome::ChildExited)
+    {
+        const std::string error = PackApiErrorPresentation("", record.Error);
+        if (record.Outcome == SpawnOutcome::CreateFailed)
+            return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PROCESS, PackErrorPresentation(cmdForErrors.c_str()).c_str(), error.c_str());
+        const std::string message = std::string(record.Outcome == SpawnOutcome::WaitFailed ? "WaitForSingleObject: " : "GetExitCodeProcess: ") + error;
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
+    }
+    exitCode = record.ChildExit;
     if (exitCode != 0)
     {
-        //
-        // First handle salspawn.exe errors
-        //
-        if (exitCode >= SPAWN_ERR_BASE)
-        {
-            // salspawn.exe error - wrong parameters or such
-            if (exitCode >= SPAWN_ERR_BASE && exitCode < SPAWN_ERR_BASE * 2)
-                return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_RETURN,
-                                              PackErrorPresentation(SPAWN_EXE_NAME).c_str(), PackErrorPresentation(LoadStrOwned(IDS_PACKRET_SPAWN).c_str()).c_str());
-            // CreateProcess error
-            if (exitCode >= SPAWN_ERR_BASE * 2 && exitCode < SPAWN_ERR_BASE * 3)
-            {
-                const std::string errorText = PackApiErrorPresentation("", exitCode - SPAWN_ERR_BASE * 2);
-                return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PROCESS,
-                                              PackErrorPresentation(cmdForErrors.c_str()).c_str(), errorText.c_str());
-            }
-            // WaitForSingleObject error
-            if (exitCode >= SPAWN_ERR_BASE * 3 && exitCode < SPAWN_ERR_BASE * 4)
-            {
-                const std::string message = PackApiErrorPresentation("WaitForSingleObject: ", exitCode - SPAWN_ERR_BASE * 3);
-                return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
-            }
-            // GetExitCodeProcess error
-            if (exitCode >= SPAWN_ERR_BASE * 4)
-            {
-                const std::string message = PackApiErrorPresentation("GetExitCodeProcess: ", exitCode - SPAWN_ERR_BASE * 4);
-                return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
-            }
-        }
         //
         // now handle errors of the external program
         //

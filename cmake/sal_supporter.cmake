@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 # SPDX-License-Identifier: GPL-2.0-or-later
 include_guard(GLOBAL)
+option(SAL_ENABLE_BOOT_UPDATE_COURTESY "Compile per-Windows-boot courtesy managed-update access" ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(_supporter_root "${CMAKE_CURRENT_LIST_DIR}/..")
 get_filename_component(_supporter_root "${_supporter_root}" ABSOLUTE)
@@ -55,8 +56,16 @@ function(sal_add_supporter_variant suffix runtime)
     "${_supporter_root}/src/common/Win32SupporterUi.cpp"
     "${_supporter_root}/src/plugins/shared/plugindarkmode.cpp"
     "${_supporter_root}/src/combo_dark_paint.cpp"
+    "${_supporter_root}/src/button_dark_paint.cpp"
     "${_supporter_root}/src/common/update/UpdateAccess.cpp"
     "${_supporter_root}/src/common/update/DisplayContent.cpp" "${_public_keys}")
+  if(SAL_ENABLE_BOOT_UPDATE_COURTESY)
+    target_sources(sally_supporter_${suffix} PRIVATE
+      "${_supporter_root}/src/common/update/BootUpdateCourtesy.cpp"
+      "${_supporter_root}/src/common/Win32BootUpdateCourtesy.cpp")
+    target_compile_definitions(sally_supporter_${suffix} PUBLIC SAL_ENABLE_BOOT_UPDATE_COURTESY)
+    target_link_libraries(sally_supporter_${suffix} PUBLIC advapi32)
+  endif()
   target_include_directories(sally_supporter_${suffix} PUBLIC "${_supporter_root}/src/common" PRIVATE "${_supporter_root}/src" "${_supporter_root}/src/common/dep")
   target_link_libraries(sally_supporter_${suffix} PUBLIC sally_sodium_${suffix} sally_cmark_${suffix})
   target_link_libraries(sally_supporter_${suffix} PUBLIC shell32 ole32 uuid)

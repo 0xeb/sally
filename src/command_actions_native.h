@@ -11,6 +11,7 @@
 
 struct CFindOptionsSnapshot;
 class CMainWindow;
+class CFilesWindow;
 class CMenuPopup;
 
 namespace sally::commands
@@ -130,7 +131,7 @@ public:
     std::shared_ptr<void> HoldMenuOrigin();
     bool PostToolbarCommand(WPARAM command, HWND toolbar);
     bool PostToolbarAction(const std::wstring& action, HWND toolbar);
-    std::wstring ShortcutContext() const;
+    std::wstring ShortcutContext(const CFilesWindow* panel = nullptr) const;
     void Deliver();
     bool HasActiveInvocations() const;
     // Main-owned configuration presentation shares action close deferral. The
@@ -183,7 +184,8 @@ public:
     RegistryResult Load(HKEY profileConfiguration);
     RegistryResult Save(HKEY profileConfiguration);
     std::wstring ShortcutText(const std::wstring& action, const std::wstring& context) const;
-    std::wstring Label(const Action& action) const;
+    // Shortcut editing uses the stable catalogue name; invocation surfaces use the current panel.
+    std::wstring Label(const Action& action, bool contextual = true) const;
     void UpdateMenuLabels(CMenuPopup& menu);
 
 private:

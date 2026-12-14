@@ -1628,6 +1628,47 @@ BOOL SaveCredentialConfiguration(HWND parent, LONG* error)
     return MainWindow->SaveConfig(parent, error);
 }
 
+void CMainWindow::CaptureTabsForSave()
+{
+    if (TabsClosingSnapshotValid) return;
+    GetFolderTrees().CaptureSaveSnapshot(TabsSaveRecords, TabsSaveActive);
+    TabsSavePanels[0] = LeftPanel; TabsSavePanels[1] = RightPanel;
+}
+
+bool CMainWindow::FreezeTabsForShutdown()
+try
+{
+    if (TabsClosingSnapshotValid) return true;
+    for (auto* panel : {LeftPanel, RightPanel})
+        if (panel) panel->CaptureActiveTab();
+    // Own both copies before teardown. Linked backend publication can update
+    // live records even while CaptureActiveTab is suppressed during shutdown.
+    std::vector<sally::tabs::TabRecord> records[2];
+    std::size_t active[2]{};
+    GetFolderTrees().CaptureSaveSnapshot(records, active);
+    for (int side = 0; side < 2; ++side)
+    {
+        TabsSaveRecords[side].swap(records[side]);
+        TabsSaveActive[side] = active[side];
+    }
+    TabsSavePanels[0] = LeftPanel; TabsSavePanels[1] = RightPanel;
+    for (auto* panel : {LeftPanel, RightPanel})
+        if (panel) panel->TabsClosingSnapshot = TRUE;
+    TabsClosingSnapshotValid = true;
+    return true;
+}
+catch (const std::bad_alloc&)
+{
+    return false;
+}
+
+void CMainWindow::CancelClosingTabsSnapshot() noexcept
+{
+    TabsClosingSnapshotValid = false;
+    for (auto* panel : {LeftPanel, RightPanel})
+        if (panel) panel->TabsClosingSnapshot = FALSE;
+}
+
 BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
 {
     CALL_STACK_MESSAGE1("CMainWindow::SaveConfig()");
@@ -1789,8 +1830,7 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
             wchar_t generation[39]{}; // GUID textual protocol including its terminator
             if (SUCCEEDED(CoCreateGuid(&tabsGuid))) StringFromGUID2(tabsGuid, generation, _countof(generation));
             TabsSaveGeneration = generation;
-            TabsSavePanels[0] = LeftPanel; TabsSavePanels[1] = RightPanel;
-            GetFolderTrees().CaptureSaveSnapshot(TabsSaveRecords, TabsSaveActive);
+            CaptureTabsForSave();
             SavePanelConfig(LeftPanel, salamander, SALAMANDER_LEFTP_REG_W);
             SavePanelConfig(RightPanel, salamander, SALAMANDER_RIGHTP_REG_W);
 
@@ -3197,20 +3237,19 @@ BOOL CMainWindow::LoadConfig(
         // Placement is optional. The remaining configuration is still valid;
         // reporting failure would replay startup's default visibility toggles.
 
+        Configuration.FindDialogWindowPlacement = {};
         if (OpenKey(salamander, FINDDIALOG_WINDOW_REG, actKey))
         {
-            Configuration.FindDialogWindowPlacement.length = sizeof(WINDOWPLACEMENT);
-
-            GetValueW(actKey, WINDOW_LEFT_REG_W, REG_DWORD,
-                     &(Configuration.FindDialogWindowPlacement.rcNormalPosition.left), sizeof(DWORD));
-            GetValueW(actKey, WINDOW_RIGHT_REG_W, REG_DWORD,
-                     &(Configuration.FindDialogWindowPlacement.rcNormalPosition.right), sizeof(DWORD));
-            GetValueW(actKey, WINDOW_TOP_REG_W, REG_DWORD,
-                     &(Configuration.FindDialogWindowPlacement.rcNormalPosition.top), sizeof(DWORD));
-            GetValueW(actKey, WINDOW_BOTTOM_REG_W, REG_DWORD,
-                     &(Configuration.FindDialogWindowPlacement.rcNormalPosition.bottom), sizeof(DWORD));
-            GetValueW(actKey, WINDOW_SHOW_REG_W, REG_DWORD,
-                     &(Configuration.FindDialogWindowPlacement.showCmd), sizeof(DWORD));
+            WINDOWPLACEMENT placement = {};
+            placement.length = sizeof(placement);
+            const BOOL complete =
+                GetValueW(actKey, WINDOW_LEFT_REG_W, REG_DWORD, &placement.rcNormalPosition.left, sizeof(DWORD)) &&
+                GetValueW(actKey, WINDOW_RIGHT_REG_W, REG_DWORD, &placement.rcNormalPosition.right, sizeof(DWORD)) &&
+                GetValueW(actKey, WINDOW_TOP_REG_W, REG_DWORD, &placement.rcNormalPosition.top, sizeof(DWORD)) &&
+                GetValueW(actKey, WINDOW_BOTTOM_REG_W, REG_DWORD, &placement.rcNormalPosition.bottom, sizeof(DWORD)) &&
+                GetValueW(actKey, WINDOW_SHOW_REG_W, REG_DWORD, &placement.showCmd, sizeof(DWORD));
+            if (complete && IsValidSavedWindowPlacement(placement))
+                Configuration.FindDialogWindowPlacement = placement;
 
             GetValueW(actKey, FINDDIALOG_NAMEWIDTH_REG_W, REG_DWORD,
                      &(Configuration.FindColNameWidth), sizeof(DWORD));

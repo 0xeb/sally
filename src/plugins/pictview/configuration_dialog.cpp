@@ -8,6 +8,7 @@
 #include <string>
 
 #include "configuration_dialog.h"
+#include "configuration.h"
 #include "dialogs.h"
 #include "dialog_action_window.h"
 #include "pictview.rh2"
@@ -229,9 +230,10 @@ public:
         {
             int value = 0;
             ti.EditLine(control, value);
-            if (ti.IsGood() && value <= 0)
+            if (ti.IsGood() && !IsValidSelectionRatio(value))
             {
-                ViewerMessageBox(HWindow, ViewerText(IDS_MUSTBEPOSITIVE), MB_OK | MB_ICONEXCLAMATION);
+                const auto text = SPLFormatStringOwned(ViewerText(IDS_PV_NUMBER_RANGE), 1, MaxSelectionRatio);
+                ViewerMessageBox(HWindow, text.c_str(), MB_OK | MB_ICONEXCLAMATION);
                 ti.ErrorOn(control);
                 return;
             }
@@ -304,6 +306,18 @@ class CAdvancedPage : public CConfigPage
 {
 public:
     CAdvancedPage(HINSTANCE instance, ViewerPreferences& preferences) : CConfigPage(instance, DLG_CFGPAGE_ADVANCED, preferences) {}
+
+    void Validate(CTransferInfo& ti) override
+    {
+        int value = 0;
+        ti.EditLine(IDC_CFGADV_THUMB_MP, value);
+        if (ti.IsGood() && !IsValidThumbnailMegapixels(value))
+        {
+            const auto text = SPLFormatStringOwned(ViewerText(IDS_PV_NUMBER_RANGE), 0, MaxThumbnailMegapixels);
+            ViewerMessageBox(HWindow, text.c_str(), MB_OK | MB_ICONEXCLAMATION);
+            ti.ErrorOn(IDC_CFGADV_THUMB_MP);
+        }
+    }
 
     void Transfer(CTransferInfo& ti) override
     {

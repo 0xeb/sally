@@ -560,36 +560,20 @@ CConfigPageDefaults::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CConfigDlg
 //
 
-// helper object for centering the configuration dialog relative to the parent
-class CCenteredPropertyWindow : public CWindow
+// Center without replacing the native/action/theme subclass chain.
+static LRESULT CALLBACK CenterPropertyWindow(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
 {
-protected:
-    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+    if (message == WM_WINDOWPOSCHANGING && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW))
     {
-        switch (uMsg)
-        {
-        case WM_WINDOWPOSCHANGING:
-        {
-            WINDOWPOS* pos = (WINDOWPOS*)lParam;
-            if (pos->flags & SWP_SHOWWINDOW)
-            {
-                HWND hParent = GetParent(HWindow);
-                if (hParent != NULL)
-                    SalamanderGeneral->MultiMonCenterWindow(HWindow, hParent, TRUE);
-            }
-            break;
-        }
-
-        case WM_APP + 1000: // we should detach from the dialog (already centered)
-        {
-            DetachWindow();
-            delete this; // a bit hacky, but nothing touches 'this' anymore, so it's fine
-            return 0;
-        }
-        }
-        return CWindow::WindowProc(uMsg, wParam, lParam);
+        RemoveWindowSubclass(window, CenterPropertyWindow, id);
+        HWND parent = GetParent(window);
+        if (parent != NULL)
+            SalamanderGeneral->MultiMonCenterWindow(window, parent, TRUE);
     }
-};
+    if (message == WM_NCDESTROY)
+        RemoveWindowSubclass(window, CenterPropertyWindow, id);
+    return DefSubclassProc(window, message, wParam, lParam);
+}
 
 #ifndef LPDLGTEMPLATEEX
 #include <pshpack1.h>
@@ -614,17 +598,7 @@ int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 {
     if (uMsg == PSCB_INITIALIZED) // attach to the dialog
     {
-        CCenteredPropertyWindow* wnd = new CCenteredPropertyWindow;
-        if (wnd != NULL)
-        {
-            wnd->AttachToWindow(HWindow);
-            if (wnd->HWindow == NULL)
-                delete wnd; // window is not attached, destroy it right here
-            else
-            {
-                PostMessage(wnd->HWindow, WM_APP + 1000, 0, 0); // to detach CCenteredPropertyWindow from the dialog
-            }
-        }
+        SetWindowSubclass(HWindow, CenterPropertyWindow, 0x46544350, 0);
     }
     if (uMsg == PSCB_PRECREATE) // remove the '?' button from the property sheet header
     {
@@ -827,6 +801,8 @@ CConnectDlg::CConnectDlg(HWND parent, int addBookmarkMode)
 
 void CConnectDlg::Validate(CTransferInfo& ti)
 {
+    if (!HostAddressValid)
+        ti.ErrorOn(IDE_HOSTADDRESS);
 }
 
 void CConnectDlg::Transfer(CTransferInfo& ti)
@@ -900,6 +876,7 @@ static BOOL AppendAdvancedText(std::wstring& text, std::wstring_view addition) n
 
 void CConnectDlg::SelChanged()
 {
+    HostAddressValid = true;
     CFTPServer* s;
     int i;
     if (!GetCurSelServer(&s, &i))
@@ -1365,6 +1342,12 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             CanChangeFocus = TRUE;
 
+            if (!HostAddressValid)
+            {
+                SendMessage(HWindow, WM_NEXTDLGCTL, (WPARAM)GetDlgItem(HWindow, IDE_HOSTADDRESS), TRUE);
+                return TRUE;
+            }
+
             if (LOWORD(wParam) == IDB_CLOSE)
             {
                 if (!ValidateData() ||
@@ -1690,17 +1673,30 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                         if (ti.IsGood())
                         {
-                            if (isFTPS != 0)
-                            {
-                                s->EncryptControlConnection = isFTPS == 1 ? 1 : 0;
-                                s->EncryptDataConnection = isFTPS == 1 ? 1 : 0;
-                            }
-
                             wchar_t *user, *plainPassword, *host, *port, *path;
                             wchar_t firstCharOfPath = L'/';
                             FTPSplitPathW(parsedAddress.data(), &user, &plainPassword, &host, &port,
                                           &path, &firstCharOfPath, 0);
-                            if (user != NULL && *user != 0)
+                            unsigned parsedPort = 0;
+                            if (port != NULL)
+                            {
+                                const wchar_t* digit = port;
+                                while (*digit >= L'0' && *digit <= L'9' && parsedPort <= 65535)
+                                    parsedPort = parsedPort * 10 + static_cast<unsigned>(*digit++ - L'0');
+                                if (*digit != 0 || parsedPort < 1 || parsedPort > 65535)
+                                {
+                                    ShowMessage(HWindow, LangStr(IDS_INVALIDPORT).c_str(),
+                                                LangStr(IDS_FTPPLUGINTITLE).c_str(), MB_OK | MB_ICONEXCLAMATION);
+                                    ti.ErrorOn(IDE_HOSTADDRESS);
+                                }
+                            }
+                            // Reject the entire address before publishing credentials or FTPS flags.
+                            if (ti.IsGood() && isFTPS != 0)
+                            {
+                                s->EncryptControlConnection = isFTPS == 1 ? 1 : 0;
+                                s->EncryptDataConnection = isFTPS == 1 ? 1 : 0;
+                            }
+                            if (ti.IsGood() && user != NULL && *user != 0)
                             {
                                 if (wcscmp(L"anonymous", user) == 0 &&
                                     (plainPassword == NULL || *plainPassword == 0))
@@ -1748,18 +1744,8 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             if (ti.IsGood() && !FtpStoreWideText(host != NULL ? host : L"", s->Address))
                                 ti.ErrorOn(IDE_HOSTADDRESS);
 
-                            if (ti.IsGood() && port != NULL && *port != 0)
-                            {
-                                unsigned value = 0;
-                                const wchar_t* digit = port;
-                                while (*digit >= L'0' && *digit <= L'9' && value <= 65535)
-                                {
-                                    value = value * 10 + static_cast<unsigned>(*digit - L'0');
-                                    digit++;
-                                }
-                                if (*digit == 0 && value >= 1 && value <= 65535)
-                                    s->Port = static_cast<int>(value);
-                            }
+                            if (ti.IsGood() && port != NULL)
+                                s->Port = static_cast<int>(parsedPort);
 
                             if (ti.IsGood() && path != NULL)
                             {
@@ -1799,6 +1785,7 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     }
                     else
                         ti.ErrorOn(IDE_HOSTADDRESS);
+                    HostAddressValid = ti.IsGood();
                 }
                 break;
             }
