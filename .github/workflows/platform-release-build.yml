@@ -188,7 +188,7 @@ jobs:
         env:
           SCCACHE_DIR: ${{ runner.temp }}/sccache
         run: |
-          $qtDir = "${{ runner.temp }}/qt-target/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}".Replace('\', '/')
+          $qtDir = "${{ runner.temp }}/qt-target/Qt/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}".Replace('\', '/')
           $args = @(
             "--preset", "${{ matrix.preset }}",
             "-DSAL_UNDER_CI=ON",
@@ -201,7 +201,7 @@ jobs:
             $args += "-DSALLY_QT_CHANNEL=$channel"
           }
           if ("${{ matrix.is_cross }}" -eq "true") {
-            $hostQt = "${{ runner.temp }}/qt-host/${{ env.QT_VERSION }}/msvc2022_64".Replace('\', '/')
+            $hostQt = "${{ runner.temp }}/qt-host/Qt/${{ env.QT_VERSION }}/msvc2022_64".Replace('\', '/')
             $args += "-DQT_HOST_PATH=$hostQt"
           }
           cmake @args
@@ -245,7 +245,7 @@ jobs:
             }
           }
 
-          $qtRoot = "${{ runner.temp }}/qt-target/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}"
+          $qtRoot = "${{ runner.temp }}/qt-target/Qt/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}"
           foreach ($dll in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll")) {
             Copy-Item -LiteralPath "$qtRoot/bin/$dll" -Destination $stage -Force
           }
@@ -383,7 +383,9 @@ jobs:
   build-qt-macos:
     name: Build Qt macOS arm64 Release
     if: ${{ inputs.build_qt }}
-    runs-on: macos-15
+    # macOS 26 (Xcode 26): the SDK that has posix_spawn_file_actions_addchdir and pipe2, which the POSIX process
+    # layer uses (the macOS 15 SDK declares neither).
+    runs-on: macos-26
 
     steps:
       - name: Checkout requested ref
