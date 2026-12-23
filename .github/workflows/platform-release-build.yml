@@ -383,9 +383,11 @@ jobs:
   build-qt-macos:
     name: Build Qt macOS arm64 Release
     if: ${{ inputs.build_qt }}
-    # macOS 26 (Xcode 26): the SDK that has posix_spawn_file_actions_addchdir and pipe2, which the POSIX process
-    # layer uses (the macOS 15 SDK declares neither).
-    runs-on: macos-26
+    # Xcode 26's SDK has posix_spawn_file_actions_addchdir and pipe2, which the POSIX process layer uses (Xcode 16's
+    # macOS 15 SDK declares neither). The macos-15 image carries Xcode 26.3; macos-26 runners are often short.
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
 
     steps:
       - name: Checkout requested ref
