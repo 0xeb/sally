@@ -1,0 +1,916 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\zip.atp", "textVersion": "1.39", "version": "1,3,9,180"},
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "O pluginu", "translated": true},
+    "IDS_ERROPEN": {"text": "Nelze otevřít soubor.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "Nesprávný formát dat.", "translated": true},
+    "IDS_ERREOCENTRDIR": {"text": "Nelze najít konec značky hlavního adresáře. Soubor je asi poškozený.", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatek paměti.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "Nelze přidat soubor do výpisu.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "Nelze přidat adresář do výpisu.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP", "translated": true},
+    "IDS_TOOBIG": {"text": "Soubory větší než 4GB nejsou podporovány.", "translated": true},
+    "IDS_ERRACCESS": {"text": "Nelze zpřístupnit soubor.", "translated": true},
+    "IDS_ERRREAD": {"text": "Nelze číst ze souboru.", "translated": true},
+    "IDS_EOF": {"text": "Neočekávaný konec souboru.", "translated": true},
+    "IDS_NODISPLAY": {"text": "Zpráva o chybě byla již zobrazena. Tento text by se neměl objevit na obrazovce.", "translated": true},
+    "IDS_ERRCREATE": {"text": "Nelze otevřít nebo vytvořit soubor.", "translated": true},
+    "IDS_MULDISK": {"text": "Promiňte, tato verze ZIP pluginu nepodporuje vícenásobné diskové archivy.", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Soubor má příliš dlouhý název cesty a nemůže být zpracován.", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Soubor má příliš dlouhý název cesty a nebude zobrazen v panelu.", "translated": true},
+    "IDS_PREPAREDATA": {"text": "připravuji data...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahování ZIP archivu - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "Nelze vytvořit dočasný adresář v cílovém adresáři.", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahuji: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "Nelze extrahovat soubor, kvůli příliš dlouhému názvu cesty.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Nelze přidat 1 nebo více adresářů do výpisu. Plná cesta je příliš dlouhá.\nVe výpisu archivu mohou chybět některé adresáře nebo soubory.",
+      "translated": true
+    },
+    "IDS_ERRCOMPDATA": {"text": "Chyba v komprimovaných datech.", "translated": true},
+    "IDS_BADMETHOD": {"text": "Tato verze ZIP pluginu nepodporuje použitou metodu komprimace souboru.", "translated": true},
+    "IDS_ERRCRC": {"text": "Chyba v komprimovaných datech. CRC nesouhlasí.", "translated": true},
+    "IDS_ERRWRITE": {"text": "Nelze zapsat do souboru.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Maska je příliš dlouhá.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahuji...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "Neplatná úroveň balíku.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "Během komprimace se vyskytla neočekávaná chyba: blok zmizel.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Odstraňování položky ZIP archivu - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "odstraňuji...", "translated": true},
+    "IDS_DELETING": {"text": "odstraňuji: ", "translated": true},
+    "IDS_CANCELING": {"text": "stornování operace, čekejte prosím...", "translated": true},
+    "IDS_ERRTEMP": {"text": "Nelze vytvořit dočasný záložní soubor.", "translated": true},
+    "IDS_READONLY": {"text": "Archiv je jen pro čtení. Prosím nejprve odstraňte atribut jen pro čtení.", "translated": true},
+    "IDS_USERBREAK": {"text": "Přerušeno uživatelem. Tento text by se neměl objevit na obrazovce.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "odstraňuji nepotřebné soubory z archivu...", "translated": true},
+    "IDS_ADDFILES": {"text": "přidávám...", "translated": true},
+    "IDS_ADDING": {"text": "přidávám: ", "translated": true},
+    "IDS_BACKUPING": {"text": "zálohuji archiv...", "translated": true},
+    "IDS_SKIP": {"text": "Přeskočen soubor. Tento text by se neměl objevit na obrazovce.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "Nelze zpřístupnit adresář.", "translated": true},
+    "IDS_REMOVING": {"text": "odstraňuji: ", "translated": true},
+    "IDS_ERRRESTORE": {"text": "Nelze nahradit původní archiv za dočasný pracovní soubor. Archiv nebyl změněn.", "translated": true},
+    "IDS_AUTO": {"text": "automaticky", "translated": true},
+    "IDS_BADLEVEL": {"text": "Úroveň komprimace musí být v rozsahu 0 až 9.", "translated": true},
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_BADVOLSIZE": {
+      "text": "Neplatná hodnota velikosti svazku. Řetězec může obsahovat jen čísla a jednu desetinnou čárku.\n\nVelikost svazku musí být větší nebo stejná jak 1KB a menší jak 4GB.",
+      "translated": true
+    },
+    "IDS_PWDDONTMATCH": {"text": "Vámi zadané heslo není stejné.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "Heslo by mělo být, alespoň jeden znak dlouhé.", "translated": true},
+    "IDS_BADPWD": {
+      "text": "Neplatné heslo. Prosím zadejte heslo znovu. Písmena v hesle musí být napsány správnou velikostí. Ujistěte se, že CapsLock není náhodně zapnut.",
+      "translated": true
+    },
+    "IDS_BADPWDTITLE": {"text": "Nesprávné heslo", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Komprimace ZIP archivu - %s", "translated": true},
+    "IDS_ERRRECOVER": {"text": "Pokus o obnovení zip archivu selhal. Data souboru můžou být poškozená.", "translated": true},
+    "IDS_ECRYPTSTORED": {"text": "Šifrování nemůže být provedeno použitím metody záloha (úroveň komprimace 0).", "translated": true},
+    "IDS_ECRYPTSFX": {"text": "AES šifrování není podporováno v samorozbalitelných archivech.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "Nelze vytvořit adresář.", "translated": true},
+    "IDS_CANTMULTIVOL": {
+      "text": "Archiv se stejným názvem souboru již existuje.\nVíce-svazkové archivy můžou být vytvořeny jen jako nový archiv.",
+      "translated": true
+    },
+    "IDS_FILEEXIST": {"text": "Zadaný soubor již existuje, chcete soubor přepsat?", "translated": true},
+    "IDS_CHDISKTEXT": {
+      "text": "Komprimace svazku číslo %d bylo dokončeno.\nProsím vložte další disk do jednotky, který bude použit pro svazek archivu číslo %d.",
+      "translated": true
+    },
+    "IDS_BYTES": {"text": "bajtů", "translated": true},
+    "IDS_TOOLOWSPACE": {"text": "Na tomto disku není dostatek místa. Disk nemůže být použit pro komprimaci.", "translated": true},
+    "IDS_LOWSPACE": {"text": "Upozornění: Volné místo na disku je menší než zadaná velikost svazku.", "translated": true},
+    "IDS_LOWSPACE2": {"text": "Upozornění: Na tomto disku není dostatek místa.", "translated": true},
+    "IDS_MULTISTORED": {
+      "text": "Více-svazkové archivy nemůžou být vytvořeny použitím metody záloha (úroveň komprimace 0).",
+      "translated": true
+    },
+    "IDS_CHDISKTEXT2": {"text": "Prosím vložte disk se svazkem číslo %d nebo vyhledejte soubor na disku.", "translated": true},
+    "IDS_ZIPARCHIVES": {"text": "Soubory ZIP archivu (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Výběr archivu", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "Požadovaná operace není podporována pro více-svazkové archivy. Více-svazkové archivy můžou být jen prohlíženy a extrahovány.\n\nPoznámka: Pokud to není více-svazkový archiv, pak data souboru mají neznámý formát nebo jsou poškozená.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "Neplatný formát dat. Chybí místní podpis hlavičky souboru.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "Nelze zjistit volné místo na disku.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "Neplatný formát dat. Chybí hlavní podpis hlavičky souboru.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "zapisuji samorozbalitelný archiv...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "Nelze pokračovat. ZIP archiv má příliš dlouhý název cesty.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "Nelze získat název modulu.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "Toto extrahuje zip archiv.", "translated": true},
+    "IDS_CREAETARCH": {"text": "Vytvoření nového archivu", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "Přidat soubory do archivu", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "Samorozbalitelný ZIP archiv", "translated": true},
+    "IDS_ERRBADTITLE": {
+      "text": "Název hlavního dialogového okna nemůže být prázdný. Prosím zadejte nejméně jeden znak.",
+      "translated": true
+    },
+    "IDS_ERRLAODSHELLDLL": {"text": "Nelze nahrát shell32.dll. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "Nelze získat jednací adresu z dll modulu. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "Nelze přidat ikonu do samorozbalitelného souboru.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "Nelze nahrát ikonu ze souboru. ", "translated": true},
+    "IDS_ERRLOADLIB": {"text": "Nelze nahrát modul obsahující data ikony. Tento modul není platnou Win32 aplikací. ", "translated": true},
+    "IDS_ERRLOADLIB2": {"text": "Nelze nahrát modul obsahující data ikony. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "Nelze nahrát ikonu pro self-extractor.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Promiňte, tento plugin vypršel. Prosím zkontrolujte naši web stránku pro novější verzi.",
+      "translated": true
+    },
+    "IDS_UNDERCOSTRUCT": {"text": "Ve výstavbě.", "translated": true},
+    "IDS_NOSFXINSTALLED": {
+      "text": "Nelze najít nějaký Self-Extractor soubor.\n\nPokud chcete vytvořit samorozbalitelné archivy, prosím přeinstalujte ZIP plugin.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFXDIR": {"text": "Nelze načíst adresář self-extractorů: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "Žádný ze souborů self-extractor nelze být nahrát.", "translated": true},
+    "IDS_UNABLEREADSFX": {
+      "text": "Nelze nahrát soubor self-extractor: %s\n\nStiskněte OK pro pokračování, Storno pro přerušení.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFX2": {"text": "Nelze nahrát výchozí soubor self-extractor: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "Soubor self-extractor je poškozený.", "translated": true},
+    "IDS_CORRUPTSFX2": {
+      "text": "Soubor self-extractor '%s' je poškozený.\n\nStiskněte OK pro pokračování, Storno pro přerušení.",
+      "translated": true
+    },
+    "IDS_ERRLOADMENU": {"text": "Nelze nahrát nabídku.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "Nelze nahrát tabulku akcelerátorů.", "translated": true},
+    "IDS_NODEFSFX": {"text": "Výchozí soubor self-extractor není nahrán.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "Nelze nahrát nastavení - nedostatek paměti.", "translated": true},
+    "IDS_EMPTY": {"text": "Prázdný", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "Přejmenovat oblíbená nastavení.", "translated": true},
+    "IDS_USEDNAME": {"text": "Název byl již použit.", "translated": true},
+    "IDS_NOLANGFILE": {
+      "text": "Nelze nahrát oblíbená nastavení: požadovaný jazyk self-extractoru není nainstalovaný (%s).",
+      "translated": true
+    },
+    "IDS_SETTINGSFILE": {"text": "Soubory nastavení (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "&Extrahovat", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "Soubor již existuje. Přepsat?", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "Nelze vytvořit dočasný soubor.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "&O programu >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< &O programu", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "Vytvořit &Samorozbalitelný archiv (.exe)...", "translated": true},
+    "IDS_MENUTEST": {"text": "&Test archivu", "translated": true},
+    "IDS_MENUREPAIR": {"text": "&Opravit poškozený archiv", "translated": true},
+    "IDS_CONTINUE": {"text": "Poslední operace nebyla úspěšně dokončena. Pokračovat dalším souborem?", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "Chybí název souboru archivu.", "translated": true},
+    "IDS_NOEXETYPED": {"text": "Chybí název souboru samorozbalitelného archivu pro vytvoření.", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "Vytváření samorozbalitelného ZIP archivu - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "kopíruji data archivu...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "Archiv je prázdný.", "translated": true},
+    "IDS_BADMETHODSFX": {
+      "text": "Archiv obsahuje soubory komprimované metodou, kterou nepodporuje Self-Extractor.\n\nProsím zkomprimujte archiv znovu použitím ZIP pluginu.",
+      "translated": true
+    },
+    "IDS_TESTPROGTITLE": {"text": "Testování ZIP archivu - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "testuji soubory...", "translated": true},
+    "IDS_TESTING": {"text": "testuji: ", "translated": true},
+    "IDS_TESTOK": {"text": "Archiv '%s' je OK.", "translated": true},
+    "IDS_TESTKO": {"text": "Některé soubory v archivu '%s' jsou poškozené nebo zašifrované neznámým heslem.", "translated": true},
+    "IDS_MENUCOMMENT": {"text": "&Komentář archivu...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "Komentář souboru se změnil.\n\nChcete změny uložit?", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "Komentář ZIP archivu - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "Vyskytla se chyba čtení komentáře ZIP archivu, soubor je buď poškozený nebo neznámého formátu.\n\nStiskněte OK pro přeskočení komentáře archivu a pokračování ve čtení archivu.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {"text": "Komentář více-svazkového archivu může být zobrazen, ale nemůže být uložen.", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "Oprava ZIP archivu", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "&Opravit archiv:", "translated": true},
+    "IDS_TARGETHEADING": {"text": "&Uložit obnovený archiv jako:", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "Opravování ZIP archivu - %s", "translated": true},
+    "IDS_SAVING": {"text": "ukládám: ", "translated": true},
+    "IDS_REPAIRING": {"text": "opravuji archiv...", "translated": true},
+    "IDS_ERROPENICO": {"text": "Nelze otevřít soubor obsahující data ikony.", "translated": true},
+    "IDS_BADBUTTONTEXT": {
+      "text": "Hlavička hlavního dialogového okna nemůže být prázdná. Prosím zadejte řetězec dlouhý nejméně jeden znak.",
+      "translated": true
+    },
+    "IDS_ERRBADMBOXTITLE": {"text": "Název okna zprávy nemůže být prázdný. Prosím zadejte nejméně jeden znak.", "translated": true},
+    "IDS_MISBAR": {"text": "Chybí uzavírající bar $() sekvence.", "translated": true},
+    "IDS_BADTEMP": {
+      "text": "$(Temp) nemůže být následováno žádným znakem. Prosím zadejte jen $(Temp) pro extrahování do dočasného adresáře.",
+      "translated": true
+    },
+    "IDS_MBOK": {"text": "OK", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "OK + Storno", "translated": true},
+    "IDS_MBYESNO": {"text": "Ano + Ne", "translated": true},
+    "IDS_MBNOICON": {"text": "Jednoduché", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "Výstraha", "translated": true},
+    "IDS_MBINFORMATION": {"text": "Informace", "translated": true},
+    "IDS_MBQUESTION": {"text": "Otázka", "translated": true},
+    "IDS_BADVAR": {"text": "Neznámá $() proměnná.", "translated": true},
+    "IDS_BADKEY": {"text": "Neplatný název klíče.", "translated": true},
+    "IDS_MANAGE": {"text": "&Upravit...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "Odstranit oblíbená nastavení", "translated": true},
+    "IDS_REMOVEWARN": {"text": "Chcete odstranit nastavení '%s' ?\n\nTuto operaci nelze vrátit.", "translated": true},
+    "IDS_REMOVEALLWARN": {"text": "Chcete odstranit všechna uložená nastavení?\n\nTuto operaci nelze vrátit.", "translated": true},
+    "IDS_MISSINGVERSION": {"text": "Nelze nahrát nastavení souboru: chybí číslo verze.", "translated": true},
+    "IDS_BADVERSION": {"text": "Nelze nahrát nastavení souboru: nepodporovaná verze.", "translated": true},
+    "IDS_BADTEMP2": {
+      "text": "Nelze nahrát nastavení souboru, neplatná hodnota 'target_dir': $(Temp) nemůže být následováno žádným znakem.",
+      "translated": true
+    },
+    "IDS_MISBAR2": {
+      "text": "Nelze nahrát nastavení souboru, neplatná hodnota 'target_dir': chybí uzavírající bar $() sekvence.",
+      "translated": true
+    },
+    "IDS_BADVAR2": {"text": "Nelze nahrát nastavení souboru, neplatná hodnota 'target_dir': neznámá $() proměnná.", "translated": true},
+    "IDS_BADKEY2": {"text": "Nelze nahrát nastavení souboru, neplatná hodnota 'target_dir': neplatný název klíče.", "translated": true},
+    "IDS_CHDISKTEXT3": {"text": "Prosím vložte disk se svazkem číslo %d.", "translated": true},
+    "IDS_NONTEXT": {"text": "Prosím zadejte nejméně jeden znak.", "translated": true},
+    "IDS_BADSFXVER": {
+      "text": "Nepodporovaná verze SFX svazku (%s). Prosím, stáhněte poslední ZIP plugin s příslušnou SFX verzí.",
+      "translated": true
+    },
+    "IDS_BADSFXVER2": {
+      "text": "Nepodporovaná verze SFX svazku. Prosím, stáhněte poslední ZIP plugin s příslušnou SFX verzí.",
+      "translated": true
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Nelze přidat 1 nebo více souborů do výpisu. Plná cesta je příliš dlouhá.\nVe výpisu archivu mohou chybět některé adresáře nebo soubory.",
+      "translated": true
+    },
+    "IDS_TOOBIG2": {
+      "text": "Nelze dokončit operaci, kvůli 4GB limitu pro velikost ZIP souboru.\n\nPro komprimaci více jak 4GB dat do ZIP archivu použijte více-svazkový archiv. Můžete vytvořit 65536 svazků, každý o velikosti 4GB. Nicméně limit velikosti každého souboru komprimovaného do archivu je 4GB.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "Soubor nenalezen.", "translated": true},
+    "IDS_ALLFILES": {"text": "Všechny soubory (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "Soubor nenalezen.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "Souhlasím + Nesouhlasím", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "Dlouhá zpráva", "translated": true},
+    "IDS_BADMSGBOXTYPE": {
+      "text": "Tlačítka \"Souhlasím + Nesouhlasím\" můžou být použity jen ve spojení s typem dialogového okna \"Dlouhá zpráva\".",
+      "translated": true
+    },
+    "IDS_LOTFILES": {
+      "text": "Chystáte se vytvořit ZIP archiv obsahující více jak 65535 položek. Takový archiv není kompatibilní s originálním ZIP formátem a některé archivační programy nemusí být schopny jej extrahovat.\n\nChcete pokračovat?",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "Nelze vytvořit samorozbalovací ZIP archiv obsahující více jak 65535 položek.", "translated": true},
+    "IDS_BADAES": {"text": "Soubor je zašifrovaný neznámou AES verzí.", "translated": true},
+    "IDS_PWDTOOLONG": {"text": "Heslo je příliš dlouhé..\nMaximální délka hesla pro AES šifrování je 128 znaků.", "translated": true},
+    "IDS_AESERROR": {"text": "AES chyba.", "translated": true},
+    "IDS_MACERROR": {"text": "Autorizační kód není stejný. Soubor je buď poškozený nebo je neplatné heslo.", "translated": true},
+    "IDS_ERRZIP64": {
+      "text": "Požadovaná operace není podporována pro zip64 archivy. Zip64 archivy je možné jen prohlížet a extrahovat.",
+      "translated": true
+    },
+    "IDS_ONLYFULLVERSION": {"text": " (dostupné jen v plné verzi)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Vytváří,prohlíží, a extrahuje ZIP archivy.", "translated": true},
+    "IDS_ERRBZIP2": {"text": "Nastala chyb v BZIP2 streamu. Archiv může být poškozený.", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "text": "Centrální adresář tohoto archivu obsahuje šifrovaný nebo komprimovaný seznam souborů.\nToto není podporováno.",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "text": ";Volby pro Self-Extractor\r\n\r\n;Toto je soubor s nastavením pro Self-Extractor.\r\n;\r\n;Syntaxe souboru:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "text": ";Řádky začínají středníkem jsou považovány za komentáře a jsou ignoro-\r\n;vány během zpracování souboru.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";Všechny proměnné kromě proměnné version jsou nepovinné. Není-li\r\n;proměnná v souboru s volbami nalezena, je použita její implicitní\r\n;hodnota. Implicitní hodnoty pro jazykově závislé proměnné (dlg_text,\r\n;dlg_title, button_text) jsou načteny z použitého sfx balíčku.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";Všechny hodnoty reprezentované řetězcem, včetně prázdných řetězců,\r\n;musejí být uzavřeny ve dvojitých uvozovkách. Pro zapsání uvozovek do\r\n;řetězce použijte dvě po sobě jdoucí dvojité uvozovky.\r\n;\r\n;Číselné hodnoty nesmějí být uzavřeny v uvozovkách.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "text": "\r\n;verze souboru s nastavením, současná verze je 2\r\n;toto je jediná povinná proměnná\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;specifikace cílového adresáře, může to být buď absolutní cesta\r\n;nebo relativní cesta; relativní cesta je relativní k aktuálnímu adre-\r\n;sáři, když je samorozbalitelný archív spuštěn\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "text": ";na začátku (!) řetězce 'target_dir' můžete také použít předdefinované\r\n;proměnné:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      dočasný adresář, nesmí být v proměnné target_dir nás-\r\n;               ledován žádným dalším textem\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) uživatelova složka 'Program Files'\r\n;  $(WinDir)    windows adresář\r\n;  $(SysDir)    systémový adresář\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  hodnota systémové proměnné s názvem 'variable'\r\n;  $<regkey>    hodnota proměnné v registrech s názvem 'regkey'\r\n;  např. SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "text": "\r\n;určuje zda je uživatelovy povoleno změnit cílový adresář pro rozbalení\r\n;archivu\r\n;nastavte tuto hodnotu na 1, přejete-li si změnu povolit\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "text": "\r\n;určuje zda se mají smazat soubory v dočasném adresáři, když\r\n;program specifikovaný proměnnou 'command' skončí\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";nastavte tuto hodnotu na 1, přejete-li si smazat soubory v dočasném\r\n;adresáři\r\n;použití této volby má smysl pouze tehdy, je-li 'target_dir' nastavena\r\n;na \"$(Temp)\", v ostatních případech je hodnota ignorována\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;určuje zda začít rozbalování automaticky po spuštění samorozba-\r\n;litelného archivu\r\n;nastavte tuto hodnotu na 1, přejete-li si, aby rozbalování začalo\r\n;automaticky\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;určuje zda zobrazit dialogové okénko informující o úspěšnosti\r\n;rozbalování archivu\r\n;nastavte tuto hodnotu na 1, přejete-li si zobrazit toto okénko\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;určuje zda zobrazit dialogové okénko programu\r\n;nastavte tuto hodnotu na 1, přejete-li si zobrazit toto okénko\r\n;použití této volby má smysl pouze tehdy, je-li 'autostart' nastavena\r\n;na 1, v ostatních případech je hodnota ignorována\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "text": "\r\n;určuje zda automaticky přepisovat soubory v cílovém adresáři\r\n;nastavte tuto hodnotu na 1, přejete-li si automatické přepisování\r\n;souborů\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;určuje zda automaticky vytvořit cílový adresář bez dotazování uživatele\r\n;nastavte tuto hodnotu na 1, přejete-li si automatické vytváření cílového\r\n;adresáře\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;program, http odkaz nebo dokument, který má být spuštěn/otevřen\r\n;když je archiv úspěšně rozbalen, cesta je relativní k cílovému adre-\r\n;sáři, do kterého je archiv rozbalován, u programu můžete také uvést\r\n;jeho parametry pro spuštění\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "text": "\r\n;sfx balíček, který má být použit pro tvorbu samorozbalitelného\r\n;archivu; relativní cesta je relativní k adresáři se zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;tlačítka ve volitelném dialogovém okénku\r\n;může být jedna z následujících: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;typ volitelného dialogového okénka\r\n;může být jedna z následujících: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;text and titulek volitelného dialogového okénka, které je zobrazeno\r\n;než začne rozbalování archivu\r\n;nepřejete-li si zobrazit žádné okénko nechte hodnoty obou proměnných\r\n;prázdné(\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;text, který bude zobrazen v hlavním dialogovém okénku\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;titulek hlavního dialogového okénka\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;text tlačítka 'rozbalit' v hlavním dialogovém okénku\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;jméno firmy v levém dolním rohu dialogového okénka\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;www odkaz v pravém dolním rohu dialogového okénka\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;soubor obsahující ikonu, může to být buď ICO soubor nebo PE spusti-\r\n;telný modul (jako jsou win32 EXE a DLL soubory) obsahující ikonu\r\n;relativní cesta je relativní k adresáři se zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;kladná hodnota znamená index ikony (pořadové číslo) ve spustitelném\r\n;souboru specifikovaném proměnnou 'icon_file'\r\n;záporná hodnota znamená resource ID ikony\r\n;pro ICO soubory je index vždy 0 a hodnota proměnné je ignorována\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;Tato volba umožňuje čekat před smazáním souborů v dočasném adresáři\r\n;na jiný program než program specifikovaný proměnnou 'Command'\r\n;Po zakončeni tohoto programu self-extractor smaže soubory v dočasném\r\n;adresáři a sám skončí.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";Tato volba je nutná pouze v případě, že instalační program spustí\r\n;program, který pokračuje v instalaci, zatímco původní instalační\r\n;program skončí\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";Takto se chovají např. některé verze programu Install Shield.\r\n;Tato volba je ignorována pokud 'remove_temp' není nastaven na 1.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {"text": "\r\n;požadovat práva administrátora na OS Windows Vista nebo pozdějším\r\n\r\n", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Komprimovaná", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Komprimovaná velikost souboru", "translated": true},
+    "IDS_SIZE_KB": {"text": "KB", "translated": true},
+    "IDS_SIZE_MB": {"text": "MB", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {
+      "text": "Tento ZIP soubor používá formát dat, ve kterém aktuální verze pluginu ZIP neumí provádět změny",
+      "translated": true
+    },
+    "IDS_WAITFOR_INFO": {
+      "text": "Je potřeba jen pokud, instalační program spustí další spustitelný soubor, který pokračuje v instalaci zatímco původní instalační program je ukončen.\nTakto se chovají např. některé verze Install Shield.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_ENCODING": {"text": "Text obsahuje znaky, které nelze uložit v aktuální kódové stránce Windows.", "translated": true},
+    "IDS_ZIP_TEXT_LENGTH": {"text": "Text překračuje limit %u bajtů po zakódování. Zkraťte jej a zkuste to znovu.", "translated": true},
+    "IDS_ZIP_TEXT_READ": {"text": "Text nelze načíst. Zkuste to znovu.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paleta příkazů", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "Oblíbené: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "Pokročilé...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "Konfigurace...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "Výchozí", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "Výběr archivu", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "Pokročilé...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "Resetovat", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "Přejmenovat", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "Odstranit", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "Odstranit vše", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "Extrahovat do", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "Počkat na...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "Texty...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "Změnit ikonu...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "Exportovat nastavení...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "Importovat nastavení...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "Náhled SFX Dialogového okna...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "Resetovat vše", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "Resetovat hodnoty", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "Resetovat texty", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "Přidat k oblíbeným...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "Oblíbené", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "Naposledy použité", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "Upravit...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "Dočasný adresář", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Adresář Windows", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "Systémový adresář", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "Proměnná prostředí", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "Hodnota z registru", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "Uložit", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "O programu", "translated": true},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"text": "Webová stránka", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "Rozšířené možnosti extrahování",
+      "translated": true,
+      "size": [313, 201],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archiv:", "translated": true, "rect": [17, 9, 25, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [44, 9, 261, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 24, 296, 1]},
+        "IDC_MULTIVOL": {"text": "Vytvořit více-svazkový &archiv", "translated": true, "rect": [17, 31, 107, 12]},
+        "IDC_STATIC_3": {"text": "&Velikost svazku:", "translated": true, "rect": [157, 33, 55, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": true, "rect": [213, 31, 59, 110]},
+        "IDC_UNITS": {"text": "", "translated": true, "rect": [277, 31, 27, 34]},
+        "IDC_SEQNAME": {"text": "&Název souborů následně", "translated": true, "rect": [17, 45, 94, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 63, 296, 1]},
+        "IDC_SELFEXTR": {"text": "Vytvořit &samorozbalitelný archiv", "translated": true, "rect": [17, 70, 118, 12]},
+        "IDC_ADVANCED": {"text": "&Pokročilé...", "translated": true, "rect": [244, 70, 60, 14]},
+        "IDC_STATIC_5": {"text": "", "translated": true, "rect": [8, 90, 296, 1]},
+        "IDC_ENCRYPT": {"text": "Š&ifrovat soubory", "translated": true, "rect": [17, 97, 66, 12]},
+        "IDC_STATIC_6": {"text": "&Heslo:", "translated": true, "rect": [28, 113, 22, 8]},
+        "IDC_PASSWORD1": {"text": "", "translated": true, "rect": [83, 111, 96, 12]},
+        "IDC_STATIC_7": {"text": "P&otvrzení hesla:", "translated": true, "rect": [28, 129, 54, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": true, "rect": [83, 127, 96, 12]},
+        "IDC_STATIC_8": {"text": " Metoda šifrování ", "translated": true, "rect": [190, 97, 114, 50]},
+        "IDC_ENC_ZIP20": {"text": "&ZIP 2.0 kompatibilní (slabé)", "translated": true, "rect": [195, 108, 105, 12]},
+        "IDC_ENC_AES128": {"text": "&128-bit AES", "translated": true, "rect": [195, 120, 53, 12]},
+        "IDC_ENC_AES256": {"text": "&256-bit AES", "translated": true, "rect": [195, 132, 55, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 154, 296, 1]},
+        "IDC_DONTSHOW": {
+          "text": "Příště nezo&brazovat (později můžete změnit v dialogovém okně konfigurace)",
+          "translated": true,
+          "rect": [17, 161, 266, 12]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [27, 180, 60, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [93, 180, 60, 14]},
+        "IDC_CONFIG": {"text": "&Konfigurace...", "translated": true, "rect": [159, 180, 60, 14]},
+        "IDHELP": {"text": "Nápověda", "translated": true, "rect": [225, 180, 60, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "ZIP - Konfigurace",
+      "translated": true,
+      "size": [298, 277],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Extrahování", "translated": true, "rect": [7, 6, 42, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [50, 10, 242, 1]},
+        "IDC_AUTOEXPANDMV": {
+          "text": "&Automaticky extrahovat více-svazkové archivy uložené na pevném disku",
+          "translated": true,
+          "rect": [14, 17, 251, 12]
+        },
+        "IDC_STATIC_3": {"text": "Komprimace", "translated": true, "rect": [7, 35, 44, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [48, 39, 244, 1]},
+        "IDC_BACKUP": {
+          "text": "Pro změny použít dočasné &kopie archivu (doporučeno, odolný vůči zhroucení)",
+          "translated": true,
+          "rect": [14, 46, 272, 12]
+        },
+        "IDC_NOEMPTYDIRS": {"text": "N&eukládat prázdné adresáře do ZIP archivu", "translated": true, "rect": [14, 58, 158, 12]},
+        "IDC_SETFILETIME": {
+          "text": "Při změně archivu nastavit čas archivu podle času &nejnovějšího souboru",
+          "translated": true,
+          "rect": [14, 70, 252, 12]
+        },
+        "IDC_WINZIPNAMES": {
+          "text": "Použít WinZip kompatibilní názvy souborů pro více-svazkové archivy (s výjimkou",
+          "translated": true,
+          "rect": [14, 82, 278, 12]
+        },
+        "IDC_STATIC_5": {
+          "text": "samorozbalitelných archivů, které vždy použijí Sally názvy)",
+          "translated": true,
+          "rect": [26, 94, 240, 8]
+        },
+        "IDC_STATIC_6": {
+          "text": "St&upeň komprimace (0 - 9, 9 nejlepší komprimace, nejdelší čas):",
+          "translated": true,
+          "rect": [14, 107, 219, 8]
+        },
+        "IDC_LEVEL": {"text": "", "translated": true, "rect": [234, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "Výchozí jazyk &SFX archivu:", "translated": true, "rect": [14, 120, 91, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [106, 118, 76, 57]},
+        "IDC_STATIC_8": {"text": "Potvrzení", "translated": true, "rect": [7, 136, 33, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [41, 140, 251, 1]},
+        "IDC_STATIC_10": {"text": "Při změně SFX jazyka", "translated": true, "rect": [14, 148, 245, 49]},
+        "IDC_ASK": {"text": "Vždy se ptát před změnou &textu", "translated": true, "rect": [20, 158, 119, 12]},
+        "IDC_REPLACE": {
+          "text": "Automaticky nah&radit texty jejich standardními hodnotami",
+          "translated": true,
+          "rect": [20, 170, 206, 12]
+        },
+        "IDC_LEAVE": {"text": "Neptat se a vždy zanechat te&xty nezměněné", "translated": true, "rect": [20, 182, 161, 12]},
+        "IDC_SHOWEXOPTIONS": {
+          "text": "Zobrazit dialogové okno s rozšířenými &možnostmi před komprimací",
+          "translated": true,
+          "rect": [14, 200, 234, 12]
+        },
+        "IDC_STATIC_11": {"text": "Hlavičková lišta", "translated": true, "rect": [7, 217, 53, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [60, 221, 232, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {
+          "text": "&Zobrazit sloupec \"Komprimovaná velikost\" při výpisu archivu",
+          "translated": true,
+          "rect": [14, 228, 213, 12]
+        },
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [6, 247, 286, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [35, 256, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [94, 256, 50, 14]},
+        "IDC_DEFAULT": {"text": "&Výchozí", "translated": true, "rect": [153, 256, 50, 14]},
+        "IDHELP": {"text": "Nápověda", "translated": true, "rect": [212, 256, 50, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "Zadání ZIP hesla",
+      "translated": true,
+      "size": [266, 74],
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Soubor je šifrovaný. Prosím zadejte heslo pro dešifrování.",
+          "translated": true,
+          "rect": [57, 10, 197, 8]
+        },
+        "IDC_STATIC_2": {"text": "Soubor:", "translated": true, "rect": [57, 23, 28, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [87, 23, 167, 8]},
+        "IDC_STATIC_3": {"text": "&Heslo:", "translated": true, "rect": [57, 36, 22, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [86, 34, 168, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [14, 55, 55, 14]},
+        "IDC_SKIP": {"text": "&Přeskočit", "translated": true, "rect": [75, 55, 55, 14]},
+        "IDC_SKIPALL": {"text": "Přes&kočit vše", "translated": true, "rect": [136, 55, 55, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [197, 55, 55, 14]}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "Nedostatek volného místa na disku",
+      "translated": true,
+      "size": [352, 94],
+      "controls": {
+        "IDC_TEXT": {
+          "text": "Varování: Volné místo na disku je menší než velikost vybraného svazku.",
+          "translated": true,
+          "rect": [64, 9, 279, 8]
+        },
+        "IDC_STATIC_1": {"text": "Cesta:", "translated": true, "rect": [4, 26, 55, 8]},
+        "IDC_PATH": {"text": "", "translated": true, "rect": [64, 26, 279, 8]},
+        "IDC_STATIC_2": {"text": "Volné místo:", "translated": true, "rect": [4, 39, 55, 8]},
+        "IDC_FREESPACE": {"text": "", "translated": true, "rect": [64, 39, 279, 8]},
+        "IDC_STATIC_3": {"text": "Velikost svazku:", "translated": true, "rect": [4, 52, 55, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": true, "rect": [64, 52, 279, 8]},
+        "IDC_IGNORE": {"text": "&Ignorovat", "translated": true, "rect": [57, 73, 55, 14]},
+        "IDC_ALL": {"text": "Ignorovat &vše", "translated": true, "rect": [118, 73, 55, 14]},
+        "IDC_RETRY": {"text": "&Opakovat", "translated": true, "rect": [179, 73, 55, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [240, 73, 55, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "Změna disku",
+      "translated": true,
+      "size": [194, 77],
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true, "rect": [13, 8, 168, 24]},
+        "IDC_STATIC_1": {"text": "Stiskněte OK, pokud jste připraven.", "translated": true, "rect": [13, 39, 168, 8]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [42, 57, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [102, 57, 50, 14]}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "Potvrzení nahrazení souboru",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nahradit soubor:", "translated": true, "rect": [4, 14, 59, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [68, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [68, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Soubor již na disku existuje. Nahradit?", "translated": true, "rect": [68, 39, 174, 8]},
+        "IDC_YES": {"text": "&Ano", "translated": true},
+        "IDC_ALL": {"text": "&Vše", "translated": true},
+        "IDC_RETRY": {"text": "&Opakovat", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Tento soubor je buď část více-svazkového archivu nebo je poškozený.", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Pokud víte, že by to měl být více-svazkový archiv, prosím vložte disk s poslední částí archivu nebo vyhledejte soubor na pevném disku. Pak stiskněte OK.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "&Poslední část archivu:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "Změna disku",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Stiskněte OK, pokud jste připraven.", "translated": true},
+        "IDC_SEQNAME": {"text": "Názvy souboru ná&sledně", "translated": true},
+        "IDC_WINZIP": {"text": "Číslo disku v příp&oně", "translated": true},
+        "IDC_PROCEEDALL": {"text": "Provést všechny sv&azky bez dotazu", "translated": true},
+        "IDC_STATIC_2": {"text": "&Název souboru:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "Nastavení samorozbalitelného archivu",
+      "translated": true,
+      "size": [295, 303],
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [0, 0, 295, 1]},
+        "IDC_STATIC_2": {"text": "Adresář pro extrahované soubory", "translated": true, "rect": [7, 7, 282, 89]},
+        "IDC_STATIC_3": {"text": "E&xtrahovat do:", "translated": true, "rect": [20, 19, 51, 8]},
+        "IDC_TARGETDIR": {"text": "", "translated": true, "rect": [20, 29, 239, 12]},
+        "IDC_SPECDIR": {"text": ">", "translated": true, "rect": [262, 29, 12, 12]},
+        "IDC_STATIC_4": {
+          "text": "Poznámka: Můžete zadat relativní cestu, která bude v kombinaci s aktuálním adresářem, ve kterém je spuštěn SFX archiv nebo úplnou cestu. Zanechte pole prázdné pro extrahování do aktuálního adresáře.",
+          "translated": true,
+          "rect": [20, 47, 249, 24]
+        },
+        "IDC_ALLOWUSER": {"text": "Povolit &uživateli změnit adresář", "translated": true},
+        "IDC_STATIC_5": {"text": "P&rovést příkaz nebo otevřít dokument:", "translated": true, "rect": [20, 113, 130, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": true, "rect": [20, 123, 254, 12]},
+        "IDC_REMOVE": {"text": "&Odstranit extrahované soubory", "translated": true},
+        "IDC_WAITFOR": {"text": "&Počkat na...", "translated": true, "rect": [224, 138, 50, 14]},
+        "IDC_STATIC_6": {"text": "Rozhraní", "translated": true, "rect": [7, 163, 282, 53]},
+        "IDC_TEXTS": {"text": "&Texty...", "translated": true},
+        "IDC_STATIC_7": {"text": "&Jazyk:", "translated": true, "rect": [20, 198, 36, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Ikona:", "translated": true, "rect": [155, 198, 24, 8]},
+        "IDC_EXEICON": {"text": "", "translated": true, "rect": [183, 194, 19, 18]},
+        "IDC_CHANGEICON": {"text": "Změnit &ikonu...", "translated": true, "rect": [210, 196, 64, 14]},
+        "IDC_STATIC_9": {"text": "Potvrzení a další možnosti", "translated": true, "rect": [7, 221, 282, 57]},
+        "IDC_AUTO": {"text": "Automaticky spustit extra&hování", "translated": true, "rect": [20, 234, 119, 12]},
+        "IDC_HIDEMAINDLG": {"text": "S&krýt hlavní okno SFX archivu", "translated": true, "rect": [20, 246, 129, 12]},
+        "IDC_AUTODIR": {"text": "Automati&cky vytvořit cílový adresář", "translated": true, "rect": [20, 258, 133, 12]},
+        "IDC_SUMDLG": {"text": "Zobrazit okno &souhrnu operace", "translated": true, "rect": [155, 234, 130, 12]},
+        "IDC_OVEWRITE": {"text": "&Automaticky nahrazovat soubory", "translated": true, "rect": [155, 246, 121, 12]},
+        "IDC_REQSADMIN": {"text": "Poža&dovat práva Administrátora ", "translated": true, "rect": [155, 258, 123, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [61, 283, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [122, 283, 50, 14]},
+        "IDHELP": {"text": "Nápověda", "translated": true, "rect": [183, 283, 50, 14]},
+        "IDC_STATIC_10": {"text": "Po dokončení extrahování", "translated": true, "rect": [7, 101, 282, 57]}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "Potvrzení nahrazení souboru",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nahradit soubor:", "translated": true, "rect": [5, 14, 59, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [69, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [69, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Soubor již na disku existuje. Nahradit?", "translated": true, "rect": [69, 39, 174, 8]},
+        "IDC_YES": {"text": "&Ano", "translated": true},
+        "IDC_NO_": {"text": "&Ne", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "Nastavení nové oblíbené",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Název:", "translated": true},
+        "IDC_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Poznámka: Klávesovou zkratku pro oblíbené určíte touto značkou (&&) napsanou před znak, který chcete mít jako klávesovou zkratku.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [7, 74, 180, 1]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "Vytvoření samorozbalitelného archivu",
+      "translated": true,
+      "size": [194, 113],
+      "controls": {
+        "IDC_SOURCE": {"text": "&Vytvořit samorozbalitelný archiv z archivu:", "translated": true, "rect": [16, 11, 162, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [16, 21, 162, 12]},
+        "IDC_TARGET": {"text": "&Název nového samorozbalitelného archivu:", "translated": true, "rect": [16, 39, 149, 8]},
+        "IDC_NEWARCHIVE": {"text": "", "translated": true, "rect": [16, 49, 162, 12]},
+        "IDC_ADVANCED": {"text": "&Pokročilé...", "translated": true, "rect": [118, 68, 60, 14]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 87, 180, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [13, 94, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [72, 94, 50, 14]},
+        "IDHELP": {"text": "Nápověda", "translated": true, "rect": [131, 94, 50, 14]}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "Komentář ZIP archivu",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": true}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "Texty samorozbalitelného archivu",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Okno zprávy ", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Tato zpráva je zobrazována před hlavním dialogovým oknem a před začátkem extrahování.",
+          "translated": true,
+          "rect": [20, 18, 226, 16]
+        },
+        "IDC_STATIC_3": {
+          "text": "Zanechte pole 'Titulek' a 'Zpráva' prázdné, pokud nechcete zprávu zobrazovat.",
+          "translated": true,
+          "rect": [20, 38, 226, 16]
+        },
+        "IDC_STATIC_4": {"text": "Tl&ačítka:", "translated": true, "rect": [20, 61, 31, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": true, "rect": [53, 59, 104, 70]},
+        "IDC_STATIC_5": {"text": "Ty&p:", "translated": true},
+        "IDC_MBOXICON": {"text": "", "translated": true, "rect": [53, 75, 104, 70]},
+        "IDC_STATIC_6": {"text": "Titu&lek:", "translated": true},
+        "IDC_MBOXTITLE": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "&Zpráva:", "translated": true, "rect": [20, 117, 32, 8]},
+        "IDC_MBOXTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Hlavní okno dialogu", "translated": true},
+        "IDC_STATIC_9": {"text": "Tit&ulek:", "translated": true},
+        "IDC_TITLE": {"text": "", "translated": true},
+        "IDC_STATIC_10": {"text": "Text zo&brazovaný v dialogovém okně:", "translated": true, "rect": [20, 205, 128, 8]},
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_11": {"text": "Text tlačítka '&Extrahovat':", "translated": true, "rect": [20, 247, 90, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": true},
+        "IDS_VENDOR": {"text": "&Název prodejce:", "translated": true},
+        "IDE_VENDOR": {"text": "", "translated": true},
+        "IDS_WWW": {"text": "&WWW odkaz:", "translated": true},
+        "IDE_WWW": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true},
+        "IDC_RESET": {"text": "Rese&tovat", "translated": true},
+        "IDHELP": {"text": "Nápověda", "translated": true}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "Úprava oblíbených",
+      "translated": true,
+      "size": [225, 123],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Oblíbené:", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": true},
+        "IDC_RENAME": {"text": "&Přejmenovat", "translated": true, "rect": [161, 13, 55, 14]},
+        "IDC_REMOVE": {"text": "O&dstranit", "translated": true, "rect": [161, 32, 55, 14]},
+        "IDC_REMOVEALL": {"text": "Odstranit &vše", "translated": true, "rect": [161, 51, 55, 14]},
+        "IDOK": {"text": "Zavřít", "translated": true, "rect": [161, 100, 55, 14]}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "Počkat na",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Tato volba Vám umožní počkat na další proces než je proces, který jste určily v poli 'Příkaz'. Po ukončení tohoto procesu samorozbalitelný archiv odstraní dočasné soubory a ukončí se.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false},
+        "IDC_STATIC_3": {"text": "&Název spustitelného souboru:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [3, 121, 220, 1]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true},
+        "IDHELP": {"text": "Nápověda", "translated": true}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "Změna textu Self-Extractoru",
+      "translated": true,
+      "size": [240, 114],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Změnili jste jazyk Self-Extractoru, chcete uživatelské texty, které jste zadali v dialogovém okně 'Texty samorozbalitelného archivu' změnit na standardní hodnoty odpovídající jazyku, který jste vybraly?",
+          "translated": true,
+          "rect": [11, 8, 207, 32]
+        },
+        "IDOK": {"text": "Ano", "translated": true, "rect": [35, 48, 50, 14]},
+        "IDCANCEL": {"text": "Ne", "translated": true, "rect": [94, 48, 50, 14]},
+        "IDHELP": {"text": "Nápověda", "translated": true, "rect": [153, 48, 50, 14]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [3, 70, 223, 1]},
+        "IDC_ASK": {"text": "Vždy se ptát před změnou &textu", "translated": true},
+        "IDC_REPLACE": {
+          "text": "Automaticky nah&radit texty jejich standardními hodnotami",
+          "translated": true,
+          "rect": [11, 86, 220, 12]
+        },
+        "IDC_LEAVE": {"text": "Neptat se a vždy zanechat te&xty nezměněné", "translated": true, "rect": [11, 98, 203, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "&Soubor",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "&Exportovat nastavení...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "&Importovat nastavení...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "&Zobrazení",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "&Náhled SFX Dialogového okna...\tCtr+V", "translated": true}
+          ]
+        },
+        {
+          "text": "Nast&avení",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "&Resetovat vše\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "Resetovat &hodnoty\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "Resetovat &texty\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "&Přidat k oblíbeným...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "&Oblíbené\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "&Naposledy použité\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "&Přejmenovat", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "&Odstranit", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "Odstranit &vše", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "&Soubor",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "&Uložit", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "&Zavřít\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "&Dočasného adresáře", "translated": true},
+            {"name": "CM_PROGFILES", "text": "&Program Files", "translated": true},
+            {"name": "CM_WINDIR", "text": "Adresáře &Windows", "translated": true},
+            {"name": "CM_SYSDIR", "text": "Adresáře &System", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "Proměnné pros&tředí", "translated": true},
+            {"name": "CM_REGENTRY", "text": "Hodnoty z &registru", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

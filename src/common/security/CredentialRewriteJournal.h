@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "common/IRegistry.h"
@@ -60,10 +61,6 @@ namespace sally::security
         CredentialBytes Bytes;
     };
 
-    // Compare and replacement must be serialized against other profile writers.
-    // Success guarantees durability before the caller may return new ciphertext.
-    // A failed flush may have exposed the complete replacement value; it must
-    // never expose a partially serialized document.
     class ICredentialRewriteStore
     {
     public:
@@ -102,4 +99,4 @@ namespace sally::security
         bool Pending() const { return Document.Pending; }
         bool IsLoaded() const { return Loaded; }
     };
-} // namespace sally::security
+}

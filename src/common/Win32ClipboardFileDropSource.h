@@ -14,7 +14,6 @@ namespace sally
         class Win32ClipboardFileDropSource : public IClipboardFileDropSource
         {
         public:
-            // Borrows dataObject for the lifetime of this adapter.
             explicit Win32ClipboardFileDropSource(IDataObject* dataObject);
 
             bool HasFileDrop() override;
@@ -23,5 +22,5 @@ namespace sally
         private:
             IDataObject* DataObject;
         };
-    } // namespace clipboard
-} // namespace sally
+    }
+}

@@ -48,7 +48,8 @@ public:
     CInnerText(CEditWindow* editWindow);
     ~CInnerText();
 
-    BOOL SetText(const wchar_t* txt); // sets only Message, returns when a redraw is needed
+    BOOL SetText(const wchar_t* txt); // sets Message (and the window's text), returns when a redraw is needed
+    const wchar_t* GetText() const { return Message.c_str(); }
     void UpdateControl();
     int GetNeededWidth();
 

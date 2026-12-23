@@ -157,7 +157,7 @@ static BOOL SplitFile(const wchar_t* fileName, const wchar_t* targetDir, CQuadWo
         return SplitSystemError(ERROR_INVALID_PARAMETER);
     FILETIME ft{};
     SYSTEMTIME st{};
-    if (configCreateBatchFile && (!GetFileTime(file.HFile, NULL, NULL, &ft) || !FileTimeToSystemTime(&ft, &st)))
+    if (configCreateBatchFile && (!gFileSystem->GetHandleFileTime(file.HFile, NULL, NULL, &ft).success || !SalFileTimeToSystemTime(&ft, &st)))
         return SplitSystemError(GetLastError());
 
     // obtain the base name of the files
@@ -169,7 +169,7 @@ static BOOL SplitFile(const wchar_t* fileName, const wchar_t* targetDir, CQuadWo
     std::wstring text;
     std::wstring rootPathW;
     SPLGetRootPathOwned(SalamanderGeneral, targetDir, rootPathW);
-    UINT driveType = GetDriveTypeW(rootPathW.c_str());
+    UINT driveType = gFileSystem->QueryDriveType(rootPathW.c_str());
 
     BOOL abort = FALSE;
 
@@ -505,9 +505,9 @@ BOOL SplitCommand(HWND parent, CSalamanderForOperationsAbstract* salamander)
     if (!SPLGetPanelPathOwned(SalamanderGeneral, PANEL_SOURCE, path))
         return FALSE;
     SPLSalPathAppendOwned(path, pfd->Name);
-    if ((hFind = FindFirstFileW(path.c_str(), &wfd)) != INVALID_HANDLE_VALUE)
+    if ((hFind = gFileSystem->FindFirstFile(path.c_str(), &wfd)) != INVALID_HANDLE_VALUE)
     {
-        FindClose(hFind);
+        gFileSystem->CloseFind(hFind);
         qwFileSize.Set(wfd.nFileSizeLow, wfd.nFileSizeHigh);
         if ((wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
             (wfd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)

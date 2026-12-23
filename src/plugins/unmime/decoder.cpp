@@ -21,7 +21,7 @@
 #include "unmime.h"
 #include "unmime.rh"
 #include "unmime.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "unmime_text.h"
 
 #include <vector>
@@ -348,7 +348,7 @@ BOOL CUUXXDecoder::DecodeLine(LPSTR pszLine, BOOL)
     char text[8];
     SkipWSP(line);
     GetWord(line, text, 8, " \t");
-    if (!lstrcmpiA(text, "begin") || !lstrcmpiA(text, "end"))
+    if (!SalStrCmpI(text, "begin") || !SalStrCmpI(text, "end"))
         return TRUE;
 
     int c, len;
@@ -648,26 +648,26 @@ static std::wstring GetInfo(FILETIME* lastWrite, unsigned size)
     CALL_STACK_MESSAGE2("GetInfo(, 0x%X)", size);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     std::wstring time;
-    const int timeChars = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
+    const int timeChars = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
     if (timeChars > 0)
     {
         std::vector<wchar_t> buffer(timeChars, L'\0');
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer.data(), timeChars) != 0)
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer.data(), timeChars) != 0)
             time.assign(buffer.data());
     }
     if (time.empty())
         time = SPLFormatStringOwned(L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
 
     std::wstring date;
-    const int dateChars = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
+    const int dateChars = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
     if (dateChars > 0)
     {
         std::vector<wchar_t> buffer(dateChars, L'\0');
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer.data(), dateChars) != 0)
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer.data(), dateChars) != 0)
             date.assign(buffer.data());
     }
     if (date.empty())
@@ -779,14 +779,14 @@ static BOOL Decode(CDecoder* pDec, BOOL bOnlyOneFile)
                 if (hFile != INVALID_HANDLE_VALUE)
                     if (!bAbort)
                     {
-                        SetFileTime(hFile, pFileTime, pFileTime, pFileTime);
-                        CloseHandle(hFile);
+                        gFileSystem->SetHandleFileTime(hFile, pFileTime, pFileTime, pFileTime);
+                        gFileSystem->CloseFileHandle(hFile);
                         bFileExtracted = TRUE;
                     }
                     else
                     {
-                        CloseHandle(hFile);
-                        DeleteFileW(text.c_str());
+                        gFileSystem->CloseFileHandle(hFile);
+                        gFileSystem->DeleteFile(text.c_str());
                     }
 
                 if (err || bAbort)

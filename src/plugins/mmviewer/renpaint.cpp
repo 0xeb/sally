@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalStr.h"
 
 #include "mmviewer.rh"
 #include "mmviewer.rh2"
@@ -157,7 +158,7 @@ void CRendererWindow::Paint(HDC hDC, BOOL moveEditBoxes, DWORD deferFlg)
                 SetTextColor(hDC, ((item->Flags & OIF_HEADER) == 0) ? valueText : headerText);
                 SetBkColor(hDC, ((item->Flags & OIF_HEADER) == 0) ? valueBk : headerBk);
                 SelectObject(hDC, ((item->Flags & OIF_HEADER) == 0) ? HNormalFont : HBoldFont);
-                ExtTextOutW(hDC, startH + 5, y + 1, ETO_CLIPPED | ETO_OPAQUE, &rct, item->Name, lstrlenW(item->Name), NULL);
+                ExtTextOutW(hDC, startH + 5, y + 1, ETO_CLIPPED | ETO_OPAQUE, &rct, item->Name, SalStrLen(item->Name), NULL);
 
                 ExcludeClipRect(hDC, rct.left, rct.top, rct.right, rct.bottom);
             }

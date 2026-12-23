@@ -569,8 +569,6 @@ void CConfiguration::ResetUnsupportedOptions() noexcept
 
 CConfiguration::CConfiguration()
 {
-    HANDLES(InitializeCriticalSection(&ServerTypeListCS));
-    HANDLES(InitializeCriticalSection(&ConParamsCS));
 
     LastCfgPage = 0;
     ShowWelcomeMessage = TRUE;
@@ -673,8 +671,6 @@ CConfiguration::~CConfiguration()
     for (int i = 0; i < COMMAND_HISTORY_SIZE; i++)
         FTPSecureWipe(CommandHistory[i]);
 
-    HANDLES(DeleteCriticalSection(&ConParamsCS));
-    HANDLES(DeleteCriticalSection(&ServerTypeListCS));
 }
 
 BOOL CConfiguration::InitWithSalamanderGeneral()
@@ -2075,9 +2071,9 @@ void CConfiguration::ReleaseDataFromSalamanderGeneral()
 BOOL CConfiguration::GetAnonymousPasswd(std::wstring& password) noexcept
 {
     std::wstring staged;
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     const BOOL result = FtpStoreWideText(AnonymousPasswd.c_str(), staged);
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     if (result)
         password.swap(staged);
     return result;
@@ -2088,101 +2084,101 @@ BOOL CConfiguration::SetAnonymousPasswd(const wchar_t* password) noexcept
     std::wstring staged;
     if (!FtpStoreWideText(password != NULL ? password : L"", staged))
         return FALSE;
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     AnonymousPasswd.swap(staged);
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     FTPSecureWipe(staged);
     return TRUE;
 }
 
 int CConfiguration::GetServerRepliesTimeout()
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     int ret = ServerRepliesTimeout;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     return ret;
 }
 
 int CConfiguration::GetNoDataTransferTimeout()
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     int ret = NoDataTransferTimeout;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     return ret;
 }
 
 int CConfiguration::GetDelayBetweenConRetries()
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     if (DelayBetweenConRetries < 1)
         DelayBetweenConRetries = 1;
     int ret = DelayBetweenConRetries;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     return ret;
 }
 
 int CConfiguration::GetConnectRetries()
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     int ret = ConnectRetries;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     return ret;
 }
 
 int CConfiguration::GetResumeOverlap()
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     int ret = ResumeOverlap;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     return ret;
 }
 
 int CConfiguration::GetResumeMinFileSize()
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     int ret = ResumeMinFileSize;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
     return ret;
 }
 
 void CConfiguration::SetServerRepliesTimeout(int value)
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     ServerRepliesTimeout = value;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
 }
 
 void CConfiguration::SetNoDataTransferTimeout(int value)
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     NoDataTransferTimeout = value;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
 }
 
 void CConfiguration::SetDelayBetweenConRetries(int value)
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     DelayBetweenConRetries = value;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
 }
 
 void CConfiguration::SetConnectRetries(int value)
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     ConnectRetries = value;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
 }
 
 void CConfiguration::SetResumeOverlap(int value)
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     ResumeOverlap = value;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
 }
 
 void CConfiguration::SetResumeMinFileSize(int value)
 {
-    HANDLES(EnterCriticalSection(&ConParamsCS));
+    ConParamsCS.Enter();
     ResumeMinFileSize = value;
-    HANDLES(LeaveCriticalSection(&ConParamsCS));
+    ConParamsCS.Leave();
 }

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "common/security/CredentialRewriteJournal.h"
 #include <algorithm>
 #include <limits>
@@ -10,7 +11,7 @@ namespace sally::security
 {
     namespace
     {
-        constexpr DWORD JournalMagic = 0x314A4353; // SCJ1, little endian
+        constexpr DWORD JournalMagic = 0x314A4353;
         constexpr DWORD JournalVersion = 1;
         constexpr size_t MaxValueBytes = (std::numeric_limits<DWORD>::max)();
         bool ValidAuthority(const CredentialAuthority& authority)
@@ -102,7 +103,7 @@ namespace sally::security
                 return true;
             }
         };
-    } // namespace
+    }
 
     RegistryResult EncodeCredentialJournal(const CredentialJournalDocument& document, CredentialBytes& bytes)
     {
@@ -228,8 +229,6 @@ namespace sally::security
                 return read;
             if (observed.Present == Expected.Present && observed.Bytes == Expected.Bytes)
                 return RegistryResult::Ok();
-            // A failed flush can have published our complete value. Accept only that
-            // exact attempted value; never adopt a different writer's revision.
             if (observed.Present && !UncertainWrite.empty() && observed.Bytes == UncertainWrite)
             {
                 Expected = std::move(observed);
@@ -293,8 +292,6 @@ namespace sally::security
         {
             if (!Loaded)
                 return RegistryResult::Error(ERROR_INVALID_STATE);
-            // Every existing alias must survive the next generation. The caller
-            // re-encrypts canonical ciphertext before entering this transition.
             for (const auto& previous : Document.Records)
             {
                 for (const auto& alias : previous.Aliases)
@@ -379,7 +376,7 @@ namespace sally::security
             if (!Loaded || !ValidAuthority(authority) || authority.Protected != Authority().Protected)
                 return RegistryResult::Error(ERROR_INVALID_STATE);
             CredentialJournalDocument staged;
-            staged.After = authority; // may upgrade the verifier for the same key
+            staged.After = authority;
             for (const auto& record : Document.Records)
             {
                 CredentialRewrite current;
@@ -407,4 +404,4 @@ namespace sally::security
         ReadAfter = false;
         return Commit(Authority());
     }
-} // namespace sally::security
+}

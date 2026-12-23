@@ -1,0 +1,80 @@
+{
+  "format": "sally-lang/1",
+  "module": "pak",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\pak.atp", "textVersion": "1.71", "version": "1,7,1,180"},
+  "strings": {
+    "IDS_PAK_ERROPEN": {"text": "Kan bestand: %s niet openen", "translated": true},
+    "IDS_PAK_ERRINIT": {"text": "Kan paklib interface niet initialiseren. Er is al een bestand geopend.", "translated": true},
+    "IDS_PAK_ERROPEN2": {"text": "Kan bestand niet openen. Er is al een bestand geopend.", "translated": true},
+    "IDS_PAK_ERRGETFILESIZE": {"text": "Kan bestandsgrootte: %s niet achterhalen", "translated": true},
+    "IDS_PAK_INVLAIDDATA": {"text": "Ongeldig data formaat.", "translated": true},
+    "IDS_PAK_LOWMEMORY": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_PAK_CENTRDIR": {"text": "huidige PAK centrale map", "translated": true},
+    "IDS_PAK_ERRSETFILEPTR": {"text": "Kan bestandsverwijzing niet instellen: %s", "translated": true},
+    "IDS_PAK_ERRREADFILE": {"text": "Kan bestand: %s niet lezen", "translated": true},
+    "IDS_PAK_ERRGETFILEPTR": {"text": "Kan bestandsverwijzing niet ophalen: %s", "translated": true},
+    "IDS_PAK_ERRWRITEFILE": {"text": "Kan bestand: %s niet schrijven", "translated": true},
+    "IDS_PAK_TOOLONGNAME": {"text": "Kan bestand niet toevoegen vanwege te lange naam.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "PAK", "translated": true},
+    "IDS_LOWMEM": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_ERRLIST": {"text": "Kan bestand niet toevoegen aan lijst.", "translated": true},
+    "IDS_ERRLOADPAKLIB": {"text": "Kan paklib.dll niet laden of procedureadres niet ophalen: ", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Uitpakken PAK archief - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "voorbereiding gegevens...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "uitpakken...", "translated": true},
+    "IDS_EXTRACTING": {"text": "uitpakken: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Kan bewerking niet voltooien wegens te lange padnaam.", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Kan bestandsverwijzing niet instellen: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Kan bestandsverwijzing niet ophalen: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Kan niet naar bestand schrijven:", "translated": true},
+    "IDS_ERROPEN": {"text": "Kan bestand niet openen: ", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Kan operatie niet voltooien wegens te lange masker.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Verwijderen van PAK archief - %s", "translated": true},
+    "IDS_DELFILES": {"text": "verwijderen...", "translated": true},
+    "IDS_DELETING": {"text": "verwijderen: ", "translated": true},
+    "IDS_CANCELING": {"text": "bewerking annuleren, ogenblik geduld a.u.b...", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Inpakken naar PAK archief - %s", "translated": true},
+    "IDS_TOOLARGE": {"text": "Kan bestand niet toevoegen: bestand is te groot.", "translated": true},
+    "IDS_ADDFILES": {"text": "inpakken...", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Kan bestand niet toevoegen wegens te lange naam.", "translated": true},
+    "IDS_PACKING": {"text": "inpakken: ", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Kan bestand niet inlezen: ", "translated": true},
+    "IDS_ERRCONNECT": {"text": "Kan plugin niet verbinden met Sally.", "translated": true},
+    "IDS_OPTIMIZING": {"text": "optimaliseren, ogenblik geduld a.u.b...", "translated": true},
+    "IDS_OPTPROGTITLE": {"text": "Optimiseer PAK archief - %s", "translated": true},
+    "IDS_NEEDOPT": {
+      "text": "Bestanden verwijderen is mislukt. U moet wellicht een PAK optimalisatie uitvoeren uit het PAK plugin menu om geen vrije schijfruimte te verspillen.",
+      "translated": true
+    },
+    "IDS_MENUOPTIMIZE": {"text": "&Optimaliseren PAK", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Excuses, de plugin is niet meer geldig. Bezoek onze web site voor een nieuwere versie.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Bladeren en Quake PAK archieven uitpakken.", "translated": true},
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true}
+  },
+  "dialogs": {
+    "IDD_OPTIMIZE": {
+      "caption": "Optimaliseren PAK archief",
+      "translated": true,
+      "size": [222, 73],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Geldige gegevens grootte:", "translated": true, "rect": [8, 9, 91, 8]},
+        "IDC_VALIDSIZE": {"text": "", "translated": true, "rect": [101, 9, 109, 8]},
+        "IDC_STATIC_2": {"text": "Totale bestandsgrootte:", "translated": true, "rect": [8, 20, 82, 8]},
+        "IDC_TOTALSIZE": {"text": "", "translated": true, "rect": [101, 20, 109, 8]},
+        "IDC_STATIC_3": {"text": "Verspilde ruimte:", "translated": true, "rect": [8, 31, 70, 8]},
+        "IDC_WASTEDSPACE": {"text": "", "translated": true, "rect": [101, 31, 109, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 44, 206, 1]},
+        "IDOK": {"text": "Optimaliseren", "translated": true, "rect": [49, 53, 57, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [116, 53, 57, 14]}
+      }
+    }
+  }
+}

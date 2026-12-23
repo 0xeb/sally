@@ -13,12 +13,13 @@
 \*****************************************************************************************/
 
 #include "precomp.h"
+#include <climits>
 
 #include "lha.h"
 #include "unlha.h"
 #include "unlha.rh"
 #include "unlha.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #pragma runtime_checks("c", off)
 
@@ -360,8 +361,8 @@ int LHAGetHeader(FILE* fp, LHA_HEADER* lpHeader)
         st.wMonth = 1;
     }
     FILETIME ft;
-    SystemTimeToFileTime(&st, &ft);
-    LocalFileTimeToFileTime(&ft, &lpHeader->last_modified_filetime);
+    SalSystemTimeToFileTime(&st, &ft);
+    SalLocalFileTimeToFileTime(&ft, &lpHeader->last_modified_filetime);
 
     if (lpHeader->header_level > 0)
     {
@@ -437,7 +438,7 @@ int LHAGetHeader(FILE* fp, LHA_HEADER* lpHeader)
                 {
                     get_qword(); // Skip Creation Time
                     unsigned __int64 lastWwrite = get_qword();
-                    LocalFileTimeToFileTime((FILETIME*)&lastWwrite, &lpHeader->last_modified_filetime);
+                    SalLocalFileTimeToFileTime((FILETIME*)&lastWwrite, &lpHeader->last_modified_filetime);
                     get_qword(); // Skip Last Access Time
                 }
                 break;
@@ -531,7 +532,7 @@ static const wchar_t* outputFileName;
 
 BOOL SafeWriteFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToWrite, DWORD* pnBytesWritten)
 {
-    while (!WriteFile(hFile, lpBuffer, nBytesToWrite, pnBytesWritten, NULL))
+    while (!gFileSystem->WriteToHandle(hFile, lpBuffer, nBytesToWrite, pnBytesWritten).success)
     {
         int lastErr = GetLastError();
         const std::wstring error = SPLGetErrorTextOwned(SalamanderGeneral, lastErr);
@@ -611,7 +612,7 @@ static int my_fwrite(const void* b, int /* size == 1 */, int count, HANDLE hFile
 
 typedef short node;
 
-#define CHAR_BIT 8
+static_assert(CHAR_BIT == 8, "LHA headers and dictionary codes use octets");
 
 #define CRCPOLY 0xA001 /* CRC-16 */
 #define UPDATE_CRC(c) crc = crctable[(crc ^ (c)) & 0xFF] ^ (crc >> CHAR_BIT)
@@ -663,7 +664,7 @@ struct decode_option
 {
     unsigned short (*decode_c)();
     unsigned short (*decode_p)();
-    void (*decode_start)();
+    void (*decode_start)(unsigned char* dictionary);
 };
 
 struct interfacing
@@ -683,7 +684,6 @@ static unsigned short dicbit;
 static unsigned short maxmatch;
 static unsigned __int64 count;
 static unsigned long loc;
-static unsigned char* text;
 static int prev_char;
 
 static FILE* infile;
@@ -697,15 +697,15 @@ static void output_st1(int);
 static uchar* alloc_buf();
 static ushort decode_c_st1();
 static ushort decode_p_st1();
-static void decode_start_st1();
+static void decode_start_st1(unsigned char*);
 
-static void decode_start_st0();
-static void decode_start_fix();
+static void decode_start_st0(unsigned char*);
+static void decode_start_fix(unsigned char*);
 static ushort decode_c_st0();
 static ushort decode_p_st0();
 
 static void start_c_dyn();
-static void decode_start_dyn();
+static void decode_start_dyn(unsigned char*);
 static ushort decode_c_dyn();
 static ushort decode_p_dyn();
 static void output_dyn(int code, unsigned int pos);
@@ -714,8 +714,8 @@ static ushort decode_c_lzs();
 static ushort decode_p_lzs();
 static ushort decode_c_lz5();
 static ushort decode_p_lz5();
-static void decode_start_lzs();
-static void decode_start_lz5();
+static void decode_start_lzs(unsigned char*);
+static void decode_start_lz5(unsigned char* dictionary);
 
 static void make_table(short nchar, uchar bitlen[], short tablebits, ushort table[]);
 
@@ -750,7 +750,7 @@ static unsigned short decode_p_lzs()
     return (ushort)((loc - matchpos_1 - MAGIC0) & 0x7ff);
 }
 
-static void decode_start_lzs()
+static void decode_start_lzs(unsigned char*)
 {
     init_getbits();
 }
@@ -783,7 +783,7 @@ static unsigned short decode_p_lz5()
     return (ushort)((loc - matchpos_1 - MAGIC5) & 0xfff);
 }
 
-static void decode_start_lz5()
+static void decode_start_lz5(unsigned char* text)
 {
     int i;
 
@@ -966,7 +966,7 @@ static unsigned short decode_p_st1()
     return j;
 }
 
-static void decode_start_st1()
+static void decode_start_st1(unsigned char*)
 {
     if (dicbit <= 13)
     {
@@ -1097,7 +1097,7 @@ static int fixed[2][16] = {
     {2, 0x01, 0x01, 0x03, 0x06, 0x0D, 0x1F, 0x4E, 0} /* 8K buf */
 };
 
-static void decode_start_st0()
+static void decode_start_st0(unsigned char*)
 {
     n_max = 286;
     maxmatch = MAXMATCH;
@@ -1173,7 +1173,7 @@ static void read_tree_p()
     }
 }
 
-static void decode_start_fix()
+static void decode_start_fix(unsigned char*)
 {
     n_max = 314;
     maxmatch = 60;
@@ -1314,7 +1314,7 @@ static void start_p_dyn()
     nextcount = 64;
 }
 
-static void decode_start_dyn()
+static void decode_start_dyn(unsigned char*)
 {
     n_max = 286;
     maxmatch = MAXMATCH;
@@ -1669,7 +1669,7 @@ static int decode(interfacing* iface2)
     }
     for (i = 0; i < dicsiz; i++)
         dtext[i] = 0x20;
-    decode_set.decode_start();
+    decode_set.decode_start(dtext);
     dicsiz1 = dicsiz - 1;
     offset = (iface2->method == LARC_METHOD_NUM) ? 0x100 - 2 : 0x100 - 3;
     count = 0;

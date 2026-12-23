@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1000, "text": "Folders"},
+    "IDS_ABOUT": {"id": 1001, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1003, "text": "Browse folders such as Desktop, Control Panel, Recycle Bin, etc."},
+    "IDS_DRIVEMENUTEXT": {"id": 1004, "text": "'\tDesktop"},
+    "IDS_LISTFOLDERERROR": {"id": 1005, "text": "Unable to list the folder.\n\nError: 0x%08X\n%s"}
+  }
+}

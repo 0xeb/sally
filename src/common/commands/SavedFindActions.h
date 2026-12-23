@@ -17,9 +17,6 @@ struct SavedFindAction
     bool AutoLoad = false;
 };
 inline constexpr std::uint64_t SavedFindActionAdapter = std::uint64_t{1} << 34;
-// Content identity survives renaming/reordering and old-host profile round trips
-// without adding fields to the legacy preset records. Changed definitions retain
-// their old assignments as unknown records instead of silently retargeting them.
 std::wstring SavedFindActionId(const SavedFindDefinition& definition);
 std::shared_ptr<CommandCatalog> AddSavedFindActions(const CommandCatalog& base,
     const std::vector<SavedFindAction>& rows, std::uint32_t category);

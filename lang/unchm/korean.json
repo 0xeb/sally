@@ -1,0 +1,37 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_CANT_OPEN": {"text": "파일을 열 수 없습니다.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "지정되지 않은 오류입니다.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "CHM 압축 파일 압축 풀기", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "파일의 압축을 푸는 중 오류가 발생했습니다.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "이 파일을 처리할 수 없습니다.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "메모리가 부족합니다.", "translated": true},
+    "IDS_ABOUT": {"text": "플러그인 정보", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "CHM 파일을 찾아보고 추출합니다.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "임시 디렉터리를 만들 수 없습니다.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "임시 파일을 삭제할 수 없습니다.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "알 수 없는 파일 형식이거나 올바른 CHM 이미지가 아닙니다.\n\n올바른 CHM 이미지가 확실하면 https://github.com/0xeb/sally/issues 에 이슈를 등록하여 이 형식을 지원할 수 있도록 도와주십시오.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "이 파일을 열 수 없습니다.", "translated": true},
+    "IDS_ERR_TMP": {"text": "임시 파일을 만들지 못했습니다.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "파일 특성을 설정할 수 없습니다.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "디렉터리 '%s'을(를) 만들 수 없습니다.", "translated": true},
+    "IDS_YES": {"text": "예", "translated": true},
+    "IDS_NO": {"text": "아니요", "translated": true},
+    "IDS_ERROR": {"text": "오류", "translated": true},
+    "IDS_WARNING": {"text": "경고", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "플러그인 내부 오류입니다.", "translated": true},
+    "IDS_READERROR": {"text": "읽기 오류", "translated": true},
+    "IDS_WRITEERROR": {"text": "쓰기 오류", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "잘못된 숫자입니다.", "translated": true},
+    "IDS_CANCELOPER": {"text": "작업을 취소하는 중입니다. 잠시 기다려 주십시오...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB 라이브러리 Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

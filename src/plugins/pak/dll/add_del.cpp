@@ -289,7 +289,7 @@ BOOL CPakIface::DeleteFiles(BOOL* needOptim)
         return FALSE;
     if (!SafeWrite(PakFile, PakDir, Header.DirSize))
         return FALSE;
-    SetEndOfFile(PakFile);
+    gFileSystem->SetHandleEnd(PakFile);
     if (!SafeSeek(PakFile, 0))
         return FALSE;
     if (!SafeWrite(PakFile, &Header, sizeof(CPackHeader)))
@@ -331,10 +331,10 @@ BOOL CPakIface::AddFile(const char* fileName, DWORD size)
                 storedName.push_back('/');
                 continue;
             }
-            if (strncmp(source, PAK_UPDIR, lstrlenA(PAK_UPDIR)) == 0)
+            if (strncmp(source, PAK_UPDIR, SalStrLen(PAK_UPDIR)) == 0)
             {
                 storedName += "..";
-                source += lstrlenA(PAK_UPDIR) - 1;
+                source += SalStrLen(PAK_UPDIR) - 1;
                 continue;
             }
             storedName.push_back(*source);
@@ -382,7 +382,7 @@ BOOL CPakIface::FinalizeAdding()
         return FALSE;
     if (!SafeWrite(PakFile, PakDir, Header.DirSize))
         return FALSE;
-    SetEndOfFile(PakFile);
+    gFileSystem->SetHandleEnd(PakFile);
     if (!SafeSeek(PakFile, 0))
         return FALSE;
     if (!SafeWrite(PakFile, &Header, sizeof(CPackHeader)))
@@ -530,7 +530,7 @@ BOOL CPakIface::OptimizePak()
         return FALSE;
     if (!SafeWrite(PakFile, PakDir, Header.DirSize))
         return FALSE;
-    SetEndOfFile(PakFile);
+    gFileSystem->SetHandleEnd(PakFile);
     if (!SafeSeek(PakFile, 0))
         return FALSE;
     if (!SafeWrite(PakFile, &Header, sizeof(CPackHeader)))

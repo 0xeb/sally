@@ -1,0 +1,99 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\hungarian\\automation.atp",
+    "textVersion": "1.7",
+    "version": "1,7,0,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automation", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Általános feladatok szkriptes automatizálása.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Automation szkript hiba", "translated": true},
+    "IDS_LINE": {"text": "Sor:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Oszlop:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Hiba:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Kijelölt szkript futtatása", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Művelet folyamata", "translated": true},
+    "IDS_SOURCE": {"text": "Forrás:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Szkript menü megnyitása", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(nincs szkript)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Szkript futtatása sikertelen: '%s'.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Ismeretlen hiba.", "translated": true},
+    "IDS_ABORT": {"text": "1\tMegsz&akít", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\tHi&bakeresés\t2\tMegsz&akít", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Szkript mappa", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Válassza ki a szkripteket tároló mappát.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Szkript megszakítása", "translated": true},
+    "IDS_ABORTTIP": {"text": "Szkript futásának megszakítása\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {"text": "Az Sally ablakot lezárta az Automation plugin. Fejezze be a szkript futtatását.", "translated": true},
+    "IDS_ENGINECREATEFAIL": {"text": "A parancsértelmező inicializálása sikertelen.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Érvénytelen archívum.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Az elérési út nem zárható le.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Az elérési út csonka.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "A tulajdonság és a(z) %s  mód nem módosítható, amíg az ablak látszik.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "A tulajdonság és a(z) %s  mód nem módosítható, amíg az ablak rejtett.", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "A plugin betöltése sikertelen.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Plugin hiba.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Nem sikerült a fájlt a lemez cache-be helyezni.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Fájl-maszk szintaktikai hiba.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Csak komponensek adhatóak a tárolóhoz.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Form-ok nem adhatóak a tárolóhoz.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "A szkript futtatását megszakította a felhasználó.", "translated": true},
+    "4000": {"text": "Szkriptkönyvtár hozzáadása", "translated": true},
+    "4001": {"text": "Szkriptkönyvtár szerkesztése", "translated": true},
+    "4002": {"text": "Szkriptkönyvtár eltávolítása a listából", "translated": true},
+    "4003": {"text": "Szkriptkönyvtár feljebb helyezése", "translated": true},
+    "4004": {"text": "Szkriptkönyvtár lejjebb helyezése", "translated": true},
+    "4005": {"text": "Szkriptkönyvtár tallózása", "translated": true},
+    "4006": {"text": "Sally-könyvtár változójának beszúrása", "translated": true},
+    "4007": {"text": "Környezeti változó beszúrása", "translated": true},
+    "4090": {"text": "Parancspaletta", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Beviteli ablak",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Parancs:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "OK", "translated": true},
+        "2": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Automatizálási beállítás",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "&Szkript mappák:", "translated": true},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Sz&kript hibakeresés", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDHELP": {"text": "Sú&gó", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Tallóz…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Sally mappa", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Környezeti változó", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

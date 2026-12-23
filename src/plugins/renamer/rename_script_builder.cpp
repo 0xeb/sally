@@ -341,7 +341,7 @@ static int ExpandWideDateTime(bool date, const std::wstring& format, const FILET
                               char*& string, char* end)
 {
     SYSTEMTIME st;
-    if (!FileTimeToSystemTime(&when, &st))
+    if (!SalFileTimeToSystemTime(&when, &st))
         return -1;
     std::string utf8;
     if (!FormatWideDateTime(date, format, st, utf8))
@@ -398,7 +398,7 @@ public:
 
         SYSTEMTIME st;
         std::string probe;
-        GetSystemTime(&st);
+        SalGetSystemTime(&st);
         if (!FormatWideDateTime(false, fmt, st, probe))
         {
             error = IDS_EXP_INVALIDTIMEFMT;
@@ -463,7 +463,7 @@ public:
 
         SYSTEMTIME st;
         std::string probe;
-        GetSystemTime(&st);
+        SalGetSystemTime(&st);
         if (!FormatWideDateTime(true, fmt, st, probe))
         {
             error = IDS_EXP_INVALIDDATEFMT;

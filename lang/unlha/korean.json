@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "잘못된 LZH 파일이거나 알 수 없는 파일 형식입니다.", "translated": true},
+    "IDS_CHECKSUMERROR": {"text": "헤더 체크섬 오류입니다.\n압축 파일이 손상되어 일부 파일을 나열할 수 없습니다.", "translated": true},
+    "IDS_LOWMEM": {"text": "메모리가 부족합니다.", "translated": true},
+    "IDS_WRITEERROR": {"text": "쓰기 오류", "translated": true},
+    "IDS_OPENERROR": {"text": "압축 파일을 여는 중 오류가 발생했습니다.", "translated": true},
+    "IDS_LIST": {"text": "압축 파일 항목을 파일 목록에 추가할 수 없습니다.", "translated": true},
+    "IDS_SYMLINK": {"text": "압축 파일에 UNIX 기호화된 링크가 하나 이상 있으며, 이 링크는 표시되지 않습니다.", "translated": true},
+    "IDS_UNPACKERROR": {"text": "파일의 압축을 풀 수 없습니다.", "translated": true},
+    "IDS_CRCERROR": {"text": "압축된 데이터에 오류가 있습니다. CRC가 일치하지 않습니다.", "translated": true},
+    "IDS_READERROR": {"text": "압축 파일을 읽는 중 오류가 발생했습니다.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "LHA 압축 파일 압축 풀기 - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "데이터 준비 및 디렉터리 만드는 중...", "translated": true},
+    "IDS_UNPACKING": {"text": "압축 푸는 중: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "압축 푸는 중...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "경로 이름이 너무 길어서 작업을 완료할 수 없습니다.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "마스크가 너무 길어서 작업을 완료할 수 없습니다.", "translated": true},
+    "IDS_METHOD": {"text": "알 수 없는 압축 방식입니다. 파일의 압축을 풀 수 없습니다.", "translated": true},
+    "IDS_METHOD2": {"text": "알 수 없는 방식, 건너뜀...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "LHA 압축 파일을 찾아보고 추출합니다.", "translated": true},
+    "IDS_ABOUT": {"text": "플러그인 정보", "translated": true}
+  }
+}

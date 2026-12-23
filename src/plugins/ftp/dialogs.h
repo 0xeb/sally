@@ -5,6 +5,8 @@
 #pragma once
 #include "command_actions.h"
 
+#include "common/SalLock.h"
+
 #define WM_APP_ACTIVATEPARENT WM_APP + 1 // [0, 0] - activate parent (used by all wait-windows)
 #define WM_APP_STATUSCHANGED WM_APP + 2  // [0, 0] - status change of "data connection" (used by list-wait-window)
 
@@ -1024,7 +1026,7 @@ class CGetDiskFreeSpaceThread : public CThread
 {
 protected:
     // critical section for accessing object data
-    CRITICAL_SECTION GetFreeSpaceCritSect;
+    CSalLock GetFreeSpaceCritSect;
 
     std::wstring Path; // dynamically owned UTF-16 path where we check free space
     BOOL PathValid;

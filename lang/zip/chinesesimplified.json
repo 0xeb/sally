@@ -1,0 +1,724 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\zip.atp",
+    "textVersion": "1.39",
+    "version": "1,3,9,180"
+  },
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "关于 Plugin", "translated": true},
+    "IDS_ERROPEN": {"text": "无法打开文件。", "translated": true},
+    "IDS_ERRFORMAT": {"text": "数据格式错误。", "translated": true},
+    "IDS_ERREOCENTRDIR": {"text": "找不到中央目录签名的结尾。可能是损坏的文件。", "translated": true},
+    "IDS_LOWMEM": {"text": "内存不足。", "translated": true},
+    "IDS_ERRADDFILE": {"text": "不能添加文件到列表。", "translated": true},
+    "IDS_ERRADDDIR": {"text": "不能添加目录到列表。", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP", "translated": true},
+    "IDS_TOOBIG": {"text": "不支持大于 4GB 的文件。", "translated": true},
+    "IDS_ERRACCESS": {"text": "无法访问文件。", "translated": true},
+    "IDS_ERRREAD": {"text": "无法从文件读取。", "translated": true},
+    "IDS_EOF": {"text": "未预期的文件结尾。", "translated": true},
+    "IDS_NODISPLAY": {"text": "错误消息已经显示过了。此文本不应该出现在屏幕上。", "translated": true},
+    "IDS_ERRCREATE": {"text": "无法打开或创建文件。", "translated": true},
+    "IDS_MULDISK": {"text": "对不起，这个版本的 ZIP 插件不支持多磁盘压缩包。", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "文件路径名太长无法处理。", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "文件路径名太长，将不会显示在面板中。", "translated": true},
+    "IDS_PREPAREDATA": {"text": "正在准备数据...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "正在解压缩 ZIP 压缩包 - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "无法在目标目录中创建临时目录。", "translated": true},
+    "IDS_EXTRACTING": {"text": "正在解压: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "无法解压文件，因为路径名太长。", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {"text": "无法添加 1 个或更多目录到列表。整个路径太长。\n压缩列表中可能会缺少一些目录或文件。", "translated": true},
+    "IDS_ERRCOMPDATA": {"text": "压缩数据中有错误。", "translated": true},
+    "IDS_BADMETHOD": {"text": "文件使用了这个版本的 ZIP 插件不支持的压缩方法来压缩。", "translated": true},
+    "IDS_ERRCRC": {"text": "压缩数据有错误。CRC 不匹配。", "translated": true},
+    "IDS_ERRWRITE": {"text": "无法写到文件。", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "掩码太长。", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "正在解压...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "坏的压缩级别。", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "压缩过程中发生未预期的错误: 块消失。", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "正在删除 ZIP 压缩包条目 - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "正在删除...", "translated": true},
+    "IDS_DELETING": {"text": "正在删除: ", "translated": true},
+    "IDS_CANCELING": {"text": "正在取消操作，请稍候...", "translated": true},
+    "IDS_ERRTEMP": {"text": "无法创建临时备份文件。", "translated": true},
+    "IDS_READONLY": {"text": "压缩包文件是只读的。请先清除只读属性。", "translated": true},
+    "IDS_USERBREAK": {"text": "用户中断。此文本不应该出现在屏幕上。", "translated": true},
+    "IDS_REMOVEFILES": {"text": "正在从压缩包中移除多余的文件...", "translated": true},
+    "IDS_ADDFILES": {"text": "正在添加...", "translated": true},
+    "IDS_ADDING": {"text": "正在添加: ", "translated": true},
+    "IDS_BACKUPING": {"text": "正在备份压缩包...", "translated": true},
+    "IDS_SKIP": {"text": "跳过文件。此文本不应该出现在屏幕上。", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "无法访问目录。", "translated": true},
+    "IDS_REMOVING": {"text": "正在移动: ", "translated": true},
+    "IDS_ERRRESTORE": {"text": "无法用临时工作文件替换原始压缩包。压缩包没有改变。", "translated": true},
+    "IDS_AUTO": {"text": "自动", "translated": true},
+    "IDS_BADLEVEL": {"text": "压缩等级必须在 0 到 9 范围内。", "translated": true},
+    "IDS_ERROR": {"text": "错误", "translated": true},
+    "IDS_BADVOLSIZE": {"text": "卷大小值不正确。字符串只能包含数字和一个小数点分隔符。\n\n卷大小必须大于或等于 1KB 并且沾到 4GB。", "translated": true},
+    "IDS_PWDDONTMATCH": {"text": "你输入的密码不匹配。", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "密码应该至少有一个字符的长度。", "translated": true},
+    "IDS_BADPWD": {"text": "密码不正确。请重新输入密码。密码中的字母必须用正确的大小写输入。请确定\"大写锁定\"键没有被意外开启。", "translated": true},
+    "IDS_BADPWDTITLE": {"text": "密码不正确", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "正在压缩 ZIP 压缩包 - %s", "translated": true},
+    "IDS_ERRRECOVER": {"text": "深度恢复 zip 压缩包失败。文件数据可能已损坏。", "translated": true},
+    "IDS_ECRYPTSTORED": {"text": "使用存储方式(压缩级别 0)不能执行加密。", "translated": true},
+    "IDS_ECRYPTSFX": {"text": "自解压压缩包不支持 AES 加密。", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "无法创建目录。", "translated": true},
+    "IDS_CANTMULTIVOL": {"text": "已经存在相同名字的压缩包。\n多卷压缩包只能作为新的压缩包创建。", "translated": true},
+    "IDS_FILEEXIST": {"text": "指定的文件已经存在，你要覆盖它吗？", "translated": true},
+    "IDS_CHDISKTEXT": {"text": "卷编号 %d 已经完成压缩。\n请插入另一个磁盘到驱动器中，它将被用于压缩卷编号 %d.", "translated": true},
+    "IDS_BYTES": {"text": "字节", "translated": true},
+    "IDS_TOOLOWSPACE": {"text": "磁盘空间不足。磁盘不能用于压缩。", "translated": true},
+    "IDS_LOWSPACE": {"text": "警告: 磁盘上的可用空间小于你指定的卷大小。", "translated": true},
+    "IDS_LOWSPACE2": {"text": "警告: 磁盘上没有足够空间。", "translated": true},
+    "IDS_MULTISTORED": {"text": "使用存储方式(压缩级别 0)不能创建多卷压缩包。", "translated": true},
+    "IDS_CHDISKTEXT2": {"text": "请插入有卷编号 %d 的磁盘或在磁盘上定位该文件。", "translated": true},
+    "IDS_ZIPARCHIVES": {"text": "ZIP 压缩包文件 (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "选择压缩包文件", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {"text": "多卷压缩包不支持所需要的操作。多卷压缩包只能被列表和解压缩。\n\n注: 如果这不是多卷压缩包，那么文件数据含有未知格式或已经损坏。", "translated": true},
+    "IDS_MISSLHSIG": {"text": "数据格式不正确。本地文件头签名丢失。", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "无法检测磁盘的可用空间。", "translated": true},
+    "IDS_MISSCHSIG": {"text": "数据格式不正确。中央文件头签名丢失。", "translated": true},
+    "IDS_WRITINGEXE": {"text": "正在写自解压可执行文件...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "无法继续。ZIP 压缩包文件的路径名太长。", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "无法得到模块名称。", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "这将解压 zip 压缩包。", "translated": true},
+    "IDS_CREAETARCH": {"text": "创建新压缩包", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "添加文件到压缩包", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "自解压 ZIP 压缩包", "translated": true},
+    "IDS_ERRBADTITLE": {"text": "主对话框标题不能为空。请输入至少一个字符。", "translated": true},
+    "IDS_ERRLAODSHELLDLL": {"text": "无法加载 shell32.dll. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "无法从 dll 模块得到程序地址。 ", "translated": true},
+    "IDS_ERRADDICON": {"text": "无法添加图标到自解压可执行文件。", "translated": true},
+    "IDS_ERRLOADICON": {"text": "无法从文件加载图标。 ", "translated": true},
+    "IDS_ERRLOADLIB": {"text": "无法加载包含图标数据的模块。此模块不是有效的 Win32 应用程序。 ", "translated": true},
+    "IDS_ERRLOADLIB2": {"text": "无法加载包含图标数据的模块。 ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "无法为自解压文件加载图标。", "translated": true},
+    "IDS_EXPIRE": {"text": "抱歉，插件已经过期。请检查我们的网站查找较新的版本。", "translated": true},
+    "IDS_UNDERCOSTRUCT": {"text": "正在建设中。", "translated": true},
+    "IDS_NOSFXINSTALLED": {"text": "找不到任何 自解压文件。\n\n如果你想要创建自解压压缩包，请重新安装 ZIP 插件。", "translated": true},
+    "IDS_UNABLEREADSFXDIR": {"text": "无法读取自解压文件目录: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "无法加载任何自解压文件。", "translated": true},
+    "IDS_UNABLEREADSFX": {"text": "无法加载一个自解压文件: %s\n\n点击\"确定\"继续，\"取消\"中止。", "translated": true},
+    "IDS_UNABLEREADSFX2": {"text": "无法加载默认自解压文件: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "自解压文件已损坏。", "translated": true},
+    "IDS_CORRUPTSFX2": {"text": "自解压文件 '%s' 已损坏。\n\n点击\"确定\"继续，\"取消\"中止。", "translated": true},
+    "IDS_ERRLOADMENU": {"text": "无法加载菜单。", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "无法加载加速器表。", "translated": true},
+    "IDS_NODEFSFX": {"text": "默认自解压文件没有加载。", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "无法加载配置 - 低内存。", "translated": true},
+    "IDS_EMPTY": {"text": "空", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "重命名收藏夹设置。", "translated": true},
+    "IDS_USEDNAME": {"text": "名称已经被使用。", "translated": true},
+    "IDS_NOLANGFILE": {"text": "无法加载收藏夹设置: 必须的自解压语言没有安装(%s)。", "translated": true},
+    "IDS_SETTINGSFILE": {"text": "设置文件 (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "解压(&E)", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "文件已经存在。覆盖吗？", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "无法创建临时文件。", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "关于(&A) >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< 关于(&A)", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "创建自解压压缩包(.exe)(&S)...", "translated": true},
+    "IDS_MENUTEST": {"text": "测试压缩包(&T)", "translated": true},
+    "IDS_MENUREPAIR": {"text": "修复损坏的压缩包(&R)", "translated": true},
+    "IDS_CONTINUE": {"text": "上次操作没有成功完成。继续下一个文件吗？", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "缺少压缩包文件名。", "translated": true},
+    "IDS_NOEXETYPED": {"text": "缺少要创建的自解压压缩包的文件名。", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "正在创建自解压 ZIP 压缩包 - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "正在复制压缩包数据...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "压缩包是空的。", "translated": true},
+    "IDS_BADMETHODSFX": {"text": "压缩包包含的文件使用了 自解压程序不支持的压缩方法。\n\n请使用 ZIP 插件再次压缩压缩包。", "translated": true},
+    "IDS_TESTPROGTITLE": {"text": "正在测试 ZIP 压缩包 - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "正在测试文件...", "translated": true},
+    "IDS_TESTING": {"text": "正在测试: ", "translated": true},
+    "IDS_TESTOK": {"text": "压缩包 '%s' 没问题。", "translated": true},
+    "IDS_TESTKO": {"text": "压缩包 '%s' 中的一些文件已经损坏或以未知的密码加密。", "translated": true},
+    "IDS_MENUCOMMENT": {"text": "压缩包注释(&C)...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "文件注释已经更改。\n\n你想要保存更改吗？", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "ZIP 压缩包注释 - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {"text": "读取 ZIP 压缩包注释出错，这个文件可能已损坏或是未知的格式。\n\n点击\"确定\"跳过压缩包注释并继续读取压缩包。", "translated": true},
+    "IDS_COMMENTMV": {"text": "多卷压缩包注释可以被查看但是不能被保存。", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "修复 ZIP 压缩包", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "修复压缩包(&R):", "translated": true},
+    "IDS_TARGETHEADING": {"text": "保存恢复的压缩包为(&S):", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "正在修复 ZIP 压缩包 - %s", "translated": true},
+    "IDS_SAVING": {"text": "正在保存: ", "translated": true},
+    "IDS_REPAIRING": {"text": "正在修复压缩包...", "translated": true},
+    "IDS_ERROPENICO": {"text": "无法打开包含图标数据的文件。", "translated": true},
+    "IDS_BADBUTTONTEXT": {"text": "主对话框头部不能为空。请输入至少一个字符长度的字符串。", "translated": true},
+    "IDS_ERRBADMBOXTITLE": {"text": "消息对话框标题不能为空。请输入至少一个字符。", "translated": true},
+    "IDS_MISBAR": {"text": "缺少 $() 序列的关闭栏。", "translated": true},
+    "IDS_BADTEMP": {"text": "$(Temp) 后面不能跟随任何字符。请只输入 $(Temp) 来提到到临时目录。", "translated": true},
+    "IDS_MBOK": {"text": "确定", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "确定 + 取消", "translated": true},
+    "IDS_MBYESNO": {"text": "是 + 否", "translated": true},
+    "IDS_MBNOICON": {"text": "简单", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "惊叹词", "translated": true},
+    "IDS_MBINFORMATION": {"text": "信息", "translated": true},
+    "IDS_MBQUESTION": {"text": "问题", "translated": true},
+    "IDS_BADVAR": {"text": "未知的 $() 变量。", "translated": true},
+    "IDS_BADKEY": {"text": "无效键名称。", "translated": true},
+    "IDS_MANAGE": {"text": "管理(&M)...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "移除收藏夹设置", "translated": true},
+    "IDS_REMOVEWARN": {"text": "你确定要移除设置 '%s' 吗？\n\n此操作无法撤消。", "translated": true},
+    "IDS_REMOVEALLWARN": {"text": "你确定要移除所有存储的设置吗？\n\n此操作无法撤消。", "translated": true},
+    "IDS_MISSINGVERSION": {"text": "无法加载设置文件: 缺少版本号。", "translated": true},
+    "IDS_BADVERSION": {"text": "无法加载设置文件: 不支持的版本。", "translated": true},
+    "IDS_BADTEMP2": {"text": "无法加载设置文件，'target_dir'错误值: $(Temp) 后面不能跟任何字符。", "translated": true},
+    "IDS_MISBAR2": {"text": "无法加载设置文件，'target_dir'错误值: 缺少 $() 序列的关闭栏。", "translated": true},
+    "IDS_BADVAR2": {"text": "无法加载设置文件，'target_dir'错误值: 未知的 $() 变量。", "translated": true},
+    "IDS_BADKEY2": {"text": "无法加载设置文件，'target_dir'错误值: 无效键名称。", "translated": true},
+    "IDS_CHDISKTEXT3": {"text": "请插入有卷编号 %d 的磁盘。", "translated": true},
+    "IDS_NONTEXT": {"text": "请输入至少一个字符。", "translated": true},
+    "IDS_BADSFXVER": {"text": "不支持的 SFX 包的版本 (%s)。请下载含有相应 SFX 版本的最新 ZIP 插件。", "translated": true},
+    "IDS_BADSFXVER2": {"text": "不支持的 SFX 包的版本。请下载含有相应 SFX 版本的最新 ZIP 插件。", "translated": true},
+    "IDS_ERRADDFILE_TOOLONG": {"text": "无法添加 1 个或更多文件到列表。整个路径太长。\n压缩包列表中可能会缺少一些目录或文件。", "translated": true},
+    "IDS_TOOBIG2": {
+      "text": "无法完成操作，因为 ZIP 文件大小的 4GB 限制。\n\n要压缩大于 4GB 的数据到一个 ZIP 压缩包，使用多卷压缩包功能。最多可以创建 65536 个卷，每卷最大 4GB 大小。但是每个文件压缩到一个压缩包的大小限制是 4GB。",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "未找到文件。", "translated": true},
+    "IDS_ALLFILES": {"text": "所有文件 (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "未找到文件。", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "我同意 + 我不同意", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "长消息", "translated": true},
+    "IDS_BADMSGBOXTYPE": {"text": "\"我同意 + 我不同意\"按钮只能和\"长消息\"消息对话框类型搭配使用。", "translated": true},
+    "IDS_LOTFILES": {"text": "你将要创建的 ZIP 压缩包包含超过 65535 个条目。这样的压缩包不兼容原始 ZIP 格式，而且一些压缩管理程序可能无法解压它。\n\n你想要继续吗？", "translated": true},
+    "IDS_LOTFILESSFX": {"text": "不能创建包含多于 65535 个条目的解压 ZIP 压缩包。", "translated": true},
+    "IDS_BADAES": {"text": "文件用未知的 AES 版本加密。", "translated": true},
+    "IDS_PWDTOOLONG": {"text": "密码太长。\nAES 加密的最长密码长度是 128 位。", "translated": true},
+    "IDS_AESERROR": {"text": "AES 错误。", "translated": true},
+    "IDS_MACERROR": {"text": "验证码不匹配。该文件已损坏或密码不正确。", "translated": true},
+    "IDS_ERRZIP64": {"text": "不支持 zip64 压缩包的所需操作。 zip64 压缩包只能被列表和解压缩。", "translated": true},
+    "IDS_ONLYFULLVERSION": {"text": " (仅适用于完整版)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "创建，浏览，和解压 ZIP 压缩包。", "translated": true},
+    "IDS_ERRBZIP2": {"text": "BZIP2 流中遇到错误。压缩包可能已经损坏。", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {"text": "包含文件列表的这个压缩包的中央目录被加密或压缩。\n这不被支持。", "translated": true},
+    "IDS_SFX_COMMENT_HEAD1": {"text": ";自解压程序设置\r\n\r\n;这是 自解压程序的设置文件。\r\n;\r\n;文件格式语法:\r\n;\r\n", "translated": true},
+    "IDS_SFX_COMMENT_HEAD2": {"text": ";以 ';' 字符开头的行被视为注释，\r\n;并且在处理设置文件时被忽略。\r\n;\r\n", "translated": true},
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";除了版本，所有变量都是可选的。如果在设置文件中\r\n没有发现变量，将使用它的默认值。\r\n;依赖于语言的变量的默认值(dlg_text, dlg_title,\r\n;button_text)从 sfx 包中获得。\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";所有字符串值，包括空字符串，应该括在\r\n;双引号中。要要字符串中输入双引号，用两个\r\n;连续的双引号。\r\n;\r\n;数字不能被括在双引号中。\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {"text": "\r\n;设置文件的版本，当前版本是 2\r\n;这是唯一的强制的变量\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TARGDIR1": {"text": "\r\n;目标目录规范，它应该是绝对路径\r\n;或相对路径；相对路径是相对于当前目录\r\n;当 sfx 可执行文件启动时\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TARGDIR2": {"text": ";你也可以在 'target_dir' 字符串的开头(!)\r\n;使用预定义变量:\r\n;\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      临时目录，应该在 target_dir 域独一无二\r\n;               后面不跟随任何路径\r\n;               部分\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) 用户的 'Program Files' 文件夹\r\n;  $(WinDir)    windows 目录\r\n;  $(SysDir)    system 目录\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  一个环境变量的值，按\r\n;               'variable' 所描述\r\n;  $<regkey>    按 'regkey' 所描述的注册表键值的值\r\n;  例如 SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {"text": "\r\n;指明用户能否更改目标目录，当\r\n;解压缩时\r\n;如果你想要启用此项，设置它的值为 1\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_REMOVE1": {"text": "\r\n;指明是否移除临时文件夹中解压的文件，\r\n;当通过 'command' 变量指定的程序完成时\r\n", "translated": true},
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";如果你想要移除临时文件，设置它的值为 1\r\n;仅当 'target_dir' 设为 \"$(Temp)\" 时，使用此变量才有意义，\r\n;否则值被忽略\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {"text": "\r\n;指明当用户运行自解压压缩包时，\r\n;是否开始自动解压\r\n;设置它的值为 1，如果你想要自动开始解压\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_SUMMARY": {"text": "\r\n;指明当文件解压完成后，\r\n;是否显示消息对话框来提醒操作成功\r\n;设置它的值为 1，如果你想要显示操作摘要\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;指明是否显示自解压程序的主对话框\r\n;设置它的值为 1，如果你想要显示自解压程序主对话框\r\n;仅当 'autostart' 设为 1 时，使用此变量才有意义\r\n;否则值被忽略\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {"text": "\r\n;指明是否自动覆盖目标目录中的\r\n;所有文件\r\n;设置它的值为 1，如果你想要自动覆盖文件\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_AUTODIR": {"text": "\r\n;指明是否不询问用户就自动创建目标目录\r\n;设置它的值为 1，如果你想要自动创建目标目录\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;当文件解压成功完成时将运行/打开的程序，http 链接或文档，\r\n;路径相对于解压目标目录，\r\n;如果你指定了一个程序，\r\n;你也可以输入它的参数\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {"text": "\r\n;当创建自解压文件时将使用的 sfx 包\r\n;相对路径是相对于包含 zip2sfx.exe 的目录\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;选项消息框中的按钮\r\n;可以是下列其中一项: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;选项消息框中的类型\r\n;可以是下列其中一项: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {"text": "\r\n;以前显示过的选项消息框的文本和标题\r\n;解压开始\r\n;如果你不想显示任何消息框，保留两个字段都\r\n;为空(\"\")\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;将显示在主要自解压对话框中的文本\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;主要自解压对话框的标题\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;主要自解压对话框的解压按钮中的文本\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;主要自解压对话框左下角的供应商名称\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;主要自解压对话框右下角的 www 链接\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;文件包含图标数据，它可以是 ICO 文件或者 PE \r\n;包含图标的可执行文件(像 win32 EXE 或 DLL)\r\n;相对路径是相对于 zip2sfx.exe 所在目录\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;正数值表示可执行文件中图标的索引\r\n;由 'icon_file' 变量指定\r\n;负数值表示图标的资源 ID\r\n;对于 ICO 文件，索引始终是 0 并且它的值被忽略\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {"text": "\r\n;此选项让你能够等待除了你在\"命令\"栏中指定的进程以外的另一个进程\r\n;在此进程完成后\r\n;自解压程序移除临时文件然后结束它自己。\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WAITFOR2": {"text": ";仅当原始安装程序完成时，安装程序启动另一个继续安装的可执行文件时，这是必要的。\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WAITFOR3": {"text": ";在这种方式下的行为，例如像某些版本的Install Shield.\r\n;此选项被忽略，除非'remove_temp'设置为1.\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {"text": "\r\n;需要管理员权限才能运行在Windows Vista或更高版本\r\n\r\n", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "压缩的", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "文件压缩后的大小", "translated": true},
+    "IDS_SIZE_KB": {"text": "KB", "translated": true},
+    "IDS_SIZE_MB": {"text": "MB", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {"text": "当前版本的 ZIP 插件不支持修改 ZIP 文件使用的数据格式", "translated": true},
+    "IDS_WAITFOR_INFO": {"text": "仅当原始安装程序完成时，安装程序启动另一个继续安装的可执行文件时，这是必要的。\n在这种方式下的行为，例如像某些版本的Install Shield.", "translated": true},
+    "IDS_ZIP_TEXT_ENCODING": {"text": "此文本包含无法使用当前 Windows 代码页保存的字符。", "translated": true},
+    "IDS_ZIP_TEXT_LENGTH": {"text": "此文本超出了 %u 个编码字节的限制。请缩短文本后重试。", "translated": true},
+    "IDS_ZIP_TEXT_READ": {"text": "无法读取文本。请重试。", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "命令面板", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "收藏夹: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "高级...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "配置...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "设置默认值", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "选择压缩包文件", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "高级...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "重置", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "重命名", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "移除", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "移除全部", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "解压缩到", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "等待...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "文本...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "更改图标...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "导出设置...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "导入设置...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "预览 SFX 对话框...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "重置全部", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "重置值", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "重置文本", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "添加到收藏夹...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "收藏夹", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "上次使用的", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "管理...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "临时目录", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Windows 目录", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "System 目录", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "环境变量", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "注册表条目", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "保存", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "关于", "translated": true},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"text": "网站", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "扩展的压缩选项",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "压缩包:", "translated": true},
+        "IDC_ARCHIVE": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true},
+        "IDC_MULTIVOL": {"text": "创建多卷压缩包(&M)", "translated": true},
+        "IDC_STATIC_3": {"text": "卷大小(&V):", "translated": true, "rect": [172, 33, 41, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": true},
+        "IDC_UNITS": {"text": "", "translated": true},
+        "IDC_SEQNAME": {"text": "按顺序命名文件(&N)", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true},
+        "IDC_SELFEXTR": {"text": "创建自解压压缩包(&S)", "translated": true},
+        "IDC_ADVANCED": {"text": "高级(&A)...", "translated": true},
+        "IDC_STATIC_5": {"text": "", "translated": true},
+        "IDC_ENCRYPT": {"text": "加密文件(&E)", "translated": true, "rect": [17, 97, 58, 12]},
+        "IDC_STATIC_6": {"text": "密码(&P):", "translated": true, "rect": [28, 113, 32, 8]},
+        "IDC_PASSWORD1": {"text": "", "translated": true, "rect": [79, 111, 125, 12]},
+        "IDC_STATIC_7": {"text": "确认密码(&O):", "translated": true, "rect": [28, 129, 50, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": true, "rect": [79, 127, 125, 12]},
+        "IDC_STATIC_8": {"text": " 加密方法 ", "translated": true, "rect": [213, 97, 86, 50]},
+        "IDC_ENC_ZIP20": {"text": "&ZIP 2.0 兼容(弱)", "translated": true, "rect": [218, 108, 70, 12]},
+        "IDC_ENC_AES128": {"text": "&128-位 AES", "translated": true, "rect": [218, 120, 53, 12]},
+        "IDC_ENC_AES256": {"text": "&256-位 AES", "translated": true, "rect": [218, 132, 55, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true},
+        "IDC_DONTSHOW": {"text": "不要再次显示此对话框(以后你可以在配置对话框中更改此选项)(&D)", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true},
+        "IDC_CONFIG": {"text": "配置(&C)...", "translated": true},
+        "IDHELP": {"text": "帮助", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "ZIP 配置",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "解压缩", "translated": true, "rect": [7, 6, 28, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [37, 10, 270, 1]},
+        "IDC_AUTOEXPANDMV": {"text": "自动扩展固定磁盘上存储的多卷压缩包(&A)", "translated": true, "rect": [14, 17, 170, 12]},
+        "IDC_STATIC_3": {"text": "压缩", "translated": true, "rect": [7, 35, 20, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [29, 39, 278, 1]},
+        "IDC_BACKUP": {"text": "修改压缩包时使用它的临时副本(推荐, 免除崩溃)(&T)", "translated": true, "rect": [14, 46, 206, 12]},
+        "IDC_NOEMPTYDIRS": {"text": "不要在 ZIP 压缩包中存储空目录(&E)", "translated": true, "rect": [14, 58, 141, 12]},
+        "IDC_SETFILETIME": {"text": "修改压缩包时设置压缩包的时间为最新的文件时间(&N)", "translated": true, "rect": [14, 70, 213, 12]},
+        "IDC_WINZIPNAMES": {"text": "为多卷压缩包使用 WinZip 兼容的文件名(除了自解压", "translated": true, "rect": [14, 82, 206, 12]},
+        "IDC_STATIC_5": {"text": "压缩包以外，自解压包总是使用 Sally 命名规则)", "translated": true, "rect": [26, 94, 230, 8]},
+        "IDC_STATIC_6": {"text": "压缩等级(0 - 9, 9 最佳压缩，最长时间)(&L):", "translated": true, "rect": [14, 107, 158, 8]},
+        "IDC_LEVEL": {"text": "", "translated": true, "rect": [173, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "默认自解压语言(&S):", "translated": true, "rect": [14, 120, 76, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [91, 118, 64, 57]},
+        "IDC_STATIC_8": {"text": "确认", "translated": true, "rect": [7, 136, 20, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [29, 140, 278, 1]},
+        "IDC_STATIC_10": {"text": "当 SFX 语言改变时", "translated": true, "rect": [14, 148, 179, 49]},
+        "IDC_ASK": {"text": "改变文本前总是询问(&W)", "translated": true, "rect": [20, 158, 104, 12]},
+        "IDC_REPLACE": {"text": "自动替换文本为它们的默认值(&R)", "translated": true, "rect": [20, 170, 136, 12]},
+        "IDC_LEAVE": {"text": "不询问并总是保留文本不改变(&U)", "translated": true, "rect": [20, 182, 136, 12]},
+        "IDC_SHOWEXOPTIONS": {"text": "压缩前显示扩展选项对话框(&O)", "translated": true, "rect": [14, 200, 128, 12]},
+        "IDC_STATIC_11": {"text": "面板设置", "translated": true, "rect": [7, 217, 37, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [46, 221, 261, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "当列表压缩包时显示\"压缩\"列(&P)", "translated": true, "rect": [14, 228, 132, 12]},
+        "IDC_STATIC_13": {"text": "", "translated": true},
+        "IDOK": {"text": "确定", "translated": true, "rect": [21, 256, 63, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [90, 256, 63, 14]},
+        "IDC_DEFAULT": {"text": "设置默认值(&D)", "translated": true, "rect": [159, 256, 63, 14]},
+        "IDHELP": {"text": "帮助", "translated": true, "rect": [228, 256, 63, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "输入 ZIP 密码",
+      "translated": true,
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "文件被加密。请输入密码以解密。", "translated": true},
+        "IDC_STATIC_2": {"text": "文件:", "translated": true, "rect": [57, 23, 22, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [80, 23, 179, 8]},
+        "IDC_STATIC_3": {"text": "密码(&P):", "translated": true, "rect": [57, 36, 32, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [90, 34, 169, 12]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [19, 55, 53, 14]},
+        "IDC_SKIP": {"text": "跳过(&S)", "translated": true, "rect": [79, 55, 53, 14]},
+        "IDC_SKIPALL": {"text": "跳过全部(&k)", "translated": true, "rect": [139, 55, 53, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [199, 55, 53, 14]}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "低可用磁盘空间",
+      "translated": true,
+      "controls": {
+        "IDC_TEXT": {"text": "警告: 磁盘上的可用空间小于你指定的卷大小。", "translated": true, "rect": [50, 9, 291, 8]},
+        "IDC_STATIC_1": {"text": "路径:", "translated": true, "rect": [6, 26, 39, 8]},
+        "IDC_PATH": {"text": "", "translated": true, "rect": [50, 26, 292, 8]},
+        "IDC_STATIC_2": {"text": "可用空间:", "translated": true, "rect": [6, 39, 39, 8]},
+        "IDC_FREESPACE": {"text": "", "translated": true, "rect": [50, 39, 292, 8]},
+        "IDC_STATIC_3": {"text": "卷大小:", "translated": true, "rect": [6, 52, 39, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": true, "rect": [50, 52, 292, 8]},
+        "IDC_IGNORE": {"text": "忽略(&I)", "translated": true, "rect": [56, 73, 54, 14]},
+        "IDC_ALL": {"text": "忽略全部(&A)", "translated": true, "rect": [119, 73, 54, 14]},
+        "IDC_RETRY": {"text": "重试(&R)", "translated": true, "rect": [182, 73, 54, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [245, 73, 54, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "改变磁盘",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "准备就绪时按\"确定\"。", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "确认文件覆盖",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "覆盖文件:", "translated": true, "rect": [6, 14, 39, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [50, 14, 285, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [50, 24, 285, 8]},
+        "IDC_STATIC_2": {"text": "文件已经存在于磁盘上。覆盖吗？", "translated": true, "rect": [50, 39, 174, 8]},
+        "IDC_YES": {"text": "是(&Y)", "translated": true},
+        "IDC_ALL": {"text": "全部(&A)", "translated": true},
+        "IDC_RETRY": {"text": "重试(&R)", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "size": [210, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "这个文件是多卷压缩包的一部分或者已经损坏。", "translated": true, "rect": [13, 8, 184, 8]},
+        "IDC_STATIC_2": {
+          "text": "如果你相信，它应该是一个多卷压缩包，请插入含有压缩包最后部分的磁盘，或者在固定磁盘上定位此文件。准备就绪时点击\"确定\"。",
+          "translated": true,
+          "rect": [13, 23, 184, 24]
+        },
+        "IDC_STATIC_3": {"text": "压缩包的最后部分(&L):", "translated": true, "rect": [13, 53, 89, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [13, 63, 168, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [185, 63, 13, 12]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [50, 81, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [110, 81, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "改变磁盘",
+      "translated": true,
+      "size": [222, 124],
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true, "rect": [13, 8, 201, 8]},
+        "IDC_STATIC_1": {"text": "准备就绪时按确定。", "translated": true, "rect": [13, 23, 184, 8]},
+        "IDC_SEQNAME": {"text": "依次命名文件(&S)", "translated": true, "rect": [13, 35, 135, 12]},
+        "IDC_WINZIP": {"text": "扩展的磁盘号(&E)", "translated": true, "rect": [13, 47, 114, 12]},
+        "IDC_PROCEEDALL": {"text": "不经询问继续所有卷(&A)", "translated": true, "rect": [13, 59, 129, 12]},
+        "IDC_STATIC_2": {"text": "文件名(&F):", "translated": true, "rect": [13, 76, 60, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [13, 86, 180, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [197, 86, 13, 12]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [49, 104, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [111, 104, 50, 14]}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "自解压程序设置",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "文件解压缩到目录", "translated": true, "rect": [7, 7, 292, 81]},
+        "IDC_STATIC_3": {"text": "解压缩到(&X):", "translated": true, "rect": [20, 19, 50, 8]},
+        "IDC_TARGETDIR": {"text": "", "translated": true},
+        "IDC_SPECDIR": {"text": ">", "translated": true},
+        "IDC_STATIC_4": {
+          "text": "注: 你可以输入一个相对路径，当自解压程序运行时它将与当前目录合并，或者一个完整路径。保持此栏为空白则解压到当前目录。",
+          "translated": true,
+          "rect": [20, 47, 260, 16]
+        },
+        "IDC_ALLOWUSER": {"text": "允许用户改变目录(&U)", "translated": true, "rect": [20, 69, 146, 12]},
+        "IDC_STATIC_5": {"text": "执行命令或打开文档(&E):", "translated": true, "rect": [20, 105, 132, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": true, "rect": [20, 115, 264, 12]},
+        "IDC_REMOVE": {"text": "移除解压的文件(&R)", "translated": true, "rect": [20, 131, 131, 12]},
+        "IDC_WAITFOR": {"text": "等待(&W)...", "translated": true, "rect": [234, 130, 50, 14]},
+        "IDC_STATIC_6": {"text": "界面", "translated": true, "rect": [7, 155, 292, 53]},
+        "IDC_TEXTS": {"text": "文本(&T)...", "translated": true, "rect": [20, 169, 50, 14]},
+        "IDC_STATIC_7": {"text": "语言(&L):", "translated": true, "rect": [20, 190, 32, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [74, 188, 64, 57]},
+        "IDC_STATIC_8": {"text": "图标:", "translated": true, "rect": [170, 190, 22, 8]},
+        "IDC_EXEICON": {"text": "", "translated": true, "rect": [193, 186, 19, 18]},
+        "IDC_CHANGEICON": {"text": "更改图标(&I)...", "translated": true, "rect": [220, 188, 64, 14]},
+        "IDC_STATIC_9": {"text": "确定和其他选项", "translated": true, "rect": [7, 213, 292, 57]},
+        "IDC_AUTO": {"text": "自动开始解压(&O)", "translated": true, "rect": [20, 226, 76, 12]},
+        "IDC_HIDEMAINDLG": {"text": "隐藏自解压程序主对话框(&H)", "translated": true, "rect": [20, 238, 118, 12]},
+        "IDC_AUTODIR": {"text": "自动创建目标目录(&C)", "translated": true, "rect": [20, 250, 93, 12]},
+        "IDC_SUMDLG": {"text": "显示操作摘要对话框(&S)", "translated": true, "rect": [160, 226, 101, 12]},
+        "IDC_OVEWRITE": {"text": "自动覆盖文件(&A)", "translated": true, "rect": [160, 238, 76, 12]},
+        "IDC_REQSADMIN": {"text": "需要管理员权限(&P) ", "translated": true, "rect": [160, 250, 86, 12]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [66, 275, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [127, 275, 50, 14]},
+        "IDHELP": {"text": "帮助", "translated": true, "rect": [188, 275, 50, 14]},
+        "IDC_STATIC_10": {"text": "解压完成后", "translated": true, "rect": [7, 93, 292, 57]}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "确认文件覆盖",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "覆盖文件:", "translated": true, "rect": [6, 14, 39, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [50, 14, 280, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [50, 24, 280, 8]},
+        "IDC_STATIC_2": {"text": "文件已经存在于磁盘上。覆盖吗？", "translated": true, "rect": [50, 39, 174, 8]},
+        "IDC_YES": {"text": "是(&Y)", "translated": true},
+        "IDC_NO_": {"text": "否(&N)", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "新收藏夹设置",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "名称(&N):", "translated": true},
+        "IDC_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "注: 要为此收藏夹设置菜单热键，只需在你要定义为热键的字符前输入\"&&\"符号。", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "创建自解压文件",
+      "translated": true,
+      "controls": {
+        "IDC_SOURCE": {"text": "从压缩包创建自解压文件(&C):", "translated": true},
+        "IDC_ARCHIVE": {"text": "", "translated": true},
+        "IDC_TARGET": {"text": "新自解压文件的文件名(&F):", "translated": true},
+        "IDC_NEWARCHIVE": {"text": "", "translated": true},
+        "IDC_ADVANCED": {"text": "高级(&A)...", "translated": true},
+        "IDC_STATIC_1": {"text": "", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true},
+        "IDHELP": {"text": "帮助", "translated": true}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "ZIP 压缩包注释",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": true}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "自解压程序文本",
+      "translated": true,
+      "size": [260, 336],
+      "controls": {
+        "IDC_STATIC_1": {"text": "消息框 ", "translated": true, "rect": [8, 5, 245, 142]},
+        "IDC_STATIC_2": {"text": "此消息框在主对话框和解压缩开始之前显示。", "translated": true, "rect": [20, 18, 221, 8]},
+        "IDC_STATIC_3": {"text": "保持\"标题\"和\"消息\"栏为空白如果你不想显示任何消息。", "translated": true, "rect": [20, 30, 221, 8]},
+        "IDC_STATIC_4": {"text": "按钮(&B):", "translated": true, "rect": [20, 45, 32, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": true, "rect": [54, 43, 94, 70]},
+        "IDC_STATIC_5": {"text": "类型(&T):", "translated": true, "rect": [20, 61, 33, 8]},
+        "IDC_MBOXICON": {"text": "", "translated": true, "rect": [54, 59, 94, 70]},
+        "IDC_STATIC_6": {"text": "标题(&L):", "translated": true, "rect": [20, 76, 145, 8]},
+        "IDC_MBOXTITLE": {"text": "", "translated": true, "rect": [20, 86, 221, 12]},
+        "IDC_STATIC_7": {"text": "消息(&M):", "translated": true, "rect": [20, 101, 34, 8]},
+        "IDC_MBOXTEXT": {"text": "", "translated": true, "rect": [20, 111, 221, 29]},
+        "IDC_STATIC_8": {"text": "主对话框", "translated": true, "rect": [8, 153, 245, 158]},
+        "IDC_STATIC_9": {"text": "标题(&E):", "translated": true, "rect": [20, 163, 32, 8]},
+        "IDC_TITLE": {"text": "", "translated": true, "rect": [20, 173, 221, 12]},
+        "IDC_STATIC_10": {"text": "显示在主对话框中的文本(&D):", "translated": true, "rect": [20, 189, 112, 8]},
+        "IDC_TEXT": {"text": "", "translated": true, "rect": [20, 199, 221, 29]},
+        "IDC_STATIC_11": {"text": "\"解压\"按钮上的文本(&X):", "translated": true, "rect": [20, 231, 94, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": true, "rect": [20, 241, 68, 12]},
+        "IDS_VENDOR": {"text": "供应商名(&V):", "translated": true, "rect": [20, 256, 174, 8]},
+        "IDE_VENDOR": {"text": "", "translated": true, "rect": [20, 266, 184, 12]},
+        "IDS_WWW": {"text": "&WWW 链接:", "translated": true, "rect": [20, 281, 174, 8]},
+        "IDE_WWW": {"text": "", "translated": true, "rect": [20, 291, 108, 12]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [24, 317, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [78, 317, 50, 14]},
+        "IDC_RESET": {"text": "重置(&R)", "translated": true, "rect": [132, 317, 50, 14]},
+        "IDHELP": {"text": "帮助", "translated": true, "rect": [186, 317, 50, 14]}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "管理收藏夹",
+      "translated": true,
+      "size": [225, 123],
+      "controls": {
+        "IDC_STATIC_1": {"text": "收藏夹(&F):", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": true},
+        "IDC_RENAME": {"text": "重命名(&N)", "translated": true, "rect": [161, 13, 55, 14]},
+        "IDC_REMOVE": {"text": "移除(&R)", "translated": true, "rect": [161, 32, 55, 14]},
+        "IDC_REMOVEALL": {"text": "移除全部(&A)", "translated": true, "rect": [161, 51, 55, 14]},
+        "IDOK": {"text": "关闭", "translated": true, "rect": [161, 100, 55, 14]}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "等待",
+      "translated": true,
+      "size": [227, 131],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "此选项让你能够等待除了你在\"命令\"栏中指定的进程以外的另一个进程。在此进程完成后，自解压程序移除临时文件然后结束它自己。",
+          "translated": true,
+          "rect": [12, 9, 200, 24]
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [12, 41, 200, 24]},
+        "IDC_STATIC_3": {"text": "可执行文件的文件名(&F):", "translated": true, "rect": [12, 73, 103, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 83, 200, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [3, 105, 221, 1]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [28, 112, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [88, 112, 50, 14]},
+        "IDHELP": {"text": "帮助", "translated": true, "rect": [148, 112, 50, 14]}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "更改自解压程序文本",
+      "translated": true,
+      "size": [248, 106],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "你更改了自解压程序语言，你希望你在\"自解压程序文本\"对话框中输入的自定义文本被更改为您选择的语言对应的它们的默认值吗？",
+          "translated": true,
+          "rect": [11, 8, 214, 24]
+        },
+        "IDOK": {"text": "是", "translated": true, "rect": [40, 40, 50, 14]},
+        "IDCANCEL": {"text": "否", "translated": true, "rect": [99, 40, 50, 14]},
+        "IDHELP": {"text": "帮助", "translated": true, "rect": [158, 40, 50, 14]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [3, 62, 242, 1]},
+        "IDC_ASK": {"text": "更改文本前问题询问(&A)", "translated": true, "rect": [11, 66, 127, 12]},
+        "IDC_REPLACE": {"text": "将来自动用它们的默认值替换文本(&R)", "translated": true, "rect": [11, 78, 228, 12]},
+        "IDC_LEAVE": {"text": "将来不再询问并总是保持文本不更改(&U)", "translated": true, "rect": [11, 90, 205, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "文件(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "导出设置(&E)...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "导入设置(&I)...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "查看(&V)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "预览 SFX 对话框(&V)...\tCtr+V", "translated": true}
+          ]
+        },
+        {
+          "text": "选项(&O)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "重置全部(&R)\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "重置值(&V)\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "重置文本(&T)\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "添加到收藏夹(&A)...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "收藏夹(&F)\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "上次使用的(&L)\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "重命名(&R)", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "删除(&D)", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "移除全部(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "文件(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "保存(&S)", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "关闭(&C)\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "临时目录(&T)", "translated": true},
+            {"name": "CM_PROGFILES", "text": "&Program Files", "translated": true},
+            {"name": "CM_WINDIR", "text": "&Windows 目录", "translated": true},
+            {"name": "CM_SYSDIR", "text": "&System 目录", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "环境变量(&E)", "translated": true},
+            {"name": "CM_REGENTRY", "text": "注册表条目(&R)", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "common/ConfigProfileStore.h"
 #include <algorithm>
 
@@ -25,7 +26,6 @@ std::wstring Store::Catalog() const
 }
 std::wstring Store::StartupKey() const
 {
-    // Keep Debug/preview choices separate, and outside the selected profile.
     return UsualRoot + L" Startup";
 }
 bool Store::Exists(const std::wstring& name)
@@ -51,7 +51,10 @@ RegistryResult Store::List(std::vector<std::wstring>& names)
         if (!result.success) return result;
         names.push_back(name);
     }
-    std::sort(names.begin(), names.end(), [](const auto& a, const auto& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
+    std::sort(names.begin(), names.end(), [](const auto& a, const auto& b) {
+        return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
+                                            [](wchar_t x, wchar_t y) { return ProfileUpper(x) < ProfileUpper(y); });
+    });
     return RegistryResult::Ok();
 }
 RegistryResult Store::ReadStartup(std::wstring& name)
@@ -96,12 +99,11 @@ RegistryResult Store::Create(const std::wstring& name)
 RegistryResult Store::Remove(const std::wstring& name, const std::wstring& active)
 {
     if (!IsValidProfileName(name)) return RegistryResult::Error(ERROR_INVALID_NAME);
-    if (_wcsicmp(name.c_str(), active.c_str()) == 0) return RegistryResult::Error(ERROR_BUSY);
+    if (SameProfile(name, active)) return RegistryResult::Error(ERROR_BUSY);
     std::wstring startup;
     auto result = ReadStartup(startup);
     if (!result.success) return result;
-    // Require the caller to choose another startup profile explicitly before deletion.
-    if (_wcsicmp(name.c_str(), startup.c_str()) == 0) return RegistryResult::Error(ERROR_BUSY);
+    if (SameProfile(name, startup)) return RegistryResult::Error(ERROR_BUSY);
     return Registry.DeleteKeyRecursive(HKEY_CURRENT_USER, Root(name).c_str());
 }
-} // namespace sally::profile
+}

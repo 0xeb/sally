@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\folders.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Directoare", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste directoare precum Desktop, Control Panel, Recycle Bin etc.", "translated": true},
+    "IDS_DRIVEMENUTEXT": {"text": "'\tDesktop", "translated": true}
+  }
+}

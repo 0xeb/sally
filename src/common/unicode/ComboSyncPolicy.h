@@ -9,11 +9,10 @@ namespace sally::unicode
 {
 inline bool ShouldSyncUnicodeComboSelection(UINT notifyCode, BOOL isDropdownOpen)
 {
-    // Sync only on explicit list selection, never while typing.
     if (notifyCode == CBN_SELENDOK)
         return true;
     if (notifyCode == CBN_SELCHANGE && isDropdownOpen)
         return true;
     return false;
 }
-} // namespace sally::unicode
+}

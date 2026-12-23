@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Webový prohlížeč", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Nelze otevřít Webový prohlížeč.\nZkontrolujte prosím, že je nainstalováno prostředí Microsoft Edge WebView2 Runtime.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Chyba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Jednoduchý prohlížeč HTML, XML a Markdownu založený na Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "O pluginu", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "Webový prohlížeč nemohl tento soubor zobrazit.", "translated": true},
+    "IDS_VIEW": {"text": "&Zobrazení", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Pozadí", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "Š&achovnice", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Světlé", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Tmavé", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Paleta příkazů", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "O&bnovit", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "&Konec", "translated": true}
+  }
+}

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <atomic>
 #include <cstdint>
@@ -12,8 +13,6 @@ struct DisplayOptionsSnapshot
     bool ShowErrors = false, FullRowSelect = false;
     std::uint64_t Revision = 0;
 };
-// Find windows have independent UI threads. Publish both options and their
-// revision together; a toggle must never be a separate shared read/write.
 class FindDisplayOptions
 {
     std::atomic<std::uint64_t> State{4};

@@ -1,0 +1,95 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automatizácia", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Automatizuje bežné úlohy použitím skriptov.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Chyba skriptu automatizácie", "translated": true},
+    "IDS_LINE": {"text": "Riadok:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Stĺpec:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Chyba:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Spustiť zameraný skript", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Proces operácie", "translated": true},
+    "IDS_SOURCE": {"text": "Zdroj:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Otvoriť ponuku skriptov", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(žiadny skript)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Zlyhalo vykonanie skriptu '%s'.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Neznáma chyba.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Prerušiť", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t&Ladiť\t2\t&Prerušiť", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Adresár skriptu", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Vyberte adresár úložiska skriptu.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Prerušiť skript", "translated": true},
+    "IDS_ABORTTIP": {"text": "Prerušiť spustený skript\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {"text": "Okno Sally je uzamknuté pluginom automatizácie. Prosím ukončite spustený skript.", "translated": true},
+    "IDS_ENGINECREATEFAIL": {"text": "Nie je možné inicializovať skriptovací stroj.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Neplatný archív.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Nie je možné zatvoriť aktuálnu cestu.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Cesta bola skrátená.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "Nie je možné zmeniť vlastnosť alebo metódu volania %s pri zobrazenom okne.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "Nie je možné zmeniť vlastnosť alebo metódu volania %s pri skrytom okne.", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "Zlyhalo načítanie pluginu.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Zlyhanie pluginu.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Zlyhal presun súboru do pamäti disku.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Syntaktická chyba v súborovej maske.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Do kontajnera môžu byť pridané iba komponenty.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Formy nie je možné pridať do kontejnera.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "Beh skriptu bol prerušený používateľom.", "translated": true},
+    "4000": {"text": "Pridať adresár skriptov", "translated": true},
+    "4001": {"text": "Upraviť adresár skriptov", "translated": true},
+    "4002": {"text": "Odobrať adresár skriptov zo zoznamu", "translated": true},
+    "4003": {"text": "Presunúť adresár skriptov nahor", "translated": true},
+    "4004": {"text": "Presunúť adresár skriptov nadol", "translated": true},
+    "4005": {"text": "Vybrať adresár skriptov", "translated": true},
+    "4006": {"text": "Vložiť premennú adresára Sally", "translated": true},
+    "4007": {"text": "Vložiť premennú prostredia", "translated": true},
+    "4090": {"text": "Paleta príkazov", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Vstupný box",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Výzva:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "OK", "translated": true},
+        "2": {"text": "Zrušiť", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Automatizácia - Konfigurácia",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "Adresáre &skriptov:", "translated": true},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Povoliť &ladenie skriptu", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true},
+        "IDHELP": {"text": "&Nápoveda", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Prechádzať…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Adresár Sally", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Premenná prostredia", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

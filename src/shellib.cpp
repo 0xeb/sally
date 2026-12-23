@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "common/Win32ShellBackgroundMenu.h"
+#include "common/Win32ShellContextMenu.h"
 #include "shellsup_diag.h"
 #include "ui/IPrompter.h"
 
@@ -34,6 +35,7 @@ extern "C"
 #include "common/clipboard/HDropSelection.h"
 #include "common/clipboard/ClipboardTextPayload.h"
 #include "common/Win32TextCodec.h"
+#include "common/DocumentsFolder.h"
 
 // original location in fileswnd.h (here only because of MakeCopyOfName in CImpDropTarget::ProcessClipboardData)
 extern BOOL OurClipDataObject; // TRUE during "paste" of our IDataObject
@@ -41,7 +43,7 @@ extern BOOL OurClipDataObject; // TRUE during "paste" of our IDataObject
 
 void* LastSafeDataObject = NULL;
 
-DWORD ExecuteAssociationTlsIndex = TLS_OUT_OF_INDEXES; // allows only one call at a time (prevents recursion) in each thread
+thread_local bool ExecuteAssociationActive = false; // allows only one call at a time (prevents recursion) in each thread
 
 BOOL DragFromPluginFSEffectIsFromPlugin = FALSE;
 
@@ -1065,7 +1067,7 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                 BOOL success = FALSE;
                 if (SalShExtSharedMemView != NULL)
                 {
-                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                    SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                     if ((SalShExtSharedMemView->StateFlags & SALSHEXT_STATE_DRAG_ACTIVE) != 0 &&
                         SalShExtPublishLocalResponseLocked(CurDir))
                     {
@@ -1155,7 +1157,7 @@ STDMETHODIMP CImpDropTarget::Drop(IDataObject* pDataObject, DWORD grfKeyState,
                         operationAccepted = FALSE;
                         if (SalShExtSharedMemView != NULL)
                         {
-                            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                            SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                             if ((SalShExtSharedMemView->StateFlags & SALSHEXT_STATE_DRAG_ACTIVE) != 0 &&
                                 SalShExtPublishLocalResponseLocked(CurDir))
                             {
@@ -1230,8 +1232,6 @@ BOOL InitializeShellib()
     //    TRACE_E("Error in OleInitialize.");
     //    return FALSE;
     //  }
-    if (ExecuteAssociationTlsIndex == TLS_OUT_OF_INDEXES)
-        ExecuteAssociationTlsIndex = HANDLES(TlsAlloc());
     return TRUE;
 }
 
@@ -1242,18 +1242,13 @@ BOOL InitializeShellib()
 
 void ReleaseShellib()
 {
-    __try
+    SAL_TRY
     {
-        if (ExecuteAssociationTlsIndex != TLS_OUT_OF_INDEXES)
-        {
-            HANDLES(TlsFree(ExecuteAssociationTlsIndex));
-            ExecuteAssociationTlsIndex = TLS_OUT_OF_INDEXES;
-        }
         OleFlushClipboard(); // hand over data from IDataObject that we left on clipboard to the system (this IDataObject will be released)
         // OLE is now deinitialized directly in WinMainBody (SPY)
         //    OleUninitialize();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         OCUExceptionHasOccured++;
     }
@@ -1771,11 +1766,11 @@ IContextMenu2* CreateIContextMenu2Aux(HWND hOwnerWindow, const wchar_t* rootDirW
 IContextMenu2* CreateIContextMenu2(HWND hOwnerWindow, const wchar_t* rootDirW, int files,
                                    CEnumFileNamesFunction nextFile, void* param)
 {
-    __try
+    SAL_TRY
     {
         return CreateIContextMenu2Aux(hOwnerWindow, rootDirW, files, nextFile, param);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         SHLExceptionHasOccured++;
     }
@@ -1822,11 +1817,11 @@ IContextMenu2* CreateNetworkRootContextMenuAux(HWND hOwnerWindow, const wchar_t*
 
 IContextMenu2* CreateNetworkRootContextMenu(HWND hOwnerWindow, const wchar_t* dirW)
 {
-    __try
+    SAL_TRY
     {
         return CreateNetworkRootContextMenuAux(hOwnerWindow, dirW);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         SHLExceptionHasOccured++;
     }
@@ -1848,32 +1843,9 @@ static IShellFolder* BindShellFolderW(const wchar_t* dirW)
 {
     if (dirW == NULL || *dirW == 0)
         return NULL;
-
-    // Same early refusal GetShellFolder makes, and for the same reason: if a component ends in a
-    // space or a dot the shell does not fail - it silently binds the TRIMMED path, so a data
-    // object or a context menu built here would act on "a" when the user selected "a   ".
-    // SHParseDisplayName trims exactly the same way, so losing this check did not turn the case
-    // into an error, it turned it into a wrong-target success.
     if (!PathContainsValidComponents(dirW))
-    {
         TRACE_IW(L"BindShellFolderW: refusing a path with invalid components: \"" << dirW << L"\"");
-        return NULL;
-    }
-
-    LPITEMIDLIST folderPidl = NULL;
-    if (FAILED(SHParseDisplayName(dirW, NULL, &folderPidl, 0, NULL)) || folderPidl == NULL)
-        return NULL;
-
-    IShellFolder* desktop = NULL;
-    IShellFolder* folder = NULL;
-    if (SUCCEEDED(SHGetDesktopFolder(&desktop)))
-    {
-        if (FAILED(desktop->BindToObject(folderPidl, NULL, IID_IShellFolder, (LPVOID*)&folder)))
-            folder = NULL;
-        desktop->Release();
-    }
-    CoTaskMemFree(folderPidl);
-    return folder;
+    return sally::shell::BindFolderW(dirW); // common/Win32ShellContextMenu.h, the Windows Qt build's as well
 }
 
 IDataObject* CreateIDataObjectWAux(HWND hOwnerWindow, const wchar_t* rootDirW, int files,
@@ -1959,11 +1931,11 @@ IDataObject* CreateIDataObjectWAux(HWND hOwnerWindow, const wchar_t* rootDirW, i
 IDataObject* CreateIDataObjectW(HWND hOwnerWindow, const wchar_t* rootDirW, int files,
                                 CEnumFileNamesFunction nextFile, void* param)
 {
-    __try
+    SAL_TRY
     {
         return CreateIDataObjectWAux(hOwnerWindow, rootDirW, files, nextFile, param);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         SHLExceptionHasOccured++;
     }
@@ -1978,77 +1950,27 @@ IContextMenu2* CreateIContextMenu2WAux(HWND hOwnerWindow, const wchar_t* rootDir
                                        CShellPidlResolveStats* stats)
 {
     CALL_STACK_MESSAGE1("CreateIContextMenu2WAux()");
-
+    // a name the folder cannot resolve is skipped: one unrepresentable name must not cost the whole menu
+    // (common/Win32ShellContextMenu.h, the Windows Qt build's as well)
+    int resolved = 0;
+    IContextMenu2* menu = sally::shell::ItemsContextMenu(hOwnerWindow, rootDirW, names, &resolved);
     if (stats != NULL)
     {
         stats->Requested = (int)names.size();
-        stats->Resolved = 0;
+        stats->Resolved = resolved;
     }
-    if (rootDirW == NULL || names.empty())
-        return NULL;
-
-    IShellFolder* folder = BindShellFolderW(rootDirW);
-    if (folder == NULL)
-    {
-        TRACE_E("CreateIContextMenu2WAux(): could not bind the panel path");
-        return NULL;
-    }
-
-    // Resolve each selected name from its wide form. Unlike CreateItemIdList(), a name
-    // that cannot be resolved is skipped rather than discarding the whole selection: one
-    // unrepresentable name must not cost the user their entire context menu.
-    std::vector<LPITEMIDLIST> pidls;
-    pidls.reserve(names.size());
-    for (size_t i = 0; i < names.size(); i++)
-    {
-        LPITEMIDLIST pidl = NULL;
-        ULONG chEaten = 0;
-        // ParseDisplayName takes a non-const buffer in some SDKs, so hand it a copy.
-        std::wstring mutableName = names[i];
-        if (SUCCEEDED(folder->ParseDisplayName(NULL, NULL, &mutableName[0], &chEaten, &pidl, NULL)) &&
-            pidl != NULL)
-        {
-            pidls.push_back(pidl);
-        }
-        else
-        {
-            TRACE_I("CreateIContextMenu2WAux(): could not resolve a selected name");
-        }
-    }
-
-    if (stats != NULL)
-        stats->Resolved = (int)pidls.size();
-
-    IContextMenu2* contextMenu2Obj = NULL;
-    if (!pidls.empty())
-    {
-        IContextMenu* contextMenuObj = NULL;
-        if (SUCCEEDED(folder->GetUIObjectOf(hOwnerWindow, (UINT)pidls.size(),
-                                            (LPCITEMIDLIST*)&pidls[0], IID_IContextMenu, NULL,
-                                            (LPVOID*)&contextMenuObj)))
-        {
-            if (FAILED(contextMenuObj->QueryInterface(IID_IContextMenu2, (void**)&contextMenu2Obj)))
-                contextMenu2Obj = NULL;
-            contextMenuObj->Release();
-        }
-    }
-
-    for (size_t i = 0; i < pidls.size(); i++)
-        CoTaskMemFree(pidls[i]);
-    folder->Release();
-
-    return contextMenu2Obj;
+    return menu;
 }
 
 IContextMenu2* CreateIContextMenu2W(HWND hOwnerWindow, const wchar_t* rootDirW,
                                     const std::vector<std::wstring>& names,
                                     CShellPidlResolveStats* stats)
 {
-    __try
+    SAL_TRY
     {
         return CreateIContextMenu2WAux(hOwnerWindow, rootDirW, names, stats);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         SHLExceptionHasOccured++;
     }
@@ -2069,42 +1991,16 @@ IContextMenu2* CreateIContextMenu2W(HWND hOwnerWindow, const wchar_t* rootDirW,
 IContextMenu2* CreateIContextMenu2WAux(HWND hOwnerWindow, const wchar_t* dirW)
 {
     CALL_STACK_MESSAGE1("CreateIContextMenu2WAux(dir)");
-    if (dirW == NULL || *dirW == 0)
-        return NULL;
-
-    LPITEMIDLIST absPidl = NULL;
-    if (FAILED(SHParseDisplayName(dirW, NULL, &absPidl, 0, NULL)) || absPidl == NULL)
-        return NULL;
-
-    IContextMenu2* contextMenu2Obj = NULL;
-    IShellFolder* parentFolder = NULL;
-    LPCITEMIDLIST childPidl = NULL;
-    // childPidl points into absPidl, so absPidl must outlive this block.
-    if (SUCCEEDED(SHBindToParent(absPidl, IID_IShellFolder, (void**)&parentFolder, &childPidl)) &&
-        parentFolder != NULL && childPidl != NULL)
-    {
-        IContextMenu* contextMenuObj = NULL;
-        if (SUCCEEDED(parentFolder->GetUIObjectOf(hOwnerWindow, 1, &childPidl, IID_IContextMenu,
-                                                  NULL, (LPVOID*)&contextMenuObj)) &&
-            contextMenuObj != NULL)
-        {
-            if (FAILED(contextMenuObj->QueryInterface(IID_IContextMenu2, (void**)&contextMenu2Obj)))
-                contextMenu2Obj = NULL;
-            contextMenuObj->Release();
-        }
-        parentFolder->Release();
-    }
-    CoTaskMemFree(absPidl);
-    return contextMenu2Obj;
+    return sally::shell::FolderContextMenu(hOwnerWindow, dirW); // the folder as an item of its parent
 }
 
 IContextMenu2* CreateIContextMenu2W(HWND hOwnerWindow, const wchar_t* dirW)
 {
-    __try
+    SAL_TRY
     {
         return CreateIContextMenu2WAux(hOwnerWindow, dirW);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         SHLExceptionHasOccured++;
     }
@@ -2191,11 +2087,11 @@ IDropTarget* CreateIDropTargetWAux(HWND hOwnerWindow, const wchar_t* dirW)
 
 IDropTarget* CreateIDropTargetW(HWND hOwnerWindow, const wchar_t* dirW)
 {
-    __try
+    SAL_TRY
     {
         return CreateIDropTargetWAux(hOwnerWindow, dirW);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         SHLExceptionHasOccured++;
     }
@@ -2282,7 +2178,7 @@ void ResolveNetHoodPathW(std::wstring& path)
         return; // UNC path -> can't be NetHood
 
     const std::wstring root = GetRootPath(path.c_str());
-    if (root.empty() || GetDriveTypeW(root.c_str()) != DRIVE_FIXED)
+    if (root.empty() || gFileSystem->QueryDriveType(root.c_str()) != DRIVE_FIXED)
         return; // not a local fixed path -> can't be NetHood
 
     BOOL tryTarget = FALSE; // if TRUE, it's worth trying to find file "target.lnk"
@@ -2401,21 +2297,21 @@ HRESULT GetMenuNewAux(IContextMenu2* contextMenu2, HMENU m, UINT minCmd, UINT ma
 
     // temporarily lower thread priority so some confused shell extension doesn't eat up CPU
     HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetThreadPriority(hThread);
+    SalSetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
 
     HRESULT result = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         result = contextMenu2->QueryContextMenu(m, 0, minCmd, maxCmd, flags);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 16))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 16))
     {
         QCMExceptionHasOccured++;
         result = E_UNEXPECTED;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetThreadPriority(hThread, oldThreadPriority);
     return result;
 }
 
@@ -2504,13 +2400,13 @@ BOOL CMenuNew::IsNewCommand(UINT command) const
 
 void CMenuNew::ReleaseBody()
 {
-    __try
+    SAL_TRY
     {
         // HMENU Menu is destroyed directly from the menu it was attached to
         if (Menu2 != NULL)
             Menu2->Release(); // this call sometimes crashes
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         MenuNewExceptionHasOccured++;
     }
@@ -2585,7 +2481,7 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
                                 ptr2, sourceSize, wideText) == ERROR_SUCCESS)
                         {
                             std::string encoded;
-                            if (Win32EncodeTextLossy(GetACP(), wideText.data(), wideText.size(), encoded))
+                            if (Win32EncodeTextLossy(SalGetACP(), wideText.data(), wideText.size(), encoded))
                             {
                                 dataDup = NOHANDLES(GlobalAlloc(
                                     GMEM_MOVEABLE | GMEM_DDESHARE, encoded.size() + 1));
@@ -2636,7 +2532,7 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
                         std::wstring decoded;
                         const SIZE_T sourceSize = GlobalSize(Data);
                         if (sally::clipboard::DecodeAnsiClipboardPayload(
-                                ptr2, sourceSize, GetACP(), decoded) == ERROR_SUCCESS)
+                                ptr2, sourceSize, SalGetACP(), decoded) == ERROR_SUCCESS)
                         {
                             if (decoded.size() != (std::numeric_limits<size_t>::max)() &&
                                 decoded.size() + 1 <=
@@ -2688,99 +2584,8 @@ STDMETHODIMP CTextDataObject::GetData(FORMATETC* formatEtc, STGMEDIUM* medium)
 
 BOOL GetMyDocumentsOrDesktopPathW(std::wstring& path)
 {
-    path.clear();
     IShell* shell = gShell != NULL ? gShell : GetWin32Shell();
-    return shell->GetKnownFolderPath(FOLDERID_Documents, path).success ||
-           shell->GetKnownFolderPath(FOLDERID_Desktop, path).success;
-}
-
-//
-//*****************************************************************************
-// GetSHObjectName
-//
-
-BOOL GetSHObjectNameOwned(ITEMIDLIST* pidl, DWORD flags, std::wstring& name)
-{
-    BOOL ret = FALSE;
-    if (pidl != NULL && pidl->mkid.cb != 0) // there must be at least one ID in the list, otherwise nothing to determine
-    {
-        // find the last ID in the list
-        ITEMIDLIST* lastID = pidl;
-        while (1)
-        {
-            ITEMIDLIST* nextID = (ITEMIDLIST*)((BYTE*)lastID + lastID->mkid.cb);
-            if (nextID->mkid.cb != 0)
-                lastID = nextID;
-            else
-                break;
-        }
-
-        // temporarily shorten ID list and get IShellFolder where original 'pidl' resides
-        USHORT lastCB = lastID->mkid.cb;
-        lastID->mkid.cb = 0;
-
-        // get Desktop folder
-        IShellFolder* desktopFolder;
-        if (SHGetDesktopFolder(&desktopFolder) == NOERROR && desktopFolder != NULL)
-        {
-            IShellFolder* folder;
-            if (pidl->mkid.cb != 0) // non-empty ID list, ask desktop for appropriate folder
-            {
-                if (desktopFolder->BindToObject(pidl, NULL, IID_IShellFolder, (void**)&folder) != S_OK)
-                {
-                    folder = NULL;
-                    TRACE_E("GetSHObjectName(): unable to get folder for 'pidl' without last ID");
-                }
-                desktopFolder->Release();
-            }
-            else // empty ID list = folder is desktop itself
-                folder = desktopFolder;
-
-            if (folder != NULL)
-            {
-                // restore list ('pidl') to original size
-                lastID->mkid.cb = lastCB;
-
-                STRRET str;
-                if (folder->GetDisplayNameOf(lastID, flags, &str) == S_OK)
-                {
-                    wchar_t* converted = NULL;
-                    const HRESULT conversion = StrRetToStrW(&str, lastID, &converted);
-                    if (SUCCEEDED(conversion) && converted != NULL)
-                    {
-                        try
-                        {
-                            std::wstring staged(converted);
-                            name.swap(staged);
-                            ret = TRUE;
-                        }
-                        catch (const std::bad_alloc&)
-                        {
-                            ret = FALSE;
-                        }
-                        catch (const std::length_error&)
-                        {
-                            ret = FALSE;
-                        }
-                    }
-                    if (converted != NULL)
-                        CoTaskMemFree(converted);
-                }
-                else
-                    TRACE_E("GetSHObjectName(): GetDisplayNameOf has failed");
-
-                folder->Release();
-            }
-        }
-        else
-            TRACE_E("GetSHObjectName(): unable to get Desktop folder");
-
-        // restore list ('pidl') to original size
-        lastID->mkid.cb = lastCB;
-    }
-    else
-        TRACE_E("GetSHObjectName(): unable to get name for empty 'pidl'");
-    return ret;
+    return DocumentsOrDesktopPath(*shell, path) ? TRUE : FALSE;
 }
 
 BOOL GetShellLinkPathOwned(IShellLinkW* link, DWORD flags, std::wstring& path,

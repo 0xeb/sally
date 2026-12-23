@@ -11,5 +11,4 @@ namespace DeletePromptPolicy
 {
 UINT ConfirmDeleteMessageBoxFlags();
 PromptResult MapConfirmDeleteResult(int dialogResult);
-} // namespace DeletePromptPolicy
-
+}

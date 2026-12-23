@@ -6,30 +6,14 @@
 #include <string>
 #include <windows.h>
 
+#include "NewDirectory.h"
+
 class IFileSystem;
 
 namespace sally::filesystem
 {
-struct CreateDirectoryPlan
-{
-    std::wstring fullPath;
-    std::wstring parentPath;
-    std::wstring nextFocus;
-};
-
-struct CreateDirectoryFailure
-{
-    enum Stage
-    {
-        kResolve,
-        kParent,
-        kLeaf
-    } stage = kResolve;
-
-    std::wstring path;
-    DWORD errorCode = 0;
-    int errorTextId = 0;
-};
+using CreateDirectoryPlan = ::NewDirectoryPlan;
+using CreateDirectoryFailure = ::NewDirectoryFailure;
 
 void NormalizeManualCreateInputW(std::wstring& inputPath);
 bool PrepareCreateDirectoryTargetW(const std::wstring& inputPath,
@@ -42,6 +26,6 @@ bool EnsureDirectoryTreeExistsW(const std::wstring& dirPath,
                                 bool manualCreate,
                                 std::wstring* firstCreatedDir = nullptr,
                                 CreateDirectoryFailure* failure = nullptr);
-} // namespace sally::filesystem
+}
 
 BOOL SalCreateDirectoryExW(const wchar_t* name, DWORD* err);

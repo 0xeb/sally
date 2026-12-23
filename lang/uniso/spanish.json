@@ -1,0 +1,156 @@
+{
+  "format": "sally-lang/1",
+  "module": "uniso",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\uniso.atp", "textVersion": "1.37", "version": "1,3,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnISO", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Imposible abrir fichero.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Error no especificado.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Desempaquetando archivo ISO", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Error desempaquetando archivo.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "No se puede gestionar este fichero.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Memoria insuficiente.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Hojear y extraer ficheros imágenes ISO de CD/DVD.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Imposible crear directorio temporal.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Imposible borrar fichero temporal.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Formato de fichero desconocido o imagen ISO no válida.\n\nSi está seguro de que es una imagen ISO válida, abra una incidencia en https://github.com/0xeb/sally/issues y ayúdenos a incorporar este formato.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Imposible abrir fichero '%s'.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Falló la creación de fichero temporal.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Imposible ajustar atributos de fichero.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Imposible crear el directorio '%s'.", "translated": true},
+    "IDS_YES": {"text": "Sí", "translated": true},
+    "IDS_NO": {"text": "No", "translated": true},
+    "IDS_ERROR": {"text": "Error", "translated": true},
+    "IDS_WARNING": {"text": "Aviso", "translated": true},
+    "IDS_ERROR_OPENING_MULTISESSION": {
+      "text": "Ocurrieron algunos errores al meer la imagen multisesión.\n\nSe mostrarán sólo las sesiones leídas correctamente.",
+      "translated": true
+    },
+    "IDS_UNKNOWN_TRACK_TYPE": {"text": "Tipo de pista desconocido.", "translated": true},
+    "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": {
+      "text": "Estrategia de asignación desconocida (%d).\n\nAbra una incidencia en https://github.com/0xeb/sally/issues y ayúdenos a solucionar este problema.",
+      "translated": true
+    },
+    "IDS_CCD_BAD_FORMAT": {"text": "Mal formato de fichero .CCD.\n\nLa imagen mostrada podría estar incompleta.", "translated": true},
+    "IDS_CCD_MISSING": {"text": "Falta fichero .CCD.\n\nLa imagen presentada podría estar incompleta.", "translated": true},
+    "IDS_ERROR_READING_SECTOR": {"text": "No se puede leer el sector #%08X.", "translated": true},
+    "IDS_UDF_INVALID_TAG_ID": {"text": "ID de marca UDF incorrecta.", "translated": true},
+    "IDS_ERROR_LISTING_IMAGE": {
+      "text": "Error leyendo estructura de directorio en sector #%08X.\n\nContenido incompleto de imagen ISO.",
+      "translated": true
+    },
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Error interno del plugin.", "translated": true},
+    "IDS_UDF_ERROR_READING_VAT": {"text": "Error leyendo tabla de asignación virtual en sector #%08X.", "translated": true},
+    "IDS_UDF_MISSING_VAT": {"text": "Falta la tabla de asignación virtual.", "translated": true},
+    "IDS_UDF_BAD_ROOT_ICB": {"text": "Mal ICB raíz.\n\nImposible leer estructura de directorios.", "translated": true},
+    "IDS_UDF_ICB_AND_FILESIZE_MISMATCH": {
+      "text": "El fichero \"%s\" no puede ser extraído.\n\nNo concuerdan tamaño de fichero y bloques ICB.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_TRACK": {"text": "Imposible abrir pista #%d.", "translated": true},
+    "IDS_BOOT_OR_MBR": {
+      "text": "Este fichero parece ser una imagen de diskette o disco duro o partición de disco duro.\nPruebe a cambiarlo de nombre a .ima para activar el plugin UnFAT.",
+      "translated": true
+    },
+    "IDS_UNSUPPORTED_APFS": {
+      "text": "Esta imagen de disco contiene el sistema de ficheros APFS.\nEste sistema de ficheros no está soportado aún.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_READ": {"text": "No se pudo leer la cabecera de partición. Fichero demasiado pequeño.", "translated": true},
+    "IDS_ERR_HFS_INVALID_PARTITION": {"text": "Estructuras corruptas del Gestor de Particiones.", "translated": true},
+    "IDS_ERR_HFS_UNRECOGNIZED": {"text": "La imagen de disco no contiene una partición HFS Plus.", "translated": true},
+    "IDS_ERR_HFS_ORIGINAL_HFS": {
+      "text": "Esta imagen de disco contiene un sistema de ficheros HFS y no HFS Plus.\nNo se admite HFS.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_SEEK_BLOCK_EXTR": {"text": "No se puede buscar hasta el bloque #%08X.\nEl fichero %s no será extraído.", "translated": true},
+    "IDS_ERR_HFS_SEEK": {"text": "No se puede buscar hasta el bloque #%08X.", "translated": true},
+    "IDS_ERR_HFS_BTREE_NODETYPE": {"text": "Tipo de nodo raíz BTree no admitido en el fichero Catálogo.", "translated": true},
+    "IDS_ERR_HFS_BTREE_FRAGMENTED": {"text": "El fichero Catálogo está fragmentado en más de 8 fragmentos, lo cual no es admitido.", "translated": true},
+    "IDS_ERR_HFS_FILE_FRAGMENTED": {
+      "text": "El fichero '%s' está fragmentado en más de 8 fragmentos, lo cual no es admitido.\nEl fichero no será extraído.",
+      "translated": true
+    },
+    "IDS_ERR_TOO_LONG_PATH": {"text": "Esta imagen de disco contiene una ruta demasiado larga que Sally no puede gestionar.", "translated": true},
+    "IDS_ERR_TOO_LONG_NAME": {"text": "Imposible terminar la operación porque el nombre es demasiado largo.", "translated": true},
+    "IDS_ERR_DMG_READ_HDR": {"text": "Imposible leer cabecera de paquete. Fichero demasiado pequeño.", "translated": true},
+    "IDS_ERR_DMG_ENCRYPTED": {"text": "Este paquete está encriptado.\nNo se admiten paquetes encriptados.", "translated": true},
+    "IDS_ERR_DMG_NO_FOOTER": {
+      "text": "Este fichero no parece ser un paquete DMG o está incompleto.\nNo contiene un pie DMG válido.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_PLIST": {
+      "text": "Este fichero no parece ser un paquete DMG válido o está incompleto.\nNo contiene una lista de Propiedades válida.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_BLOCK_UNDEFINED": {
+      "text": "Este fichero no contiene un bloque de datos o partición HFS Plus que cmpiece en %I64u.\nEl bloque es necesario para el manejo apropiado del paquete.",
+      "translated": true
+    },
+    "IDS_ERR_BF_READ": {"text": "No se pueden leer datos de la imagen de disco en la posición %I64u.", "translated": true},
+    "IDS_ERR_BF_SEEK": {"text": "No se puede buscar en la imagen de disco hasta la posición %I64u.", "translated": true},
+    "IDS_ERR_BF_UNSUPPORTED_SEEK_METHOD": {"text": "Error interno: Método de búsqueda no admitido.", "translated": true},
+    "IDS_ERR_BF_BLOCK_UNK_TYPE": {
+      "text": "Esta imagen de disco contiene un bloque comprimido con un método desconocido.\nTales imágenes de disco no son admitidas.",
+      "translated": true
+    },
+    "IDS_ERR_BF_ZLIB": {
+      "text": "Falló la descompresión de un bloque comprimido con ZLIB. La imagen del disco parece corrupta.",
+      "translated": true
+    },
+    "IDS_ERR_BF_BZIP2": {
+      "text": "Falló la descompresión de un bloque comprimido con BZIP2. La imagen del disco parece corrupta.",
+      "translated": true
+    },
+    "IDS_ERR_ISZ_NO_HEADER": {
+      "text": "Este fichero no parece ser una imagen ISZ comprimida o está incompleto.\nNo contiene una cabecera ISZ válida.",
+      "translated": true
+    },
+    "IDS_ERR_ISZ_READ_HDR": {"text": "Imposible leer cabecera de imagen comprimida. Fichreo demasiado pequeño.", "translated": true},
+    "IDS_ERR_ISZ_SEGMENTED": {"text": "La imagen está segmentada.\nNo se admiten imágenes segmentadas.", "translated": true},
+    "IDS_ERR_ISZ_ENCRYPTED": {"text": "Esta imagen está encriptada.\nNo se admiten imágenes encriptadas.", "translated": true},
+    "IDS_READERROR": {"text": "Error de lectura", "translated": true},
+    "IDS_WRITEERROR": {"text": "Error de escritura", "translated": true},
+    "IDS_AUDIO_NOT_EXTRACTABLE": {"text": "No se pueden extraer pistas de audio.", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Cancelando la operación, espere...", "translated": true},
+    "IDS_INFO_LABEL": {"text": "Imformación sobre imagen\n\n", "translated": true},
+    "IDS_INFO_LABEL_LABEL": {"text": "Imformación sobre imagen \"%s\"\n\n", "translated": true},
+    "IDS_INFO_CNT_SESSIONS": {"text": "Número de sesiones: %d", "translated": true},
+    "IDS_INFO_SESSION_NUM": {"text": "\nSesión %d\n", "translated": true},
+    "IDS_INFO_CNT_TRACKS": {"text": "  Número de pistas: %d\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE": {"text": "  Pista: %d, %s, Tamaño: %d KBytes\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE_LABEL": {"text": "  Pista: %d, %s, Tamaño: %d KBytes - \"%s\"\n", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "Configuración UnISO",
+      "translated": true,
+      "size": [260, 83],
+      "controls": {
+        "IDC_CFG_READONLY": {
+          "text": "&Borrar atributo de sólo lectura al copiar desde archivo",
+          "translated": true,
+          "rect": [8, 11, 192, 10]
+        },
+        "IDC_CFG_SESSIONASDIR": {
+          "text": "&Mostrar sesión como directorio (permitir acceso a todas las sesiones)",
+          "translated": true,
+          "rect": [8, 23, 243, 10]
+        },
+        "IDC_CFG_BOOTIMAGEASFILE": {"text": "&Ver imagen de disco de arranque como fichero", "translated": true, "rect": [8, 35, 170, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [2, 58, 256, 1]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [148, 64, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [203, 64, 50, 14]}
+      }
+    }
+  }
+}

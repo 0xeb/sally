@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalTimeConvert.h"
+
 #pragma pack(push, volume_h)
 #pragma pack(1)
 
@@ -207,7 +209,7 @@ BOOL CVolume<CHAR>::Open(const CHAR* rootPath)
     //                                 Year,Month,DayOfWeek,Day,....
     SYSTEMTIME BETA_EXPIRATION_DATE = {2018, 4, 0, 1, 0, 0, 0, 0};
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
     SYSTEMTIME* expire = &BETA_EXPIRATION_DATE;
     if (st.wYear > expire->wYear ||
         (st.wYear == expire->wYear && st.wMonth > expire->wMonth) ||
@@ -402,7 +404,7 @@ BOOL CVolume<CHAR>::ReadSectors(void* buffer, QWORD sector, QWORD num)
     {
         // seek to the desired sector
         QWORD pos = sector * bytesPerSector;
-        if (SetFilePointer(HVolume, LODWORD(pos), (PLONG)PHIDWORD(pos), FILE_BEGIN) == 0xFFFFFFFF &&
+        if (SalSetFilePointerCompat(HVolume, LODWORD(pos), (PLONG)PHIDWORD(pos), FILE_BEGIN) == 0xFFFFFFFF &&
             GetLastError() != NO_ERROR)
         {
 #ifdef TRACE_ENABLE
@@ -416,7 +418,7 @@ BOOL CVolume<CHAR>::ReadSectors(void* buffer, QWORD sector, QWORD num)
         // read the clusters
         DWORD numr;
         QWORD len = num * bytesPerSector;
-        if (!ReadFile(HVolume, buffer, (DWORD)len, &numr, NULL) || numr != len)
+        if (!gFileSystem->ReadFromHandle(HVolume, buffer, (DWORD)len, &numr).success || numr != len)
         {
 #ifdef TRACE_ENABLE
             DWORD err = GetLastError();
@@ -523,7 +525,7 @@ template <typename CHAR>
 void CVolume<CHAR>::Close()
 {
     CALL_STACK_MESSAGE1("CVolume::Close()");
-    HANDLES(CloseHandle(HVolume));
+    gFileSystem->CloseFileHandle(HVolume);
     HVolume = INVALID_HANDLE_VALUE;
     TRACE_I("Volume is closed");
 }

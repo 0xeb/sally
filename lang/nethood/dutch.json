@@ -1,0 +1,43 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Netwerk", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Biedt toegang tot computers in het netwerk.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Opmerking", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> geselecteerd object{|1|s}", "translated": true},
+    "IDS_MENUITEM": {"text": "Netwerk", "translated": true},
+    "IDS_REFRESHING": {"text": "Scannen van netwerk…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "Netwerk is niet beschikbaar.", "translated": true},
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 op %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Lokale computer", "translated": true},
+    "IDS_TSHOST": {"text": "Hostcomputer", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Schijven van %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Network configuratie",
+      "translated": true,
+      "size": [275, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "Toon &gedeelde netwerkmappen", "translated": true, "rect": [7, 7, 153, 10]},
+        "IDC_HIDESYSSHARES": {"text": "Toon gedeelde netwerkmappen als &verborgen items", "translated": true, "rect": [13, 22, 221, 10]},
+        "IDC_NETSHORTCUTS": {"text": "Toon items van &Mijn netwerklocaties op de hoofdmap", "translated": true, "rect": [7, 37, 262, 10]},
+        "IDC_SHOWWORKGRP": {"text": "Toon &computers in het netwerk op de hoofdmap", "translated": true, "rect": [7, 52, 246, 10]},
+        "IDC_SHOWTSC": {"text": "&Toon schijven aangesloten via extern bureaublad", "translated": true, "rect": [7, 67, 177, 10]},
+        "IDC_PRELOAD": {"text": "&Scan het netwerk tijdens het opstarten van Sally", "translated": true, "rect": [7, 82, 200, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 261, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [57, 106, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [112, 106, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [167, 106, 50, 14]}
+      }
+    }
+  }
+}

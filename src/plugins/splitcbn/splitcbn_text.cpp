@@ -7,12 +7,12 @@
 
 bool EncodeSplitBatchText(std::wstring_view text, std::string& bytes) noexcept
 {
-    return Win32EncodeText(GetOEMCP(), text.data(), text.size(), bytes).Succeeded();
+    return Win32EncodeText(SalGetOEMCP(), text.data(), text.size(), bytes).Succeeded();
 }
 
 bool DecodeSplitBatchText(std::string_view bytes, std::wstring& text) noexcept
 {
-    return Win32DecodeText(GetOEMCP(), bytes.data(), bytes.size(), text).Succeeded();
+    return Win32DecodeText(SalGetOEMCP(), bytes.data(), bytes.size(), text).Succeeded();
 }
 
 bool EscapeSplitBatchArgument(std::string_view bytes, std::string& escaped) noexcept
@@ -64,17 +64,17 @@ namespace
 bool QueryDateTimePart(bool datePart, const SYSTEMTIME& value, std::wstring& text)
 {
     const int required = datePart
-                             ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value,
+                             ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value,
                                               nullptr, nullptr, 0)
-                             : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, nullptr, nullptr, 0);
+                             : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, nullptr, nullptr, 0);
     if (required <= 0)
         return false;
 
     std::wstring staged(static_cast<size_t>(required), L'\0');
     const int written = datePart
-                            ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value,
+                            ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value,
                                              nullptr, staged.data(), required)
-                            : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, nullptr,
+                            : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, nullptr,
                                              staged.data(), required);
     if (written <= 0)
         return false;
@@ -82,7 +82,7 @@ bool QueryDateTimePart(bool datePart, const SYSTEMTIME& value, std::wstring& tex
     text.swap(staged);
     return true;
 }
-} // namespace
+}
 
 bool FormatSplitLocalDateTime(const SYSTEMTIME& value, std::wstring& date,
                               std::wstring& time) noexcept

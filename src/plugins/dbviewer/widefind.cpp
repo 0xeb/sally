@@ -56,7 +56,7 @@ int FindWideSubstring(const wchar_t* haystack, std::size_t haystackLen,
 FindTextDomain ChooseFindTextDomain(bool regularExpression, bool databaseIsUnicode)
 {
     if (!databaseIsUnicode)
-        return FindTextDomain::AnsiBytes; // already ANSI bytes on disk, in both modes
+        return FindTextDomain::AnsiBytes;
     return regularExpression ? FindTextDomain::Utf8Bytes : FindTextDomain::Wide;
 }
 
@@ -65,4 +65,4 @@ bool IsUtf8WordByte(unsigned char b)
     return b >= 0x80;
 }
 
-} // namespace sally::dbviewer
+}

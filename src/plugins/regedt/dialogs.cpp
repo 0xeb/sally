@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 #include <algorithm>
 #include "regedt_number_parse.h"
@@ -288,8 +289,7 @@ CDialogEx::Execute()
 
     //  if (HaveForMicrosoftSanfSerif)
     //  {
-    return DialogBoxParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
-                           (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    return SalDialogBoxParam(Modul, ResID, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
     //  }
 
     // if we don't have Microsoft Sans Serif we must replace it in the template
@@ -317,8 +317,7 @@ HWND CDialogEx::Create()
 
     //  if (HaveForMicrosoftSanfSerif)
     //  {
-    return CreateDialogParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
-                              (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    return SalCreateDialogParam(Modul, ResID, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
     //  }
 
     // if we don't have Microsoft Sans Serif we must replace it in the template
@@ -828,7 +827,7 @@ BOOL CRawEditValDialog::ExportToTempFile()
     ReplaceUnsafeCharacters(TempFile.data() + nameOffset);
 
     // create/open the temp file
-    HANDLE file = CreateFileW(TempFile.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
+    HANDLE file = gFileSystem->CreateFile(TempFile.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
                               CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
     {
@@ -841,7 +840,7 @@ BOOL CRawEditValDialog::ExportToTempFile()
     DWORD transferError;
     BOOL b = sally::regedt::WriteRawValue(file, Data, Size, transferError);
 
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 
     if (!b)
     {
@@ -858,7 +857,7 @@ BOOL CRawEditValDialog::ImportFromTempFile()
 {
     CALL_STACK_MESSAGE1("CRawEditValDialog::ImportFromTempFile()");
     // create/open the temp file
-    HANDLE file = CreateFileW(TempFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+    HANDLE file = gFileSystem->CreateFile(TempFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
         return Error(IDS_OPENTEMP);
@@ -867,13 +866,13 @@ BOOL CRawEditValDialog::ImportFromTempFile()
     DWORD err;
     if (!SG->SalGetFileSize(file, size, err))
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return ErrorL(err, GetParent(), IDS_SIZEOFTEMP);
     }
 
     if (size.HiDWord > 0)
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return Error(IDS_LONGDATA);
     }
 

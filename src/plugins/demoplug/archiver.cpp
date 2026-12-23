@@ -61,8 +61,8 @@ CArcPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view
             }
 
         CColumn column;
-        lstrcpyW(column.Name, L"Size2");
-        lstrcpyW(column.Description, L"Size v jinem provedeni");
+        SalStrCopy(column.Name, L"Size2");
+        SalStrCopy(column.Description, L"Size v jinem provedeni");
         column.GetText = GetSzText;
         column.SupportSorting = 1;
         column.LeftAlignment = 0;
@@ -138,8 +138,8 @@ CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* salam
     file.PluginData = 666; // redundant, just for show
 
     SYSTEMTIME st;
-    GetSystemTime(&st);
-    SystemTimeToFileTime(&st, &file.LastWrite);
+    SalGetSystemTime(&st);
+    SalSystemTimeToFileTime(&st, &file.LastWrite);
     /*
   SYSTEMTIME t;
   t.wYear = yr;
@@ -342,13 +342,13 @@ CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract* sal
             salamander->ProgressSetTotalSize(CQuadWord(30, 0), CQuadWord(90, 0));
             // performing the extraction - the following methods are called repeatedly:
             salamander->ProgressDialogAddText(L"preparing data...", FALSE); // delayedPaint==FALSE because we do not want to wait for the timer and we are not going to call ProgressAddSize
-            Sleep(1000);                                                   // activity simulation
+            SalSleep(1000);                                                   // activity simulation
             ret = TRUE;
             int c = 90;
             while (c--)
             {
                 salamander->ProgressDialogAddText(L"test text", TRUE); // delayedPaint==TRUE so that we do not slow the UI down
-                Sleep(50);                                            // activity simulation
+                SalSleep(50);                                            // activity simulation
                 if ((c + 1) % 30 == 0)                                // simulating "another file"
                 {
                     // salamander->ProgressSetTotalSize(CQuadWord(30, 0), CQuadWord(-1, -1)); // configuring the "size" of the next file (commented out here so it is not repeatedly set to 30)
@@ -358,12 +358,12 @@ CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract* sal
                 {
                     salamander->ProgressDialogAddText(L"canceling operation, please wait...", FALSE);
                     salamander->ProgressEnableCancel(FALSE);
-                    Sleep(1000); // cleanup simulation
+                    SalSleep(1000); // cleanup simulation
                     ret = FALSE;
                     break; // cancel the action
                 }
             }
-            Sleep(500); // activity simulation
+            SalSleep(500); // activity simulation
             salamander->CloseProgressDialog();
 
             // ret is TRUE on success; otherwise it remains FALSE
@@ -414,7 +414,7 @@ CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract* sal
         lastComp = nameInArchive;
     SPLSalPathAppendOwned(name, lastComp);
     {
-        HANDLE file = HANDLES_Q(CreateFileW(name.c_str(), GENERIC_WRITE,
+        HANDLE file = HANDLES_Q(gFileSystem->CreateFile(name.c_str(), GENERIC_WRITE,
                                             FILE_SHARE_READ, NULL,
                                             CREATE_ALWAYS,
                                             FILE_FLAG_SEQUENTIAL_SCAN,
@@ -422,8 +422,8 @@ CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract* sal
         if (file != INVALID_HANDLE_VALUE)
         {
             ULONG written;
-            WriteFile(file, "New File\r\n", 10, &written, NULL);
-            HANDLES(CloseHandle(file));
+            gFileSystem->WriteToHandle(file, "New File\r\n", 10, &written);
+            gFileSystem->CloseFileHandle(file);
             return TRUE; // the "unpacking" succeeded
         }
     }
@@ -492,13 +492,13 @@ CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract* sal
 
         // perform the packing
         salamander->ProgressDialogAddText(L"test text 1", FALSE);
-        Sleep(500); // activity simulation
+        SalSleep(500); // activity simulation
         if (!salamander->ProgressAddSize(50, FALSE))
             ret = FALSE; // cancel the action
         else
         {
             salamander->ProgressDialogAddText(L"test text 2", FALSE);
-            Sleep(500); // activity simulation
+            SalSleep(500); // activity simulation
             if (!salamander->ProgressAddSize(50, FALSE))
                 ret = FALSE; // cancel the action
             else
@@ -544,13 +544,13 @@ CPluginInterfaceForArchiver::DeleteFromArchive(CSalamanderForOperationsAbstract*
 
     // perform the deletion
     salamander->ProgressDialogAddText(L"test text 1", FALSE);
-    Sleep(500); // activity simulation
+    SalSleep(500); // activity simulation
     if (!salamander->ProgressAddSize(50, FALSE))
         ret = FALSE; // cancel the action
     else
     {
         salamander->ProgressDialogAddText(L"test text 2", FALSE);
-        Sleep(500); // activity simulation
+        SalSleep(500); // activity simulation
         if (!salamander->ProgressAddSize(50, FALSE))
             ret = FALSE; // cancel the action
         else
@@ -626,13 +626,13 @@ CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbstract
 
     // perform the unpacking
     salamander->ProgressDialogAddText(L"test text 1", FALSE);
-    Sleep(500); // activity simulation
+    SalSleep(500); // activity simulation
     if (!salamander->ProgressAddSize(50, FALSE))
         ret = FALSE; // cancel the action
     else
     {
         salamander->ProgressDialogAddText(L"test text 2", FALSE);
-        Sleep(500); // activity simulation
+        SalSleep(500); // activity simulation
         if (!salamander->ProgressAddSize(50, FALSE))
             ret = FALSE; // cancel the action
         else
@@ -669,11 +669,9 @@ CPluginInterfaceForArchiver::CanCloseArchive(CSalamanderForOperationsAbstract* s
 
 static std::wstring GetMyDocumentsPath()
 {
-    PWSTR knownPath = NULL;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, NULL, &knownPath)))
+    std::wstring path;
+    if (gShell->GetKnownFolderPath(FOLDERID_Documents, path).success)
     {
-        std::wstring path(knownPath);
-        CoTaskMemFree(knownPath);
         return path;
     }
     return std::wstring();
@@ -708,7 +706,7 @@ void ClearTEMPIfNeeded(HWND parent)
             TIndirectArray<wchar_t> tmpDirs(10, 50);
 
             WIN32_FIND_DATAW data;
-            HANDLE find = HANDLES_Q(FindFirstFileW(searchPath.c_str(), &data));
+            HANDLE find = HANDLES_Q(gFileSystem->FindFirstFile(searchPath.c_str(), &data));
             if (find != INVALID_HANDLE_VALUE)
             {
                 do
@@ -733,8 +731,8 @@ void ClearTEMPIfNeeded(HWND parent)
                             }
                         }
                     }
-                } while (FindNextFileW(find, &data));
-                HANDLES(FindClose(find));
+                } while (gFileSystem->FindNextFile(find, &data));
+                HANDLES(gFileSystem->CloseFind(find).success);
             }
 
             if (tmpDirs.IsGood() && tmpDirs.Count > 0)
@@ -806,10 +804,10 @@ CPluginInterfaceForArchiver::DeleteTmpCopy(const wchar_t* fileName, BOOL firstFi
     static DWORD ti = 0; // time when deletion of the first file in the batch started (when deleting multiple files at once)
     DWORD showTime = 1000;
     if (firstFile)
-        ti = GetTickCount(); // ensure that the wait window shows up after one second across the entire deletion batch
+        ti = SalGetTickCount(); // ensure that the wait window shows up after one second across the entire deletion batch
     else
     {
-        DWORD work = GetTickCount() - ti; // how long the deletion has been running (since the first file in the batch)
+        DWORD work = SalGetTickCount() - ti; // how long the deletion has been running (since the first file in the batch)
         if (work < 1000)
             showTime -= work;
         else
@@ -819,12 +817,12 @@ CPluginInterfaceForArchiver::DeleteTmpCopy(const wchar_t* fileName, BOOL firstFi
                                             LangStr(IDS_PLUGINNAME).c_str(), showTime, FALSE /* TRUE if we can cancel the operation */,
                                             SalamanderGeneral->GetMsgBoxParent());
     // activity simulation (the window becomes visible after one second)
-    Sleep(2000);
+    SalSleep(2000);
 
     // regular file deletion
     SalamanderGeneral->ClearReadOnlyAttr(fileName);
 
-    if (DeleteFileW(fileName))
+    if (gFileSystem->DeleteFile(fileName).success)
         TRACE_IW(L"Temporary copy from disk-cache (" << fileName << L") was deleted.");
     else
         TRACE_IW(L"Unable to delete temporary copy from disk-cache (" << fileName << L").");

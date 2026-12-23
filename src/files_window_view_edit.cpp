@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PaneQuickRename.h"
+#include "common/QuickRenameFlow.h"
 #include "command_actions_native.h"
 
 #include "cfgdlg.h"
@@ -25,6 +27,8 @@
 #include "common/fsutil.h"
 #include "common/CreateDirectoryFlow.h"
 #include "common/ChangeAttrsMapping.h"
+#include "common/EditNewFileName.h"
+#include "common/ViewerAssociations.h"
 #include "common/ViewerEditorLauncher.h"
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
@@ -109,7 +113,7 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
             GetPluginFS()->IsServiceSupported(FS_SERVICE_CHANGEATTRS)) // FS is in the panel
         {
             // lower the thread priority to "normal" (so the operations don't overload the machine)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             int panel = MainWindow->LeftPanel == this ? PANEL_LEFT : PANEL_RIGHT;
 
@@ -132,7 +136,7 @@ void CFilesWindow::ChangeAttr(BOOL setCompress, BOOL compressed, BOOL setEncrypt
                                                            panel, count - selectedDirs, selectedDirs);
 
             // raise the thread priority again, the operation has finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
             if (success) // success -> unselect
             {
@@ -257,10 +261,10 @@ void CFilesWindow::FindFile()
     if (Is(ptPluginFS) && GetPluginFS()->NotEmpty() &&
         GetPluginFS()->IsServiceSupported(FS_SERVICE_OPENFINDDLG))
     { // try to open Find for the FS in the panel; if it succeeds, there is no point in opening the standard Find dialog
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
         BOOL done = GetPluginFS()->OpenFindDialog(GetPluginFS()->GetPluginFSName(),
                                                   this == MainWindow->LeftPanel ? PANEL_LEFT : PANEL_RIGHT);
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         if (done)
             return;
     }
@@ -428,7 +432,7 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
                         const wchar_t* backSlash = wcsrchr(name, L'\\');
                         const std::wstring tmpPath(name, backSlash);
                         BeginStopRefresh(); // snooper takes a break
-                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
                         BOOL renamingNotSupported = FALSE;
                         if (PackUnpackOneFile(this, GetZIPArchive(), PluginData.GetInterface(), nameInArchive.c_str(), f, tmpPath.c_str(),
@@ -436,7 +440,7 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
                                               validTmpName.empty() ? NULL : &renamingNotSupported))
                         {
                             SetCursor(oldCur);
-                            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                             CQuadWord size(0, 0);
                             HANDLE file = gFileSystem->CreateFile(name, GENERIC_READ,
                                                                  FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -454,7 +458,7 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
                             SetCursor(oldCur);
                             if (renamingNotSupported) // to avoid repeating the same message for many plugins, display it here for all of them
                                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_UNPACKINVNAMERENUNSUP));
-                            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                             DiskCache.ReleaseName(dcFileName.c_str(), FALSE); // not unpacked, nothing to cache
                             EndStopRefresh();                         // snooper will start again now
                             return;
@@ -470,13 +474,13 @@ void CFilesWindow::ViewFile(const wchar_t* name, BOOL altView, DWORD handlerID, 
                             GetPluginFS()->IsServiceSupported(FS_SERVICE_VIEWFILE))
                         {
                             // lower the thread priority to "normal" (so the operations don't overload the machine)
-                            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                             CSalamanderForViewFileOnFS sal(altView, handlerID, stillValid);
                             GetPluginFS()->ViewFile(GetPluginFS()->GetPluginFSName(), HWindow, &sal, *f);
 
                             // raise the thread priority again, the operation has finished
-                            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                         }
                         return; // view on the FS is already done
                     }
@@ -595,39 +599,41 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
     // Named choices reject a missing exact handler; legacy history keeps its fallback.
     if (viewer == NULL && (handlerID == 0xFFFFFFFF || !stillValid))
     {
-        int i;
-        for (i = 0; i < masks->Count; i++)
-        {
-            int err;
-            if (masks->At(i)->Masks->PrepareMasks(err))
-            {
-                // one path: namePart is the true wide leaf now, so the
-                // AgreeMasks(char*) fallback that re-widened a lossy CP_ACP leaf is gone.
-                BOOL masksMatch = masks->At(i)->Masks->AgreeMasks(namePart, NULL);
-                if (masksMatch)
-                {
-                    viewer = masks->At(i);
+        std::vector<sally::viewer::ViewerAssociation> associations;
+        associations.reserve(masks->Count);
+        for (int i = 0; i < masks->Count; i++)
+            associations.push_back({masks->At(i)->Masks->GetMasksString(), masks->At(i)->ViewerType});
 
-                    if (viewer != NULL && viewer->ViewerType != VIEWER_EXTERNAL &&
-                        viewer->ViewerType != VIEWER_INTERNAL)
-                    { // plug-in viewers only
-                        CPluginData* plugin = Plugins.Get(-viewer->ViewerType - 1);
-                        if (plugin != NULL && plugin->SupportViewer)
-                        {
-                            const auto canView = plugin->CanViewFile(name, stillValid);
-                            if (stillValid && !stillValid()) return FALSE;
-                            if (!canView)
-                                continue; // try to find another viewer, this one won't do it
-                        }
-                        else
-                            TRACE_E("Unexpected error (before CanViewFile) in (Alt)ViewerMasks (invalid ViewerType).");
+        bool abortedByValidity = false;
+        const MaskFolds folds{
+            [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); },
+            [](const wchar_t* a, const wchar_t* b) { return StrICmpW(a, b); },
+        };
+        const sally::viewer::ViewerAssociation* chosen = sally::viewer::ChooseViewer(
+            associations,
+            namePart,
+            folds,
+            [&](int viewerType, const std::wstring&) {
+                if (abortedByValidity)
+                    return false;
+                CPluginData* plugin = Plugins.Get(-viewerType - 1);
+                if (plugin != NULL && plugin->SupportViewer)
+                {
+                    const auto canView = plugin->CanViewFile(name, stillValid);
+                    if (stillValid && !stillValid())
+                    {
+                        abortedByValidity = true;
+                        return false;
                     }
-                    break; // everything is fine, open the viewer
+                    return canView != FALSE;
                 }
-            }
-            else
-                TRACE_E("Unexpected error in group mask.");
-        }
+                TRACE_E("Unexpected error (before CanViewFile) in (Alt)ViewerMasks (invalid ViewerType).");
+                return true;
+            });
+        if (abortedByValidity)
+            return FALSE;
+        if (chosen != nullptr)
+            viewer = masks->At(static_cast<int>(chosen - associations.data()));
     }
 
     if (stillValid && !stillValid()) return FALSE;
@@ -730,7 +736,7 @@ BOOL ViewFileInt(HWND parent, const wchar_t* name, BOOL altView, DWORD handlerID
                             lockOwner = TRUE;
                         }
                         else
-                            HANDLES(CloseHandle(processHandle));
+                            SalCloseWaitable(processHandle);
                     }
                 }
             }
@@ -1069,7 +1075,7 @@ void CFilesWindow::EditFile(const wchar_t* name, DWORD handlerID, const FileActi
                 else
                 {
                     HANDLES_ADD(__htProcess, __hoCreateProcess, processHandle);
-                    HANDLES(CloseHandle(processHandle));
+                    SalCloseWaitable(processHandle);
                 }
             }
         }
@@ -1089,59 +1095,28 @@ void CFilesWindow::EditNewFile()
     // restore DefaultDir
     MainWindow->UpdateDefaultDir(TRUE);
 
-    std::wstring pathW;
-    if (Configuration.UseEditNewFileDefault)
+    EditNewFocus focusKind = EditNewFocus::None;
+    std::wstring focusedNameW;
+    const int totalCount = Dirs->Count + Files->Count;
+    if (FocusedIndex >= 0 && FocusedIndex < totalCount)
     {
-        pathW = Configuration.EditNewFileDefault;
-    }
-    else
-    {
-        // Try to derive name from the focused item
-        BOOL usedFocused = FALSE;
-        int totalCount = Dirs->Count + Files->Count;
-        if (FocusedIndex >= 0 && FocusedIndex < totalCount)
+        if (FocusedIndex >= Dirs->Count)
         {
-            if (FocusedIndex >= Dirs->Count)
-            {
-                // Focused on a file
-                CFileData* f = &Files->At(FocusedIndex - Dirs->Count);
-                // f->NameW/f->Name-is-lossy ternary retired - f->Name is
-                // unconditionally the exact wide name now.
-                const wchar_t* nameW = f->Name;
-                const wchar_t* dot = wcsrchr(nameW, L'.');
-                std::wstring suggestion;
-                if (dot != NULL && dot > nameW)
-                {
-                    // "report.docx" -> "report-new.docx"
-                    suggestion.assign(nameW, dot);
-                    suggestion += L"-new";
-                    suggestion += dot;
-                }
-                else
-                {
-                    // "Makefile" -> "Makefile-new"
-                    suggestion = std::wstring(nameW) + L"-new";
-                }
-                pathW = suggestion;
-                usedFocused = TRUE;
-            }
-            else
-            {
-                // Focused on a directory — skip ".."
-                CFileData* d = &Dirs->At(FocusedIndex);
-                if (wcscmp(d->Name, L"..") != 0)
-                {
-                    // "MyFolder" -> "MyFolder-new.txt"
-                    pathW = std::wstring(d->Name) + L"-new.txt";
-                    usedFocused = TRUE;
-                }
-            }
+            focusKind = EditNewFocus::File;
+            focusedNameW = Files->At(FocusedIndex - Dirs->Count).Name;
         }
-        if (!usedFocused)
+        else
         {
-            pathW = LoadStrW(IDS_EDITNEWFILE_DEFAULTNAME);
+            focusKind = EditNewFocus::Directory;
+            focusedNameW = Dirs->At(FocusedIndex).Name;
         }
     }
+    std::wstring pathW = EditNewSuggestion(
+        Configuration.UseEditNewFileDefault != FALSE,
+        Configuration.EditNewFileDefault,
+        focusKind,
+        focusedNameW,
+        LoadStrW(IDS_EDITNEWFILE_DEFAULTNAME));
     CTruncatedString subject;
     subject.SetW(LoadStrW(IDS_NEWFILENAME), NULL);
 
@@ -1152,25 +1127,10 @@ void CFilesWindow::EditNewFile()
         CEditNewFileDialog dlg(HWindow, pathW, &subject,
                                Configuration.EditNewHistory, EDITNEW_HISTORY_SIZE);
 
-        // Some users always create .txt and are satisfied with overwriting just the extension; others create various files and want to overwrite the whole name,
-        // so we compromised and introduced a dedicated option for Edit New File in the configuration.
-        // ------------------
-        // For EditNew, the smart selection of only the name makes no sense because people also change the extension.
-        // -----------------
-        // Since Windows Vista, Microsoft introduced a demanded feature: quick rename selects only the name without the dot and extension
-        // the same code appears here four times
-        if (!Configuration.EditNewSelectAll)
+        if (!Configuration.EditNewSelectAll && first)
         {
-            int selectionEnd = -1;
-            if (first)
-            {
-                const wchar_t* dot = wcsrchr(pathW.c_str(), L'.');
-                if (dot != NULL && dot > pathW.c_str()) // although ".cvspass" is an extension in Windows, Explorer selects the entire name, so we do the same
-                                                        //      if (dot != NULL)
-                    selectionEnd = (int)(dot - pathW.c_str());
-                dlg.SetSelectionEnd(selectionEnd);
-                first = FALSE; // after an error we get the full file name, so we select it all
-            }
+            dlg.SetSelectionEnd(EditNewSelectionEnd(false, pathW));
+            first = FALSE; // after an error we get the full file name, so we select it all
         }
 
         if (dlg.Execute() == IDOK)
@@ -1231,7 +1191,7 @@ void CFilesWindow::EditNewFile()
                     if (hFile != INVALID_HANDLE_VALUE || editExisting)
                     {
                         if (!editExisting)
-                            HANDLES(CloseHandle(hFile));
+                            gFileSystem->CloseFileHandle(hFile);
 
                         if (!nextFocusW.empty())
                         {
@@ -1500,7 +1460,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
             GetPluginFS()->IsServiceSupported(FS_SERVICE_CREATEDIR)) // FS is in the panel
         {
             // lower the thread priority to "normal" (so operations don't overload the machine)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             std::wstring newName;
             BOOL cancel = FALSE;
@@ -1542,7 +1502,7 @@ void CFilesWindow::CreateDir(CFilesWindow* target)
             }
 
             // raise the thread priority again, the operation has finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         }
     }
 
@@ -1554,46 +1514,62 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const std::wstring& newName,
     const wchar_t* sourceParent, BOOL* renamed)
 {
     if (renamed) *renamed = FALSE;
-    *tryAgain = TRUE;
-    // Do NOT clean the MASK here - only the expanded result below, as pre-unicode did.
-    // MakeValidFileNameW strips a trailing dot, and a trailing dot is what makes the
-    // standard mask "*." mean "drop the extension"; trimming it first turned that mask
-    // into "*", so the rename expanded to the name the file already had and was thrown
-    // away by the same-name check.
-    const wchar_t* formatedFileName = newName.c_str();
-    const wchar_t* s = formatedFileName;
-    while (*s != 0 && *s != L'\\' && *s != L'/' && *s != L':' &&
-           *s >= 32 && *s != L'<' && *s != L'>' && *s != L'|' && *s != L'"')
-        s++;
-    if (formatedFileName[0] != 0 && *s == 0)
+    // the check, the mask, the move and what follows a failure (the short name, a name taken only by
+    // another item's short name, the overwrite question): common/QuickRenameFlow.h, shared with the
+    // Qt panes; the window matters here
+    std::wstring basePath = sourceParent ? sourceParent : GetPathW();
+    SalPathAddBackslashW(basePath);
+    CFilesWindow* otherPanel = MainWindow->GetNonActivePanel();
+    BOOL handsOFF = FALSE;
+    QuickRenameServices services;
+    services.fs = gFileSystem;
+    services.findNames = [](const std::wstring& path, std::wstring& longName, std::wstring& shortName)
     {
-        std::wstring finalName = MaskNameOwnedW(f->Name, formatedFileName);
-        MakeValidFileNameW(finalName);
-
-        std::wstring basePath = sourceParent ? sourceParent : GetPathW();
-        SalPathAddBackslashW(basePath);
-        std::wstring tgtPathW = basePath;
-        tgtPathW += finalName;
-        std::wstring pathW = basePath;
-        pathW += f->Name;
-            if (sally::unicode::ArePathsExactlySame(NULL, NULL, pathW, tgtPathW))
-            {
-                *tryAgain = FALSE;
-                return; // no-op rename (same name)
-            }
-
-            BOOL ret = FALSE;
-
-            // try renaming from the long name first and if there is a problem then
-            // from the DOS name (handles files/directories accessible only via Unicode or DOS names) -
-            // pathW/tgtPathW are owned UTF-16 paths, with no sizing or encoding bridge.
-
-            BOOL handsOFF = FALSE;
-            CFilesWindow* otherPanel = MainWindow->GetNonActivePanel();
-            // The panel's narrow ANSI mirror was removed (fileswnd.h) - GetPathW() is
-            // unconditionally the authoritative panel path now, so compare it directly.
-            std::wstring otherPathW = otherPanel->GetPathW();
-            // are we changing the path of the other panel?
+        WIN32_FIND_DATAW data;
+        HANDLE find = SalFindFirstFileHW(path.c_str(), &data);
+        if (find == INVALID_HANDLE_VALUE)
+            return false;
+        gFileSystem->CloseFind(find);
+        longName = data.cFileName;
+        shortName = data.cAlternateFileName;
+        return true;
+    };
+    services.askOverwrite = [this](const std::wstring& tgtPathW, const std::wstring& pathW)
+    {
+        HANDLE in = gFileSystem->CreateFile(pathW.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        HANDLE out = gFileSystem->CreateFile(tgtPathW.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (in == INVALID_HANDLE_VALUE || out == INVALID_HANDLE_VALUE)
+        {
+            if (in == INVALID_HANDLE_VALUE)
+                TRACE_E("Unable to open file " << sally::diagnostic::EncodeAcpLossy(pathW));
+            else
+                gFileSystem->CloseFileHandle(in);
+            if (out == INVALID_HANDLE_VALUE)
+                TRACE_E("Unable to open file " << sally::diagnostic::EncodeAcpLossy(tgtPathW));
+            else
+                gFileSystem->CloseFileHandle(out);
+            return QuickRenameOverwrite::NotAsked;
+        }
+        wchar_t iAttr[101], oAttr[101];
+        GetFileOverwriteInfoW(iAttr, _countof(iAttr), in, pathW.c_str());
+        GetFileOverwriteInfoW(oAttr, _countof(oAttr), out, tgtPathW.c_str());
+        gFileSystem->CloseFileHandle(in);
+        gFileSystem->CloseFileHandle(out);
+        COverwriteDlg dlg(HWindow, tgtPathW.c_str(), oAttr, pathW.c_str(), iAttr, TRUE);
+        const int res = (int)dlg.Execute();
+        return res == IDYES ? QuickRenameOverwrite::Yes : res == IDNO ? QuickRenameOverwrite::No : QuickRenameOverwrite::Cancel;
+    };
+    services.showError = [](DWORD err)
+    { gPrompter->ShowError(LoadStrW(IDS_ERRORRENAMINGFILE), GetErrorTextOwned(err).c_str()); };
+    services.clearReadOnly = [](const std::wstring& path) { ClearReadOnlyAttr(path.c_str()); }; // so it can be deleted
+    services.handsOff = [&](const std::wstring& pathW, bool off)
+    {
+        if (off)
+        {
+            // are we changing the path of the other panel? (the item renamed, or a folder below it)
+            const std::wstring otherPathW = otherPanel->GetPathW();
             if (otherPathW.length() >= pathW.length() &&
                 _wcsnicmp(pathW.c_str(), otherPathW.c_str(), pathW.length()) == 0 &&
                 (otherPathW.length() == pathW.length() || otherPathW[pathW.length()] == L'\\'))
@@ -1601,204 +1577,26 @@ void CFilesWindow::RenameFileInternal(CFileData* f, const std::wstring& newName,
                 otherPanel->HandsOff(TRUE);
                 handsOFF = TRUE;
             }
+        }
+        else if (handsOFF)
+            otherPanel->HandsOff(FALSE);
+    };
+    services.tick = []() { return (unsigned)(SalGetTickCount() / 10); };
+    services.sameButCase = [](const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; };
 
-            *mayChange = TRUE;
-            FileResult moveResult = gFileSystem->MoveFile(pathW.c_str(), tgtPathW.c_str());
-            BOOL moveRet = moveResult.success;
-            DWORD err = moveRet ? ERROR_SUCCESS : moveResult.errorCode;
-            if (!moveRet)
-            {
-                if ((err == ERROR_FILE_NOT_FOUND || err == ERROR_INVALID_NAME) &&
-                    f->DosName != NULL)
-                {
-                    pathW = basePath;
-                    pathW += f->DosName;
-                    moveResult = gFileSystem->MoveFile(pathW.c_str(), tgtPathW.c_str());
-                    moveRet = moveResult.success;
-                    if (!moveRet)
-                        err = moveResult.errorCode;
-                    pathW = basePath;
-                    pathW += f->Name;
-                }
-            }
-
-            if (moveRet)
-            {
-
-            REN_OPERATION_DONE:
-                if (renamed) *renamed = TRUE;
-                if (MainWindow->FolderTrees && (f->Attr & FILE_ATTRIBUTE_DIRECTORY))
-                    MainWindow->FolderTrees->Reconcile(pathW, tgtPathW);
-                NextFocusNameW = finalName;
-                ret = TRUE;
-            }
-            else
-            {
-                // wide: pathW/tgtPathW are full paths - a non-ASCII component
-                // anywhere in either could collide on the CP_ACP mirror alone, wrongly treating
-                // a genuine rename as a mere case-change no-op. Two wide-identical names are
-                // always narrow-identical too (the mirror is a deterministic function of the
-                // wide source), but not the reverse - so the wide compare alone is authoritative
-                // here, not an addition to the narrow one. pathW/tgtPathW stay in sync with
-                // the retry path; pathW is restored after the DOS-name retry above.
-                if (_wcsicmp(pathW.c_str(), tgtPathW.c_str()) != 0 && // if it isn't just change-case
-                    (err == ERROR_FILE_EXISTS ||   // check whether it's only rewriting the DOS name of the file
-                     err == ERROR_ALREADY_EXISTS))
-                {
-                    WIN32_FIND_DATAW data;
-                    HANDLE find = SalFindFirstFileHW(tgtPathW.c_str(), &data);
-                    if (find != INVALID_HANDLE_VALUE)
-                    {
-                        gFileSystem->CloseFind(find);
-                        // wide: the old cFileNameA mirror could collapse two
-                        // distinct non-ASCII on-disk names to the same '?'-mirror, wrongly
-                        // reporting "full name matches" and skipping the DOS-alias cleanup
-                        // below. data.cFileName/cAlternateFileName are already the genuine wide
-                        // forms (no conversion needed); tgtPathW is unmodified since its
-                        // declaration above.
-                        const wchar_t* tgtNameW = SalPathFindFileNameW(tgtPathW.c_str());
-                        if (_wcsicmp(tgtNameW, data.cAlternateFileName) == 0 && // match only for DOS name
-                            _wcsicmp(tgtNameW, data.cFileName) != 0)           // (full name differs)
-                        {
-                            // rename ("clean up") the file/directory with the conflicting DOS name to a temporary 8.3 name (no extra DOS name needed)
-                            std::wstring tmpNameW = tgtPathW;
-                            CutDirectoryW(tmpNameW);
-                            SalPathAddBackslashW(tmpNameW);
-                            size_t tmpNamePartPos = tmpNameW.size();
-                            std::wstring origFullNameW = tmpNameW;
-                            SalPathAppendW(origFullNameW, data.cFileName); // use wide cFileName directly
-                            tmpNameW = origFullNameW;
-                            {
-                                DWORD num = (GetTickCount() / 10) % 0xFFF;
-                                while (1)
-                                {
-                                    wchar_t tmpSuffix[8];
-                                    swprintf(tmpSuffix, _countof(tmpSuffix), L"sal%03X", num++);
-                                    tmpNameW.resize(tmpNamePartPos);
-                                    tmpNameW += tmpSuffix;
-                                    FileResult tempMove = gFileSystem->MoveFile(origFullNameW.c_str(),
-                                                                               tmpNameW.c_str());
-                                    if (tempMove.success)
-                                        break;
-                                    DWORD e = tempMove.errorCode;
-                                    if (e != ERROR_FILE_EXISTS && e != ERROR_ALREADY_EXISTS)
-                                    {
-                                        tmpNameW.clear();
-                                        break;
-                                    }
-                                }
-                                if (!tmpNameW.empty()) // if we successfully "cleaned" the conflicting file, try moving
-                                {                      // the file again, then return the temporary file its original name
-                                    BOOL moveDone = gFileSystem->MoveFile(pathW.c_str(), tgtPathW.c_str()).success;
-                                    if (!gFileSystem->MoveFile(tmpNameW.c_str(), origFullNameW.c_str()).success)
-                                    { // this can apparently happen: Windows creates a file named origFullName instead of 'tgtPath' (DOS name)
-                                        TRACE_I("CFilesWindow::RenameFileInternal(): Unexpected situation: unable to rename file from tmp-name to original long file name!");
-                                        if (moveDone)
-                                        {
-                                            if (gFileSystem->MoveFile(tgtPathW.c_str(), pathW.c_str()).success)
-                                                moveDone = FALSE;
-                                            if (!gFileSystem->MoveFile(tmpNameW.c_str(), origFullNameW.c_str()).success)
-                                                TRACE_E("CFilesWindow::RenameFileInternal(): Fatal unexpected situation: unable to rename file from tmp-name to original long file name!");
-                                        }
-                                    }
-
-                                    if (moveDone)
-                                        goto REN_OPERATION_DONE;
-                                }
-                            }
-                        }
-                    }
-                }
-                // wide: same collision risk and same reasoning as the "just
-                // change-case" gate above - the wide compare alone is authoritative.
-                if ((err == ERROR_ALREADY_EXISTS ||
-                     err == ERROR_FILE_EXISTS) &&
-                    _wcsicmp(pathW.c_str(), tgtPathW.c_str()) != 0) // overwrite the file?
-                {
-                    DWORD inAttr = gFileSystem->GetFileAttributes(pathW.c_str());
-                    DWORD outAttr = gFileSystem->GetFileAttributes(tgtPathW.c_str());
-
-                    if ((inAttr & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
-                        (outAttr & FILE_ATTRIBUTE_DIRECTORY) == 0)
-                    { // only if both are files
-                        HANDLE in = gFileSystem->CreateFile(pathW.c_str(), 0,
-                                                           FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
-                                                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-                        HANDLE out = gFileSystem->CreateFile(tgtPathW.c_str(), 0,
-                                                            FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
-                                                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-                        if (in != INVALID_HANDLE_VALUE && out != INVALID_HANDLE_VALUE)
-                        {
-                            // The wide info generator already existed and the
-                            // wide paths are right here - this was building the attr strings
-                            // narrow only because the dialog took char*.
-                            wchar_t iAttr[101], oAttr[101];
-                            GetFileOverwriteInfoW(iAttr, _countof(iAttr), in, pathW.c_str());
-                            GetFileOverwriteInfoW(oAttr, _countof(oAttr), out, tgtPathW.c_str());
-                            gFileSystem->CloseFileHandle(in);
-                            gFileSystem->CloseFileHandle(out);
-
-                            COverwriteDlg dlg(HWindow, tgtPathW.c_str(), oAttr, pathW.c_str(), iAttr, TRUE);
-                            int res = (int)dlg.Execute();
-
-                            switch (res)
-                            {
-                            case IDCANCEL:
-                                ret = TRUE;
-                            case IDNO:
-                                err = ERROR_SUCCESS;
-                                break;
-
-                            case IDYES:
-                            {
-                                ClearReadOnlyAttr(tgtPathW.c_str()); // so it can be deleted ...
-                                FileResult deleteResult = gFileSystem->DeleteFile(tgtPathW.c_str());
-                                if (!deleteResult.success)
-                                    err = deleteResult.errorCode;
-                                else
-                                {
-                                    moveResult = gFileSystem->MoveFile(pathW.c_str(), tgtPathW.c_str());
-                                    err = moveResult.success ? ERROR_SUCCESS : moveResult.errorCode;
-                                }
-                                if (err == ERROR_SUCCESS)
-                                {
-                                    if (renamed) *renamed = TRUE;
-                                    if (MainWindow->FolderTrees && (f->Attr & FILE_ATTRIBUTE_DIRECTORY))
-                                        MainWindow->FolderTrees->Reconcile(pathW, tgtPathW);
-                                    ret = TRUE;
-                                    NextFocusNameW = finalName;
-                                }
-                                break;
-                            }
-                            }
-                        }
-                        else
-                        {
-                            if (in == INVALID_HANDLE_VALUE)
-                                TRACE_E("Unable to open file " << sally::diagnostic::EncodeAcpLossy(pathW));
-                            else
-                                gFileSystem->CloseFileHandle(in);
-                            if (out == INVALID_HANDLE_VALUE)
-                                TRACE_E("Unable to open file " << sally::diagnostic::EncodeAcpLossy(tgtPathW));
-                            else
-                                gFileSystem->CloseFileHandle(out);
-                        }
-                    }
-                }
-
-                if (err != ERROR_SUCCESS)
-                {
-                    gPrompter->ShowError(LoadStrW(IDS_ERRORRENAMINGFILE), GetErrorTextOwned(err).c_str());
-                }
-            }
-            if (handsOFF)
-                otherPanel->HandsOff(FALSE);
-            *tryAgain = !ret;
-    }
-    else
+    const QuickRenameOutcome outcome = RunQuickRename(PathFlavor::Windows, basePath, f->Name,
+                                                      f->DosName != NULL ? std::wstring(f->DosName) : std::wstring(),
+                                                      newName, services);
+    if (outcome.mayChange)
+        *mayChange = TRUE;
+    if (outcome.renamed)
     {
-        gPrompter->ShowError(LoadStrW(IDS_ERRORRENAMINGFILE), GetErrorTextOwned(ERROR_INVALID_NAME).c_str());
+        if (renamed) *renamed = TRUE;
+        if (MainWindow->FolderTrees && (f->Attr & FILE_ATTRIBUTE_DIRECTORY))
+            MainWindow->FolderTrees->Reconcile(basePath + f->Name, basePath + outcome.finalName);
+        NextFocusNameW = outcome.finalName;
     }
+    *tryAgain = outcome.tryAgain ? TRUE : FALSE;
 }
 
 void CFilesWindow::RenameTreeFolder(const std::wstring& folder)
@@ -1910,17 +1708,8 @@ void CFilesWindow::RenameFile(int specialIndex)
 
             // Since Windows Vista, Microsoft introduced a demanded feature: quick rename selects only the name without the dot and extension
             // the same code appears here four times
-            if (!Configuration.QuickRenameSelectAll)
-            {
-                int selectionEnd = -1;
-                if (!isDir)
-                {
-                    const wchar_t* dot = wcsrchr(initialRenameNameW.c_str(), L'.');
-                    if (dot != NULL && dot > initialRenameNameW.c_str())
-                        selectionEnd = (int)(dot - initialRenameNameW.c_str());
-                }
-                dlg.SetSelectionEnd(selectionEnd);
-            }
+            if (!Configuration.QuickRenameSelectAll) // the name without its extension (common/PaneQuickRename.h)
+                dlg.SetSelectionEnd(PaneRenameSelectionEnd(initialRenameNameW, isDir != FALSE));
 
             int dlgRes = (int)dlg.Execute();
 
@@ -1958,7 +1747,7 @@ void CFilesWindow::RenameFile(int specialIndex)
             BeginSuspendMode(); // snooper takes a break
 
             // lower the thread priority to "normal" (so operations don't overload the machine)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             std::wstring newName;
             BOOL cancel = FALSE;
@@ -1983,18 +1772,8 @@ void CFilesWindow::RenameFile(int specialIndex)
 
                         // Since Windows Vista, Microsoft introduced a demanded feature: quick rename selects only the name without the dot and extension
                         // the same code appears here four times
-                        if (!Configuration.QuickRenameSelectAll)
-                        {
-                            int selectionEnd = -1;
-                            if (!isDir)
-                            {
-                                const wchar_t* dot = wcsrchr(formatedFileName.c_str(), L'.');
-                                if (dot != NULL && dot > formatedFileName.c_str()) // although ".cvspass" is an extension in Windows, Explorer selects the entire name, so we do the same
-                                                                           //        if (dot != NULL)
-                                    selectionEnd = (int)(dot - formatedFileName.c_str());
-                            }
-                            dlg.SetSelectionEnd(selectionEnd);
-                        }
+                        if (!Configuration.QuickRenameSelectAll) // the name without its extension (common/PaneQuickRename.h)
+                            dlg.SetSelectionEnd(PaneRenameSelectionEnd(formatedFileName, isDir != FALSE));
 
                         int dlgRes = (int)dlg.Execute();
 
@@ -2025,7 +1804,7 @@ void CFilesWindow::RenameFile(int specialIndex)
             }
 
             // raise the thread priority again, the operation has finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
             // if a Salamander window is active, end suspend mode
             EndSuspendMode();
@@ -2060,24 +1839,13 @@ void CFilesWindow::AdjustQuickRenameRectW(const wchar_t* text, RECT* r)
     SelectObject(hDC, hOldFont);
     HANDLES(ReleaseDC(ListBox->HWindow, hDC));
 
-    int minWidth = QuickRenameRect.right - QuickRenameRect.left + 2;
-    int minHeight = QuickRenameRect.bottom - QuickRenameRect.top;
-
-    int optimalWidth = sz.cx + 4 + tm.tmHeight;
-
-    r->left--;
-
-    r->right = r->left + optimalWidth;
-
-    if (r->right - r->left < minWidth)
-        r->right = r->left + minWidth;
-
-    // we do not want to exceed the panel boundaries
-    RECT maxR = ListBox->FilesRect;
-    if (r->left < maxR.left)
-        r->left = maxR.left;
-    if (r->right > maxR.right)
-        r->right = maxR.right;
+    // as wide as the text with an em of room, at least the label + 2, within the panel's files area
+    // (common/PaneQuickRename.h, shared with the Qt panes)
+    PaneQuickRenameRect editor{r->left, r->top, r->right, r->bottom};
+    PaneQuickRenameEditorRect(editor, sz.cx, tm.tmHeight, QuickRenameRect.right - QuickRenameRect.left + 2,
+                              ListBox->FilesRect.left, ListBox->FilesRect.right);
+    r->left = editor.left;
+    r->right = editor.right;
 }
 
 void CFilesWindow::AdjustQuickRenameWindow()
@@ -2135,16 +1903,10 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
         return;
     }
 
-    if (index < 0 || index >= Dirs->Count + Files->Count)
-        return; // invalid index
-
-    BOOL subDir;
-    if (Dirs->Count > 0)
-        subDir = (wcscmp(Dirs->At(0).Name, L"..") == 0);
-    else
-        subDir = FALSE;
-    if (index == 0 && subDir)
-        return; // we do not work with ".."
+    // a row of the panel, never ".." (common/PaneQuickRename.h, shared with the Qt panes)
+    const BOOL subDir = Dirs->Count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0;
+    if (!PaneQuickRenameCanBegin(true, index, Dirs->Count + Files->Count, subDir != FALSE))
+        return;
 
     CFileData* f = NULL;
     BOOL isDir = index < Dirs->Count;
@@ -2162,18 +1924,9 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
     // plugin-FS branch below only ever used formatedFileNameW/newName. Dead code, deleted
     // rather than mechanically widened.
 
-    // Since Windows Vista, Microsoft introduced a demanded feature: quick rename selects only the name without the dot and extension
-    // the same code appears here four times
-    int selectionEnd = -1;
-    if (!Configuration.QuickRenameSelectAll)
-    {
-        if (!isDir)
-        {
-            const size_t dot = formatedFileNameW.find_last_of(L'.');
-            if (dot != std::wstring::npos && dot > 0) // although ".cvspass" is an extension in Windows, Explorer selects the entire name, so we do the same
-                selectionEnd = (int)dot;
-        }
-    }
+    // Since Windows Vista, Microsoft introduced a demanded feature: quick rename selects only the name
+    // without the dot and extension (common/PaneQuickRename.h: the editor, the dialog and Pack)
+    const int selectionEnd = Configuration.QuickRenameSelectAll ? -1 : PaneRenameSelectionEnd(formatedFileNameW, isDir != FALSE);
 
     // if this is a FS, we must first call QuickRename with mode=1
     // allowing the file system to open its own rename dialog
@@ -2183,7 +1936,7 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
         BeginSuspendMode(); // snooper takes a break
 
         // lower the thread priority to "normal" (so operations don't overload the machine)
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
         std::wstring newName;
         BOOL cancel = FALSE;
@@ -2202,7 +1955,7 @@ void CFilesWindow::QuickRenameBegin(int index, const RECT* labelRect)
         }
 
         // raise the thread priority again, the operation has finished
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
         // if a Salamander window is active, end suspend mode
         EndSuspendMode();
@@ -2295,7 +2048,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
     std::wstring newNameW = GetWindowTextStringW(hWnd);
 
     // lower the thread priority to "normal" (so operations don't overload the machine)
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     BOOL tryAgain = FALSE;
     BOOL mayChange = FALSE;
@@ -2335,7 +2088,7 @@ BOOL CFilesWindow::HandeQuickRenameWindowKey(WPARAM wParam)
     }
 
     // raise the thread priority again, the operation has finished
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
     // refresh of manually refreshed directories
     if (mayChange)

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "engine/wic_engine.h"
 #include <string_view>
@@ -40,4 +41,4 @@ namespace pictview
             return ImageSaveFormat::Png;
         return fallback;
     }
-} // namespace pictview
+}

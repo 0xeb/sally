@@ -3,6 +3,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalSync.h"
+#include "common/SalLocale.h"
+#include "common/SalStr.h"
+#include "common/SalText.h"
+#include "common/SalCodePage.h"
+#include "common/SalCrt.h"
+#include "common/SalGuard.h"
 
 #include <vector>
 
@@ -209,11 +216,11 @@ LRESULT CRendererWindow::OnCommand(WPARAM wParam, LPARAM lParam)
 
         if (ok) // we have a new name
         {
-            if (lstrcmpiW(fileName.c_str(), FileName.c_str()) != 0)
+            if (SalStrCmpI(fileName.c_str(), FileName.c_str()) != 0)
             {
                 if (Viewer->Lock != NULL)
                 {
-                    SetEvent(Viewer->Lock);
+                    SalSetEvent(Viewer->Lock);
                     Viewer->Lock = NULL; // now it's just up to the disk cache
                 }
                 if (!OpenFile(fileName.c_str()))

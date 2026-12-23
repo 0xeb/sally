@@ -26,7 +26,6 @@ std::wstring FromUtf8(const std::string& text)
     return wide;
 }
 
-// Values are one line each: backslash and line breaks are escaped.
 std::string Escape(const std::wstring& value)
 {
     std::string out;
@@ -98,7 +97,7 @@ bool ParsePids(const std::wstring& text, std::vector<DWORD>& pids)
     return !pids.empty();
 }
 
-} // namespace
+}
 
 std::wstring QuoteCommandLineArgument(const std::wstring& argument)
 {
@@ -151,7 +150,6 @@ bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& 
         };
         if (!name.empty() && name.compare(0, 2, L"--") != 0)
         {
-            // A package given by hand (or dropped onto the program).
             if (command.Mode != UpdaterMode::None || !command.Package.empty())
             {
                 error = L"only one package";
@@ -305,11 +303,10 @@ bool ParseUpdaterCommand(const std::vector<std::wstring>& args, UpdaterCommand& 
         return require(command.Staging, L"--staging") && require(command.InstallRoot, L"--install") &&
                require(command.ResultFile, L"--result");
     case UpdaterMode::Check:
-        return true; // the Sally folder defaults to the one the updater belongs to
+        return true;
     case UpdaterMode::Report:
         return require(command.ResultFile, L"--result");
     default:
-        // Nothing but options: a manual run without a package (it recovers an interrupted update).
         if (command.Mode == UpdaterMode::None && command.Package.empty() && command.Staging.empty() &&
             command.ResultFile.empty() && command.WaitPids.empty())
         {
@@ -466,7 +463,6 @@ bool ParseUpdateResult(const std::string& text, UpdateResult& result)
             result.RollbackComplete = value == "1";
         else if (key == "leftover")
             result.Leftovers.push_back(Unescape(value));
-        // Unknown keys are left for newer versions.
     }
     return header && status;
 }
@@ -508,4 +504,4 @@ bool ReadUpdateResult(const std::wstring& path, UpdateResult& result)
     return ParseUpdateResult(text, result);
 }
 
-} // namespace Sally::Update
+}

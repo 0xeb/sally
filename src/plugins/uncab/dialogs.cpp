@@ -1,8 +1,9 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugindarkmode.h"
 
 #include "array2.h"
@@ -123,8 +124,7 @@ CNextVolumeDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CNextVolumeDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_CHANGEDISK),
-                           Parent, NextVolumeDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CHANGEDISK, Parent, NextVolumeDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -325,8 +325,7 @@ CContinuedFileDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CContinuedFileDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_ERROR),
-                           Parent, ContinuedFileDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_ERROR, Parent, ContinuedFileDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -433,8 +432,7 @@ CConfigDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_CONFIG),
-                           Parent, ConfigDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CONFIG, Parent, ConfigDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -525,8 +523,7 @@ CAttentionDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CAttentionDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParamW(HLanguage, MAKEINTRESOURCEW(IDD_WARNING),
-                           Parent, AttentionDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_WARNING, Parent, AttentionDlgProc, (LPARAM)this);
 }
 
 INT_PTR

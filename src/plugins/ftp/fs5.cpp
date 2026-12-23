@@ -595,7 +595,7 @@ void CPluginFSInterface::ViewFile(const wchar_t* fsName, HWND parent,
             std::wstring tickName;
             try
             {
-                tickName = SPLFormatStringOwned(L"%08X", GetTickCount());
+                tickName = SPLFormatStringOwned(L"%08X", SalGetTickCount());
             }
             catch (...)
             {
@@ -611,7 +611,7 @@ void CPluginFSInterface::ViewFile(const wchar_t* fsName, HWND parent,
             break;
 
         // no caching + the file already exists (unlikely, but handled anyway) - we must change uniqueFileName
-        Sleep(20);
+        SalSleep(20);
         salamander->FreeFileNameInCache(uniqueFileName.c_str(), fileExists, FALSE, CQuadWord(0, 0), NULL, FALSE, TRUE);
     }
 

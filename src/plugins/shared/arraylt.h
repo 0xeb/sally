@@ -358,7 +358,7 @@ int TDirectArray<DATA_TYPE>::Add(const DATA_TYPE& member)
         if (Count == Available && &member >= Data && &member < Data + Count)
         {
             TRACE_C("Added item could become invalid during operation.");
-            return ULONG_MAX;
+            return -1;
         }
 #endif
         if (Count == Available)
@@ -374,7 +374,7 @@ int TDirectArray<DATA_TYPE>::Add(const DATA_TYPE& member)
     else
         TRACE_E("Incorrect call to array method (State = " << State << ").");
 #endif
-    return ULONG_MAX;
+    return -1;
 }
 
 template <class DATA_TYPE>

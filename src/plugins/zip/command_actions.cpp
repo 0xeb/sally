@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "common.h"
 #include "zip.rh2"
@@ -99,7 +100,6 @@ plugin_actions::ActionState::Fields DialogActions::Snapshot()
         wchar_t name[32]{}; GetClassNameW(child, name, 32);
         const auto id = static_cast<unsigned>(GetDlgCtrlID(child));
         const bool edit = !_wcsicmp(name, L"Edit");
-        // Password contents never enter action metadata or captured state.
         if (edit && (GetWindowLongPtrW(child, GWL_STYLE) & ES_PASSWORD)) return TRUE;
         auto values = plugin_actions::DialogActionWindow::Controls(GetParent(child), {id});
         state.Fields.insert(state.Fields.end(), std::make_move_iterator(values.begin()), std::make_move_iterator(values.end()));
@@ -133,8 +133,6 @@ plugin_actions::ActionState::Fields DialogActions::Snapshot()
         catch (...) { state.Failure = std::current_exception(); return FALSE; }
     }, reinterpret_cast<LPARAM>(&state));
     if (state.Failure) std::rethrow_exception(state.Failure);
-    // A parent settings form owns its draft, not child-managed global favorites.
-    // Only consumers of those stores capture their generations.
     if (Context == L"sfx" || Context == L"favorites") fields.push_back({0, Favorites().Read()->Generation, {}});
     if (Context == L"sfx") fields.push_back({1, LastUsed().Read()->Generation, {}});
     if (Extra)
@@ -177,9 +175,6 @@ SallyActionStatusV1 DialogActions::Execute(unsigned command)
     const auto entry = Command(Context.c_str(), command);
     if (entry && entry->Popup) { Run(command); return SALLY_ACTION_OK; }
     if (Executing) return SALLY_ACTION_UNAVAILABLE;
-    // Only directory insertion consumes an edit selection. Common pickers may
-    // select their restored edit on return; retain that original observation
-    // during non-insertion continuations while still observing actual text/enablers.
     Snapshot();
     PreserveSelections = !(Context == L"sfx" && command >= CM_TEMP && command <= CM_REGENTRY);
     Ticket = Window.BeginModal();

@@ -85,7 +85,7 @@ std::shared_ptr<const RecentActionSnapshot> RecentActionCatalog::Replace(const s
         const auto inserted = paths.emplace(id, item.Path);
         if (!inserted.second)
         {
-            if (inserted.first->second != item.Path) return {}; // no ambiguous digest alias
+            if (inserted.first->second != item.Path) return {};
             continue;
         }
         const auto known = KnownAdapters.find(id);
@@ -104,11 +104,11 @@ std::shared_ptr<const RecentActionSnapshot> RecentActionCatalog::Replace(const s
         for (const auto unit : DisplayRecentPath(item.Path))
         {
             label += unit;
-            if (unit == L'&') label += L'&'; // host labels use mnemonic markup
+            if (unit == L'&') label += L'&';
         }
         candidate->Actions.push_back({item.Kind, id, item.Path, std::move(label), adapter});
     }
-    KnownAdapters.merge(added); // all allocating/validation work finished first
+    KnownAdapters.merge(added);
     NextAdapter = next;
     Current = std::move(candidate);
     return Current;

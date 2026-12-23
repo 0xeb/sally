@@ -5,6 +5,10 @@
 #pragma once
 #include <functional>
 
+#include "common/ui/AccessibleSpec.h"
+
+#include "common/SalLock.h"
+
 extern const wchar_t* WC_POPUPMENU;
 
 #define UPDOWN_ARROW_WIDTH 9
@@ -44,7 +48,7 @@ class CMenuWindowQueue
 {
 private:
     TDirectArray<HWND> Data;
-    CRITICAL_SECTION DataCriticalSection; // critical section for data access
+    CSalLock DataCriticalSection; // critical section for data access
     BOOL UsingData;
 
 public:
@@ -195,6 +199,7 @@ public:
 
     friend class CMenuPopup;
     friend class CMenuBar;
+    friend class CMenuPopupAccessible;
 };
 
 //*****************************************************************************
@@ -238,8 +243,27 @@ HWindowsMenu
   and WM_MEASUREITEM are sent.
 */
 
+// An open popup's accessibility (common/ui/AccessibleSpec.h): the popup and its
+// shown rows. A member of CMenuPopup rather than a base, so that CMenuPopup's classes stay as
+// the plugin interface (CGUIMenuPopupAbstract) knows them.
+class CMenuPopupAccessible : public SalAccessibleProvider
+{
+public:
+    explicit CMenuPopupAccessible(CMenuPopup* popup) : Popup(popup) {}
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
+private:
+    int ItemIndex(int child) const; // the item shown as the child'th row; -1 for none
+    CMenuPopup* Popup;
+};
+
 class CMenuPopup : public CWindow, public CGUIMenuPopupAbstract
 {
+    friend class CMenuPopupAccessible;
+
 protected:
     TIndirectArray<CMenuItem> Items;
     HMENU HWindowsMenu;
@@ -269,6 +293,8 @@ protected:
     BOOL ModifyMode;           // if menu is displayed, changes can't be made unless in ModifyMode
     DWORD SkillLevel;          // determines which items will be displayed in this popup
     int MouseWheelAccumulator; // vertical
+    CMenuPopupAccessible Accessible;
+    std::wstring AccessibleName; // the label of the item that opened the popup
     unsigned SelectionModifiers = 0;
     bool SelectionCaptured = false;
     std::function<void(CMenuPopup&)> TemplateItemAdapter;
@@ -280,6 +306,9 @@ public:
 
     CMenuPopup(DWORD id = 0);
     BOOL LoadFromTemplate2(HINSTANCE hInstance, const MENU_TEMPLATE_ITEM* menuTemplate, DWORD* enablersOffset, HIMAGELIST hImageList, HIMAGELIST hHotImageList, int* addedRows);
+
+    // What assistive technology names the popup: the label or button that opens it.
+    void SetAccessibleName(const wchar_t* name) { AccessibleName = name != NULL ? name : L""; }
 
     // Updates an already-inserted item's UTF-16 text. This is an internal Sally helper,
     // not part of CGUIMenuPopupAbstract or the plugin ABI.
@@ -488,8 +517,14 @@ protected:
 // CMenuBar
 //
 
-class CMenuBar : public CWindow, public CGUIMenuBarAbstract
+class CMenuBar : public CWindow, public CGUIMenuBarAbstract, public SalAccessibleProvider
 {
+public:
+    // accessibility (common/ui/AccessibleSpec.h): the bar and its items
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
 protected:
     CMenuPopup* Menu;
     int Width; // dimensions of entire window

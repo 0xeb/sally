@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "ThreadLifetime.h"
 #include <cstdint>
@@ -7,8 +8,6 @@
 
 namespace sally::plugin_actions
 {
-// One instance per provider DLL. Synchronous native dialogs retain admission
-// until their C++ owners unwind, including after the last HWND is destroyed.
 class ActionCallGate
 {
 public:

@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Nicht genügend Speicher.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Verbunddatei %s kann nicht geöffnet werden.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Speicherzuweisung kann nicht abgerufen werden.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "In die Datei kann nicht geschrieben werden.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Datei %s kann nicht erstellt werden.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Stream %s kann nicht geöffnet werden.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Die Datei kann nicht gelesen werden.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Ein unbekannter Fehler ist aufgetreten.", "translated": true},
+    "IDS_LIST": {"text": "Kann den Archiveintrag nicht zur Dateiliste hinzufügen.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Entpacke Verbunddatei", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "Entpacke...", "translated": true},
+    "IDS_EXTRACTING": {"text": "Entpacke: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Das Plugin ist abgelaufen. Bitte überprüfen Sie auf unserer Webseite, ob eine neue Version vorhanden ist.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Fehler", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Durchsucht und entpackt OLE-Verbunddateien.", "translated": true},
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true}
+  }
+}

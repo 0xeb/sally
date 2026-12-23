@@ -10,5 +10,4 @@ inline bool ShouldTagAsSalamanderObject(bool usedUnicodeHDropFallback)
     (void)usedUnicodeHDropFallback;
     return true;
 }
-} // namespace sally::clipboard
-
+}

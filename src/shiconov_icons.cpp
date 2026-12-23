@@ -27,14 +27,6 @@ int LoadShellOverlayIcons(const char* iconFile, int iconIndex, const int* sizes,
     int loaded = 0;
     for (int i = 0; i < sizeCount; i++)
     {
-        // One size per call, with the small-icon slot unused.
-        //
-        // nIconSize is MAKELONG(largeSize, smallSize); passing a bare size asks for that
-        // one size only. The previous code packed two sizes into this argument and read
-        // both icons back, which dropped .ico-based overlay handlers - see the header.
-        //
-        // Note SHDefExtractIcon can return S_FALSE when it cannot produce the exact size
-        // requested, so success must be tested with == S_OK rather than SUCCEEDED().
         HICON hIcon = NULL;
         if (extract(iconFile, iconIndex, 0, &hIcon, NULL, (UINT)sizes[i]) == S_OK &&
             hIcon != NULL)
@@ -46,9 +38,6 @@ int LoadShellOverlayIcons(const char* iconFile, int iconIndex, const int* sizes,
     return loaded;
 }
 
-// wide: same contract as LoadShellOverlayIcons above (see shiconov_icons.h) - a
-// genuine parallel implementation, not a template, since production calls it with a wide COM
-// result (IShellIconOverlayIdentifier::GetOverlayInfo) that must never be narrowed first.
 int LoadShellOverlayIconsW(const wchar_t* iconFile, int iconIndex, const int* sizes, int sizeCount,
                            HICON* icons, ShellIconExtractFnW extract)
 {

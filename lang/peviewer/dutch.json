@@ -1,0 +1,50 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Portable Executable Viewer", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Kan bestand %s niet openen.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Maken van tijdelijk bestand is mislukt.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Uitzondering opgetreden.\n\nGeopend bestand: %s\n\nAls u er zeker van bent dat dit bestand niet is beschadigd, maak dan a.u.b. een issue aan op https://github.com/0xeb/sally/issues en voeg dit bestand toe.\nWij zullen uw probleem reproduceren en het voor u oplossen. Alvast bedankt voor uw medewerking!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Informatie weergeven over de Portable Executable bestanden zoals EXE, DLL, etc.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "Geen geselecteerde Portable Executable sectie werd in plugin configuratie gevonden.\nGebruik menu Opties > Plugin Configuratie > Portable Executable Viewer\nin Sally hoofdvenster om zichtbare secties te installeren.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Opdrachtenpalet", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Toevoegen", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Verwijderen", "translated": true},
+    "IDS_ACTION_UP": {"text": "Om&hoog", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "Om&laag", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Portable Executable Viewer Configuratie",
+      "translated": true,
+      "size": [360, 154],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Beschikbare secties:", "translated": true, "rect": [7, 7, 70, 8]},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Toevoegen ->", "translated": true, "rect": [119, 17, 64, 14]},
+        "IDC_REMOVE": {"text": "<- &Verwijderen", "translated": true, "rect": [119, 35, 64, 14]},
+        "IDC_STATIC_2": {"text": "&Zichtbare secties:", "translated": true, "rect": [190, 7, 62, 8]},
+        "IDC_SELECTEDLB": {"text": "", "translated": true, "rect": [190, 17, 105, 130]},
+        "IDC_UP": {"text": "Om&hoog", "translated": true, "rect": [303, 17, 50, 14]},
+        "IDC_DOWN": {"text": "Om&laag", "translated": true, "rect": [303, 35, 50, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [303, 97, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [303, 115, 50, 14]},
+        "IDC_RESET": {"text": "Re&set", "translated": true, "rect": [303, 133, 50, 14]}
+      }
+    }
+  }
+}

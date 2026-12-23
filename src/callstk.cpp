@@ -88,7 +88,7 @@ BOOL PreventSetUnhandledExceptionFilterAux()
     HMODULE hKernel32 = LoadLibrary(L"kernel32.dll");
     if (hKernel32 == NULL)
         return FALSE;
-    void* pOrgEntry = GetProcAddress(hKernel32, "SetUnhandledExceptionFilter");
+    void* pOrgEntry = gModuleLoader->GetSymbol(hKernel32, "SetUnhandledExceptionFilter");
     if (pOrgEntry == NULL)
         return FALSE;
 
@@ -140,12 +140,12 @@ BOOL PreventSetUnhandledExceptionFilterAux()
 
 BOOL PreventSetUnhandledExceptionFilter()
 {
-    __try
+    SAL_TRY
     {
         PreventSetUnhandledExceptionFilterAux();
         return TRUE;
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         TRACE_E("PreventSetUnhandledExceptionFilterAux failed!");
         return FALSE;
@@ -187,7 +187,7 @@ LONG WINAPI TopLevelExceptionFilter(LPEXCEPTION_POINTERS exception)
     {
         TRACE_I("TopLevelExceptionFilter: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // stronger exit (this still calls something)
+        gProcess->TerminateCurrentProcess(1); // stronger exit (this still calls something)
     }
     return ret;
 }
@@ -218,7 +218,7 @@ CCallStack::CCallStack(BOOL dontSuspend)
         SectionOK = TRUE;
     }
 
-    ThreadID = GetCurrentThreadId();
+    ThreadID = SalGetCurrentThreadId();
 
     if (HANDLES(DuplicateHandle(GetCurrentProcess(), GetCurrentThread(),
                                 GetCurrentProcess(), &ThreadHandle,
@@ -306,7 +306,7 @@ CCallStack::CCallStack(BOOL dontSuspend)
     if (doBenchmark)
     {
         doBenchmark = FALSE;
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); // try to catch system attention (avoid measuring e.g. another process's swapping)
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_TIME_CRITICAL); // try to catch system attention (avoid measuring e.g. another process's swapping)
         LARGE_INTEGER startTime, ti, endTime;
         if (QueryPerformanceCounter(&startTime))
         {
@@ -327,7 +327,7 @@ CCallStack::CCallStack(BOOL dontSuspend)
                 }
             }
         }
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
         if (SpeedBenchmark == 0)
             TRACE_E("CCallStack::CCallStack(): unable to compute Speed Benchmark!");
     }
@@ -336,7 +336,7 @@ CCallStack::CCallStack(BOOL dontSuspend)
     if (doBenchmark)
     {
         doBenchmark = FALSE;
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); // try to catch system attention (avoid measuring e.g. another process's swapping)
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_TIME_CRITICAL); // try to catch system attention (avoid measuring e.g. another process's swapping)
         LARGE_INTEGER startTime, ti, endTime, freq;
         if (QueryPerformanceCounter(&startTime) && QueryPerformanceFrequency(&freq))
         {
@@ -357,7 +357,7 @@ CCallStack::CCallStack(BOOL dontSuspend)
                 }
             }
         }
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
     }
 #endif // (defined(_DEBUG) || defined(CALLSTK_MEASURETIMES)) && !defined(CALLSTK_DISABLEMEASURETIMES)
 }
@@ -446,7 +446,7 @@ void CCallStack::ReleaseBeforeExitThread()
 void CCallStack::ReleaseBeforeExitThreadBody()
 {
     while (!DontSuspend && CCallStack::ExceptionExists)
-        Sleep(1000); // instead of suspend-thread in the exception handler
+        SalSleep(1000); // instead of suspend-thread in the exception handler
 #if (defined(_DEBUG) || defined(CALLSTK_MEASURETIMES)) && !defined(CALLSTK_DISABLEMEASURETIMES)
     if (MonitoredItems != NULL)
     {
@@ -500,12 +500,12 @@ void CCallStack::Push(const char* format, va_list args)
     PushesCounter++;
 #endif // (defined(_DEBUG) || defined(CALLSTK_MEASURETIMES)) && !defined(CALLSTK_DISABLEMEASURETIMES)
     while (!DontSuspend && CCallStack::ExceptionExists)
-        Sleep(1000); // instead of SuspendThread in the exception handler
+        SalSleep(1000); // instead of SuspendThread in the exception handler
     if (STACK_CALLS_BUF_SIZE - (End - Text) >= STACK_CALLS_MAX_MESSAGE_LEN + 4)
     {
         char* backup = End;
         int ret;
-        __try
+        SAL_TRY
         {
             ret = _vsnprintf_s(End, STACK_CALLS_MAX_MESSAGE_LEN + 1, _TRUNCATE, format, args);
             if (ret >= 0)
@@ -519,7 +519,7 @@ void CCallStack::Push(const char* format, va_list args)
                 End = backup + ret + 1;
             }
         }
-        __except (EXCEPTION_EXECUTE_HANDLER)
+        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
             strcpy(backup, "exception in: ");
             int len = (int)strlen(backup);
@@ -582,12 +582,12 @@ void CCallStack::Push(const wchar_t* format, va_list args)
     PushesCounter++;
 #endif // (defined(_DEBUG) || defined(CALLSTK_MEASURETIMES)) && !defined(CALLSTK_DISABLEMEASURETIMES)
     while (!DontSuspend && CCallStack::ExceptionExists)
-        Sleep(1000); // instead of SuspendThread in the exception handler
+        SalSleep(1000); // instead of SuspendThread in the exception handler
     if (STACK_CALLS_BUF_SIZE - (End - Text) >= STACK_CALLS_MAX_MESSAGE_LEN + 4)
     {
         auto* backup = End;
         int ret;
-        __try
+        SAL_TRY
         {
             wchar_t formatted[STACK_CALLS_MAX_MESSAGE_LEN + 1];
             const int formattedLength = _vsnwprintf_s(formatted, _countof(formatted),
@@ -606,7 +606,7 @@ void CCallStack::Push(const wchar_t* format, va_list args)
                 End = backup + ret + 1;
             }
         }
-        __except (EXCEPTION_EXECUTE_HANDLER)
+        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
             ret = StoreWideCallStackFailure(reinterpret_cast<BYTE*>(backup),
                                             STACK_CALLS_MAX_MESSAGE_LEN + 1,
@@ -631,7 +631,7 @@ CCallStack::Pop()
 #endif // (defined(_DEBUG) || defined(CALLSTK_MEASURETIMES)) && !defined(CALLSTK_DISABLEMEASURETIMES)
 {
     while (!DontSuspend && CCallStack::ExceptionExists)
-        Sleep(1000); // instead of SuspendThread in the exception handler
+        SalSleep(1000); // instead of SuspendThread in the exception handler
     if (Skipped == 0)
     {
         if (End > Text)
@@ -672,7 +672,7 @@ CCallStack::GetNextLine()
 
 void InformAboutIconOvrlsHanCrash(const wchar_t* iconOvrlsHanName)
 {
-    __try
+    SAL_TRY
     {
         static wchar_t buf[900];
         _snwprintf_s(buf, _TRUNCATE, LoadStrW(IDS_ICONOVRLS_CRASH), iconOvrlsHanName);
@@ -740,7 +740,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             }
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
     }
 }
@@ -800,7 +800,7 @@ CCallStack::ThreadBugReportF(void* param)
         default: // this should not happen
         {
             TRACE_E("Wrong event!");
-            Sleep(50); // to avoid consuming CPU
+            SalSleep(50); // to avoid consuming CPU
             break;
         }
         }
@@ -827,7 +827,7 @@ BOOL CCallStack::CreateBugReportFile(EXCEPTION_POINTERS* Exception, DWORD thread
     // -> Salamander is crashing for some reason anyway)
     BOOL ret = TRUE;
 
-    __try
+    SAL_TRY
     {
         {
             // create the file
@@ -836,7 +836,7 @@ BOOL CCallStack::CreateBugReportFile(EXCEPTION_POINTERS* Exception, DWORD thread
                                          FILE_ATTRIBUTE_NORMAL, NULL));
             if (file != INVALID_HANDLE_VALUE)
             {
-                __try
+                SAL_TRY
                 {
                     PrintBugReportLine((void*)file, "Sally Bug Report File", FALSE);
                     PrintBugReportLine((void*)file, "", FALSE);
@@ -857,7 +857,7 @@ BOOL CCallStack::CreateBugReportFile(EXCEPTION_POINTERS* Exception, DWORD thread
                         stack->DontSuspend = oldDontSuspend;
 #endif // CALLSTK_DISABLE
                 }
-                __except (EXCEPTION_EXECUTE_HANDLER)
+                SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                 {
                     PrintBugReportLine((void*)file, "(exception in CCallStack::CreateBugReportFile)", FALSE);
                     ret = FALSE;
@@ -867,7 +867,7 @@ BOOL CCallStack::CreateBugReportFile(EXCEPTION_POINTERS* Exception, DWORD thread
             }
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         ret = FALSE;
     }
@@ -891,15 +891,15 @@ int CCallStack::HandleException(EXCEPTION_POINTERS* e, DWORD shellExtCrashID, co
     const wchar_t* bugReportPath = SalmonFireAndWait(e);
 
     // Although delayed after the minidump, it is more reliable, it increases the chance of having a valid dump
-    SalamanderExceptionTime = GetTickCount();
+    SalamanderExceptionTime = SalGetTickCount();
 
     static DWORD curThreadID;
-    curThreadID = GetCurrentThreadId();
+    curThreadID = SalGetCurrentThreadId();
     TRACE_I("Exception 0x" << std::hex << e->ExceptionRecord->ExceptionCode << " in address " << e->ExceptionRecord->ExceptionAddress << ", thread ID = " << std::dec << curThreadID);
 
     // Wait until our exception can be processed
     while (CCallStack::ExceptionExists)
-        Sleep(1000);
+        SalSleep(1000);
     CCallStack::ExceptionExists = TRUE; // our exception is being handled now
 
     /*  // Opening dialog windows freezes, so this cannot be used.
@@ -956,7 +956,7 @@ int CCallStack::HandleException(EXCEPTION_POINTERS* e, DWORD shellExtCrashID, co
             ResumeThread(BugReportThread);
     }
 
-    TerminateProcess(GetCurrentProcess(), 1); // stronger exit (this still performs some calls)
+    gProcess->TerminateCurrentProcess(1); // stronger exit (this still performs some calls)
     // execution never reaches this point
     return EXCEPTION_CONTINUE_SEARCH; // pass the exception on ... crash or debugger
 }
@@ -1126,13 +1126,13 @@ CCallStackMessage::CCallStackMessage(const char* format, ...)
         PushPerfTimeCounterStart.QuadPart = stack->PushPerfTimeCounter.QuadPart;
         IgnoredPushPerfTimeCounterStart.QuadPart = stack->IgnoredPushPerfTimeCounter.QuadPart;
 
-        __try
+        SAL_TRY
         {
             PushCallerAddress = *(DWORD_PTR*)_AddressOfReturnAddress();
             if (!doNotMeasureTimes)
                 stack->CheckCallFrequency(PushCallerAddress, &pushTime, &StartTime);
         }
-        __except (EXCEPTION_EXECUTE_HANDLER)
+        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
             PushCallerAddress = 0;
         }

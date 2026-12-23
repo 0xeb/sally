@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLock.h"
 
 #include "dep\pnglite\\pnglite.h"
+#include "common/ui/IconBlend.h"
+#include "common/ui/PngPixels.h"
 
 //******************************************************************************
 //
@@ -26,14 +29,12 @@ DWORD* CIconList::TmpImageRaw = NULL;
 int CIconList::TmpImageWidth = 0;
 int CIconList::TmpImageHeight = 0;
 int CIconList::MemDCLocks = 0;
-CRITICAL_SECTION CIconList::CriticalSection;
+CSalLock CIconList::CriticalSection;
 int CIconList::CriticalSectionLocks = 0;
 
 CIconList::CIconList()
 {
-    if (CriticalSectionLocks == 0)
-        HANDLES(InitializeCriticalSection(&CriticalSection));
-    CriticalSectionLocks++;
+    CriticalSectionLocks++; // the static lock itself lives for the whole process (CSalLock)
 
     ImageWidth = 0;
     ImageHeight = 0;
@@ -52,7 +53,7 @@ CIconList::CIconList()
 
 CIconList::~CIconList()
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
     MemDCLocks--;
 
     HBITMAP hCurrentBmp = GetCurrentBitmap();
@@ -84,10 +85,8 @@ CIconList::~CIconList()
         free(ImageFlags);
         ImageFlags = NULL;
     }
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
     CriticalSectionLocks--;
-    if (CriticalSectionLocks == 0)
-        HANDLES(DeleteCriticalSection(&CriticalSection));
 }
 
 HBITMAP
@@ -145,13 +144,13 @@ BOOL CIconList::Create(int imageWidth, int imageHeight, int imageCount)
         return FALSE;
     }
 
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     ImageFlags = (BYTE*)malloc(sizeof(BYTE) * imageCount);
     if (ImageFlags == NULL)
     {
         TRACE_E(LOW_MEMORY);
-        HANDLES(LeaveCriticalSection(&CriticalSection));
+        CriticalSection.Leave();
         return FALSE;
     }
     ZeroMemory(ImageFlags, sizeof(BYTE) * imageCount); // without alpha channel
@@ -166,7 +165,7 @@ BOOL CIconList::Create(int imageWidth, int imageHeight, int imageCount)
         TRACE_E("Error creating DC!");
         free(ImageFlags);
         ImageFlags = NULL;
-        HANDLES(LeaveCriticalSection(&CriticalSection));
+        CriticalSection.Leave();
         return FALSE;
     }
 
@@ -179,7 +178,7 @@ BOOL CIconList::Create(int imageWidth, int imageHeight, int imageCount)
             HANDLES(ReleaseDC(NULL, hDC));
             free(ImageFlags);
             ImageFlags = NULL;
-            HANDLES(LeaveCriticalSection(&CriticalSection));
+            CriticalSection.Leave();
             return FALSE;
         }
         HOldBitmap = (HBITMAP)GetCurrentObject(HMemDC, OBJ_BITMAP);
@@ -217,7 +216,7 @@ BOOL CIconList::Create(int imageWidth, int imageHeight, int imageCount)
         TRACE_E("Error creating image bitmap!");
         free(ImageFlags);
         ImageFlags = NULL;
-        HANDLES(LeaveCriticalSection(&CriticalSection));
+        CriticalSection.Leave();
         return FALSE;
     }
 
@@ -227,7 +226,7 @@ BOOL CIconList::Create(int imageWidth, int imageHeight, int imageCount)
     BitmapWidth = bmpWidth;
     BitmapHeight = bmpHeight;
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     return TRUE;
 }
@@ -296,7 +295,7 @@ BOOL CIconList::CreateFromImageList(HIMAGELIST hIL, int requiredImageSize)
 
 BYTE CIconList::ApplyMaskToImage(int index, BYTE forceXOR)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -382,7 +381,7 @@ SKIP:
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     return type;
 }
@@ -454,7 +453,7 @@ BOOL CIconList::ReplaceIcon(int index, HICON hIcon)
     HDC hSrcDC;
     HBITMAP hOldSrcBmp;
 
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
     int iY = ImageHeight * (index / IL_ITEMS_IN_ROW);
@@ -527,7 +526,7 @@ BOOL CIconList::ReplaceIcon(int index, HICON hIcon)
     HANDLES(DeleteDC(hSrcDC));
 
 BAIL:
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     if (ii.hbmMask != NULL)
         DeleteObject(ii.hbmMask);
@@ -575,7 +574,7 @@ CIconList::GetIcon(int index)
     HBITMAP hColor = HANDLES(CreateCompatibleBitmap(hDC, ImageWidth, ImageHeight));
     HANDLES(ReleaseDC(NULL, hDC));
 
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
     int iY = ImageHeight * (index / IL_ITEMS_IN_ROW);
@@ -652,7 +651,7 @@ CIconList::GetIcon(int index)
     SelectObject(hDC, hOldBmp);
     HANDLES(DeleteDC(hDC));
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     // z hColor + hMask vytvorime ikonku
     ICONINFO ii;
@@ -696,7 +695,7 @@ BOOL CIconList::Draw(int index, HDC hDC, int x, int y, COLORREF blendClr, DWORD 
     if (ImageFlags[index] == IL_TYPE_XOR)
         return DrawXOR(hDC, x, y, index, BkColor);
 
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
     int iY = ImageHeight * (index / IL_ITEMS_IN_ROW);
@@ -705,13 +704,13 @@ BOOL CIconList::Draw(int index, HDC hDC, int x, int y, COLORREF blendClr, DWORD 
 
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, iX, iY, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
     return TRUE;
 }
 
 BOOL CIconList::DrawMask(HDC hDC, int x, int y, int index, COLORREF fgColor, COLORREF bkColor)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -752,13 +751,13 @@ BOOL CIconList::DrawMask(HDC hDC, int x, int y, int index, COLORREF fgColor, COL
     //  SelectObject(HMemDC, HTmpImage);
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, 0, 0, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
     return TRUE;
 }
 
 BOOL CIconList::DrawXOR(HDC hDC, int x, int y, int index, COLORREF bkColor)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -794,13 +793,13 @@ BOOL CIconList::DrawXOR(HDC hDC, int x, int y, int index, COLORREF bkColor)
     SelectObject(HMemDC, HTmpImage);
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, 0, 0, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
     return TRUE;
 }
 
 BOOL CIconList::DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -834,9 +833,10 @@ BOOL CIconList::DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor)
                 BYTE g = (BYTE)((argb & 0x0000FF00) >> 8);
                 BYTE b = (BYTE)((argb & 0x000000FF));
 
-                BYTE newR = (BYTE)((DWORD)r * alpha / 255 + (DWORD)bkR * (255 - alpha) / 255);
-                BYTE newG = (BYTE)((DWORD)g * alpha / 255 + (DWORD)bkG * (255 - alpha) / 255);
-                BYTE newB = (BYTE)((DWORD)b * alpha / 255 + (DWORD)bkB * (255 - alpha) / 255);
+                // common/ui/IconBlend.h, shared with the Qt frontend
+                BYTE newR = sally::ui::IconBlendNormal(r, alpha, bkR);
+                BYTE newG = sally::ui::IconBlendNormal(g, alpha, bkG);
+                BYTE newB = sally::ui::IconBlendNormal(b, alpha, bkB);
                 *tmpPtr = (DWORD)newR << 16 | (DWORD)newG << 8 | (DWORD)newB;
             }
 
@@ -848,14 +848,14 @@ BOOL CIconList::DrawALPHA(HDC hDC, int x, int y, int index, COLORREF bkColor)
     // Render HTmpImage to screen
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, 0, 0, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     return TRUE;
 }
 
 BOOL CIconList::DrawALPHALeaveBackground(HDC hDC, int x, int y, int index)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -909,14 +909,14 @@ BOOL CIconList::DrawALPHALeaveBackground(HDC hDC, int x, int y, int index)
     // Render HTmpImage to screen
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, 0, 0, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     return TRUE;
 }
 
 BOOL CIconList::DrawAsAlphaLeaveBackground(HDC hDC, int x, int y, int index, COLORREF fgColor)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -960,14 +960,14 @@ BOOL CIconList::DrawAsAlphaLeaveBackground(HDC hDC, int x, int y, int index, COL
     // Render HTmpImage to screen
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, 0, 0, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     return TRUE;
 }
 
 BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, COLORREF fgColor)
 {
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     // Coordinates in points in HImage
     int iX = ImageWidth * (index % IL_ITEMS_IN_ROW);
@@ -1062,22 +1062,12 @@ BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, C
                     BYTE g = (BYTE)((argb & 0x0000FF00) >> 8);
                     BYTE b = (BYTE)((argb & 0x000000FF));
 
-                    BYTE alpha50;
-                    if (fgColor != CLR_NONE)
-                        alpha50 = alpha;
-                    else
-                        alpha50 = alpha / 2; // 50%
-
-                    BYTE newR = (BYTE)((DWORD)r * alpha50 / 255 + (DWORD)bkR * (255 - alpha50) / 255);
-                    BYTE newG = (BYTE)((DWORD)g * alpha50 / 255 + (DWORD)bkG * (255 - alpha50) / 255);
-                    BYTE newB = (BYTE)((DWORD)b * alpha50 / 255 + (DWORD)bkB * (255 - alpha50) / 255);
-
-                    if (fgColor != CLR_NONE && alpha > 127)
-                    {
-                        newR = newR / 2 + GetRValue(fgColor) / 2;
-                        newG = newG / 2 + GetGValue(fgColor) / 2;
-                        newB = newB / 2 + GetBValue(fgColor) / 2;
-                    }
+                    // the tint (or, without one, half the alpha): common/ui/IconBlend.h, shared
+                    // with the Qt frontend
+                    const bool hasTint = fgColor != CLR_NONE;
+                    BYTE newR = sally::ui::IconBlendTinted(r, alpha, bkR, hasTint, GetRValue(fgColor));
+                    BYTE newG = sally::ui::IconBlendTinted(g, alpha, bkG, hasTint, GetGValue(fgColor));
+                    BYTE newB = sally::ui::IconBlendTinted(b, alpha, bkB, hasTint, GetBValue(fgColor));
                     *tmpPtr = (DWORD)newR << 16 | (DWORD)newG << 8 | (DWORD)newB;
                 }
 
@@ -1091,7 +1081,7 @@ BOOL CIconList::AlphaBlend(HDC hDC, int x, int y, int index, COLORREF bkColor, C
     SelectObject(HMemDC, HTmpImage);
     BitBlt(hDC, x, y, ImageWidth, ImageHeight, HMemDC, 0, 0, SRCCOPY);
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
     return TRUE;
 }
 
@@ -1100,7 +1090,7 @@ BOOL CIconList::SetBkColor(COLORREF bkColor)
     if (bkColor == BkColor)
         return TRUE;
 
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
 
     BkColor = bkColor;
     /*
@@ -1133,7 +1123,7 @@ BOOL CIconList::SetBkColor(COLORREF bkColor)
         }
     }
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     return TRUE;
 }
@@ -1171,7 +1161,7 @@ BOOL CIconList::Copy(int dstIndex, CIconList* srcIL, int srcIndex)
     // Version of copying using direct data access, the advantage should be
     // higher speed and absolutely identical copy (BitBlt function could discard
     // alpha kanal)
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
     int srcX = ImageWidth * (srcIndex % IL_ITEMS_IN_ROW);
     int srcY = ImageHeight * (srcIndex / IL_ITEMS_IN_ROW);
     int dstX = ImageWidth * (dstIndex % IL_ITEMS_IN_ROW);
@@ -1191,7 +1181,7 @@ BOOL CIconList::Copy(int dstIndex, CIconList* srcIL, int srcIndex)
         }
     }
     ImageFlags[dstIndex] = srcIL->ImageFlags[srcIndex];
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
 
     // version of copying using BitBlt
     //  HDC hSrcMemDC = HANDLES(CreateCompatibleDC(NULL));
@@ -1292,7 +1282,7 @@ BOOL CIconList::CopyFromBitmapIternal(int dstIndex, HBITMAP hSrcBitmap, int srcI
         TRACE_E("Error creating DC!");
         return FALSE;
     }
-    HANDLES(EnterCriticalSection(&CriticalSection));
+    CriticalSection.Enter();
     SelectObject(HMemDC, HImage);
 
     int srcX = ImageWidth * srcIndex;
@@ -1324,7 +1314,7 @@ BOOL CIconList::CopyFromBitmapIternal(int dstIndex, HBITMAP hSrcBitmap, int srcI
         }
     }
 
-    HANDLES(LeaveCriticalSection(&CriticalSection));
+    CriticalSection.Leave();
     SelectObject(hSrcMemDC, hOldSrcBitmap);
     HANDLES(DeleteDC(hSrcMemDC));
 
@@ -1591,159 +1581,12 @@ HBITMAP LoadPNGBitmapCreateDIB(const png_t* png, const BYTE* buff, int buffSize,
     }
     HBITMAP hOldMemBmp = (HBITMAP)SelectObject(hMemDC, hMemBmp);
 
-    switch (png->color_type)
-    {
-    case PNG_GREYSCALE:
-    {
-        DWORD row;
-        for (row = 0; row < png->height; row++)
-        {
-            BYTE* srcPtr = (BYTE*)buff + row * png->width;
-            DWORD* dstPtr = (DWORD*)lpMemBits + row * png->width;
-            DWORD col;
-            for (col = 0; col < png->width; col++)
-            {
-                BYTE clr = *srcPtr;
-                BYTE alpha = 0;
-                *dstPtr = (DWORD)alpha << 24 | (DWORD)clr << 16 | (DWORD)clr << 8 | (DWORD)clr;
-                srcPtr++;
-                dstPtr++;
-            }
-        }
-        break;
-    }
-
-    case PNG_GREYSCALE_ALPHA:
-    {
-        DWORD row;
-        for (row = 0; row < png->height; row++)
-        {
-            BYTE* srcPtr = (BYTE*)buff + row * png->width * 2;
-            DWORD* dstPtr = (DWORD*)lpMemBits + row * png->width;
-            DWORD col;
-            for (col = 0; col < png->width; col++)
-            {
-                BYTE clr = *srcPtr;
-                srcPtr++; // skip gray
-                BYTE alpha = 0;
-                if (flags & SALPNG_GETALPHA)
-                {
-                    alpha = *srcPtr;
-                    if (flags & SALPNG_PREMULTIPLE)
-                        clr = clr * alpha / 255;
-                }
-                srcPtr++; // skip alpha
-                *dstPtr = (DWORD)alpha << 24 | (DWORD)clr << 16 | (DWORD)clr << 8 | (DWORD)clr;
-                dstPtr++;
-            }
-        }
-        break;
-    }
-
-    case PNG_TRUECOLOR:
-    {
-        DWORD row;
-        for (row = 0; row < png->height; row++)
-        {
-            BYTE* srcPtr = (BYTE*)buff + row * png->width * 3;
-            DWORD* dstPtr = (DWORD*)lpMemBits + row * png->width;
-            DWORD col;
-            for (col = 0; col < png->width; col++)
-            {
-                BYTE clrR = *srcPtr;
-                BYTE clrG = *(srcPtr + 1);
-                BYTE clrB = *(srcPtr + 2);
-                BYTE alpha = 0;
-                *dstPtr = (DWORD)alpha << 24 | (DWORD)clrR << 16 | (DWORD)clrG << 8 | (DWORD)clrB;
-                srcPtr += 3;
-                dstPtr++;
-            }
-        }
-        break;
-    }
-
-    case PNG_TRUECOLOR_ALPHA:
-    {
-        DWORD row;
-        for (row = 0; row < png->height; row++)
-        {
-            BYTE* srcPtr = (BYTE*)buff + row * png->width * 4;
-            DWORD* dstPtr = (DWORD*)lpMemBits + row * png->width;
-            DWORD col;
-            for (col = 0; col < png->width; col++)
-            {
-                BYTE clrR = *srcPtr;
-                BYTE clrG = *(srcPtr + 1);
-                BYTE clrB = *(srcPtr + 2);
-                srcPtr += 3; // skip RGB
-                BYTE alpha = 0;
-                if (flags & SALPNG_GETALPHA)
-                {
-                    alpha = *srcPtr;
-                    if (flags & SALPNG_PREMULTIPLE)
-                    {
-                        clrR = clrR * alpha / 255;
-                        clrG = clrG * alpha / 255;
-                        clrB = clrB * alpha / 255;
-                    }
-                }
-                srcPtr++; // skip alpha
-                *dstPtr = (DWORD)alpha << 24 | (DWORD)clrR << 16 | (DWORD)clrG << 8 | (DWORD)clrB;
-                dstPtr++;
-            }
-        }
-        break;
-    }
-
-    case PNG_INDEXED:
-    {
-        DWORD row;
-        for (row = 0; row < png->height; row++)
-        {
-            BYTE* srcPtr = (BYTE*)buff + row * png->width;
-            DWORD* dstPtr = (DWORD*)lpMemBits + row * png->width;
-            DWORD col;
-            for (col = 0; col < png->width; col++)
-            {
-                if ((unsigned)*srcPtr * 3 + 2 < png->palettelen)
-                {
-                    BYTE clrR = png->palette[*srcPtr * 3];
-                    BYTE clrG = png->palette[*srcPtr * 3 + 1];
-                    BYTE clrB = png->palette[*srcPtr * 3 + 2];
-                    BYTE alpha = 0;
-
-                    if (flags & SALPNG_GETALPHA)
-                    {
-                        if ((unsigned)*srcPtr < png->transparencylen)
-                        {
-                            alpha = png->transparency[*srcPtr];
-                            if (flags & SALPNG_PREMULTIPLE)
-                            {
-                                clrR = clrR * alpha / 255;
-                                clrG = clrG * alpha / 255;
-                                clrB = clrB * alpha / 255;
-                            }
-                        }
-                        else
-                            alpha = 255;
-                    }
-                    *dstPtr = (DWORD)alpha << 24 | (DWORD)clrR << 16 | (DWORD)clrG << 8 | (DWORD)clrB;
-                }
-                else
-                    TRACE_E("CIconList::LoadPNGBitmapCreateDIB(): wrong png format");
-                srcPtr++;
-                dstPtr++;
-            }
-        }
-        break;
-    }
-
-    default:
-    {
+    // the pixels: common/ui/PngPixels.h, shared with the Qt frontend
+    unsigned badIndex = 0;
+    if (!PngToPixels(*png, buff, flags, (std::uint32_t*)lpMemBits, badIndex))
         TRACE_E("LoadPNGBitmapCreateDIB(): unknown PNG type=" << png->color_type);
-        break;
-    }
-    }
+    if (badIndex != 0)
+        TRACE_E("CIconList::LoadPNGBitmapCreateDIB(): wrong png format");
 
     SelectObject(hMemDC, hOldMemBmp);
     HANDLES(DeleteDC(hMemDC));
@@ -1752,52 +1595,14 @@ HBITMAP LoadPNGBitmapCreateDIB(const png_t* png, const BYTE* buff, int buffSize,
 
 BOOL GetBuffSizeForExpandedPNG(const png_t* png, DWORD* size)
 {
-    DWORD buffSize = png->width * png->height;
-    BOOL knownType = TRUE;
-    switch (png->color_type)
-    {
-    case PNG_GREYSCALE:
-    {
-        break;
-    }
-
-    case PNG_TRUECOLOR:
-    {
-        buffSize *= 3;
-        break;
-    }
-
-    case PNG_INDEXED:
-    {
-        break;
-    }
-
-    case PNG_GREYSCALE_ALPHA:
-    {
-        buffSize *= 2;
-        break;
-    }
-
-    case PNG_TRUECOLOR_ALPHA:
-    {
-        buffSize *= 4;
-        break;
-    }
-
-    default:
+    unsigned bytes = 0;
+    if (!PngExpandedSize(*png, bytes)) // common/ui/PngPixels.h
     {
         TRACE_E("GetBuffSizeForExpandedPNG(): unknown PNG type=" << png->color_type);
-        knownType = FALSE;
-        break;
-    }
-    }
-    if (knownType)
-    {
-        *size = buffSize;
-        return TRUE;
-    }
-    else
         return FALSE;
+    }
+    *size = bytes;
+    return TRUE;
 }
 
 HBITMAP LoadRawPNGBitmap(const void* rawPNG, DWORD rawPNGSize, DWORD flags)
@@ -1842,13 +1647,13 @@ HBITMAP LoadRawPNGBitmap(const void* rawPNG, DWORD rawPNGSize, DWORD flags)
 HBITMAP LoadPNGBitmap(HINSTANCE hInstance, LPCWSTR lpBitmapName, DWORD flags)
 {
     int count = 0;
-    HRSRC hRsrc = FindResourceW(hInstance, lpBitmapName, (LPCWSTR)RT_RCDATA);
-    if (hRsrc != NULL)
+    const void* resourceData = NULL;
+    DWORD size = 0;
+    if (gModuleLoader->GetResourceData(hInstance, lpBitmapName, (LPCWSTR)RT_RCDATA, resourceData, size))
     {
-        BYTE* rawPNG = (BYTE*)LoadResource(hInstance, hRsrc);
+        BYTE* rawPNG = (BYTE*)resourceData;
         if (rawPNG != NULL)
         {
-            DWORD size = SizeofResource(hInstance, hRsrc);
             if (size > 0)
             {
                 HBITMAP hRet = LoadRawPNGBitmap(rawPNG, size, flags);
@@ -1868,13 +1673,13 @@ HBITMAP LoadPNGBitmap(HINSTANCE hInstance, LPCWSTR lpBitmapName, DWORD flags)
 BOOL CIconList::CreateFromPNG(HINSTANCE hInstance, LPCWSTR lpBitmapName, int imageWidth)
 {
     int count = 0;
-    HRSRC hRsrc = FindResourceW(hInstance, lpBitmapName, (LPCWSTR)RT_RCDATA);
-    if (hRsrc != NULL)
+    const void* resourceData = NULL;
+    DWORD size = 0;
+    if (gModuleLoader->GetResourceData(hInstance, lpBitmapName, (LPCWSTR)RT_RCDATA, resourceData, size))
     {
-        BYTE* rawPNG = (BYTE*)LoadResource(hInstance, hRsrc);
+        BYTE* rawPNG = (BYTE*)resourceData;
         if (rawPNG != NULL)
         {
-            DWORD size = SizeofResource(hInstance, hRsrc);
             if (size > 0)
                 return CreateFromRawPNG(rawPNG, size, imageWidth);
         }
@@ -1911,7 +1716,7 @@ BOOL CIconList::CreateFromRawPNG(const void* rawPNG, DWORD rawPNGSize, int image
                     if (!Create(imageWidth, png.height, count))
                         return FALSE;
 
-                    HANDLES(EnterCriticalSection(&CriticalSection));
+                    CriticalSection.Enter();
 
                     switch (png.color_type)
                     {
@@ -2116,7 +1921,7 @@ BOOL CIconList::CreateFromRawPNG(const void* rawPNG, DWORD rawPNGSize, int image
                         TRACE_E("CIconList::CreateFromPNGInternal(): unknown PNG type=" << (int)png.color_type);
                     }
                     }
-                    HANDLES(LeaveCriticalSection(&CriticalSection));
+                    CriticalSection.Leave();
                     png_free_data(&png); // release palette, etc allocated in png_get_data
                 }
                 free(buff);

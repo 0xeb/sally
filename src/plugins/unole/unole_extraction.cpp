@@ -58,13 +58,13 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
             if (SUCCEEDED(hr))
             {
                 SPLSalPathAppendOwned(targetFileName, nameInArchive);
-                hFile = CreateFileW(targetFileName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, 0, NULL);
+                hFile = gFileSystem->CreateFile(targetFileName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, 0, NULL);
                 if (hFile != INVALID_HANDLE_VALUE)
                 {
                     for (;;)
                     {
                         ULONG nBytesRead;
-                        DWORD nBytesWritten;
+                        DWORD nBytesWritten = 0;
 
                         hr = pStream->Read(pBuf, UnoleCopyBufferBytes, &nBytesRead);
                         if (FAILED(hr))
@@ -75,7 +75,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                         }
                         if (!nBytesRead)
                             break;
-                        WriteFile(hFile, pBuf, nBytesRead, &nBytesWritten, NULL);
+                        gFileSystem->WriteToHandle(hFile, pBuf, nBytesRead, &nBytesWritten);
                         if (nBytesRead != nBytesWritten)
                         {
                             Error(GetLastError(), IDS_CANNOT_WRITE);
@@ -83,7 +83,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                             break;
                         }
                     }
-                    CloseHandle(hFile);
+                    gFileSystem->CloseFileHandle(hFile);
                 }
                 else
                 {

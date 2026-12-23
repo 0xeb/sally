@@ -192,4 +192,4 @@ namespace sally::configuration
         }
         return values.size() == 1 && values.back();
     }
-} // namespace sally::configuration
+}

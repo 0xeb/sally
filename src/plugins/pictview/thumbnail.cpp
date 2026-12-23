@@ -39,11 +39,8 @@ bool SyncCancellation(CSalamanderThumbnailMakerAbstract* thumbMaker, Cancellatio
     return false;
 }
 
-} // namespace
+}
 
-// One pixel for ProcessBuffer, which builds a 32-bit BI_RGB DIB from the buffer: 0x00RRGGBB, so
-// blue is the low byte (B, G, R, unused in memory). A COLORREF (RGB(), red in the low byte) would
-// show red as blue. 'background' is a COLORREF and shows through transparent pixels.
 DWORD BlendThumbnailPixel(const unsigned char* bgra, COLORREF background)
 {
     auto pack = [](unsigned r, unsigned g, unsigned b) { return static_cast<DWORD>(b | (g << 8) | (r << 16)); };
@@ -59,7 +56,6 @@ bool ThumbnailIsOnlyPreview(bool fromFullFrame, uint32_t thumbWidth, uint32_t th
 {
     if (fromFullFrame)
         return false;
-    // Smaller than the box on both sides, although the image could fill it on one of them.
     const bool smallerThanBox = thumbWidth < boxWidth && thumbHeight < boxHeight;
     const bool imageCouldFill = imageWidth > thumbWidth || imageHeight > thumbHeight;
     return smallerThanBox && imageCouldFill;
@@ -119,7 +115,6 @@ BOOL LoadThumbnailFromPath(const wchar_t* path, int thumbWidth, int thumbHeight,
             return TRUE;
 
         DecodeOptions options;
-        // The configured "maximum image size for thumbnails" (megapixels) bounds the decode too.
         const uint64_t megapixels = (std::max)(static_cast<uint64_t>(thumbnailOptions.MaxSourceMegapixels), 90ull);
         options.Limits.MaxPixels = megapixels * 1024ull * 1024ull;
         options.Limits.MaxBytes = options.Limits.MaxPixels * 4ull + 64ull * 1024ull * 1024ull;
@@ -128,7 +123,6 @@ BOOL LoadThumbnailFromPath(const wchar_t* path, int thumbWidth, int thumbHeight,
         const uint32_t maxThumbWidth = thumbWidth > 0 ? static_cast<uint32_t>(thumbWidth) : 256u;
         const uint32_t maxThumbHeight = thumbHeight > 0 ? static_cast<uint32_t>(thumbHeight) : 256u;
         ThumbnailDecodeOptions decodeOptions;
-        // The quality round (fastThumbnail FALSE) always decodes the image itself.
         decodeOptions.UseEmbeddedThumbnailSources = !thumbnailOptions.IgnoreEmbeddedThumbnails && fastThumbnail != FALSE;
         DecodeFrameResult decoded = open.Document->DecodeFrameThumbnail(0,
                                                                         maxThumbWidth,
@@ -204,4 +198,4 @@ BOOL LoadThumbnailFromPath(const wchar_t* path, int thumbWidth, int thumbHeight,
     return TRUE;
 }
 
-} // namespace pictview
+}

@@ -87,8 +87,8 @@ BOOL CTBCustomizeDialog::EnumButtons()
             // lstrlenW yields CHARACTERS; these buffers are wchar_t. The
             // byte-sized malloc/memmove pair is the same defect as CToolBarItem::SetText,
             // one level up, and it compiles clean in both halves.
-            tii.TextLen = lstrlenW(tii.Text);
-            tii.NameLen = lstrlenW(tii.Name);
+            tii.TextLen = SalStrLen(tii.Text);
+            tii.NameLen = SalStrLen(tii.Name);
             wchar_t* text = (wchar_t*)malloc((tii.TextLen + 1) * sizeof(wchar_t));
             wchar_t* name = (wchar_t*)malloc((tii.NameLen + 1) * sizeof(wchar_t));
             if (tii.TextLen > 0)

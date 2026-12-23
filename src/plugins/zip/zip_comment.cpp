@@ -10,7 +10,7 @@
 #include "add_del.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 int CZipPack::SaveComment()
 {
@@ -47,6 +47,7 @@ int CZipPack::SaveComment()
     {
         return IDS_NODISPLAY;
     }
-    SetEndOfFile(ZipFile->File);
+    if (!gFileSystem->SetHandleEnd(ZipFile->File).success)
+        return ErrorID = IDS_ERRWRITE;
     return ErrorID = 0;
 }

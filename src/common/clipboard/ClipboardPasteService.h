@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,15 @@ namespace sally
             Copy,
             Move
         };
+
+        inline std::optional<ClipboardFileEffect> ProviderPasteEffect(bool offersCopy, bool offersMove, bool acceptsCopy, bool acceptsMove)
+        {
+            if (offersCopy && acceptsCopy)
+                return ClipboardFileEffect::Copy;
+            if (offersMove && acceptsMove)
+                return ClipboardFileEffect::Move;
+            return std::nullopt;
+        }
 
         struct ClipboardFileTransfer
         {
@@ -58,5 +68,5 @@ namespace sally
                                                             bool onlyLinks,
                                                             bool onlyTest,
                                                             IClipboardPasteExecutor& executor);
-    } // namespace clipboard
-} // namespace sally
+    }
+}

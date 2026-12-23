@@ -1,0 +1,20 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\folders.atp",
+    "textVersion": "3.34",
+    "version": "3,3,4,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "文件夹", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览桌面、控制面板、回收站等文件夹。", "translated": true},
+    "IDS_DRIVEMENUTEXT": {"text": "'\t桌面", "translated": true}
+  }
+}

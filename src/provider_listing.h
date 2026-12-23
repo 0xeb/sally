@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-// Private presentation candidate. The backend directory/data interface remain
-// owned by the caller until it installs them; these arrays are shallow projections.
 class CPreparedProviderListing
 {
 public:

@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// -do <action>: what Sally does once it has started and its panels are set (-l, -r, -a, -p). The
-// action works on the focused item of the active panel, exactly as its menu command does, e.g.
-//   sally.exe -l C:\Pictures\beach.jpg -p 1 -do view
-// The names below are the whole list; an unknown name is a command-line error. Each runs Sally's own
-// command, never a simulated key, so a changed hot key or keyboard layout does not matter.
-
 #pragma once
 
 #include <string>
@@ -15,10 +9,26 @@
 namespace sally::actions
 {
 
+inline bool EqualsIgnoringAsciiCase(const wchar_t* a, const wchar_t* b)
+{
+    for (;; ++a, ++b)
+    {
+        wchar_t x = *a, y = *b;
+        if (x >= L'A' && x <= L'Z')
+            x = wchar_t(x - L'A' + L'a');
+        if (y >= L'A' && y <= L'Z')
+            y = wchar_t(y - L'A' + L'a');
+        if (x != y)
+            return false;
+        if (x == 0)
+            return true;
+    }
+}
+
 enum class StartupAction
 {
-    View, // F3
-    Edit, // F4
+    View,
+    Edit,
 };
 
 struct StartupActionName
@@ -32,12 +42,11 @@ inline constexpr StartupActionName kStartupActions[] = {
     {L"edit", StartupAction::Edit},
 };
 
-// The action of a name, compared without case.
 inline bool FindStartupAction(const std::wstring& name, StartupAction& action)
 {
     for (const StartupActionName& entry : kStartupActions)
     {
-        if (_wcsicmp(name.c_str(), entry.Name) == 0)
+        if (EqualsIgnoringAsciiCase(name.c_str(), entry.Name))
         {
             action = entry.Action;
             return true;
@@ -46,4 +55,4 @@ inline bool FindStartupAction(const std::wstring& name, StartupAction& action)
     return false;
 }
 
-} // namespace sally::actions
+}

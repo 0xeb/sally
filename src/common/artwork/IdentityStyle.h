@@ -1,5 +1,6 @@
 ﻿// SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <algorithm>
 #include <array>
@@ -11,11 +12,11 @@ namespace Sally::Artwork
 {
 struct IdentityStyle
 {
-    int Palette = 2; // Green, Red, Blue, Orange; independent of the application icon.
+    int Palette = 2;
     int Shade = 75;
-    int Lettering = 0; // Original vector, Candara, Bahnschrift, Corbel, Segoe UI, Georgia.
-    int TextFont = 0; // Segoe UI, Corbel, Candara, Tahoma.
-    int Tone = 0; // Coordinated, Slate, Black.
+    int Lettering = 0;
+    int TextFont = 0;
+    int Tone = 0;
 };
 inline void Normalize(IdentityStyle& style)
 {
@@ -81,6 +82,42 @@ inline IdentityColors Colors(IdentityStyle style)
 inline constexpr const wchar_t* IdentityCopyright =
     L"Sally © 2025–2026 Elias Bachaalany\nOpen Salamander © 1997–2023 Open Salamander Authors";
 inline constexpr double AboutCanvasWidth = 880.0 * 660.0 / 720.0;
+struct AboutLayout
+{
+    int SupportTop, FooterHeight, Height;
+    std::array<int, 3> ButtonWidths;
+};
+
+inline AboutLayout MeasureAbout(double scale, int width, int licenseHeight, int supportHeight,
+                                const std::array<int, 3>& captions)
+{
+    auto px = [scale](double n)
+    { return (std::max)(1, static_cast<int>(std::lround(n * scale))); };
+    AboutLayout layout{};
+    layout.SupportTop = (std::max)(px(272), px(229) + licenseHeight + px(26));
+    int buttons = px(44);
+    for (size_t i = 0; i < captions.size(); ++i)
+    {
+        layout.ButtonWidths[i] = (std::max)(px(84), captions[i] + px(28));
+        buttons += layout.ButtonWidths[i] + px(10);
+    }
+    layout.FooterHeight = px(buttons > width - px(388) ? 112 : 68.2);
+    layout.Height = (std::max)(px(398), layout.SupportTop + supportHeight + px(22) + layout.FooterHeight);
+    return layout;
+}
+
+inline int WordmarkRasterWidth(int width)
+{
+    return static_cast<int>(std::lround(width * 196.3 / 86.9713));
+}
+
+inline std::array<int, 4> WordmarkCrop(int width)
+{
+    const double scale = width / 196.3;
+    auto px = [scale](double value)
+    { return static_cast<int>(std::lround(value * scale)); };
+    return {px(8.9297), px(10.1957), px(86.9713), px(35.875)};
+}
 inline constexpr int SplashLogicalWidth = 640, SplashLogicalHeight = 314;
 inline double CanvasWidth(bool about) { return about ? AboutCanvasWidth : 880.0; }
 struct IdentityArtPlacement { int Left, Top, Side; };
@@ -91,4 +128,4 @@ inline IdentityArtPlacement ArtPlacement(int width, bool about)
     const int top = static_cast<int>(std::lround(16 * scale)) - static_cast<int>(std::lround(side * 56.0 / 1254));
     return {width - side, top, side};
 }
-} // namespace Sally::Artwork
+}

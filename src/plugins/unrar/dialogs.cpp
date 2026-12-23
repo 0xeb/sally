@@ -1,8 +1,9 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugindarkmode.h"
 
 WNDPROC OrigTextControlProc;
@@ -96,8 +97,7 @@ CNextVolumeDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CNextVolumeDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK),
-                          Parent, NextVolumeDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CHANGEDISK, Parent, NextVolumeDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -282,8 +282,7 @@ CContinuedFileDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CContinuedFileDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_ERROR),
-                          Parent, ContinuedFileDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_ERROR, Parent, ContinuedFileDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -380,8 +379,7 @@ CConfigDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CConfigDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG),
-                          Parent, ConfigDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CONFIG, Parent, ConfigDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -479,8 +477,7 @@ CPasswordDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CPasswordDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_PASSWORD),
-                          Parent, PasswordDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_PASSWORD, Parent, PasswordDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -498,7 +495,7 @@ CPasswordDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDOK:
             *Password = 0;
             SendDlgItemMessage(Dlg, IDC_PASSWORD, WM_GETTEXT, MAX_PASSWORD, (LPARAM)Password);
-            if (lstrlenW(Password))
+            if (SalStrLen(Password))
                 EndDialog(Dlg, IDOK);
             else
                 SalamanderGeneral->SalMessageBox(Dlg, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_ENTERPWD).c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
@@ -507,7 +504,7 @@ CPasswordDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDALL:
             *Password = 0;
             SendDlgItemMessage(Dlg, IDC_PASSWORD, WM_GETTEXT, MAX_PASSWORD, (LPARAM)Password);
-            if (lstrlenW(Password))
+            if (SalStrLen(Password))
                 EndDialog(Dlg, IDALL);
             else
                 SalamanderGeneral->SalMessageBox(Dlg, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_ENTERPWD).c_str(), SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
@@ -602,8 +599,7 @@ CAttentionDialog::Proceed()
 {
     CALL_STACK_MESSAGE1("CAttentionDialog::Proceed()");
     if (!ActionCall) return IDCANCEL;
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_WARNING),
-                          Parent, AttentionDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_WARNING, Parent, AttentionDlgProc, (LPARAM)this);
 }
 
 INT_PTR

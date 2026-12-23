@@ -1,0 +1,34 @@
+<!-- SPDX-FileCopyrightText: 2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Generated; do not edit. -->
+<RCC>
+    <qresource prefix="/sally">
+        <file alias="stock/compressed-folder">../../res/compressed-folder.ico</file>
+        <file alias="stock/computer">../../res/computer.ico</file>
+        <file alias="stock/control-panel">../../res/control-panel.ico</file>
+        <file alias="stock/delete">../../res/delete.ico</file>
+        <file alias="stock/desktop">../../res/desktop.ico</file>
+        <file alias="stock/document">../../res/document.ico</file>
+        <file alias="stock/documents">../../res/documents.ico</file>
+        <file alias="stock/drive-cdrom">../../res/drive-cdrom.ico</file>
+        <file alias="stock/drive-fixed">../../res/drive-fixed.ico</file>
+        <file alias="stock/drive-network">../../res/drive-network.ico</file>
+        <file alias="stock/drive-network-disconnected">../../res/drive-network-disconnected.ico</file>
+        <file alias="stock/drive-ramdisk">../../res/drive-ramdisk.ico</file>
+        <file alias="stock/drive-removable">../../res/drive-removable.ico</file>
+        <file alias="stock/drive-system">../../res/drive-system.ico</file>
+        <file alias="stock/executable">../../res/executable.ico</file>
+        <file alias="stock/favorites">../../res/favorites.ico</file>
+        <file alias="stock/file">../../res/file.ico</file>
+        <file alias="stock/folder">../../res/folder.ico</file>
+        <file alias="stock/folder-open">../../res/folder-open.ico</file>
+        <file alias="stock/fonts">../../res/fonts.ico</file>
+        <file alias="stock/network">../../res/network.ico</file>
+        <file alias="stock/overlay-shared">../../res/overlay-shared.ico</file>
+        <file alias="stock/overlay-shortcut">../../res/overlay-shortcut.ico</file>
+        <file alias="stock/overlay-slow-file">../../res/overlay-slow-file.ico</file>
+        <file alias="stock/printers">../../res/printers.ico</file>
+        <file alias="stock/recycle-bin">../../res/recycle-bin.ico</file>
+        <file alias="stock/search">../../res/search.ico</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,51 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Средство просмотра исполняемых файлов (PE)", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Не удалось открыть файл %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Ошибка создания временного файла.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Произошла ошибка.\n\nФайл: %s\n\nЕсли вы уверены, что файл не поврежден, пожалуйста, создайте issue на https://github.com/0xeb/sally/issues и приложите этот файл.\nМы примем меры к устранению ошибки. Спасибо за содействие!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Показывает информацию об исполняемых файлах (PE), таких как EXE, DLL и проч.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "В настройках модуля просмотра исполняемых файлов не выбраны секции для отображения.\nВоспользуйтесь меню \"Параметры - Настройка модуля - Средство просмотра исполняемых файлов (PE)\"\nв главном окне Sally для выбора отображаемых секций.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Палитра команд", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Добавить", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Удалить", "translated": true},
+    "IDS_ACTION_UP": {"text": "&Вверх", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "В&низ", "translated": true},
+    "IDS_ACTION_RESET": {"text": "С&брос", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Настройка модуля",
+      "translated": true,
+      "size": [353, 154],
+      "controls": {
+        "IDC_STATIC_1": {"text": "До&ступные секции:", "translated": true, "rect": [7, 7, 70, 8]},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Добавить ->", "translated": true, "rect": [119, 17, 57, 14]},
+        "IDC_REMOVE": {"text": "<- &Удалить", "translated": true, "rect": [119, 35, 57, 14]},
+        "IDC_STATIC_2": {"text": "&Отображаемые секции:", "translated": true, "rect": [183, 7, 85, 8]},
+        "IDC_SELECTEDLB": {"text": "", "translated": true, "rect": [183, 17, 105, 130]},
+        "IDC_UP": {"text": "&Вверх", "translated": true, "rect": [296, 17, 50, 14]},
+        "IDC_DOWN": {"text": "В&низ", "translated": true, "rect": [296, 35, 50, 14]},
+        "IDOK": {"text": "ОК", "translated": true, "rect": [296, 97, 50, 14]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [296, 115, 50, 14]},
+        "IDC_RESET": {"text": "С&брос", "translated": true, "rect": [296, 133, 50, 14]}
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@
 #include "mainwnd.h"
 #include "plugins.h"
 #include "toolbar.h"
+#include "common/ui/AccessibleWin32.h"
 
 //*****************************************************************************
 //
@@ -98,6 +99,65 @@ void CPluginsBar::Customize()
     PostMessage(MainWindow->HWindow, WM_COMMAND, CM_CUSTOMIZEPLUGINS, 0);
 }
 
+int CPluginsBar::AccessibleItem(int index) const
+{
+    int found = -1;
+    for (int i = 0; i < Items.Count; i++)
+    {
+        ItemFacts facts;
+        if (GetItemFacts(i, facts) && !facts.separator && ++found == index)
+            return i;
+    }
+    return -1;
+}
+
+SalAccessibleNode CPluginsBar::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::ToolBar, LoadStrW(IDS_ACC_PLUGINBAR), SalAccessibleClientRect(HWindow));
+}
+
+int CPluginsBar::AccessibleChildCount() const
+{
+    int count = 0;
+    while (AccessibleItem(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CPluginsBar::AccessibleChild(int index) const
+{
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts))
+        return SalAccessibleNode();
+    // the tooltip (OnGetToolTip): the plugin's name
+    CPluginData* plugin = Plugins.Get((int)facts.id - CM_PLUGINCMD_MIN);
+    return AccessibleToolBarButton(plugin != NULL ? plugin->Name : std::wstring(), std::wstring(), LoadStrW(IDS_ACC_PRESS),
+                                   facts.grayed, facts.rect);
+}
+
+bool CPluginsBar::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: the plugin's menu (WM_USER_TBDROPDOWN, the whole button is its drop-down)
+    const int item = AccessibleItem(index);
+    if (item == -1)
+        return false;
+    PostMessage(HNotifyWindow, WM_USER_TBDROPDOWN, (WPARAM)HWindow, (LPARAM)item);
+    return true;
+}
+
+LRESULT CPluginsBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible = 0;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+        SalAccessibleWindowGone(HWindow);
+    return CToolBar::WindowProc(uMsg, wParam, lParam);
+}
+
 void CPluginsBar::OnGetToolTip(LPARAM lParam)
 {
     CALL_STACK_MESSAGE2("CPluginsBar::OnGetToolTip(0x%IX)", lParam);
@@ -107,5 +167,5 @@ void CPluginsBar::OnGetToolTip(LPARAM lParam)
     tt->Buffer[0] = 0;
     CPluginData* plugin = Plugins.Get(index);
     if (plugin != NULL)
-        lstrcpyW(tt->Buffer, plugin->Name.c_str());
+        SalStrCopy(tt->Buffer, plugin->Name.c_str());
 }

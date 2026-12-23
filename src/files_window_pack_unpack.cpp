@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PaneQuickRename.h"
 #include "common/OperationOutcome.h"
 
 #include "cfgdlg.h"
@@ -15,6 +16,8 @@
 #include "pack.h"
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
+#include "common/ArchiveOperationController.h"
+#include "common/PackNames.h"
 #include "common/DiagnosticTextEncoding.h"
 #include "common/SalGetFullName.h"
 #include "common/SalPathWide.h"
@@ -678,7 +681,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const w
                         changesRoot = path;
 
                     //---  actual unpacking
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                     sally::operations::OutcomeScope outcome;
                     const auto unpacked = PackUncompress(MainWindow->HWindow, this, GetZIPArchive(), PluginData.GetInterface(),
                                        path.c_str(), GetZIPPath(), PanelSalEnumSelection, &data);
@@ -696,7 +699,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const w
                         if (!newDirs.empty())
                             RemoveEmptyDirsW(newDirs.c_str());
                     }
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
                     if (GetForegroundWindow() == MainWindow->HWindow) // for unknown reasons focus disappears from the panel when dragging to Explorer; return it
                         RestoreFocusInSourcePanel();
@@ -743,8 +746,7 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const w
     else // delete
     {
         //---  ask whether the user is sure they want to delete
-        HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
-                                               IMAGE_ICON, 32, 32, IconLRFlags));
+        HICON hIcon = SalLoadStockIcon(StockIcon::Delete, 32) /* delete icon (bundled) */;
         if (!Configuration.CnfrmFileDirDel ||
             CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
                         LoadStrW(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
@@ -805,14 +807,14 @@ void CFilesWindow::UnpackZIPArchive(CFilesWindow* target, BOOL deleteOp, const w
             //---  actual deletion
             if (!cancel)
             {
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                 if (PackDelFromArc(MainWindow->HWindow, this, GetZIPArchive(), PluginData.GetInterface(),
                                    GetZIPPath(), PanelSalEnumSelection, &data))
                 {                                                   // deletion succeeded
                     SetSel(FALSE, -1, TRUE);                        // explicit redraw
                     PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
                 }
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
                 //---  refresh directories that are not automatically refreshed
                 // change in the directory containing the archive
@@ -894,9 +896,9 @@ BOOL _ReadDirectoryTree(HWND parent, const std::wstring& basePath, const wchar_t
                 continue; // "." a ".."
 
             static DWORD lastBreakCheck = 0;
-            if (containsDirLinks != NULL && GetTickCount() - lastBreakCheck > 200)
+            if (containsDirLinks != NULL && SalGetTickCount() - lastBreakCheck > 200)
             {
-                lastBreakCheck = GetTickCount();
+                lastBreakCheck = SalGetTickCount();
                 if (UserWantsToCancelSafeWaitWindow())
                 {
                     *containsDirLinks = 2; // after interruption simulate an error to ensure the search immediately ends
@@ -1350,45 +1352,24 @@ void CFilesWindow::Pack(CFilesWindow* target, int pluginIndex, const wchar_t* pl
     //---  we are packing into a new file, ask for its name
     // The proposed archive name is UTF-16 from its source through the dialog. The
     // external packer receives a checked ANSI/short-path designator only at its ABI.
-    std::wstring fileBufW;
-
-    if (nameByItem) // if only one item (file/directory) is selected, the archive inherits its name
-    {
-        const size_t ext = nameByItemLeafW.find_last_of(L'.');
-        if (data.IsDirectory(0) || ext == std::wstring::npos)           // ".cvspass" is treated as an extension in Windows ...
-        {                                                               // subdirectory or no extension
-            fileBufW = nameByItemLeafW + L'.';
-        }
-        else
-        {
-            fileBufW = nameByItemLeafW.substr(0, ext + 1);
-        }
-    }
-    else
-    {
-        // build the default archive name
-        std::wstring parentW = sally::unicode::TrimTrailingPathSeparatorsW(std::wstring(sourcePath));
-        std::wstring directoryNameW;
-        if (CutDirectoryW(parentW, &directoryNameW))
-        {
-            fileBufW = directoryNameW + L'.';
-        }
-        else
-            fileBufW = LoadStrW(IDS_NEW_ARCHIVE);
-    }
+    std::wstring fileBufW = sally::archives::PackProposedStem(
+        PathFlavor::Windows,
+        nameByItem != FALSE,
+        nameByItem && data.IsDirectory(0),
+        nameByItemLeafW,
+        sourcePath,
+        LoadStrW(IDS_NEW_ARCHIVE));
 
     if (pluginIndex != -1)
     {
-        int i;
-        for (i = 0; i < PackerConfig.GetPackersCount(); i++)
+        const int foundPacker = sally::archives::FindPluginArchiverIndex(
+            PackerConfig.GetPackersCount(), pluginIndex,
+            [](int idx) { return PackerConfig.GetPackerType(idx); });
+        if (foundPacker != -1)
         {
-            if (PackerConfig.GetPackerType(i) == -pluginIndex - 1)
-            {
-                PackerConfig.SetPreferedPacker(i);
-                break;
-            }
+            PackerConfig.SetPreferedPacker(foundPacker);
         }
-        if (i == PackerConfig.GetPackersCount()) // the requested plugin was not found
+        else // the requested plugin was not found
         {
             std::wstring msg = FormatStrW(LoadStrW(IDS_PLUGINPACKERNOTFOUND), pluginName);
             gPrompter->ShowError(LoadStrW(IDS_PACKTITLE), msg.c_str());
@@ -1439,10 +1420,7 @@ _PACK_AGAIN:
     {
         if (!Configuration.QuickRenameSelectAll)
         {
-            const size_t dot = fileBufW.find_last_of(L'.');
-            if (dot != std::wstring::npos && dot > 0) // although ".cvspass" is technically an extension in Windows, Explorer selects the entire name, so we do the same
-                                                     //    if (dot != std::wstring::npos)
-                selectionEnd = (int)dot;
+            selectionEnd = PaneRenameSelectionEnd(fileBufW, false); // common/PaneQuickRename.h
             dlg.SetSelectionEnd(selectionEnd);
         }
         first = FALSE; // after an error we get the full filename, so select it entirely
@@ -1464,7 +1442,7 @@ _PACK_AGAIN:
             {
                 int containsDirLinks = 0;
                 gEnvironment->SetCurrentDirectory(sourcePath);
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                 GetAsyncKeyState(VK_ESCAPE); // initialize GetAsyncKeyState - see help
                 CreateSafeWaitWindow(LoadStrW(IDS_ANALYSINGDIRTREEESC), NULL, 3000, TRUE, NULL);
@@ -1475,7 +1453,7 @@ _PACK_AGAIN:
 
                 DestroySafeWaitWindow();
 
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                 SetCurrentDirectoryToSystem();
                 // the directory contains a link and cannot be combined with "delete files after packing":
                 // I can't handle the situation where packing a single file from the directory fails
@@ -1586,7 +1564,7 @@ _PACK_AGAIN:
                     sourceForPacker = sourceAnsi.WidePath;
                 }
                 gEnvironment->SetCurrentDirectory(sourcePath);
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                 sally::operations::OutcomeScope outcome;
                 const auto packed = PackerConfig.ExecutePacker(this, archiveForPacker.c_str(), PackerConfig.Move,
                                                sourceForPacker.c_str(), PanelEnumDiskSelection, &data, PanelEnumLastNameW);
@@ -1601,7 +1579,7 @@ _PACK_AGAIN:
                     SetSel(FALSE, -1, TRUE);                        // explicit redraw
                     PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); // sel-change notify
                 }
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                 SetCurrentDirectoryToSystem();
 
                 //---  refresh directories that are not automatically refreshed
@@ -1669,16 +1647,14 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
 
         if (pluginIndex != -1)
         {
-            int i2;
-            for (i2 = 0; i2 < UnpackerConfig.GetUnpackersCount(); i2++)
+            const int foundUnpacker = sally::archives::FindPluginArchiverIndex(
+                UnpackerConfig.GetUnpackersCount(), pluginIndex,
+                [](int idx) { return UnpackerConfig.GetUnpackerType(idx); });
+            if (foundUnpacker != -1)
             {
-                if (UnpackerConfig.GetUnpackerType(i2) == -pluginIndex - 1)
-                {
-                    UnpackerConfig.SetPreferedUnpacker(i2);
-                    break;
-                }
+                UnpackerConfig.SetPreferedUnpacker(foundUnpacker);
             }
-            if (i2 == UnpackerConfig.GetUnpackersCount()) // requested plugin not found
+            else // requested plugin not found
             {
                 std::wstring msg = FormatStrW(LoadStrW(IDS_PLUGINUNPACKERNOTFOUND), pluginName);
                 gPrompter->ShowError(LoadStrW(IDS_ERRORUNPACK), msg.c_str());
@@ -1688,38 +1664,22 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
         }
         else // choose the unpacker based on the extension
         {
-            CMaskGroup tmpmask;
-            if (UnpackerConfig.GetPreferedUnpacker() == -1)
-            { // if none is preferred, pick the first one (so users do not stare at an empty combo box)
-                UnpackerConfig.SetPreferedUnpacker(0);
-            }
-            if (UnpackerConfig.GetPreferedUnpacker() != -1)
-            {
-                tmpmask.SetMasksString(UnpackerConfig.GetUnpackerExt(UnpackerConfig.GetPreferedUnpacker()), TRUE);
-            }
-            else
-            {
-                tmpmask.SetMasksString(L"", TRUE);
-            }
-            int errpos = 0;
-            tmpmask.PrepareMasks(errpos);
-            // wide: file->Name/Ext are the same CP_ACP mirror audit A18 already
-            // flagged above (archiveNameW) - best-fit collisions can pick the wrong archive's
-            // unpacker. Match the audited wide name instead.
-            if (!tmpmask.AgreeMasks(archiveNameW.c_str(), NULL))
-            {
-                int i2;
-                for (i2 = 0; i2 < UnpackerConfig.GetUnpackersCount(); i2++)
-                {
-                    tmpmask.SetMasksString(UnpackerConfig.GetUnpackerExt(i2), TRUE);
+            std::vector<std::wstring> unpackerMasks;
+            unpackerMasks.reserve(UnpackerConfig.GetUnpackersCount());
+            for (int i2 = 0; i2 < UnpackerConfig.GetUnpackersCount(); i2++)
+                unpackerMasks.emplace_back(UnpackerConfig.GetUnpackerExt(i2));
+            const int chosen = sally::archives::UnpackPreselect(
+                UnpackerConfig.GetPreferedUnpacker(),
+                unpackerMasks,
+                [&](const std::wstring& masks) {
+                    CMaskGroup tmpmask;
+                    tmpmask.SetMasksString(masks.c_str(), TRUE);
+                    int errpos = 0;
                     tmpmask.PrepareMasks(errpos);
-                    if (tmpmask.AgreeMasks(archiveNameW.c_str(), NULL))
-                    {
-                        UnpackerConfig.SetPreferedUnpacker(i2);
-                        break;
-                    }
-                }
-            }
+                    return tmpmask.AgreeMasks(archiveNameW.c_str(), NULL) != FALSE;
+                });
+            if (chosen >= 0)
+                UnpackerConfig.SetPreferedUnpacker(chosen);
         }
         BOOL delArchiveWhenDone = FALSE;
     DO_AGAIN:
@@ -1775,7 +1735,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
                                                   FALSE, TRUE))
                 {
                     // launch the unpacker
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                     CDynamicStringImp archiveVolumes;
                     sally::operations::OutcomeScope outcome;
                     const auto unpacked = UnpackerConfig.ExecuteUnpacker(MainWindow->HWindow, this, archiveForUnpacker.c_str(), maskW.c_str(),
@@ -1836,7 +1796,7 @@ void CFilesWindow::Unpack(CFilesWindow* target, int pluginIndex, const wchar_t* 
                         }
                     }
                     if (operationDestination.Complete) operationDestination.Complete({sally::tabs::LocationKind::Disk, pathW, {}}, outcome.FullSuccess(unpacked != FALSE));
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
                     //---  refresh directories that are not automaticallyrefreshed
                     // change in the directory containing the archive (should not happen during unpack,
@@ -2028,9 +1988,9 @@ void CFilesWindow::AcceptChangeOnPathNotification(const wchar_t* path, BOOL incl
         }
         if (refresh)
         {
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
         }
     }
@@ -2060,7 +2020,7 @@ void CFilesWindow::IconOverlaysChangedOnPath(const wchar_t* path)
 {
     //  if ((int)(GetTickCount() - NextIconOvrRefreshTime) < 0)
     //    TRACE_I("CFilesWindow::IconOverlaysChangedOnPath: skipping notification for: " << path);
-    if ((int)(GetTickCount() - NextIconOvrRefreshTime) >= 0 &&             // refresh of icon overlays occurs at NextIconOvrRefreshTime; before that it makes no sense to track changes
+    if ((int)(SalGetTickCount() - NextIconOvrRefreshTime) >= 0 &&             // refresh of icon overlays occurs at NextIconOvrRefreshTime; before that it makes no sense to track changes
         !IconOvrRefreshTimerSet && !NeedIconOvrRefreshAfterIconsReading && // icon overlay refresh not scheduled yet
         Configuration.EnableCustomIconOverlays && Is(ptDisk) &&
         (UseSystemIcons || UseThumbnails) && IconCache != NULL &&
@@ -2069,7 +2029,7 @@ void CFilesWindow::IconOverlaysChangedOnPath(const wchar_t* path)
         // narrow best-fit mirror that could disagree with GetPathW() for a non-ASCII panel path.
         IsTheSamePath(path, GetPathW()))
     {
-        DWORD elapsed = GetTickCount() - LastIconOvrRefreshTime;
+        DWORD elapsed = SalGetTickCount() - LastIconOvrRefreshTime;
         if (elapsed < ICONOVR_REFRESH_PERIOD) // wait before the next icon overlay refresh so we do not refresh too often
         {
             // TRACE_I("CFilesWindow::IconOverlaysChangedOnPath: setting timer for refresh");
@@ -2091,7 +2051,7 @@ void CFilesWindow::IconOverlaysChangedOnPath(const wchar_t* path)
             // TRACE_I("CFilesWindow::IconOverlaysChangedOnPath: doing refresh: sleeping icon reader");
             SleepIconCacheThread();
             WaitOneTimeBeforeReadingIcons = 200; // during this time the icon reader waits before starting overlay loading; subsequent notifications from Tortoise SVN within 200 ms can be ignored
-            LastIconOvrRefreshTime = GetTickCount();
+            LastIconOvrRefreshTime = SalGetTickCount();
             NextIconOvrRefreshTime = LastIconOvrRefreshTime + WaitOneTimeBeforeReadingIcons;
             WakeupIconCacheThread();
             // TRACE_I("CFilesWindow::IconOverlaysChangedOnPath: doing refresh: icon reader is awake again");

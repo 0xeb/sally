@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "IFileSystem.h"
@@ -8,8 +9,6 @@
 
 namespace sally::filelist
 {
-    // The caller owns/closes the handle. Its exclusive write sharing prevents
-    // another writer from appending between the saved length and rollback.
     class OutputTransaction
     {
         IFileSystem& Files;
@@ -68,4 +67,4 @@ namespace sally::filelist
 
         bool MayDeleteFailedOutput() const { return !Existed; }
     };
-} // namespace sally::filelist
+}

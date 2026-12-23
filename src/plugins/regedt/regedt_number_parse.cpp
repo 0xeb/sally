@@ -62,7 +62,7 @@ bool ParseUnsigned(std::basic_string_view<Char> text, unsigned base,
     value = staged;
     return true;
 }
-} // namespace
+}
 
 bool ParseRegedtUnsignedDecimal(std::string_view text, std::uint64_t& value) noexcept
 {

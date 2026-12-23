@@ -1,0 +1,104 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automatisation", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Automatise les tâches régulières à l'aide de scripts.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Erreur de script d'automatisation", "translated": true},
+    "IDS_LINE": {"text": "Ligne:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Colonne:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Erreur:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Exécuter le script désigné", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Progression de l'opération", "translated": true},
+    "IDS_SOURCE": {"text": "Source:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Ouvrir le menu de script", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(pas de script)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Impossible d'exécuter le script '%s'.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Erreur inconnue.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Interrompre", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t&Déboguer\t2\t&Annuler", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Répertoire du script", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Sélectionnez le répertoire d'enregistrement du script.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Interrompre le script", "translated": true},
+    "IDS_ABORTTIP": {"text": "Interrompre l'exécution du script\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {
+      "text": "La fenêtre Sally est bloquée par le module Automatisation. Veuillez terminer le script en, cours d'exécution.",
+      "translated": true
+    },
+    "IDS_ENGINECREATEFAIL": {"text": "Echec du lancement du moteur de scripting.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Archive invalide.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Impossible de fermer le chemin en cours.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Le chemin a été tronqué.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {
+      "text": "Modification de la propriété ou appel de la méthode %s impossible si la fenêtre est ouverte.",
+      "translated": true
+    },
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {
+      "text": "Modification de la propriété ou appel de la méthode %s impossible si la fenêtre est cachée.",
+      "translated": true
+    },
+    "IDS_E_PLUGLOADFAIL": {"text": "Chargement du module impossible.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Echec du module.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Impossible de déplacer le fichier vers le cache disque.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Erreur de syntaxe dans le masque de fichier.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Seul des composants peuvent être ajoutés au conteneur.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Impossible d'ajouter des formulaires au conteneur.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "L'exécution du script a été interrompue par l'utilisateur.", "translated": true},
+    "4000": {"text": "Ajouter un dossier de scripts", "translated": true},
+    "4001": {"text": "Modifier le dossier de scripts", "translated": true},
+    "4002": {"text": "Retirer le dossier de scripts de la liste", "translated": true},
+    "4003": {"text": "Monter le dossier de scripts", "translated": true},
+    "4004": {"text": "Descendre le dossier de scripts", "translated": true},
+    "4005": {"text": "Parcourir les dossiers de scripts", "translated": true},
+    "4006": {"text": "Insérer la variable du dossier de Sally", "translated": true},
+    "4007": {"text": "Insérer une variable d’environnement", "translated": true},
+    "4090": {"text": "Palette de commandes", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Boîte d'entrée",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Invite:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "OK", "translated": true},
+        "2": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuration de l'automatisation",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "Répertoires des &scripts:", "translated": true, "rect": [8, 9, 81, 8]},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Activer le &débogage de script", "translated": true, "rect": [8, 102, 110, 10]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true},
+        "IDHELP": {"text": "&Aide", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Parcourir…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Répertoire de Sally", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Variable d'environnement", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -7,6 +7,7 @@
 #endif
 
 #include "viewer.h"
+#include "common/IModuleLoader.h"
 #include "command_actions.h"
 #include "viewer_modal_origin.h"
 #include "clipboard_image_policy.h"
@@ -90,20 +91,18 @@ constexpr UINT MaximumAnimationDelayMs = 60000;
 constexpr wchar_t HistogramWindowClassName[] = L"SallyPictViewHistogramWindow";
 constexpr int CopyToLineCount = static_cast<int>(ViewerCopyToHistoryEntryCount);
 constexpr UINT_PTR CaptureTimerId = 2;
-constexpr UINT_PTR CursorTimerId = 3;   // hides the cursor in full screen
-constexpr UINT_PTR EdgeScrollTimerId = 4; // scrolls while a selection is dragged past the edge
-constexpr UINT_PTR MarqueeTimerId = 5;    // moves the selection outline while a selection is shown
-constexpr UINT_PTR LoadResultTimerId = 6; // owner-thread mailbox drain while decoding
+constexpr UINT_PTR CursorTimerId = 3;
+constexpr UINT_PTR EdgeScrollTimerId = 4;
+constexpr UINT_PTR MarqueeTimerId = 5;
+constexpr UINT_PTR LoadResultTimerId = 6;
 constexpr UINT FullScreenCursorDelayMs = 3000;
 constexpr UINT EdgeScrollIntervalMs = 50;
 constexpr UINT MarqueeIntervalMs = 100;
 constexpr int CaptureHotKeyId = 0x7057;
 constexpr int MinimumManualZoomPercent = 1;
-constexpr int MaximumManualZoomPercent = 1600; // as the old PictView (and Photoshop)
+constexpr int MaximumManualZoomPercent = 1600;
 const wchar_t OpenImagePatterns[] = L"*.bmp;*.dib;*.gif;*.ico;*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.tif;*.tiff;*.wdp;*.jxr;*.dds";
 
-// An explicit Recent Directory must override the shell's remembered folder.
-// OPENFILENAME::lpstrInitialDir is only a suggestion on current Windows.
 HRESULT ChooseImageFromRecentDirectory(HWND owner, const std::wstring& directory, std::wstring& selectedPath)
 {
     ComPtr<IFileOpenDialog> dialog;
@@ -135,10 +134,6 @@ HRESULT ChooseImageFromRecentDirectory(HWND owner, const std::wstring& directory
     return S_OK;
 }
 
-// Runs the Open or Save common dialog with a name buffer that grows on demand. comdlg32 has no
-// path ceiling of its own: when the name does not fit it fails with FNERR_BUFFERTOOSMALL (and the
-// Open dialog stores the length it needs in the buffer's first WORD), so the dialog is shown
-// again with a larger buffer. 'fileName' is the initial name in, the chosen name out.
 bool RunFileNameDialog(OPENFILENAMEW& ofn, bool save, std::wstring& fileName)
 {
     constexpr size_t initialCapacity = 1024;
@@ -182,8 +177,6 @@ constexpr int StatusPartSample = 3;
 constexpr int StatusPartCount = 4;
 constexpr int StatusIconIds[] = {IDI_SB_CURSOR, IDI_SB_SIZE, IDI_SB_ANCHOR, IDI_SB_PIPETTE};
 
-// Command IDs are PictView's own (pictview.rh2): the menu templates, the toolbar and
-// WM_COMMAND all use them, as the old viewer did.
 enum ViewerCommand
 {
     CmdCommandPalette = CMD_COMMAND_PALETTE,
@@ -297,14 +290,12 @@ ZoomMode ZoomModeFromPreference(ViewerDefaultZoomMode mode)
     }
 }
 
-// Enablers: one DWORD per state, read by the Sally menu and toolbar. The templates hold the
-// index; LoadFromTemplate and InsertItem2 resolve it against each window's own array.
 enum ViewerEnabler
 {
-    vweAlwaysEnabled, // index 0 means "no enabler"
+    vweAlwaysEnabled,
     vweActionsAvailable,
     vweFileOpened,
-    vweFileOpened2, // opened from a file (not clipboard or capture)
+    vweFileOpened2,
     vwePaste,
     vwePrevPage,
     vweNextPage,
@@ -326,7 +317,6 @@ enum ViewerEnabler
 
 #define PV_ENABLER(index) reinterpret_cast<DWORD*>(static_cast<uintptr_t>(index))
 
-// Toolbar bitmap indexes (res/tb16.bmp, res/tb256.bmp).
 constexpr int IDX_TB_ZOOMNUMBER = -3;
 constexpr int IDX_TB_TERMINATOR = -2;
 constexpr int IDX_TB_SEPARATOR = -1;
@@ -369,7 +359,6 @@ constexpr BYTE MenuSkill = MNTS_B | MNTS_I | MNTS_A;
 MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
     {MNTT_PB, -1, MenuSkill, 0, -1, 0, nullptr},
 
-    // File
     {MNTT_PB, IDS_MENU_FILE, MenuSkill, CML_FILE, -1, 0, nullptr},
     {MNTT_IT, IDS_MENU_FILE_OPEN, MenuSkill, CmdOpen, IDX_TB_OPEN, 0, PV_ENABLER(vweNotLoading)},
     {MNTT_IT, IDS_MENU_FILE_REFRESH, MenuSkill, CmdReload, -1, 0, PV_ENABLER(vweFileOpened2)},
@@ -418,7 +407,6 @@ MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
     {MNTT_IT, IDS_MENU_FILE_EXIT, MenuSkill, CmdClose, -1, 0, nullptr},
     {MNTT_PE},
 
-    // Edit
     {MNTT_PB, IDS_MENU_EDIT, MenuSkill, CML_EDIT, -1, 0, nullptr},
     {MNTT_IT, IDS_MENU_EDIT_COPY, MenuSkill, CmdCopy, IDX_TB_COPY, 0, PV_ENABLER(vweFileOpened)},
     {MNTT_IT, IDS_MENU_EDIT_PASTE, MenuSkill, CmdPaste, IDX_TB_PASTE, 0, PV_ENABLER(vwePaste)},
@@ -436,7 +424,6 @@ MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
     {MNTT_IT, IDS_MENU_EDIT_FLIPV, MenuSkill, CmdFlipVertical, IDX_TB_FLIPV, 0, PV_ENABLER(vweFileOpened)},
     {MNTT_PE},
 
-    // View
     {MNTT_PB, IDS_MENU_VIEW, MenuSkill, CML_VIEW, -1, 0, nullptr},
     {MNTT_IT, IDS_MENU_VIEW_ZOOMIN, MenuSkill, CmdZoomIn, IDX_TB_ZOOMIN, 0, PV_ENABLER(vweFileOpened)},
     {MNTT_IT, IDS_MENU_VIEW_ZOOMOUT, MenuSkill, CmdZoomOut, IDX_TB_ZOOMOUT, 0, PV_ENABLER(vweFileOpened)},
@@ -465,7 +452,6 @@ MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
     {MNTT_PE},
     {MNTT_PE},
 
-    // Tools
     {MNTT_PB, IDS_MENU_TOOLS, MenuSkill, CML_TOOLS, -1, 0, nullptr},
     {MNTT_IT, IDS_PV_COMMAND_PALETTE, MenuSkill, CmdCommandPalette, -1, 0, PV_ENABLER(vweActionsAvailable)},
     {MNTT_IT, IDS_MENU_TOOLS_HAND, MenuSkill, CmdToolHand, IDX_TB_HAND, 0, PV_ENABLER(vweFileOpened)},
@@ -476,7 +462,6 @@ MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
     {MNTT_IT, IDS_MENU_TOOLS_OPTIONS, MenuSkill, CmdConfiguration, -1, 0, nullptr},
     {MNTT_PE},
 
-    // Help
     {MNTT_PB, IDS_MENU_HELP, MenuSkill, CML_HELP, -1, 0, nullptr},
     {MNTT_IT, IDS_MENU_HELP_CONTENTS, MenuSkill, CmdHelpContents, IDX_TB_HELP, 0, nullptr},
     {MNTT_IT, IDS_MENU_HELP_INDEX, MenuSkill, CmdHelpIndex, -1, 0, nullptr},
@@ -485,7 +470,7 @@ MENU_TEMPLATE_ITEM MainMenuTemplate[] = {
     {MNTT_IT, IDS_MENU_HELP_ABOUT, MenuSkill, CmdAbout, -1, 0, nullptr},
     {MNTT_PE},
 
-    {MNTT_PE}, // terminator
+    {MNTT_PE},
 };
 
 MENU_TEMPLATE_ITEM ContextMenuTemplate[] = {
@@ -510,7 +495,7 @@ MENU_TEMPLATE_ITEM ContextMenuTemplate[] = {
     {MNTT_IT, IDS_MENU_FILE_DELETE, MenuSkill, CmdDeleteFile, -1, 0, PV_ENABLER(vweFileOpened2)},
     {MNTT_SP, -1, MenuSkill, 0, -1, 0, nullptr},
     {MNTT_IT, IDS_MENU_VIEW_FULLSCREEN, MenuSkill, CmdFullScreen, IDX_TB_FULLSCREEN, 0, PV_ENABLER(vweFileOpened)},
-    {MNTT_PE}, // terminator
+    {MNTT_PE},
 };
 
 struct PipetteSample
@@ -520,7 +505,7 @@ struct PipetteSample
     uint8_t Red = 0;
     uint8_t Green = 0;
     uint8_t Blue = 0;
-    int Index = -1; // the palette index of an indexed image, -1 when unknown
+    int Index = -1;
 };
 
 struct ToolbarButton
@@ -566,7 +551,6 @@ const ToolbarButton ToolbarButtons[] = {
     {IDX_TB_TERMINATOR},
 };
 
-// The zoom button's drop-down presets, in hundredths of a percent.
 constexpr auto& ZoomPresets = ViewerZoomPresets;
 
 constexpr UINT_PTR RebarBandMenu = 1;
@@ -723,7 +707,7 @@ std::uint64_t CurrentRecentHistoryEpoch()
     std::lock_guard<std::mutex> lock(RecentHistoryMutex);
     return RecentHistoryEpoch;
 }
-void AdvanceRecentHistoryEpoch() // RecentHistoryMutex held
+void AdvanceRecentHistoryEpoch()
 {
     if (RecentHistoryEpoch != UINT64_MAX) ++RecentHistoryEpoch;
 }
@@ -749,9 +733,8 @@ void RecentHistoryChanged() noexcept
         for (const auto window : ViewerWindows.Snapshot())
             PostMessageW(window, WM_PICTVIEW_REFRESH_MAIN_MENU, 0, 0);
     }
-    catch (...) {} // no partial model publication; old rows revalidate actual membership
+    catch (...) {}
 }
-
 
 std::wstring LastWin32ErrorText(const wchar_t* action, DWORD error)
 {
@@ -1001,7 +984,6 @@ bool RemoveRecentEntry(std::array<std::wstring, EntryCount>& entries, const std:
     return false;
 }
 
-// The folder of 'path' changed: Sally refreshes the panels that show it.
 void NotifyPathChanged(const std::wstring& path)
 {
     const std::wstring directory = DirectoryFromPath(path);
@@ -1371,7 +1353,6 @@ UINT ImageErrorSummaryId(ImageErrorCode code)
     }
 }
 
-// A translated summary of the error, then the engine's own diagnostic and its HRESULT.
 std::wstring ImageErrorText(const ImageError& error)
 {
     std::wostringstream text;
@@ -2565,7 +2546,6 @@ ViewerHistogramChannel SanitizeHistogramChannel(ViewerHistogramChannel channel)
 
 ViewerHistogramPreferences SanitizeHistogramPreferences(ViewerHistogramPreferences preferences)
 {
-    // Whole multiples of 256 pixels wide, as the window keeps them.
     preferences.ChartWidth = std::clamp((preferences.ChartWidth + 128) & ~0xFF, 256, 4096);
     preferences.ChartHeight = std::clamp(preferences.ChartHeight, 60, 4000);
     preferences.Channel = SanitizeHistogramChannel(preferences.Channel);
@@ -2588,17 +2568,13 @@ ViewerMetadataDetailsPreferences SanitizeMetadataDetailsPreferences(ViewerMetada
     return preferences;
 }
 
-// ------------------------------------------------------------------------------------------
-// Histogram window: the old PictView's, on Sally's tool bar. A drop-down picks the channel shown
-// as bars; a toggle draws the other channels as curves over it; a tone band runs underneath.
-
 constexpr int HistogramSeparatorHeight = 3;
 constexpr int HistogramToneBandHeight = 16;
 constexpr DWORD HistogramCmdChannelButton = 100;
-constexpr DWORD HistogramCmdFirstChannel = HistogramFirstChannelCommand; // + ViewerHistogramChannel
+constexpr DWORD HistogramCmdFirstChannel = HistogramFirstChannelCommand;
 constexpr DWORD HistogramCmdOtherChannels = HistogramOtherChannelsCommand;
 constexpr int IDX_TB_OTHERCHANNELS = 28;
-constexpr int IDX_TB_FIRSTCHANNEL = 29; // + ViewerHistogramChannel: luminosity, red, green, blue, RGB
+constexpr int IDX_TB_FIRSTCHANNEL = 29;
 
 struct HistogramWindowState
 {
@@ -2610,7 +2586,7 @@ struct HistogramWindowState
     HIMAGELIST GrayImages = nullptr;
     HIMAGELIST HotImages = nullptr;
     std::wstring ChannelText;
-    int FrameWidth = 0; // window width minus the chart width
+    int FrameWidth = 0;
     HWND Window = nullptr;
     std::shared_ptr<const ActionConnection> Connection;
     std::uint64_t Endpoint = 0, Epoch = 1;
@@ -2619,7 +2595,7 @@ struct HistogramWindowState
 
 UINT HistogramChannelTextId(ViewerHistogramChannel channel)
 {
-    return IDS_HIST_LUMINOSITY + static_cast<UINT>(channel); // Luminosity, Red, Green, Blue, RGB
+    return IDS_HIST_LUMINOSITY + static_cast<UINT>(channel);
 }
 
 int HistogramToolbarHeight(const HistogramWindowState* state)
@@ -2627,7 +2603,6 @@ int HistogramToolbarHeight(const HistogramWindowState* state)
     return state != nullptr && state->Toolbar != nullptr ? state->Toolbar->GetNeededHeight() : 0;
 }
 
-// The chart's place in the client area: under the tool bar, inside a one-pixel sunken edge.
 RECT HistogramChartRect(HWND hwnd, const HistogramWindowState* state)
 {
     RECT client = {};
@@ -2682,7 +2657,6 @@ void PaintHistogramChart(HDC dc, const RECT& chart, const HistogramWindowState& 
         }
     }
 
-    // The 3D separator, then the tone band of the shown channel.
     const COLORREF separator[3] = {GetSysColor(COLOR_3DHILIGHT), GetSysColor(COLOR_3DFACE), GetSysColor(COLOR_3DSHADOW)};
     for (int k = 0; k < HistogramSeparatorHeight; ++k)
         fill(0, height + k, width, height + k + 1, separator[k]);
@@ -2712,7 +2686,6 @@ void PaintHistogramWindow(HWND hwnd, HistogramWindowState* state)
         RECT edge = HistogramChartRect(hwnd, state);
         InflateRect(&edge, 1, 1);
         const RECT chart = HistogramChartRect(hwnd, state);
-        // Composed off-screen, as the viewer is, so channel changes do not flicker.
         const int width = chart.right - chart.left;
         const int height = chart.bottom - chart.top;
         HDC memory = width > 0 && height > 0 ? CreateCompatibleDC(dc) : nullptr;
@@ -2794,8 +2767,6 @@ void HistogramCommand(HWND hwnd, HistogramWindowState* state, DWORD command)
     InvalidateRect(hwnd, nullptr, FALSE);
 }
 
-// The viewer thread owns these states until its message loop has unwound, even
-// when a nested palette closes the HWND with provider callbacks still leased.
 SallyActionStatusV1 SALLY_ACTION_CALL CaptureHistogramActions(void* data, SallyActionStateV1* result) noexcept
 {
     const auto& state = *static_cast<HistogramWindowState*>(data);
@@ -2831,7 +2802,7 @@ SallyActionStatusV1 SALLY_ACTION_CALL ExecuteHistogramAction(void* data, std::ui
         if (status != SALLY_ACTION_OK) return status;
         if (!(query.Flags & SALLY_ACTION_AVAILABLE)) return SALLY_ACTION_UNAVAILABLE;
         const auto action = HistogramActionForAdapter(adapter);
-        if (action->Command == CMD_COMMAND_PALETTE) return SALLY_ACTION_UNSUPPORTED; // explicit palette metadata uses the host service
+        if (action->Command == CMD_COMMAND_PALETTE) return SALLY_ACTION_UNSUPPORTED;
         HistogramCommand(state.Window, &state, action->Command);
         return SALLY_ACTION_OK;
     }
@@ -2872,7 +2843,7 @@ bool RouteHistogramCommand(HistogramWindowState& state, unsigned command, std::u
 {
     const auto action = HistogramActionForCommand(command);
     if (!action || !state.Connection) return false;
-    if (state.MenuActive) return true; // reject raw commands pumped while the menu owns input
+    if (state.MenuActive) return true;
     SallyActionOriginV1 origin{};
     if (captured) origin = *captured;
     else if (!CaptureHistogramOrigin(state, source, origin)) return true;
@@ -2893,7 +2864,7 @@ bool RouteHistogramKey(HistogramWindowState& state, WPARAM key, LPARAM flags)
     if (flags & (1ll << 30)) input.Flags |= SALLY_ACTION_INPUT_REPEAT;
     std::uint32_t disposition = SALLY_ACTION_SUPPRESSED;
     state.Connection->Host.HandleKey(state.Connection->Connection, state.Endpoint, &input, &disposition);
-    return true; // the connected resolver owns all migrated keys, including explicit unbinding
+    return true;
 }
 std::wstring HistogramShortcut(const HistogramWindowState& state, const ViewerActionDefinition& action)
 {
@@ -3028,7 +2999,7 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     case WM_CREATE:
         if (state == nullptr || !CreateHistogramToolbar(hwnd, state))
         {
-            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); // retained by the viewer thread
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             return -1;
         }
         InitializeHistogramActions(hwnd, *state);
@@ -3037,7 +3008,6 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     case WM_SIZING:
         if (state != nullptr)
         {
-            // The chart stays a whole multiple of 256 pixels wide.
             RECT* rect = reinterpret_cast<RECT*>(lParam);
             const int width = (std::max)(static_cast<int>((rect->right - rect->left - state->FrameWidth + 128) & ~0xFF), 256) + state->FrameWidth;
             if (wParam == WMSZ_LEFT || wParam == WMSZ_TOPLEFT || wParam == WMSZ_BOTTOMLEFT)
@@ -3142,7 +3112,6 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         break;
 
     case WM_CLOSE:
-        // Modal over its viewer, as in the old PictView.
         if (state != nullptr && state->Owner != nullptr)
         {
             EnableWindow(state->Owner, TRUE);
@@ -3163,7 +3132,7 @@ LRESULT CALLBACK HistogramWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         return 0;
 
     case WM_NCDESTROY:
-        if (state) state->Window = nullptr; // callback storage is owned by the outer viewer-thread lifetime
+        if (state) state->Window = nullptr;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
         break;
     }
@@ -3195,7 +3164,6 @@ bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST
     if (!EnsureHistogramWindowClass())
         return false;
 
-    // Reclaim closed endpoints only after the host confirms every callback lease drained.
     windows.erase(std::remove_if(windows.begin(), windows.end(), [](const auto& retired) {
         if (retired->Window) return false;
         if (!retired->Connection || !retired->Endpoint) return true;
@@ -3218,9 +3186,7 @@ bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST
                                 ModuleInstance, raw);
     if (hwnd == nullptr)
         return false;
-    // The viewer retains the state beyond HWND destruction until leases drain.
 
-    // The window is sized around the remembered chart size.
     RECT window = {};
     GetWindowRect(hwnd, &window);
     const RECT chart = HistogramChartRect(hwnd, raw);
@@ -3230,7 +3196,6 @@ bool ShowHistogramWindow(HWND owner, const ImageHistogram& histogram, HIMAGELIST
     int chartHeight = preferences.ChartHeight;
     if (preferences.WindowX < 0)
     {
-        // First use: the old 256 x 119 pixels, scaled to the screen (in whole 256-pixel steps).
         HDC screen = GetDC(owner);
         const UINT dpi = screen != nullptr ? static_cast<UINT>(GetDeviceCaps(screen, LOGPIXELSY)) : 96;
         if (screen != nullptr)
@@ -3330,7 +3295,7 @@ DWORD WINAPI ViewerLoadWorkerProc(void* param)
                         result->Metadata = open.Document->Metadata();
                         DecodeOptions decodeOptions;
                         decodeOptions.ApplyOrientation = request->ApplyExifOrientation;
-                        decodeOptions.KeepPaletteIndices = true; // the pipette shows the index
+                        decodeOptions.KeepPaletteIndices = true;
                         decodeOptions.Progress = [mailbox = request->Mailbox, sequence = request->Sequence](uint32_t percent) {
                             mailbox->PublishProgress(sequence, percent);
                         };
@@ -3452,8 +3417,6 @@ private:
     void ResumeActionAnimation()
     {
         if (!m_actionAnimationPauses || --m_actionAnimationPauses != 0) return;
-        // m_animationPlaying is the current user intent. Frame/animation commands
-        // may change it while timers are suspended; never restore an old intent.
         if (!m_animationPlaying || !m_hwnd || m_loadState.Loading || !CanAnimate()) return;
         if (!ScheduleAnimationTimer()) m_animationPlaying = false;
         UpdateStatus();
@@ -3505,7 +3468,7 @@ private:
     void ExecuteRecentAction(const RecentAction& action)
     {
         if (!RecentActionAvailable(action)) return;
-        const auto path = action.Path; // own the parameter before any dialog/message pump
+        const auto path = action.Path;
         TouchActions();
         if (action.Kind == RecentActionKind::File)
             QueueFileLoad(path, !m_surface.Pixels.empty(), true);
@@ -3524,7 +3487,6 @@ private:
         const bool recent = (command >= CmdRecentFileFirst && command <= CmdRecentFileLast) ||
             (command >= CmdRecentDirectoryFirst && command <= CmdRecentDirectoryLast);
         if (!recent) return false;
-        // A raw ordinal without the original popup never becomes an action.
         if (m_actionPopupActive || m_actionMenuActive || !m_actionMenuPending || m_actionMenuDelivered) return true;
         const auto found = m_recentMenu.find(command);
         if (found == m_recentMenu.end() || found->second.first != CurrentRecentHistoryEpoch()) return true;
@@ -3540,13 +3502,13 @@ private:
                     ActionText(captured.Id.c_str()), &origin);
             }
         }
-        else ExecuteRecentAction(captured); // older hosts still use the captured path, never today's ordinal
+        else ExecuteRecentAction(captured);
         return true;
     }
     void InitializeActions()
     {
         m_actionConnection = GetActionConnection();
-        if (!m_actionConnection) return; // older hosts retain the existing defaults
+        if (!m_actionConnection) return;
         CaptureMainDestination();
         m_actionSourceContext = HasSourceNavigation();
         SallyActionEndpointV1 endpoint{};
@@ -3631,7 +3593,7 @@ private:
         if (action->Command == CmdToggleSourceSelection && viewer.m_sourceSelection.Selected()) query->Flags |= SALLY_ACTION_CHECKED;
         if (action->ZoomHundredths && viewer.m_zoomMode == ZoomMode::Manual &&
             std::abs(viewer.m_manualZoom * 10000.0 - action->ZoomHundredths) < 0.01) query->Flags |= SALLY_ACTION_CHECKED;
-        query->ReasonLength = 0; // the host supplies its localized unavailable explanation
+        query->ReasonLength = 0;
         return SALLY_ACTION_OK;
     }
     static SallyActionStatusV1 SALLY_ACTION_CALL ExecuteAction(void* data, std::uint64_t adapter,
@@ -3698,8 +3660,6 @@ private:
         const auto action = ViewerActionForCommand(command);
         if (!action || !m_actionConnection) return false;
         if (m_actionPopupActive || m_actionMenuActive || (m_actionMenuPending && (m_actionMenuDelivered || !m_actionMenuOriginValid))) return true;
-        // Retained menu origins cannot survive a second metadata submission.
-        // The menu-entry boundary already synchronized before capturing them.
         if (command == CmdCommandPalette && !m_actionMenuPending) SynchronizeRecentActions(true);
         SallyActionOriginV1 origin{};
         if (!control && m_actionMenuOriginValid) origin = m_actionMenuOrigin;
@@ -3710,7 +3670,7 @@ private:
         }
         if (m_actionMenuPending) m_actionMenuDelivered = true;
         m_actionConnection->Host.InvokeAction(m_actionConnection->Connection, m_actionEndpoint, ActionText(action->Id), &origin);
-        return true; // a connected but quiesced/unbound family never reaches the old handler
+        return true;
     }
     bool HandleActionKey(WPARAM key, LPARAM flags)
     {
@@ -3800,10 +3760,8 @@ private:
 
         case WM_SIZE:
             if (m_capturePending && wParam != SIZE_MINIMIZED)
-                CancelPendingScreenCapture(); // the user brought the viewer back, as before
+                CancelPendingScreenCapture();
             Layout();
-            // Fit zoom depends on the restored/resized content rectangle. Capture
-            // installs its surface while minimized, before this layout is known.
             if (wParam != SIZE_MINIMIZED)
                 UpdateStatus();
             InvalidateRect(m_hwnd, nullptr, TRUE);
@@ -3840,9 +3798,9 @@ private:
 
         case WM_ACTIVATE:
             if (LOWORD(wParam) == WA_INACTIVE && HostGeneral != nullptr)
-                HostGeneral->SkipOneActivateRefresh(); // leaving the viewer does not refresh Sally's panels
+                HostGeneral->SkipOneActivateRefresh();
             if (LOWORD(wParam) != WA_INACTIVE && !m_loadState.Loading)
-                m_sourceSelection.Refresh(m_sourceNavigation); // the selection may have changed in Sally meanwhile
+                m_sourceSelection.Refresh(m_sourceNavigation);
             UpdateCommands();
             break;
 
@@ -3960,7 +3918,6 @@ private:
             return 0;
 
         case WM_LBUTTONDBLCLK:
-            // Double-click toggles full screen (Hand or Pick Color, no modifier keys).
             if ((m_tool == ViewerTool::Hand || m_tool == ViewerTool::Pipette) && (wParam & (MK_CONTROL | MK_SHIFT)) == 0 &&
                 !m_surface.Pixels.empty())
             {
@@ -4071,8 +4028,6 @@ private:
         return false;
     }
 
-    // The frame is Sally's: its menu bar and tool bar sit in a rebar above the image, the menus
-    // come from PictView's templates and every item is enabled through m_enablers.
     bool CreateChildControls()
     {
         HDC dc = GetDC(m_hwnd);
@@ -4080,7 +4035,7 @@ private:
         if (dc != nullptr)
             ReleaseDC(m_hwnd, dc);
 
-        DragAcceptFiles(m_hwnd, TRUE); // an image dropped on the viewer opens in it
+        DragAcceptFiles(m_hwnd, TRUE);
         m_hScroll = CreateWindowExW(0, L"SCROLLBAR", nullptr, WS_CHILD | SBS_HORZ, 0, 0, 0, 0, m_hwnd, nullptr, ModuleInstance, nullptr);
         m_vScroll = CreateWindowExW(0, L"SCROLLBAR", nullptr, WS_CHILD | SBS_VERT, 0, 0, 0, 0, m_hwnd, nullptr, ModuleInstance, nullptr);
         PluginDarkMode_ApplyListTreeThemeRecursive(m_hScroll);
@@ -4188,8 +4143,6 @@ private:
         return added;
     }
 
-    // The menu bar is the first band; the tool bar starts its own row below it (RBBS_BREAK)
-    // and takes the full width.
     void InsertRebarBand(HWND child, UINT id, int width, int height, int position, bool newRow)
     {
         REBARBANDINFOW band = {};
@@ -4350,7 +4303,7 @@ private:
             for (const auto unit : DisplayRecentPath(captured.Path))
             {
                 text += unit;
-                if (unit == L'&') text += L'&'; // path ampersands are data, not menu mnemonics
+                if (unit == L'&') text += L'&';
             }
             if (connected && !captured.Id.empty())
             {
@@ -4367,8 +4320,6 @@ private:
                 published = status == SALLY_ACTION_OK || status == SALLY_ACTION_BUFFER_TOO_SMALL;
             }
             item.String = text.data(); item.ID = command;
-            // A popup's own modal capture must not grey its items. Execution
-            // still checks capture again after the menu has released it.
             item.State = RecentActionAvailable(captured, true) && published ? 0 : MENU_STATE_GRAYED;
             popup->InsertItem(0xFFFFFFFF, TRUE, &item);
             any = true;
@@ -4544,7 +4495,6 @@ private:
             RECT rebarRect = {};
             GetWindowRect(m_rebar, &rebarRect);
             toolbarHeight = rebarRect.bottom - rebarRect.top;
-            // +4: the rebar leaves its last pixels unpainted when the window widens.
             MoveWindow(m_rebar, 0, 0, client.right - client.left + 4, toolbarHeight, TRUE);
         }
 
@@ -4567,8 +4517,6 @@ private:
         LayoutScrollBars();
     }
 
-    // Shows a scrollbar for each axis along which the image is larger than the view; the image
-    // gets the rest of the area. Returns whether the image area changed.
     bool LayoutScrollBars()
     {
         const RECT before = m_content;
@@ -4576,7 +4524,7 @@ private:
         const int barHeight = GetSystemMetrics(SM_CYHSCROLL);
         bool horizontal = false;
         bool vertical = false;
-        for (int pass = 0; pass < 3; ++pass) // a bar on one axis can make the other one needed
+        for (int pass = 0; pass < 3; ++pass)
         {
             m_content = m_imageArea;
             if (vertical)
@@ -4644,7 +4592,7 @@ private:
         const int viewSize = horizontal ? RectWidth(m_content) : RectHeight(m_content);
         int& pan = horizontal ? m_panX : m_panY;
         SCROLLINFO info = {sizeof(info)};
-        info.fMask = SIF_TRACKPOS; // 32-bit thumb position (the message carries only 16 bits)
+        info.fMask = SIF_TRACKPOS;
         GetScrollInfo(bar, SB_CTL, &info);
         const ViewerScrollAxis axis = ScrollAxisFromPan(drawSize, viewSize, pan);
         const int position = ScrollPositionForRequest(request, axis.Position, info.nTrackPos, drawSize, viewSize);
@@ -4914,9 +4862,6 @@ private:
         return compositedPixels.data();
     }
 
-    // The frame is composed off-screen and copied to the window in one step, so the background
-    // never shows on its own between the fill and the (slow, HALFTONE) stretch of the image:
-    // that showed as a flicker on every repaint, e.g. when Space moves to the next image.
     void Paint()
     {
         if (LayoutScrollBars())
@@ -4935,14 +4880,14 @@ private:
         {
             if (memory != nullptr)
                 DeleteDC(memory);
-            PaintFrame(dc, area); // no memory for a back buffer: draw directly
+            PaintFrame(dc, area);
             EndPaint(m_hwnd, &ps);
             UpdateMarqueeTimer();
             return;
         }
 
         HGDIOBJ previous = SelectObject(memory, bitmap);
-        SetViewportOrgEx(memory, -area.left, -area.top, nullptr); // keep window coordinates
+        SetViewportOrgEx(memory, -area.left, -area.top, nullptr);
         PaintFrame(memory, area);
         BitBlt(dc, area.left, area.top, width, height, memory, area.left, area.top, SRCCOPY);
         SelectObject(memory, previous);
@@ -4952,16 +4897,12 @@ private:
         UpdateMarqueeTimer();
     }
 
-    // The selection outline moves while a selection is shown. Paint starts the timer
-    // when it has drawn one; the tick stops it once the selection is gone.
     void UpdateMarqueeTimer()
     {
         if (HasCropSelection() && !m_marqueeRunning)
             m_marqueeRunning = SetTimer(m_hwnd, MarqueeTimerId, MarqueeIntervalMs, nullptr) != 0;
     }
 
-    // Redraws only the outline at the next step, straight to the window: the outline
-    // overwrites every pixel it covers, so the image underneath is not repainted.
     void MarqueeTick()
     {
         if (!HasCropSelection())
@@ -4995,7 +4936,6 @@ private:
         }
 
         RECT imageRect = CalculateImageRect();
-        // The image stays inside its area: the corner between the scrollbars keeps the background.
         const int savedDc = SaveDC(dc);
         IntersectClipRect(dc, m_content.left, m_content.top, m_content.right, m_content.bottom);
 
@@ -5083,8 +5023,6 @@ private:
         drawHeight = std::max<long long>(1, std::llround(DisplayHeight() * scale));
     }
 
-    // The image height in screen pixels at 100%: non-square pixels (a fax at 204x98 dpi) are drawn
-    // at their real aspect, as the old PictView did.
     double DisplayHeight() const
     {
         const ImageFrameInfo* frame = CurrentFrameInfo();
@@ -5242,7 +5180,6 @@ private:
         UpdatePipetteTip(x, y);
     }
 
-    // The old PictView showed the picked colour next to the cursor; a tracking tool tip does it.
     void UpdatePipetteTip(int x, int y)
     {
         if (m_tool != ViewerTool::Pipette || !m_pipetteHasSample)
@@ -5344,10 +5281,9 @@ private:
         return LoadStockCursor(32512);
     }
 
-    // Full screen: the cursor shows on movement and hides after a few seconds of rest.
     void RestartFullScreenCursorTimer(LPARAM position)
     {
-        if (position == m_lastMousePosition) // WM_MOUSEMOVE also arrives without movement
+        if (position == m_lastMousePosition)
             return;
         m_lastMousePosition = position;
         if (m_cursorHidden)
@@ -5532,7 +5468,6 @@ private:
         if (!m_selecting)
             return;
 
-        // Space held: the whole area follows the mouse instead of its second corner.
         uint32_t imageX = 0;
         uint32_t imageY = 0;
         const bool onImage = PointToImagePixel(x, y, true, imageX, imageY);
@@ -5549,7 +5484,7 @@ private:
             m_hasLastSelectionPoint = true;
         }
         if (m_tool == ViewerTool::Select)
-            m_constrainSelectionRatio = GetKeyState(VK_SHIFT) < 0; // read on every move, as before
+            m_constrainSelectionRatio = GetKeyState(VK_SHIFT) < 0;
         UpdateEdgeScroll(x, y);
 
         if (m_zoomSelecting)
@@ -5563,7 +5498,6 @@ private:
         InvalidateRect(m_hwnd, nullptr, TRUE);
     }
 
-    // While a selection is dragged past the view's edge the image scrolls toward the mouse.
     void UpdateEdgeScroll(int x, int y)
     {
         const bool outside = x < m_content.left || x >= m_content.right || y < m_content.top || y >= m_content.bottom;
@@ -5601,7 +5535,6 @@ private:
         ContinueSelection(cursor.x, cursor.y);
     }
 
-    // Esc during a drag: the selection, zoom marquee or pan stops where it is.
     void CancelDrag()
     {
         if (m_edgeScrolling)
@@ -6008,7 +5941,7 @@ private:
             return;
         }
 
-        if (control != shift) // Hand: Ctrl zooms in, Shift zooms out, on the spot
+        if (control != shift)
         {
             ZoomAtClientPoint(x, y, ZoomStepFactor(control));
             return;
@@ -6278,7 +6211,7 @@ private:
 
     bool HandleKeyDown(WPARAM key)
     {
-        TouchActions(); // only the still-unmigrated/older-host handler owns this path
+        TouchActions();
         const bool control = GetKeyState(VK_CONTROL) < 0;
         const bool shift = GetKeyState(VK_SHIFT) < 0;
         const bool plain = !control && !shift;
@@ -6376,7 +6309,6 @@ private:
             HandleCommand(CmdHelpContents);
             return true;
         case VK_ESCAPE:
-            // As the old viewer: a drag first, then the pipette, then a load, then the window.
             if (GetCapture() == m_hwnd)
                 CancelDrag();
             else if (m_tool == ViewerTool::Pipette)
@@ -6666,7 +6598,6 @@ private:
 
     bool CanAnimate() const
     {
-        // Frames of any size: they are composed on the logical screen (ComposeDocumentFrame).
         return IsGifDocument() && FrameCount() >= 2 && !m_surface.Pixels.empty() && !m_metadata.Frames.empty() &&
                !m_surfaceModified;
     }
@@ -6691,7 +6622,6 @@ private:
         if (!CanAnimate())
             return;
 
-        // Playback composes from the first frame, so offsets and disposal build up correctly.
         if (!ShowAnimationFrame(0))
             return;
         m_animationPlaying = true;
@@ -6764,7 +6694,6 @@ private:
             StopAnimation();
     }
 
-    // The composed animation frame 'frameIndex' (0 restarts the canvas).
     bool ShowAnimationFrame(uint32_t frameIndex)
     {
         std::wstring error;
@@ -6804,7 +6733,6 @@ private:
         return true;
     }
 
-    // The factor from the current zoom to the next ladder level.
     double ZoomStepFactor(bool zoomIn) const
     {
         const double current = static_cast<double>(CurrentZoomPercent()) / 100.0;
@@ -6914,7 +6842,6 @@ private:
                !m_sourceNavigation.CurrentPath.empty();
     }
 
-    // The file Focus shows in Sally's panel: the navigation's, else the opened one.
     const std::wstring& FocusPath() const
     {
         return !m_sourceNavigation.CurrentPath.empty() ? m_sourceNavigation.CurrentPath : m_path;
@@ -7015,8 +6942,6 @@ private:
         return true;
     }
 
-    // Ctrl+Shift+Space / Ctrl+Shift+Backspace: select or unselect the file, then go on. When the
-    // selection cannot change, the viewer stays on the file.
     void ToggleSourceSelectionAndStep(ViewerSourceNavigationMode mode)
     {
         if (ToggleSourceSelection())
@@ -7091,7 +7016,6 @@ private:
         NotifyPathChanged(m_path);
         m_path = std::move(renamedPath);
         m_displayName = FileNameFromPath(m_path);
-        // Next/Previous continue from the renamed file (same enumeration source and index).
         if (HasSourceNavigation())
         {
             m_sourceNavigation.CurrentPath = m_path;
@@ -7210,7 +7134,7 @@ private:
         if (!focused)
         {
             if (sourceBusy)
-                ViewerMessageBox(m_hwnd, ViewerText(IDS_SAL_IS_BUSY), MB_OK | MB_ICONINFORMATION); // as the old viewer did
+                ViewerMessageBox(m_hwnd, ViewerText(IDS_SAL_IS_BUSY), MB_OK | MB_ICONINFORMATION);
             else
                 SetStatusMessage(ViewerText(IDS_PV_SOURCE_FOCUS_IS_NO_LONGER));
             return;
@@ -7650,7 +7574,7 @@ private:
         {
             if (m_surface.Pixels.empty() && m_path.empty())
             {
-                DestroyWindow(m_hwnd); // opened from the Plugins menu only to capture
+                DestroyWindow(m_hwnd);
                 return;
             }
             SetStatusMessage(ViewerText(IDS_CAPTURECANCELED));
@@ -7682,7 +7606,7 @@ private:
         }
 
         m_capturePending = true;
-        m_title.clear(); // UpdateTitle puts the real title back afterwards
+        m_title.clear();
         SetWindowTextW(m_hwnd, ViewerText(IDS_PV_CAPTURING_PICTVIEW));
         ShowWindow(m_hwnd, SW_MINIMIZE);
         if (m_captureTrigger == ViewerCaptureTrigger::HotKey)
@@ -7797,7 +7721,7 @@ private:
         m_panX = 0;
         m_panY = 0;
         ClearSelection();
-        if (hadSelection) // the selection turns with the image, as before
+        if (hadSelection)
         {
             m_hasSelection = true;
             m_selectionImage = selection;
@@ -8104,18 +8028,16 @@ private:
         InvalidateRect(m_hwnd, nullptr, TRUE);
     }
 
-    // Every open viewer, this one included, applies the result (ConfigurationChanged).
     void ConfigureViewerPreferences()
     {
         EditViewerPreferences(m_hwnd, ModuleInstance);
     }
 
-    // What a viewer takes from the configuration and follows while it is open.
     void ApplyPreferences(const ViewerPreferences& preferences)
     {
         m_pipetteInHex = preferences.PipetteInHex;
         m_showFullPathInTitle = preferences.ShowFullPathInTitle;
-        m_applyExifOrientation = preferences.AutoRotate; // from the next image on
+        m_applyExifOrientation = preferences.AutoRotate;
         m_captureCursor = preferences.CaptureCursor;
         m_captureScope = preferences.CaptureScope;
         m_captureTrigger = preferences.CaptureTrigger;
@@ -8127,7 +8049,6 @@ private:
         m_fullScreenTransparentColor = preferences.FullScreenTransparentColor;
     }
 
-    // The EXIF of the page shown (each TIFF page has its own).
     const std::vector<ImageExifEntry>& CurrentExif() const
     {
         if (m_currentFrame < m_metadata.Frames.size() && !m_metadata.Frames[m_currentFrame].Exif.empty())
@@ -8144,7 +8065,6 @@ private:
     {
         if (CanShowMetadataDetails())
         {
-            // Translated titles and decoded values, as the old PictView showed them.
             std::vector<ImageExifEntry> shown = CurrentExif();
             for (ImageExifEntry& entry : shown)
             {
@@ -8165,7 +8085,6 @@ private:
         return nullptr;
     }
 
-    // The container implies the compression, except TIFF, where the Compression tag says it.
     std::wstring CompressionDescription() const
     {
         const GUID& container = m_metadata.ContainerFormat;
@@ -8203,14 +8122,14 @@ private:
         std::wstring comment;
         if (const ImageFrameInfo* frame = CurrentFrameInfo())
         {
-            for (const wchar_t c : frame->Comment) // the edit box wants CR LF
+            for (const wchar_t c : frame->Comment)
             {
                 if (c == L'\n' && (comment.empty() || comment.back() != L'\r'))
                     comment += L'\r';
                 comment += c;
             }
         }
-        for (const uint16_t tag : {uint16_t(0x010E), uint16_t(0x9C9C), uint16_t(0x9286)}) // description, XPComment, UserComment
+        for (const uint16_t tag : {uint16_t(0x010E), uint16_t(0x9C9C), uint16_t(0x9286)})
         {
             const ImageExifEntry* entry = FindExif(tag);
             if (entry == nullptr || entry->Value.empty() || entry->Value.front() == L'(' ||
@@ -8271,8 +8190,6 @@ private:
         }
     }
 
-    // A message box with the old PictView's "don't show this again" check box (Sally's
-    // SalMessageBoxEx); a plain one without a host.
     int MessageBoxWithDontShowAgain(UINT textId, UINT checkTextId, DWORD flags, bool& dontShowAgain)
     {
         dontShowAgain = false;
@@ -8307,7 +8224,7 @@ private:
         bool dontShowAgain = false;
         const bool proceed = MessageBoxWithDontShowAgain(IDS_SAVE_LOST_ALPHA, IDS_DONT_SHOW_AGAIN_SLA, MSGBOXEX_YESNO | MSGBOXEX_ICONQUESTION,
                                                          dontShowAgain) == IDYES;
-        if (proceed && dontShowAgain) // "save without the alpha channel" from now on
+        if (proceed && dontShowAgain)
         {
             ViewerPreferences preferences = GetViewerPreferences();
             preferences.ShowAlphaLossWarning = false;
@@ -8316,8 +8233,6 @@ private:
         return proceed;
     }
 
-    // The name Save As offers: the image's own, or "Clipbrd1", "Capture2", ... for a pasted or
-    // captured one, as the old PictView did.
     std::wstring SuggestedSaveStem()
     {
         if (m_path.empty())
@@ -8333,7 +8248,6 @@ private:
         return stem.empty() ? std::wstring(L"image") : stem;
     }
 
-    // The surface to save with the Save As rotation and flip applied (rotation first).
     const ImageSurface* SurfaceForSave(SaveAsRotation rotation, SaveAsFlip flip, ImageSurface& storage, std::wstring& errorText)
     {
         const ImageSurface* surface = &m_surface;
@@ -8433,7 +8347,6 @@ private:
             filterIndex = request.FilterIndex;
             rotation = request.Rotation;
             flip = request.Flip;
-            // The options persist like the configuration's, as the old Save As did.
             ViewerPreferences options = GetViewerPreferences();
             options.TiffCompression = request.TiffCompression;
             options.JpegQuality = request.JpegQuality;
@@ -8561,7 +8474,7 @@ private:
             return;
         }
 
-        static PrintSettings sessionSettings; // remembered while Sally runs, as in the old PictView
+        static PrintSettings sessionSettings;
         PrintRequest request;
         request.Image = &m_surface;
         request.SelectionImage = outputSurface != &m_surface ? outputSurface : nullptr;
@@ -8630,7 +8543,7 @@ private:
                                                  &bitmapInfo,
                                                  DIB_RGB_COLORS,
                                                  SRCCOPY);
-                success = copied != GDI_ERROR; // "Show bounding box" is drawn in the preview only, as before
+                success = copied != GDI_ERROR;
                 success = EndPage(printer) > 0 && success;
             }
             success = EndDoc(printer) > 0 && success;
@@ -8765,7 +8678,6 @@ private:
         return static_cast<int>(std::lround(EffectiveScale(viewWidth, viewHeight) * 100.0));
     }
 
-    // "name (W x H x colors [n of m] - zoom%) - PictView", as the old PictView titled its windows.
     void UpdateTitle()
     {
         std::wstring title = ViewerText(IDS_PLUGINNAME);
@@ -8787,7 +8699,6 @@ private:
         }
     }
 
-    // The tool's hint, as the old status bar showed it in its first pane.
     const wchar_t* ToolHint() const
     {
         switch (m_tool)
@@ -8817,7 +8728,7 @@ private:
             text = m_tool == ViewerTool::Pipette ? PipetteStatusText() : std::wstring(ToolHint());
         }
 
-        UpdateTitle(); // the title carries the zoom and the page
+        UpdateTitle();
         UpdateToolbarZoomText(zoomPercent);
         if (m_status != nullptr)
         {
@@ -9015,7 +8926,7 @@ private:
 
         if (!result->Success)
         {
-            RemoveRecentFile(result->Path); // an entry that no longer opens leaves the list
+            RemoveRecentFile(result->Path);
             if (!result->ErrorText.empty())
                 ViewerMessageBox(m_hwnd, result->ErrorText.c_str(), MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
             if (!m_loadState.PreservesImage)
@@ -9057,7 +8968,6 @@ private:
         m_activeLoadClearsSourceNavigation = false;
         m_hasActiveSourceFile = false;
         m_activeSourceFile = ViewerSourceFile();
-        // A file opened from the source: show whether that file is selected there.
         m_sourceSelection.Refresh(m_sourceNavigation);
         m_currentFrame = 0;
         m_panX = 0;
@@ -9137,9 +9047,9 @@ private:
     DWORD m_enablers[vweCount] = {};
     SourceSelectionState m_sourceSelection;
     HWND m_status = nullptr;
-    HWND m_hScroll = nullptr; // shown while the image is wider than the view
+    HWND m_hScroll = nullptr;
     HWND m_vScroll = nullptr;
-    RECT m_imageArea = {};    // between the tool bar and the status bar; m_content less the scrollbars
+    RECT m_imageArea = {};
     std::wstring m_toolbarZoomText = L"0 %";
     bool m_toolbarVisible = true;
     bool m_statusVisible = true;
@@ -9153,7 +9063,7 @@ private:
     std::map<unsigned, std::pair<std::uint64_t, RecentAction>> m_recentMenu;
     bool m_actionSourceContext = false, m_actionMenuOriginValid = false;
     bool m_actionMenuActive = false, m_actionMenuPending = false, m_actionMenuDelivered = false;
-    bool m_actionPopupActive = false; // spans provider construction/track/destruction, independent of menu-loop notifications
+    bool m_actionPopupActive = false;
     unsigned m_actionAnimationPauses = 0;
     sally::plugin_actions::MainTargetOrigin m_mainDestination;
     std::shared_ptr<ViewerFocusSource> m_focusSource = std::make_shared<ViewerFocusSource>();
@@ -9209,7 +9119,7 @@ private:
     ViewerLoadOwnerState m_loadState;
     bool m_animationPlaying = false;
     bool m_surfaceModified = false;
-    bool m_quarterTurned = false; // the surface is turned a quarter against the file's pixel grid
+    bool m_quarterTurned = false;
     ViewerHostActions m_hostActions;
     ViewerSourceNavigation m_sourceNavigation;
     std::wstring m_pendingLoadPath;
@@ -9227,8 +9137,8 @@ private:
     ViewerSourceFile m_pendingSourceFile;
     bool m_hasPendingSourceFile = false;
     bool m_activeLoadClearsSourceNavigation = false;
-    std::uint64_t m_loadSequence = 0; // private mailbox generation, never a window message payload
-    UINT m_loadPercent = 0;    // of the load running, 0 until its first band
+    std::uint64_t m_loadSequence = 0;
+    UINT m_loadPercent = 0;
     ViewerSourceFile m_activeSourceFile;
     bool m_hasActiveSourceFile = false;
     std::shared_ptr<CancellationSource> m_loadCancellation;
@@ -9352,7 +9262,7 @@ DWORD WINAPI ViewerThreadProc(void* param)
     return 0;
 }
 
-} // namespace
+}
 
 const wchar_t* ViewerText(UINT id)
 {
@@ -9363,10 +9273,9 @@ const wchar_t* ViewerText(UINT id)
     auto found = cache.find(id);
     if (found == cache.end())
     {
-        const wchar_t* text = nullptr;
-        const int length = LoadStringW(ModuleInstance, id, reinterpret_cast<LPWSTR>(&text), 0);
-        found = cache.emplace(id, length > 0 && text != nullptr ? std::wstring(text, static_cast<size_t>(length))
-                                                                 : std::wstring()).first;
+        std::wstring text;
+        gModuleLoader->LoadStringResource(ModuleInstance, id, text);
+        found = cache.emplace(id, std::move(text)).first;
     }
     return found->second.c_str();
 }
@@ -9399,7 +9308,7 @@ std::wstring FormatText(const wchar_t* format, ...)
     return text;
 }
 
-} // namespace
+}
 
 std::wstring ImageErrorMessage(const ImageError& error)
 {
@@ -9427,7 +9336,7 @@ namespace
 {
 std::mutex AdditionalOpenMasksMutex;
 std::wstring AdditionalOpenMasks;
-} // namespace
+}
 
 void SetAdditionalOpenMasks(const std::wstring& masks)
 {
@@ -9447,7 +9356,7 @@ ViewerScrollAxis ScrollAxisFromPan(long long drawSize, int viewSize, int pan)
     if (viewSize <= 0 || drawSize <= viewSize)
         return axis;
     const long long span = drawSize - viewSize;
-    const long long limit = (span + 1) / 2; // the pan runs from -limit (right edge) to +limit (left edge)
+    const long long limit = (span + 1) / 2;
     axis.Visible = true;
     axis.Maximum = static_cast<int>(std::min<long long>(drawSize - 1, INT_MAX));
     axis.Page = viewSize;
@@ -9535,7 +9444,6 @@ double NextZoomLevel(double scale, bool zoomIn)
     if (!(scale > 0) || !std::isfinite(scale))
         scale = 1.0;
     const double position = 3.0 * std::log2(scale);
-    // A value within a thousandth of a step of a level counts as that level.
     const double step = zoomIn ? std::floor(position + 1e-3) + 1.0 : std::ceil(position - 1e-3) - 1.0;
     const double level = std::pow(2.0, step / 3.0);
     return (std::max)(static_cast<double>(MinimumManualZoomPercent) / 100.0,
@@ -9553,8 +9461,6 @@ std::wstring ExpandPluralText(const wchar_t* format, uint64_t value)
         if (!expanded.empty())
             return expanded;
     }
-    // Without a host: each "{form|limit|form|...}" picks the first form whose limit is not
-    // exceeded, else the last one.
     std::wstring text;
     const wchar_t* p = format;
     if (wcsncmp(p, L"{!}", 3) == 0)
@@ -9595,11 +9501,11 @@ std::wstring DescribeImageColors(uint32_t bitsPerPixel, const GUID& pixelFormat)
     }
     if (bitsPerPixel == 0)
         return ViewerText(IDS_UNKNOWN);
-    uint64_t colors = 16777216; // true colour and deeper, as the old PictView counted
+    uint64_t colors = 16777216;
     if (bitsPerPixel <= 8)
         colors = 1ull << bitsPerPixel;
     else if (bitsPerPixel == 15 || IsEqualGUID(pixelFormat, GUID_WICPixelFormat16bppBGR555))
-        colors = 1ull << 15; // 15-bit HiColor
+        colors = 1ull << 15;
     else if (bitsPerPixel == 16)
         colors = 65536;
     const std::wstring format = ExpandPluralText(ViewerText(IDS_NCOLORS), colors);
@@ -9677,12 +9583,6 @@ void ReleaseViewer()
         HistogramClassAtom = 0;
     }
 
-
-
-
-
-
-
     if (ViewerClassAtom != 0 && ModuleInstance != nullptr)
     {
         UnregisterClassW(ViewerClassName, ModuleInstance);
@@ -9729,17 +9629,12 @@ bool CloseAllViewerWindows(bool force)
             PostMessageW(hwnd, WM_CLOSE, 0, 0);
     }
 
-    // WM_DESTROY removes the window before the UI thread has unwound its
-    // viewer/COM destructors. Decoder workers can outlive that window too.
     const bool drained = ViewerThreads().WaitForExit(force ? 5000u : 1000u);
     result = result && drained && ViewerWindows.Empty();
-    // Historical hosts may ignore a forced-release refusal. Keep the module
-    // mapped for the rest of this process if any worker could still use it.
     if (force && !result)
         ViewerThreadLifetime::RetainModuleUntilExit();
     return result;
 }
-
 
 ViewerCopyToHistory GetCopyToHistory()
 {
@@ -9837,7 +9732,7 @@ namespace
 {
 std::atomic<bool> ConfigurationOpen{false};
 void (*ThumbnailSettingsChanged)() = nullptr;
-} // namespace
+}
 
 void SetThumbnailSettingsChangedHandler(void (*handler)())
 {
@@ -9898,7 +9793,6 @@ PluginServices& Services()
     static PluginServices services;
     return services;
 }
-
 
 BOOL OpenViewerWindowWithStartup(ViewerStartupAction startupAction,
                                  const std::wstring& path,
@@ -9994,4 +9888,4 @@ BOOL OpenScreenCaptureViewerWindow(int left,
                                        hostActions, sourceNavigation);
 }
 
-} // namespace pictview
+}

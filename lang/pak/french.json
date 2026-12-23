@@ -1,0 +1,80 @@
+{
+  "format": "sally-lang/1",
+  "module": "pak",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\pak.atp", "textVersion": "1.71", "version": "1,7,1,180"},
+  "strings": {
+    "IDS_PAK_ERROPEN": {"text": "Impossible d'ouvrir le fichier: %s", "translated": true},
+    "IDS_PAK_ERRINIT": {"text": "Impossible de lancer l'interface paklib. Un fichier est déjà ouvert.", "translated": true},
+    "IDS_PAK_ERROPEN2": {"text": "Impossible d'ouvrir le fichier. Un fichier est déjà ouvert.", "translated": true},
+    "IDS_PAK_ERRGETFILESIZE": {"text": "Impossible d'obtenir la taille du fichier: %s", "translated": true},
+    "IDS_PAK_INVLAIDDATA": {"text": "Format de donnée invalide.", "translated": true},
+    "IDS_PAK_LOWMEMORY": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_PAK_CENTRDIR": {"text": "répertoire central PAK actuel", "translated": true},
+    "IDS_PAK_ERRSETFILEPTR": {"text": "Impossible de définir un pointeur de fichier: %s", "translated": true},
+    "IDS_PAK_ERRREADFILE": {"text": "Lecture impossible à partir du fichier: %s", "translated": true},
+    "IDS_PAK_ERRGETFILEPTR": {"text": "Impossible d'obtenir un pointeur de fichier: %s", "translated": true},
+    "IDS_PAK_ERRWRITEFILE": {"text": "Ecriture impossible à partir du fichier: %s", "translated": true},
+    "IDS_PAK_TOOLONGNAME": {"text": "Ajout du fichier impossible, car son nom est trop long.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "PAK", "translated": true},
+    "IDS_LOWMEM": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_ERRLIST": {"text": "Impossible d'ajouter le fichier à la liste.", "translated": true},
+    "IDS_ERRLOADPAKLIB": {"text": "Impossible de charger paklib.dll ou d'obtenir l'adresse de la procédure: ", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Décompression de l'archive PAK - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "préparation des données...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "décompression en cours...", "translated": true},
+    "IDS_EXTRACTING": {"text": "décompression: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Impossible de terminer l'opération car le nom du chemin est trop long.", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Impossible de définir le pointeur de fichier: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Impossible d'obtenir le pointeur de fichier: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Impossible d'écrire dans le fichier:", "translated": true},
+    "IDS_ERROPEN": {"text": "Impossible d'ouvrir le fichier: ", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Impossible de terminer l'opération car le masque est trop long.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Suppression de l'archive PAK - %s", "translated": true},
+    "IDS_DELFILES": {"text": "suppression en cours...", "translated": true},
+    "IDS_DELETING": {"text": "suppression: ", "translated": true},
+    "IDS_CANCELING": {"text": "annulation de l'opération en cours, veuillez patienter...", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Compression en archive PAK - %s", "translated": true},
+    "IDS_TOOLARGE": {"text": "Impossible d'ajouter le fichier, car il est trop gros.", "translated": true},
+    "IDS_ADDFILES": {"text": "compression en cours...", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Impossible d'ajouter le fichier, car son nom est trop long.", "translated": true},
+    "IDS_PACKING": {"text": "compression: ", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Lecture impossible à partir du fichier: ", "translated": true},
+    "IDS_ERRCONNECT": {"text": "Impossible connecter le module à Sally.", "translated": true},
+    "IDS_OPTIMIZING": {"text": "optimisation en cours, veuillez patienter...", "translated": true},
+    "IDS_OPTPROGTITLE": {"text": "Optimisation de l'archive PAK - %s", "translated": true},
+    "IDS_NEEDOPT": {
+      "text": "La suppression de fichiers a échoué. Vous devriez lancer l'optimisation du PAK à partir du menu du Module PAK pour éviter la perte d'espace disque.",
+      "translated": true
+    },
+    "IDS_MENUOPTIMIZE": {"text": "&Optimisation du PAK", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Désolé, la validité du module a expiré. Veuillez consulter notre site Web pour une obtenir une version plus récente.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Parcourt et extrait les archives Quake PAK.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true}
+  },
+  "dialogs": {
+    "IDD_OPTIMIZE": {
+      "caption": "Optimisation d'une archive PAK",
+      "translated": true,
+      "size": [234, 73],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Taille des données valides:", "translated": true, "rect": [8, 9, 92, 8]},
+        "IDC_VALIDSIZE": {"text": "", "translated": true, "rect": [102, 9, 120, 8]},
+        "IDC_STATIC_2": {"text": "Taille totale du fichier:", "translated": true, "rect": [8, 20, 77, 8]},
+        "IDC_TOTALSIZE": {"text": "", "translated": true, "rect": [102, 20, 120, 8]},
+        "IDC_STATIC_3": {"text": "Espace perdu:", "translated": true, "rect": [8, 31, 51, 8]},
+        "IDC_WASTEDSPACE": {"text": "", "translated": true, "rect": [102, 31, 120, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 44, 218, 1]},
+        "IDOK": {"text": "Optimiser", "translated": true, "rect": [62, 53, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [122, 53, 50, 14]}
+      }
+    }
+  }
+}

@@ -52,7 +52,7 @@ HRESULT CreateShellLink(const wchar_t* path, const wchar_t* name, IShellLinkW** 
             ret->SetPath(pathName.c_str());
             ret->SetArguments(params.c_str());
             wchar_t desc[MAX_PATH]; // kept as wchar_t[] - SetDescription API limits to MAX_PATH+1
-            lstrcpynW(desc, path, _countof(desc));
+            SalStrCopyN(desc, path, _countof(desc));
             if (wcslen(path) >= _countof(desc))
                 wcscpy(desc + _countof(desc) - 4, L"..."); // indicates the path has been truncated
             ret->SetDescription(desc);                     // MAX_PATH+1 is the limit (at least on Windows 7 where I'm testing now); longer = the jump list won't show at all

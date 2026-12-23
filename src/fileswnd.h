@@ -4,10 +4,20 @@
 
 #pragma once
 
+#include "common/ui/AccessibleSpec.h"
+
+#include "common/SalLock.h"
+
 #include "common/widepath.h"
 #include "common/CSelectionSnapshot.h"
-#include "common/PanelActionSubject.h"
+#include "common/PaneNavigation.h"
+#include "common/WorkedPath.h"
+#include "common/PaneQuickSearch.h"
+#include "common/PaneSelection.h"
 #include "common/SurrogateAssembler.h"
+#include "common/InactiveRefreshThrottle.h"
+#include "common/PaneAutoScroll.h"
+#include "common/PanelActionSubject.h"
 #include "common/PanelTabs.h"
 
 #include <cstdint>
@@ -20,8 +30,6 @@ namespace sally::tree { struct Listing; }
 class CActionSubjectMetadata;
 
 #define ICONOVR_REFRESH_PERIOD 2000              // minimum interval between icon-overlay refreshes in the panel (see IconOverlaysChangedOnPath)
-#define MIN_DELAY_BETWEENINACTIVEREFRESHES 2000  // minimum refresh interval when the main window is inactive
-#define MAX_DELAY_BETWEENINACTIVEREFRESHES 10000 // maximum refresh interval when the main window is inactive
 
 enum CActionType
 {
@@ -318,9 +326,8 @@ class CScrollPanel
 protected:
     CFilesWindow* Panel; // our panel
     BOOL ExistTimer;
-    BOOL ScrollInside;      // scrolling along the panel's inner edges
-    POINT LastMousePoint;   // if ScrollInside is active, helps precisely detect scroll requests
-    int BeginScrollCounter; // secondary safeguard against unwanted scrolling
+    BOOL ScrollInside;         // scrolling along the panel's inner edges
+    PaneAutoScrollTicks Ticks; // the first tick waits; inside, a moved pointer waits again (common/PaneAutoScroll.h)
 
 public:
     CScrollPanel();
@@ -424,24 +431,21 @@ public:
 // CTopIndexMem
 //
 
-#define TOP_INDEX_MEM_SIZE 50 // number of remembered top indexes (levels), at least 1
-
-class CTopIndexMem
+// common/PaneNavigation.h's memory, with native's paths: Windows, case-insensitive
+class CTopIndexMem : public PaneTopIndexMemory
 {
-protected:
-    std::wstring Path; // path for the last remembered top index
-    int TopIndexes[TOP_INDEX_MEM_SIZE]; // stored top indexes
-    int TopIndexesCount;                // number of stored top indexes
-
 public:
-    CTopIndexMem() { Clear(); }
-    void Clear()
+    CTopIndexMem() // StrNICmpW over the compared length, as native's memory compared
+        : PaneTopIndexMemory(PathFlavor::Windows, [](const std::wstring& a, const std::wstring& b) {
+              return StrNICmpW(a.c_str(), b.c_str(), (int)a.size()) == 0;
+          })
     {
-        Path.clear();
-        TopIndexesCount = 0;
-    } // clears memory
-    void Push(const wchar_t* path, int topIndex);        // stores the top index for the given path
-    BOOL FindAndPop(const wchar_t* path, int& topIndex); // looks for the top index of the path, FALSE -> not found
+    }
+    void Push(const wchar_t* path, int topIndex) { PaneTopIndexMemory::Push(path, topIndex); } // stores the top index for the given path
+    BOOL FindAndPop(const wchar_t* path, int& topIndex)                                        // looks for the top index of the path, FALSE -> not found
+    {
+        return PaneTopIndexMemory::FindAndPop(path, topIndex) ? TRUE : FALSE;
+    }
 };
 
 //****************************************************************************
@@ -671,7 +675,7 @@ enum CCopyFocusedNameModeEnum
 class CVisibleItemsArray
 {
 protected:
-    CRITICAL_SECTION Monitor; // section used to synchronize this object (monitor behavior)
+    CSalLock Monitor; // section used to synchronize this object (monitor behavior)
 
     BOOL SurroundArr; // TRUE/FALSE = array of items around the visible area / array ofitems only from the visible area
 
@@ -733,9 +737,13 @@ typedef PVOID HDEVNOTIFY;
 
 enum CViewModeEnum;
 
-class CFilesWindow : public CFilesWindowAncestor
+class CFilesWindow : public CFilesWindowAncestor, public SalAccessibleProvider
 {
 public:
+    // accessibility: the left or the right panel
+    SalAccessibleNode AccessibleSelf() const override;
+    // a file list row: its name, its cells' texts, focused and selected
+    SalAccessibleNode AccessibleRow(int index, SalAccessibleRect rect);
     CViewTemplate* ViewTemplate;            // pointer to the template defining mode, name and visibility
                                             // of the standard Salamander columns VIEW_SHOW_xxxx
     BOOL NarrowedNameColumn;                // TRUE = Name column smart mode is enabled and it had to be narrowed
@@ -769,9 +777,9 @@ public:
     BOOL ICSleep;                         // TRUE -> leave the icon-reading loop
     BOOL ICWorking;                       // TRUE -> inside the icon-reading loop
     BOOL ICStopWork;                      // TRUE -> do not even start the icon-reading loop
-    CRITICAL_SECTION ICSleepSection;      // critical section -> sleep-icon-thread must pass through it
-    CRITICAL_SECTION ICSectionUsingIcon;  // critical section -> image-list is used inside
-    CRITICAL_SECTION ICSectionUsingThumb; // critical section -> thumbnail is used inside
+    CSalLock ICSleepSection;      // critical section -> sleep-icon-thread must pass through it
+    CSalLock ICSectionUsingIcon;  // critical section -> image-list is used inside
+    CSalLock ICSectionUsingThumb; // critical section -> thumbnail is used inside
 
     BOOL AutomaticRefresh;      // is the panel refreshed automatically (or manually)?
     BOOL FilesActionInProgress; // is work already being prepared or executed for the Worker?
@@ -873,10 +881,8 @@ public:
     BOOL RefreshDirExTimerSet; // TRUE when the timer for sending WM_USER_REFRESH_DIR_EX_DELAYED is running
     LPARAM RefreshDirExLParam; // lParam for sending WM_USER_REFRESH_DIR_EX_DELAYED
 
-    BOOL InactiveRefreshTimerSet;   // TRUE when the timer for sending WM_USER_INACTREFRESH_DIR is running
-    LPARAM InactRefreshLParam;      // lParam for sending WM_USER_INACTREFRESH_DIR
-    DWORD LastInactiveRefreshStart; // info about the last snooper-initiated refresh in an inactive window: when did it start + matching the line below...
-    DWORD LastInactiveRefreshEnd;   // info about the last snooper-initiated refresh in an inactive window: when did it finish + equality with LastInactiveRefreshStart means that no such refresh has occurred since the last deactivation
+    InactiveRefreshThrottle InactiveRefresh; // the snooper's refreshes while the main window is inactive (the timer for WM_USER_INACTREFRESH_DIR, the last refresh's start and end)
+    LPARAM InactRefreshLParam;               // lParam for sending WM_USER_INACTREFRESH_DIR
 
     BOOL NeedRefreshAfterIconsReading; // is a refresh needed after icon reading finishes?
     int RefreshAfterIconsReadingTime;  // "time" of the latest refresh that arrived while icons were being read
@@ -934,13 +940,14 @@ public:
     BOOL BeginBoxSelect;       // are we "opening" the selection box?
     BOOL PersistentTracking;   // during WM_CAPTURECHANGED, tracking mode will not be disabled
     BOOL SelectItems;          // during Drag Select, do we mark items?
+    PaneShiftRange ShiftRange; // the keyboard's Shift range: where it started, what it does (common/PaneSelection.h)
     BOOL FocusedSinceClick;    // the item already had focus when we clicked it
 
     BOOL CutToClipChanged; // is at least one CutToClip flag set on files/directories?
 
     BOOL PerformingDragDrop; // a drag&drop operation is in progress right now
 
-    BOOL UserWorkedOnThisPath; // TRUE only if the user performed an action on the current path (F3, F4, F5, ...)
+    WorkedPathMark UserWorkedOnThisPath; // marked only if the user performed an action on the current path (F3, F4, F5, ...)
     BOOL StopThumbnailLoading; // if it is TRUE, icon-cache data about "thumbnail loaders" cannot be used (plugin unload/remove in progress)
 
     int EnumFileNamesSourceUID; // source UID for enumerating names in viewers
@@ -1608,6 +1615,8 @@ public:
     // if wholeString == TRUE, the entire item must match, not just its start
     // returns TRUE when a directory/file is found and also sets the index
     BOOL QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL wholeString, wchar_t newChar, int& index);
+    // the rows quick search walks (common/PaneQuickSearch.h): the folders, then the files
+    PaneQuickSearchRows QuickSearchRows();
     // 'newText' is one whole typed character, which is two code units when it is a surrogate
     // pair. Appending it as a unit keeps the search mask from ever holding half a character.
     BOOL QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL wholeString,
@@ -1649,6 +1658,8 @@ public:
     void SetSel(BOOL select, int index, BOOL repaintDirtyItems = FALSE); // If index is -1 the selection is added to or removed from all strings
     // returns TRUE if the state of at least one item has changed, otherwise returns FALSE
     BOOL SetSelRange(BOOL select, int firstIndex, int lastIndex);
+    // the rows as the shared selection rules see them (common/PaneSelection.h); 'set' marks the row dirty
+    PaneSelectionRows SelectionRows();
     void SetSel(BOOL select, CFileData* data); // data must be held by the corresponding list
 
     BOOL GetSel(int index);

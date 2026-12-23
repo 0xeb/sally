@@ -16,6 +16,7 @@
 #include "common/SalPathWide.h"
 #include "common/Win32TextCodec.h"
 #include "plugins\shared\sqlite\sqlite3.h"
+#include "common/configuration/DisabledOverlays.h"
 #include "shiconov_limits.h"
 #include "shiconov_diag.h"
 #include "shiconov_icons.h"
@@ -429,11 +430,11 @@ void InitShellIconOverlaysAuxAux(CLSID* clsid, const wchar_t* name, ShellOverlay
 
 void InitShellIconOverlaysAux(CLSID* clsid, const wchar_t* name, ShellOverlayDiagRecord* diag)
 {
-    __try
+    SAL_TRY
     {
         InitShellIconOverlaysAuxAux(clsid, name, diag);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), -1, name))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), -1, name))
     {
         TRACE_I("InitShellIconOverlaysAux: calling ExitProcess(1).");
         //    ExitProcess(1);
@@ -667,36 +668,8 @@ void ReleaseShellIconOverlays()
 
 BOOL IsNameInListOfDisabledCustomIconOverlays(const wchar_t* name)
 {
-    if (Configuration.DisabledCustomIconOverlays != NULL)
-    {
-        const wchar_t* s = Configuration.DisabledCustomIconOverlays;
-        std::wstring entry;
-        while (*s != 0)
-        {
-            if (*s == ';')
-            {
-                if (*(s + 1) == ';')
-                {
-                    entry.push_back(L';');
-                    s += 2;
-                }
-                else
-                {
-                    if (_wcsicmp(name, entry.c_str()) == 0)
-                        return TRUE; // is disabled
-
-                    // go to next name
-                    s++;
-                    entry.clear();
-                }
-            }
-            else
-                entry.push_back(*s++);
-        }
-        if (_wcsicmp(name, entry.c_str()) == 0)
-            return TRUE; // is disabled
-    }
-    return FALSE; // is not in list
+    return Configuration.DisabledCustomIconOverlays != NULL &&
+           sally::configuration::IsOverlayDisabled(Configuration.DisabledCustomIconOverlays, name);
 }
 
 BOOL IsDisabledCustomIconOverlays(const wchar_t* name)
@@ -776,11 +749,11 @@ void CShellIconOverlayItem::Cleanup()
 {
     if (Identifier != NULL)
     {
-        __try
+        SAL_TRY
         {
             Identifier->Release();
         }
-        __except (CCallStack::HandleException(GetExceptionInformation(), -1, IconOverlayName.c_str()))
+        SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), -1, IconOverlayName.c_str()))
         {
             TRACE_I("CShellIconOverlayItem::~CShellIconOverlayItem(): calling ExitProcess(1).");
             //      ExitProcess(1);
@@ -873,11 +846,11 @@ void CreateIconReadersIconOverlayIdsAuxAux(CLSID* clsid, const wchar_t* name, IS
 
 void CreateIconReadersIconOverlayIdsAux(CLSID* clsid, const wchar_t* name, IShellIconOverlayIdentifier** ids, int i)
 {
-    __try
+    SAL_TRY
     {
         CreateIconReadersIconOverlayIdsAuxAux(clsid, name, ids, i);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), -1, name))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), -1, name))
     {
         TRACE_I("CreateIconReadersIconOverlayIdsAux: calling ExitProcess(1).");
         //    ExitProcess(1);
@@ -921,12 +894,12 @@ void CShellIconOverlays::ReleaseIconReadersIconOverlayIds(IShellIconOverlayIdent
         {
             if (iconReadersIconOverlayIds[i] != NULL)
             {
-                __try
+                SAL_TRY
                 {
                     iconReadersIconOverlayIds[i]->Release();
                     iconReadersIconOverlayIds[i] = NULL;
                 }
-                __except (CCallStack::HandleException(GetExceptionInformation(), -1, Overlays[i]->IconOverlayName.c_str()))
+                SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), -1, Overlays[i]->IconOverlayName.c_str()))
                 {
                     TRACE_I("CShellIconOverlays::ReleaseIconReadersIconOverlayIds: calling ExitProcess(1).");
                     //          ExitProcess(1);
@@ -958,11 +931,11 @@ BOOL GetIconOverlayIndexAuxAux(IShellIconOverlayIdentifier** iconReadersIconOver
 BOOL GetIconOverlayIndexAux(IShellIconOverlayIdentifier** iconReadersIconOverlayIds,
                             int i, const wchar_t* path, const wchar_t* name, DWORD shAttrs)
 {
-    __try
+    SAL_TRY
     {
         return GetIconOverlayIndexAuxAux(iconReadersIconOverlayIds, i, path, name, shAttrs);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), -1, name))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), -1, name))
     {
         TRACE_I("GetIconOverlayIndexAux: calling ExitProcess(1).");
         //    ExitProcess(1);
@@ -974,11 +947,11 @@ BOOL GetIconOverlayIndexAux(IShellIconOverlayIdentifier** iconReadersIconOverlay
 DWORD_PTR SHGetFileInfoAux(LPCWSTR pszPath, DWORD dwFileAttributes, SHFILEINFOW* psfi,
                            UINT cbFileInfo, UINT uFlags)
 {
-    __try
+    SAL_TRY
     {
         return SHGetFileInfoW(pszPath, dwFileAttributes, psfi, cbFileInfo, uFlags);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 23))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 23))
     {
         FGIExceptionHasOccured++;
         return 0;
@@ -1092,11 +1065,11 @@ void ColorsChangedAuxAux(CShellIconOverlayItem* item)
 
 void ColorsChangedAux(CShellIconOverlayItem* item)
 {
-    __try
+    SAL_TRY
     {
         ColorsChangedAuxAux(item);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), -1, item->IconOverlayName.c_str()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), -1, item->IconOverlayName.c_str()))
     {
         TRACE_I("ColorsChangedAux: calling ExitProcess(1).");
         //    ExitProcess(1);

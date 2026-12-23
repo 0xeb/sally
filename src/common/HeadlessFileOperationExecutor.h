@@ -1,13 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// HeadlessFileOperationExecutor — UI-free file execution over IWorkerObserver.
-//
-// This is a small execution seam for private integration tests and future
-// worker extraction. It intentionally covers file operations first; directory
-// script execution can compose these primitives after the worker dispatch loop
-// becomes linkable outside the UI binary.
-
 #pragma once
 
 #include "IFileSystem.h"
@@ -31,7 +24,6 @@ inline IFileSystem* OpExecFs()
         fs = GetWin32FileSystem();
     return fs;
 }
-
 
 struct CFileOperationExecutionState
 {
@@ -290,6 +282,32 @@ inline CFileOperationResult ExecuteCopyFileW(IWorkerObserver& observer,
                                              const std::wstring& targetPath,
                                              CFileOperationExecutionState& state)
 {
+    class CopyProgress final : public IFileCopyProgress
+    {
+    public:
+        explicit CopyProgress(IWorkerObserver& observer) : Observer(observer) {}
+
+        bool IsCancellationRequested() const override
+        {
+            return Observer.IsCancelled();
+        }
+
+        void OnProgress(uint64_t bytesTransferred, uint64_t totalBytes) override
+        {
+            const int permille = totalBytes == 0
+                                     ? 0
+                                     : static_cast<int>((std::min)(
+                                           1000.0L,
+                                           (static_cast<long double>(bytesTransferred) *
+                                            1000.0L) /
+                                               static_cast<long double>(totalBytes)));
+            Observer.SetProgressWithoutSuspend(permille, 0);
+        }
+
+    private:
+        IWorkerObserver& Observer;
+    } progress(observer);
+
     DWORD targetAttrs = OpExecFs()->GetFileAttributes(targetPath.c_str());
     if (targetAttrs != INVALID_FILE_ATTRIBUTES)
     {
@@ -300,8 +318,8 @@ inline CFileOperationResult ExecuteCopyFileW(IWorkerObserver& observer,
 
     while (true)
     {
-        const FileResult copyResult = OpExecFs()->CopyFile(
-            sourcePath.c_str(), targetPath.c_str(), false);
+        const FileResult copyResult = OpExecFs()->CopyFileWithProgress(
+            sourcePath.c_str(), targetPath.c_str(), false, &progress);
         if (copyResult.success)
         {
             targetReadonly.Commit();
@@ -531,4 +549,4 @@ inline CFileOperationResult ExecutePlannedOperation(
                : ExecutePlannedFileOperation(observer, plan, state);
 }
 
-} // namespace sally::operation_executor
+}

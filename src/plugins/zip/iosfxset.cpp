@@ -19,11 +19,11 @@
 
 #include "array2.h"
 
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "config.h"
 #include "typecons.h"
 //#include "zip.rh"
-//#include "lang\lang.rh"
+//#include "lang/lang.rh"
 #include "zip.rh2"
 #include "chicon.h"
 #include "common.h"
@@ -31,7 +31,7 @@
 #include "iosfxset.h"
 #else //ZIP_DLL
 
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "typecons.h"
 #include "iosfxset.h"
 #include "killdbg.h"
@@ -114,13 +114,13 @@ const char* SFX_PROGFILES_REGVAL =
 int StrNICmp(const char* str1, const char* str2, int max)
 {
     CALL_STACK_MESSAGE_NONE
-    int l1 = lstrlenA(str1);
+    int l1 = SalStrLen(str1);
     if (l1 > max)
         l1 = max;
-    int l2 = lstrlenA(str2);
+    int l2 = SalStrLen(str2);
     if (l2 > max)
         l2 = max;
-    return CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, str1, max, str2, max) - 2;
+    return SalCompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, str1, max, str2, max) - 2;
 }
 
 const char*
@@ -325,19 +325,19 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
     unsigned mbType = 0;
     while (*(sour = GetValue(buf1, 128, sour)))
     {
-        if (lstrcmpiA(buf1, SFX_VERSION) == 0)
+        if (SalStrCmpI(buf1, SFX_VERSION) == 0)
         {
             sour = GetNumber(&version, sour);
             if (version != SFX_SET_CURRENTVERSION)
                 return 6;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_TARGETDIR) == 0)
+        if (SalStrCmpI(buf1, SFX_TARGETDIR) == 0)
         {
             sour = GetString(settings->TargetDir, _countof(settings->TargetDir), sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_ALLOWCHANGE) == 0)
+        if (SalStrCmpI(buf1, SFX_ALLOWCHANGE) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -346,7 +346,7 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags |= SE_NOTALLOWCHANGE;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_REMOVETEMP) == 0)
+        if (SalStrCmpI(buf1, SFX_REMOVETEMP) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -355,12 +355,12 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags &= ~SE_REMOVEAFTER;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_WAITFOR) == 0)
+        if (SalStrCmpI(buf1, SFX_WAITFOR) == 0)
         {
             sour = GetString(settings->WaitFor, _countof(settings->WaitFor), sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_AUTOSTART) == 0)
+        if (SalStrCmpI(buf1, SFX_AUTOSTART) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -369,7 +369,7 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags &= ~SE_AUTO;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_SHOWSUMARY) == 0)
+        if (SalStrCmpI(buf1, SFX_SHOWSUMARY) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -378,7 +378,7 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags &= ~SE_SHOWSUMARY;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_HIDEMAINDLG) == 0)
+        if (SalStrCmpI(buf1, SFX_HIDEMAINDLG) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -387,7 +387,7 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags &= ~SE_HIDEMAINDLG;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_OVEWRITEALL) == 0)
+        if (SalStrCmpI(buf1, SFX_OVEWRITEALL) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -396,7 +396,7 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags &= ~SE_OVEWRITEALL;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_AUTODIR) == 0)
+        if (SalStrCmpI(buf1, SFX_AUTODIR) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -405,119 +405,119 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
                 settings->Flags &= ~SE_AUTODIR;
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_COMMAND) == 0)
+        if (SalStrCmpI(buf1, SFX_COMMAND) == 0)
         {
             sour = GetString(settings->Command, SE_MAX_COMMANDLINE, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_PACKAGE) == 0)
+        if (SalStrCmpI(buf1, SFX_PACKAGE) == 0)
         {
             sour = GetString(settings->SfxFile, _countof(settings->SfxFile), sour);
             HandlePathRelativeToZip2Sfx(settings->SfxFile, zip2sfxDir);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_MBOXBUTTONS) == 0)
+        if (SalStrCmpI(buf1, SFX_MBOXBUTTONS) == 0)
         {
             char buf[50];
             sour = GetString(buf, 50, sour);
-            if (lstrcmpiA(buf, SFX_MBOK) == 0)
+            if (SalStrCmpI(buf, SFX_MBOK) == 0)
             {
                 mbButtons = 0;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_MBOKCANCEL) == 0)
+            if (SalStrCmpI(buf, SFX_MBOKCANCEL) == 0)
             {
                 mbButtons = 1;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_MBYESNO) == 0)
+            if (SalStrCmpI(buf, SFX_MBYESNO) == 0)
             {
                 mbButtons = 2;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_AGREEDISAGREE) == 0)
+            if (SalStrCmpI(buf, SFX_AGREEDISAGREE) == 0)
             {
                 mbButtons = 3;
                 continue;
             }
         }
-        if (lstrcmpiA(buf1, SFX_MBOXICON) == 0 || lstrcmpiA(buf1, SFX_MBOXTYPE) == 0)
+        if (SalStrCmpI(buf1, SFX_MBOXICON) == 0 || SalStrCmpI(buf1, SFX_MBOXTYPE) == 0)
         {
             char buf[50];
             sour = GetString(buf, 50, sour);
-            if (lstrcmpiA(buf, SFX_MBNOICON) == 0 || lstrcmpiA(buf, SFX_MBSIMPLEMBOX) == 0)
+            if (SalStrCmpI(buf, SFX_MBNOICON) == 0 || SalStrCmpI(buf, SFX_MBSIMPLEMBOX) == 0)
             {
                 mbType = 0;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_MBEXCLAMATION) == 0)
+            if (SalStrCmpI(buf, SFX_MBEXCLAMATION) == 0)
             {
                 mbType = 1;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_MBINFORMATION) == 0)
+            if (SalStrCmpI(buf, SFX_MBINFORMATION) == 0)
             {
                 mbType = 2;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_MBQUESTION) == 0)
+            if (SalStrCmpI(buf, SFX_MBQUESTION) == 0)
             {
                 mbType = 3;
                 continue;
             }
-            if (lstrcmpiA(buf, SFX_MBLONGMESSAGE) == 0)
+            if (SalStrCmpI(buf, SFX_MBLONGMESSAGE) == 0)
             {
                 mbType = 4;
                 continue;
             }
         }
-        if (lstrcmpiA(buf1, SFX_MBOXTEXT) == 0)
+        if (SalStrCmpI(buf1, SFX_MBOXTEXT) == 0)
         {
             sour = GetStringAlloc(settings->MBoxText, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_MBOXTITLE) == 0)
+        if (SalStrCmpI(buf1, SFX_MBOXTITLE) == 0)
         {
             sour = GetString(settings->MBoxTitle, SE_MAX_TITLE, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_TEXT) == 0)
+        if (SalStrCmpI(buf1, SFX_TEXT) == 0)
         {
             sour = GetString(settings->Text, SE_MAX_TEXT, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_TITLE) == 0)
+        if (SalStrCmpI(buf1, SFX_TITLE) == 0)
         {
             sour = GetString(settings->Title, SE_MAX_TITLE, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_EXTRBTNTEXT) == 0)
+        if (SalStrCmpI(buf1, SFX_EXTRBTNTEXT) == 0)
         {
             sour = GetString(settings->ExtractBtnText, SE_MAX_EXTRBTN, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_VENDOR) == 0)
+        if (SalStrCmpI(buf1, SFX_VENDOR) == 0)
         {
             sour = GetString(settings->Vendor, SE_MAX_VENDOR, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_WWW) == 0)
+        if (SalStrCmpI(buf1, SFX_WWW) == 0)
         {
             sour = GetString(settings->WWW, SE_MAX_WWW, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_ICONFILE) == 0)
+        if (SalStrCmpI(buf1, SFX_ICONFILE) == 0)
         {
             sour = GetString(settings->IconFile, _countof(settings->IconFile), sour);
             HandlePathRelativeToZip2Sfx(settings->IconFile, zip2sfxDir);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_ICONINDEX) == 0)
+        if (SalStrCmpI(buf1, SFX_ICONINDEX) == 0)
         {
             sour = GetNumber((int*)&settings->IconIndex, sour);
             continue;
         }
-        if (lstrcmpiA(buf1, SFX_REQUIRESADMIN) == 0)
+        if (SalStrCmpI(buf1, SFX_REQUIRESADMIN) == 0)
         {
             sour = GetNumber(&i, sour);
             if (i)
@@ -585,7 +585,7 @@ int ImportSFXSettings(const char* textData, CSfxSettings* settings, const char* 
         }
     }
     // trim trailing spaces
-    char* iterator = settings->TargetDir + lstrlenA(settings->TargetDir);
+    char* iterator = settings->TargetDir + SalStrLen(settings->TargetDir);
     while (--iterator >= settings->TargetDir && *iterator == ' ')
         ;
     iterator[1] = 0;
@@ -697,7 +697,7 @@ ParseTargetDir(const char* path, unsigned* targetDir, const char** subDir,
                     if (dirSpecLeft)
                         *dirSpecLeft = SFX_PROGFILES_REGVAL;
                     if (dirSpecRight)
-                        *dirSpecRight = SFX_PROGFILES_REGVAL + lstrlenA(SFX_PROGFILES_REGVAL);
+                        *dirSpecRight = SFX_PROGFILES_REGVAL + SalStrLen(SFX_PROGFILES_REGVAL);
                     goto L_KEYS_OK;
                 }
                 if (strlen(SFX_TDWINDIR) == static_cast<size_t>(iterator - path + 1) &&
@@ -734,7 +734,7 @@ ParseTargetDir(const char* path, unsigned* targetDir, const char** subDir,
                     int i, l;
                     for (i = 0; HKeys[i].Name; i++)
                     {
-                        l = lstrlenA(HKeys[i].Name);
+                        l = SalStrLen(HKeys[i].Name);
                         if (StrNICmp(path, HKeys[i].Name, l) == 0 &&
                             (path[l] == '>' || path[l] == '\\'))
                             break;
@@ -937,73 +937,73 @@ BOOL CZipPack::ExportSFXSettings(CFile* outFile, CSfxSettings* settings)
     if (WriteSFXComment(outFile, SFX_COMMENT_VERSION))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_VERSION, SFX_SET_CURRENTVERSION);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_TARGDIR))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_TARGETDIR, ExportString(buf2, settings->TargetDir));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_ALLOWCHANGE))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_ALLOWCHANGE, settings->Flags & SE_NOTALLOWCHANGE ? 0 : 1);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_REMOVE))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_REMOVETEMP, settings->Flags & SE_REMOVEAFTER ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_WAITFOR))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_WAITFOR, ExportString(buf2, settings->WaitFor));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_AUTO))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_AUTOSTART, settings->Flags & SE_AUTO ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_SUMMARY))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_SHOWSUMARY, settings->Flags & SE_SHOWSUMARY ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_HIDE))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_HIDEMAINDLG, settings->Flags & SE_HIDEMAINDLG ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_OVERWRITE))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_OVEWRITEALL, settings->Flags & SE_OVEWRITEALL ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_AUTODIR))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_AUTODIR, settings->Flags & SE_AUTODIR ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_COMMAND))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_COMMAND, ExportString(buf2, settings->Command));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_PACKAGE))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_PACKAGE, ExportString(buf2, settings->SfxFile));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_MBUT))
@@ -1044,7 +1044,7 @@ BOOL CZipPack::ExportSFXSettings(CFile* outFile, CSfxSettings* settings)
             break;
         }
     }
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_MICO))
@@ -1074,69 +1074,69 @@ BOOL CZipPack::ExportSFXSettings(CFile* outFile, CSfxSettings* settings)
             break;
         }
     }
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_MBOX))
         return FALSE;
     const char* str = settings->MBoxText.c_str();
     sprintf(buf1, "%s=\"", SFX_MBOXTEXT);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
     if (!ExportLongString(outFile, str))
         return FALSE;
-    if (Write(outFile, "\"\r\n", lstrlenA("\"\r\n"), NULL))
+    if (Write(outFile, "\"\r\n", SalStrLen("\"\r\n"), NULL))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_MBOXTITLE, ExportString(buf2, settings->MBoxTitle));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_TEXT))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_TEXT, ExportString(buf2, settings->Text));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_TITLE))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_TITLE, ExportString(buf2, settings->Title));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_BUTTON))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_EXTRBTNTEXT, ExportString(buf2, settings->ExtractBtnText));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_VENDOR))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_VENDOR, ExportString(buf2, settings->Vendor));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_WWW))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_WWW, ExportString(buf2, settings->WWW));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_ICOFILE))
         return FALSE;
     sprintf(buf1, "%s=\"%s\"\r\n", SFX_ICONFILE, ExportString(buf2, settings->IconFile));
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_ICOINDEX))
         return FALSE;
     sprintf(buf1, "%s=%u\r\n", SFX_ICONINDEX, settings->IconIndex);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (WriteSFXComment(outFile, SFX_COMMENT_REQUIRESADMIN))
         return FALSE;
     sprintf(buf1, "%s=%d\r\n", SFX_REQUIRESADMIN, settings->Flags & SE_REQUIRESADMIN ? 1 : 0);
-    if (Write(outFile, buf1, lstrlenA(buf1), NULL))
+    if (Write(outFile, buf1, SalStrLen(buf1), NULL))
         return FALSE;
 
     if (Flush(outFile, outFile->OutputBuffer, outFile->BufferPosition, NULL))

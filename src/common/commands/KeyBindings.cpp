@@ -32,7 +32,7 @@ void MigrateLegacyTabPreset(const CommandCatalog& catalog, bool enabled, Binding
     {
         for (const auto& id : {L"core.afocusshortcut", L"core.reselect", L"core.tabs.new", L"core.tabs.close"})
         {
-            if (next.Overrides.count(id)) continue; // Includes an explicit unbinding.
+            if (next.Overrides.count(id)) continue;
             const auto* action = catalog.Find(id);
             if (!action) continue;
             auto list = action->Defaults;
@@ -46,7 +46,7 @@ void MigrateLegacyTabPreset(const CommandCatalog& catalog, bool enabled, Binding
         }
     }
     next.LegacyTabPresetImported = true;
-    settings = std::move(next); // Receipt and overrides persist in the same atomic blob.
+    settings = std::move(next);
 }
 
 Resolution BindingSnapshot::Resolve(const ContextGraph& graph, const std::wstring& context,
@@ -75,8 +75,6 @@ Resolution BindingSnapshot::Resolve(const ContextGraph& graph, const std::wstrin
         }
         return {};
     }
-    // Effective bindings take precedence over removed defaults: reassigning F5
-    // must dispatch its new owner instead of being swallowed by Copy's tombstone.
     for (const auto& scope : outward)
         for (const auto& pair : Effective)
             for (const auto& binding : pair.second)
@@ -159,7 +157,6 @@ std::vector<BindingConflict> FindConflicts(const CommandCatalog& catalog, const 
             expiry.emplace(row.End, std::make_pair(*row.Id, row.Ordinal));
         }
     }
-    // Preserve the historical action/selected-alias order used by conflict UI.
     std::sort(conflicts.begin(), conflicts.end(), [](const Conflict& first, const Conflict& second)
         { return std::tie(first.Value.First, first.Value.Second, first.FirstOrdinal, first.SecondOrdinal) <
                  std::tie(second.Value.First, second.Value.Second, second.FirstOrdinal, second.SecondOrdinal); });
@@ -197,8 +194,6 @@ bool BindingDraft::Commit(BindingSettings candidate)
 {
     const auto before = Effective();
     const auto after = ResolveLayers(Catalog, Preset, candidate);
-    // Quarantined legacy assignments remain in the profile. An unrelated edit
-    // must not require deleting every old conflict or unknown-context binding.
     for (const auto& pair : after)
     {
         const auto action = Catalog.Find(pair.first);
@@ -292,7 +287,6 @@ bool BindingDraft::Swap(const std::wstring& first, std::size_t firstIndex,
     auto candidate = Current;
     candidate.Overrides[first] = a->second;
     candidate.Overrides[second] = b->second;
-    // Exchange chords, retaining the contexts where each command is valid.
     std::swap(candidate.Overrides[first][firstIndex].Key, candidate.Overrides[second][secondIndex].Key);
     return Commit(std::move(candidate));
 }
@@ -312,7 +306,6 @@ std::shared_ptr<BindingSnapshot> BindingService::Prepare(const CommandCatalog& c
         return {};
     for (const auto& pair : catalog.All())
         next->Retired[pair.first] = pair.second.Defaults;
-    // A preset can introduce aliases absent from the shipped defaults.
     for (const auto& pair : preset)
         for (const auto& binding : pair.second)
             next->Retired[pair.first].push_back(binding);
@@ -330,8 +323,6 @@ std::shared_ptr<BindingSnapshot> BindingService::Prepare(const CommandCatalog& c
                 list.push_back(binding);
         }
     }
-    // Shipped/preset/imported aliases can have competing legacy handlers.
-    // A removed custom letter must become ordinary quick-search/text input again.
     next->BuildIndex();
     return next;
 }

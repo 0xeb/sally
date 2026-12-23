@@ -1,0 +1,123 @@
+{
+  "format": "sally-lang/1",
+  "module": "unarj",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\unarj.atp", "textVersion": "1.21", "version": "1,2,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnARJ", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_ARCEOF": {"text": "Neočakávaný koniec archívu.", "translated": true},
+    "IDS_BADDATA": {"text": "Archív je poškodený.", "translated": true},
+    "IDS_BADARC": {"text": "Súbor má neznámy formát alebo nie je platným ARJ archívom.", "translated": true},
+    "IDS_ERROPENARC": {"text": "Nie je možné otvoriť archív.", "translated": true},
+    "IDS_UNKNOWN": {"text": "Vyskytla sa neznáma chyba.", "translated": true},
+    "IDS_ERRACCESSARC": {"text": "Nie je možné sprístupniť archív.", "translated": true},
+    "IDS_ARJARCHIVES": {"text": "Súbory ARJ archívu (*.A*)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Výber komprimovaného súboru", "translated": true},
+    "IDS_CRC": {"text": "Chyba v komprimovaných dátach. CRC nesúhlasí.", "translated": true},
+    "IDS_LIST": {"text": "Nie je možné pridať záznam archívu do výpisu súborov.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahovanie ARJ archívu - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pripravujem dáta a vytváram adresáre...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahujem...", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahujem: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Nie je možné zistiť ukazovateľ súboru: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Nie je možné zapisovať do súboru:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Nie je možné nastaviť ukazovateľ súboru: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nie je možné dokončiť operáciu, kvôli príliš dlhému názvu cesty.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nie je možné dokončiť operáciu, kvôli príliš dlhej maske.", "translated": true},
+    "IDS_VERSION": {"text": "Neznáma verzia komprimovaného súboru.", "translated": true},
+    "IDS_TYPE": {"text": "Neznámy typ komprimovaného súboru.", "translated": true},
+    "IDS_METHOD": {"text": "Súbor je komprimovaný metódou, ktorá nie je podporovaná UnARJ pluginom.", "translated": true},
+    "IDS_ENCRYPT": {"text": "Ľutujeme, šifrované súbory nie sú podporované.", "translated": true},
+    "IDS_BADVOL": {"text": "Neplatný zväzok alebo neznáma štruktúra archívu.", "translated": true},
+    "IDS_EXPIRE": {"text": "Ľutujeme, plugin vypršal. Prosím skontrolujte našu webstránku kvôli novšej verzii.", "translated": true},
+    "IDS_NOTFOUND": {"text": "Súbor nenájdený.", "translated": true},
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_ALLFILES": {"text": "Všetky súbory (*.*)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prehliada a extrahuje ARJ archívy.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paleta príkazov", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Ďalší zväzok archívu",
+      "translated": true,
+      "size": [214, 110],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Prosím vložte disketu s ďalším zväzkom archívu alebo nájdite príslušný súbor na disku.\n\nKliknite na OK, ak je pripravený.",
+          "translated": true,
+          "rect": [12, 9, 190, 32]
+        },
+        "IDC_STATIC_2": {"text": "Predchádzajúci zväzok:", "translated": true, "rect": [12, 48, 80, 8]},
+        "IDC_PREVVOL": {"text": "", "translated": true, "rect": [93, 48, 109, 12]},
+        "IDC_STATIC_3": {"text": "&Ďalší zväzok:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 72, 175, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [190, 72, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [50, 91, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [113, 91, 50, 14]}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Chyba",
+      "translated": true,
+      "size": [350, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Názov:", "translated": true, "rect": [4, 10, 26, 8]},
+        "IDS_FILENAME": {"text": "", "translated": true, "rect": [34, 10, 309, 8]},
+        "IDC_STATIC_2": {"text": "Chyba:", "translated": true, "rect": [4, 23, 26, 8]},
+        "IDC_STATIC_3": {
+          "text": "Súbor nemôže byť extrahovaný, pretože je pokračujúci z predchádzajúceho zväzku. Na extrahovanie tohto súboru musíte začať zväzkom, v ktorom súbor začína.",
+          "translated": true,
+          "rect": [34, 23, 309, 16]
+        },
+        "IDC_DONTSHOW": {"text": "&Nabudúce nezobrazovať.", "translated": true, "rect": [34, 44, 183, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [120, 63, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [180, 63, 50, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "UnARJ - Konfigurácia",
+      "translated": true,
+      "size": [225, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "z predchádzajúceho zväzku.", "translated": true},
+        "IDC_SKIPCONTINUED": {
+          "text": "&Pri extrahovaní automaticky preskočiť súbory pokračujúce",
+          "translated": true,
+          "rect": [12, 10, 206, 12]
+        },
+        "IDC_STATIC_2": {"text": "obsah archívu.", "translated": true},
+        "IDC_NOVOLATTENTION": {
+          "text": "&Nezobrazovať upozornenie, ak nie je možné vypísať celý",
+          "translated": true,
+          "rect": [12, 32, 201, 12]
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 213, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [60, 66, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [115, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnARJ - Upozornenie",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Nie všetky súbory vo viaczväzkovom archíve je možné vypísať (a zobraziť v paneli), pretože nie je možné nájsť niektorý zväzok archívu.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {
+          "text": "Na výpis celého obsahu archívu skopírujte všetky zväzky archívu do jedného adresára.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "&Nabudúce nezobrazovať", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true}
+      }
+    }
+  }
+}

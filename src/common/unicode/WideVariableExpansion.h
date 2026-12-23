@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "../SalWinTypes.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -17,6 +17,8 @@
 #include <vector>
 
 #include "WideTextRange.h"
+#include "../IEnvironment.h"
+#include "../ui/CommandLineSpec.h"
 
 namespace sally::unicode
 {
@@ -46,59 +48,15 @@ inline WideEnvironmentReadResult ReadWideEnvironmentVariable(
 {
     if (name == nullptr)
         return WideEnvironmentReadResult::Failed;
-    try
+    std::wstring read;
+    const EnvResult result = gEnvironment->GetVariable(name, read);
+    if (result.success)
     {
-        SetLastError(ERROR_SUCCESS);
-        DWORD required = GetEnvironmentVariableW(name, nullptr, 0);
-        if (required == 0)
-        {
-            const DWORD error = GetLastError();
-            if (error == ERROR_ENVVAR_NOT_FOUND)
-                return WideEnvironmentReadResult::NotFound;
-            if (error == ERROR_SUCCESS)
-            {
-                value.clear();
-                return WideEnvironmentReadResult::Found;
-            }
-            return WideEnvironmentReadResult::Failed;
-        }
-
-        std::vector<wchar_t> buffer(required, L'\0');
-        for (;;)
-        {
-            SetLastError(ERROR_SUCCESS);
-            const DWORD written = GetEnvironmentVariableW(
-                name, buffer.data(), static_cast<DWORD>(buffer.size()));
-            if (written == 0)
-            {
-                const DWORD error = GetLastError();
-                if (error == ERROR_ENVVAR_NOT_FOUND)
-                    return WideEnvironmentReadResult::NotFound;
-                if (error == ERROR_SUCCESS)
-                {
-                    value.clear();
-                    return WideEnvironmentReadResult::Found;
-                }
-                return WideEnvironmentReadResult::Failed;
-            }
-            if (written < buffer.size())
-            {
-                value.assign(buffer.data(), written);
-                return WideEnvironmentReadResult::Found;
-            }
-            if (written == (std::numeric_limits<DWORD>::max)())
-                return WideEnvironmentReadResult::Failed;
-            buffer.resize(static_cast<std::size_t>(written) + 1, L'\0');
-        }
+        value.swap(read);
+        return WideEnvironmentReadResult::Found;
     }
-    catch (const std::bad_alloc&)
-    {
-        return WideEnvironmentReadResult::Failed;
-    }
-    catch (const std::length_error&)
-    {
-        return WideEnvironmentReadResult::Failed;
-    }
+    return result.errorCode == ERROR_ENVVAR_NOT_FOUND ? WideEnvironmentReadResult::NotFound
+                                                      : WideEnvironmentReadResult::Failed;
 }
 
 enum class WideVarErrorKind
@@ -170,9 +128,6 @@ inline const WideVarEntry* FindWideVarEntry(const WideVarEntry* entries,
     return nullptr;
 }
 
-// One UTF-16 grammar walker serves native core values, the live SDK, and the isolated
-// frozen-v107 adapter. The resolver applies its contract's :num/:max width semantics and
-// returns UTF-16 text plus the unformatted measurement width used by a :max pass.
 template <class ResolveVariable, class HandleEnvironmentError>
 inline bool ExpandWideVarStringCore(const wchar_t* varText, bool validateOnly,
                                     ResolveVariable&& resolveVariable,
@@ -446,11 +401,22 @@ inline bool ExpandWideVarString(const wchar_t* varText,
         error, ignoreEnvironmentError);
 }
 
+inline bool ValidateWideVarNames(const wchar_t* varText, const WideVarEntry* variables, WideVarError& error)
+{
+    if (varText == nullptr || variables == nullptr)
+        return false;
+    const auto resolve = [variables](const wchar_t* name, int nameLength, bool, int, std::wstring&, int&) {
+        return FindWideVarEntry(variables, name, nameLength) != nullptr ? WideVarResolveResult::Found
+                                                                         : WideVarResolveResult::NotFound;
+    };
+    const auto ignoreEnvironmentError = [](const WideVarError&) { return true; };
+    return ExpandWideVarStringCore(varText, true, resolve, nullptr, nullptr, false, nullptr, 0,
+                                   (std::numeric_limits<std::size_t>::max)(), &error, ignoreEnvironmentError);
+}
+
 inline std::wstring BuildCommandLineDirectoryPrefixW(const std::wstring& dir)
 {
-    std::wstring result = dir;
-    result.push_back(L'>');
-    return result;
+    return CommandLinePromptText(dir);
 }
 
 inline size_t ExtensionOffsetAfterDotW(const std::wstring& name, bool isDir)
@@ -477,4 +443,4 @@ inline std::wstring FileExtensionFromExtensionOffsetW(const std::wstring& format
     return std::wstring();
 }
 
-} // namespace sally::unicode
+}

@@ -3,7 +3,8 @@
 
 #pragma once
 
-#include <windows.h>
+#include "../SalWinTypes.h"
+#include "../SalCrt.h"
 
 #include <functional>
 #include <string>
@@ -95,5 +96,4 @@ inline bool TryGenerateUniqueCopyName(const std::wstring& directoryWithBackslash
     }
     return false;
 }
-} // namespace sally::unicode
-
+}

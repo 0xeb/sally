@@ -1,0 +1,572 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_UNDELETE": {"id": 1, "text": "Undelete"},
+    "IDS_LOWMEM": {"id": 2, "text": "Not enough memory."},
+    "IDS_DESCRIPTION": {"id": 3, "text": "Recovers files deleted from FAT or NTFS partitions."},
+    "IDS_ABOUTTITLE": {"id": 4, "text": "About Plugin"},
+    "IDS_ERRORREADINGMFT": {"id": 6, "text": "Error reading MFT clusters."},
+    "IDS_MFTRECORDDAMAGED": {"id": 9, "text": "Error reading MFT: the first record is damaged."},
+    "IDS_ROOTNOTFOUND": {"id": 10, "text": "Could not find root directory."},
+    "IDS_VDIRECTORY": {"id": 11, "text": "Directory%06d"},
+    "IDS_ERRORNOTNTFS": {"id": 12, "text": "Internal error: volume is not NTFS."},
+    "IDS_ERRORNOTOPEN": {"id": 13, "text": "Internal error: volume is not open."},
+    "IDS_ERROROPENINGVOLUME": {"id": 14, "text": "Error opening volume."},
+    "IDS_ERRORREADINGBOOT": {"id": 15, "text": "Error reading boot sector."},
+    "IDS_ALLDELETEDFILES": {"id": 17, "text": "{All Deleted Files}"},
+    "IDS_PATHDISK": {"id": 18, "text": "Path must contain disk."},
+    "IDS_PATHNOTFOUND": {"id": 19, "text": "Path not found."},
+    "IDS_PATHFILE": {"id": 20, "text": "The path leads to a file. Unable to open file."},
+    "IDS_READINGMFT": {"id": 21, "text": "Reading MFT..."},
+    "IDS_ERROROPENINGPROGRESS": {"id": 22, "text": "Error opening progress dialog."},
+    "IDS_OPENINGVOLUME": {"id": 23, "text": "Opening volume..."},
+    "IDS_ERRORVOLUMETYPE": {"id": 24, "text": "Unrecognized volume type, only FAT 12, 16, 32 and NTFS volumes are supported."},
+    "IDS_ERRORREADINGFAT": {"id": 25, "text": "Error reading FAT."},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"id": 26, "text": "Error reading directory clusters."},
+    "IDS_ERRORNOTFAT": {"id": 27, "text": "Internal error: volume is not FAT."},
+    "IDS_READINGEXISTINGDIRS": {"id": 28, "text": "Reading existing directories..."},
+    "IDS_LOADINGFAT": {"id": 29, "text": "Reading FAT..."},
+    "IDS_READINGDELETEDDIRS": {"id": 30, "text": "Reading deleted directories..."},
+    "IDS_SCANNINGVACANTCLUSTERS": {"id": 31, "text": "Scanning vacant clusters..."},
+    "IDS_SCANNINGFOUND": {"id": 32, "text": "{!}Scanning vacant clusters... (%d directory cluster{|1|s} found)"},
+    "IDS_REUSESCANNEDINFO": {"id": 33, "text": "Do you want to reuse information from previous cluster scan?"},
+    "IDS_ALWAYSCHOOSEYES": {"id": 34, "text": "Always choose Yes (if needed, you can reset this in the Configuration dialog)"},
+    "IDS_RELOADINGCLUSTERS": {"id": 35, "text": "Reloading previously found clusters..."},
+    "IDS_FLOPPY350": {"id": 36, "text": "3.5 Floppy"},
+    "IDS_FLOPPY525": {"id": 37, "text": "5.25 Floppy"},
+    "IDS_FLOPPY800": {"id": 38, "text": "8.0 Floppy"},
+    "IDS_COMPACT_DISK": {"id": 39, "text": "Compact Disk"},
+    "IDS_LOCAL_DISK": {"id": 40, "text": "Local Disk"},
+    "IDS_REMOVABLE_DISK": {"id": 41, "text": "Removable Disk"},
+    "IDS_PATHTOOLONG": {"id": 42, "text": "Target path is too long"},
+    "IDS_QUESTION": {"id": 43, "text": "Question"},
+    "IDS_WANTCANCEL": {"id": 44, "text": "Do you want to cancel this operation?"},
+    "IDS_BADPATH": {"id": 45, "text": "Undeleting to archives or plugin file systems is not supported."},
+    "IDS_ERROR": {"id": 46, "text": "Error", "note": "title of error messages"},
+    "IDS_VIEW": {"id": 47, "text": "View", "note": "the function \"F3\""},
+    "IDS_TEMPDIR": {
+      "id": 48,
+      "text": "To view files on %c: you need to specify an alternative temporary directory on a different logical disk than %c:"
+    },
+    "IDS_VOLENUMERATE": {"id": 49, "text": "Error enumerating system volumes."},
+    "IDS_IMAGENOTFOUND": {"id": 50, "text": "The file specified was not found."},
+    "IDS_WAIT": {"id": 59, "text": "Undeleting file to a temporary directory, please wait"},
+    "IDS_ENCRYPTEDWARNING": {
+      "id": 60,
+      "text": "The target volume does not support Encrypting File System (EFS).\n\nEncrypted files will be undeleted in backup format, which can be used to restore the files later to an NTFS partition using the command \"Plugins/Undelete/Restore Encrypted Files from Backup\"."
+    },
+    "IDS_DONTSHOWAGAIN": {"id": 61, "text": "Don't show this again"},
+    "IDS_CHOOSETEMPDIR": {"id": 62, "text": "Choose alternative temporary directory:"},
+    "IDS_SAMEPARTITION": {
+      "id": 63,
+      "text": "It seems you are undeleting to the same logical disk where the deleted file(s) are located. You should always undelete to a different partition, otherwise the files you are undeleting can get overwritten by themselves or you can lose other deleted files.\n\nTip: if you don't have multiple partitions, you can also undelete to a floppy or a USB disk."
+    },
+    "IDS_ANALYZINGDIRS": {"id": 64, "text": "Analyzing directories..."},
+    "IDS_UNDELETECMD": {"id": 65, "text": "&Recover Deleted Files and Directories..."},
+    "IDS_ERRORENCRYPTED": {"id": 66, "text": "Could not undelete encrypted file: "},
+    "IDS_RESTORECMD": {"id": 67, "text": "Restore &Encrypted Files from Backup..."},
+    "IDS_CANNOTVIEW": {"id": 68, "text": "Cannot view file - the temporary directory does not support Encrypting File System (EFS)"},
+    "IDS_CHOOSETARGET": {"id": 69, "text": "Choose target directory"},
+    "IDS_READINGTREE": {"id": 70, "text": "Reading directory tree...", "note": ", press the ESC key to cancel...\""},
+    "IDS_RESTORE": {"id": 71, "text": "Restore", "note": "title of Restore Encrypted Files progress dialog"},
+    "IDS_RESTORING": {"id": 72, "text": "Restoring", "note": "label inside the progress dialog"},
+    "IDS_NOEFS": {"id": 73, "text": "The target volume does not support Encrypting File System (EFS)."},
+    "IDS_READINGDIRS": {"id": 74, "text": "Reading directories..."},
+    "IDS_METAFILES": {"id": 75, "text": "{Metafiles}"},
+    "IDS_INCOMPLETEMFT": {
+      "id": 77,
+      "text": "Undelete was unable to scan the whole MFT (Master File Table). Do you want to display partial results?"
+    },
+    "IDS_VOLUME_MOUNT": {"id": 80, "text": "Mount Point"},
+    "IDS_VOLUME_NAME": {"id": 81, "text": "Name"},
+    "IDS_VOLUME_FORMAT": {"id": 82, "text": "Format"},
+    "IDS_VOLUME_SIZE": {"id": 83, "text": "Size"},
+    "IDS_VOLUME_FREE": {"id": 84, "text": "Free"},
+    "IDS_VOLUME_FREEPROC": {"id": 85, "text": "% Free"},
+    "IDS_VOLUME_VOLID": {"id": 86, "text": "GUID Path"},
+    "IDS_BITMAPISEMPTY": {"id": 90, "text": "$Bitmap has zero size. File damage estimation aborted."},
+    "IDS_BITMAPNOTFOUND": {"id": 91, "text": "Failed to locate $Bitmap on this volume. File damage estimation aborted."},
+    "IDS_BITMAPNOSTREAM": {"id": 92, "text": "Failed to locate default stream of the file $Bitmap. File damage estimation aborted."},
+    "IDS_LOWMEMBITMAP": {"id": 93, "text": "Not enough memory to load cluster bitmap file. File damage estimation will be aborted."},
+    "IDS_ERRORREADINGBMP": {"id": 94, "text": "Error reading $Bitmap file. File damage estimation aborted."},
+    "IDS_CONDITION": {"id": 95, "text": "Condition"},
+    "IDS_CONDITIONDESC": {"id": 96, "text": "File damage estimation"},
+    "IDS_CONDITION_GOOD": {"id": 97, "text": "Good"},
+    "IDS_CONDITION_FAIR": {"id": 98, "text": "Fair"},
+    "IDS_CONDITION_POOR": {"id": 99, "text": "Poor"},
+    "IDS_CONDITION_LOST": {"id": 100, "text": "Lost"},
+    "IDS_CONDITION_UNKNOWN": {"id": 101, "text": "Unknown"},
+    "IDS_UNDELETEINCHDRVMENU": {"id": 102, "text": "\tUndelete"},
+    "IDS_PARTIALRECOVER": {
+      "id": 103,
+      "text": "Following file could not be entirely recovered: %s\n\nDo you want to recover only part of the file?"
+    },
+    "IDS_PARTIALRECOVER_DONTASK": {"id": 104, "text": "Choose the same answer next time"},
+    "IDS_ERRORRECOVER": {"id": 105, "text": "Error recovering file %s"},
+    "IDS_SELECTVOLUME": {"id": 106, "text": "Select a volume or choose a disk image."},
+    "4000": {"id": 4000, "text": "Disk Image: Browse..."},
+    "4001": {"id": 4001, "text": "Choose alternative temporary directory"},
+    "4002": {"id": 4002, "text": "Choose target directory"},
+    "4003": {"id": 4003, "text": "Accept damaged filename (All)"},
+    "4090": {"id": 4090, "text": "Command palette"}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "id": 1000,
+      "rect": [18, 80, 341, 77],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Undelete",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_LABEL_FILENAME",
+          "id": 1001,
+          "class": "Static",
+          "text": "",
+          "rect": [12, 12, 323, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_PROGRESSBAR",
+          "id": 1002,
+          "class": "Static",
+          "text": "",
+          "rect": [35, 32, 292, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [144, 54, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Total:",
+          "rect": [12, 33, 22, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        }
+      ]
+    },
+    "IDD_CONNECT": {
+      "id": 1100,
+      "rect": [18, 80, 443, 285],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Undelete",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Button",
+          "text": "Select &disk to analyze",
+          "rect": [6, 7, 430, 193],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_LIST_VOLUMES",
+          "id": 1103,
+          "class": "SysListView32",
+          "text": "",
+          "rect": [14, 21, 414, 139],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_GROUP", "WS_TABSTOP", "LVS_NOSORTHEADER", "LVS_SORTASCENDING", "LVS_SHOWSELALWAYS", "LVS_SINGLESEL", "LVS_REPORT"]
+        },
+        {
+          "name": "IDC_CHECK_IMAGE",
+          "id": 1104,
+          "class": "Button",
+          "text": "Disk &Image",
+          "rect": [14, 166, 51, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_EDIT_IMAGE",
+          "id": 1105,
+          "class": "Edit",
+          "text": "",
+          "rect": [14, 178, 361, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_BUTTON_BROWSE",
+          "id": 1402,
+          "class": "Button",
+          "text": "&Browse...",
+          "rect": [379, 178, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CHECK_SCANVACANT",
+          "id": 1101,
+          "class": "Button",
+          "text": "Scan &vacant clusters on FAT partitions",
+          "rect": [7, 208, 184, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_SHOWEXISTING",
+          "id": 1102,
+          "class": "Button",
+          "text": "Show e&xisting files and directories",
+          "rect": [7, 220, 184, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_SHOWZEROFILES",
+          "id": 1106,
+          "class": "Button",
+          "text": "Show files with &zero size",
+          "rect": [7, 232, 184, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_SHOWEMPTYDIRS",
+          "id": 1107,
+          "class": "Button",
+          "text": "Show &empty directories",
+          "rect": [7, 244, 184, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_SHOWMETAFILES",
+          "id": 1108,
+          "class": "Button",
+          "text": "Show &metafiles",
+          "rect": [7, 256, 184, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_ESTIMATEDAMAGE",
+          "id": 1109,
+          "class": "Button",
+          "text": "Estimate &files damage",
+          "rect": [7, 268, 184, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [278, 264, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [332, 264, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [386, 264, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "id": 1200,
+      "rect": [18, 80, 353, 102],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Undelete",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_LABEL_UNDELETING",
+          "id": 1205,
+          "class": "Static",
+          "text": "Undeleting",
+          "rect": [3, 11, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_LABEL_SOURCE",
+          "id": 1201,
+          "class": "Static",
+          "text": "",
+          "rect": [47, 11, 301, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "to",
+          "rect": [3, 23, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_LABEL_DEST",
+          "id": 1202,
+          "class": "Static",
+          "text": "",
+          "rect": [47, 23, 301, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "File:",
+          "rect": [3, 41, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_PROGRESS_FILE",
+          "id": 1203,
+          "class": "Static",
+          "text": "",
+          "rect": [47, 40, 293, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "Total:",
+          "rect": [3, 56, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_PROGRESS_TOTAL",
+          "id": 1204,
+          "class": "Static",
+          "text": "",
+          "rect": [47, 55, 293, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [151, 78, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_FILENAME": {
+      "id": 1300,
+      "rect": [0, 0, 213, 74],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Damaged Filename",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "The first letter of the following filename could not be recovered. Please enter the original character.",
+          "rect": [7, 7, 199, 16],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_EDIT_FILENAME",
+          "id": 1301,
+          "class": "Edit",
+          "text": "",
+          "rect": [7, 27, 199, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [44, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_BUTTON_ALL",
+          "id": 1302,
+          "class": "Button",
+          "text": "&All",
+          "rect": [100, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [156, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CONFIG": {
+      "id": 1400,
+      "rect": [0, 0, 257, 100],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Undelete Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Alternative &temporary directory for viewing files:",
+          "rect": [7, 7, 163, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_EDIT_TEMPPATH",
+          "id": 1401,
+          "class": "Edit",
+          "text": "",
+          "rect": [7, 17, 222, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_BUTTON_BROWSE",
+          "id": 1402,
+          "class": "Button",
+          "text": "...",
+          "rect": [235, 17, 16, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CHECK_ALWAYSREUSE",
+          "id": 1403,
+          "class": "Button",
+          "text": "Always &reuse previous cluster scan information on FAT",
+          "rect": [7, 39, 194, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_SAMEPARTITION",
+          "id": 1404,
+          "class": "Button",
+          "text": "Do not warn when undeleting to the &same logical disk",
+          "rect": [7, 50, 193, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CHECK_EFS",
+          "id": 1405,
+          "class": "Button",
+          "text": "Do not warn before undeleting &encrypted files to FAT or exFAT",
+          "rect": [7, 61, 223, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [91, 80, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [146, 80, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [201, 80, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_RESTORE": {
+      "id": 1500,
+      "rect": [0, 0, 276, 95],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Restore Encrypted Files from Backup",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "This function will restore encrypted files previously undeleted to a partition without Encrypting File System (EFS) support, such as FAT. Ordinary files (other than *.bak) will be copied unmodified.",
+          "rect": [7, 7, 262, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LABEL_SOURCE",
+          "id": 1201,
+          "class": "Static",
+          "text": "&Restore %s to:",
+          "rect": [7, 41, 262, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_EDIT_TARGET",
+          "id": 1501,
+          "class": "Edit",
+          "text": "",
+          "rect": [7, 51, 244, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_BUTTON_BROWSE",
+          "id": 1402,
+          "class": "Button",
+          "text": "...",
+          "rect": [255, 51, 14, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [57, 74, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [113, 74, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [169, 74, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

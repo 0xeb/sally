@@ -36,8 +36,6 @@ bool IsGps(const ImageExifEntry& entry)
     return entry.Group == L"GPS";
 }
 
-// EXIF 2.32 Flash: bit 0 fired, bits 1-2 strobe return, bits 3-4 mode, bit 5 no flash function,
-// bit 6 red-eye reduction.
 std::wstring DescribeFlash(int64_t value)
 {
     if ((value & 0x20) != 0)
@@ -73,7 +71,7 @@ std::wstring DescribeFlash(int64_t value)
     return text;
 }
 
-} // namespace
+}
 
 std::wstring ExifTagTitle(const ImageExifEntry& entry)
 {
@@ -106,4 +104,4 @@ std::wstring ExifValueText(const ImageExifEntry& entry)
     return entry.Value;
 }
 
-} // namespace pictview
+}

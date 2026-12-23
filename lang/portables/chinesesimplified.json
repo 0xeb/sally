@@ -1,0 +1,20 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\portables.atp",
+    "textVersion": "3.34",
+    "version": "3,3,4,180"
+  },
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}已选择 %d 个设备{}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "无设备", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "便携设备", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "管理便携设备。", "translated": true}
+  }
+}

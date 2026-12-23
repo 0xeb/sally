@@ -19,9 +19,6 @@ inline constexpr UINT PluginActionMetadataMessage = WM_APP + 0x104b;
 inline constexpr UINT PluginActionEditMessage = WM_APP + 0x104e;
 UINT PluginActionFocusMessage();
 
-// Host-only native adapter. Its C table is optional beside the frozen SDK 109.
-// Source publication stays on the main owner; window callbacks/queued execution
-// stay on each registered window's actual thread. No shared runtime DLL/hook.
 class NativePluginActionService
 {
 public:
@@ -36,17 +33,10 @@ public:
     NativePluginActionService(const NativePluginActionService&) = delete;
     NativePluginActionService& operator=(const NativePluginActionService&) = delete;
 
-    // Connect runs only after the successful legacy connection. Registering in
-    // this transaction does not admit actions before both commits have finished.
     using TargetPoster = std::function<bool(int, std::shared_ptr<const Origin>, std::uint64_t, std::uint64_t)>;
     bool Connect(const std::wstring& owner, const std::wstring& resourcePath, HMODULE module,
         const std::shared_ptr<PluginActionLifetime>& lifetime, TargetPoster targetPoster = {}, const std::wstring& displayName = {});
-    // Built-in worker windows use the same owner-thread palette/editor service.
-    // Their existing core catalogue identities stay unchanged; no DLL/export or
-    // resource discovery is synthesized and the executable is never unmapped.
     bool BuiltinConnection(const std::wstring& family, SallyActionHostV1& host, std::uint64_t& connection);
-    // Host-only conversion for a live built-in dialog posting an owned main
-    // continuation. Never admits a DLL endpoint or a different/reused window.
     std::optional<Origin> DecodeBuiltinOrigin(HWND window, const SallyActionOriginV1& encoded);
     bool InvalidateBuiltinEndpoint(HWND window, std::uint64_t token);
     void Commit(std::uint64_t connection);
@@ -57,11 +47,8 @@ public:
     bool HasLiveWindows(std::uint64_t connection) const;
     void NotifyBindingsChanged();
     void DeliverMetadata();
-    // Rejects new publication; off-owner callers wait for active publications.
-    // A publisher stopping reentrantly on its owner must keep its captures alive
-    // until it returns. CoreActionHost pins its state for exactly that interval.
+    void SetMainWindow(HWND main);
     void StopPublishing();
-    // Host-only presentation injection; the default is the shared native palette.
     void SetPalettePresenter(PalettePresenter presenter);
     void SetShortcutEditor(ShortcutEditor editor);
     struct MainMenuCapture
@@ -94,8 +81,6 @@ public:
         std::function<std::optional<sally::tabs::OperationDestination>(std::uint32_t, const std::wstring&, unsigned, const std::wstring&)> CaptureDestination;
     };
     void SetMainMenuTransport(MainMenuTransport transport);
-    // Host-only native presentation transport; empty callbacks use Win32.
-    // Return requests always validate the owning endpoint/window on its thread.
     struct EditorActivation
     {
         std::function<HWND()> Foreground;

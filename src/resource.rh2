@@ -7,7 +7,7 @@
 #endif //defined(APSTUDIO_INVOKED) && !defined(APSTUDIO_READONLY_SYMBOLS)
 
 #define IDC_STATIC_1 1150
-#include "plugins\shared\statics.rh2"
+#include "plugins/shared/statics.rh2" // forward slashes: the Linux Qt build includes this file too (kb/qt QT-051P)
 
 // virtualni IDcka - pouze pro vazbu mezi dialogem a helpem
 #define IDD_COPYDIALOG      105

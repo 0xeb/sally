@@ -36,7 +36,7 @@ namespace sally
                 effect &= DROPEFFECT_COPY | DROPEFFECT_MOVE;
                 return effect == DROPEFFECT_COPY || effect == DROPEFFECT_MOVE;
             }
-        } // namespace
+        }
 
         ClipboardPasteResult ExecuteSallyDiskClipboardPaste(IClipboard& clipboard,
                                                             IClipboardFileDropSource& fileDropSource,
@@ -107,5 +107,5 @@ namespace sally
             }
             return result;
         }
-    } // namespace clipboard
-} // namespace sally
+    }
+}

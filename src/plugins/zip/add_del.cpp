@@ -25,7 +25,7 @@
 #include "typecons.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "chicon.h"
 #include "common.h"
 #include "chicon.h"
@@ -219,17 +219,17 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
                                         rootDir.Flag = 0;
                                         rootDir.InterAttr = 0;
                                         rootDir.IsDir = true;
-                                        GetFileTime(ZipFile->File, NULL, NULL, &rootDir.LastWrite);
+                                        gFileSystem->GetHandleFileTime(ZipFile->File, NULL, NULL, &rootDir.LastWrite);
                                         rootDir.LocHeaderOffs = /*EONewCentrDir.*/ NewCentrDirOffs;
                                         rootDir.Method = CM_STORED;
                                         rootDir.Size = 0;
                                         rootDir.StartDisk = 0;
                                         TempFile->FilePointer = /*EONewCentrDir.*/ NewCentrDirOffs;
-                                        rootDir.Name = (char*)malloc(lstrlenA(ZipRoot) + 1);
+                                        rootDir.Name = (char*)malloc(SalStrLen(ZipRoot) + 1);
                                         buffer = (char*)malloc(MAX_HEADER_SIZE);
                                         if (buffer && rootDir.Name)
                                         {
-                                            lstrcpyA(rootDir.Name, ZipRoot);
+                                            SalStrCopy(rootDir.Name, ZipRoot);
                                             rootDir.NameLen = RootLen;
                                             ErrorID = WriteLocalHeader(&rootDir, buffer);
                                             /*EONewCentrDir.*/ NewCentrDirOffs = /*(unsigned) */ TempFile->FilePointer;
@@ -244,7 +244,7 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
                                         {
                                             if (RootLen && !Config.NoEmptyDirs && filesDeleted == filesInRoot && !exist)
                                             {
-                                                lstrcpyA(rootDir.Name, ZipRoot);
+                                                SalStrCopy(rootDir.Name, ZipRoot);
                                                 ErrorID = WriteCentralHeader(&rootDir, buffer, TRUE, FPR_NORMAL);
                                             }
                                             if (!ErrorID)
@@ -254,7 +254,7 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
                                                 {
                                                     if (!Flush(TempFile, TempFile->OutputBuffer, TempFile->BufferPosition, NULL))
                                                     {
-                                                        SetEndOfFile(TempFile->File);
+                                                        gFileSystem->SetHandleEnd(TempFile->File);
                                                     }
                                                     else
                                                         ErrorID = IDS_NODISPLAY;
@@ -277,7 +277,7 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
                 if (ErrorID || UserBreak)
                 {
                     CloseCFile(TempFile);
-                    DeleteFileW(TempName.c_str());
+                    gFileSystem->DeleteFile(TempName.c_str());
                 }
                 else
                 {
@@ -291,21 +291,21 @@ int CZipPack::DeleteFromArchive(SalEnumSelection next, void* param)
 
                     if (Config.TimeToNewestFile &&
                         NewestFileTime.dwLowDateTime != 0 && NewestFileTime.dwHighDateTime != 0)
-                        SetFileTime(TempFile->File, NULL, NULL, &NewestFileTime);
+                        gFileSystem->SetHandleFileTime(TempFile->File, NULL, NULL, &NewestFileTime);
 
                     CloseCFile(TempFile);
                     SalamanderGeneral->ClearReadOnlyAttr(ZipName.c_str());
-                    if (!DeleteFileW(ZipName.c_str()) ||
-                        !MoveFileW(TempName.c_str(), ZipName.c_str()))
+                    if (!gFileSystem->DeleteFile(ZipName.c_str()).success ||
+                        !gFileSystem->MoveFile(TempName.c_str(), ZipName.c_str()).success)
                         ErrorID = IDS_ERRRESTORE;
-                    SetFileAttributesW(ZipName.c_str(), ZipAttr | FILE_ATTRIBUTE_ARCHIVE);
+                    gFileSystem->SetFileAttributes(ZipName.c_str(), ZipAttr | FILE_ATTRIBUTE_ARCHIVE);
                 }
             }
             else
             {
                 if (!ErrorID && Config.TimeToNewestFile &&
                     NewestFileTime.dwLowDateTime != 0 && NewestFileTime.dwHighDateTime != 0)
-                    SetFileTime(ZipFile->File, NULL, NULL, &NewestFileTime);
+                    gFileSystem->SetHandleFileTime(ZipFile->File, NULL, NULL, &NewestFileTime);
             }
         }
     }
@@ -326,12 +326,12 @@ BOOL CZipPack::LoadDefaults()
         if (!TryWideToZipText(Config.DefSfxFile.c_str(), defaultSfxFile) ||
             defaultSfxFile.size() >= _countof(Options.SfxSettings.SfxFile))
             return FALSE;
-        if (DefLanguage && lstrcmpA(DefLanguage->FileName.c_str(), defaultSfxFile.c_str()))
+        if (DefLanguage && SalStrCmp(DefLanguage->FileName.c_str(), defaultSfxFile.c_str()))
         {
             delete DefLanguage;
             DefLanguage = NULL;
         }
-        lstrcpyA(Options.SfxSettings.SfxFile, defaultSfxFile.c_str());
+        SalStrCopy(Options.SfxSettings.SfxFile, defaultSfxFile.c_str());
         std::wstring fileW;
         if (!SPLGetModuleFileNameOwned(DLLInstance, fileW))
             return FALSE;
@@ -345,10 +345,10 @@ BOOL CZipPack::LoadDefaults()
             // CSfxSettings is the SFX SCRIPT's serialized form - iosfxset.cpp
             // writes each field out as SFX_<NAME>="..." bytes for the stub to parse. The width
             // is the format's, not ours, so the defaults narrow as they go in.
-            lstrcpyA(Options.SfxSettings.Text, ZipLegacyFormatBytes(LangStr(IDS_DEFAULTTEXT).c_str()).c_str());
-            lstrcpyA(Options.SfxSettings.Title, ZipLegacyFormatBytes(LangStr(IDS_DEFSFXTITLE).c_str()).c_str());
-            lstrcpyA(Options.About, "Version 1.40");
-            lstrcpyA(Options.SfxSettings.ExtractBtnText, ZipLegacyFormatBytes(LangStr(IDS_DEFEXTRBUTTON).c_str()).c_str());
+            SalStrCopy(Options.SfxSettings.Text, ZipLegacyFormatBytes(LangStr(IDS_DEFAULTTEXT).c_str()).c_str());
+            SalStrCopy(Options.SfxSettings.Title, ZipLegacyFormatBytes(LangStr(IDS_DEFSFXTITLE).c_str()).c_str());
+            SalStrCopy(Options.About, "Version 1.40");
+            SalStrCopy(Options.SfxSettings.ExtractBtnText, ZipLegacyFormatBytes(LangStr(IDS_DEFEXTRBUTTON).c_str()).c_str());
             // Wide literal through the same named ACP boundary as the three fields above,
             // with the (c) sign written as a universal character name.
             //
@@ -359,20 +359,20 @@ BOOL CZipPack::LoadDefaults()
             // every generated self-extractor said "Self-Extractor A(c) 2000-2023". \u00A9
             // names the character rather than spelling it in bytes, so the value no longer
             // depends on how any compiler decides to read this file.
-            lstrcpyA(Options.SfxSettings.Vendor,
+            SalStrCopy(Options.SfxSettings.Vendor,
                      ZipLegacyFormatBytes(L"Self-Extractor \u00A9 2000-2023 Open Salamander Authors").c_str());
-            lstrcpyA(Options.SfxSettings.WWW, Sally::Urls::RepositoryUtf8);
+            SalStrCopy(Options.SfxSettings.WWW, Sally::Urls::RepositoryUtf8);
         }
         else
         {
-            lstrcpyA(Options.SfxSettings.Text, DefLanguage->DlgText);
-            lstrcpyA(Options.SfxSettings.Title, DefLanguage->DlgTitle);
-            lstrcpynA(Options.About, DefLanguage->AboutLicenced, SE_MAX_ABOUT);
-            lstrcpyA(Options.SfxSettings.ExtractBtnText, DefLanguage->ButtonText);
-            lstrcpyA(Options.SfxSettings.Vendor, DefLanguage->Vendor);
-            lstrcpyA(Options.SfxSettings.WWW, DefLanguage->WWW);
+            SalStrCopy(Options.SfxSettings.Text, DefLanguage->DlgText);
+            SalStrCopy(Options.SfxSettings.Title, DefLanguage->DlgTitle);
+            SalStrCopyN(Options.About, DefLanguage->AboutLicenced, SE_MAX_ABOUT);
+            SalStrCopy(Options.SfxSettings.ExtractBtnText, DefLanguage->ButtonText);
+            SalStrCopy(Options.SfxSettings.Vendor, DefLanguage->Vendor);
+            SalStrCopy(Options.SfxSettings.WWW, DefLanguage->WWW);
         }
-        lstrcpyA(Options.SfxSettings.TargetDir, "");
+        SalStrCopy(Options.SfxSettings.TargetDir, "");
 
         std::wstring moduleFileW;
         if (!SPLGetModuleFileNameOwned(DLLInstance, moduleFileW) ||
@@ -518,7 +518,7 @@ int CZipPack::CreateSFX()
     Salamander->CloseProgressDialog();
     CloseCFile(TempFile);
     if (ErrorID)
-        DeleteFileW(exeName.c_str());
+        gFileSystem->DeleteFile(exeName.c_str());
 
     return ErrorID;
 }

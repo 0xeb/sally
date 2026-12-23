@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalTimeConvert.h"
+
 class CStringFormatter
 {
 protected:
@@ -44,30 +46,30 @@ protected:
     {
         wchar_t szBuf[80];
 
-        int ret = ::GetLocaleInfoW(this->_lcid, LOCALE_IDIGITS, szBuf, ARRAYSIZE(szBuf));
+        int ret = SalGetLocaleInfo(this->_lcid, LOCALE_IDIGITS, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.NumDigits = wcstol(szBuf, NULL, 10);
 
-        ret = ::GetLocaleInfoW(this->_lcid, LOCALE_ILZERO, szBuf, ARRAYSIZE(szBuf));
+        ret = SalGetLocaleInfo(this->_lcid, LOCALE_ILZERO, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.LeadingZero = wcstol(szBuf, NULL, 10);
 
-        ret = ::GetLocaleInfoW(this->_lcid, LOCALE_SGROUPING, szBuf, ARRAYSIZE(szBuf));
+        ret = SalGetLocaleInfo(this->_lcid, LOCALE_SGROUPING, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.Grouping = GroupingStrToUint(szBuf);
 
-        ret = ::GetLocaleInfoW(this->_lcid, LOCALE_SDECIMAL, this->_defformat.lpDecimalSep, 5);
+        ret = SalGetLocaleInfo(this->_lcid, LOCALE_SDECIMAL, this->_defformat.lpDecimalSep, 5);
         if (ret == 0)
             return FALSE;
 
-        ret = ::GetLocaleInfoW(this->_lcid, LOCALE_STHOUSAND, this->_defformat.lpThousandSep, 5);
+        ret = SalGetLocaleInfo(this->_lcid, LOCALE_STHOUSAND, this->_defformat.lpThousandSep, 5);
         if (ret == 0)
             return FALSE;
 
-        ret = ::GetLocaleInfoW(this->_lcid, LOCALE_INEGNUMBER, szBuf, ARRAYSIZE(szBuf));
+        ret = SalGetLocaleInfo(this->_lcid, LOCALE_INEGNUMBER, szBuf, ARRAYSIZE(szBuf));
         if (ret == 0)
             return FALSE;
         this->_defformat.NegativeOrder = wcstol(szBuf, NULL, 10);
@@ -100,7 +102,7 @@ public:
     size_t FormatLongDate(wchar_t* s, size_t slen, SYSTEMTIME* st)
     {
         size_t len = 0;
-        size_t l = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, st, NULL, s, (int)slen);
+        size_t l = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, st, NULL, s, (int)slen);
         if (l == 0)
         {
             if (slen >= 2 + 1 + 2 + 1 + 4)
@@ -125,7 +127,7 @@ public:
     size_t FormatTime(wchar_t* s, size_t slen, SYSTEMTIME* st)
     {
         size_t len = 0;
-        size_t l = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, st, NULL, s, (int)slen);
+        size_t l = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, st, NULL, s, (int)slen);
         if (l == 0)
         {
             if (slen >= 2 + 1 + 2 + 1 + 2)
@@ -152,7 +154,7 @@ public:
         SYSTEMTIME st;
         FILETIME lft;
         size_t len = 0;
-        if (FileTimeToLocalFileTime(ft, &lft) && FileTimeToSystemTime(&lft, &st))
+        if (SalFileTimeToLocalFileTime(ft, &lft) && SalFileTimeToSystemTime(&lft, &st))
         {
             size_t l = FormatLongDate(s, slen, &st);
             if (l > 0)
@@ -181,7 +183,7 @@ public:
         size_t len = 0;
         size_t l1 = swprintf(buff, 30, L"%I64u", val);
         this->_intformat.NumDigits = 0;
-        size_t l2 = GetNumberFormatW(LOCALE_USER_DEFAULT, 0, buff, &this->_intformat, s, (int)slen);
+        size_t l2 = SalGetNumberFormat(LOCALE_USER_DEFAULT, 0, buff, &this->_intformat, s, (int)slen);
         if (l2 == 0)
         {
             if (slen > l1)
@@ -207,7 +209,7 @@ public:
         size_t len = 0;
         size_t l1 = swprintf(buff, 30, L"%1.3f", val);
         this->_intformat.NumDigits = digits;
-        size_t l2 = GetNumberFormatW(LOCALE_USER_DEFAULT, 0, buff, &this->_intformat, s, (int)slen);
+        size_t l2 = SalGetNumberFormat(LOCALE_USER_DEFAULT, 0, buff, &this->_intformat, s, (int)slen);
         if (l2 == 0)
         {
             if (slen > l1)

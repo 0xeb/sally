@@ -133,7 +133,6 @@ CMappedFont::~CMappedFont()
 
 bool CMappedFontFactory::Init()
 {
-    InitializeCriticalSection(&hCritSect);
     bInited = true;
     return true;
 }
@@ -141,14 +140,13 @@ bool CMappedFontFactory::Init()
 void CMappedFontFactory::Free()
 { // Can only be called at plugin shutdown
     ReleaseFonts();
-    DeleteCriticalSection(&hCritSect);
     bInited = false;
 }
 
 void CMappedFontFactory::ReleaseFonts()
 {
     if (bInited)
-        EnterCriticalSection(&hCritSect);
+        hCritSect.Enter();
 
     while (pFonts)
     {
@@ -158,14 +156,14 @@ void CMappedFontFactory::ReleaseFonts()
     }
 
     if (bInited)
-        LeaveCriticalSection(&hCritSect);
+        hCritSect.Leave();
 }
 
 void CMappedFontFactory::ReleaseMappedFont(LPVOID hMappedFont)
 {
     if (!hMappedFont)
         return;
-    EnterCriticalSection(&hCritSect);
+    hCritSect.Enter();
 
     CMappedFont** ppFonts = &pFonts;
     while (*ppFonts)
@@ -183,12 +181,12 @@ void CMappedFontFactory::ReleaseMappedFont(LPVOID hMappedFont)
         ppFonts = &(*ppFonts)->pNext;
     }
 
-    LeaveCriticalSection(&hCritSect);
+    hCritSect.Leave();
 }
 
 LPVOID CMappedFontFactory::FindFont(LOGFONT* plf, HFONT font, LPVOID* ViewerFontMapping, int fontWidth, int fontHeight, int charsize)
 {
-    EnterCriticalSection(&hCritSect);
+    hCritSect.Enter();
 
     CMappedFont* pFont = pFonts;
     while (pFont)
@@ -197,7 +195,7 @@ LPVOID CMappedFontFactory::FindFont(LOGFONT* plf, HFONT font, LPVOID* ViewerFont
         {
             pFont->nCounter++; // Increase reference count
             *ViewerFontMapping = pFont->Map.chr;
-            LeaveCriticalSection(&hCritSect);
+            hCritSect.Leave();
             return pFont;
         }
         pFont = pFont->pNext;
@@ -258,7 +256,7 @@ LPVOID CMappedFontFactory::FindFont(LOGFONT* plf, HFONT font, LPVOID* ViewerFont
         TRACE_E("CFileViewWindow::ReloadConfiguration(): CreateCompatibleDC failed!");
     ReleaseDC(NULL, hdc);
 
-    LeaveCriticalSection(&hCritSect);
+    hCritSect.Leave();
     return pFont;
 }
 

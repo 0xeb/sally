@@ -11,8 +11,6 @@
 
 namespace sally::commands
 {
-// SDK service posts are private callbacks, separate from bindable named actions.
-// Only opaque, never-reused tickets cross the native message queue.
 class PluginServiceQueue
 {
 public:

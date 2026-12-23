@@ -7,6 +7,7 @@
 #include <commdlg.h>
 #include <commctrl.h>
 #include <tchar.h>
+#include "common/IModuleLoader.h"
 
 #include <mutex>
 #include <map>
@@ -15,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "versinfo.rh2" // before spl_vers.h, which builds the version strings from it
+#include "versinfo.rh2"
 #include "spl_com.h"
 #include "spl_base.h"
 #include "spl_gen.h"
@@ -40,15 +41,12 @@
 #include "codec_masks.h"
 #include "thumbnail_update.h"
 
-
 namespace
 {
 
-const wchar_t* PluginNameEN = L"PictView"; // do not translate
+const wchar_t* PluginNameEN = L"PictView";
 const wchar_t* WicImageMasks = L"*.bmp;*.dib;*.gif;*.ico;*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.tif;*.tiff;*.wdp;*.jxr;*.dds";
 
-// Extensions the closed-engine PictView registered that Windows Imaging Component cannot decode.
-// Configurations from that PictView (version 22 and older) drop them on upgrade.
 const wchar_t* const RetiredViewerMasks[] = {
     L"*.psp*", L"*.dtx", L"*.nef", L"*.crw", L"*.eps", L"*.ept", L"*.ai", L"*.raf", L"*.mov", L"*.hpi",
     L"*.pntg", L"*.thumb", L"*.wbmp", L"*.ani", L"*.clk", L"*.mbm", L"*.thm", L"*.zno", L"*.mng",
@@ -91,10 +89,9 @@ std::wstring LoadPluginString(int id)
     if (SalamanderGeneral != nullptr)
         return SPLLoadStrOwned(SalamanderGeneral, PluginInstance(), id);
 
-    // No host attached: the module's own (English) string table.
-    const wchar_t* text = nullptr;
-    const int length = LoadStringW(PluginInstance(), static_cast<UINT>(id), reinterpret_cast<LPWSTR>(&text), 0);
-    return length > 0 && text != nullptr ? std::wstring(text, static_cast<size_t>(length)) : std::wstring();
+    std::wstring text;
+    gModuleLoader->LoadStringResource(PluginInstance(), static_cast<UINT>(id), text);
+    return text;
 }
 
 bool ClipboardContainsSupportedImage()
@@ -122,9 +119,6 @@ bool RefreshSourcePanelThumbnails()
     return true;
 }
 
-// ------------------------------------------------------------------------------------------
-// Update Thumbnail
-
 std::vector<std::wstring> SourcePanelFiles()
 {
     if (pictview::Services().SourcePanelFiles)
@@ -135,7 +129,7 @@ std::vector<std::wstring> SourcePanelFiles()
     int type = 0;
     if (SalamanderGeneral == nullptr || !SPLGetPanelPathOwned(SalamanderGeneral, PANEL_SOURCE, panelPath, &type) ||
         type != PATH_TYPE_WINDOWS)
-        return files; // only Windows paths (local or network) hold files to rewrite
+        return files;
     auto add = [&files, &panelPath](const CFileData* file) {
         std::wstring path = panelPath;
         SPLSalPathAppendOwned(path, file->Name);
@@ -190,13 +184,12 @@ std::wstring FileNameOf(const std::wstring& path)
     return slash == std::wstring::npos ? path : path.substr(slash + 1);
 }
 
-// The old messages carry the decoder's text as %hs; it is UTF-16 here.
 std::wstring OpenFailedText(const std::wstring& detail)
 {
     std::wstring format = LoadPluginString(IDS_ERROR_OPENING_CONTINUE);
     const size_t code = format.find(L"(%d) ");
     if (code != std::wstring::npos)
-        format.erase(code, 5); // the old engine's error number; the detail has the HRESULT
+        format.erase(code, 5);
     const size_t text = format.find(L"%hs");
     if (text != std::wstring::npos)
         format.replace(text, 3, detail);
@@ -215,7 +208,7 @@ pictview::ThumbnailUpdateAnswer AnswerFromDialog(int result)
         return pictview::ThumbnailUpdateAnswer::SkipAll;
     case DIALOG_CANCEL:
         return pictview::ThumbnailUpdateAnswer::Cancel;
-    default: // DIALOG_SKIP, DIALOG_NO
+    default:
         return pictview::ThumbnailUpdateAnswer::Skip;
     }
 }
@@ -271,7 +264,6 @@ void ShowPluginMessage(const std::wstring& text)
         SalamanderGeneral->ShowMessageBox(text.c_str(), LoadPluginString(IDS_PLUGINNAME).c_str(), MSGBOX_INFO);
 }
 
-// "Only 2 of 5 files were processed. The other files were not modified."
 std::wstring ThumbnailSummaryText(size_t updated, size_t total)
 {
     const std::wstring format = LoadPluginString(IDS_N_OF_N_FILES_PROCESSED);
@@ -705,7 +697,6 @@ public:
     }
 };
 
-// Extensions of the installed WIC decoders that the built-in masks do not cover.
 std::vector<std::wstring> InstalledCodecExtensions()
 {
     std::vector<std::wstring> lists;
@@ -771,7 +762,7 @@ public:
         if (id == PluginMenuRefreshThumbnailsCommand)
         {
             UpdateThumbnails(salamander, parent);
-            return FALSE; // the files changed are announced folder by folder
+            return FALSE;
         }
 
         if (id < static_cast<int>(FocusCommandFirst) || id > static_cast<int>(FocusCommandLast))
@@ -825,7 +816,7 @@ public:
             return FALSE;
 
         pictview::ThumbnailLoadOptions options;
-        if (SalamanderGeneral != nullptr) // panel colours may be read from any thread
+        if (SalamanderGeneral != nullptr)
             options.Background = SalamanderGeneral->GetCurrentColor(SALCOL_ITEM_BK_NORMAL);
         const pictview::ViewerPreferences preferences = pictview::GetViewerPreferences();
         options.IgnoreEmbeddedThumbnails = preferences.IgnoreThumbnails;
@@ -846,7 +837,6 @@ public:
 
     BOOL WINAPI Release(HWND parent, BOOL force) override
     {
-        // Viewers open and the unload not forced: ask first, as the old PictView did.
         if (!force && pictview::AnyViewerWindowOpen() &&
             pictview::ViewerMessageBox(parent, LoadPluginString(IDS_SOME_WINS_OPENED).c_str(), MB_YESNO | MB_ICONQUESTION) != IDYES)
         {
@@ -916,18 +906,14 @@ public:
                                 MENU_EVENT_TRUE,
                                 MENU_SKILLLEVEL_ALL);
         salamander->AddViewer(WicImageMasks, FALSE);
-        if (pictview::LoadedConfigurationVersion() < 23) // older PictView, or PNG owned by Web Viewer
+        if (pictview::LoadedConfigurationVersion() < 23)
         {
             salamander->AddViewer(WicImageMasks, TRUE);
             for (const wchar_t* mask : RetiredViewerMasks)
                 salamander->ForceRemoveViewer(mask);
         }
 
-        // Formats the installed codecs add (HEIF, AVIF, WebP, camera RAW, ...): each joins the
-        // viewer list once, when it first appears; thumbnails follow whatever is installed.
-        // AddViewer(masks, FALSE) acts only while the plugin is being installed and
-        // AddViewer(masks, TRUE) only on a later load, so a new format is offered both ways.
-        const size_t maxViewerMasksLength = 250; // the core copies each list into a 300-character buffer
+        const size_t maxViewerMasksLength = 250;
         const std::vector<std::wstring> codecExtensions = InstalledCodecExtensions();
         const std::vector<std::wstring> offered = pictview::GetOfferedCodecExtensions();
         const std::vector<std::wstring> fresh = pictview::ExtensionsNotOffered(codecExtensions, offered);
@@ -942,9 +928,6 @@ public:
             updated.insert(updated.end(), fresh.begin(), fresh.end());
             pictview::SetOfferedCodecExtensions(updated);
         }
-        // PictView 1.0.34 to 1.0.36 recorded the formats as offered at install without adding them
-        // (only the upgrade form was called), so WebP and the others never reached the viewer list.
-        // Offer them once; masks the list already has are skipped, so the user's order stays.
         if (pictview::LoadedConfigurationVersion() < 24)
         {
             for (const std::wstring& masks : pictview::MaskChunksFromExtensions(codecExtensions, maxViewerMasksLength))
@@ -1013,8 +996,7 @@ private:
 
 CPluginInterface PluginInterface;
 
-} // namespace
-
+}
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 {
@@ -1067,7 +1049,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
                                    L"" VERSINFO_VERSION_NO_PLATFORM,
                                    VERSINFO_COPYRIGHT,
                                    LoadPluginString(IDS_PLUGIN_DESCRIPTION).c_str(),
-                                   L"PictView" /* do not translate! */);
+                                   L"PictView"  );
     salamander->SetPluginHomePageURL(Sally::Urls::Website);
     return &PluginInterface;
 }

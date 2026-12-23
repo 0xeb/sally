@@ -69,7 +69,7 @@ namespace
         targetPath = RemoveExtendedPathPrefix(buffer);
         return true;
     }
-} // namespace
+}
 
 bool ParseAppExecutionAliasReparseData(const void* data, size_t size,
                                        std::wstring& packageFamilyName,
@@ -96,8 +96,6 @@ bool ParseAppExecutionAliasReparseData(const void* data, size_t size,
     if (version != kAppExecutionAliasVersion)
         return false;
 
-    // Version 3 stores package family, entry point, target, and application type
-    // as four consecutive NUL-terminated UTF-16 strings.
     const BYTE* cursor = bytes + kReparseHeaderSize + sizeof(version);
     const BYTE* end = bytes + kReparseHeaderSize + dataLength;
     std::wstring entryPoint;

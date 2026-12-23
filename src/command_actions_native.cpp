@@ -6,11 +6,14 @@
 #include "command_actions_native.h"
 #include "command_actions_context.h"
 #include "command_actions_palette.h"
+#include "common/commands/TextChordPolicy.h"
 #include "command_actions_keyboard.h"
 #include "ui/IPrompter.h"
 #include "command_actions_plugins.h"
 #include "plugins/shared/spl_actions.h"
 #include "command_actions_resources.h"
+#include "command_actions_resource_cache.h"
+#include "common/lang/LanguageCatalog.h"
 #include "common/commands/CommandBindingsConfig.h"
 #include "common/commands/CompositionChordGuard.h"
 #include "common/commands/CompositionNativeInput.h"
@@ -39,6 +42,8 @@
 #include <algorithm>
 #include <stdexcept>
 #include <atomic>
+#include <thread>
+#include <utility>
 #include <limits>
 #include <optional>
 #include <set>
@@ -53,8 +58,6 @@ constexpr wchar_t FocusProperty[] = L"Sally.NamedActionFocusIdentityV1";
 constexpr wchar_t PanelMenuProperty[] = L"Sally.NamedActionPanelMenuIdentityV1";
 std::atomic<std::uint64_t> NextFocusIdentity{1};
 std::atomic<std::uintptr_t> NextTargetCookie{1};
-// Opt-in focus/shortcut diagnostics (SALLY_COMMAND_FOCUS_TRACE=1), read through a debugger
-// or DBWIN listener. Off by default; nothing is written anywhere.
 bool CommandFocusTraceEnabled()
 {
 #ifdef _DEBUG
@@ -73,7 +76,7 @@ void CommandFocusTrace(const std::wstring& text)
     if (CommandFocusTraceEnabled())
         OutputDebugStringW((L"Sally command focus: " + text + L"\n").c_str());
 }
-} // namespace
+}
 void TraceFocus(const std::wstring& text) { CommandFocusTrace(text); }
 bool TraceFocusEnabled() { return CommandFocusTraceEnabled(); }
 namespace
@@ -106,9 +109,7 @@ std::wstring WithoutShortcut(const std::wstring& label)
 
 std::wstring KeyName(unsigned key, bool extended)
 {
-    // These virtual keys have no nonextended counterpart. In particular scan
-    // 0x35 without E0 names a printable key on layouts such as French.
-    extended = extended || key == VK_DIVIDE || key == VK_APPS;
+    extended = extended || sally::commands::AlwaysExtended(key);
     const auto scan = MapVirtualKeyExW(key, MAPVK_VK_TO_VSC, GetKeyboardLayout(0));
     const auto parameter = static_cast<LONG>((scan & 0xff) << 16) | (extended ? 1L << 24 : 0);
     std::wstring text(32, L'\0');
@@ -117,9 +118,6 @@ std::wstring KeyName(unsigned key, bool extended)
         const int written = GetKeyNameTextW(parameter, text.data(), static_cast<int>(text.size()));
         if (written <= 0)
         {
-            // Some keyboard layouts have no scan-code name for F13-F24.
-            // Preserve localized OS names where available, then use the standard
-            // function-key notation rather than exposing a virtual-key number.
             if (key >= VK_F1 && key <= VK_F24) return L"F" + std::to_wstring(key - VK_F1 + 1);
             return key >= L'0' && key <= L'Z' ? std::wstring(1, static_cast<wchar_t>(key)) : std::to_wstring(key);
         }
@@ -130,36 +128,6 @@ std::wstring KeyName(unsigned key, bool extended)
         }
         text.resize(text.size() * 2);
     }
-}
-
-bool TextOwnsChord(Chord chord, bool commandLine = false)
-{
-    const auto modifiers = chord.Modifiers & ~Extended;
-    if (commandLine && ((chord.Key == VK_INSERT && modifiers == (Control | Shift)) || (chord.Key == VK_BACK && modifiers == Shift))) return false;
-    if (modifiers == Control || modifiers == (Control | Shift))
-    {
-        switch (chord.Key)
-        {
-        case 'A': case 'C': case 'V': case 'X': case 'Z': case 'Y':
-        case VK_INSERT: case VK_BACK: case VK_DELETE:
-        case VK_LEFT: case VK_RIGHT: case VK_HOME: case VK_END:
-            return true;
-        }
-    }
-    if (modifiers == Shift && (chord.Key == VK_INSERT || chord.Key == VK_DELETE))
-        return true;
-    if (modifiers & (Control | Alt))
-        return false;
-    switch (chord.Key)
-    {
-    case VK_BACK: case VK_TAB: case VK_RETURN: case VK_ESCAPE: case VK_SPACE:
-    case VK_INSERT: case VK_DELETE: case VK_HOME: case VK_END:
-    case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN: case VK_PRIOR: case VK_NEXT:
-        return true;
-    }
-    return (chord.Key >= '0' && chord.Key <= 'Z') ||
-           (chord.Key >= VK_NUMPAD0 && chord.Key <= VK_DIVIDE) ||
-           (chord.Key >= VK_OEM_1 && chord.Key <= VK_OEM_102);
 }
 
 bool IsTabCommand(unsigned command)
@@ -176,18 +144,6 @@ bool IsTabCommand(unsigned command)
     }
 }
 
-bool HasExtendedAlias(unsigned key)
-{
-    switch (key)
-    {
-    case VK_INSERT: case VK_DELETE: case VK_HOME: case VK_END:
-    case VK_PRIOR: case VK_NEXT: case VK_LEFT: case VK_RIGHT:
-    case VK_UP: case VK_DOWN: case VK_DIVIDE: case VK_RETURN: case VK_APPS:
-        return true;
-    default:
-        return false;
-    }
-}
 }
 
 std::wstring FormatActionChord(Chord chord)
@@ -230,7 +186,7 @@ struct MainActionTargets::Impl
         std::uint32_t Handler = 0xffffffffu;
         std::optional<UserMenuChoice> UserCommand;
         std::vector<UserMenuFile> Files;
-        Origin ParentSource; // validation only; never supplies a destination
+        Origin ParentSource;
         std::wstring EditAction;
         std::function<void()> EditorCompleted;
     };
@@ -308,8 +264,6 @@ void MainActionTargets::PublishUserMenu(std::shared_ptr<const NativeUserMenuSnap
 std::shared_ptr<const NativeSavedFindSnapshot> MainActionTargets::SavedFind() const
 {
     const auto snapshot = std::atomic_load(&State->SavedFindSnapshot);
-    // Read the central store only while a live publication exists. A stopped
-    // target service remains safe when retained past main-window teardown.
     return snapshot && snapshot->Source == FindOptions.Read() ? snapshot : nullptr;
 }
 void MainActionTargets::PublishSavedFind(std::shared_ptr<const NativeSavedFindSnapshot> snapshot)
@@ -475,6 +429,59 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         PluginActionMetadata Metadata;
     };
     std::map<std::wstring, ResourceDeclaration> ResourceDeclarations;
+    struct DeferredResourceRead
+    {
+        std::vector<std::wstring> Paths;
+        std::uint16_t Language = 0;
+        std::weak_ptr<MainActionTargets> Wake;
+        std::atomic<bool> Done{false};
+    };
+    bool DeferResourceReads = false;
+    std::vector<std::wstring> DeferredResourcePaths;
+    std::shared_ptr<DeferredResourceRead> DeferredRead;
+    void FinishDeferredResourceReads()
+    {
+        if (!DeferResourceReads || !DeferredRead || RebuildingPlugins)
+            return;
+        DeferredRead.reset();
+        DeferResourceReads = false;
+        DeferredResourcePaths.clear();
+        if (ProfileReady && !RebuildPluginMenus())
+            TRACE_E("Plugin action metadata could not be published; previous generation retained.");
+    }
+    void StartDeferredResourceRead()
+    {
+        if (DeferredResourcePaths.empty() || DeferredRead)
+            return;
+        auto read = std::make_shared<DeferredResourceRead>();
+        read->Paths = std::exchange(DeferredResourcePaths, {});
+        read->Language = static_cast<std::uint16_t>(LanguageID ? LanguageID : 0x409);
+        read->Wake = Targets;
+        try
+        {
+            std::thread([read] {
+                for (const auto& path : read->Paths)
+                    try
+                    {
+                        PluginActionMetadata metadata;
+                        ReadPluginActionResourcesCached(path, read->Language, metadata, SalLanguageCatalogForModule,
+                                                        PluginResourceReadMode::ReadOnMiss);
+                    }
+                    catch (...)
+                    {
+                    }
+                PrunePluginActionCache();
+                read->Done = true;
+                if (const auto targets = read->Wake.lock())
+                    targets->Wake();
+            }).detach();
+            DeferredRead = std::move(read);
+        }
+        catch (...)
+        {
+            DeferResourceReads = false;
+        }
+    }
     std::shared_ptr<NativePluginActionService> PluginActions;
     struct PluginTarget
     {
@@ -683,8 +690,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         origin.Panel = panel->ActionInstance;
         origin.Tab = panel->Tabs.ActiveTab().Id;
         origin.StateGeneration = panel->ActionGeneration;
-        // Focus/other-panel changes are expected while a native modal form is
-        // open. The chosen panel's own instance/tab/semantic epochs stay exact.
         return capture;
     }
 
@@ -713,10 +718,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             if (!EncodeSettings(state->Current, policy) || policy != captured.BindingPolicy) return DispatchResult::StaleOrigin;
             auto origin = captured.Source;
             const auto current = state->Main.NamedActions->Capture();
-            // Dynamic menus are rebuilt between the initiating command and its
-            // deferred popup. Reconcile only catalogue/binding publication IDs;
-            // every original panel/tab/focus/state identity must still match,
-            // and the profile binding policy must be exactly unchanged.
             origin.CatalogueGeneration = current.CatalogueGeneration;
             origin.BindingGeneration = current.BindingGeneration;
             if (origin != current) return DispatchResult::StaleOrigin;
@@ -728,7 +729,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         }, [owner](const NativePluginActionService::MainPanelCapture& captured, SallyActionMainPanelCallbackV1 callback, void* data) -> SallyActionStatusV1 {
             const auto state = owner.lock();
             if (!state) return SALLY_ACTION_STALE_ORIGIN;
-            Invocation invocation(*state); // retain native main ownership through pumping SDK calls
+            Invocation invocation(*state);
             const auto current = state->CaptureNativePanel(captured.Panel);
             const bool menuSelection = captured.AllowNativeMenuSelection && captured.NativeMenu && captured.NativeMenuCookie && current &&
                 current->NativeMenu == captured.NativeMenu && current->NativeMenuCookie == captured.NativeMenuCookie && current->MenuBarLoop == captured.MenuBarLoop;
@@ -771,8 +772,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
     ~Impl()
     {
         if (PluginActions) PluginActions->StopPublishing();
-        // Main-window callbacks are synchronous on this owner thread. All queued
-        // requests are cancelled before panel/window members are destroyed.
         for (const auto& entry : PanelContexts)
             if (Dispatcher->Quiesce(entry.second.Endpoint, std::chrono::milliseconds(0)))
                 Dispatcher->Retire(entry.second.Endpoint);
@@ -784,15 +783,11 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
     BindingMap MakePreset(const CommandCatalog* candidate = nullptr, const BindingSettings* settings = nullptr) const
     {
         BindingMap preset;
-        // A recommendation must never displace an existing user/plugin chord,
-        // including dormant assignments and legacy migration receipts.
         const auto& store = settings ? *settings : Current;
         const auto& catalogue = candidate ? *candidate : *Dispatcher->Read()->Catalogue;
         preset = CorePanelPreset(catalogue, Configuration.ShiftForHotPaths != FALSE);
         const Chord chord{'P', Control | Shift};
         const auto reservesMain = [&](const Binding& binding) {
-            // Viewer/dialog roots can retain this chord independently of main.
-            // Preserve an unknown context conservatively until it is declared.
             return binding.Key == chord && (!catalogue.Graph().Contains(binding.Context) ||
                 catalogue.Graph().Overlaps(binding.Context, L"core.main"));
         };
@@ -824,9 +819,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         const auto legacy = EncodeLegacyPluginHotKey(chord);
         if (IsAssignedCommandShellShortcut(legacy))
             return true;
-        // Migrated defaults are governed by the named map, including explicit
-        // removals. Remaining raw navigation/editing/tool reservations retain
-        // priority until their connected family is migrated.
         for (const auto& pair : CoreCatalogue->All())
             for (const auto& binding : pair.second.Defaults)
                 if (binding.Key == chord && (CoreCatalogue->Graph().IsWithin(L"core.main.panel", binding.Context) || CoreCatalogue->Graph().IsWithin(binding.Context, L"core.main.panel")))
@@ -879,7 +871,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             return false;
         ResourceSources = std::move(sources);
         PluginTargets = std::move(targets);
-        ResourceDeclarations.erase(owner); // A new connected declaration revokes cached disk data.
+        ResourceDeclarations.erase(owner);
         Current = std::move(migrated.Store);
         ActivePreset = std::move(preset);
         PluginConflicts = std::move(migrated.Conflicts);
@@ -900,8 +892,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             if (owner.empty() || !owners.insert(owner).second) return false;
             const auto connected = std::find_if(ResourceSources.begin(), ResourceSources.end(),
                 [&](const PluginActionSource& source) { return PluginOwnerIdentity(source.OwnerKey) == owner; });
-            // A connected provider's published additional set is authoritative.
-            // Re-reading the static resource must not erase its dynamic actions.
             if (plugin->GetLoaded() && connected != ResourceSources.end() && connected->ProviderConnection &&
                 connected->ProviderConnection == plugin->ActionLifetime->Read().Connection)
             {
@@ -921,13 +911,19 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 declaration.Connection = connection;
                 declaration.Language = language;
                 declaration.Path = std::move(path);
-                declaration.Result = ReadPluginActionResources(declaration.Path, language, declaration.Metadata);
+                bool deferred = false;
+                declaration.Result = ReadPluginActionResourcesCached(declaration.Path, language, declaration.Metadata, SalLanguageCatalogForModule,
+                    DeferResourceReads ? PluginResourceReadMode::CacheOnly : PluginResourceReadMode::ReadOnMiss, &deferred);
+                if (deferred)
+                {
+                    if (std::find(DeferredResourcePaths.begin(), DeferredResourcePaths.end(), declaration.Path) == DeferredResourcePaths.end())
+                        DeferredResourcePaths.push_back(declaration.Path);
+                    continue;
+                }
                 found = ResourceDeclarations.insert_or_assign(owner, std::move(declaration)).first;
             }
             if (found->second.Result.Status == PluginResourceStatus::Loaded)
                 sources.push_back({plugin->DLLName, found->second.Metadata, 0, plugin->Name});
-            // Missing/invalid/unreadable declarations never disable legacy menu
-            // commands or erase dormant settings. Explicit refresh retries them.
         }
         for (auto item = ResourceDeclarations.begin(); item != ResourceDeclarations.end();)
             if (!owners.count(item->first)) item = ResourceDeclarations.erase(item);
@@ -944,8 +940,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         for (const auto& source : sources)
         {
             const auto configured = owners.find(PluginOwnerIdentity(source.OwnerKey));
-            // Connection can publish before its legacy owner is attached.
-            // Metadata then remains unavailable until a later rebuild.
             if (configured == owners.end()) continue;
             const auto owner = configured->second;
             for (const auto& row : source.Metadata.Actions)
@@ -1082,7 +1076,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 case umitSubmenuBegin: row.Type = UserMenuNode::SubmenuBegin; break;
                 case umitSubmenuEnd: row.Type = UserMenuNode::SubmenuEnd; break;
                 case umitSeparator: row.Type = UserMenuNode::Separator; break;
-                default: continue; // preserve the legacy omission of corrupt row kinds
+                default: continue;
                 }
                 row.Label = item->ItemName;
                 row.Command = item->UMCommand;
@@ -1147,8 +1141,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
 
     bool IsIndexedUserMenuCommand(unsigned command) const
     {
-        // Submenu opening uses WM_USER_BUTTONDROPDOWN, never WM_COMMAND.
-        // Structural, empty and removed positions also own this stale raw range.
         return command >= CM_USERMENU_MIN && command <= CM_USERMENU_MAX;
     }
 
@@ -1323,8 +1315,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
     DispatchResult Run(const std::wstring& requested, Origin origin, std::optional<Chord> chord = {})
     {
         Invocation invocation(*this);
-        // A provider's presentation query may pump a real command. Its fresh
-        // admission must refresh enablers independently of the outer batch.
         struct ExecutionQueries
         {
             unsigned& Depth;
@@ -1336,8 +1326,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         if (!Valid(origin) && origin.TargetFingerprint && CurrentFocusSource(origin, refreshed) &&
             SameTargetAfterPanelRefresh(origin, refreshed, TargetFingerprint()))
         {
-            // A routine refresh while the menu or palette was open; the files it acts on are the
-            // same, so run it on the current panel data.
             CommandFocusTrace(L"refreshed " + requested.substr(0, 40) + L": same target, running");
             origin.StateGeneration = refreshed.StateGeneration;
             origin.OtherStateGeneration = refreshed.OtherStateGeneration;
@@ -1384,8 +1372,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 return DispatchResult::Unavailable;
             if (!plugin->GetLoaded())
             {
-                // Lazy connection precedes final capture. It may rebuild menus,
-                // but cannot retarget a changed panel/tab/focus or another owner.
                 if (!plugin->InitDLL(Main.HWindow))
                     return DispatchResult::Unavailable;
                 const auto refreshed = PluginTargets.find(id);
@@ -1518,8 +1504,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             if (!SetPropW(window, FocusProperty, reinterpret_cast<HANDLE>(cookie)))
                 return;
         }
-        // Window properties disappear with the window; numeric cookies own no
-        // allocations or callbacks. A reused HWND cannot resurrect an origin.
         origin.FocusGeneration = cookie;
         const auto context = FocusContext(window);
         const auto endpoint = context == L"core.main.command-line" ? CommandLineEndpoint : context == L"core.main.edit" ? EditEndpoint
@@ -1551,20 +1535,15 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         return CurrentFocusSource(origin, current) && origin == current;
     }
 
-    // What a command started from a menu or the palette acts on: both panels' paths, focused
-    // names and selected names. Compared when the choice arrives, so a routine folder refresh
-    // that left these unchanged does not reject it (see SameTargetAfterPanelRefresh).
     std::uint64_t TargetFingerprint()
     {
         std::uint64_t hash = 1469598103934665603ull;
-        // Each string is tagged with what it is, so a folder and a file of the same name, or a
-        // path and a name, never hash alike.
         const auto mix = [&hash](wchar_t tag, const wchar_t* text)
         {
             const auto add = [&hash](wchar_t c) { hash ^= static_cast<std::uint16_t>(c); hash *= 1099511628211ull; };
             add(tag);
             for (const wchar_t* c = text ? text : L""; *c; ++c) add(*c);
-            add(0x1F); // keeps "ab"+"c" apart from "a"+"bc"
+            add(0x1F);
         };
         const auto name = [](CFilesWindow* panel, int index) -> const wchar_t*
         {
@@ -1576,7 +1555,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         CFilesWindow* active = Main.GetActivePanel();
         for (CFilesWindow* panel : {active, active ? Main.GetOtherPanel(active) : nullptr})
         {
-            mix(L'|', L""); // panel boundary
+            mix(L'|', L"");
             if (!panel) continue;
             std::wstring path;
             panel->GetGeneralPath(path);
@@ -1649,9 +1628,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             const auto enabler = kind == FileChoiceKind::View ? &EnablerViewFile : &EnablerFileOnDiskOrArchive;
             return {*enabler != FALSE, false, *enabler ? std::wstring{} : LoadStrW(IDS_ACTION_UNAVAILABLE)};
         }
-        // The Find owner already validated and copied its file argument. This
-        // continuation needs the common main-window policy and a live panel,
-        // not unrelated menu enablers or a refresh of every toolbar control.
         if (action.Id == L"core.find.focus" || action.Id == L"core.find.view" ||
             action.Id == L"core.find.altview" || action.Id == L"core.find.edit" ||
             action.Id == L"core.find.view-with" || action.Id == L"core.find.edit-with" || action.Id == L"core.find.usermenu" ||
@@ -1670,9 +1646,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             const auto plugin = FindPlugin(target, &pluginIndex, &itemIndex);
             if (!plugin || !(plugin->MenuItems[itemIndex]->SkillLevel & CfgSkillLevelToMenu(Configuration.SkillLevel)))
                 return {false, false, LoadStrW(IDS_ACTION_UNAVAILABLE)};
-            // Search does not initialize a provider merely to query its menu.
-            // Run performs lazy connection, validates the original panel/tab/
-            // focus again, then queries the live provider before execution.
             if (!plugin->GetLoaded() && plugin->MenuItems[itemIndex]->StateMask == static_cast<DWORD>(-1))
                 return {true, false, {}};
             auto lease = plugin->GetLoaded() ? plugin->ActionLifetime->AcquireCurrent(OwnerThread) : PluginActionLifetime::Lease{};
@@ -1732,8 +1705,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             return {false, false, LoadStrW(IDS_ACTION_BUSY)};
         if (IsTabCommand(command))
         {
-            // The tab controller owns continuation during its in-flight path
-            // transition. Its latest pending command must not be dropped here.
             if (panel->SwitchingTab)
                 return {true, false, {}};
             const auto role = panel->Tabs.ActiveTab().Role;
@@ -1751,8 +1722,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
                 return {false, false, LoadStrW(IDS_TREE_OWNED)};
             if (command == CM_TAB_NEXT || command == CM_TAB_PREV)
                 enabled = panel->Tabs.Count() > 1;
-            // New Tab and Duplicate stay available at the tab limit: running them explains the
-            // limit, where a disabled command would ignore the key or menu click silently.
             if (command == CM_TAB_CLOSE)
                 enabled = std::count_if(panel->Tabs.Records().begin(), panel->Tabs.Records().end(), [](const auto& tab) { return tab.Role != sally::tabs::TabRole::OwnedFiles; }) > 1 && !panel->Tabs.ActiveTab().Locked;
             if (command == CM_TAB_CLOSEOTHERS)
@@ -1881,7 +1850,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         if (!valid()) return false;
         auto focus = std::make_shared<PaletteFocus>(shared_from_this());
         struct Busy { BOOL Previous = SalamanderBusy; Busy() { SalamanderBusy = TRUE; } ~Busy() { SalamanderBusy = Previous; } } busy;
-        panel->UserWorkedOnThisPath = TRUE;
+        panel->UserWorkedOnThisPath.Mark();
         if (choice.Kind == FileChoiceKind::View)
         {
             if (!fileName && sourceUID == -1 && panel->Is(ptDisk)) sourceUID = panel->EnumFileNamesSourceUID;
@@ -1904,10 +1873,9 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             return false;
         if (action.Id == L"core.command-palette")
         {
+            FinishDeferredResourceReads();
             const auto generation = Dispatcher->Read();
             std::vector<NativePaletteItem> items;
-            // One enabler refresh for this coherent presentation batch. Provider
-            // availability still runs through the normal dispatcher and leases.
             {
                 CommandStateBatch batch(*this);
                 if (batch.First) Main.RefreshCommandStates();
@@ -1939,8 +1907,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             const auto paletteTarget = TargetFingerprint();
             auto focusOwnership = std::make_shared<PaletteFocus>(shared_from_this());
             const auto selected = ShowActionPalette(Main.HWindow, items, PaletteRecents);
-            // Restoring a raw HWND could focus a reused child or another tab.
-            // Validate the captured source and focus cookie before any SetFocus.
             const bool focusCurrent = CanRestoreFocus(origin);
 #ifdef _DEBUG
             const bool tracePaletteFocus = true;
@@ -1968,7 +1934,7 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
             }
             if (GetActiveWindow() == Main.HWindow && IsWindowEnabled(Main.HWindow) && focusCurrent && origin.FocusWindow)
                 SetFocus(reinterpret_cast<HWND>(origin.FocusWindow));
-            focusOwnership.reset(); // keep presentation ownership through native focus callbacks
+            focusOwnership.reset();
             if (selected.Id.empty()) return true;
             if (selected.EditShortcut)
             {
@@ -2112,8 +2078,6 @@ struct CoreActionHost::Impl : std::enable_shared_from_this<CoreActionHost::Impl>
         ForwardCommand = command;
         ForwardParameter = origin.Source == ActionSource::Toolbar ? 1 : 0;
         ForwardPending = true;
-        // The receiver consumes this one-shot forwarding marker at entry, before
-        // the operation can pump messages. Nested commands reenter the dispatcher.
         Main.WindowProc(WM_COMMAND, command, ForwardParameter);
         ForwardPending = false;
         return true;
@@ -2158,8 +2122,6 @@ bool CoreActionHost::FlushFileHistory(const std::shared_ptr<Impl>& state)
             if (state->TargetsStopped || !state->Main.FileHistory || !state->Main.FileHistory->AddFile(fhitOpen, 0, entry.second.c_str())) success = false;
         }
         catch (...) { success = false; }
-    // An icon provider may pump another notification. Its data stays queued;
-    // a later boundary drains it after this mutation and any native menu end.
     {
         std::lock_guard<std::mutex> lock(targets->Mutex);
         if (!targets->Stopped && !targets->OpenedFiles.empty()) PostMessageW(targets->Window, WM_NULL, 0, 0);
@@ -2204,8 +2166,6 @@ MainActionTargetScope::MainActionTargetScope(CMainWindow& main, UINT message)
     if (state->OwnerThread != GetCurrentThreadId() || state->TargetsStopped || !state->Targets) return;
     State = state;
     ++state->TargetFrameDepth;
-    // Readers keep the last committed snapshot while this owner is working.
-    // Delivery validates current state and rejects nested/busy execution.
     if (message == WM_DESTROY || message == WM_NCDESTROY)
     {
         state->TargetsStopped = true;
@@ -2270,9 +2230,6 @@ DispatchResult CoreActionHost::DeliverTarget(WPARAM cookie, LPARAM token)
     {
         if (!state->Dispatcher->Read()->Catalogue->Find(request->EditAction)) return DispatchResult::MissingAction;
         if (!state->MainAvailable() || GetCapture() || !state->Main.NamedActions) return DispatchResult::Unavailable;
-        // The originating owner already supplied explicit user intent. Validate
-        // before the expected activation transition, then retain main ownership
-        // throughout the editor. No callback queries a foreign window's UI.
         if (!state->KeyboardPresentation && GetForegroundWindow() != state->Main.HWindow) SetForegroundWindow(state->Main.HWindow);
         const bool opened = state->Main.NamedActions->EditShortcut(request->EditAction);
         return opened ? DispatchResult::Executed : DispatchResult::Unavailable;
@@ -2359,8 +2316,6 @@ DispatchResult CoreActionHost::DeliverTarget(WPARAM cookie, LPARAM token)
                     (Parent.Endpoint && !EquivalentContextBindings(*Generation->Catalogue, *Generation->Bindings,
                         *next->Catalogue, *next->Bindings, Parent.Context)))
                 { Rejected = true; return false; }
-                // Adopt only the provider's expected publication. Endpoint identity,
-                // semantic generations, target panel/tab/focus and mask revision stay pinned.
                 for (auto origin : {&Source, &Parent, &Target})
                 {
                     origin->CatalogueGeneration = next->CatalogueGeneration;
@@ -2377,8 +2332,6 @@ DispatchResult CoreActionHost::DeliverTarget(WPARAM cookie, LPARAM token)
     const FileActionValidation fileValid{[continuation] { return continuation->Check(); },
         [continuation](const std::function<bool()>& initialize) { return continuation->Prepare(initialize); }};
     auto focusOwnership = std::make_shared<Impl::PaletteFocus>(state);
-    // Both the request storage and this synchronous adapter live on the main
-    // owner. No borrowed Find data or mutable panel pointer crosses a thread.
     if (request->Action == MainFileAction::UserMenu)
     {
         MainUserMenuExecution execution{*request->UserCommand, request->Files};
@@ -2391,11 +2344,6 @@ DispatchResult CoreActionHost::DeliverTarget(WPARAM cookie, LPARAM token)
         SendMessageW(panel->HWindow, WM_USER_FOCUSFILEW, reinterpret_cast<WPARAM>(&data), 0);
         CommandFocusTrace(L"find-focus: focus file end, active=" + std::to_wstring(GetActiveWindow() == state->Main.HWindow) +
             L" palette=" + std::to_wstring(state->PaletteDepth));
-        // Focusing the file brings the main window forward. When that activation arrives
-        // while this adapter still holds palette focus, the main window skips its usual
-        // hand-over and the keyboard stays on the frame. Unlike View or Edit, Focus means
-        // "continue in the panel", so release the hold and hand the keyboard over here,
-        // the way activation does. A later activation does the same by itself.
         focusOwnership.reset();
         auto& main = state->Main;
         if (GetActiveWindow() == main.HWindow && IsWindowEnabled(main.HWindow) && state->PaletteDepth == 0)
@@ -2506,8 +2454,6 @@ bool CoreActionHost::SubmitCommand(WPARAM command, LPARAM parameter)
         return false;
     }
     if (State->Main.HelpMode) return false;
-    // Menu and toolbar producers enqueue a stable identity with their opening
-    // origin. A raw ordinal carries neither and can already name a new row.
     if (State->IsIndexedUserMenuCommand(LOWORD(command)) || State->IsIndexedFileChoiceCommand(LOWORD(command)))
     {
         CommandFocusTrace(L"user menu: raw indexed command " + std::to_wstring(LOWORD(command)) + L" consumed without a menu origin");
@@ -2571,9 +2517,6 @@ bool CoreActionHost::PostCommand(WPARAM command, LPARAM parameter, bool menuSele
             const auto target = found->second;
             auto source = Capture();
             source.Source = ActionSource::Menu;
-            // A cold menu can connect a viewer provider. Settle its dependent
-            // catalogue before capturing the final generations for this new
-            // request; outer dispatch cleanup would otherwise stale it at once.
             if (!State->RefreshFileChoices() || !State->RefreshUserMenu() || !State->RefreshSavedFind()) return true;
             const auto current = State->PluginTargets.find(id);
             if (current == State->PluginTargets.end() || current->second.Instance != target.Instance ||
@@ -2610,7 +2553,6 @@ bool CoreActionHost::PostToolbarAction(const std::wstring& action, HWND toolbar)
         return false;
     auto source = Capture();
     source.Source = ActionSource::Toolbar;
-    // Consume stale/removed identities without falling back to a numeric command.
     QueueAction(action, source);
     return true;
 }
@@ -2676,7 +2618,6 @@ bool CoreActionHost::QueueAction(const std::wstring& id, const Origin& source)
     if (State->Dispatcher->Queue({target, source}, &token) == DispatchResult::Queued &&
         !PostMessageW(State->Main.HWindow, MainActionDispatchMessage, 0, 0))
     {
-        // A failed wakeup must never leave a request for a later unrelated wakeup.
         State->Dispatcher->CancelQueued(source.Endpoint, token);
     }
     return true;
@@ -2696,9 +2637,6 @@ void CoreActionHost::Deliver()
             const auto result = State->Run(request.ActionId, request.Source);
             if (result != DispatchResult::Executed)
                 CommandFocusTrace(L"queued " + request.ActionId.substr(0, 40) + L" result=" + std::to_wstring(static_cast<int>(result)));
-            // A menu choice whose files changed while the menu was open is refused; say so
-            // instead of closing the menu with no effect. Other stale reasons (a plugin that
-            // rebuilt its menu, a lost focus target) are not about files and stay silent.
             if (result == DispatchResult::StaleOrigin && request.Source.Source == ActionSource::Menu &&
                 request.Source.TargetFingerprint && State->TargetFingerprint() != request.Source.TargetFingerprint)
                 gPrompter->ShowInfo(State->Main.HWindow, LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_ACTION_STALE_MENU));
@@ -2731,6 +2669,7 @@ bool CoreActionHost::EditShortcut(const std::wstring& action, HWND owner)
     if (GetCurrentThreadId() != state->OwnerThread || state->TargetsStopped || !state->Dispatcher->Read()->Catalogue->Find(action) ||
         (!owningDialog && owner != state->Main.HWindow) || !IsWindowEnabled(owner) || state->Main.HasLockedUI() || state->Main.HelpMode ||
         state->Main.HDisabledKeyboard || state->Main.DragMode || GetCapture()) return false;
+    state->FinishDeferredResourceReads();
     Impl::Invocation invocation(*state);
     const auto presenter = state->KeyboardPresentation;
     if (presenter) (*presenter)(owner, *this, action);
@@ -2794,22 +2733,20 @@ bool CoreActionHost::Translate(const MSG& message)
         const bool up = message.message == WM_KEYUP || message.message == WM_SYSKEYUP;
         if ((down && (message.wParam == VK_APPS || (message.wParam == VK_F10 && (GetKeyState(VK_SHIFT) & 0x8000)))) ||
             (up && message.wParam == VK_F10))
-            return true; // F10 key-up must not activate the system menu through DefWindowProc.
+            return true;
     }
     if (message.message == WM_KEYDOWN && message.hwnd == GetFocus() &&
         main.FolderTrees && main.FolderTrees->IsErrorControl(message.hwnd) &&
         !(GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000) &&
         (message.wParam == VK_RETURN || message.wParam == VK_ESCAPE || message.wParam == VK_SPACE || message.wParam == VK_TAB))
     {
-        // Consume before the legacy accelerator table can translate Tab into a
-        // panel switch. The native recovery control owns these editing keys.
         SendMessage(message.hwnd, message.message, message.wParam, message.lParam);
         return true;
     }
     const bool protectedInput = TextInputProtected(message);
     if ((message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN) && message.hwnd == GetFocus() &&
         IsCompositionTerminator(message.hwnd, message.wParam))
-        return true; // Already handled by the IME, even when capture/tool gates bypass shortcut resolution.
+        return true;
     const bool textContext = State->FocusContext(message.hwnd).rfind(L"core.main.panel", 0) != 0;
     if ((message.message != WM_KEYDOWN && message.message != WM_SYSKEYDOWN) || !main.CaptionIsActive ||
         !main.LeftPanel || !main.RightPanel || main.QuickRenameWindowActive() || main.HasLockedUI() ||
@@ -2821,7 +2758,6 @@ bool CoreActionHost::Translate(const MSG& message)
                                ((GetKeyState(VK_MENU) & 0x8000) ? Alt : 0) |
                                ((message.lParam & (1L << 24)) ? Extended : 0);
     Chord chord{static_cast<std::uint16_t>(message.wParam), static_cast<std::uint16_t>(modifiers)};
-    // AltGr composition/text belongs to the focused control and keyboard layout.
     if (protectedInput || ((GetKeyState(VK_RMENU) & 0x8000) && (modifiers & Control) && (textContext || chord.Key != VK_RETURN)) ||
         (textContext && TextOwnsChord(chord, State->FocusContext(message.hwnd) == L"core.main.command-line")) ||
         (main.GetActivePanel()->QuickSearchMode && !(modifiers & (Control | Alt)) && TextOwnsChord(chord) &&
@@ -2850,8 +2786,6 @@ bool CoreActionHost::InvokeShortcut(Chord chord, bool protectedInput, bool repea
     if (resolution.Kind == ResolutionKind::Unhandled)
     {
         CommandFocusTrace(L"shortcut key=" + std::to_wstring(chord.Key) + L" unhandled in " + origin.Context);
-        // Retired native/hardcoded defaults remain consumed after explicit unbind
-        // or remap. Raw text still belongs to WM_CHAR/IME rather than this map.
         for (const auto& entry : State->CoreCatalogue->All())
             for (const auto& binding : entry.second.Defaults)
                 if (binding.Key == chord && State->CoreCatalogue->Graph().IsWithin(origin.Context, binding.Context))
@@ -2946,7 +2880,21 @@ bool CoreActionHost::RefreshPluginResources()
     if (GetCurrentThreadId() != State->OwnerThread || State->RebuildingPlugins) return false;
     State->ResourceDeclarations.clear();
     State->ProfileReady = true;
-    return State->RebuildPluginMenus();
+    const bool deferring = std::exchange(State->DeferResourceReads, false);
+    const bool rebuilt = State->RebuildPluginMenus();
+    State->DeferResourceReads = deferring && State->DeferredRead && !State->DeferredRead->Done;
+    return rebuilt;
+}
+
+void CoreActionHost::SettleDeferredPluginResources()
+{
+    if (!State->DeferredRead || !State->DeferredRead->Done || State->RebuildingPlugins)
+        return;
+    State->DeferredRead.reset();
+    State->DeferResourceReads = false;
+    State->DeferredResourcePaths.clear();
+    if (State->ProfileReady && !State->RebuildPluginMenus())
+        TRACE_E("Plugin action metadata could not be published; previous generation retained.");
 }
 
 std::wstring CoreActionHost::PluginActionForMenuCommand(unsigned command) const
@@ -2982,12 +2930,7 @@ std::uint16_t CoreActionHost::EffectivePluginHotKey(const std::wstring& owner, i
     const auto snapshot = generation->Bindings;
     if (!snapshot)
         return 0;
-    const auto found = snapshot->Effective.find(PluginMenuActionId(owner, command));
-    if (found != snapshot->Effective.end())
-        for (const auto& binding : found->second)
-            if (generation->Catalogue->Graph().IsWithin(L"core.main.panel", binding.Context))
-                return EncodeLegacyPluginHotKey(binding.Key);
-    return 0;
+    return sally::commands::EffectivePluginHotKey(*generation->Catalogue, *snapshot, owner, command);
 }
 
 bool CoreActionHost::HasPluginMenuAction(const std::wstring& owner, int command) const
@@ -3038,43 +2981,8 @@ bool CoreActionHost::PreparePluginKeyChanges(const std::wstring& owner,
     const auto effective = generation->Bindings;
     if (!effective)
         return false;
-    const auto stored = ResolveLayers(*generation->Catalogue, State->ActivePreset, State->Current);
-    for (const auto& change : changes)
-    {
-        const auto id = PluginMenuActionId(owner, change.first);
-        const auto found = effective->Effective.find(id);
-        if (found == effective->Effective.end())
-            return false;
-        auto& list = candidate.Overrides[id];
-        list = stored.at(id);
-        // The compatibility editor displays the first executable alias. Locate
-        // that exact binding in Store; quarantined aliases remain editable data
-        // and must not disappear when an unrelated displayed alias is changed.
-        const auto displayed = std::find_if(found->second.begin(), found->second.end(), [&](const Binding& binding)
-            { return generation->Catalogue->Graph().IsWithin(L"core.main.panel", binding.Context); });
-        auto selected = list.end();
-        if (displayed != found->second.end())
-            selected = std::find(list.begin(), list.end(), *displayed);
-        else
-            selected = std::find_if(list.begin(), list.end(), [&](const Binding& binding)
-                { return generation->Catalogue->Graph().IsWithin(L"core.main.panel", binding.Context); });
-        if (!change.second)
-        {
-            if (selected != list.end())
-                list.erase(selected);
-        }
-        else
-        {
-            const auto key = DecodeLegacyPluginHotKey(change.second);
-            if (!key.Valid())
-                return false;
-            if (selected == list.end())
-                list.push_back({L"core.main.panel", key});
-            else
-                selected->Key = key;
-        }
-        candidate.LegacyPluginBindings.emplace(id, 0x00010000u | change.second);
-    }
+    if (!EditPluginPanelAliases(*generation->Catalogue, *effective, State->ActivePreset, owner, changes, candidate))
+        return false;
     if (!IsPluginBindingRepair(State->PrepareBindings(State->Current), State->PrepareBindings(candidate)))
         return false;
     draft = std::move(candidate);
@@ -3206,9 +3114,14 @@ RegistryResult CoreActionHost::Load(HKEY profileConfiguration)
         MigrateLegacyTabPreset(*State->CoreCatalogue, Configuration.TabKeysTotalCommander != FALSE, settings);
         State->AdvanceMainMenuPolicy();
         State->Current = std::move(settings);
+        if (!State->ProfileReady)
+            State->DeferResourceReads = true;
         State->ProfileReady = true;
         if (!State->RebuildPluginMenus())
             result = RegistryResult::Error(ERROR_INVALID_DATA);
+        State->StartDeferredResourceRead();
+        if (!State->DeferredRead)
+            State->DeferResourceReads = false;
     }
     State->SaveBlocked = !result.success;
     return result;
@@ -3225,32 +3138,11 @@ RegistryResult CoreActionHost::Save(HKEY profileConfiguration)
 
 std::wstring CoreActionHost::ShortcutText(const std::wstring& id, const std::wstring& context) const
 {
-    const auto generation = State->Dispatcher->Read();
-    const auto snapshot = generation->Bindings;
-    if (!snapshot)
-        return {};
-    const auto it = snapshot->Effective.find(id);
-    if (it == snapshot->Effective.end())
-        return {};
-    std::wstring text;
-    std::vector<std::wstring> labels;
-    for (const auto& binding : it->second)
-        if (generation->Catalogue->Graph().IsWithin(context, binding.Context))
-        {
-            auto label = FormatActionChord(binding.Key);
-            if (std::find(labels.begin(), labels.end(), label) != labels.end())
-                continue;
-            labels.push_back(label);
-            if (!text.empty()) text += L", ";
-            text += label;
-        }
-    return text;
+    return State->Dispatcher->Read()->ShortcutText(id, context, FormatActionChord);
 }
 
 std::wstring CoreActionHost::Label(const Action& action, bool contextual) const
 {
-    // Plugin resource references belong to their module, not sally.exe. Native
-    // discovery has already copied their localized text into the catalogue.
     auto label = !action.Label.empty() ? WithoutShortcut(action.Label) :
         action.LabelResource ? WithoutShortcut(LoadStrW(action.LabelResource)) : std::wstring{};
     const auto command = static_cast<unsigned>(action.Adapter);
@@ -3296,7 +3188,7 @@ void CoreActionHost::UpdateMenuLabels(CMenuPopup& menu)
             int index = -1;
             const auto plugin = State->FindPlugin(target->second, nullptr, &index);
             if (plugin && (plugin->MenuItems[index]->HotKey & HOTKEY_HINT))
-                continue; // compatibility hint, not an executable host alias
+                continue;
         }
         std::wstring text(item.StringLen + 1, L'\0');
         item.String = text.data();

@@ -84,7 +84,7 @@ BOOL ExportKey(const wchar_t* fullName)
                                    LoadStrW(IDS_OVERWRITE).c_str(), LoadStrW(IDS_OVERWRITETITLE).c_str()) != DIALOG_YES)
                 continue; // show the dialog again
             SG->ClearReadOnlyAttr(file.c_str());
-            if (!DeleteFileW(file.c_str()))
+            if (!gFileSystem->DeleteFile(file.c_str()).success)
             {
                 Error(IDS_REPLACEERROR);
                 continue; // show the dialog again

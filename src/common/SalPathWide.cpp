@@ -17,6 +17,7 @@
 #include <string>
 
 #include "common/SalPathWide.h"
+#include "common/QuickRenameFlow.h"
 
 size_t AppendNextPathComponentW(const std::wstring& source, size_t& sourceEnd,
                                 std::wstring& result)
@@ -352,24 +353,7 @@ BOOL CutSpacesFromBothSidesW(wchar_t* path)
 // applied: a Unicode rename could leave a trailing dot/space Explorer itself would strip.
 BOOL MakeValidFileNameW(std::wstring& name)
 {
-    BOOL ch = FALSE;
-    size_t begin = 0;
-    while (begin < name.length() && name[begin] <= L' ')
-        begin++;
-    if (begin > 0)
-    {
-        name.erase(0, begin);
-        ch = TRUE;
-    }
-    size_t end = name.length();
-    while (end > 0 && (name[end - 1] <= L' ' || name[end - 1] == L'.'))
-        end--;
-    if (end < name.length())
-    {
-        name.resize(end);
-        ch = TRUE;
-    }
-    return ch;
+    return FileNameMakeValid(name) ? TRUE : FALSE; // common/QuickRenameFlow.h, shared with the Qt panes
 }
 
 // Wide version - cuts last directory from path

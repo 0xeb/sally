@@ -1,0 +1,108 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<RCC>
+    <qresource prefix="/sally">
+        <file alias="main-icon">../../res/icons/application/green.ico</file>
+        <file alias="main-icon-red">../../res/icons/application/red.ico</file>
+        <file alias="main-icon-green">../../res/icons/application/green.ico</file>
+        <file alias="main-icon-blue">../../res/icons/application/orange.ico</file>
+        <file alias="main-icon-app-blue">../../res/icons/application/blue.ico</file>
+        <file alias="main-icon-gecko">../../res/icons/application/gecko_01.ico</file>
+        <!-- The identity canvas: the vector wordmark, mascot and fallback. -->
+        <file alias="about-name">../../res/splash/classic/sally.svg</file>
+        <file alias="identity-gecko">../../res/splash/gecko_01/artwork.svg</file>
+        <file alias="about-hand">../../res/splash/classic/logo.svg</file>
+        <!-- the directory line: the zoom symbol and the drop-down arrow -->
+        <file alias="zoom">../../res/zoom.bmp</file>
+        <!-- the filter symbol: something in the panel is hidden -->
+        <file alias="filter">../../res/filter.bmp</file>
+        <file alias="lock">../../res/lock.png</file>
+        <file alias="busy">../../res/throbber.png</file>
+        <file alias="arrow-down">../../res/down.svg</file>
+        <!-- Sally's own buttons (CButton): IDV_ARROW_RIGHT, IDV_ARROW_MORE, IDV_ARROW_LESS; IDI_DIRECTORY -->
+        <file alias="arrow-right">../../res/right.svg</file>
+        <file alias="arrow-more">../../res/more.svg</file>
+        <file alias="arrow-less">../../res/less.svg</file>
+        <file alias="directory">../../res/directory.ico</file>
+        <!-- IDI_PLUGIN: a plugin without icons on the plugin bar -->
+        <file alias="plugin-default">../../res/plugin.ico</file>
+        <file alias="plugin-fs-default">../../res/pluginfs.ico</file>
+        <file alias="updir">../../res/updir.ico</file>
+        <!-- the column header: the sort arrows -->
+        <file alias="header-sort">../../res/hdrwnd.bmp</file>
+        <file alias="split-cursor">../../res/split.cur</file>
+        <!-- Customize Toolbar's drag: IDC_TOOLBAR_MOVE, IDC_TOOLBAR_DEL, IDC_TOOLBAR_ADD -->
+        <file alias="toolbar-move-cursor">../../res/toolbar1.cur</file>
+        <file alias="toolbar-remove-cursor">../../res/toolbar2.cur</file>
+        <file alias="toolbar-add-cursor">../../res/toolbar3.cur</file>
+        <!-- the popup menus' check and radio marks: IDB_MENU -->
+        <file alias="menu-marks">../../res/menuchck.bmp</file>
+        <!-- the toolbars: the image strip (IDB_TOOLBAR_256), the buttons' SVGs
+             (native reads toolbars\<name>.svg beside sally.exe) -->
+        <file alias="toolbar-strip">../../res/toolbar2.png</file>
+        <file alias="edtlbtb">../../res/edtlbtb.bmp</file>
+        <file alias="toolbars/Back.svg">../../res/toolbars/Back.svg</file>
+        <file alias="toolbars/CalculateDirectorySizes.svg">../../res/toolbars/CalculateDirectorySizes.svg</file>
+        <file alias="toolbars/CalculateOccupiedSpace.svg">../../res/toolbars/CalculateOccupiedSpace.svg</file>
+        <file alias="toolbars/ChangeAttributes.svg">../../res/toolbars/ChangeAttributes.svg</file>
+        <file alias="toolbars/ChangeCase.svg">../../res/toolbars/ChangeCase.svg</file>
+        <file alias="toolbars/ChangeDirectory.svg">../../res/toolbars/ChangeDirectory.svg</file>
+        <file alias="toolbars/CilpboardCut.svg">../../res/toolbars/CilpboardCut.svg</file>
+        <file alias="toolbars/ClipboardCopy.svg">../../res/toolbars/ClipboardCopy.svg</file>
+        <file alias="toolbars/ClipboardPaste.svg">../../res/toolbars/ClipboardPaste.svg</file>
+        <file alias="toolbars/CommandShell.svg">../../res/toolbars/CommandShell.svg</file>
+        <file alias="toolbars/CompareDirectories.svg">../../res/toolbars/CompareDirectories.svg</file>
+        <file alias="toolbars/Configuration.svg">../../res/toolbars/Configuration.svg</file>
+        <file alias="toolbars/ConnectNetworkDrive.svg">../../res/toolbars/ConnectNetworkDrive.svg</file>
+        <file alias="toolbars/Convert.svg">../../res/toolbars/Convert.svg</file>
+        <file alias="toolbars/Copy.svg">../../res/toolbars/Copy.svg</file>
+        <file alias="toolbars/CreateDirectory.svg">../../res/toolbars/CreateDirectory.svg</file>
+        <file alias="toolbars/Delete.svg">../../res/toolbars/Delete.svg</file>
+        <file alias="toolbars/Disconnect.svg">../../res/toolbars/Disconnect.svg</file>
+        <file alias="toolbars/DriveInformation.svg">../../res/toolbars/DriveInformation.svg</file>
+        <file alias="toolbars/Edit.svg">../../res/toolbars/Edit.svg</file>
+        <file alias="toolbars/EditNewFile.svg">../../res/toolbars/EditNewFile.svg</file>
+        <file alias="toolbars/Email.svg">../../res/toolbars/Email.svg</file>
+        <file alias="toolbars/Filter.svg">../../res/toolbars/Filter.svg</file>
+        <file alias="toolbars/FindFilesAndDirectories.svg">../../res/toolbars/FindFilesAndDirectories.svg</file>
+        <file alias="toolbars/FocusNameInOtherPanel.svg">../../res/toolbars/FocusNameInOtherPanel.svg</file>
+        <file alias="toolbars/Forward.svg">../../res/toolbars/Forward.svg</file>
+        <file alias="toolbars/GoToHotPath.svg">../../res/toolbars/GoToHotPath.svg</file>
+        <file alias="toolbars/GoToPathfromOtherPanel.svg">../../res/toolbars/GoToPathfromOtherPanel.svg</file>
+        <file alias="toolbars/GoToShortcutTarget.svg">../../res/toolbars/GoToShortcutTarget.svg</file>
+        <file alias="toolbars/HelpContents.svg">../../res/toolbars/HelpContents.svg</file>
+        <file alias="toolbars/HideSelectedNames.svg">../../res/toolbars/HideSelectedNames.svg</file>
+        <file alias="toolbars/HideUnselectedNames.svg">../../res/toolbars/HideUnselectedNames.svg</file>
+        <file alias="toolbars/Modify.svg">../../res/toolbars/Modify.svg</file>
+        <file alias="toolbars/Move.svg">../../res/toolbars/Move.svg</file>
+        <file alias="toolbars/MoveItemDown.svg">../../res/toolbars/MoveItemDown.svg</file>
+        <file alias="toolbars/MoveItemUp.svg">../../res/toolbars/MoveItemUp.svg</file>
+        <file alias="toolbars/NTFSCompress.svg">../../res/toolbars/NTFSCompress.svg</file>
+        <file alias="toolbars/NTFSUncompress.svg">../../res/toolbars/NTFSUncompress.svg</file>
+        <file alias="toolbars/New.svg">../../res/toolbars/New.svg</file>
+        <file alias="toolbars/OpenFolder.svg">../../res/toolbars/OpenFolder.svg</file>
+        <file alias="toolbars/OpenNameinOtherPanel.svg">../../res/toolbars/OpenNameinOtherPanel.svg</file>
+        <file alias="toolbars/Pack.svg">../../res/toolbars/Pack.svg</file>
+        <file alias="toolbars/ParentDirectory.svg">../../res/toolbars/ParentDirectory.svg</file>
+        <file alias="toolbars/PasteShortcut.svg">../../res/toolbars/PasteShortcut.svg</file>
+        <file alias="toolbars/Properties.svg">../../res/toolbars/Properties.svg</file>
+        <file alias="toolbars/QuickRename.svg">../../res/toolbars/QuickRename.svg</file>
+        <file alias="toolbars/Refresh.svg">../../res/toolbars/Refresh.svg</file>
+        <file alias="toolbars/RootDirectory.svg">../../res/toolbars/RootDirectory.svg</file>
+        <file alias="toolbars/Security.svg">../../res/toolbars/Security.svg</file>
+        <file alias="toolbars/SharedDirectories.svg">../../res/toolbars/SharedDirectories.svg</file>
+        <file alias="toolbars/ShowHiddenNames.svg">../../res/toolbars/ShowHiddenNames.svg</file>
+        <file alias="toolbars/SmartColumnMode.svg">../../res/toolbars/SmartColumnMode.svg</file>
+        <file alias="toolbars/SortByAttributes.svg">../../res/toolbars/SortByAttributes.svg</file>
+        <file alias="toolbars/SortByDate.svg">../../res/toolbars/SortByDate.svg</file>
+        <file alias="toolbars/SortByExtension.svg">../../res/toolbars/SortByExtension.svg</file>
+        <file alias="toolbars/SortByName.svg">../../res/toolbars/SortByName.svg</file>
+        <file alias="toolbars/SortBySize.svg">../../res/toolbars/SortBySize.svg</file>
+        <file alias="toolbars/SwapPanels.svg">../../res/toolbars/SwapPanels.svg</file>
+        <file alias="toolbars/Unpack.svg">../../res/toolbars/Unpack.svg</file>
+        <file alias="toolbars/UserMenu.svg">../../res/toolbars/UserMenu.svg</file>
+        <file alias="toolbars/View.svg">../../res/toolbars/View.svg</file>
+        <file alias="toolbars/Views.svg">../../res/toolbars/Views.svg</file>
+        <file alias="toolbars/WhatIsThis.svg">../../res/toolbars/WhatIsThis.svg</file>
+    </qresource>
+</RCC>

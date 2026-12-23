@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Win32OptionalHttpsClient.h"
 #include "update/DisplayContent.h"
 #include "Win32TextCodec.h"
@@ -107,7 +108,7 @@ namespace Sally::Update
                 request->Finish(false, ERROR_NOT_ENOUGH_MEMORY);
             }
         }
-    } // namespace
+    }
     bool Win32OptionalHttpsClient::Get(const std::wstring& url, const wchar_t* headers, unsigned long long maxBytes, const HttpsSink& sink, HttpsFailure& failure)
     {
         failure = {};
@@ -129,7 +130,6 @@ namespace Sally::Update
             return false;
         request->Sink = sink;
         request->Limit = maxBytes;
-        // On older unsupported systems, optional content is unavailable; package downloads retain WinINet.
         request->Session = WinHttpOpen(L"Sally Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC);
         if (!request->Session)
         {
@@ -187,8 +187,8 @@ namespace Sally::Update
                 failure.Code = ERROR_TIMEOUT;
             HINTERNET handle = request->Handle;
             request->Handle = nullptr;
-            WinHttpCloseHandle(handle); // callback context owns request until HANDLE_CLOSING
+            WinHttpCloseHandle(handle);
             return request->Success && !expired;
         }
     }
-} // namespace Sally::Update
+}

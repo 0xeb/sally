@@ -39,4 +39,4 @@ bool RememberFindText(FindHistoryEntries& history, const std::wstring& text) noe
     }
 }
 
-} // namespace sally::dbviewer
+}

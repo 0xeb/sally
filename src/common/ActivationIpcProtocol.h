@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "common/SalWinTypes.h"
 
 #include <cstddef>
 #include <string>
@@ -11,16 +11,13 @@
 
 #include "common/CommandLineParser.h"
 
-#define SALLY_ACTIVATION_PROTOCOL_MAGIC 0x32544341u /* ACT2 */
+#define SALLY_ACTIVATION_PROTOCOL_MAGIC 0x32544341u
 #define SALLY_ACTIVATION_PROTOCOL_VERSION 2u
-#define SALLY_ACTIVATION_ACTIONS_MAGIC 0x33544341u /* ACT3 */
+#define SALLY_ACTIVATION_ACTIONS_MAGIC 0x33544341u
 #define SALLY_ACTIVATION_ACTIONS_VERSION 3u
 #define SALLY_ACTIVATION_FLAG_SET_TITLE 0x00000001u
 #define SALLY_ACTIVATION_FLAG_SET_ICON 0x00000002u
 
-// Versioned, ASCII-only Win32 object identifiers. V2 intentionally cannot
-// attach to the fixed-text Sally1 task-list layout; incompatible peers start a
-// separate instance instead of interpreting each other's shared memory.
 #define SALLY_PROCESS_LIST_MAPPING_NAME "Sally2ProcessList"
 #define SALLY_PROCESS_LIST_MUTEX_NAME "Sally2ProcessListMutex"
 #define SALLY_PROCESS_LIST_EVENT_NAME "Sally2ProcessListEvent"
@@ -28,13 +25,11 @@
 #define SALLY_ACTIVATION_PAYLOAD_BASE_NAME "Sally2ActivationPayload"
 #define SALLY_ACTIVATION_PROCESSED_EVENT_BASE_NAME "Sally2ActivationProcessed"
 #define SALLY_ACTIVATION_DISPATCH_MUTEX_NAME "Sally2ActivationDispatchMutex"
-#define SALLY_PROCESS_LIST_PROTOCOL_MAGIC 0x32534C50u /* PLS2 */
+#define SALLY_PROCESS_LIST_PROTOCOL_MAGIC 0x32534C50u
 #define SALLY_PROCESS_LIST_PROTOCOL_VERSION 2u
 
 #pragma pack(push, 4)
 
-// Fixed control metadata embedded in the cross-process task list. It contains
-// no pointers or text and therefore has the same layout in x86 and x64.
 struct CActivationRequestRef
 {
     DWORD StructSize;
@@ -53,8 +48,6 @@ struct CActivationPayloadField
     DWORD LengthChars;
 };
 
-// Request-sized mapping header. Offsets are byte offsets from this header and
-// lengths exclude the checked trailing UTF-16 NUL.
 struct CActivationPayloadHeader
 {
     DWORD Magic;
@@ -73,8 +66,6 @@ struct CActivationPayloadHeader
     CActivationPayloadField TitlePrefix;
 };
 
-// Actions extend only the request payload, never the shared process-list ABI.
-// Requests without actions retain their V2 encoding for existing peers.
 struct CActivationActionsHeader
 {
     CActivationPayloadHeader Common;

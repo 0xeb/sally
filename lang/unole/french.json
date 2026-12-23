@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Impossible d'ouvrir le fichier composé %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Impossible d'obtenir l'allocateur de mémoire.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Impossible d'écrire dans le fichier.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Impossible de créer le fichier %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Impossible d'ouvrir le flux %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Impossible de lire le fichier.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Une erreur inconnue s'est produite.", "translated": true},
+    "IDS_LIST": {"text": "Impossible d'ajouter une entrée parmi la liste des fichiers de l'archive.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Décompression du fichier composé", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "décompression...", "translated": true},
+    "IDS_EXTRACTING": {"text": "décompression de: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Nous sommes désolés, votre version du module a expiré. Veuillez consulter notre site Web pour obtenir une mise à jour.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Erreur", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Parcourt et extrait les fichiers composés OLE.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true}
+  }
+}

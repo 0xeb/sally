@@ -1,0 +1,51 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Sieť", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Poskytuje prístup k počítačom na sieti.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Poznámka", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> vybran{ý objekt|1|é objekty|4|ých objektov}", "translated": true},
+    "IDS_MENUITEM": {"text": "Sieť", "translated": true},
+    "IDS_REFRESHING": {"text": "Skenujem sieť…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "Sieť nie je dostupná.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 na %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Miestny počítač", "translated": true},
+    "IDS_TSHOST": {"text": "Vzdialený počítač", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Disky z %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Network - Konfigurácia",
+      "translated": true,
+      "size": [232, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "Zobraziť &administračné zdieľania", "translated": true, "rect": [7, 7, 122, 10]},
+        "IDC_HIDESYSSHARES": {"text": "Zobraziť administračné zdieľania ako s&kryté položky", "translated": true, "rect": [13, 22, 185, 10]},
+        "IDC_NETSHORTCUTS": {
+          "text": "Zobraziť položky z &Miesta v sieti na najvyššej úrovni adresára",
+          "translated": true,
+          "rect": [7, 37, 216, 10]
+        },
+        "IDC_SHOWWORKGRP": {
+          "text": "Zobraziť sieťové počítače na &najvyššej úrovni adresára",
+          "translated": true,
+          "rect": [7, 52, 195, 10]
+        },
+        "IDC_SHOWTSC": {"text": "Zobraziť &disky pripojené cez Vzdialenú plochu", "translated": true, "rect": [7, 67, 166, 10]},
+        "IDC_PRELOAD": {"text": "&Skenovať sieť pri spustení Sally", "translated": true, "rect": [7, 82, 166, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 218, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [36, 106, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [91, 106, 50, 14]},
+        "IDHELP": {"text": "Nápoveda", "translated": true, "rect": [146, 106, 50, 14]}
+      }
+    }
+  }
+}

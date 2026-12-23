@@ -3,10 +3,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/BuiltinLanguages.h"
+#include "common/lang/LanguageCatalog.h"
+#include "common/lang/LanguageServices.h"
 
 #include "ui/IPrompter.h"
 #include "common/IPathService.h"
 #include "common/IRegistry.h"
+#include "common/PluginMenuModel.h"
 #include "common/PluginLoadDiagnostic.h"
 #include "common/fsutil.h" // IsUNCPathW / IsUNCRootPathW
 #include "common/unicode/helpers.h"
@@ -332,9 +336,9 @@ void LeavePlugin()
             MainWindow->NeedToResentDispachChangeNotif = FALSE;
 
             // post a request to broadcast messages about path changes
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             PostMessage(MainWindow->HWindow, WM_USER_DISPACHCHANGENOTIF, 0, t1);
         }
     }
@@ -965,10 +969,10 @@ void CSalamanderDebug::TraceAttachThread(HANDLE thread, unsigned tid)
     if (NOHANDLES(DuplicateHandle(GetCurrentProcess(), thread, GetCurrentProcess(), // HANDLES cannot be used -> module
                                   &handle, 0, FALSE, DUPLICATE_SAME_ACCESS)))       // TRACE does not use HANDLES
     {
-        HANDLES(EnterCriticalSection(&GetTrace().CriticalSection));
+        EnterCriticalSection(&GetTrace().CriticalSection); // the TRACE backend's own lock (common/trace.cpp, impl)
         if (!GetTrace().ThreadCache.Add(handle, tid))
             NOHANDLES(CloseHandle(handle));
-        HANDLES(LeaveCriticalSection(&GetTrace().CriticalSection));
+        LeaveCriticalSection(&GetTrace().CriticalSection);
     }
 #endif // defined(MULTITHREADED_TRACE_ENABLE) && defined(TRACE_ENABLE)
 }
@@ -1022,17 +1026,17 @@ unsigned
 CSalamanderDebug::CallWithCallStackEH(unsigned(WINAPI* threadBody)(void*), void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return CallWithCallStackEHBody(DLLName, Version, threadBody, param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread address " << threadBody << ": calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this call still performs some operations)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this call still performs some operations)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -1077,7 +1081,7 @@ void CSalamanderDebug::Push(const wchar_t* format, va_list args, CCallStackMsgCo
             callStackMsgContext->PushPerfTimeCounterStart.QuadPart = stack->PushPerfTimeCounter.QuadPart;
             callStackMsgContext->IgnoredPushPerfTimeCounterStart.QuadPart = stack->IgnoredPushPerfTimeCounter.QuadPart;
 
-            __try
+            SAL_TRY
             {
                 callStackMsgContext->PushCallerAddress = *(DWORD_PTR*)_AddressOfReturnAddress();
                 if (!doNotMeasureTimes)
@@ -1086,7 +1090,7 @@ void CSalamanderDebug::Push(const wchar_t* format, va_list args, CCallStackMsgCo
                                               &pushTime, &callStackMsgContext->StartTime);
                 }
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 callStackMsgContext->PushCallerAddress = 0;
             }
@@ -1669,7 +1673,7 @@ NEXT_ROUND:
         if (PackerFormatConfig.GetUnpackerIndex(i) == -Index - 1) // if the plug-in is configured at least for "view"
         {
             wchar_t ext[300];
-            lstrcpynW(ext, PackerFormatConfig.GetExt(i), _countof(ext));
+            SalStrCopyN(ext, PackerFormatConfig.GetExt(i), _countof(ext));
             wchar_t* s = ext + wcslen(ext);
             wchar_t* extEnd = NULL;
             while (s > ext)
@@ -2411,6 +2415,29 @@ CPluginData::~CPluginData()
         TRACE_E("CPluginData::~CPluginData(): IconOverlaysCount is not 0 or IconOverlays is not NULL, please contact Petr Solin");
 }
 
+// Plugin SDK 109: a plugin reads its texts, dialogs and menus from its own module handle
+// (HLanguage = DLLInstance). They come from its catalog in lang/ beside the DLL, in Sally's
+// language or else English, attached to that handle; gModuleLoader->Free(DLL) releases it. A
+// plugin without catalogs (one that carries its languages as resources) keeps its own.
+static void AttachPluginLanguageCatalog(HMODULE dll, const std::wstring& pluginPath)
+{
+    const size_t separator = pluginPath.find_last_of(L"\\/");
+    if (separator == std::wstring::npos)
+        return;
+    std::wstring langDirectory(pluginPath, 0, separator + 1);
+    langDirectory.append(L"lang\\");
+    LANGID langId = sally::languages::LangIdFromTag(Configuration.LoadedLanguageTag.c_str());
+    if (langId == 0)
+        langId = sally::languages::LangIdFromPersistedName(SalPersistedLanguageName(Configuration.LoadedLanguageTag).c_str());
+    const auto* builtin = sally::languages::FindByLangId(langId);
+    const std::wstring persistedName = builtin != nullptr ? builtin->PersistedName : Configuration.LoadedLanguageTag;
+    const std::wstring language = SalLanguageFileName(langDirectory, persistedName);
+    if (!language.empty() && SalAttachLanguageCatalog(dll, (langDirectory + language).c_str()))
+        return;
+    if (!SalAttachLanguageCatalog(dll, (langDirectory + SalCatalogFileName(SAL_CATALOG_ENGLISH)).c_str()))
+        TRACE_IW(L"AttachPluginLanguageCatalog(): no catalog in " << langDirectory << L": the plugin's own resources answer");
+}
+
 void CPluginData::CancelServiceRequests()
 {
     Plugins.ServiceQueue.CancelOwner(ActionInstance);
@@ -2539,7 +2566,7 @@ bool CPluginData::UnmapActionModule(sally::commands::PluginActionLifetime::Lease
             return false;
         }
         // No mapping lock is held across DLL_PROCESS_DETACH or its callbacks.
-        if (!HANDLES(FreeLibrary(DLL)))
+        if (!gModuleLoader->Free(DLL))
         {
             if (entry == ActionUnmapEntry::Started) CancelActionUnmap(DLL, connection);
             ActionLifetime->RetainUntilExit();
@@ -2587,7 +2614,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
         HCURSOR oldCur;
         if (waitCursor)
             oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-        DLL = HANDLES(LoadLibraryExW(s, NULL, LOAD_WITH_ALTERED_SEARCH_PATH));
+        DLL = gModuleLoader->Load(s, LOAD_WITH_ALTERED_SEARCH_PATH);
         if (waitCursor)
             SetCursor(oldCur);
         if (DLL != NULL && !AttachActionMapping(DLL, ActionLifetime->Read().Connection))
@@ -2608,7 +2635,7 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
         }
         else // connect to the DLL
         {
-            FARPROC entryProc = GetProcAddress(DLL, "SalamanderPluginEntry"); // plug-in entry point
+            FARPROC entryProc = gModuleLoader->GetSymbol(DLL, "SalamanderPluginEntry"); // plug-in entry point
             if (entryProc != NULL)
             {
 #ifdef _DEBUG
@@ -2639,8 +2666,8 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                 ArcCacheOwnDelete = FALSE;
                 ArcCacheCacheCopies = TRUE;
 
-                FSalamanderPluginGetReqVer getReqVer = (FSalamanderPluginGetReqVer)GetProcAddress(DLL, "SalamanderPluginGetReqVer");
-                FSalamanderPluginGetSDKVer getSDKVer = (FSalamanderPluginGetSDKVer)GetProcAddress(DLL, "SalamanderPluginGetSDKVer");
+                FSalamanderPluginGetReqVer getReqVer = (FSalamanderPluginGetReqVer)gModuleLoader->GetSymbol(DLL, "SalamanderPluginGetReqVer");
+                FSalamanderPluginGetSDKVer getSDKVer = (FSalamanderPluginGetSDKVer)gModuleLoader->GetSymbol(DLL, "SalamanderPluginGetSDKVer");
                 const int reqVersion = getReqVer != NULL ? getReqVer() : -1; // -1: predates SalamanderPluginGetReqVer
                 const int sdkVersion = getSDKVer != NULL ? getSDKVer() : -1;
                 BuiltForVersion = sally::plugin_sdk::ResolveBuiltForVersion(reqVersion, sdkVersion, PLUGIN_REQVER);
@@ -2660,6 +2687,8 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
                     BOOL oldPluginUsesPasswordManager = PluginUsesPasswordManager;
                     PluginIsNethood = FALSE;
                     PluginUsesPasswordManager = FALSE;
+
+                    AttachPluginLanguageCatalog(DLL, pluginPath); // before the entry point loads its first text
 
                     EnterPlugin(); // for the plugin entry point
                     Plugins.EnterDataCS();
@@ -2942,16 +2971,16 @@ BOOL CPluginData::InitDLL(HWND parent, BOOL quiet, BOOL waitCursor, BOOL showUns
         { // the return value of CPlugins::GetFirstNethoodPluginFSName() changed - it affects UNC root paths (whether an up-dir exists or not); refresh needed
             if (MainWindow->LeftPanel->Is(ptDisk) && IsUNCRootPathW(MainWindow->LeftPanel->GetPathW()))
             {
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 int t1 = MyTimeCounter++;
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Leave();
                 PostMessage(MainWindow->LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
             }
             if (MainWindow->RightPanel->Is(ptDisk) && IsUNCRootPathW(MainWindow->RightPanel->GetPathW()))
             {
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 int t1 = MyTimeCounter++;
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Leave();
                 PostMessage(MainWindow->RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
             }
             if ((MainWindow->LeftPanel->Is(ptDisk) || MainWindow->LeftPanel->Is(ptZIPArchive)) &&
@@ -3687,8 +3716,7 @@ BOOL CPluginData::GetMenuItemStateType(int pluginIndex, int menuItemIndex, MENU_
     }
     else // the item state is computed from the AND and OR masks
     {
-        if ((mask & HIWORD(item->StateMask)) != 0 &&                     // OR mask
-            (mask & LOWORD(item->StateMask)) == LOWORD(item->StateMask)) // AND mask
+        if (sally::plugins::PluginMenuItemEnabledByMasks(mask, HIWORD(item->StateMask), LOWORD(item->StateMask)))
         {
             mii->State = 0;
         }

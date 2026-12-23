@@ -131,7 +131,7 @@ wchar_t* String<wchar_t>::CopyFromASCII(wchar_t* dest, const char* src, unsigned
             // shorter, so the terminator has to go where MultiByteToWideChar actually
             // stopped. Terminating at srclen leaves uninitialized characters from
             // NewFromASCII's raw allocation inside the name.
-            const int converted = MultiByteToWideChar(CP_OEMCP, 0, src, srclen, dest, destlen);
+            const int converted = SalMultiByteToWideChar(CP_OEMCP, 0, src, srclen, dest, destlen);
             if (converted == 0)
             {
                 DWORD err = GetLastError();

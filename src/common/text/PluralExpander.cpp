@@ -7,7 +7,8 @@
 
 #ifdef SALLY_PLURAL_EXPANDER_STANDALONE
 #define SALLY_PLURAL_EXPANDER_STANDALONE_TEST 1
-#include <windows.h>
+#include "../SalWinTypes.h" // <windows.h> on Windows
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <cwchar>
@@ -25,6 +26,7 @@ extern std::wstring ThousandsSeparator;
 #endif
 
 #include "common/text/PluralExpander.h"
+#include "common/PaneColumnText.h"
 
 //
 
@@ -71,21 +73,7 @@ StrToUInt64W(const wchar_t* str, int len, BOOL* isNum)
 
 std::wstring NumberToStr(const CQuadWord& number)
 {
-    const std::wstring digits = std::to_wstring(number.Value);
-    if (ThousandsSeparator.empty() || digits.size() <= 3)
-        return digits;
-
-    std::wstring result;
-    const size_t separatorCount = (digits.size() - 1) / 3;
-    result.reserve(digits.size() + separatorCount * ThousandsSeparator.size());
-    const size_t firstGroup = digits.size() - separatorCount * 3;
-    result.append(digits, 0, firstGroup);
-    for (size_t offset = firstGroup; offset < digits.size(); offset += 3)
-    {
-        result += ThousandsSeparator;
-        result.append(digits, offset, 3);
-    }
-    return result;
+    return PaneGroupedNumber(number.Value, ThousandsSeparator); // common/PaneColumnText.h, shared with the Qt panes
 }
 
 //
@@ -126,7 +114,7 @@ int ExpandPluralStringW(wchar_t* lpOut, int nOutMax, const wchar_t* lpFmt, int n
             if (Arr != StackArr)
                 delete[] (Arr);
         }
-    } parUsedArr(max(0, nParCount));
+    } parUsedArr((std::max)(0, nParCount));
 
     if (nOutMax > 0 && lpOut != NULL)
         *lpOut = 0;
@@ -308,7 +296,7 @@ std::wstring ExpandPluralStringOwnedW(const wchar_t* format, int parameterCount,
                                       const CQuadWord* parameters)
 {
     size_t capacity = format != NULL ? wcslen(format) + 32 : 64;
-    capacity = max(capacity, (size_t)64);
+    capacity = (std::max)(capacity, (size_t)64);
     for (;;)
     {
         std::vector<wchar_t> output(capacity, L'\0');
@@ -318,4 +306,82 @@ std::wstring ExpandPluralStringOwnedW(const wchar_t* format, int parameterCount,
             return std::wstring(output.data(), written);
         capacity *= 2;
     }
+}
+
+namespace
+{
+// a translated count text filled in: %s takes the next text, %d and %u the next number, %% is '%'
+// (the language's templates use only these; filled here, not by swprintf, whose %s differs
+// between the Windows and the POSIX C libraries)
+std::wstring FillCountsW(const std::wstring& format, const std::wstring* text, const int* numbers, int numberCount)
+{
+    std::wstring out;
+    int next = 0;
+    for (size_t i = 0; i < format.size(); i++)
+    {
+        if (format[i] != L'%' || i + 1 >= format.size())
+        {
+            out += format[i];
+            continue;
+        }
+        const wchar_t kind = format[++i];
+        if (kind == L's' && text != nullptr)
+            out += *text;
+        else if ((kind == L'd' || kind == L'u') && next < numberCount)
+            out += std::to_wstring(numbers[next++]);
+        else if (kind == L'%')
+            out += L'%';
+        else
+        {
+            out += L'%';
+            out += kind;
+        }
+    }
+    return out;
+}
+} // namespace
+
+std::wstring ExpandPluralCountsW(int files, int dirs, const wchar_t* filesFormat, const wchar_t* dirsFormat,
+                                 const wchar_t* bothFormat)
+{
+    if (files > 0 && dirs == 0)
+    {
+        const CQuadWord parameters[] = {CQuadWord((DWORD)files, 0)};
+        return FillCountsW(ExpandPluralStringOwnedW(filesFormat, 1, parameters), nullptr, &files, 1);
+    }
+    if (files == 0 && dirs > 0)
+    {
+        const CQuadWord parameters[] = {CQuadWord((DWORD)dirs, 0)};
+        return FillCountsW(ExpandPluralStringOwnedW(dirsFormat, 1, parameters), nullptr, &dirs, 1);
+    }
+    const CQuadWord parameters[] = {CQuadWord((DWORD)files, 0), CQuadWord((DWORD)dirs, 0)};
+    const int numbers[] = {files, dirs};
+    return FillCountsW(ExpandPluralStringOwnedW(bothFormat, 2, parameters), nullptr, numbers, 2);
+}
+
+std::wstring ExpandPluralBytesW(unsigned __int64 bytes, const std::wstring& bytesText, const wchar_t* format)
+{
+    CQuadWord size;
+    size.Value = bytes;
+    return FillCountsW(ExpandPluralStringOwnedW(format, 1, &size), &bytesText, nullptr, 0);
+}
+
+std::wstring ExpandPluralBytesCountsW(unsigned __int64 bytes, const std::wstring& bytesText, int files, int dirs,
+                                      const wchar_t* filesFormat, const wchar_t* dirsFormat, const wchar_t* bothFormat)
+{
+    CQuadWord size;
+    size.Value = bytes;
+    if (files > 0 && dirs == 0)
+    {
+        const CQuadWord parameters[] = {size, CQuadWord((DWORD)files, 0)};
+        return FillCountsW(ExpandPluralStringOwnedW(filesFormat, 2, parameters), &bytesText, &files, 1);
+    }
+    if (files == 0 && dirs > 0)
+    {
+        const CQuadWord parameters[] = {size, CQuadWord((DWORD)dirs, 0)};
+        return FillCountsW(ExpandPluralStringOwnedW(dirsFormat, 2, parameters), &bytesText, &dirs, 1);
+    }
+    const CQuadWord parameters[] = {size, CQuadWord((DWORD)files, 0), CQuadWord((DWORD)dirs, 0)};
+    const int numbers[] = {files, dirs};
+    return FillCountsW(ExpandPluralStringOwnedW(bothFormat, 3, parameters), &bytesText, numbers, 2);
 }

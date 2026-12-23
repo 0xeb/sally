@@ -20,5 +20,6 @@
 #include "versinfo.rh2"
 #include "versinfo.rc2"
 
+#include "stock_icons.rc2" // bundled stock icons (StockIconTable.h)
 #include "../shared/spl_actions.h"
 SALLY_ACTIONS_RESOURCE_ID RCDATA "command_actions.json"

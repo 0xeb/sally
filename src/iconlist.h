@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+#include "common/ui/GrayscaleMask.h" // GetGrayscaleFromRGB
+
 /************************************************************************************
 
 What can be extracted from HICON provided by the OS?
@@ -114,7 +117,7 @@ private:
     static int TmpImageWidth;                // dimensions of HTmpImage in pixels
     static int TmpImageHeight;               // dimensions of HTmpImage in pixels
     static int MemDCLocks;                   // for destruction of mem dc
-    static CRITICAL_SECTION CriticalSection; // access synchronization
+    static CSalLock CriticalSection; // access synchronization
     static int CriticalSectionLocks;         // for construction/destruction of CriticalSection
 
 public:
@@ -212,12 +215,3 @@ private:
 HBITMAP LoadPNGBitmap(HINSTANCE hInstance, LPCWSTR lpBitmapName, DWORD flags);
 HBITMAP LoadRawPNGBitmap(const void* rawPNG, DWORD rawPNGSize, DWORD flags);
 
-inline BYTE GetGrayscaleFromRGB(int red, int green, int blue)
-{
-    //  int brightness = (76*(int)red + 150*(int)green + 29*(int)blue) / 255;
-    int brightness = (55 * (int)red + 183 * (int)green + 19 * (int)blue) / 255;
-    //  int brightness = (40*(int)red + 175*(int)green + 60*(int)blue) / 255;
-    if (brightness > 255)
-        brightness = 255;
-    return (BYTE)brightness;
-}

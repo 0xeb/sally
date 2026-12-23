@@ -1,12 +1,12 @@
 ﻿<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
 <assemblyIdentity
-    name="Open.Salamander.SalSpawn"
+    name="Sally.SalSpawn"
     processorArchitecture="*"
     type="win32"
     version="1.0.2.0">
 </assemblyIdentity>
-<description>SalSpawn, Spawn for Open Salamander</description>
+<description>SalSpawn, Spawn for Sally</description>
 <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
   <security>
   <requestedPrivileges>

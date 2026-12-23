@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "filter_process.h"
 #include <algorithm>
 #include <memory>
@@ -67,7 +68,7 @@ namespace sally::renamer
                     {
                         error = GetLastError();
                         if (error == ERROR_INVALID_PARAMETER)
-                            continue; // it exited and its process object is already gone
+                            continue;
                         return false;
                     }
                     BOOL belongs = FALSE;
@@ -106,7 +107,7 @@ namespace sally::renamer
                                                  handles, bytes, nullptr, nullptr) != FALSE;
             }
         };
-    } // namespace
+    }
 
     FilterResult RunFilterProcess(const std::wstring& commandLine, const wchar_t* directory,
                                   HANDLE input, HANDLE output, HANDLE error, IFilterProgress& progress)
@@ -147,8 +148,6 @@ namespace sally::renamer
             if (!AssignProcessToJobObject(job.Value, process.Value))
             {
                 const DWORD failure = GetLastError();
-                // This suspended process has executed no user instruction and
-                // belongs to no private job yet; terminate only this owned handle.
                 TerminateProcess(process.Value, ERROR_CANCELLED);
                 return {FilterState::Failed, failure};
             }
@@ -177,8 +176,6 @@ namespace sally::renamer
             DWORD exitCode = 0;
             if (!GetExitCodeProcess(process.Value, &exitCode))
                 return {FilterState::Failed, GetLastError()};
-            // Filter output must not remain open in detached descendants while
-            // the caller imports it or removes the private temporary directory.
             if (!cancelled)
             {
                 if (!CaptureJobProcesses(job.Value, finishing, captureError))
@@ -197,9 +194,6 @@ namespace sally::renamer
                     cancelled = true;
                 Sleep(10);
             }
-            // Job accounting can reach zero before a terminating member's
-            // process object is signaled. Retain and wait those exact handles;
-            // never substitute a sleep or use a PID to terminate a process.
             for (const auto& member : finishing)
                 while (true)
                 {
@@ -222,4 +216,4 @@ namespace sally::renamer
             return {FilterState::Failed, ERROR_NOT_ENOUGH_MEMORY};
         }
     }
-} // namespace sally::renamer
+}

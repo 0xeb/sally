@@ -4,6 +4,10 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "common/ConfigVersionConversions.h"
+#include "common/ConfigurationStartup.h"
+#include "common/SettingsDocument.h"
+#include "common/lang/LanguageCatalog.h"
 #include "command_actions_native.h"
 
 #include "ui/IPrompter.h"
@@ -14,6 +18,8 @@
 #include "common/unicode/helpers.h"
 #include "common/IEnvironment.h"
 #include "common/IRegistry.h"
+#include "common/ConfigColors.h"
+#include "common/MainConfigValues.h"
 #include "configuration_profiles.h"
 #include "common/configuration/RegistryWriteMonitor.h"
 #include "common/update/UpdateSchedule.h"
@@ -38,6 +44,7 @@
 #include "tasklist.h"
 #include "pwdmngr.h"
 #include "darkmode.h"
+#include "common/configuration/ConfigurationFontSetting.h"
 
 //
 // ConfigVersion - version number of the loaded configuration
@@ -151,13 +158,14 @@
 // 104 = 5.00           only to transfer plug-in configuration from version 4.00, first Open Salamander release
 // 105 = 5.04           force plugin auto-install after config import from 4.00
 //
-// When increasing configuration version, add one to THIS_CONFIG_VERSION
+// When increasing configuration version, add one to THIS_CONFIG_VERSION (SalCurrentConfigVersion in
+// common/MainConfigValues.h, which the Qt frontend writes too)
 //
 // When upgrading to a new program version, THIS_CONFIG_VERSION must be incremented by 1
 // so that new plug-ins are auto-installed and the plugins.ver counter resets.
 //
 
-const DWORD THIS_CONFIG_VERSION = 106; // 106 = plugins renamed from .spl to .dll
+const DWORD THIS_CONFIG_VERSION = SalCurrentConfigVersion; // 106 = plugins renamed from .spl to .dll
 
 // Configuration roots for individual Open Salamander versions.
 // The root of the current (youngest) configuration is at index 0.
@@ -200,7 +208,7 @@ void PublishConfigRootToEnvironment()
     // main's SetEnvironmentVariableA would not compile. The A-form macro deliberately survives
     // in registry_names.h because plugins/shared/plugindarkmode.cpp still READS it via
     // GetEnvironmentVariableA - see the comment there for why that round-trip is exact.
-    SetEnvironmentVariableW(SAL_ENV_CONFIG_ROOT_W, SALAMANDER_ROOT_REG);
+    gEnvironment->SetVariable(SAL_ENV_CONFIG_ROOT_W, SALAMANDER_ROOT_REG);
 }
 
 const wchar_t* SALAMANDER_SAVE_IN_PROGRESS = L"Save In Progress"; // value exists only during configuration save (detects interrupted saves -> corrupted configuration)
@@ -994,45 +1002,14 @@ BOOL GetUpgradeInfo(BOOL* autoImportConfig, std::wstring& autoImportConfigFromKe
     IRegistry* registry = GetMainWindowRegistry();
     autoImportConfigFromKey.clear();
     LoadSaveToRegistryMutex.Enter();
-    int rounds = 0; // prevent infinite loops
     *autoImportConfig = FALSE;
     if (registry != NULL &&
         registry->OpenKeyRead(HKEY_CURRENT_USER, SalamanderConfigurationRoots[0], rootKey).success)
     {
-        HKEY oldCfgKey;
-        std::wstring oldKeyName;
-
-        // AutoImportConfig's value NAME stays narrow-literal (bridged inside GetValue),
-        // its data is already the natively-wide REG_SZ payload - oldKeyName being wide is correct here
-        if (registry->GetString(rootKey, SAL_REG_VALUE_AUTO_IMPORT_CONFIG_W, oldKeyName).success)
-        { // we found "AutoImportConfig"
-        OPEN_AUTO_IMPORT_CONFIG_KEY:
-            autoImportConfigFromKey = SalamanderConfigurationRoots[0];
-            if (CutDirectoryW(autoImportConfigFromKey))
-            {
-                SalPathAppendW(autoImportConfigFromKey, oldKeyName.c_str());
-                if (IsTheSamePath(autoImportConfigFromKey.c_str(), SalamanderConfigurationRoots[0]) ||
-                    !registry->OpenKeyRead(HKEY_CURRENT_USER, autoImportConfigFromKey.c_str(), oldCfgKey).success)
-                    goto AUTO_IMPORT_CONFIG_NOT_FOUND;
-
-                // if the current "target" key also contains AutoImportConfig, follow it...
-                if (registry->GetString(oldCfgKey, SAL_REG_VALUE_AUTO_IMPORT_CONFIG_W, oldKeyName).success && ++rounds <= 50)
-                {
-                    registry->CloseKey(oldCfgKey);
-                    goto OPEN_AUTO_IMPORT_CONFIG_KEY;
-                }
-                HKEY cfgKey;
-                if (rounds <= 50 &&
-                    !registry->GetDWord(oldCfgKey, SALAMANDER_SAVE_IN_PROGRESS, saveInProgress).success &&
-                    registry->OpenKeyRead(oldCfgKey, SALAMANDER_CONFIG_REG_W, cfgKey).success)
-                {
-                    registry->CloseKey(cfgKey);
-                    *autoImportConfig = TRUE; // configuration is valid and not empty
-                }
-                registry->CloseKey(oldCfgKey);
-            }
-        AUTO_IMPORT_CONFIG_NOT_FOUND:;
-        }
+        // the AutoImportConfig chain to a valid older configuration (common/ConfigurationStartup), or none; a value
+        // pointing nowhere valid is removed there
+        autoImportConfigFromKey = sally::config::FindAutoImport(*registry, SalamanderConfigurationRoots[0]);
+        *autoImportConfig = !autoImportConfigFromKey.empty();
         if (*autoImportConfig) // check whether this version's key also contains configuration (besides "AutoImportConfig")
         {
             HKEY cfgKey;
@@ -1185,7 +1162,7 @@ BOOL MyRegRenameKey(HKEY key, const wchar_t* name, const wchar_t* newName)
         if (registry->CreateKey(key, newName, newKey).success) // create the target key
         {
             // I also tried RegCopyTree (didn't work without KEY_ALL_ACCESS) and the speed was the same as SHCopyKey
-            if (SHCopyKeyW(key, name, newKey, 0) == ERROR_SUCCESS) // copy into the target key
+            if (registry->CopyTree(key, name, newKey).success) // copy into the target key
                 ret = TRUE;
             registry->CloseKey(newKey);
             if (ret &&
@@ -1221,93 +1198,33 @@ BOOL MyRegRenameKey(HKEY key, const wchar_t* name, const wchar_t* newName)
 
 BOOL FindLatestConfiguration(BOOL* deleteConfigurations, const wchar_t*& loadConfiguration)
 {
-    HKEY hRootKey;
+    // the decision is shared with the Qt builds (common/ConfigurationStartup.cpp); native's mutex, its key clearing,
+    // its corrupted-configuration box and CImportConfigDialog are passed in
     loadConfiguration = NULL; // we don't want to load any configuration - default values will be used
-    int rootIndex = 0;
-    const wchar_t* root;
-    DWORD saveInProgress; // dummy
-    HKEY hCfgKey;
     IRegistry* registry = GetMainWindowRegistry();
-
-    CImportConfigDialog dlg;
-    ZeroMemory(dlg.ConfigurationExist, sizeof(dlg.ConfigurationExist)); // none of the configurations found yet
-    dlg.DeleteConfigurations = deleteConfigurations;
-    dlg.IndexOfConfigurationToLoad = -1;
-
-    BOOL offerImportDlg = FALSE; // if an old configuration or keys exist, offer import
-
-    LoadSaveToRegistryMutex.Enter();
-
-    const std::wstring backup = FormatStrW(L"%ls.backup.63A7CD13", SalamanderConfigurationRoots[0]); // "63A7CD13" prevents the key name from matching the user name
-    HKEY backupKey;
-    BOOL backupFound = registry != NULL &&
-                       registry->OpenKeyRead(HKEY_CURRENT_USER, backup.c_str(), backupKey).success;
-    if (backupFound)
+    if (registry == NULL)
+        return TRUE;
+    std::vector<std::wstring> roots;
+    for (int i = 0; i < SALCFG_ROOTS_COUNT && SalamanderConfigurationRoots[i] != NULL; i++) // ends early with -profile
+        roots.push_back(SalamanderConfigurationRoots[i]);
+    sally::config::StartupQuestions questions;
+    questions.enter = [] { LoadSaveToRegistryMutex.Enter(); };
+    questions.leave = [] { LoadSaveToRegistryMutex.Leave(); };
+    questions.clearKey = [registry](HKEY key) { ClearRegistryKeyTree(registry, key); };
+    questions.removeDamaged = [](const std::wstring& root)
     {
-        DWORD copyIsOK;
-        if (registry->GetDWord(backupKey, SAL_REG_VALUE_COPY_IS_OK_W, copyIsOK).success)
-            copyIsOK = 1; // backup is valid
-        else
-            copyIsOK = 0; // backup is corrupted
-        registry->CloseKey(backupKey);
-        if (!copyIsOK) // delete the corrupted backup and pretend it never existed (it probably wasn't fully created)
-        {
-            TRACE_I("Configuration backup is incomplete, removing... " << sally::diagnostic::EncodeAcpLossy(backup));
-            if (!registry->DeleteKeyRecursive(HKEY_CURRENT_USER, backup.c_str()).success)
-                TRACE_E("FindLatestConfiguration(): unable to delete corrupted backup: " << sally::diagnostic::EncodeAcpLossy(backup));
-            backupFound = FALSE;
-        }
-        else
-            TRACE_I("Configuration backup is OK: " << sally::diagnostic::EncodeAcpLossy(backup));
-    }
+        // for the active version inform the user about the corrupted configuration and let them back up the key,
+        // then try to delete it
+            const std::wstring message = FormatStrW(LoadStrW(IDS_CORRUPTEDCONFIGFOUND), root.c_str());
+            LoadSaveToRegistryMutex.Leave();
 
-    do
-    {
-        root = SalamanderConfigurationRoots[rootIndex];
-        if (root == NULL) // the list ends early with -profile (common/ConfigProfile.h)
-            break;
-        // check whether the key exists
-        BOOL rootFound = registry != NULL &&
-                         registry->OpenKeyRead(HKEY_CURRENT_USER, root, hRootKey).success;
-        if (rootFound &&
-            registry->GetDWord(hRootKey, SALAMANDER_SAVE_IN_PROGRESS, saveInProgress).success)
-        { // this configuration is corrupted
-            TRACE_E("Configuration is corrupted!");
-            rootFound = FALSE;
-            registry->CloseKey(hRootKey);
-            if (rootIndex == 0 && backupFound) // use the backup, if available and don't bother the user
-            {
-                const std::wstring corrupted = FormatStrW(L"%ls.corrupted.63A7CD13", root); // "63A7CD13" prevents the key name from matching the user name
-                registry->DeleteKeyRecursive(HKEY_CURRENT_USER, corrupted.c_str()); // if we already have a corrupted configuration, remove it-one is enough
-                if (MyRegRenameKey(HKEY_CURRENT_USER, root, corrupted.c_str()) &&
-                    MyRegRenameKey(HKEY_CURRENT_USER, backup.c_str(), root))
-                {
-                    backupFound = FALSE;
-                    if (registry->CreateKey(HKEY_CURRENT_USER, root, hRootKey).success)
-                    {
-                        registry->DeleteValue(hRootKey, SAL_REG_VALUE_COPY_IS_OK_W);
-                        registry->CloseKey(hRootKey);
-                    }
-                    TRACE_I("Corrupted configuration was moved to: " << sally::diagnostic::EncodeAcpLossy(corrupted));
-                    TRACE_I("Using configuration backup instead ...");
-                    continue; // in the second pass load configuration from the backup created during "critical shutdown"
-                }
-                else
-                    TRACE_E("Unable to move corrupted configuration or configuration backup.");
-            }
-
-            if (rootIndex == 0) // for the active version inform the user about the corrupted configuration and let them back up the key, then try to delete it (older versions - simply ignore the corrupted configuration)
-            {
-                const std::wstring message = FormatStrW(LoadStrW(IDS_CORRUPTEDCONFIGFOUND), root);
-                LoadSaveToRegistryMutex.Leave();
-
-                MSGBOXEX_PARAMS params;
-                memset(&params, 0, sizeof(params));
-                params.HParent = NULL;
-                params.Flags = MB_OKCANCEL | MB_ICONERROR | MB_DEFBUTTON2;
-                params.Caption = SALAMANDER_TEXT_VERSIONW();
-                params.Text = message.c_str();
-                /* used by the export_mnu.py script that generates salmenu.mnu for the Translator
+            MSGBOXEX_PARAMS params;
+            memset(&params, 0, sizeof(params));
+            params.HParent = NULL;
+            params.Flags = MB_OKCANCEL | MB_ICONERROR | MB_DEFBUTTON2;
+            params.Caption = SALAMANDER_TEXT_VERSIONW();
+            params.Text = message.c_str();
+            /* used by the export_mnu.py script that generates salmenu.mnu for the Translator
    we let the message box buttons handle hotkey collisions by simulating it as a menu
 MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 {
@@ -1317,82 +1234,41 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
   {MNTT_PE, 0
 };
 */
-                const std::wstring aliasBtnNames = FormatStrW(L"%d\t%ls\t%d\t%ls", DIALOG_OK, LoadStrW(IDS_CORRUPTEDCONFIGREMOVEBTN),
-                                                             DIALOG_CANCEL, LoadStrW(IDS_SELLANGEXITBUTTON));
-                params.AliasBtnNames = aliasBtnNames.c_str();
-                if (SalMessageBoxEx(&params) == IDCANCEL)
-                {
-                    CheckShutdownParams(); // optionally show this warning; if they rename the key in the registry they might never see it
-                    return FALSE;          // Exit
-                }
-
-                CheckShutdownParams();
-                LoadSaveToRegistryMutex.Enter();
-                if (registry != NULL &&
-                    registry->OpenKeyReadWrite(HKEY_CURRENT_USER, root, hRootKey).success)
-                { // delete the corrupted configuration (if it's still there - user might have renamed it for backup)
-                    TRACE_I("Deleting corrupted configuration on user demand: " << sally::diagnostic::EncodeAcpLossy(root));
-                    ClearRegistryKeyTree(registry, hRootKey);
-                    registry->CloseKey(hRootKey);
-                    registry->DeleteKeyRecursive(HKEY_CURRENT_USER, root);
-                }
-            }
-        }
-        BOOL cfgFound = rootFound &&
-                        registry->OpenKeyRead(hRootKey, SALAMANDER_CONFIG_REG, hCfgKey).success;
-        if (rootFound)
-            registry->CloseKey(hRootKey);
-
-        if (rootIndex == 0 && backupFound) // backup not needed, remove it
-        {
-            TRACE_I("Removing unnecessary configuration backup: " << sally::diagnostic::EncodeAcpLossy(backup));
-            if (!registry->DeleteKeyRecursive(HKEY_CURRENT_USER, backup.c_str()).success)
-                TRACE_E("FindLatestConfiguration(): unable to remove unnecessary backup: " << sally::diagnostic::EncodeAcpLossy(backup));
-            backupFound = FALSE;
-        }
-
-        if (cfgFound) // a key is considered a configuration key only if the "Configuration" subkey exists (mere existence of the key isn't enough because it may contain only "AutoImportConfig")
-        {
-            registry->CloseKey(hCfgKey);
-            if (rootIndex == 0)
-            {
-                // this is the key for the active program version => confirm loading it and return
-                loadConfiguration = root;
-                LoadSaveToRegistryMutex.Leave();
-                return TRUE;
-            }
-            // this is one of the older keys
-
-            // offer this configuration for import and deletion
-            dlg.ConfigurationExist[rootIndex] = TRUE;
-            offerImportDlg = TRUE;
-        }
-        rootIndex++;
-    } while (rootIndex < SALCFG_ROOTS_COUNT);
-
-    LoadSaveToRegistryMutex.Leave();
-
-    if (offerImportDlg)
+            const std::wstring aliasBtnNames = FormatStrW(L"%d\t%ls\t%d\t%ls", DIALOG_OK, LoadStrW(IDS_CORRUPTEDCONFIGREMOVEBTN),
+                                                         DIALOG_CANCEL, LoadStrW(IDS_SELLANGEXITBUTTON));
+            params.AliasBtnNames = aliasBtnNames.c_str();
+            const bool remove = SalMessageBoxEx(&params) != IDCANCEL;
+        CheckShutdownParams(); // optionally show this warning; if they rename the key in the registry they might never see it
+        return remove;
+    };
+    questions.welcome = [deleteConfigurations](const std::vector<int>& offered, int& load, std::vector<int>& remove)
     {
+        CImportConfigDialog dlg;
+        ZeroMemory(dlg.ConfigurationExist, sizeof(dlg.ConfigurationExist)); // none of the configurations found yet
+        for (const int index : offered)
+            dlg.ConfigurationExist[index] = TRUE;
+        dlg.DeleteConfigurations = deleteConfigurations; // the dialog marks the ones to delete there
+        dlg.IndexOfConfigurationToLoad = -1;
         HWND hSplash = GetSplashScreenHandle(); // if a splash screen exists, temporarily hide it
         if (hSplash != NULL)
             ShowWindow(hSplash, SW_HIDE);
-
-        int dlgRet = (int)dlg.Execute();
-
+        const int dlgRet = (int)dlg.Execute();
         if (hSplash != NULL)
         {
             ShowWindow(hSplash, SW_SHOW);
             UpdateWindow(hSplash);
         }
-
         if (dlgRet == IDCANCEL)
-        {
-            return FALSE; // user wants to quit Salamander
-        }
-        if (dlg.IndexOfConfigurationToLoad != -1)
-            loadConfiguration = SalamanderConfigurationRoots[dlg.IndexOfConfigurationToLoad];
-    }
+            return false; // user wants to quit Salamander
+        load = dlg.IndexOfConfigurationToLoad;
+        remove.clear();
+        return true;
+    };
+    const sally::config::StartupChoice choice = sally::config::FindLatestConfiguration(*registry, roots, questions);
+    if (choice.exit)
+        return FALSE;
+    if (choice.load != -1)
+        loadConfiguration = SalamanderConfigurationRoots[choice.load];
     return TRUE;
 }
 
@@ -1568,52 +1444,30 @@ static void LoadPanelTabs(CFilesWindow* panel, HKEY panelKey)
 
 void CMainWindow::SavePanelConfig(CFilesWindow* panel, HKEY hSalamander, const wchar_t* reg)
 {
-    // FIRST REGION ON THE WIDE FACADES. Every registry call here goes
-    // through the *W entry points, so nothing in this function narrows a key or
-    // value name. The pattern established here is what the remaining regions of
-    // this file follow.
+    // the values and their names in common/MainConfigValues.h (the Qt frontend keeps the same);
+    // the path as REG_SZ Unicode so Unicode-only disk roots (e.g. C:\Temp\zz中文) survive a restart
+    IRegistry* registry = GetMainWindowRegistry();
+    if (registry == NULL)
+    {
+        sally::configuration::RegistryWriteMonitor::Require(false, ERROR_INVALID_FUNCTION);
+        return;
+    }
+    SalPanelConfigValues values;
+    values.headerLine = panel->HeaderLineVisible;
+    values.path = panel->GetPathW();
+    values.viewTemplate = panel->GetViewTemplateIndex();
+    values.sortType = panel->SortType;
+    values.reverseSort = panel->ReverseSort;
+    values.directoryLine = (panel->DirectoryLine->HWindow != NULL);
+    values.statusLine = (panel->StatusLine->HWindow != NULL);
+    values.filterEnabled = panel->FilterEnabled;
+    values.filter = std::wstring(panel->Filter.GetMasksString());
+    sally::configuration::RegistryWriteMonitor::Record(SalWritePanelConfig(*registry, hSalamander, reg, values));
     HKEY actKey;
     if (CreateKeyW(hSalamander, reg, actKey))
     {
-        DWORD value;
-        value = panel->HeaderLineVisible;
-        SetValueW(actKey, PANEL_HEADER_REG_W, REG_DWORD, &value, sizeof(DWORD));
-        // Wide-only persistence: write the panel path as REG_SZ Unicode so Unicode-only
-        // disk roots (e.g. C:\Temp\zz中文) survive across restart. Older Sally builds
-        // reading this config will not find a usable PANEL_PATH and fall back to the
-        // rescue path on first launch (then resave). User-approved clean break.
-        //
-        // The AnsiToWideReg that used to wrap the value name here is GONE: the name
-        // is a wide constant now, so there is no conversion left to get wrong.
-        if (gRegistry != NULL)
-        {
-            SetValueW(actKey, PANEL_PATH_REG_W, REG_SZ, panel->GetPathW(), -1);
-        }
-        else
-        {
-            // gRegistry should always be set in the running app; this is a defensive
-            // fallback so a misconfigured test harness still records something.
-            SetValueW(actKey, PANEL_PATH_REG_W, REG_SZ, panel->GetPathW(), -1);
-        }
-        value = panel->GetViewTemplateIndex();
-        SetValueW(actKey, PANEL_VIEW_REG_W, REG_DWORD, &value, sizeof(DWORD));
-        value = panel->SortType;
-        SetValueW(actKey, PANEL_SORT_REG_W, REG_DWORD, &value, sizeof(DWORD));
-        value = panel->ReverseSort;
-        SetValueW(actKey, PANEL_REVERSE_REG_W, REG_DWORD, &value, sizeof(DWORD));
-        value = (panel->DirectoryLine->HWindow != NULL);
-        SetValueW(actKey, PANEL_DIRLINE_REG_W, REG_DWORD, &value, sizeof(DWORD));
-        value = (panel->StatusLine->HWindow != NULL);
-        SetValueW(actKey, PANEL_STATUS_REG_W, REG_DWORD, &value, sizeof(DWORD));
-        SetValueW(actKey, PANEL_FILTER_ENABLE_W, REG_DWORD, &panel->FilterEnabled,
-                  sizeof(DWORD));
-        // CMaskGroup::GetMasksString() has returned the wide storage directly since
-        // - no ANSI rendering left to bridge.
-        SetValueW(actKey, PANEL_FILTER_W, REG_SZ, panel->Filter.GetMasksString(), -1);
-
         const int snapshotSide = panel == TabsSavePanels[0] ? 0 : 1;
         SavePanelTabs(TabsSaveRecords[snapshotSide], TabsSaveActive[snapshotSide], actKey, TabsSaveGeneration); // the panel's tabs
-
         CloseKey(actKey);
     }
 }
@@ -1766,41 +1620,20 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
 
             //---  window
 
-            if (CreateKey(salamander, SALAMANDER_WINDOW_REG, actKey))
             {
+                // the values and their names in common/MainConfigValues.h (the Qt frontend
+                // keeps the same): the normal rectangle, showCmd, the splits as "%.1lf" percent
                 WINDOWPLACEMENT place;
                 place.length = sizeof(WINDOWPLACEMENT);
                 GetWindowPlacement(HWindow, &place);
-                SetValueW(actKey, WINDOW_LEFT_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.left), sizeof(DWORD));
-                SetValueW(actKey, WINDOW_RIGHT_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.right), sizeof(DWORD));
-                SetValueW(actKey, WINDOW_TOP_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.top), sizeof(DWORD));
-                SetValueW(actKey, WINDOW_BOTTOM_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.bottom), sizeof(DWORD));
-                SetValueW(actKey, WINDOW_SHOW_REG_W, REG_DWORD,
-                         &(place.showCmd), sizeof(DWORD));
-                // WIDE, not narrow. WINDOW_SPLIT_REG is a const wchar_t*, so
-                // this resolved to the WIDE-name SetValue overload, which forwards dataSize==-1
-                // to SetValueAux's wcslen()-based auto-length - correct only for wide data. The
-                // buffer here used to be char[20], so wcslen() scanned narrow bytes ("50.0\0",
-                // a single trailing zero BYTE, not the two consecutive zero bytes wcslen looks
-                // for) straight past the end into uninitialized stack fill until it happened to
-                // hit a wide NUL, then wrote that garbage length. Observed live as a 515-char
-                // REG_SZ of "50.0" followed by 0xCC debug-fill, surfacing on the next startup as
-                // "Error Loading Configuration (234) More data is available" - twice, once per
-                // value. Note the payload also has to be genuinely wide, not merely correctly
-                // measured: RegSetValueExW tags REG_SZ as UTF-16, so narrow bytes stored here
-                // would round-trip only because the matching read was equally narrow, and would
-                // render as mojibake in regedit and to any correct future reader.
-                wchar_t buf[20];
-                swprintf_s(buf, _countof(buf), L"%.1lf", SplitPosition * 100);
-                SetValueW(actKey, WINDOW_SPLIT_REG, REG_SZ, buf, -1);
-                swprintf_s(buf, _countof(buf), L"%.1lf", BeforeZoomSplitPosition * 100);
-                SetValueW(actKey, WINDOW_BEFOREZOOMSPLIT_REG, REG_SZ, buf, -1);
-
-                CloseKey(actKey);
+                SalWindowConfigValues window;
+                window.normal = {place.rcNormalPosition.left, place.rcNormalPosition.top, place.rcNormalPosition.right,
+                                 place.rcNormalPosition.bottom};
+                window.show = place.showCmd;
+                if (IRegistry* windowRegistry = GetMainWindowRegistry())
+                    writes.Record(SalWriteWindowConfig(*windowRegistry, salamander, window, SplitPosition, BeforeZoomSplitPosition));
+                else
+                    writes.Require(false, ERROR_INVALID_FUNCTION);
             }
 
             if (Configuration.FindDialogWindowPlacement.length != 0)
@@ -2241,30 +2074,22 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
                          &Configuration.VisibleDrives, sizeof(DWORD));
                 SetValueW(actKey, CONFIG_SEPARATEDDRIVES_REG_W, REG_DWORD,
                          &Configuration.SeparatedDrives, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREBYTIME_REG_W, REG_DWORD,
-                         &Configuration.CompareByTime, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREBYSIZE_REG_W, REG_DWORD,
-                         &Configuration.CompareBySize, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREBYCONTENT_REG_W, REG_DWORD,
-                         &Configuration.CompareByContent, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREBYATTR_REG_W, REG_DWORD,
-                         &Configuration.CompareByAttr, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREBYSUBDIRS_REG_W, REG_DWORD,
-                         &Configuration.CompareSubdirs, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREBYSUBDIRSATTR_REG_W, REG_DWORD,
-                         &Configuration.CompareSubdirsAttr, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREONEPANELDIRS_REG_W, REG_DWORD,
-                         &Configuration.CompareOnePanelDirs, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREMOREOPTIONS_REG_W, REG_DWORD,
-                         &Configuration.CompareMoreOptions, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREIGNOREFILES_REG_W, REG_DWORD,
-                         &Configuration.CompareIgnoreFiles, sizeof(DWORD));
-                SetValueW(actKey, CONFIG_COMPAREIGNOREDIRS_REG_W, REG_DWORD,
-                         &Configuration.CompareIgnoreDirs, sizeof(DWORD));
-                SetValue(actKey, CONFIG_CONFIGTIGNOREFILESMASKS_REG, REG_SZ,
-                         Configuration.CompareIgnoreFilesMasks.GetMasksString(), -1);
-                SetValue(actKey, CONFIG_CONFIGTIGNOREDIRSMASKS_REG, REG_SZ,
-                         Configuration.CompareIgnoreDirsMasks.GetMasksString(), -1);
+                {
+                    PaneCompareDirsOptions cmp;
+                    cmp.byTime = Configuration.CompareByTime != FALSE;
+                    cmp.bySize = Configuration.CompareBySize != FALSE;
+                    cmp.byContent = Configuration.CompareByContent != FALSE;
+                    cmp.byAttr = Configuration.CompareByAttr != FALSE;
+                    cmp.subdirs = Configuration.CompareSubdirs != FALSE;
+                    cmp.subdirsAttr = Configuration.CompareSubdirsAttr != FALSE;
+                    cmp.onePanelDirs = Configuration.CompareOnePanelDirs != FALSE;
+                    cmp.moreOptions = Configuration.CompareMoreOptions != FALSE;
+                    cmp.ignoreFiles = Configuration.CompareIgnoreFiles != FALSE;
+                    cmp.ignoreDirs = Configuration.CompareIgnoreDirs != FALSE;
+                    cmp.ignoreFilesMasks = Configuration.CompareIgnoreFilesMasks.GetMasksString();
+                    cmp.ignoreDirsMasks = Configuration.CompareIgnoreDirsMasks.GetMasksString();
+                    sally::config::WriteCompareDirsSettings(*gRegistry, actKey, cmp);
+                }
 
                 SetValueW(actKey, CONFIG_THUMBNAILSIZE_REG_W, REG_DWORD,
                          &Configuration.ThumbnailSize, sizeof(DWORD));
@@ -2288,86 +2113,55 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
                          &Configuration.AddX86OnlyPlugins, sizeof(DWORD));
 #endif // _WIN64
 
+                {
+                    ConfigConfirmationsValues cnfrm;
+                    cnfrm.fileDirDel = Configuration.CnfrmFileDirDel != FALSE;
+                    cnfrm.neDirDel = Configuration.CnfrmNEDirDel != FALSE;
+                    cnfrm.fileOver = Configuration.CnfrmFileOver != FALSE;
+                    cnfrm.dirOver = Configuration.CnfrmDirOver != FALSE;
+                    cnfrm.shFileDel = Configuration.CnfrmSHFileDel != FALSE;
+                    cnfrm.shDirDel = Configuration.CnfrmSHDirDel != FALSE;
+                    cnfrm.shFileOver = Configuration.CnfrmSHFileOver != FALSE;
+                    cnfrm.ntfsPress = Configuration.CnfrmNTFSPress != FALSE;
+                    cnfrm.ntfsCrypt = Configuration.CnfrmNTFSCrypt != FALSE;
+                    cnfrm.dragDrop = Configuration.CnfrmDragDrop != FALSE;
+                    cnfrm.closeArchive = Configuration.CnfrmCloseArchive != FALSE;
+                    cnfrm.closeFind = Configuration.CnfrmCloseFind != FALSE;
+                    cnfrm.stopFind = Configuration.CnfrmStopFind != FALSE;
+                    cnfrm.createPath = Configuration.CnfrmCreatePath != FALSE;
+                    cnfrm.alwaysOnTop = Configuration.CnfrmAlwaysOnTop != FALSE;
+                    cnfrm.onSalClose = Configuration.CnfrmOnSalClose != FALSE;
+                    cnfrm.sendEmail = Configuration.CnfrmSendEmail != FALSE;
+                    cnfrm.addToArchive = Configuration.CnfrmAddToArchive != FALSE;
+                    cnfrm.createDir = Configuration.CnfrmCreateDir != FALSE;
+                    cnfrm.showNamesToCompare = Configuration.CnfrmShowNamesToCompare != FALSE;
+                    cnfrm.dstShiftsIgnored = Configuration.CnfrmDSTShiftsIgnored != FALSE;
+                    cnfrm.dstShiftsOccured = Configuration.CnfrmDSTShiftsOccured != FALSE;
+                    cnfrm.copyMoveOptionsNS = Configuration.CnfrmCopyMoveOptionsNS != FALSE;
+                    sally::config::WriteConfirmationsSettings(*gRegistry, actKey, cnfrm);
+                }
                 HKEY actSubKey;
                 if (CreateKey(actKey, SALAMANDER_CONFIRMATION_REG, actSubKey))
                 {
-                    SetValue(actSubKey, CONFIG_CNFRM_FILEDIRDEL, REG_DWORD,
-                             &Configuration.CnfrmFileDirDel, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_NEDIRDEL, REG_DWORD,
-                             &Configuration.CnfrmNEDirDel, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_FILEOVER, REG_DWORD,
-                             &Configuration.CnfrmFileOver, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_DIROVER, REG_DWORD,
-                             &Configuration.CnfrmDirOver, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_SHFILEDEL, REG_DWORD,
-                             &Configuration.CnfrmSHFileDel, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_SHDIRDEL, REG_DWORD,
-                             &Configuration.CnfrmSHDirDel, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_SHFILEOVER, REG_DWORD,
-                             &Configuration.CnfrmSHFileOver, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_NTFSPRESS, REG_DWORD,
-                             &Configuration.CnfrmNTFSPress, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_NTFSCRYPT, REG_DWORD,
-                             &Configuration.CnfrmNTFSCrypt, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_DAD, REG_DWORD,
-                             &Configuration.CnfrmDragDrop, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_CLOSEARCHIVE, REG_DWORD,
-                             &Configuration.CnfrmCloseArchive, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_CLOSEFIND, REG_DWORD,
-                             &Configuration.CnfrmCloseFind, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_STOPFIND, REG_DWORD,
-                             &Configuration.CnfrmStopFind, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_CREATETARGETPATH, REG_DWORD,
-                             &Configuration.CnfrmCreatePath, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_ALWAYSONTOP, REG_DWORD,
-                             &Configuration.CnfrmAlwaysOnTop, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_ONSALCLOSE, REG_DWORD,
-                             &Configuration.CnfrmOnSalClose, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_SENDEMAIL, REG_DWORD,
-                             &Configuration.CnfrmSendEmail, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_ADDTOARCHIVE, REG_DWORD,
-                             &Configuration.CnfrmAddToArchive, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_CREATEDIR, REG_DWORD,
-                             &Configuration.CnfrmCreateDir, sizeof(DWORD));
                     SetValue(actSubKey, CONFIG_CNFRM_CHANGEDIRTC, REG_DWORD,
                              &Configuration.CnfrmChangeDirTC, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_SHOWNAMETOCOMP, REG_DWORD,
-                             &Configuration.CnfrmShowNamesToCompare, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_DSTSHIFTSIGNORED, REG_DWORD,
-                             &Configuration.CnfrmDSTShiftsIgnored, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_DSTSHIFTSOCCURED, REG_DWORD,
-                             &Configuration.CnfrmDSTShiftsOccured, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_CNFRM_COPYMOVEOPTIONSNS, REG_DWORD,
-                             &Configuration.CnfrmCopyMoveOptionsNS, sizeof(DWORD));
-
                     CloseKey(actSubKey);
                 }
 
-                if (CreateKey(actKey, SALAMANDER_DRVSPEC_REG, actSubKey))
                 {
-                    SetValue(actSubKey, CONFIG_DRVSPEC_FLOPPY_MON, REG_DWORD,
-                             &Configuration.DrvSpecFloppyMon, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_FLOPPY_SIMPLE, REG_DWORD,
-                             &Configuration.DrvSpecFloppySimple, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_REMOVABLE_MON, REG_DWORD,
-                             &Configuration.DrvSpecRemovableMon, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_REMOVABLE_SIMPLE, REG_DWORD,
-                             &Configuration.DrvSpecRemovableSimple, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_FIXED_MON, REG_DWORD,
-                             &Configuration.DrvSpecFixedMon, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_FIXED_SIMPLE, REG_DWORD,
-                             &Configuration.DrvSpecFixedSimple, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_REMOTE_MON, REG_DWORD,
-                             &Configuration.DrvSpecRemoteMon, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_REMOTE_SIMPLE, REG_DWORD,
-                             &Configuration.DrvSpecRemoteSimple, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_REMOTE_ACT, REG_DWORD,
-                             &Configuration.DrvSpecRemoteDoNotRefreshOnAct, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_CDROM_MON, REG_DWORD,
-                             &Configuration.DrvSpecCDROMMon, sizeof(DWORD));
-                    SetValue(actSubKey, CONFIG_DRVSPEC_CDROM_SIMPLE, REG_DWORD,
-                             &Configuration.DrvSpecCDROMSimple, sizeof(DWORD));
-                    CloseKey(actSubKey);
+                    ConfigDrivesValues drv;
+                    drv.floppyMon = Configuration.DrvSpecFloppyMon != FALSE;
+                    drv.floppySimple = Configuration.DrvSpecFloppySimple != FALSE;
+                    drv.removableMon = Configuration.DrvSpecRemovableMon != FALSE;
+                    drv.removableSimple = Configuration.DrvSpecRemovableSimple != FALSE;
+                    drv.fixedMon = Configuration.DrvSpecFixedMon != FALSE;
+                    drv.fixedSimple = Configuration.DrvSpecFixedSimple != FALSE;
+                    drv.remoteMon = Configuration.DrvSpecRemoteMon != FALSE;
+                    drv.remoteSimple = Configuration.DrvSpecRemoteSimple != FALSE;
+                    drv.remoteDoNotRefreshOnAct = Configuration.DrvSpecRemoteDoNotRefreshOnAct != FALSE;
+                    drv.cdromMon = Configuration.DrvSpecCDROMMon != FALSE;
+                    drv.cdromSimple = Configuration.DrvSpecCDROMSimple != FALSE;
+                    sally::config::WriteDrivesSettings(*gRegistry, actKey, nullptr, drv);
                 }
 
                 SetValue(actKey, CONFIG_TOPTOOLBAR_REG, REG_SZ, Configuration.TopToolBar.c_str(), -1);
@@ -2665,14 +2459,7 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
             //---  colors
             if (CreateKey(salamander, SALAMANDER_CUSTOMCOLORS_REG, actKey))
             {
-                wchar_t buff[10];
-                int i;
-                for (i = 0; i < NUMBER_OF_CUSTOMCOLORS; i++)
-                {
-                    _itow_s(i + 1, buff, _countof(buff), 10);
-                    writes.Require(SaveRGB(actKey, buff, CustomColors[i]) != FALSE);
-                }
-
+                writes.Record(sally::colors::WriteCustomColors(*GetMainWindowRegistry(), actKey, CustomColors));
                 CloseKey(actKey);
             }
 
@@ -2687,49 +2474,7 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
                     scheme = 2;
                 else if (CurrentColorScheme == NavigatorColors)
                     scheme = 3;
-                SetValueW(actKey, SALAMANDER_CLRSCHEME_REG_W, REG_DWORD, &scheme, sizeof(DWORD));
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_FOCUS_ACTIVE_NORMAL_REG, UserColors[FOCUS_ACTIVE_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_FOCUS_ACTIVE_SELECTED_REG, UserColors[FOCUS_ACTIVE_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_FOCUS_INACTIVE_NORMAL_REG, UserColors[FOCUS_FG_INACTIVE_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_FOCUS_INACTIVE_SELECTED_REG, UserColors[FOCUS_FG_INACTIVE_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_FOCUS_BK_INACTIVE_NORMAL_REG, UserColors[FOCUS_BK_INACTIVE_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_FOCUS_BK_INACTIVE_SELECTED_REG, UserColors[FOCUS_BK_INACTIVE_SELECTED]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_FG_NORMAL_REG, UserColors[ITEM_FG_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_FG_SELECTED_REG, UserColors[ITEM_FG_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_FG_FOCUSED_REG, UserColors[ITEM_FG_FOCUSED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_FG_FOCSEL_REG, UserColors[ITEM_FG_FOCSEL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_FG_HIGHLIGHT_REG, UserColors[ITEM_FG_HIGHLIGHT]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_BK_NORMAL_REG, UserColors[ITEM_BK_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_BK_SELECTED_REG, UserColors[ITEM_BK_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_BK_FOCUSED_REG, UserColors[ITEM_BK_FOCUSED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_BK_FOCSEL_REG, UserColors[ITEM_BK_FOCSEL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ITEM_BK_HIGHLIGHT_REG, UserColors[ITEM_BK_HIGHLIGHT]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ICON_BLEND_SELECTED_REG, UserColors[ICON_BLEND_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ICON_BLEND_FOCUSED_REG, UserColors[ICON_BLEND_FOCUSED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ICON_BLEND_FOCSEL_REG, UserColors[ICON_BLEND_FOCSEL]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_PROGRESS_FG_NORMAL_REG, UserColors[PROGRESS_FG_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_PROGRESS_FG_SELECTED_REG, UserColors[PROGRESS_FG_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_PROGRESS_BK_NORMAL_REG, UserColors[PROGRESS_BK_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_PROGRESS_BK_SELECTED_REG, UserColors[PROGRESS_BK_SELECTED]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_HOT_PANEL_REG, UserColors[HOT_PANEL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_HOT_ACTIVE_REG, UserColors[HOT_ACTIVE]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_HOT_INACTIVE_REG, UserColors[HOT_INACTIVE]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ACTIVE_CAPTION_FG_REG, UserColors[ACTIVE_CAPTION_FG]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_ACTIVE_CAPTION_BK_REG, UserColors[ACTIVE_CAPTION_BK]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_INACTIVE_CAPTION_FG_REG, UserColors[INACTIVE_CAPTION_FG]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_INACTIVE_CAPTION_BK_REG, UserColors[INACTIVE_CAPTION_BK]) != FALSE);
-
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_NORMAL_REG, UserColors[THUMBNAIL_FRAME_NORMAL]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_SELECTED_REG, UserColors[THUMBNAIL_FRAME_SELECTED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_FOCUSED_REG, UserColors[THUMBNAIL_FRAME_FOCUSED]) != FALSE);
-                writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_FOCSEL_REG, UserColors[THUMBNAIL_FRAME_FOCSEL]) != FALSE);
+                writes.Record(sally::colors::WriteScheme(*GetMainWindowRegistry(), actKey, static_cast<sally::colors::Scheme>(scheme), UserColors));
 
                 writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_VIEWER_FG_NORMAL_REG, ViewerColors[VIEWER_FG_NORMAL]) != FALSE);
                 writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_VIEWER_BK_NORMAL_REG, ViewerColors[VIEWER_BK_NORMAL]) != FALSE);
@@ -2737,39 +2482,19 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
                 writes.Require(SaveRGBF(actKey, SALAMANDER_CLR_VIEWER_BK_SELECTED_REG, ViewerColors[VIEWER_BK_SELECTED]) != FALSE);
 
                 // save colors for file highlighting
-                HKEY hHltKey;
-                if (CreateKey(actKey, SALAMANDER_HLT, hHltKey))
+                std::vector<sally::colors::HighlightRule> rules;
+                for (int i = 0; i < HighlightMasks->Count; i++)
                 {
-                    ClearKey(hHltKey);
-                    HKEY hSubKey;
-                    wchar_t buf[30];
-                    int i;
-                    for (i = 0; i < HighlightMasks->Count; i++)
-                    {
-                        _itow_s(i + 1, buf, _countof(buf), 10);
-                        if (CreateKey(hHltKey, buf, hSubKey))
-                        {
-                            CHighlightMasksItem* item = HighlightMasks->At(i);
-                            SetValue(hSubKey, SALAMANDER_HLT_ITEM_MASKS, REG_SZ, item->Masks->GetMasksString(), -1);
-                            SetValue(hSubKey, SALAMANDER_HLT_ITEM_ATTR, REG_DWORD, &item->Attr, sizeof(DWORD));
-                            SetValue(hSubKey, SALAMANDER_HLT_ITEM_VALIDATTR, REG_DWORD, &item->ValidAttr, sizeof(DWORD));
-
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_FG_NORMAL_REG, item->NormalFg) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_FG_SELECTED_REG, item->SelectedFg) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_FG_FOCUSED_REG, item->FocusedFg) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_FG_FOCSEL_REG, item->FocSelFg) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_FG_HIGHLIGHT_REG, item->HighlightFg) != FALSE);
-
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_BK_NORMAL_REG, item->NormalBk) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_BK_SELECTED_REG, item->SelectedBk) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_BK_FOCUSED_REG, item->FocusedBk) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_BK_FOCSEL_REG, item->FocSelBk) != FALSE);
-                            writes.Require(SaveRGBF(hSubKey, SALAMANDER_HLT_ITEM_BK_HIGHLIGHT_REG, item->HighlightBk) != FALSE);
-                            CloseKey(hSubKey);
-                        }
-                    }
-                    CloseKey(hHltKey);
+                    CHighlightMasksItem* item = HighlightMasks->At(i);
+                    sally::colors::HighlightRule rule;
+                    rule.masks = item->Masks->GetMasksString();
+                    rule.attr = item->Attr;
+                    rule.validAttr = item->ValidAttr;
+                    rule.colors = {item->NormalFg, item->SelectedFg, item->FocusedFg, item->FocSelFg, item->HighlightFg,
+                                   item->NormalBk, item->SelectedBk, item->FocusedBk, item->FocSelBk, item->HighlightBk};
+                    rules.push_back(std::move(rule));
                 }
+                writes.Record(sally::colors::WriteHighlightRules(*GetMainWindowRegistry(), actKey, rules));
                 CloseKey(actKey);
             }
 
@@ -2813,89 +2538,69 @@ BOOL CMainWindow::SaveConfig(HWND parent, LONG* error)
 
 void CMainWindow::LoadPanelConfig(std::wstring& panelPath, CFilesWindow* panel, HKEY hSalamander, const wchar_t* reg)
 {
-    // On the wide facades, symmetric with SavePanelConfig — the pair
-    // reads and writes through the same entry points, so a value written wide
-    // cannot be looked up narrow.
-    HKEY actKey;
-    if (OpenKeyW(hSalamander, reg, actKey))
+    // symmetric with SavePanelConfig (common/MainConfigValues.h): nothing taken without the path;
+    // older Sally configs that wrote an ANSI PANEL_PATH miss on the wide read and fall through to
+    // the rescue path on first launch
+    SalPanelConfigValues values;
+    if (gRegistry == NULL || !SalReadPanelConfig(*gRegistry, hSalamander, reg, Configuration.ConfigVersion, values))
+        return;
+    panelPath = values.path;
+    if (values.headerLine)
+        panel->HeaderLineVisible = *values.headerLine;
+    if (values.viewTemplate)
+        panel->SelectViewTemplate(*values.viewTemplate, FALSE, FALSE, VALID_DATA_ALL, FALSE, TRUE);
+    if (values.reverseSort)
+        panel->ReverseSort = *values.reverseSort;
+    if (values.sortType)
+        panel->SortType = (CSortType)*values.sortType;
+    if (values.directoryLine)
+        if ((BOOL)*values.directoryLine != (panel->DirectoryLine->HWindow != NULL))
+            panel->ToggleDirectoryLine();
+    if (values.statusLine)
+        if ((BOOL)*values.statusLine != (panel->StatusLine->HWindow != NULL))
+            panel->ToggleStatusLine();
+    if (values.filterEnabled)
+        panel->FilterEnabled = *values.filterEnabled;
+
+    std::wstring filter;
+    if (values.filter)
+        filter = *values.filter;
+    else if (Configuration.ConfigVersion < 22)
     {
-        DWORD value;
-        BOOL panelPathLoaded = FALSE;
-        // Read the panel path as REG_SZ Unicode (matches the wide-only save in
-        // SavePanelConfig). Older Sally configs that wrote ANSI PANEL_PATH miss
-        // on the wide read and fall through to the rescue path on first launch.
-        if (gRegistry != NULL)
+        HKEY actKey;
+        if (OpenKeyW(hSalamander, reg, actKey))
         {
-            RegistryResult result = gRegistry->GetString(actKey, PANEL_PATH_REG_W, panelPath);
-            panelPathLoaded = result.success;
+            wchar_t* filterHistory[1] = {};
+            LoadLegacyHistory(actKey, PANEL_FILTERHISTORY_REG, filterHistory, 1);
+            if (filterHistory[0] != NULL) // load the initial filter state as well
+            {
+                DWORD filterInverse = FALSE;
+                if (panel->FilterEnabled && Configuration.ConfigVersion < 14) // conversion: the inverse filter checkbox was removed
+                    GetValueW(actKey, PANEL_FILTER_INVERSE_W, REG_DWORD, &filterInverse, sizeof(DWORD));
+                filter = sally::config::versions::PanelFilter(Configuration.ConfigVersion, panel->FilterEnabled != FALSE,
+                                                                  filterInverse != FALSE, filterHistory[0]);
+                free(filterHistory[0]);
+            }
+            CloseKey(actKey);
         }
+    }
+    else
+        panel->FilterEnabled = FALSE;
+    if (!filter.empty())
+        panel->Filter.SetMasksString(filter.c_str());
 
-        if (panelPathLoaded)
-        {
-            if (GetValueW(actKey, PANEL_HEADER_REG_W, REG_DWORD, &value, sizeof(DWORD)))
-                panel->HeaderLineVisible = value;
-            if (GetValueW(actKey, PANEL_VIEW_REG_W, REG_DWORD, &value, sizeof(DWORD)))
-            {
-                if (Configuration.ConfigVersion < 13 && !value) // conversion: the Detailed view was stored as FALSE
-                    value = 2;
-                panel->SelectViewTemplate(value, FALSE, FALSE, VALID_DATA_ALL, FALSE, TRUE);
-            }
-            if (GetValueW(actKey, PANEL_REVERSE_REG_W, REG_DWORD, &value, sizeof(DWORD)))
-                panel->ReverseSort = value;
-            if (GetValueW(actKey, PANEL_SORT_REG_W, REG_DWORD, &value, sizeof(DWORD)))
-            {
-                if (value > stAttr)
-                    value = stName;
-                panel->SortType = (CSortType)value;
-            }
-            if (GetValueW(actKey, PANEL_DIRLINE_REG_W, REG_DWORD, &value, sizeof(DWORD)))
-                if ((BOOL)value != (panel->DirectoryLine->HWindow != NULL))
-                    panel->ToggleDirectoryLine();
-            if (GetValueW(actKey, PANEL_STATUS_REG_W, REG_DWORD, &value, sizeof(DWORD)))
-                if ((BOOL)value != (panel->StatusLine->HWindow != NULL))
-                    panel->ToggleStatusLine();
-            GetValueW(actKey, PANEL_FILTER_ENABLE_W, REG_DWORD, &panel->FilterEnabled,
-                     sizeof(DWORD));
-
-            std::wstring filter;
-            if (!GetStringValueW(actKey, PANEL_FILTER, filter))
-            {
-                filter.clear();
-                if (Configuration.ConfigVersion < 22)
-                {
-                    wchar_t* filterHistory[1] = {};
-                    LoadLegacyHistory(actKey, PANEL_FILTERHISTORY_REG, filterHistory, 1);
-                    if (filterHistory[0] != NULL) // load the initial filter state as well
-                    {
-                        DWORD filterInverse = FALSE;
-                        if (panel->FilterEnabled && Configuration.ConfigVersion < 14) // conversion: the inverse filter checkbox was removed
-                            GetValueW(actKey, PANEL_FILTER_INVERSE_W, REG_DWORD, &filterInverse, sizeof(DWORD));
-                        if (filterInverse)
-                            filter = L"|";
-                        else
-                            filter.clear();
-                        filter += filterHistory[0];
-                        free(filterHistory[0]);
-                    }
-                }
-                else
-                    panel->FilterEnabled = FALSE;
-            }
-            if (!filter.empty())
-                panel->Filter.SetMasksString(filter.c_str());
-
-            panel->UpdateFilterSymbol();
-            int errPos;
-            if (!panel->Filter.PrepareMasks(errPos))
-            {
-                panel->Filter.SetMasksString(L"*.*");
-                panel->Filter.PrepareMasks(errPos);
-            }
-
-            LoadPanelTabs(panel, actKey); // the panel's tabs, applied once the startup path is set
-        }
-
-        CloseKey(actKey);
+    panel->UpdateFilterSymbol();
+    int errPos;
+    if (!panel->Filter.PrepareMasks(errPos))
+    {
+        panel->Filter.SetMasksString(L"*.*");
+        panel->Filter.PrepareMasks(errPos);
+    }
+    HKEY tabsKey;
+    if (OpenKeyW(hSalamander, reg, tabsKey))
+    {
+        LoadPanelTabs(panel, tabsKey); // the panel's tabs, applied once the startup path is set
+        CloseKey(tabsKey);
     }
 }
 
@@ -2967,7 +2672,7 @@ static void ApplyStartupThemeToMainWindow(HWND hWindow)
                     (LONG_PTR)(DarkMode_ShouldUseDark() ? DarkMode_GetMainFrameBrush()
                                                         : (HBRUSH)(COLOR_WINDOW + 1)));
     DarkMode_ApplyTitleBar(hWindow);
-    DarkMode_ApplyToThreadTopLevelWindows(GetCurrentThreadId());
+    DarkMode_ApplyToThreadTopLevelWindows(SalGetCurrentThreadId());
 }
 
 void CHighlightMasks::LoadFromRegistry(HKEY key)
@@ -3069,14 +2774,7 @@ BOOL CMainWindow::LoadConfig(
         //---  colors
         if (OpenKey(salamander, SALAMANDER_CUSTOMCOLORS_REG, actKey))
         {
-            wchar_t buff[10];
-            int i;
-            for (i = 0; i < NUMBER_OF_CUSTOMCOLORS; i++)
-            {
-                _itow_s(i + 1, buff, _countof(buff), 10);
-                LoadRGB(actKey, buff, CustomColors[i]);
-            }
-
+            sally::colors::ReadCustomColors(*GetMainWindowRegistry(), actKey, CustomColors);
             CloseKey(actKey);
         }
 
@@ -3087,8 +2785,7 @@ BOOL CMainWindow::LoadConfig(
             if (GetValueW(actKey, SALAMANDER_CLRSCHEME_REG_W, REG_DWORD, &scheme, sizeof(DWORD)))
             {
                 // we added a new scheme (DOS Navigator) at position 3
-                if (Configuration.ConfigVersion < 28 && scheme == 3)
-                    scheme = 4;
+                scheme = sally::config::versions::ColorScheme(Configuration.ConfigVersion, scheme);
 
                 if (scheme == 0)
                     CurrentColorScheme = SalamanderColors;
@@ -3100,49 +2797,7 @@ BOOL CMainWindow::LoadConfig(
                     CurrentColorScheme = NavigatorColors;
             }
 
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_FG_NORMAL_REG, UserColors[ITEM_FG_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_FG_SELECTED_REG, UserColors[ITEM_FG_SELECTED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_FG_FOCUSED_REG, UserColors[ITEM_FG_FOCUSED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_FG_FOCSEL_REG, UserColors[ITEM_FG_FOCSEL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_FG_HIGHLIGHT_REG, UserColors[ITEM_FG_HIGHLIGHT]);
-
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_BK_NORMAL_REG, UserColors[ITEM_BK_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_BK_SELECTED_REG, UserColors[ITEM_BK_SELECTED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_BK_FOCUSED_REG, UserColors[ITEM_BK_FOCUSED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_BK_FOCSEL_REG, UserColors[ITEM_BK_FOCSEL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ITEM_BK_HIGHLIGHT_REG, UserColors[ITEM_BK_HIGHLIGHT]);
-
-            LoadRGBF(actKey, SALAMANDER_CLR_FOCUS_ACTIVE_NORMAL_REG, UserColors[FOCUS_ACTIVE_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_FOCUS_ACTIVE_SELECTED_REG, UserColors[FOCUS_ACTIVE_SELECTED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_FOCUS_INACTIVE_NORMAL_REG, UserColors[FOCUS_FG_INACTIVE_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_FOCUS_INACTIVE_SELECTED_REG, UserColors[FOCUS_FG_INACTIVE_SELECTED]);
-            if (!LoadRGBF(actKey, SALAMANDER_CLR_FOCUS_BK_INACTIVE_NORMAL_REG, UserColors[FOCUS_BK_INACTIVE_NORMAL]))
-                UserColors[FOCUS_BK_INACTIVE_NORMAL] = UserColors[ITEM_BK_NORMAL]; // conversion of older configurations
-            if (!LoadRGBF(actKey, SALAMANDER_CLR_FOCUS_BK_INACTIVE_SELECTED_REG, UserColors[FOCUS_BK_INACTIVE_SELECTED]))
-                UserColors[FOCUS_BK_INACTIVE_SELECTED] = UserColors[ITEM_BK_NORMAL]; // conversion of older configurations
-
-            LoadRGBF(actKey, SALAMANDER_CLR_ICON_BLEND_SELECTED_REG, UserColors[ICON_BLEND_SELECTED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ICON_BLEND_FOCUSED_REG, UserColors[ICON_BLEND_FOCUSED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ICON_BLEND_FOCSEL_REG, UserColors[ICON_BLEND_FOCSEL]);
-
-            LoadRGBF(actKey, SALAMANDER_CLR_PROGRESS_FG_NORMAL_REG, UserColors[PROGRESS_FG_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_PROGRESS_FG_SELECTED_REG, UserColors[PROGRESS_FG_SELECTED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_PROGRESS_BK_NORMAL_REG, UserColors[PROGRESS_BK_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_PROGRESS_BK_SELECTED_REG, UserColors[PROGRESS_BK_SELECTED]);
-
-            LoadRGBF(actKey, SALAMANDER_CLR_HOT_PANEL_REG, UserColors[HOT_PANEL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_HOT_ACTIVE_REG, UserColors[HOT_ACTIVE]);
-            LoadRGBF(actKey, SALAMANDER_CLR_HOT_INACTIVE_REG, UserColors[HOT_INACTIVE]);
-
-            LoadRGBF(actKey, SALAMANDER_CLR_ACTIVE_CAPTION_FG_REG, UserColors[ACTIVE_CAPTION_FG]);
-            LoadRGBF(actKey, SALAMANDER_CLR_ACTIVE_CAPTION_BK_REG, UserColors[ACTIVE_CAPTION_BK]);
-            LoadRGBF(actKey, SALAMANDER_CLR_INACTIVE_CAPTION_FG_REG, UserColors[INACTIVE_CAPTION_FG]);
-            LoadRGBF(actKey, SALAMANDER_CLR_INACTIVE_CAPTION_BK_REG, UserColors[INACTIVE_CAPTION_BK]);
-
-            LoadRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_NORMAL_REG, UserColors[THUMBNAIL_FRAME_NORMAL]);
-            LoadRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_SELECTED_REG, UserColors[THUMBNAIL_FRAME_SELECTED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_FOCUSED_REG, UserColors[THUMBNAIL_FRAME_FOCUSED]);
-            LoadRGBF(actKey, SALAMANDER_CLR_THUMBNAIL_FRAME_FOCSEL_REG, UserColors[THUMBNAIL_FRAME_FOCSEL]);
+            sally::colors::ReadSchemeColors(*GetMainWindowRegistry(), actKey, UserColors);
 
             LoadRGBF(actKey, SALAMANDER_CLR_VIEWER_FG_NORMAL_REG, ViewerColors[VIEWER_FG_NORMAL]);
             LoadRGBF(actKey, SALAMANDER_CLR_VIEWER_BK_NORMAL_REG, ViewerColors[VIEWER_BK_NORMAL]);
@@ -3150,11 +2805,41 @@ BOOL CMainWindow::LoadConfig(
             LoadRGBF(actKey, SALAMANDER_CLR_VIEWER_BK_SELECTED_REG, ViewerColors[VIEWER_BK_SELECTED]);
 
             // load colors for file highlighting
-            HKEY hHltKey;
-            if (OpenKey(actKey, SALAMANDER_HLT, hHltKey))
+            if (auto rules = sally::colors::ReadHighlightRules(*GetMainWindowRegistry(), actKey))
             {
-                HighlightMasks->LoadFromRegistry(hHltKey);
-                if (Configuration.ConfigVersion < 16) // add highlighting for encrypted files/directories
+                HighlightMasks->DestroyMembers();
+                for (const sally::colors::HighlightRule& rule : *rules)
+                {
+                    CHighlightMasksItem* item = new CHighlightMasksItem();
+                    if (item == NULL || !item->Set(rule.masks.c_str()))
+                    {
+                        TRACE_E(LOW_MEMORY);
+                        if (item != NULL)
+                            delete item;
+                        continue;
+                    }
+                    int errPos;
+                    item->Masks->PrepareMasks(errPos);
+                    item->Attr = rule.attr;
+                    item->ValidAttr = rule.validAttr;
+                    item->NormalFg = rule.colors[0];
+                    item->SelectedFg = rule.colors[1];
+                    item->FocusedFg = rule.colors[2];
+                    item->FocSelFg = rule.colors[3];
+                    item->HighlightFg = rule.colors[4];
+                    item->NormalBk = rule.colors[5];
+                    item->SelectedBk = rule.colors[6];
+                    item->FocusedBk = rule.colors[7];
+                    item->FocSelBk = rule.colors[8];
+                    item->HighlightBk = rule.colors[9];
+                    HighlightMasks->Add(item);
+                    if (!HighlightMasks->IsGood())
+                    {
+                        HighlightMasks->ResetState();
+                        delete item;
+                    }
+                }
+                if (sally::config::versions::AddsEncryptedHighlighting(Configuration.ConfigVersion)) // add highlighting for encrypted files/directories
                 {
                     CHighlightMasksItem* hItem = new CHighlightMasksItem();
                     if (hItem != NULL)
@@ -3169,7 +2854,6 @@ BOOL CMainWindow::LoadConfig(
                         hItem->Attr = FILE_ATTRIBUTE_ENCRYPTED;
                     }
                 }
-                CloseKey(hHltKey);
             }
 
             ColorsChanged(FALSE, TRUE, TRUE); // save time by updating only color-dependent items
@@ -3181,58 +2865,19 @@ BOOL CMainWindow::LoadConfig(
 
         WINDOWPLACEMENT place;
         BOOL useWinPlacement = FALSE;
-        if (OpenKey(salamander, SALAMANDER_WINDOW_REG, actKey))
+        // all five of the normal rectangle and showCmd, else nothing (common/MainConfigValues.h)
+        SalWindowConfigValues window;
+        if (gRegistry != NULL && SalReadWindowConfig(*gRegistry, salamander, window))
         {
             place.length = sizeof(WINDOWPLACEMENT);
             GetWindowPlacement(HWindow, &place);
-            if (GetValueW(actKey, WINDOW_LEFT_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.left), sizeof(DWORD)) &&
-                GetValueW(actKey, WINDOW_RIGHT_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.right), sizeof(DWORD)) &&
-                GetValueW(actKey, WINDOW_TOP_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.top), sizeof(DWORD)) &&
-                GetValueW(actKey, WINDOW_BOTTOM_REG_W, REG_DWORD,
-                         &(place.rcNormalPosition.bottom), sizeof(DWORD)) &&
-                GetValueW(actKey, WINDOW_SHOW_REG_W, REG_DWORD,
-                         &(place.showCmd), sizeof(DWORD)))
-            {
-                // WIDE, matching the write side (see the comment there): these
-                // are REG_SZ values read back through RegQueryValueExW, so the payload is UTF-16.
-                // The buffer-size argument is BYTES (it goes straight to RegQueryValueExW's
-                // lpcbData), hence sizeof(buf) rather than the old literal 20 that matched a
-                // char[20]. swscanf_s's return value is checked so a value left over from the
-                // old narrow format - or one corrupted by the length bug this fixes - cleanly
-                // falls back to the existing default instead of yielding an arbitrary number.
-                // Zero-initialized and deliberately sized one wchar_t short: RegQueryValueExW does
-                // not guarantee a terminator when the stored data lacks one, so reserving the last
-                // slot keeps swscanf_s from running off the end of a malformed value.
-                wchar_t buf[20] = {0};
-                if (GetValueW(actKey, WINDOW_SPLIT_REG, REG_SZ, buf, sizeof(buf) - sizeof(wchar_t)))
-                {
-                    if (swscanf_s(buf, L"%lf", &SplitPosition) == 1)
-                    {
-                        SplitPosition /= 100;
-                        if (SplitPosition < 0)
-                            SplitPosition = 0;
-                        if (SplitPosition > 1)
-                            SplitPosition = 1;
-                    }
-                }
-                buf[0] = L'\0';
-                if (GetValueW(actKey, WINDOW_BEFOREZOOMSPLIT_REG, REG_SZ, buf, sizeof(buf) - sizeof(wchar_t)))
-                {
-                    if (swscanf_s(buf, L"%lf", &BeforeZoomSplitPosition) == 1)
-                    {
-                        BeforeZoomSplitPosition /= 100;
-                        if (BeforeZoomSplitPosition < 0)
-                            BeforeZoomSplitPosition = 0;
-                        if (BeforeZoomSplitPosition > 1)
-                            BeforeZoomSplitPosition = 1;
-                    }
-                }
-                useWinPlacement = TRUE;
-            }
-            CloseKey(actKey);
+            place.rcNormalPosition = {window.normal.left, window.normal.top, window.normal.right, window.normal.bottom};
+            place.showCmd = window.show;
+            if (window.split)
+                SplitPosition = *window.split;
+            if (window.beforeZoomSplit)
+                BeforeZoomSplitPosition = *window.beforeZoomSplit;
+            useWinPlacement = TRUE;
         }
         // Placement is optional. The remaining configuration is still valid;
         // reporting failure would replay startup's default visibility toggles.
@@ -3728,8 +3373,7 @@ BOOL CMainWindow::LoadConfig(
                      &Configuration.FindFileTypeMode, sizeof(DWORD));
             if (Configuration.FindFileTypeMode < 0 || Configuration.FindFileTypeMode > 2)
                 Configuration.FindFileTypeMode = 0;
-            if (Configuration.ConfigVersion <= 6)
-                showGrepErrors = FALSE; // preserve the old-profile default
+            showGrepErrors = sally::config::versions::ShowGrepErrors(Configuration.ConfigVersion, showGrepErrors != FALSE); // forced off for old versions, not to annoy users
             Configuration.FindDisplay.Set(showGrepErrors != 0, findFullRow != 0);
             GetValueW(actKey, CONFIG_MINBEEPWHENDONE_REG_W, REG_DWORD,
                      &Configuration.MinBeepWhenDone, sizeof(DWORD));
@@ -3741,8 +3385,9 @@ BOOL CMainWindow::LoadConfig(
                      &Configuration.AlwaysOnTop, sizeof(DWORD));
             GetValueW(actKey, CONFIG_COMMANDSHELL_KIND_REG_W, REG_DWORD,
                      &Configuration.CommandShellTargetKind, sizeof(DWORD));
-            if (Configuration.CommandShellTargetKind < 0 || Configuration.CommandShellTargetKind > 2)
-                Configuration.CommandShellTargetKind = 0;
+            if (Configuration.CommandShellTargetKind < 0 ||
+                !Sally::ShellProfiles::PersistableKind(static_cast<DWORD>(Configuration.CommandShellTargetKind)))
+                Configuration.CommandShellTargetKind = static_cast<int>(Sally::ShellProfiles::DefaultKind());
             if (gRegistry != NULL)
             {
                 std::wstring profileValue;
@@ -3908,37 +3553,34 @@ BOOL CMainWindow::LoadConfig(
                      &Configuration.VisibleDrives, sizeof(DWORD));
             GetValueW(actKey, CONFIG_SEPARATEDDRIVES_REG_W, REG_DWORD,
                      &Configuration.SeparatedDrives, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREBYTIME_REG_W, REG_DWORD,
-                     &Configuration.CompareByTime, sizeof(DWORD));
-            if (!GetValueW(actKey, CONFIG_COMPAREBYSIZE_REG_W, REG_DWORD,
-                          &Configuration.CompareBySize, sizeof(DWORD)))
-            { // conversion from older configuration - BySize used to be part of ByTime, so copy that setting
-                Configuration.CompareBySize = Configuration.CompareByTime;
+            {
+                PaneCompareDirsOptions cmp;
+                cmp.byTime = Configuration.CompareByTime != FALSE;
+                cmp.bySize = Configuration.CompareBySize != FALSE;
+                cmp.byContent = Configuration.CompareByContent != FALSE;
+                cmp.byAttr = Configuration.CompareByAttr != FALSE;
+                cmp.subdirs = Configuration.CompareSubdirs != FALSE;
+                cmp.subdirsAttr = Configuration.CompareSubdirsAttr != FALSE;
+                cmp.onePanelDirs = Configuration.CompareOnePanelDirs != FALSE;
+                cmp.moreOptions = Configuration.CompareMoreOptions != FALSE;
+                cmp.ignoreFiles = Configuration.CompareIgnoreFiles != FALSE;
+                cmp.ignoreDirs = Configuration.CompareIgnoreDirs != FALSE;
+                cmp.ignoreFilesMasks = Configuration.CompareIgnoreFilesMasks.GetMasksString();
+                cmp.ignoreDirsMasks = Configuration.CompareIgnoreDirsMasks.GetMasksString();
+                sally::config::ReadCompareDirsSettings(*gRegistry, actKey, cmp);
+                Configuration.CompareByTime = cmp.byTime ? TRUE : FALSE;
+                Configuration.CompareBySize = cmp.bySize ? TRUE : FALSE;
+                Configuration.CompareByContent = cmp.byContent ? TRUE : FALSE;
+                Configuration.CompareByAttr = cmp.byAttr ? TRUE : FALSE;
+                Configuration.CompareSubdirs = cmp.subdirs ? TRUE : FALSE;
+                Configuration.CompareSubdirsAttr = cmp.subdirsAttr ? TRUE : FALSE;
+                Configuration.CompareOnePanelDirs = cmp.onePanelDirs ? TRUE : FALSE;
+                Configuration.CompareMoreOptions = cmp.moreOptions ? TRUE : FALSE;
+                Configuration.CompareIgnoreFiles = cmp.ignoreFiles ? TRUE : FALSE;
+                Configuration.CompareIgnoreDirs = cmp.ignoreDirs ? TRUE : FALSE;
+                Configuration.CompareIgnoreFilesMasks.SetMasksString(cmp.ignoreFilesMasks.c_str());
+                Configuration.CompareIgnoreDirsMasks.SetMasksString(cmp.ignoreDirsMasks.c_str());
             }
-            GetValueW(actKey, CONFIG_COMPAREBYCONTENT_REG_W, REG_DWORD,
-                     &Configuration.CompareByContent, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREBYATTR_REG_W, REG_DWORD,
-                     &Configuration.CompareByAttr, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREBYSUBDIRS_REG_W, REG_DWORD,
-                     &Configuration.CompareSubdirs, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREBYSUBDIRSATTR_REG_W, REG_DWORD,
-                     &Configuration.CompareSubdirsAttr, sizeof(DWORD));
-
-            GetValueW(actKey, CONFIG_COMPAREONEPANELDIRS_REG_W, REG_DWORD,
-                     &Configuration.CompareOnePanelDirs, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREMOREOPTIONS_REG_W, REG_DWORD,
-                     &Configuration.CompareMoreOptions, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREIGNOREFILES_REG_W, REG_DWORD,
-                     &Configuration.CompareIgnoreFiles, sizeof(DWORD));
-            GetValueW(actKey, CONFIG_COMPAREIGNOREDIRS_REG_W, REG_DWORD,
-                     &Configuration.CompareIgnoreDirs, sizeof(DWORD));
-            // Same as the recycle masks above: a missing value must leave the default alone.
-            std::wstring compareIgnoreFiles;
-            if (GetStringValueW(actKey, CONFIG_CONFIGTIGNOREFILESMASKS_REG, compareIgnoreFiles))
-                Configuration.CompareIgnoreFilesMasks.SetMasksString(compareIgnoreFiles.c_str());
-            std::wstring compareIgnoreDirs;
-            if (GetStringValueW(actKey, CONFIG_CONFIGTIGNOREDIRSMASKS_REG, compareIgnoreDirs))
-                Configuration.CompareIgnoreDirsMasks.SetMasksString(compareIgnoreDirs.c_str());
             int errPos;
             Configuration.CompareIgnoreFilesMasks.PrepareMasks(errPos);
             Configuration.CompareIgnoreDirsMasks.PrepareMasks(errPos);
@@ -3964,98 +3606,95 @@ BOOL CMainWindow::LoadConfig(
             }
 #endif // _WIN64
 
+            {
+                ConfigConfirmationsValues cnfrm;
+                cnfrm.fileDirDel = Configuration.CnfrmFileDirDel != FALSE;
+                cnfrm.neDirDel = Configuration.CnfrmNEDirDel != FALSE;
+                cnfrm.fileOver = Configuration.CnfrmFileOver != FALSE;
+                cnfrm.dirOver = Configuration.CnfrmDirOver != FALSE;
+                cnfrm.shFileDel = Configuration.CnfrmSHFileDel != FALSE;
+                cnfrm.shDirDel = Configuration.CnfrmSHDirDel != FALSE;
+                cnfrm.shFileOver = Configuration.CnfrmSHFileOver != FALSE;
+                cnfrm.ntfsPress = Configuration.CnfrmNTFSPress != FALSE;
+                cnfrm.ntfsCrypt = Configuration.CnfrmNTFSCrypt != FALSE;
+                cnfrm.dragDrop = Configuration.CnfrmDragDrop != FALSE;
+                cnfrm.closeArchive = Configuration.CnfrmCloseArchive != FALSE;
+                cnfrm.closeFind = Configuration.CnfrmCloseFind != FALSE;
+                cnfrm.stopFind = Configuration.CnfrmStopFind != FALSE;
+                cnfrm.createPath = Configuration.CnfrmCreatePath != FALSE;
+                cnfrm.alwaysOnTop = Configuration.CnfrmAlwaysOnTop != FALSE;
+                cnfrm.onSalClose = Configuration.CnfrmOnSalClose != FALSE;
+                cnfrm.sendEmail = Configuration.CnfrmSendEmail != FALSE;
+                cnfrm.addToArchive = Configuration.CnfrmAddToArchive != FALSE;
+                cnfrm.createDir = Configuration.CnfrmCreateDir != FALSE;
+                cnfrm.showNamesToCompare = Configuration.CnfrmShowNamesToCompare != FALSE;
+                cnfrm.dstShiftsIgnored = Configuration.CnfrmDSTShiftsIgnored != FALSE;
+                cnfrm.dstShiftsOccured = Configuration.CnfrmDSTShiftsOccured != FALSE;
+                cnfrm.copyMoveOptionsNS = Configuration.CnfrmCopyMoveOptionsNS != FALSE;
+                sally::config::ReadConfirmationsSettings(*gRegistry, actKey, cnfrm);
+                Configuration.CnfrmFileDirDel = cnfrm.fileDirDel ? TRUE : FALSE;
+                Configuration.CnfrmNEDirDel = cnfrm.neDirDel ? TRUE : FALSE;
+                Configuration.CnfrmFileOver = cnfrm.fileOver ? TRUE : FALSE;
+                Configuration.CnfrmDirOver = cnfrm.dirOver ? TRUE : FALSE;
+                Configuration.CnfrmSHFileDel = cnfrm.shFileDel ? TRUE : FALSE;
+                Configuration.CnfrmSHDirDel = cnfrm.shDirDel ? TRUE : FALSE;
+                Configuration.CnfrmSHFileOver = cnfrm.shFileOver ? TRUE : FALSE;
+                Configuration.CnfrmNTFSPress = cnfrm.ntfsPress ? TRUE : FALSE;
+                Configuration.CnfrmNTFSCrypt = cnfrm.ntfsCrypt ? TRUE : FALSE;
+                Configuration.CnfrmDragDrop = cnfrm.dragDrop ? TRUE : FALSE;
+                Configuration.CnfrmCloseArchive = cnfrm.closeArchive ? TRUE : FALSE;
+                Configuration.CnfrmCloseFind = cnfrm.closeFind ? TRUE : FALSE;
+                Configuration.CnfrmStopFind = cnfrm.stopFind ? TRUE : FALSE;
+                Configuration.CnfrmCreatePath = cnfrm.createPath ? TRUE : FALSE;
+                Configuration.CnfrmAlwaysOnTop = cnfrm.alwaysOnTop ? TRUE : FALSE;
+                Configuration.CnfrmOnSalClose = cnfrm.onSalClose ? TRUE : FALSE;
+                Configuration.CnfrmSendEmail = cnfrm.sendEmail ? TRUE : FALSE;
+                Configuration.CnfrmAddToArchive = cnfrm.addToArchive ? TRUE : FALSE;
+                Configuration.CnfrmCreateDir = cnfrm.createDir ? TRUE : FALSE;
+                Configuration.CnfrmShowNamesToCompare = cnfrm.showNamesToCompare ? TRUE : FALSE;
+                Configuration.CnfrmDSTShiftsIgnored = cnfrm.dstShiftsIgnored ? TRUE : FALSE;
+                Configuration.CnfrmDSTShiftsOccured = cnfrm.dstShiftsOccured ? TRUE : FALSE;
+                Configuration.CnfrmCopyMoveOptionsNS = cnfrm.copyMoveOptionsNS ? TRUE : FALSE;
+            }
             HKEY actSubKey;
             if (OpenKey(actKey, SALAMANDER_CONFIRMATION_REG, actSubKey))
             {
-                GetValue(actSubKey, CONFIG_CNFRM_FILEDIRDEL, REG_DWORD,
-                         &Configuration.CnfrmFileDirDel, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_NEDIRDEL, REG_DWORD,
-                         &Configuration.CnfrmNEDirDel, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_FILEOVER, REG_DWORD,
-                         &Configuration.CnfrmFileOver, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_DIROVER, REG_DWORD,
-                         &Configuration.CnfrmDirOver, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_SHFILEDEL, REG_DWORD,
-                         &Configuration.CnfrmSHFileDel, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_SHDIRDEL, REG_DWORD,
-                         &Configuration.CnfrmSHDirDel, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_SHFILEOVER, REG_DWORD,
-                         &Configuration.CnfrmSHFileOver, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_NTFSPRESS, REG_DWORD,
-                         &Configuration.CnfrmNTFSPress, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_NTFSCRYPT, REG_DWORD,
-                         &Configuration.CnfrmNTFSCrypt, sizeof(DWORD));
-                if (Configuration.ConfigVersion != 1)
-                    GetValue(actSubKey, CONFIG_CNFRM_DAD, REG_DWORD,
-                             &Configuration.CnfrmDragDrop, sizeof(DWORD));
-                else // for old configs we read it one level up
+                if (Configuration.ConfigVersion == 1) // for old configs we read it one level up
                     GetValue(actKey, L"Confirm Drop Operations", REG_DWORD,
                              &Configuration.CnfrmDragDrop, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_CLOSEARCHIVE, REG_DWORD,
-                         &Configuration.CnfrmCloseArchive, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_CLOSEFIND, REG_DWORD,
-                         &Configuration.CnfrmCloseFind, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_STOPFIND, REG_DWORD,
-                         &Configuration.CnfrmStopFind, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_CREATETARGETPATH, REG_DWORD,
-                         &Configuration.CnfrmCreatePath, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_ALWAYSONTOP, REG_DWORD,
-                         &Configuration.CnfrmAlwaysOnTop, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_ONSALCLOSE, REG_DWORD,
-                         &Configuration.CnfrmOnSalClose, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_SENDEMAIL, REG_DWORD,
-                         &Configuration.CnfrmSendEmail, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_ADDTOARCHIVE, REG_DWORD,
-                         &Configuration.CnfrmAddToArchive, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_CREATEDIR, REG_DWORD,
-                         &Configuration.CnfrmCreateDir, sizeof(DWORD));
                 GetValue(actSubKey, CONFIG_CNFRM_CHANGEDIRTC, REG_DWORD,
                          &Configuration.CnfrmChangeDirTC, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_SHOWNAMETOCOMP, REG_DWORD,
-                         &Configuration.CnfrmShowNamesToCompare, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_DSTSHIFTSIGNORED, REG_DWORD,
-                         &Configuration.CnfrmDSTShiftsIgnored, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_DSTSHIFTSOCCURED, REG_DWORD,
-                         &Configuration.CnfrmDSTShiftsOccured, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_CNFRM_COPYMOVEOPTIONSNS, REG_DWORD,
-                         &Configuration.CnfrmCopyMoveOptionsNS, sizeof(DWORD));
-
                 CloseKey(actSubKey);
             }
 
-            if (OpenKey(actKey, SALAMANDER_DRVSPEC_REG, actSubKey))
             {
-                GetValue(actSubKey, CONFIG_DRVSPEC_FLOPPY_MON, REG_DWORD,
-                         &Configuration.DrvSpecFloppyMon, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_FLOPPY_SIMPLE, REG_DWORD,
-                         &Configuration.DrvSpecFloppySimple, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_REMOVABLE_MON, REG_DWORD,
-                         &Configuration.DrvSpecRemovableMon, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_REMOVABLE_SIMPLE, REG_DWORD,
-                         &Configuration.DrvSpecRemovableSimple, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_FIXED_MON, REG_DWORD,
-                         &Configuration.DrvSpecFixedMon, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_FIXED_SIMPLE, REG_DWORD,
-                         &Configuration.DrvSpecFixedSimple, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_REMOTE_MON, REG_DWORD,
-                         &Configuration.DrvSpecRemoteMon, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_REMOTE_SIMPLE, REG_DWORD,
-                         &Configuration.DrvSpecRemoteSimple, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_REMOTE_ACT, REG_DWORD,
-                         &Configuration.DrvSpecRemoteDoNotRefreshOnAct, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_CDROM_MON, REG_DWORD,
-                         &Configuration.DrvSpecCDROMMon, sizeof(DWORD));
-                GetValue(actSubKey, CONFIG_DRVSPEC_CDROM_SIMPLE, REG_DWORD,
-                         &Configuration.DrvSpecCDROMSimple, sizeof(DWORD));
-
-                // for old versions we force icon reading on removable drives because we introduced the floppy category
-                if (Configuration.ConfigVersion < 31)
-                    Configuration.DrvSpecRemovableSimple = FALSE;
-
-                CloseKey(actSubKey);
+                ConfigDrivesValues drv;
+                drv.floppyMon = Configuration.DrvSpecFloppyMon != FALSE;
+                drv.floppySimple = Configuration.DrvSpecFloppySimple != FALSE;
+                drv.removableMon = Configuration.DrvSpecRemovableMon != FALSE;
+                drv.removableSimple = Configuration.DrvSpecRemovableSimple != FALSE;
+                drv.fixedMon = Configuration.DrvSpecFixedMon != FALSE;
+                drv.fixedSimple = Configuration.DrvSpecFixedSimple != FALSE;
+                drv.remoteMon = Configuration.DrvSpecRemoteMon != FALSE;
+                drv.remoteSimple = Configuration.DrvSpecRemoteSimple != FALSE;
+                drv.remoteDoNotRefreshOnAct = Configuration.DrvSpecRemoteDoNotRefreshOnAct != FALSE;
+                drv.cdromMon = Configuration.DrvSpecCDROMMon != FALSE;
+                drv.cdromSimple = Configuration.DrvSpecCDROMSimple != FALSE;
+                sally::config::ReadDrivesSettings(*gRegistry, actKey, nullptr, Configuration.ConfigVersion, true, nullptr, drv);
+                Configuration.DrvSpecFloppyMon = drv.floppyMon ? TRUE : FALSE;
+                Configuration.DrvSpecFloppySimple = drv.floppySimple ? TRUE : FALSE;
+                Configuration.DrvSpecRemovableMon = drv.removableMon ? TRUE : FALSE;
+                Configuration.DrvSpecRemovableSimple = drv.removableSimple ? TRUE : FALSE;
+                Configuration.DrvSpecFixedMon = drv.fixedMon ? TRUE : FALSE;
+                Configuration.DrvSpecFixedSimple = drv.fixedSimple ? TRUE : FALSE;
+                Configuration.DrvSpecRemoteMon = drv.remoteMon ? TRUE : FALSE;
+                Configuration.DrvSpecRemoteSimple = drv.remoteSimple ? TRUE : FALSE;
+                Configuration.DrvSpecRemoteDoNotRefreshOnAct = drv.remoteDoNotRefreshOnAct ? TRUE : FALSE;
+                Configuration.DrvSpecCDROMMon = drv.cdromMon ? TRUE : FALSE;
+                Configuration.DrvSpecCDROMSimple = drv.cdromSimple ? TRUE : FALSE;
             }
 
-            if (Configuration.ConfigVersion >= 8) // force the new toolbar for old versions
+            if (sally::config::versions::ReadsTopToolBar(Configuration.ConfigVersion)) // force the new toolbar for old versions
                 GetStringValueW(actKey, CONFIG_TOPTOOLBAR_REG, Configuration.TopToolBar);
             GetStringValueW(actKey, CONFIG_MIDDLETOOLBAR_REG, Configuration.MiddleToolBar);
             GetStringValueW(actKey, CONFIG_LEFTTOOLBAR_REG, Configuration.LeftToolBar);
@@ -4111,8 +3750,9 @@ BOOL CMainWindow::LoadConfig(
 
             // if this is an old version of configuration and the user menu contains items,
             // show the UserMenuBar
-            if (Configuration.ConfigVersion <= 3 && UserMenuItems->Count > 0)
-                Configuration.UserMenuToolBarVisible = TRUE;
+            Configuration.UserMenuToolBarVisible = sally::config::versions::UserMenuToolBarVisible(Configuration.ConfigVersion,
+                                                                                         Configuration.UserMenuToolBarVisible != FALSE,
+                                                                                         UserMenuItems->Count);
 
             GetValueW(actKey, CONFIG_DRIVEBARVISIBLE_REG_W, REG_DWORD,
                      &Configuration.DriveBarVisible, sizeof(DWORD));
@@ -4198,13 +3838,13 @@ BOOL CMainWindow::LoadConfig(
 
             // Preserve an existing profile's Configuration appearance once,
             // then keep the two choices independent. Fresh profiles use Windows.
-            if (!GetValueW(actKey, CONFIG_USECUSTOMCONFIGURATIONFONT_REG, REG_DWORD, &UseCustomConfigurationFont, sizeof(DWORD)))
-            {
-                UseCustomConfigurationFont = panelFontLoaded && UseCustomPanelFont;
+            DWORD configurationChoice = 0;
+            const bool choiceStored = GetValueW(actKey, CONFIG_USECUSTOMCONFIGURATIONFONT_REG, REG_DWORD, &configurationChoice, sizeof(DWORD)) != FALSE;
+            const bool configurationFontLoaded = choiceStored && LoadLogFont(actKey, CONFIG_CONFIGURATIONFONT_REG, &ConfigurationLogFont);
+            if (!choiceStored)
                 ConfigurationLogFont = LogFont;
-            }
-            else if (!LoadLogFont(actKey, CONFIG_CONFIGURATIONFONT_REG, &ConfigurationLogFont))
-                UseCustomConfigurationFont = FALSE;
+            UseCustomConfigurationFont = sally::configuration::ConfigurationFontIsCustom(
+                choiceStored, configurationChoice != 0, configurationFontLoaded, UseCustomPanelFont != FALSE, panelFontLoaded != FALSE);
 
             LoadHistory(actKey, CONFIG_NAMEDHISTORYW_REG, FindNamedHistory, FIND_NAMED_HISTORY_SIZE);
             if (IsWideHistoryEmpty(FindNamedHistory, FIND_NAMED_HISTORY_SIZE))
@@ -4341,9 +3981,12 @@ BOOL CMainWindow::LoadConfig(
             std::wstring textMasks;
             if (GetStringValueW(actKey, VIEWER_CONFIGTEXTMASK_REG, textMasks))
                 Configuration.TextModeMasks.SetMasksString(textMasks.c_str());
-            if (Configuration.ConfigVersion < 17 &&
-                wcscmp(Configuration.TextModeMasks.GetMasksString(), L"*.txt;*.602") == 0)
-                Configuration.TextModeMasks.SetMasksString(L"*.txt;*.602;*.xml");
+            {
+                const std::wstring stored = Configuration.TextModeMasks.GetMasksString();
+                const std::wstring masks = sally::config::versions::TextModeMasks(Configuration.ConfigVersion, stored);
+                if (masks != stored) // set only when converted, as before
+                    Configuration.TextModeMasks.SetMasksString(masks.c_str());
+            }
             int errPos;
             Configuration.TextModeMasks.PrepareMasks(errPos);
             std::wstring hexMasks;

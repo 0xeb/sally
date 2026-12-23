@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Visualiseur Web", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Impossible d'ouvrir le Visualiseur Web.\nVeuillez vérifier que Microsoft Edge WebView2 Runtime est installé.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Erreur", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Visualiseur léger HTML, XML et Markdown basé sur Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "La visionneuse web n'a pas pu afficher ce fichier.", "translated": true},
+    "IDS_VIEW": {"text": "&Affichage", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Arrière-plan", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Damier", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Clair", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Sombre", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Palette de commandes", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "&Rafraîchir", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "&Quitter", "translated": true}
+  }
+}

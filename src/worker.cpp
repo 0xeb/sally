@@ -3,17 +3,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ui/ProgressDialogText.h"
+#include "common/QuickRenameFlow.h"
 #include "common/IThreadStartup.h"
 #include "common/ByteTextConversion.h"
 #include "common/ConvertedFileReplacement.h"
 
 #include "cfgdlg.h"
+#include "common/PaneCopyOptions.h"
 #include "worker.h"
 #include "common/CreateDirectoryFlow.h"
 #include "common/fsutil.h"
 #include "common/CopyStrategy.h"
 #include "common/widepath.h"
 #include "common/IFileSystem.h"
+#include "common/PaneConvert.h"
 #include "common/IShell.h"
 #include "common/IWorkerObserver.h"
 #include "common/WorkerDirectHeadless.h"
@@ -24,9 +28,6 @@
 
 #include <aclapi.h>
 #include <ntsecapi.h>
-
-// these functions have no header, we must load them dynamically
-NTFSCONTROLFILE DynNtFsControlFile = NULL;
 
 COperationsQueue OperationsQueue; // queue of disk operations
 
@@ -58,178 +59,6 @@ static IFileSystem* GetWorkerFileSystem()
 // CTransferSpeedMeter
 //
 
-void CTransferSpeedMeter::GetSpeed(CQuadWord* speed)
-{
-    CALL_STACK_MESSAGE1("CTransferSpeedMeter::GetSpeed()");
-
-    DWORD time = GetTickCount();
-
-    if (CountOfLastPackets >= 2)
-    { // test whether this is a low speed (calculated from LastPacketsSize and LastPacketsTime)
-        int firstPacket = ((TRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - CountOfLastPackets) % (TRSPMETER_NUMOFSTOREDPACKETS + 1);
-        int lastPacket = ((TRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - 1) % (TRSPMETER_NUMOFSTOREDPACKETS + 1);
-        DWORD lastPacketTime = LastPacketsTime[lastPacket];
-        DWORD totalTime = lastPacketTime - LastPacketsTime[firstPacket]; // time between receiving the first and last packet
-        if (totalTime >= ((DWORD)(CountOfLastPackets - 1) * TRSPMETER_STPCKTSMININTERVAL) / TRSPMETER_NUMOFSTOREDPACKETS)
-        {                                     // this is a low speed (up to TRSPMETER_NUMOFSTOREDPACKETS packets per TRSPMETER_STPCKTSMININTERVAL ms)
-            if (time - lastPacketTime > 2000) // two-second "protection" period for the last computed slow speed
-            {                                 // check whether the speed has dropped by more than double compared to the speed of the last packet; if so, display
-                                              // zero speed (so that when a slow transfer stops we do not keep showing the last recorded speed value)
-                int preLastPacket = ((TRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - 2) % (TRSPMETER_NUMOFSTOREDPACKETS + 1);
-                if ((UINT64)2 * MaxPacketSize * (lastPacketTime - LastPacketsTime[preLastPacket]) < (UINT64)LastPacketsSize[lastPacket] * (time - lastPacketTime))
-                {
-                    speed->SetUI64(0);
-                    ResetSpeed = TRUE;
-                    return; // speed dropped at least two times, better show zero
-                }
-            }
-            if (totalTime > TRSPMETER_ACTSPEEDSTEP * TRSPMETER_ACTSPEEDNUMOFSTEPS)
-            { // compute the speed only from data closest to TRSPMETER_ACTSPEEDSTEP * TRSPMETER_ACTSPEEDNUMOFSTEPS
-                // (if packets arrive slowly, the queue may contain packets from the last five minutes - but here we
-                // compute the "instant" speed, not the average over the last five minutes)
-                int i = firstPacket;
-                while (1)
-                {
-                    if (++i >= TRSPMETER_NUMOFSTOREDPACKETS + 1)
-                        i = 0;
-                    if (i == lastPacket || lastPacketTime - LastPacketsTime[i] < TRSPMETER_ACTSPEEDSTEP * TRSPMETER_ACTSPEEDNUMOFSTEPS)
-                        break;
-                    firstPacket = i;
-                }
-                totalTime = lastPacketTime - LastPacketsTime[firstPacket];
-            }
-            UINT64 totalSize = 0; // sum of all packet sizes except the first one (from whitch we use only the time)
-            do
-            {
-                if (++firstPacket >= TRSPMETER_NUMOFSTOREDPACKETS + 1)
-                    firstPacket = 0;
-                totalSize += LastPacketsSize[firstPacket];
-            } while (firstPacket != lastPacket);
-            speed->SetUI64((1000 * totalSize) / totalTime);
-            return; // low speed computed, we are done
-        }
-        else // this is a high speed (more than TRSPMETER_NUMOFSTOREDPACKETS packets per TRSPMETER_STPCKTSMININTERVAL ms),
-        {    // perform a sudden speed drop test (especially when copying zero-sized files or creating empty directories begins)
-            if (time - lastPacketTime > 800)
-            { // if no packet has arrived for 800 ms, report zero speed
-                speed->SetUI64(0);
-                ResetSpeed = TRUE;
-                return;
-            }
-        }
-    }
-    else // nothing to calculate from yet, report "0 B/s"
-    {
-        speed->SetUI64(0);
-        return;
-    }
-    // high speed (more than TRSPMETER_NUMOFSTOREDPACKETS packets per TRSPMETER_STPCKTSMININTERVAL ms)
-    if (CountOfTrBytesItems > 0) // after the connection is established this is "always true"
-    {
-        int actIndexAdded = 0;                           // 0 = current index not included, 1 = current index included
-        int emptyTrBytes = 0;                            // number of counted empty steps
-        UINT64 total = 0;                                // total number of bytes over the last at most TRSPMETER_ACTSPEEDNUMOFSTEPS steps
-        int addFromTrBytes = CountOfTrBytesItems - 1;    // number of closed steps to add from the queue
-        DWORD restTime = 0;                              // time from the last counted step to now
-        if ((int)(time - ActIndexInTrBytesTimeLim) >= 0) // current index already closed + empty steps may be needed
-        {
-            emptyTrBytes = (time - ActIndexInTrBytesTimeLim) / TRSPMETER_ACTSPEEDSTEP;
-            restTime = (time - ActIndexInTrBytesTimeLim) % TRSPMETER_ACTSPEEDSTEP;
-            emptyTrBytes = min(emptyTrBytes, TRSPMETER_ACTSPEEDNUMOFSTEPS);
-            if (emptyTrBytes < TRSPMETER_ACTSPEEDNUMOFSTEPS) // empty steps are not enough; include the current index as well
-            {
-                total = TransferedBytes[ActIndexInTrBytes];
-                actIndexAdded = 1;
-            }
-            addFromTrBytes = TRSPMETER_ACTSPEEDNUMOFSTEPS - actIndexAdded - emptyTrBytes;
-            addFromTrBytes = min(addFromTrBytes, CountOfTrBytesItems - 1); // how many closed steps from the queue to include
-        }
-        else
-        {
-            restTime = time + TRSPMETER_ACTSPEEDSTEP - ActIndexInTrBytesTimeLim;
-            total = TransferedBytes[ActIndexInTrBytes];
-        }
-
-        int actIndex = ActIndexInTrBytes;
-        int i;
-        for (i = 0; i < addFromTrBytes; i++)
-        {
-            if (--actIndex < 0)
-                actIndex = TRSPMETER_ACTSPEEDNUMOFSTEPS; // moving along the circular queue
-            total += TransferedBytes[actIndex];
-        }
-        DWORD t = (addFromTrBytes + actIndexAdded + emptyTrBytes) * TRSPMETER_ACTSPEEDSTEP + restTime;
-        if (t > 0)
-            speed->SetUI64((total * 1000) / t);
-        else
-            speed->SetUI64(0); // nothing to calculate from yet, report "0 B/s"
-    }
-    else
-        speed->SetUI64(0); // nothing to calculate from yet, report "0 B/s"
-}
-
-void CTransferSpeedMeter::JustConnected()
-{
-    CALL_STACK_MESSAGE_NONE
-    //  CALL_STACK_MESSAGE1("CTransferSpeedMeter::JustConnected()");
-
-    TransferedBytes[0] = 0;
-    ActIndexInTrBytes = 0;
-    ActIndexInTrBytesTimeLim = (LastPacketsTime[0] = GetTickCount()) + TRSPMETER_ACTSPEEDSTEP;
-    CountOfTrBytesItems = 1;
-    LastPacketsSize[0] = 0;
-    ActIndexInLastPackets = 1;
-    CountOfLastPackets = 1;
-    ResetSpeed = TRUE;
-    MaxPacketSize = 0;
-}
-
-void CTransferSpeedMeter::BytesReceived(DWORD count, DWORD time, DWORD maxPacketSize)
-{
-    DEBUG_SLOW_CALL_STACK_MESSAGE1("CTransferSpeedMeter::BytesReceived(, ,)"); // ignore parameters for performance reasons (the call stack already slows us down)
-
-    MaxPacketSize = maxPacketSize;
-
-    if (count > 0)
-    {
-        //    if (count > MaxPacketSize)  // happens when the speed changes (due to SpeedLimit or ProgressBufferLimit); packets arrive that were read using the old buffer size
-        //      TRACE_E("CTransferSpeedMeter::BytesReceived(): count > MaxPacketSize (" << count << " > " << MaxPacketSize << ")");
-
-        if (ResetSpeed)
-            ResetSpeed = FALSE;
-
-        LastPacketsSize[ActIndexInLastPackets] = count;
-        LastPacketsTime[ActIndexInLastPackets] = time;
-        if (++ActIndexInLastPackets >= TRSPMETER_NUMOFSTOREDPACKETS + 1)
-            ActIndexInLastPackets = 0;
-        if (CountOfLastPackets < TRSPMETER_NUMOFSTOREDPACKETS + 1)
-            CountOfLastPackets++;
-    }
-    if ((int)(time - ActIndexInTrBytesTimeLim) < 0) // within the current time interval, just add the byte count to the interval
-    {
-        TransferedBytes[ActIndexInTrBytes] += count;
-    }
-    else // outside the current time interval, we must create a new interval
-    {
-        int emptyTrBytes = (time - ActIndexInTrBytesTimeLim) / TRSPMETER_ACTSPEEDSTEP;
-        int i = min(emptyTrBytes, TRSPMETER_ACTSPEEDNUMOFSTEPS); // more has no effect (the entire queue would be reset)
-        if (i > 0 && CountOfTrBytesItems <= TRSPMETER_ACTSPEEDNUMOFSTEPS)
-            CountOfTrBytesItems = min(TRSPMETER_ACTSPEEDNUMOFSTEPS + 1, CountOfTrBytesItems + i);
-        while (i--)
-        {
-            if (++ActIndexInTrBytes > TRSPMETER_ACTSPEEDNUMOFSTEPS)
-                ActIndexInTrBytes = 0; // moving along the circular queue
-            TransferedBytes[ActIndexInTrBytes] = 0;
-        }
-        ActIndexInTrBytesTimeLim += (emptyTrBytes + 1) * TRSPMETER_ACTSPEEDSTEP;
-        if (++ActIndexInTrBytes > TRSPMETER_ACTSPEEDNUMOFSTEPS)
-            ActIndexInTrBytes = 0; // moving along the circular queue
-        if (CountOfTrBytesItems <= TRSPMETER_ACTSPEEDNUMOFSTEPS)
-            CountOfTrBytesItems++;
-        TransferedBytes[ActIndexInTrBytes] = count;
-    }
-}
-
 void CTransferSpeedMeter::AdjustProgressBufferLimit(DWORD* progressBufferLimit, DWORD lastFileBlockCount,
                                                     DWORD lastFileStartTime)
 {
@@ -239,7 +68,7 @@ void CTransferSpeedMeter::AdjustProgressBufferLimit(DWORD* progressBufferLimit, 
         int i = ((TRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - 1) % (TRSPMETER_NUMOFSTOREDPACKETS + 1);
         int c = min((DWORD)(CountOfLastPackets - 1), lastFileBlockCount);
         int packets = c;
-        DWORD ti = GetTickCount();
+        DWORD ti = SalGetTickCount();
         while (c--)
         {
             size += LastPacketsSize[i];
@@ -295,172 +124,6 @@ void CTransferSpeedMeter::AdjustProgressBufferLimit(DWORD* progressBufferLimit, 
 // ****************************************************************************
 // CProgressSpeedMeter
 //
-
-void CProgressSpeedMeter::GetSpeed(CQuadWord* speed)
-{
-    CALL_STACK_MESSAGE1("CProgressSpeedMeter::GetSpeed()");
-
-    DWORD time = GetTickCount();
-
-    if (CountOfLastPackets >= 2)
-    { // test whether this is a low speed (calculated from LastPacketsSize and LastPacketsTime)
-        int firstPacket = ((PRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - CountOfLastPackets) % (PRSPMETER_NUMOFSTOREDPACKETS + 1);
-        int lastPacket = ((PRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - 1) % (PRSPMETER_NUMOFSTOREDPACKETS + 1);
-        DWORD lastPacketTime = LastPacketsTime[lastPacket];
-        DWORD totalTime = lastPacketTime - LastPacketsTime[firstPacket]; // time between receiving the first and last packet
-        if (totalTime >= ((DWORD)(CountOfLastPackets - 1) * PRSPMETER_STPCKTSMININTERVAL) / PRSPMETER_NUMOFSTOREDPACKETS)
-        {                                     // this is a low speed (up to PRSPMETER_NUMOFSTOREDPACKETS packets per PRSPMETER_STPCKTSMININTERVAL ms)
-            if (time - lastPacketTime > 5000) // five-second "protection" period for the last computed slow speed
-            {                                 // check whether the speed has dropped by more than four times compared to the speed of the last packet; if so, display
-                                              // zero speed (so that when a slow transfer stops we do not keep showing the last recorded time-left value)
-                int preLastPacket = ((PRSPMETER_NUMOFSTOREDPACKETS + 1) + ActIndexInLastPackets - 2) % (PRSPMETER_NUMOFSTOREDPACKETS + 1);
-                if ((UINT64)4 * MaxPacketSize * (lastPacketTime - LastPacketsTime[preLastPacket]) < (UINT64)LastPacketsSize[lastPacket] * (time - lastPacketTime))
-                {
-                    speed->SetUI64(0);
-                    return; // speed dropped at least two times, better show zero
-                }
-            }
-            if (totalTime > PRSPMETER_ACTSPEEDSTEP * PRSPMETER_ACTSPEEDNUMOFSTEPS)
-            { // compute the speed only from data closest to PRSPMETER_ACTSPEEDSTEP * PRSPMETER_ACTSPEEDNUMOFSTEPS
-                // (if packets arrive slowly, the queue may contain packets from the last five minutes, but here we
-                // compute the speed over the last X seconds, not the average over the last five minutes)
-                int i = firstPacket;
-                while (1)
-                {
-                    if (++i >= PRSPMETER_NUMOFSTOREDPACKETS + 1)
-                        i = 0;
-                    if (i == lastPacket || lastPacketTime - LastPacketsTime[i] < PRSPMETER_ACTSPEEDSTEP * PRSPMETER_ACTSPEEDNUMOFSTEPS)
-                        break;
-                    firstPacket = i;
-                }
-                totalTime = lastPacketTime - LastPacketsTime[firstPacket];
-            }
-            UINT64 totalSize = 0; // sum of all packet sizes except the first one (from whitch we use only the time)
-            do
-            {
-                if (++firstPacket >= PRSPMETER_NUMOFSTOREDPACKETS + 1)
-                    firstPacket = 0;
-                totalSize += LastPacketsSize[firstPacket];
-            } while (firstPacket != lastPacket);
-            speed->SetUI64((1000 * totalSize) / totalTime);
-            return; // low speed computed, we are done
-        }
-        else // this is a high speed (more than PRSPMETER_NUMOFSTOREDPACKETS packets per PRSPMETER_STPCKTSMININTERVAL ms),
-        {    // perform a sudden speed drop test (especially when copying zero-sized files or creating empty directories begins)
-            if (time - lastPacketTime > 5000)
-            { // if no packet has arrived for 5000 ms, report zero speed
-                speed->SetUI64(0);
-                return;
-            }
-        }
-    }
-    else // nothing to calculate from yet, report "0 B/s"
-    {
-        speed->SetUI64(0);
-        return;
-    }
-    // high speed (more than PRSPMETER_NUMOFSTOREDPACKETS packets per PRSPMETER_STPCKTSMININTERVAL ms)
-    if (CountOfTrBytesItems > 0) // after the connection is established this is "always true"
-    {
-        int actIndexAdded = 0;                           // 0 = current index not included, 1 = current index included
-        int emptyTrBytes = 0;                            // number of counted empty steps
-        UINT64 total = 0;                                // total number of bytes over the last at most PRSPMETER_ACTSPEEDNUMOFSTEPS steps
-        int addFromTrBytes = CountOfTrBytesItems - 1;    // number of closed steps to add from the queue
-        DWORD restTime = 0;                              // time from the last counted step to now
-        if ((int)(time - ActIndexInTrBytesTimeLim) >= 0) // current index already closed + empty steps may be needed
-        {
-            emptyTrBytes = (time - ActIndexInTrBytesTimeLim) / PRSPMETER_ACTSPEEDSTEP;
-            restTime = (time - ActIndexInTrBytesTimeLim) % PRSPMETER_ACTSPEEDSTEP;
-            emptyTrBytes = min(emptyTrBytes, PRSPMETER_ACTSPEEDNUMOFSTEPS);
-            if (emptyTrBytes < PRSPMETER_ACTSPEEDNUMOFSTEPS) // empty steps are not enough; include the current index as well
-            {
-                total = TransferedBytes[ActIndexInTrBytes];
-                actIndexAdded = 1;
-            }
-            addFromTrBytes = PRSPMETER_ACTSPEEDNUMOFSTEPS - actIndexAdded - emptyTrBytes;
-            addFromTrBytes = min(addFromTrBytes, CountOfTrBytesItems - 1); // how many closed steps from the queue to include
-        }
-        else
-        {
-            restTime = time + PRSPMETER_ACTSPEEDSTEP - ActIndexInTrBytesTimeLim;
-            total = TransferedBytes[ActIndexInTrBytes];
-        }
-
-        int actIndex = ActIndexInTrBytes;
-        int i;
-        for (i = 0; i < addFromTrBytes; i++)
-        {
-            if (--actIndex < 0)
-                actIndex = PRSPMETER_ACTSPEEDNUMOFSTEPS; // moving along the circular queue
-            total += TransferedBytes[actIndex];
-        }
-        DWORD t = (addFromTrBytes + actIndexAdded + emptyTrBytes) * PRSPMETER_ACTSPEEDSTEP + restTime;
-        if (t > 0)
-            speed->SetUI64((total * 1000) / t);
-        else
-            speed->SetUI64(0); // nothing to calculate from yet, report "0 B/s"
-    }
-    else
-        speed->SetUI64(0); // nothing to calculate from yet, report "0 B/s"
-}
-
-void CProgressSpeedMeter::JustConnected()
-{
-    CALL_STACK_MESSAGE_NONE
-    //  CALL_STACK_MESSAGE1("CProgressSpeedMeter::JustConnected()");
-
-    TransferedBytes[0] = 0;
-    ActIndexInTrBytes = 0;
-    ActIndexInTrBytesTimeLim = (LastPacketsTime[0] = GetTickCount()) + PRSPMETER_ACTSPEEDSTEP;
-    CountOfTrBytesItems = 1;
-    LastPacketsSize[0] = 0;
-    ActIndexInLastPackets = 1;
-    CountOfLastPackets = 1;
-    MaxPacketSize = 0;
-}
-
-void CProgressSpeedMeter::BytesReceived(DWORD count, DWORD time, DWORD maxPacketSize)
-{
-    DEBUG_SLOW_CALL_STACK_MESSAGE1("CProgressSpeedMeter::BytesReceived(, ,)"); // ignore parameters for performance reasons (the call stack already slows us down)
-
-    MaxPacketSize = maxPacketSize;
-
-    if (count > 0)
-    {
-        //    if (count > MaxPacketSize)  // happens when the speed changes (due to SpeedLimit or ProgressBufferLimit); packets arrive that were read using the old buffer size
-        //      TRACE_E("CProgressSpeedMeter::BytesReceived(): count > MaxPacketSize (" << count << " > " << MaxPacketSize << ")");
-
-        LastPacketsSize[ActIndexInLastPackets] = count;
-        LastPacketsTime[ActIndexInLastPackets] = time;
-        if (++ActIndexInLastPackets >= PRSPMETER_NUMOFSTOREDPACKETS + 1)
-            ActIndexInLastPackets = 0;
-        if (CountOfLastPackets < PRSPMETER_NUMOFSTOREDPACKETS + 1)
-            CountOfLastPackets++;
-    }
-    if ((int)(time - ActIndexInTrBytesTimeLim) < 0) // within the current time interval, just add the byte count to the interval
-    {
-        TransferedBytes[ActIndexInTrBytes] += count;
-    }
-    else // outside the current time interval, we must create a new interval
-    {
-        int emptyTrBytes = (time - ActIndexInTrBytesTimeLim) / PRSPMETER_ACTSPEEDSTEP;
-        int i = min(emptyTrBytes, PRSPMETER_ACTSPEEDNUMOFSTEPS); // more has no effect (the entire queue would be reset)
-        if (i > 0 && CountOfTrBytesItems <= PRSPMETER_ACTSPEEDNUMOFSTEPS)
-            CountOfTrBytesItems = min(PRSPMETER_ACTSPEEDNUMOFSTEPS + 1, CountOfTrBytesItems + i);
-        while (i--)
-        {
-            if (++ActIndexInTrBytes > PRSPMETER_ACTSPEEDNUMOFSTEPS)
-                ActIndexInTrBytes = 0; // moving along the circular queue
-            TransferedBytes[ActIndexInTrBytes] = 0;
-        }
-        ActIndexInTrBytesTimeLim += (emptyTrBytes + 1) * PRSPMETER_ACTSPEEDSTEP;
-        if (++ActIndexInTrBytes > PRSPMETER_ACTSPEEDNUMOFSTEPS)
-            ActIndexInTrBytes = 0; // moving along the circular queue
-        if (CountOfTrBytesItems <= PRSPMETER_ACTSPEEDNUMOFSTEPS)
-            CountOfTrBytesItems++;
-        TransferedBytes[ActIndexInTrBytes] = count;
-    }
-}
 
 //
 // ****************************************************************************
@@ -676,9 +339,9 @@ void COperations::SetTFS(const CQuadWord& TFS)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         TransferredFileSize = TFS;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -686,7 +349,7 @@ void COperations::CalcLimitBufferSize(int* limitBufferSize, int bufferSize)
 {
     if (limitBufferSize != NULL)
     {
-        *limitBufferSize = UseSpeedLimit && SpeedLimit < (DWORD)bufferSize ? (UseProgressBufferLimit && ProgressBufferLimit < SpeedLimit ? ProgressBufferLimit : SpeedLimit) : (UseProgressBufferLimit && ProgressBufferLimit < (DWORD)bufferSize ? ProgressBufferLimit : bufferSize);
+        *limitBufferSize = SalLimitBufferSize(UseSpeedLimit, SpeedLimit, UseProgressBufferLimit, ProgressBufferLimit, bufferSize); // common/SpeedLimit.h
     }
 }
 
@@ -694,9 +357,9 @@ void COperations::EnableProgressBufferLimit(BOOL useProgressBufferLimit)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         UseProgressBufferLimit = useProgressBufferLimit;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -704,10 +367,10 @@ void COperations::SetFileStartParams()
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         LastFileBlockCount = 0;
-        LastFileStartTime = GetTickCount();
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        LastFileStartTime = SalGetTickCount();
+        StatusCS.Leave();
     }
 }
 
@@ -716,11 +379,11 @@ void COperations::SetTFSandProgressSize(const CQuadWord& TFS, const CQuadWord& p
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         TransferredFileSize = TFS;
         ProgressSize = pSize;
         CalcLimitBufferSize(limitBufferSize, bufferSize);
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -728,9 +391,9 @@ void COperations::GetNewBufSize(int* limitBufferSize, int bufferSize)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         CalcLimitBufferSize(limitBufferSize, bufferSize);
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -739,8 +402,8 @@ void COperations::AddBytesToSpeedMetersAndTFSandPS(DWORD bytesCount, BOOL onlyTo
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
-        DWORD ti = GetTickCount();
+        StatusCS.Enter();
+        DWORD ti = SalGetTickCount();
 
         if (maxPacketSize == 0)
             CalcLimitBufferSize((int*)&maxPacketSize, bufferSize);
@@ -752,81 +415,16 @@ void COperations::AddBytesToSpeedMetersAndTFSandPS(DWORD bytesCount, BOOL onlyTo
             {
                 if (UseSpeedLimit)
                 {
-                    DWORD sleepNow = 0;
-                    if (SleepAfterWrite == -1) // this is the first packet, set up the speed limit parameters
-                    {
-                        CalcLimitBufferSize(limitBufferSize, bufferSize);
-                        LastBufferLimit = *limitBufferSize;
-                        if (SpeedLimit >= HIGH_SPEED_LIMIT)
-                        { // here there is no risk of receiving more data than the speed limit allows (HIGH_SPEED_LIMIT must be >= the largest buffer)
-                            SleepAfterWrite = 0;
-                            BytesTrFromLastSetup.SetUI64(bytesCount);
-                        }
-                        else
-                        {
-                            SleepAfterWrite = (1000 * *limitBufferSize) / SpeedLimit; // for the first second of the transfer assume the transfer itself is "infinitely fast" (determining the actual speed from the first packet is unrealistic)
-                            if (bytesCount > SpeedLimit)                              // a slowdown occurred during the operation (for example, a 32 KB buffer read & write happened and the speed limit is 1 B/s, so theoretically we should now wait 32768 seconds, which is naturally unrealistic)
-                                sleepNow = 1000;                                      // wait one second + add to the speed meter only the bytes allowed by the speed limit (e.g., just 1 B)
-                            else
-                                sleepNow = (SleepAfterWrite * bytesCount) / *limitBufferSize;
-                            BytesTrFromLastSetup.SetUI64(0);
-                            LastSetupTime = ti + sleepNow;
-                        }
-                    }
-                    else
-                    {
-                        if ((int)(ti - LastSetupTime) >= 1000 || BytesTrFromLastSetup.Value + bytesCount >= SpeedLimit ||
-                            SpeedLimit >= HIGH_SPEED_LIMIT && BytesTrFromLastSetup.Value + bytesCount >= SpeedLimit / HIGH_SPEED_LIMIT_BRAKE_DIV)
-                        { // time to recalculate the speed limit parameters + possibly "brake"
-                            __int64 sleepFromLastSetup64 = (SleepAfterWrite * BytesTrFromLastSetup.Value) / LastBufferLimit;
-                            DWORD sleepFromLastSetup = sleepFromLastSetup64 < 1000 ? (DWORD)sleepFromLastSetup64 : 1000;
-                            BytesTrFromLastSetup += CQuadWord(bytesCount, 0);
-                            __int64 idealTotalTime64 = (1000 * BytesTrFromLastSetup.Value + SpeedLimit - 1) / SpeedLimit; // "+ SpeedLimit - 1" is for rounding
-                            int idealTotalTime = idealTotalTime64 < 10000 ? (int)idealTotalTime64 : 10000;
-                            if (idealTotalTime > (int)(ti - LastSetupTime))
-                            {
-                                sleepNow = idealTotalTime - (ti - LastSetupTime); // need to brake (we are faster or only slightly slower than the speed limit)
-                                if (sleepNow > 1000)                              // waiting longer than a second makes no sense (the meter will accept at most *limitBufferSize)
-                                    sleepNow = 1000;
-                            }
-                            // else sleepNow = 0;  // we are slower than the speed limit (at ideal speed we would wait the proportional part of SleepAfterWrite)
-
-                            CalcLimitBufferSize(limitBufferSize, bufferSize);
-                            LastBufferLimit = *limitBufferSize;
-
-                            if (SpeedLimit >= HIGH_SPEED_LIMIT)
-                                SleepAfterWrite = 0;
-                            else
-                            {
-                                int idealTotalSleep = (int)(sleepFromLastSetup + (idealTotalTime - (ti - LastSetupTime)));
-                                if (idealTotalSleep > 0) // speed limit is lower than the copy speed, we will brake after each packet
-                                    SleepAfterWrite = (DWORD)(((unsigned __int64)idealTotalSleep * LastBufferLimit) / BytesTrFromLastSetup.Value);
-                                else
-                                    SleepAfterWrite = 0; // speed limit is higher than the copy speed (no need to brake)
-                            }
-                            LastSetupTime = ti + sleepNow;
-                            BytesTrFromLastSetup.SetUI64(0);
-                        }
-                        else // for intermediate packets use the precomputed parameters
-                        {
-                            BytesTrFromLastSetup += CQuadWord(bytesCount, 0);
-                            *limitBufferSize = LastBufferLimit < bufferSize ? LastBufferLimit : bufferSize;
-                            if (SleepAfterWrite > 0)
-                            {
-                                sleepNow = (SleepAfterWrite * bytesCount) / LastBufferLimit;
-                                if (sleepNow > 1000) // waiting longer than a second makes no sense (the meter will accept at most the speed limit)
-                                    sleepNow = 1000;
-                            }
-                        }
-                    }
-                    if (bytesCount > SpeedLimit)               // a slowdown occurred during the operation (for example, a 32 KB buffer read & write happened and the speed limit is 1 B/s, so theoretically we should now wait 32768 seconds, which is naturally unrealistic)
-                        bytesCountForSpeedMeters = SpeedLimit; // add to the speed meter only the bytes allowed by the speed limit (e.g., just 1 B)
+                    // common/SpeedLimit.h, shared with the Qt frontend: the pause after this block, the
+                    // next block's size, the bytes the meters take
+                    DWORD sleepNow = Brake.Block(SpeedLimit, UseProgressBufferLimit, ProgressBufferLimit, bytesCount, bufferSize,
+                                                 limitBufferSize, ti, bytesCountForSpeedMeters);
                     if (sleepNow > 0)                          // braking because of the speed limit
                     {
-                        HANDLES(LeaveCriticalSection(&StatusCS));
-                        Sleep(sleepNow);
-                        HANDLES(EnterCriticalSection(&StatusCS));
-                        ti = GetTickCount();
+                        StatusCS.Leave();
+                        SalSleep(sleepNow);
+                        StatusCS.Enter();
+                        ti = SalGetTickCount();
                     }
                 }
                 else
@@ -841,14 +439,14 @@ void COperations::AddBytesToSpeedMetersAndTFSandPS(DWORD bytesCount, BOOL onlyTo
                 ti - LastProgBufLimTestTime >= 1000) // and it is time for another test
             {                                        // compute ProgressBufferLimit for the next round (the next read still uses the current value)
                 TransferSpeedMeter.AdjustProgressBufferLimit(&ProgressBufferLimit, LastFileBlockCount, LastFileStartTime);
-                LastProgBufLimTestTime = GetTickCount();
+                LastProgBufLimTestTime = SalGetTickCount();
                 if (LastFileBlockCount > 1000000000)
                     LastFileBlockCount = 1000000; // overflow protection (just a ton of blocks, the exact count is not that important)
             }
         }
         ProgressSpeedMeter.BytesReceived(bytesCountForSpeedMeters, ti, maxPacketSize);
         ProgressSize.Value += bytesCount;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -856,10 +454,10 @@ void COperations::AddBytesToTFSandSetProgressSize(const CQuadWord& bytesCount, c
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         TransferredFileSize += bytesCount;
         ProgressSize = pSize;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -867,9 +465,9 @@ void COperations::AddBytesToTFS(const CQuadWord& bytesCount)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         TransferredFileSize += bytesCount;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -877,9 +475,9 @@ void COperations::GetTFS(CQuadWord* TFS)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         *TFS = TransferredFileSize;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -887,19 +485,17 @@ void COperations::GetTFSandResetTrSpeedIfNeeded(CQuadWord* TFS)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         *TFS = TransferredFileSize;
         if (TransferSpeedMeter.ResetSpeed)
         {
             TransferSpeedMeter.JustConnected();
             if (UseSpeedLimit)
             {
-                SleepAfterWrite = -1; // compute when the first packet arrives
-                LastSetupTime = GetTickCount();
-                BytesTrFromLastSetup.SetUI64(0);
+                Brake.Restart(SalGetTickCount()); // computed when the first packet arrives
             }
         }
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -907,9 +503,9 @@ void COperations::SetProgressSize(const CQuadWord& pSize)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         ProgressSize = pSize;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -917,37 +513,35 @@ void COperations::GetStatus(CQuadWord* transferredFileSize, CQuadWord* transferS
                             CQuadWord* progressSize, CQuadWord* progressSpeed,
                             BOOL* useSpeedLimit, DWORD* speedLimit)
 {
-    HANDLES(EnterCriticalSection(&StatusCS));
+    StatusCS.Enter();
     *transferredFileSize = TransferredFileSize;
     *progressSize = ProgressSize;
     TransferSpeedMeter.GetSpeed(transferSpeed);
     ProgressSpeedMeter.GetSpeed(progressSpeed);
     *useSpeedLimit = UseSpeedLimit;
     *speedLimit = SpeedLimit;
-    HANDLES(LeaveCriticalSection(&StatusCS));
+    StatusCS.Leave();
 }
 
 void COperations::InitSpeedMeters(BOOL operInProgress)
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         TransferSpeedMeter.JustConnected();
         ProgressSpeedMeter.JustConnected();
         if (UseSpeedLimit)
         {
-            SleepAfterWrite = -1; // compute when the first packet arrives
-            LastSetupTime = GetTickCount();
-            BytesTrFromLastSetup.SetUI64(0);
+            Brake.Restart(SalGetTickCount()); // computed when the first packet arrives
         }
         // after a pause, a speed limit change, or an error dialog discard the old data
         if (operInProgress)
         {
             LastFileBlockCount = 0;
-            LastFileStartTime = GetTickCount();
-            LastProgBufLimTestTime = GetTickCount(); // postpone the next test by a second so that we have relevant data
+            LastFileStartTime = SalGetTickCount();
+            LastProgBufLimTestTime = SalGetTickCount(); // postpone the next test by a second so that we have relevant data
         }
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
 }
 
@@ -955,20 +549,20 @@ BOOL COperations::GetTFSandProgressSize(CQuadWord* transferredFileSize, CQuadWor
 {
     if (ShowStatus)
     {
-        HANDLES(EnterCriticalSection(&StatusCS));
+        StatusCS.Enter();
         *transferredFileSize = TransferredFileSize;
         *progressSize = ProgressSize;
-        HANDLES(LeaveCriticalSection(&StatusCS));
+        StatusCS.Leave();
     }
     return ShowStatus;
 }
 
 void COperations::GetSpeedLimit(BOOL* useSpeedLimit, DWORD* speedLimit)
 {
-    HANDLES(EnterCriticalSection(&StatusCS));
+    StatusCS.Enter();
     *useSpeedLimit = UseSpeedLimit;
     *speedLimit = SpeedLimit;
-    HANDLES(LeaveCriticalSection(&StatusCS));
+    StatusCS.Leave();
 }
 
 //
@@ -1016,7 +610,7 @@ void CAsyncCopyParams::Init(BOOL useAsyncAlg)
         for (int i = 0; i < 8; i++)
         {
             Buffers[i] = malloc(ASYNC_COPY_BUF_SIZE);
-            Overlapped[i].hEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
+            Overlapped[i].hEvent = SalCreateEvent(true, false);
             if (Overlapped[i].hEvent == NULL)
             {
                 DWORD err = GetLastError();
@@ -1034,7 +628,7 @@ CAsyncCopyParams::~CAsyncCopyParams()
         if (Buffers[i] != NULL)
             free(Buffers[i]);
         if (Overlapped[i].hEvent != NULL)
-            HANDLES(CloseHandle(Overlapped[i].hEvent));
+            SalCloseEvent(Overlapped[i].hEvent);
     }
 }
 
@@ -1073,22 +667,17 @@ void CAsyncCopyParams::SetOverlappedToEOF(int i, const CQuadWord& offset)
     Overlapped[i].Offset = offset.LoDWord;
     Overlapped[i].OffsetHigh = offset.HiDWord;
     // Overlapped[i].Pointer = 0;  // this is a union, Pointer overlaps with Offset and OffsetHigh
-    SetEvent(Overlapped[i].hEvent);
+    SalSetEvent(Overlapped[i].hEvent);
 }
 
 // **********************************************************************************
 
 void InitWorker()
 {
-    if (NtDLL != NULL) // "always true"
-    {
-        DynNtFsControlFile = (NTFSCONTROLFILE)GetProcAddress(NtDLL, "NtFsControlFile");                      // has no header
-    }
 }
 
 void ReleaseWorker()
 {
-    DynNtFsControlFile = NULL;
 }
 
 struct CWorkerData
@@ -1212,14 +801,14 @@ struct CWorkerState
         if (UseRecycleBin == 2 && !PrepareRecycleMasks(errorPos))
             TRACE_E("Error in recycle-bin group mask.");
 
-        lstrcpynW(OpStrCopying, LoadStrW(IDS_COPYING), 50);
-        lstrcpynW(OpStrCopyingPrep, LoadStrW(IDS_COPYINGPREP), 50);
-        lstrcpynW(OpStrMoving, LoadStrW(IDS_MOVING), 50);
-        lstrcpynW(OpStrMovingPrep, LoadStrW(IDS_MOVINGPREP), 50);
-        lstrcpynW(OpStrCreatingDir, LoadStrW(IDS_CREATINGDIR), 50);
-        lstrcpynW(OpStrDeleting, LoadStrW(IDS_DELETING), 50);
-        lstrcpynW(OpStrConverting, LoadStrW(IDS_CONVERTING), 50);
-        lstrcpynW(OpStrChangingAttrs, LoadStrW(IDS_CHANGINGATTRS), 50);
+        SalStrCopyN(OpStrCopying, LoadStrW(IDS_COPYING), 50);
+        SalStrCopyN(OpStrCopyingPrep, LoadStrW(IDS_COPYINGPREP), 50);
+        SalStrCopyN(OpStrMoving, LoadStrW(IDS_MOVING), 50);
+        SalStrCopyN(OpStrMovingPrep, LoadStrW(IDS_MOVINGPREP), 50);
+        SalStrCopyN(OpStrCreatingDir, LoadStrW(IDS_CREATINGDIR), 50);
+        SalStrCopyN(OpStrDeleting, LoadStrW(IDS_DELETING), 50);
+        SalStrCopyN(OpStrConverting, LoadStrW(IDS_CONVERTING), 50);
+        SalStrCopyN(OpStrChangingAttrs, LoadStrW(IDS_CHANGINGATTRS), 50);
     }
 
     // Headless initialization — no LoadStr(), no Configuration global.
@@ -1256,14 +845,14 @@ struct CWorkerState
         UseAsyncCopyAlg = FALSE;
 
         // Hardcoded English operation strings (no resource DLL needed)
-        lstrcpynW(OpStrCopying, L"Copying", 50);
-        lstrcpynW(OpStrCopyingPrep, L"to", 50);
-        lstrcpynW(OpStrMoving, L"Moving", 50);
-        lstrcpynW(OpStrMovingPrep, L"to", 50);
-        lstrcpynW(OpStrCreatingDir, L"Creating directory", 50);
-        lstrcpynW(OpStrDeleting, L"Deleting", 50);
-        lstrcpynW(OpStrConverting, L"Converting", 50);
-        lstrcpynW(OpStrChangingAttrs, L"Changing attributes", 50);
+        SalStrCopyN(OpStrCopying, L"Copying", 50);
+        SalStrCopyN(OpStrCopyingPrep, L"to", 50);
+        SalStrCopyN(OpStrMoving, L"Moving", 50);
+        SalStrCopyN(OpStrMovingPrep, L"to", 50);
+        SalStrCopyN(OpStrCreatingDir, L"Creating directory", 50);
+        SalStrCopyN(OpStrDeleting, L"Deleting", 50);
+        SalStrCopyN(OpStrConverting, L"Converting", 50);
+        SalStrCopyN(OpStrChangingAttrs, L"Changing attributes", 50);
     }
 
     BOOL PrepareRecycleMasks(int& errorPos)
@@ -1283,7 +872,7 @@ struct CWorkerState
 
 int CaclProg(const CQuadWord& progressCurrent, const CQuadWord& progressTotal)
 {
-    return progressCurrent >= progressTotal ? (progressTotal.Value == 0 ? 0 : 1000) : (int)((progressCurrent * CQuadWord(1000, 0)) / progressTotal).Value;
+    return ProgressPermille(progressCurrent.Value, progressTotal.Value); // common/ui/ProgressDialogText.h
 }
 
 BOOL GetDirTimeW(const wchar_t* dirName, FILETIME* ftModified);
@@ -1300,8 +889,8 @@ void GetFileOverwriteInfoW(wchar_t* buff, int buffLen, HANDLE file, const wchar_
     wchar_t date[50], time[50];
     if (!GetWorkerFileSystem()->GetHandleFileTime(
             file, NULL, NULL, &lastWrite).success ||
-        !FileTimeToLocalFileTime(&lastWrite, &ft) ||
-        !FileTimeToSystemTime(&ft, &st))
+        !SalFileTimeToLocalFileTime(&lastWrite, &ft) ||
+        !SalFileTimeToSystemTime(&ft, &st))
     {
         if (getTimeFailed != NULL)
             *getTimeFailed = TRUE;
@@ -1312,9 +901,9 @@ void GetFileOverwriteInfoW(wchar_t* buff, int buffLen, HANDLE file, const wchar_
     {
         if (fileTime != NULL)
             *fileTime = ft;
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
             swprintf_s(time, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
             swprintf_s(date, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     }
 
@@ -1334,7 +923,9 @@ void GetFileOverwriteInfoW(wchar_t* buff, int buffLen, HANDLE file, const wchar_
     if (SalGetFileSize(file, size, err))
         number = NumberToStr(size);
 
-    _snwprintf_s(buff, buffLen, _TRUNCATE, L"%s, %s, %s%s", number.c_str(), date, time, attr);
+    // the line's form (common/QuickRenameFlow.h, shared with the Qt dialogs)
+    const std::wstring line = FileOverwriteInfoText(number, date, time, attr[0] != 0 ? attr + 2 : L"");
+    _snwprintf_s(buff, buffLen, _TRUNCATE, L"%s", line.c_str());
 }
 
 // Wide version of GetDirInfo — uses native wide APIs
@@ -1373,13 +964,13 @@ void GetDirInfoW(wchar_t* buffer, const wchar_t* dir)
     {
         SYSTEMTIME st;
         FILETIME ft;
-        if (FileTimeToLocalFileTime(&lastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
+        if (SalFileTimeToLocalFileTime(&lastWrite, &ft) &&
+            SalFileTimeToSystemTime(&ft, &st))
         {
             wchar_t date[50], time[50];
-            if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+            if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
                 swprintf_s(time, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-            if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+            if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
                 swprintf_s(date, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
 
             swprintf(buffer, 101, L"%s, %s", date, time);
@@ -1442,59 +1033,19 @@ void GainWriteOwnerAccess()
     {
         firstCall = FALSE;
 
-        HANDLE tokenHandle;
-        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &tokenHandle))
+        // The filesystem security adapter attempts ownership changes only when needed;
+        // enabling the privileges here is sufficient.
+        static const wchar_t* const privileges[] = {
+            L"SeRestorePrivilege",       // SE_RESTORE_NAME
+            L"SeTakeOwnershipPrivilege", // SE_TAKE_OWNERSHIP_NAME
+            L"SeSecurityPrivilege",      // SE_SECURITY_NAME
+        };
+        for (const wchar_t* privName : privileges)
         {
-            TRACE_E("GainWriteOwnerAccess(): OpenProcessToken failed!");
-            return;
+            const ProcessResult enabled = gProcess->EnablePrivilege(privName);
+            if (!enabled.success)
+                TRACE_EW(L"GainWriteOwnerAccess(): EnablePrivilege(" << privName << L") failed! error: " << GetErrorTextOwned(enabled.errorCode).c_str());
         }
-
-        int i;
-        for (i = 0; i < 3; i++)
-        {
-            // Privilege names are permanently-ASCII Windows constants (never localized/widened);
-            // the SDK only exposes them via the TCHAR-generic SE_*_NAME macros, so this uses the
-            // exact literal each expands to instead, staying explicitly narrow rather than
-            // picking up LPCTSTR (this codebase's own TcharVocabulary ratchet tracks and rejects
-            // new LPCTSTR usage).
-            const wchar_t* privName = NULL;
-            switch (i)
-            {
-            case 0:
-                privName = L"SeRestorePrivilege"; // SE_RESTORE_NAME
-                break;
-            case 1:
-                privName = L"SeTakeOwnershipPrivilege"; // SE_TAKE_OWNERSHIP_NAME
-                break;
-            case 2:
-                privName = L"SeSecurityPrivilege"; // SE_SECURITY_NAME
-                break;
-            }
-
-            LUID value;
-            if (privName != NULL && LookupPrivilegeValueW(NULL, privName, &value))
-            {
-                TOKEN_PRIVILEGES tokenPrivileges;
-                tokenPrivileges.PrivilegeCount = 1;
-                tokenPrivileges.Privileges[0].Luid = value;
-                tokenPrivileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
-
-                AdjustTokenPrivileges(tokenHandle, FALSE, &tokenPrivileges, sizeof(tokenPrivileges), NULL, NULL);
-                if (GetLastError() != NO_ERROR)
-                {
-                    DWORD err = GetLastError();
-                    TRACE_EW(L"GainWriteOwnerAccess(): AdjustTokenPrivileges(" << privName << L") failed! error: " << GetErrorTextOwned(err).c_str());
-                }
-                // The filesystem security adapter attempts ownership changes
-                // only when needed; enabling the privilege here is sufficient.
-            }
-            else
-            {
-                DWORD err = GetLastError();
-                TRACE_EW(L"GainWriteOwnerAccess(): LookupPrivilegeValue(" << (privName != NULL ? privName : L"null") << L") failed! error: " << GetErrorTextOwned(err).c_str());
-            }
-        }
-        CloseHandle(tokenHandle);
     }
 }
 /*
@@ -1626,55 +1177,7 @@ BOOL IsUserAdmin()
 /* according to http://vcfaq.mvps.org/sdk/21.htm */
 BOOL IsUserAdmin()
 {
-    HANDLE hToken = NULL;
-    PSID pAdminSid = NULL;
-    std::vector<BYTE> tokenGroups;
-    PTOKEN_GROUPS pGroups = NULL;
-    DWORD dwSize = 0;
-    DWORD i;
-    BOOL bSuccess;
-    SID_IDENTIFIER_AUTHORITY siaNtAuth = SECURITY_NT_AUTHORITY;
-
-    // get token handle
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &hToken))
-        return FALSE;
-
-    bSuccess = FALSE;
-    while (1)
-    {
-        const DWORD capacity = (DWORD)tokenGroups.size();
-        pGroups = tokenGroups.empty() ? NULL :
-                                         (PTOKEN_GROUPS)tokenGroups.data();
-        if (GetTokenInformation(hToken, TokenGroups, pGroups, capacity,
-                                &dwSize))
-        {
-            bSuccess = TRUE;
-            break;
-        }
-        if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || dwSize == 0 ||
-            dwSize <= capacity)
-            break;
-        tokenGroups.assign(dwSize, 0);
-    }
-    CloseHandle(hToken);
-    if (!bSuccess)
-        return FALSE;
-
-    if (!AllocateAndInitializeSid(&siaNtAuth, 2,
-                                  SECURITY_BUILTIN_DOMAIN_RID,
-                                  DOMAIN_ALIAS_RID_ADMINS,
-                                  0, 0, 0, 0, 0, 0, &pAdminSid))
-        return FALSE;
-
-    bSuccess = FALSE;
-    for (i = 0; (i < pGroups->GroupCount) && !bSuccess; i++)
-    {
-        if (EqualSid(pAdminSid, pGroups->Groups[i].Sid))
-            bSuccess = TRUE;
-    }
-    FreeSid(pAdminSid);
-
-    return bSuccess;
+    return gProcess->IsCurrentUserAdmin() ? TRUE : FALSE;
 }
 
 struct CSrcSecurity // helper structure for keeping security info for MoveFile (the source disappears after the operation, its security info must be stored beforehand)
@@ -2076,7 +1579,7 @@ BOOL CheckTailOfOutFile(CAsyncCopyParams* asyncPar, HANDLE in, HANDLE out, const
     char* bufIn = (char*)malloc(ASYNC_COPY_BUF_SIZE);
     char* bufOut = (char*)malloc(ASYNC_COPY_BUF_SIZE);
 
-    DWORD startTime = GetTickCount();
+    DWORD startTime = SalGetTickCount();
     DWORD rutineStartTime = startTime;
     CQuadWord lastOffset = offset;
     int roundNum = 1;
@@ -2087,7 +1590,7 @@ BOOL CheckTailOfOutFile(CAsyncCopyParams* asyncPar, HANDLE in, HANDLE out, const
     BOOL ok;
     while (1)
     {
-        DWORD roundStartTime = GetTickCount();
+        DWORD roundStartTime = SalGetTickCount();
         ok = FALSE;
         CQuadWord start;
         start.Value = lastOffset.Value > curBufSize ? lastOffset.Value - curBufSize : 0;
@@ -2209,7 +1712,7 @@ BOOL CheckTailOfOutFile(CAsyncCopyParams* asyncPar, HANDLE in, HANDLE out, const
         DWORD curBufSizeBackup = curBufSize;
         if (roundNum > 1)
         {
-            DWORD ti = GetTickCount();
+            DWORD ti = SalGetTickCount();
             if (searchLongLastingBlock)
             {
                 DWORD t1 = roundStartTime - lastRoundStartTime;
@@ -2273,7 +1776,7 @@ BOOL CheckTailOfOutFile(CAsyncCopyParams* asyncPar, HANDLE in, HANDLE out, const
         TRACE_I("CheckTailOfOutFile(): aborting Retry...");
     else
     {
-        TRACE_I("CheckTailOfOutFile(): " << (offset.Value - lastOffset.Value) / 1024.0 << " KB tested in " << (GetTickCount() - rutineStartTime) / 1000.0 << " secs (clear read time: " << (GetTickCount() - startTime) / 1000.0 << " secs).");
+        TRACE_I("CheckTailOfOutFile(): " << (offset.Value - lastOffset.Value) / 1024.0 << " KB checked in " << (SalGetTickCount() - rutineStartTime) / 1000.0 << " secs (clear read time: " << (SalGetTickCount() - startTime) / 1000.0 << " secs).");
     }
 #endif // WORKER_COPY_DEBUG_MSG
     free(bufIn);
@@ -2945,7 +2448,7 @@ HANDLE SalCreateFileEx(const wchar_t* fileName, DWORD desiredAccess,
                         std::wstring origFullName = dir;
                         SalPathAppendW(origFullName, data.cFileName);
 
-                        DWORD num = (GetTickCount() / 10) % 0xFFF;
+                        DWORD num = (SalGetTickCount() / 10) % 0xFFF;
                         DWORD origFullNameAttr = GetWorkerFileSystem()->GetFileAttributes(origFullName.c_str());
 
                         // The narrow original kept a raw pointer INTO its buffer and
@@ -3298,7 +2801,7 @@ void DoCopyFileLoopOrig(HANDLE& in, HANDLE& out, void* buffer, int& limitBufferS
 
             if (err == ERROR_NETNAME_DELETED && ++autoRetryAttemptsSNAP <= 3)
             { // on SNAP server reading sometimes randomly fails with ERROR_NETNAME_DELETED; Retry button reportedly helps, so trigger it automatically
-                Sleep(100);
+                SalSleep(100);
                 goto RETRY_COPY;
             }
 
@@ -3534,27 +3037,12 @@ struct CCopy_Context
 
 BOOL DisableLocalBuffering(CAsyncCopyParams* asyncPar, HANDLE file, DWORD* err)
 {
-    // Direct Win32: handle-based NT IOCTL for network buffering optimization — wrapping not needed
     CALL_STACK_MESSAGE1("DisableLocalBuffering()");
-    if (DynNtFsControlFile != NULL) // "always true"
-    {
-        IO_STATUS_BLOCK ioStatus;
-        ResetEvent(asyncPar->Overlapped[0].hEvent);
-        ULONG status = DynNtFsControlFile(file, asyncPar->Overlapped[0].hEvent, NULL,
-                                          0, &ioStatus, 0x00140390 /* IOCTL_LMR_DISABLE_LOCAL_BUFFERING */,
-                                          NULL, 0, NULL, 0);
-        if (status == STATUS_PENDING) // must wait for the operation to finish; it runs asynchronously
-        {
-            CALL_STACK_MESSAGE1("DisableLocalBuffering(): STATUS_PENDING");
-            WaitForSingleObject(asyncPar->Overlapped[0].hEvent, INFINITE);
-            status = ioStatus.Status;
-        }
-        if (status == 0 /* STATUS_SUCCESS */)
-            return TRUE;
-        *err = LsaNtStatusToWinError(status);
-    }
-    else
-        *err = ERROR_INVALID_FUNCTION;
+    (void)asyncPar;
+    const FileResult disabled = gFileSystem->DisableNetworkLocalBuffering(file);
+    if (disabled.success)
+        return TRUE;
+    *err = disabled.errorCode;
     return FALSE;
 }
 
@@ -3885,7 +3373,7 @@ BOOL CCopy_Context::HandleReadingErr(int blkIndex, DWORD err, BOOL* copyError, B
         int ret = IDCANCEL;
         if (err == ERROR_NETNAME_DELETED && ++AutoRetryAttemptsSNAP <= 3)
         { // SNAP servers occasionally return ERROR_NETNAME_DELETED while reading; Retry button reportedly helps, so trigger it automatically
-            Sleep(100);
+            SalSleep(100);
             ret = IDRETRY;
         }
         else
@@ -4475,12 +3963,9 @@ BOOL DoCopyFile(COperation* op, IWorkerObserver& observer, void* buffer,
                 {
                     SalLPFindClose(find);
 
-                    // truncate times to seconds (different file systems store timestamps with different precision, leading to "differences" even between "identical" times)
-                    *(unsigned __int64*)&dataIn.ftLastWriteTime = *(unsigned __int64*)&dataIn.ftLastWriteTime - (*(unsigned __int64*)&dataIn.ftLastWriteTime % 10000000);
-                    *(unsigned __int64*)&dataOut.ftLastWriteTime = *(unsigned __int64*)&dataOut.ftLastWriteTime - (*(unsigned __int64*)&dataOut.ftLastWriteTime % 10000000);
-
-                    if ((dataIn.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&             // verify the source is still a file
-                        CompareFileTime(&dataIn.ftLastWriteTime, &dataOut.ftLastWriteTime) <= 0) // source file is not newer than the target file - skip the copy operation
+                    // the times compared in whole seconds (PaneSourceIsNewer: file systems keep them at different precisions)
+                    if ((dataIn.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&           // verify the source is still a file
+                        !PaneSourceIsNewer(dataIn.ftLastWriteTime, dataOut.ftLastWriteTime)) // source file is not newer than the target file - skip the copy operation
                     {
                         CQuadWord fileSize(op->FileSize);
                         if (fileSize < COPY_MIN_FILE_SIZE)
@@ -5178,7 +4663,7 @@ COPY_AGAIN:
                                 else
                                 {
                                     getTimeFailed = TRUE;
-                                    lstrcpynW(tAttr, LoadStrW(IDS_ERR_FILEOPEN), _countof(tAttr));
+                                    SalStrCopyN(tAttr, LoadStrW(IDS_ERR_FILEOPEN), _countof(tAttr));
                                 }
                                 out = NULL;
 
@@ -5194,11 +4679,8 @@ COPY_AGAIN:
 
                                 if (!getTimeFailed && script->OverwriteOlder) // option from the Copy/Move dialog
                                 {
-                                    // trim times to seconds (different file systems store times with different precision, so "differences" occurred even between "identical" times)
-                                    *(unsigned __int64*)&sFileTime = *(unsigned __int64*)&sFileTime - (*(unsigned __int64*)&sFileTime % 10000000);
-                                    *(unsigned __int64*)&tFileTime = *(unsigned __int64*)&tFileTime - (*(unsigned __int64*)&tFileTime % 10000000);
-
-                                    if (CompareFileTime(&sFileTime, &tFileTime) > 0)
+                                    // the times compared in whole seconds (PaneSourceIsNewer: file systems keep them at different precisions)
+                                    if (PaneSourceIsNewer(sFileTime, tFileTime))
                                         ret = IDYES; // overwrite older files without asking
                                     else
                                         ret = IDB_SKIP; // skip other existing files
@@ -5682,7 +5164,7 @@ BOOL DoMoveFile(COperation* op, IWorkerObserver& observer, void* buffer,
                     BOOL gotTime = GetDirTimeW(targetNameMvDirW.c_str(), &movedDirTimeModified);
                     if (gotTime)
                     {
-                        if (CompareFileTime(&dirTimeModified, &movedDirTimeModified) == 0)
+                        if (SalCompareFileTime(&dirTimeModified, &movedDirTimeModified) == 0)
                         {
                             if (*setDirTimeAfterMove == 0 /* need test */)
                                 *setDirTimeAfterMove = 2 /* no */;
@@ -5750,7 +5232,7 @@ BOOL DoMoveFile(COperation* op, IWorkerObserver& observer, void* buffer,
                             SalPathAppendW(origFullNameW, findData.cFileName); // use wide cFileName directly — no ANSI lossy conversion
                             tmpNameW = origFullNameW; // start with the original full name path as base for the temp name
                             {
-                                DWORD num = (GetTickCount() / 10) % 0xFFF;
+                                DWORD num = (SalGetTickCount() / 10) % 0xFFF;
                                 DWORD origFullNameAttr = GetWorkerFileSystem()->GetFileAttributes(origFullNameW.c_str());
                                 while (1)
                                 {
@@ -5847,11 +5329,8 @@ BOOL DoMoveFile(COperation* op, IWorkerObserver& observer, void* buffer,
 
                         if (!getTimeFailed && script->OverwriteOlder) // option from the Copy/Move dialog
                         {
-                            // trim timestamps to seconds (different file systems store times with different precision, leading to "differences" even between "matching" times)
-                            *(unsigned __int64*)&sFileTime = *(unsigned __int64*)&sFileTime - (*(unsigned __int64*)&sFileTime % 10000000);
-                            *(unsigned __int64*)&tFileTime = *(unsigned __int64*)&tFileTime - (*(unsigned __int64*)&tFileTime % 10000000);
-
-                            if (CompareFileTime(&sFileTime, &tFileTime) > 0)
+                            // the times compared in whole seconds (PaneSourceIsNewer: file systems keep them at different precisions)
+                            if (PaneSourceIsNewer(sFileTime, tFileTime))
                                 ret = IDYES; // older ones should be overwritten without asking
                             else
                                 ret = IDB_SKIP; // skip the other existing ones
@@ -5990,7 +5469,7 @@ BOOL DoMoveFile(COperation* op, IWorkerObserver& observer, void* buffer,
 
                     if (err == ERROR_SHARING_VIOLATION && ++autoRetryAttempts <= 2)
                     {               // auto-retry added to handle move errors while directory icons are being read (SHGetFileInfo running in parallel with MoveFile)
-                        Sleep(100); // wait a moment before the next attempt
+                        SalSleep(100); // wait a moment before the next attempt
                     }
                     else
                     {
@@ -6672,7 +6151,7 @@ BOOL DoDeleteDir(IWorkerObserver& observer, const CQuadWord& size, COperations* 
         *completed = false;
     DWORD err;
     int AutoRetryCounter = 0;
-    DWORD startTime = GetTickCount();
+    DWORD startTime = SalGetTickCount();
 
     // if the path ends with a space/dot, we must append '\\'; otherwise SetFileAttributes
     // and RemoveDirectory trim the spaces/dots and operate on a different path
@@ -6734,12 +6213,12 @@ BOOL DoDeleteDir(IWorkerObserver& observer, const CQuadWord& size, COperations* 
             if (workerState.SkipAllDeleteErr)
                 goto SKIP_DELETE;
 
-            if (AutoRetryCounter < 4 && GetTickCount() - startTime + (AutoRetryCounter + 1) * 100 <= 2000 &&
+            if (AutoRetryCounter < 4 && SalGetTickCount() - startTime + (AutoRetryCounter + 1) * 100 <= 2000 &&
                 (err == ERROR_DIR_NOT_EMPTY || err == ERROR_SHARING_VIOLATION))
             { // add auto-retry to handle this case: I have directories 1\2\3, deleting 1 including subdirectories while 3 is shown in a panel (watching for changes) -> removing 2 reports "directory not empty" because 3 stays in a transitional state due to change notifications (it is deleted, so it cannot be listed, but it still exists on disk briefly; quite a mess)
                 //        TRACE_IW(L"DoDeleteDir(): err: " << GetErrorTextOwned(err).c_str());
                 AutoRetryCounter++;
-                Sleep(AutoRetryCounter * 100);
+                SalSleep(AutoRetryCounter * 100);
                 //        TRACE_I("DoDeleteDir(): " << AutoRetryCounter << ". retry, delay is " << AutoRetryCounter * 100 << "ms");
             }
             else
@@ -6824,7 +6303,7 @@ BOOL DoDeleteDirLink(IWorkerObserver& observer, const CQuadWord& size, COperatio
     // target, so deleting it here would simply lose it. Consume the marker and count
     // the operation as done so the progress bar still reaches the end.
     if (!workerState.SkippedDirLinkSourceW.empty() &&
-        CompareStringOrdinal(workerState.SkippedDirLinkSourceW.c_str(), -1, nameW.c_str(), -1,
+        SalCompareStringOrdinal(workerState.SkippedDirLinkSourceW.c_str(), -1, nameW.c_str(), -1,
                              TRUE) == CSTR_EQUAL)
     {
         workerState.SkippedDirLinkSourceW.clear();
@@ -7563,7 +7042,7 @@ unsigned ThreadWorkerBody(void* parameter)
     {
         convertData = *data->ConvertData;
     }
-    SetEvent(wContinue); // data ready; resume the main thread or the progress-dialog thread
+    SalSetEvent(wContinue); // data ready; resume the main thread or the progress-dialog thread
                          //---
     observer.SetProgress(0, 0);
     script->InitSpeedMeters(FALSE);
@@ -7912,7 +7391,7 @@ unsigned ThreadWorkerBody(void* parameter)
     script->FinishDestination(destinationLoopFinished, Error || workerState.HadOmissions, observer.IsCancelled());
     observer.SetError(Error != FALSE);  // if this was triggered by Cancel, make that obvious ...
     observer.NotifyDone();              // we're done ...
-    WaitForSingleObject(wContinue, INFINITE);       // we need to stop the main thread
+    SalWaitForSingleObject(wContinue, INFINITE);       // we need to stop the main thread
 
     FreeScript(script); // calls delete, so the main thread cannot be running
 
@@ -8227,17 +7706,17 @@ BOOL RunWorkerDirect(COperations* script, IWorkerObserver& observer,
 unsigned ThreadWorkerEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadWorkerBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread Worker: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harsher exit (this one still invokes something)
+        gProcess->TerminateCurrentProcess(1); // harsher exit (this one still invokes something)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -8284,7 +7763,7 @@ HANDLE StartWorker(COperations* script, HWND hDlg, CChangeAttrsData* attrsData,
         }
     }
     DWORD threadID;
-    ResetEvent(wContinue);
+    SalResetEvent(wContinue);
     *cancelWorker = FALSE;
 
     // if (Worker != NULL) HANDLES(CloseHandle(Worker));  // was probably unnecessary
@@ -8301,7 +7780,7 @@ HANDLE StartWorker(COperations* script, HWND hDlg, CChangeAttrsData* attrsData,
         return NULL;
     }
     //  SetThreadPriority(Worker, THREAD_PRIORITY_HIGHEST);
-    WaitForSingleObject(wContinue, INFINITE); // wait until it copies the data (they are on the stack)
+    SalWaitForSingleObject(wContinue, INFINITE); // wait until it copies the data (they are on the stack)
     return worker;
 }
 
@@ -8320,46 +7799,14 @@ BOOL COperationsQueue::AddOperation(HWND dlg, BOOL startOnIdle, BOOL* startPause
 {
     CALL_STACK_MESSAGE1("COperationsQueue::AddOperation()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
-
-    int i;
-    for (i = 0; i < OperDlgs.Count; i++) // ensure uniqueness (an operation can be added only once)
-        if (OperDlgs[i] == dlg)
-            break;
-
-    BOOL ret = FALSE;
-    if (i == OperDlgs.Count) // the operation can be added
-    {
-        OperDlgs.Add(dlg);
-        if (OperDlgs.IsGood())
-        {
-            if (startOnIdle)
-            {
-                int j;
-                for (j = 0; j < OperPaused.Count && OperPaused[j] == 1 /* auto-paused */; j++)
-                    ; // if another operation is already running or was paused manually, start this one as "auto-paused"
-                *startPaused = j < OperPaused.Count;
-            }
-            else
-                *startPaused = FALSE;
-            OperPaused.Add(*startPaused ? 1 /* auto-paused */ : 0 /* running */);
-            if (!OperPaused.IsGood())
-            {
-                OperPaused.ResetState();
-                OperDlgs.Delete(OperDlgs.Count - 1);
-                if (!OperDlgs.IsGood())
-                    OperDlgs.ResetState();
-            }
-            else
-                ret = TRUE;
-        }
-        else
-            OperDlgs.ResetState();
-    }
+    QueueCritSect.Enter();
+    bool paused = false;
+    const BOOL ret = Queue.Add(dlg, startOnIdle != FALSE, paused);
+    if (ret)
+        *startPaused = paused;
     else
         TRACE_E("COperationsQueue::AddOperation(): this operation has already been added!");
-
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 
     return ret;
 }
@@ -8368,73 +7815,37 @@ void COperationsQueue::OperationEnded(HWND dlg, BOOL doNotResume, HWND* foregrou
 {
     CALL_STACK_MESSAGE1("COperationsQueue::OperationEnded()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
-
-    BOOL found = FALSE;
-    int i;
-    for (i = 0; i < OperDlgs.Count; i++)
-    {
-        if (OperDlgs[i] == dlg)
-        {
-            found = TRUE;
-            OperDlgs.Delete(i);
-            if (!OperDlgs.IsGood())
-                OperDlgs.ResetState();
-            OperPaused.Delete(i);
-            if (!OperPaused.IsGood())
-                OperPaused.ResetState();
-            break;
-        }
-    }
-    if (!found)
+    QueueCritSect.Enter();
+    if (!Queue.Contains(dlg))
         TRACE_E("COperationsQueue::OperationEnded(): unexpected situation: operation was not found!");
-    else
+    const std::optional<HWND> resume = Queue.Ended(dlg, doNotResume != FALSE);
+    if (resume) // no operation running and none paused by hand: the first one resumed
     {
-        if (!doNotResume)
-        {
-            int j;
-            for (j = 0; j < OperPaused.Count && OperPaused[j] == 1 /* auto-paused */; j++)
-                ; // if no operation is running and none was paused manually, resume the first one in the queue
-            if (j == OperPaused.Count && OperDlgs.Count > 0)
-            {
-                PostMessage(OperDlgs[0], WM_COMMAND, CM_RESUMEOPER, 0);
-                if (foregroundWnd != NULL && GetForegroundWindow() == dlg)
-                    *foregroundWnd = OperDlgs[0];
-            }
-        }
+        PostMessage(*resume, WM_COMMAND, CM_RESUMEOPER, 0);
+        if (foregroundWnd != NULL && GetForegroundWindow() == dlg)
+            *foregroundWnd = *resume;
     }
-
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
-void COperationsQueue::SetPaused(HWND dlg, int paused)
+void COperationsQueue::SetPaused(HWND dlg, BOOL paused)
 {
     CALL_STACK_MESSAGE1("COperationsQueue::SetPaused()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
-
-    int i;
-    for (i = 0; i < OperDlgs.Count; i++)
-    {
-        if (OperDlgs[i] == dlg)
-        {
-            OperPaused[i] = paused;
-            break;
-        }
-    }
-    if (i == OperDlgs.Count)
+    QueueCritSect.Enter();
+    if (!Queue.Contains(dlg))
         TRACE_E("COperationsQueue::SetPaused(): operation was not found!");
-
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    Queue.SetPaused(dlg, static_cast<SalQueuedState>(paused));
+    QueueCritSect.Leave();
 }
 
 BOOL COperationsQueue::IsEmpty()
 {
     CALL_STACK_MESSAGE1("COperationsQueue::IsEmpty()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
-    BOOL ret = OperDlgs.Count == 0;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
+    BOOL ret = Queue.Empty();
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -8442,46 +7853,25 @@ void COperationsQueue::AutoPauseOperation(HWND dlg, HWND* foregroundWnd)
 {
     CALL_STACK_MESSAGE1("COperationsQueue::AutoPauseOperation()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
-
-    int i;
-    for (i = 0; i < OperDlgs.Count; i++)
-    {
-        if (OperDlgs[i] == dlg)
-        {
-            int j;
-            for (j = i; j + 1 < OperDlgs.Count; j++)
-                OperDlgs[j] = OperDlgs[j + 1];
-            for (j = i; j + 1 < OperPaused.Count; j++)
-                OperPaused[j] = OperPaused[j + 1];
-            OperDlgs[j] = dlg;
-            OperPaused[j] = 1 /* auto-paused */;
-            break;
-        }
-    }
-    if (i == OperDlgs.Count)
+    QueueCritSect.Enter();
+    if (!Queue.Contains(dlg))
         TRACE_E("COperationsQueue::AutoPauseOperation(): operation was not found!");
-
-    // if no operation is running and none was paused manually, resume the first one in the queue
-    int j;
-    for (j = 0; j < OperPaused.Count && OperPaused[j] == 1 /* auto-paused */; j++)
-        ;
-    if (j == OperPaused.Count && OperDlgs.Count > 0)
+    const std::optional<HWND> resume = Queue.AutoPause(dlg);
+    if (resume) // no operation running and none paused by hand: the first one resumed
     {
-        PostMessage(OperDlgs[0], WM_COMMAND, CM_RESUMEOPER, 0);
+        PostMessage(*resume, WM_COMMAND, CM_RESUMEOPER, 0);
         if (foregroundWnd != NULL && GetForegroundWindow() == dlg)
-            *foregroundWnd = OperDlgs[0];
+            *foregroundWnd = *resume;
     }
-
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 int COperationsQueue::GetNumOfOperations()
 {
     CALL_STACK_MESSAGE1("COperationsQueue::GetNumOfOperations()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
-    int c = OperDlgs.Count;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
+    int c = Queue.Count();
+    QueueCritSect.Leave();
     return c;
 }

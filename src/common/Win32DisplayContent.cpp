@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "update/Win32DisplayContent.h"
 #include "SallyUrls.h"
 #include "Win32OptionalHttpsClient.h"
@@ -79,7 +80,7 @@ namespace Sally::Update
                 MoveFileExW(Sally::ToExtendedLengthPath(temporary).c_str(), Sally::ToExtendedLengthPath(path).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
             DeleteFileW(Sally::ToExtendedLengthPath(temporary).c_str());
         }
-    } // namespace
+    }
     bool ReadBundledDisplayContent(const std::wstring& install, const std::string& version, DisplayContent& result)
     {
         return ParseReleaseMetadata(Read(install + L"\\doc\\release-metadata.json", 512 * 1024), version, result);
@@ -142,14 +143,14 @@ namespace Sally::Update
                     };
                     if (fetch(url, 512 * 1024, bytes) && fetch(sigUrl, 4096, sig) && accept(bytes, sig)) Cache(cache, bytes, sig);
                 }
-                catch (...) { /* Optional content never breaks update actions. */ } })
+                catch (...) {   } })
                     .detach();
             }
             catch (...)
-            { /* Thread exhaustion is an optional-content failure. */
+            {
             }
         };
         launch(false, metadataUrl, signatureUrl);
         launch(true, Sally::Urls::LiveMessages, Sally::Urls::LiveMessagesSignature);
     }
-} // namespace Sally::Update
+}

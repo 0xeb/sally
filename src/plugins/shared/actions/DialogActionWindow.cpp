@@ -24,7 +24,7 @@ std::wstring Text(HWND control)
 }
 bool Editable(HWND control)
 {
-    wchar_t name[32]{}; // compare fixed Win32 protocol class names only
+    wchar_t name[32]{};
     GetClassNameW(control, name, 32);
     return !_wcsicmp(name, L"Edit") || !_wcsicmp(name, L"RichEdit20W") || !_wcsicmp(name, L"RICHEDIT50W");
 }
@@ -208,8 +208,6 @@ SallyActionStatusV1 SALLY_ACTION_CALL DialogActionWindow::Execute(void* value, s
     const auto alive = self.InputAlive;
     if (!self.Available(command)) return SALLY_ACTION_UNAVAILABLE;
     if (!alive || !*alive) return SALLY_ACTION_QUIESCING;
-    // Availability may call a provider that pumps its owner thread. Reobserve
-    // before effects and compare the copied origin, not a newly captured target.
     self.Observe();
     if (self.Failed || !self.State.Live()) return SALLY_ACTION_UNAVAILABLE;
     const auto current = self.State.Capture();
@@ -235,9 +233,14 @@ bool DialogActionWindow::CopyInvocationOrigin(SallyActionOriginV1& origin) const
 }
 
 void SALLY_ACTION_CALL DialogActionWindow::Changed(void* value, std::uint64_t) { static_cast<DialogActionWindow*>(value)->UpdateMenu(); }
+bool DialogActionWindow::OnThisThread(HWND window) noexcept
+{
+    return GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId();
+}
 BOOL CALLBACK DialogActionWindow::Attach(HWND window, LPARAM value)
 {
     auto& self = *reinterpret_cast<DialogActionWindow*>(value);
+    if (!OnThisThread(window)) return TRUE;
     DWORD_PTR previous = 0;
     if ((GetWindowSubclass(window, Input, Subclass, &previous) && previous != static_cast<DWORD_PTR>(value)) ||
         !SetWindowSubclass(window, Input, Subclass, static_cast<DWORD_PTR>(value))) self.InputFailed = true;
@@ -257,9 +260,6 @@ BOOL CALLBACK DialogActionWindow::Detach(HWND window, LPARAM value)
 void DialogActionWindow::SuspendChildInputs() noexcept
 {
     if (!Hooks || !Root) return;
-    // WinLib replaces its C++ controller by restoring GWLP_WNDPROC. Remove
-    // our child layer first, so the next controller never saves a comctl32
-    // subclass dispatcher as its native base procedure.
     EnumChildWindows(Root, Detach, reinterpret_cast<LPARAM>(this));
     Composition = nullptr;
     CompositionKeys.Reset();
@@ -293,8 +293,6 @@ LRESULT CALLBACK DialogActionWindow::Input(HWND window, UINT message, WPARAM low
             self.CompositionKeys.Protect(reinterpret_cast<std::uintptr_t>(window), static_cast<unsigned>(low),
                 message == WM_KEYDOWN || message == WM_SYSKEYDOWN, self.Composition != nullptr,
                 GetKeyState(VK_CONTROL) < 0 || GetKeyState(VK_SHIFT) < 0 || GetKeyState(VK_MENU) < 0);
-        // A list view treats a delivered Space as a checkbox command. Give the
-        // dialog's native system-menu gesture to its root before control handling.
         if (window != self.Root && low == VK_SPACE &&
             (message == WM_SYSKEYDOWN || message == WM_SYSCHAR))
             return SendMessageW(self.Root, message, low, high);
@@ -310,9 +308,6 @@ LRESULT CALLBACK DialogActionWindow::Input(HWND window, UINT message, WPARAM low
             {
                 if (self.InputStarted) self.InputStarted();
                 if (!alive || !*alive) return 0;
-                // Settle observations before the host captures an endpoint
-                // generation. A newly observed selection must revoke older
-                // requests without making this first fresh menu stale.
                 self.Observe();
                 self.UpdateMenu();
                 self.MenuCaptured = self.Available(self.PaletteAction, true) && self.Endpoint.Capture(SALLY_ACTION_SOURCE_MENU, self.MenuOrigin);
@@ -344,8 +339,6 @@ LRESULT CALLBACK DialogActionWindow::Input(HWND window, UINT message, WPARAM low
          (self.ListSelectionWrites && (message == LB_SETCURSEL || message == LB_SETCARETINDEX || message == CB_SETCURSEL ||
              message == LVM_SETITEMSTATE || message == LVM_SETSELECTIONMARK || message == LVM_SETITEMW ||
              message == LVM_SETITEMTEXTW || message == LVM_INSERTITEMW || message == LVM_DELETEITEM || message == LVM_DELETEALLITEMS)))) self.Observe();
-    // DefSubclassProc can synchronously destroy the C++ owner. Keep a separate
-    // frame token and check it before touching any member after native dispatch.
     if (alive && *alive && (message == WM_COMMAND || message == WM_NOTIFY) && self.State.Live()) self.Observe();
     return result;
 }
@@ -368,7 +361,7 @@ bool DialogActionWindow::HandleMessage(const MSG& message) noexcept
             (ProtectedKeys && ProtectedKeys(message.hwnd, static_cast<unsigned>(message.wParam), control, shift, alt)) ||
             (!extra && ProtectedDialogKey(static_cast<unsigned>(message.wParam), control, shift, alt,
                 Editable(message.hwnd), false, false, FileDialog));
-        if (StateInvalidator) Observe(); // Publish revocation before capturing the first fresh key.
+        if (StateInvalidator) Observe();
         return (message.message == WM_KEYDOWN || extra) && Endpoint.HandleKey(message.wParam, message.lParam, protect, composing);
     }
     catch (...) { Invalidate(); Failed = true; return true; }

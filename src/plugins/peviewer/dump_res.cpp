@@ -37,67 +37,67 @@ std::string GetType(DWORD id, int level)
     {
         switch (id)
         {
-        case (ULONG_PTR)RT_CURSOR:
+        case 1: // RT_CURSOR (a MAKEINTRESOURCE pointer is not a constant expression)
             str = "Hardware-dependent cursor resource";
             break;
-        case (ULONG_PTR)RT_BITMAP:
+        case 2: // RT_BITMAP
             str = "Bitmap resource";
             break;
-        case (ULONG_PTR)RT_ICON:
+        case 3: // RT_ICON
             str = "Hardware-dependent icon resource";
             break;
-        case (ULONG_PTR)RT_MENU:
+        case 4: // RT_MENU
             str = "Menu resource";
             break;
-        case (ULONG_PTR)RT_DIALOG:
+        case 5: // RT_DIALOG
             str = "Dialog box";
             break;
-        case (ULONG_PTR)RT_STRING:
+        case 6: // RT_STRING
             str = "String-table entry";
             break;
-        case (ULONG_PTR)RT_FONTDIR:
+        case 7: // RT_FONTDIR
             str = "Font directory resource";
             break;
-        case (ULONG_PTR)RT_FONT:
+        case 8: // RT_FONT
             str = "Font resource";
             break;
-        case (ULONG_PTR)RT_ACCELERATOR:
+        case 9: // RT_ACCELERATOR
             str = "Accelerator table";
             break;
-        case (ULONG_PTR)RT_RCDATA:
+        case 10: // RT_RCDATA
             str = "Application-defined resource (raw data)";
             break;
-        case (ULONG_PTR)RT_MESSAGETABLE:
+        case 11: // RT_MESSAGETABLE
             str = "Message-table entry";
             break;
-        case (ULONG_PTR)RT_GROUP_CURSOR:
+        case 12: // RT_GROUP_CURSOR
             str = "Hardware-independent cursor resource";
             break;
-        case (ULONG_PTR)RT_GROUP_ICON:
+        case 14: // RT_GROUP_ICON
             str = "Hardware-independent icon resource";
             break;
-        case (ULONG_PTR)RT_VERSION:
+        case 16: // RT_VERSION
             str = "Version resource";
             break;
-        case (ULONG_PTR)RT_DLGINCLUDE:
+        case 17: // RT_DLGINCLUDE
             str = "Dialog include";
             break;
-        case (ULONG_PTR)RT_PLUGPLAY:
+        case 19: // RT_PLUGPLAY
             str = "Plug and play resource";
             break;
-        case (ULONG_PTR)RT_VXD:
+        case 20: // RT_VXD
             str = "VXD";
             break;
-        case (ULONG_PTR)RT_ANICURSOR:
+        case 21: // RT_ANICURSOR
             str = "Animated cursor";
             break;
-        case (ULONG_PTR)RT_ANIICON:
+        case 22: // RT_ANIICON
             str = "Animated icon";
             break;
-        case (ULONG_PTR)RT_HTML:
+        case 23: // RT_HTML
             str = "HTML document";
             break;
-        case (ULONG_PTR)RT_MANIFEST:
+        case 24: // RT_MANIFEST
             str = "Manifest";
             break;
         }

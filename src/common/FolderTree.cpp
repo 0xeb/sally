@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "FolderTree.h"
+#include "PathModel.h"
+#include "SalText.h"
 #include "text/CaseFolding.h"
 #include <algorithm>
 #include <utility>
@@ -11,18 +13,20 @@ namespace sally::tree
 {
 namespace
 {
+constexpr auto Flavor = NativePathFlavor();
+constexpr auto Separator = PathSeparator(Flavor);
+
 bool SameInsensitiveName(const std::wstring& left, const std::wstring& right)
 {
-    // Filesystem identity uses Windows ordinal casing, without linguistic
-    // expansions (for example sharp-s into two letters) or the UI sort locale.
     if (left.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()) || right.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)())) return left == right;
-    return CompareStringOrdinal(left.data(), static_cast<int>(left.size()), right.data(), static_cast<int>(right.size()), TRUE) == CSTR_EQUAL;
+    return SalCompareStringOrdinal(left.data(), static_cast<int>(left.size()), right.data(), static_cast<int>(right.size()), TRUE) == CSTR_EQUAL;
 }
 }
-
 
 bool IsLocalSyntax(const std::wstring& path)
 {
+    if constexpr (Flavor == PathFlavor::Posix)
+        return PathIsAbsolute(Flavor, path);
     return path.size() >= 3 && ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')) &&
         path[1] == L':' && path[2] == L'\\';
 }
@@ -30,23 +34,26 @@ bool IsLocalSyntax(const std::wstring& path)
 std::wstring Normalize(const std::wstring& path)
 {
     std::wstring input = path;
-    std::replace(input.begin(), input.end(), L'/', L'\\');
+    if constexpr (Flavor == PathFlavor::Windows)
+        std::replace(input.begin(), input.end(), L'/', Separator);
     if (!IsLocalSyntax(input)) return {};
-    if (input[0] >= L'a' && input[0] <= L'z') input[0] -= L'a' - L'A';
+    if constexpr (Flavor == PathFlavor::Windows)
+        if (input[0] >= L'a' && input[0] <= L'z') input[0] -= L'a' - L'A';
+    const auto rootLength = PathRootLength(Flavor, input);
     std::vector<std::wstring> parts;
-    for (std::size_t at = 3; at < input.size();)
+    for (std::size_t at = rootLength; at < input.size();)
     {
-        const auto end = input.find(L'\\', at);
+        const auto end = input.find(Separator, at);
         const auto part = input.substr(at, end == std::wstring::npos ? input.size() - at : end - at);
         if (part == L"..") { if (!parts.empty()) parts.pop_back(); }
         else if (!part.empty() && part != L".") parts.push_back(part);
         if (end == std::wstring::npos) break;
         at = end + 1;
     }
-    std::wstring output = input.substr(0, 3);
+    std::wstring output = input.substr(0, rootLength);
     for (const auto& part : parts)
     {
-        if (output.back() != L'\\') output += L'\\';
+        if (output.back() != Separator) output += Separator;
         output += part;
     }
     return output;
@@ -55,25 +62,37 @@ std::wstring Normalize(const std::wstring& path)
 std::wstring Root(const std::wstring& path)
 {
     const auto normalized = Normalize(path);
-    return normalized.empty() ? std::wstring() : normalized.substr(0, 3);
+    return normalized.substr(0, PathRootLength(Flavor, normalized));
 }
 
 std::wstring Parent(const std::wstring& path)
 {
     const auto normalized = Normalize(path);
-    if (normalized.size() <= 3) return normalized;
-    const auto slash = normalized.find_last_of(L'\\');
-    return slash == std::wstring::npos || slash <= 2 ? normalized.substr(0, 3) : normalized.substr(0, slash);
+    return PathParent(Flavor, normalized).value_or(normalized);
 }
 
 std::wstring Join(const std::wstring& parent, const std::wstring& name)
 {
-    return Normalize(parent + (parent.empty() || parent.back() == L'\\' ? L"" : L"\\") + name);
+    return Normalize(PathJoin(Flavor, parent, name));
+}
+
+FolderSubject DescribeFolderSubject(const std::wstring& path)
+{
+    const auto parent = Parent(path);
+    const bool root = parent.empty() || parent == path;
+    return {path, root ? path : parent, root ? std::wstring() : PathLeaf(Flavor, path), root};
+}
+
+std::wstring RelocatedPath(const std::wstring& path, const std::wstring& oldFolder, const std::wstring& newFolder)
+{
+    if (!oldFolder.empty() && !newFolder.empty() && path.compare(0, oldFolder.size(), oldFolder) == 0 &&
+        (path.size() == oldFolder.size() || path[oldFolder.size()] == Separator))
+        return newFolder + path.substr(oldFolder.size());
+    return path;
 }
 
 bool IsPlaceholder(DWORD attributes, DWORD tag)
 {
-    // The cloud family reserves bits 12..15 for the provider's variant.
     return (attributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
         (tag == 0x80000015UL || (tag & ~0x0000f000UL) == 0x9000001aUL);
 }
@@ -157,9 +176,9 @@ std::uint64_t FolderTreeModel::FindPath(const std::wstring& path) const
     const auto* root = Find(RootNode);
     if (!root || Root(normalized) != root->Path) return 0;
     auto id = RootNode;
-    for (size_t at = 3; at < normalized.size();)
+    for (size_t at = root->Path.size(); at < normalized.size();)
     {
-        const auto end = normalized.find(L'\\', at);
+        const auto end = normalized.find(Separator, at);
         id = FindChild(id, normalized.substr(at, end == std::wstring::npos ? end : end - at));
         if (!id) return 0;
         if (end == std::wstring::npos) break;
@@ -178,7 +197,7 @@ std::uint64_t FolderTreeModel::FindChild(std::uint64_t parent, const std::wstrin
     {
         const auto* child = Find(id);
         if (!child) continue;
-        const auto actual = child->Path.substr(child->Path.find_last_of(L'\\') + 1);
+        const auto actual = PathLeaf(Flavor, child->Path);
         if (actual == name) return id;
         if (node->ChildrenCasePolicy == ChildNameCasePolicy::Insensitive &&
             SameInsensitiveName(actual, name))
@@ -203,7 +222,7 @@ std::uint64_t FolderTreeModel::Reveal(const std::wstring& input)
     for (const auto& part : chain)
     {
         Find(id)->Expanded = true;
-        const auto name = part.substr(part.find_last_of(L'\\') + 1);
+        const auto name = PathLeaf(Flavor, part);
         const auto existing = FindChild(id, name);
         id = existing ? existing : Add(Join(Find(id)->Path, name), id);
     }
@@ -254,7 +273,6 @@ void FolderTreeModel::RemoveSubtree(std::uint64_t id)
 bool FolderTreeModel::Complete(const Listing& result, bool hideHidden,
     const std::function<int(const wchar_t*, const wchar_t*)>& compare)
 {
-    // Reconciliation can allocate while rebasing descendants. Publish atomically.
     FolderTreeModel staged(*this);
     if (!staged.CompleteInPlace(result, hideHidden, compare)) return false;
     Nodes.swap(staged.Nodes);
@@ -269,7 +287,7 @@ void FolderTreeModel::Rebase(std::uint64_t id, const std::wstring& path)
     auto* node = Find(id);
     const auto old = node->Path;
     if (old == path) return;
-    if (Selection == old || Selection.compare(0, old.size() + 1, old + L"\\") == 0)
+    if (Selection == old || Selection.compare(0, old.size() + 1, old + Separator) == 0)
         Selection = path + Selection.substr(old.size());
     node->Path = path;
     ++node->Generation;
@@ -299,7 +317,7 @@ void FolderTreeModel::MergeAlias(std::uint64_t target, std::uint64_t alias,
     for (auto child : children)
     {
         const auto childPath = Find(child)->Path;
-        const auto match = FindChild(target, childPath.substr(childPath.find_last_of(L'\\') + 1));
+        const auto match = FindChild(target, PathLeaf(Flavor, childPath));
         if (match) MergeAlias(match, child, compare);
         else
         {
@@ -322,9 +340,9 @@ bool FolderTreeModel::CompleteInPlace(const Listing& result, bool hideHidden,
     node->ChildrenCasePolicy = result.ChildrenCasePolicy;
     const auto selectedChild = [&](const std::wstring& name) {
         if (Selection.size() <= node->Path.size()) return false;
-        if (node->Path.back() != L'\\' && Selection[node->Path.size()] != L'\\') return false;
-        const auto at = node->Path.size() + (node->Path.back() == L'\\' ? 0 : 1);
-        const auto end = Selection.find(L'\\', at);
+        if (node->Path.back() != Separator && Selection[node->Path.size()] != Separator) return false;
+        const auto at = node->Path.size() + (node->Path.back() == Separator ? 0 : 1);
+        const auto end = Selection.find(Separator, at);
         const auto selectedName = Selection.substr(at, end == std::wstring::npos ? end : end - at);
         if (Selection.compare(0, node->Path.size(), node->Path) != 0) return false;
         if (selectedName == name) return true;
@@ -342,7 +360,6 @@ bool FolderTreeModel::CompleteInPlace(const Listing& result, bool hideHidden,
     for (const auto& entry : directories)
     {
         const auto path = Join(node->Path, entry.name);
-        // Reserve exact enumerated names before considering provisional aliases.
         std::uint64_t id = 0;
         for (const auto old : oldChildren)
             if (const auto* child = Find(old); child && child->Path == path) { id = old; break; }
@@ -356,7 +373,7 @@ bool FolderTreeModel::CompleteInPlace(const Listing& result, bool hideHidden,
                 {
                     const auto* child = Find(old);
                     if (!child || old == id) continue;
-                    const auto name = child->Path.substr(child->Path.find_last_of(L'\\') + 1);
+                    const auto name = PathLeaf(Flavor, child->Path);
                     const bool reserved = std::any_of(directories.begin(), directories.end(), [&](const auto& e) { return e.name == name; });
                     if (!reserved && SameInsensitiveName(name, entry.name))
                     {
@@ -370,16 +387,16 @@ bool FolderTreeModel::CompleteInPlace(const Listing& result, bool hideHidden,
         child->ProvisionalName = false;
         child->Attributes = entry.attributes;
         child->ReparseTag = entry.reparseTag;
-        child->LastWrite = entry.lastWriteTime;
+        child->LastWrite.dwLowDateTime = static_cast<DWORD>(entry.lastWriteTime);
+        child->LastWrite.dwHighDateTime = static_cast<DWORD>(entry.lastWriteTime >> 32);
         child->LastWriteKnown = true;
         children.push_back(id);
     }
-    // Preserve a requested descendant chain while its existence is being resolved.
     for (const auto old : oldChildren)
         if (std::find(children.begin(), children.end(), old) == children.end())
         {
             const auto* child = Find(old);
-            if (child && (Selection == child->Path || Selection.compare(0, child->Path.size() + 1, child->Path + L"\\") == 0)) children.push_back(old);
+            if (child && (Selection == child->Path || Selection.compare(0, child->Path.size() + 1, child->Path + Separator) == 0)) children.push_back(old);
             else RemoveSubtree(old);
         }
     SortChildren(children, Order, compare ? compare : NameCompare);
@@ -404,12 +421,11 @@ void FolderTreeModel::SortChildren(std::vector<std::uint64_t>& children, SortOrd
                 if (left != right) return order.Descending ? left > right : left < right;
             }
         }
-        const auto* leftName = a->Path.c_str() + (a->Path.find_last_of(L'\\') + 1);
-        const auto* rightName = b->Path.c_str() + (b->Path.find_last_of(L'\\') + 1);
+        const auto* leftName = a->Path.c_str() + (a->Path.find_last_of(Separator) + 1);
+        const auto* rightName = b->Path.c_str() + (b->Path.find_last_of(Separator) + 1);
         auto result = compare ? compare(leftName, rightName) : sally::text::CompareFolded(leftName, rightName);
         if (!result) result = wcscmp(leftName, rightName);
         if (!result) return first < second;
-        // Matching dates and unknown metadata always use ascending name ties.
         return order.Key == SortKey::Name && order.Descending ? result > 0 : result < 0;
     });
 }
@@ -441,7 +457,6 @@ void FolderTreeModel::Clear()
     Nodes.clear();
     Selection.clear();
     RootNode = 0;
-    // Node ids never repeat after a drive/root replacement in this lifetime.
 }
 
 std::vector<std::uint64_t> FolderTreeModel::DisplayedNodes() const
@@ -479,4 +494,4 @@ void FolderTreeModel::RestoreExpansion(const std::vector<std::wstring>& paths)
     if (!selected.empty()) Reveal(selected);
 }
 
-} // namespace sally::tree
+}

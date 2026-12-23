@@ -5,6 +5,8 @@
 #pragma once
 #include "../shared/actions/OperationDestination.h"
 
+#include "common/SalLock.h"
+
 #pragma pack(push, enter_include_operats_h_dt) // so that all structures are as small as possible (speed is not needed, we mainly save space)
 #pragma pack(1)
 
@@ -163,7 +165,7 @@ public:
     //   - if it is not yet part of the queue (construction): without restrictions
     //   - if it is already in the queue: access only from the queue critical section
 
-    static CRITICAL_SECTION NextItemUIDCritSect; // critical section for accessing NextItemUID
+    static CSalLock NextItemUIDCritSect; // critical section for accessing NextItemUID
     static int NextItemUID;                      // global counter for item UIDs (access only inside the NextItemUIDCritSect section!)
 
     int UID;       // unique item number
@@ -518,7 +520,7 @@ class CFTPQueue
 protected:
     // critical section for accessing the object's data
     // CAUTION: do not enter any other critical sections from this section!!!
-    CRITICAL_SECTION QueueCritSect;
+    CSalLock QueueCritSect;
 
     TIndirectArray<CFTPQueueItem> Items; // queue items
     CFtpTextCodec TextCodec;             // decodes remote identity only for Unicode presentation
@@ -894,7 +896,7 @@ protected:
 
     // critical section for accessing the data part of the object
     // CAUTION: consult access to critical sections in servers\critsect.txt!!!
-    CRITICAL_SECTION DiskCritSect;
+    CSalLock DiskCritSect;
 
     TIndirectArray<CFTPDiskWork> Work;
     TIndirectArray<CFTPFileToClose> FilesToClose;
@@ -1303,7 +1305,7 @@ protected:
 
     // critical section for accessing the data part of the object (data for display in dialogs)
     // WARNING: consult access to critical sections in the file servers\critsect.txt !!!
-    CRITICAL_SECTION WorkerCritSect;
+    CSalLock WorkerCritSect;
 
     int CopyOfUID; // copy of CSocket::UID available in the WorkerCritSect critical section
     int CopyOfMsg; // copy of CSocket::Msg available in the WorkerCritSect critical section
@@ -1762,7 +1764,7 @@ class CFTPWorkersList
 protected:
     // critical section for accessing the object's data
     // WARNING: consult access to critical sections in the servers\critsect.txt file !!!
-    CRITICAL_SECTION WorkersListCritSect;
+    CSalLock WorkersListCritSect;
 
     TIndirectArray<CFTPWorker> Workers; // array of workers
     int NextWorkerID;                   // counter for worker IDs (displayed in the Connections listview in the operation dialog)
@@ -1932,7 +1934,7 @@ public:
 class CTransferSpeedMeter
 {
 protected:
-    CRITICAL_SECTION TransferSpeedMeterCS; // critical section for accessing the object's data
+    CSalLock TransferSpeedMeterCS; // critical section for accessing the object's data
 
     // transfer speed calculation:
     DWORD TransferedBytes[DATACON_ACTSPEEDNUMOFSTEPS + 1]; // circular queue with the number of bytes transferred in the last N steps (time intervals) + one extra "working" step (the value for the current interval is accumulated there)
@@ -1973,7 +1975,7 @@ public:
 class CSynchronizedDWORD
 {
 private:
-    CRITICAL_SECTION ValueCS; // critical section for accessing the object's data
+    CSalLock ValueCS; // critical section for accessing the object's data
     DWORD Value;
 
 public:
@@ -2113,12 +2115,12 @@ class CFTPOperation
 {
 public:
     static int NextOrdinalNumber;                // global counter for the operation's OrdinalNumber (access only within the NextOrdinalNumberCS section!)
-    static CRITICAL_SECTION NextOrdinalNumberCS; // critical section for NextOrdinalNumber
+    static CSalLock NextOrdinalNumberCS; // critical section for NextOrdinalNumber
 
 protected:
     // critical section for accessing the object's data
     // WARNING: consult access to critical sections in the servers\critsect.txt file !!!
-    CRITICAL_SECTION OperCritSect;
+    CSalLock OperCritSect;
 
     int UID;           // unique operation number (index in the CFTPOperationsList::Operations array + link for items in the Queue)
     int OrdinalNumber; // sequential number of the operation (position in the CFTPOperationsList::Operations array is not by the operation creation time)
@@ -2827,7 +2829,7 @@ class CFTPOperationsList
 protected:
     // critical section for accessing the object's data
     // WARNING: consult access to critical sections in the servers\critsect.txt file !!!
-    CRITICAL_SECTION OpListCritSect;
+    CSalLock OpListCritSect;
 
     // list of existing operations; the operation UID is the index into this array,
     // so: ARRAY ELEMENTS MUST NOT BE SHIFTED (deletion is handled by writing NULL to the index)
@@ -2927,7 +2929,7 @@ class CUIDArray
 {
 protected:
     // critical section for accessing the object's data
-    CRITICAL_SECTION UIDListCritSect;
+    CSalLock UIDListCritSect;
     TDirectArray<DWORD> Data;
 
 public:
@@ -2962,7 +2964,7 @@ class CReturningConnections
 {
 protected:
     // critical section for accessing the object's data
-    CRITICAL_SECTION RetConsCritSect;
+    CSalLock RetConsCritSect;
     TIndirectArray<CReturningConnectionData> Data;
 
 public:
@@ -3276,7 +3278,7 @@ public:
 class CUploadListingCache
 {
 protected:
-    CRITICAL_SECTION UploadLstCacheCritSect;                  // object critical section
+    CSalLock UploadLstCacheCritSect;                  // object critical section
     TIndirectArray<CUploadListingsOnServer> ListingsOnServer; // array of servers for which we have cached listings
 
 public:
@@ -3486,7 +3488,7 @@ public:
 class CFTPOpenedFiles
 {
 protected:
-    CRITICAL_SECTION FTPOpenedFilesCritSect; // object critical section
+    CSalLock FTPOpenedFilesCritSect; // object critical section
 
     TIndirectArray<CFTPOpenedFile> OpenedFiles;      // all files currently opened
     TIndirectArray<CFTPOpenedFile> AllocatedObjects; // storage of allocated unused CFTPOpenedFile objects (optimization to avoid constant allocation/deallocation)
@@ -3549,7 +3551,7 @@ CFTPQueueItem* CreateItemForCopyOrMoveUploadOperation(const wchar_t* name, BOOL 
 
 extern HANDLE WorkerMayBeClosedEvent;             // generates a pulse when a worker's socket closes
 extern int WorkerMayBeClosedState;                // incremented with each worker socket closure
-extern CRITICAL_SECTION WorkerMayBeClosedStateCS; // critical section protecting access to WorkerMayBeClosedState
+extern CSalLock WorkerMayBeClosedStateCS; // critical section protecting access to WorkerMayBeClosedState
 
 extern CFTPOperationsList FTPOperationsList; // all FTP operations
 extern CUIDArray CanceledOperations;         // array of operation UIDs scheduled for cancellation (after receiving the FTPCMD_CANCELOPERATION command)

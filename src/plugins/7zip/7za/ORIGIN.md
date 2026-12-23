@@ -20,3 +20,10 @@ password/decode failures through SetOperationResult; Sally's callback counts tho
 errors. Signature scanning behind SFX prefixes is upstream behavior. Historical patch
 notes describe the retired 16.04 baseline,
 not a recipe to reapply every old patch.
+
+Sally's POSIX plugin build (the plugin compiled with the plugin SDK's POSIX <windows.h>, macro
+SAL_POSIX_WIN32_VOCABULARY) changes five upstream files, each change marked "Sally:": CPP/Common/MyWindows.h and
+MyGuidDef.h take the Win32 subset (GUID, FILETIME, LARGE_INTEGER, TCHAR, HRESULT, the last error and time calls)
+from the SDK and keep only BSTR, PROPVARIANT and IUnknown; CPP/Common/MyWindows.cpp leaves those calls to the SDK;
+CPP/Windows/DLL.h and DLL.cpp load through the SDK's LoadLibraryW, GetProcAddress and FreeLibrary. The engine
+(7za.so) is built without that macro: upstream's own POSIX code, unchanged.

@@ -1,0 +1,2343 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"id": 139, "text": "About Plugin"},
+    "IDS_ERROPEN": {"id": 1001, "text": "Cannot open file."},
+    "IDS_ERRFORMAT": {"id": 1002, "text": "Incorrect data format."},
+    "IDS_ERREOCENTRDIR": {"id": 1003, "text": "Cannot find end of central directory signature. Possibly corrupted file."},
+    "IDS_LOWMEM": {"id": 1004, "text": "Insufficient memory."},
+    "IDS_ERRADDFILE": {"id": 1005, "text": "Cannot add file to the list."},
+    "IDS_ERRADDDIR": {"id": 1006, "text": "Cannot add directory to the list."},
+    "IDS_PLUGINNAME": {"id": 1007, "text": "ZIP"},
+    "IDS_TOOBIG": {"id": 1008, "text": "Files greater than 4GB are not supported."},
+    "IDS_ERRACCESS": {"id": 1009, "text": "Cannot access file."},
+    "IDS_ERRREAD": {"id": 1010, "text": "Cannot read from file."},
+    "IDS_EOF": {"id": 1011, "text": "Unexpected end of file."},
+    "IDS_NODISPLAY": {"id": 1012, "text": "Error message has been already displayed. This text should not appear on the screen."},
+    "IDS_ERRCREATE": {"id": 1013, "text": "Cannot open or create file."},
+    "IDS_MULDISK": {"id": 1014, "text": "Sorry, multiple disk archives are not supported in this version of ZIP plugin."},
+    "IDS_TOOLONGNAME": {"id": 1015, "text": "File has too long path name and cannot be processed."},
+    "IDS_TOOLONGNAME2": {"id": 1016, "text": "File has too long path name and will not be displayed in the panel."},
+    "IDS_PREPAREDATA": {"id": 1017, "text": "preparing data..."},
+    "IDS_EXTRPROGTITLE": {"id": 1018, "text": "Unpacking ZIP Archive - %s"},
+    "IDS_ERRTEMPDIR": {"id": 1019, "text": "Cannot create temporary directory in the target directory."},
+    "IDS_EXTRACTING": {"id": 1020, "text": "extracting: "},
+    "IDS_TOOLONGNAME3": {"id": 1021, "text": "Cannot extract file because of too long path name."},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "id": 1022,
+      "text": "Cannot add 1 or more directories to the list. The total path is too long.\nSome directories or files may be missing in the archive listing."
+    },
+    "IDS_ERRCOMPDATA": {"id": 1023, "text": "Error in compressed data."},
+    "IDS_BADMETHOD": {"id": 1024, "text": "File is compressed using a method which is not supported by this version of ZIP plugin."},
+    "IDS_ERRCRC": {"id": 1025, "text": "Error in compressed data. CRC does not match."},
+    "IDS_ERRWRITE": {"id": 1026, "text": "Cannot write to file."},
+    "IDS_TOOLONGMASK": {"id": 1027, "text": "Mask is too long."},
+    "IDS_EXTRACTFILES": {"id": 1028, "text": "extracting..."},
+    "IDS_BADPACKLEVEL": {"id": 1029, "text": "Bad pack level."},
+    "IDS_BLOCKVANISHED": {"id": 1030, "text": "Unexpected error occurred during compression: block vanished."},
+    "IDS_DELPROGTITLE": {"id": 1031, "text": "Deleting ZIP Archive Entries - %s"},
+    "IDS_DELETEFILES": {"id": 1032, "text": "deleting..."},
+    "IDS_DELETING": {"id": 1033, "text": "deleting: "},
+    "IDS_CANCELING": {"id": 1034, "text": "canceling operation, please wait..."},
+    "IDS_ERRTEMP": {"id": 1035, "text": "Cannot create temporary back-up file."},
+    "IDS_READONLY": {"id": 1036, "text": "The archive file is read-only. Please clear the read-only attribute first."},
+    "IDS_USERBREAK": {"id": 1037, "text": "User break. This text should not appear on the screen."},
+    "IDS_REMOVEFILES": {"id": 1038, "text": "removing redundant files from archive..."},
+    "IDS_ADDFILES": {"id": 1039, "text": "adding..."},
+    "IDS_ADDING": {"id": 1040, "text": "adding: "},
+    "IDS_BACKUPING": {"id": 1041, "text": "backing-up archive..."},
+    "IDS_SKIP": {"id": 1042, "text": "Skip file. This text should not appear on the screen."},
+    "IDS_ERRACCESDIR": {"id": 1043, "text": "Cannot access directory."},
+    "IDS_REMOVING": {"id": 1044, "text": "removing: "},
+    "IDS_ERRRESTORE": {"id": 1045, "text": "Cannot replace original archive with temporary working file. Archive was not changed."},
+    "IDS_AUTO": {"id": 1046, "text": "automatic"},
+    "IDS_BADLEVEL": {"id": 1047, "text": "Compression level must be in range 0 to 9."},
+    "IDS_ERROR": {"id": 1048, "text": "Error"},
+    "IDS_BADVOLSIZE": {
+      "id": 1049,
+      "text": "Incorrect value of volume size. The string can contain only numbers and one decimal separator.\n\nVolume size must be greater or equal to 1KB and smaller than 4GB."
+    },
+    "IDS_PWDDONTMATCH": {"id": 1050, "text": "The passwords you typed do not match."},
+    "IDS_PWDTOOSHORT": {"id": 1051, "text": "Password should be at least one character long."},
+    "IDS_BADPWD": {
+      "id": 1052,
+      "text": "The password is incorrect. Please retype the password. Letters in password must be typed using the correct case. Make sure that CapsLock is not accidentally on."
+    },
+    "IDS_BADPWDTITLE": {"id": 1053, "text": "Incorrect Password"},
+    "IDS_ADDPROGTITLE": {"id": 1054, "text": "Packing ZIP Archive - %s"},
+    "IDS_ERRRECOVER": {"id": 1056, "text": "Attempt to recover zip archive failed. File data may be damaged."},
+    "IDS_ECRYPTSTORED": {"id": 1057, "text": "Encryption cannot be performed using method store (pack level 0)."},
+    "IDS_ECRYPTSFX": {"id": 1058, "text": "AES encryption is not supported by self-extracting archives."},
+    "IDS_ERRCREATEDIR": {"id": 1059, "text": "Cannot create directory."},
+    "IDS_CANTMULTIVOL": {
+      "id": 1060,
+      "text": "Archive of the same file name already exists.\nThe multi-volume archives can be created only like a new archive."
+    },
+    "IDS_FILEEXIST": {"id": 1061, "text": "The specified file already exists, do you wish to overwrite it?"},
+    "IDS_CHDISKTEXT": {
+      "id": 1062,
+      "text": "Packing of volume number %d was finished.\nPlease insert another disk into the drive, it will be used for archive volume number %d."
+    },
+    "IDS_BYTES": {"id": 1063, "text": "bytes"},
+    "IDS_TOOLOWSPACE": {"id": 1064, "text": "There is not enough space on the disk. Disk cannot be used for packing."},
+    "IDS_LOWSPACE": {"id": 1065, "text": "Warning: Free space on the disk is smaller than the volume size you have specified."},
+    "IDS_LOWSPACE2": {"id": 1066, "text": "Warning: There is not enough space on the disk."},
+    "IDS_MULTISTORED": {"id": 1067, "text": "Multi-volume archives cannot be created using method store (pack level 0)."},
+    "IDS_CHDISKTEXT2": {"id": 1068, "text": "Please insert the disk with the volume number %d or locate the file on the disk."},
+    "IDS_ZIPARCHIVES": {"id": 1069, "text": "ZIP Archive Files (*.zip; *.z*; *.pk3; *.jar)"},
+    "IDS_BROWSEARCHIVETITLE": {"id": 1070, "text": "Select Archive File"},
+    "IDS_ZIPARCHIVESEXTS": {"id": 1071, "text": "*.zip;*.z*;*.pk3;*.jar"},
+    "IDS_ERRMULTIVOL": {
+      "id": 1072,
+      "text": "Desired operation is not supported for multi-volume archives. The multi-volume archives can be listed and unpacked only.\n\nNote: If this is not multi-volume archive, the file data have unknown format or are corrupted."
+    },
+    "IDS_MISSLHSIG": {"id": 1073, "text": "Incorrect data format. Local file header signature is missing."},
+    "IDS_ERRGETDISKFREESP": {"id": 1074, "text": "Cannot detect disk free space."},
+    "IDS_MISSCHSIG": {"id": 1075, "text": "Incorrect data format. Central file header signature is missing."},
+    "IDS_WRITINGEXE": {"id": 1077, "text": "writing selfextractor executable..."},
+    "IDS_TOOLONGZIPNAME": {"id": 1078, "text": "Unable to continue. ZIP archive file has too long path name."},
+    "IDS_ERRGETMODULENAME": {"id": 1079, "text": "Unable to get module name."},
+    "IDS_DEFAULTTEXT": {"id": 1080, "text": "This will extract zip archive."},
+    "IDS_CREAETARCH": {"id": 1081, "text": "Create New Archive"},
+    "IDS_ADDTOARCHIVE": {"id": 1082, "text": "Add Files to Archive"},
+    "IDS_DEFSFXTITLE": {"id": 1083, "text": "Self-Extracting ZIP Archive"},
+    "IDS_ERRBADTITLE": {"id": 1084, "text": "The main dialog box title cannot be empty. Please enter at least one character."},
+    "IDS_ERRLAODSHELLDLL": {"id": 1085, "text": "Unable to load shell32.dll. "},
+    "IDS_ERRGETPROCADDRESS": {"id": 1086, "text": "Unable to get procedure address from dll module. "},
+    "IDS_ERRADDICON": {"id": 1087, "text": "Unable to add icon to the self-extractor executable."},
+    "IDS_ERRLOADICON": {"id": 1088, "text": "Unable to load icon from file. "},
+    "IDS_ERRLOADLIB": {"id": 1089, "text": "Unable to load module containing icon data. The module is not a valid Win32 application. "},
+    "IDS_ERRLOADLIB2": {"id": 1090, "text": "Unable to load module containing icon data. "},
+    "IDS_ERRLOADSFXICON": {"id": 1091, "text": "Unable to load icon for self-extractor."},
+    "IDS_EXPIRE": {"id": 1094, "text": "Sorry, the plugin has expired. Please check our web site for a newer version."},
+    "IDS_UNDERCOSTRUCT": {"id": 1095, "text": "Under construction."},
+    "IDS_NOSFXINSTALLED": {
+      "id": 1096,
+      "text": "Unable to find any Self-Extractor file.\n\nIf you want to create self-extracting archives, please reinstall the ZIP plugin."
+    },
+    "IDS_UNABLEREADSFXDIR": {"id": 1097, "text": "Unable to read self-extractors directory: "},
+    "IDS_UNABLEREADALLSFX": {"id": 1098, "text": "None of self-extractor files can been loaded."},
+    "IDS_UNABLEREADSFX": {"id": 1099, "text": "Unable to load a self-extractor file: %s\n\nPress OK to continue, Cancel to abort."},
+    "IDS_UNABLEREADSFX2": {"id": 1100, "text": "Unable to load a default self-extractor file: %s"},
+    "IDS_CORRUPTSFX": {"id": 1101, "text": "Self-extractor file is corrupted."},
+    "IDS_CORRUPTSFX2": {"id": 1102, "text": "Self-extractor file '%s' is corrupted.\n\nPress OK to continue, Cancel to abort."},
+    "IDS_ERRLOADMENU": {"id": 1103, "text": "Unable to load menu."},
+    "IDS_ERRLOADACCELS": {"id": 1104, "text": "Unable to load accelerators table."},
+    "IDS_NODEFSFX": {"id": 1105, "text": "Default self-extractor file is not loaded."},
+    "IDS_ERRLOADCONFIG": {"id": 1106, "text": "Unable to load configuration - low memory."},
+    "IDS_EMPTY": {"id": 1107, "text": "Empty"},
+    "IDS_RENAMEFAVSET": {"id": 1108, "text": "Rename Favorite Settings."},
+    "IDS_USEDNAME": {"id": 1109, "text": "The name has already been used."},
+    "IDS_NOLANGFILE": {"id": 1110, "text": "Unable to load favorite settings: required self-extractor language in not installed (%s)."},
+    "IDS_SETTINGSFILE": {"id": 1111, "text": "Settings Files (*.set)"},
+    "IDS_DEFEXTRBUTTON": {"id": 1112, "text": "&extract"},
+    "IDS_EXPORTOVEWRITE": {"id": 1113, "text": "File already exists. Overwrite?"},
+    "IDS_ERRGETTEMP": {"id": 1114, "text": "Cannot create temporary file."},
+    "IDS_SFXABOUTBTN1": {"id": 1115, "text": "&About >>"},
+    "IDS_SFXABOUTBTN2": {"id": 1116, "text": "<< &About"},
+    "IDS_MENUCREATESFX": {"id": 1117, "text": "Create &Self-Extracting Archive (.exe)..."},
+    "IDS_MENUTEST": {"id": 1118, "text": "&Test Archive"},
+    "IDS_MENUREPAIR": {"id": 1119, "text": "&Repair Damaged Archive"},
+    "IDS_CONTINUE": {"id": 1120, "text": "Last operation did not finish successfully. Continue on next file?"},
+    "IDS_NOARCHIVETYPED": {"id": 1121, "text": "Missing archive file name."},
+    "IDS_NOEXETYPED": {"id": 1122, "text": "Missing a file name of self-extracting archive to create."},
+    "IDS_SFXPROGTITLE": {"id": 1123, "text": "Creating Self-Extracting ZIP Archive - %s"},
+    "IDS_COPYDATA": {"id": 1124, "text": "copying archive data..."},
+    "IDS_EMPTYARCHIVE": {"id": 1125, "text": "Archive is empty."},
+    "IDS_BADMETHODSFX": {
+      "id": 1126,
+      "text": "Archive contains files compressed with method not supported by Self-Extractor.\n\nPlease compress the archive again using ZIP plugin."
+    },
+    "IDS_TESTPROGTITLE": {"id": 1127, "text": "Testing ZIP Archive - %s"},
+    "IDS_TESTFILES": {"id": 1128, "text": "testing files..."},
+    "IDS_TESTING": {"id": 1129, "text": "testing: "},
+    "IDS_TESTOK": {"id": 1130, "text": "Archive '%s' is OK."},
+    "IDS_TESTKO": {"id": 1131, "text": "Some files in the archive '%s' are damaged or encrypted with unknown password."},
+    "IDS_MENUCOMMENT": {"id": 1132, "text": "Archive &Comment..."},
+    "IDS_COMMENTMODIFIED": {"id": 1133, "text": "The file comment has changed.\n\nDo you want to save the changes?"},
+    "IDS_COMMENTDLGTITLE": {"id": 1134, "text": "ZIP Archive Comment - %s"},
+    "IDS_ERRREADCOMMENT": {
+      "id": 1135,
+      "text": "There was an error reading ZIP archive comment, the file is either corrupted or of unknown format.\n\nPress OK to skip the archive comment and continue reading the archive."
+    },
+    "IDS_COMMENTMV": {"id": 1136, "text": "Multi-volume archive comment can be viewed but cannot be saved."},
+    "IDS_RECOVERARCHIVETITLE": {"id": 1137, "text": "Repair ZIP Archive"},
+    "IDS_SOURCEHEADING": {"id": 1138, "text": "&Repair archive:"},
+    "IDS_TARGETHEADING": {"id": 1139, "text": "&Save recovered archive as:"},
+    "IDS_REPAIRPROGTITLE": {"id": 1140, "text": "Repairing ZIP Archive - %s"},
+    "IDS_SAVING": {"id": 1141, "text": "saving: "},
+    "IDS_REPAIRING": {"id": 1142, "text": "repairing archive..."},
+    "IDS_ERROPENICO": {"id": 1143, "text": "Unable to open file containing icon data."},
+    "IDS_BADBUTTONTEXT": {"id": 1144, "text": "The main dialog box header cannot be empty. Please enter at least one character long string."},
+    "IDS_ERRBADMBOXTITLE": {"id": 1145, "text": "Message box title cannot be empty. Please enter at least one character."},
+    "IDS_MISBAR": {"id": 1146, "text": "Missing closing bar of the $() sequence."},
+    "IDS_BADTEMP": {
+      "id": 1147,
+      "text": "$(Temp) cannot be followed by any character. Please enter only $(Temp) for extraction to temporary directory."
+    },
+    "IDS_MBOK": {"id": 1148, "text": "OK"},
+    "IDS_MBOKCANCEL": {"id": 1149, "text": "OK + Cancel"},
+    "IDS_MBYESNO": {"id": 1150, "text": "Yes + No"},
+    "IDS_MBNOICON": {"id": 1151, "text": "Simple"},
+    "IDS_MBEXCLAMATION": {"id": 1152, "text": "Exclamation"},
+    "IDS_MBINFORMATION": {"id": 1153, "text": "Information"},
+    "IDS_MBQUESTION": {"id": 1154, "text": "Question"},
+    "IDS_BADVAR": {"id": 1155, "text": "Unknown $() variable."},
+    "IDS_BADKEY": {"id": 1156, "text": "Invalid key name."},
+    "IDS_MANAGE": {"id": 1157, "text": "&Manage..."},
+    "IDS_REMOVEWARNTITLE": {"id": 1158, "text": "Remove favorite settings"},
+    "IDS_REMOVEWARN": {"id": 1159, "text": "Are you sure to remove settings '%s' ?\n\nThis operation cannot be undone."},
+    "IDS_REMOVEALLWARN": {"id": 1160, "text": "Are you sure to remove all stored settings?\n\nThis operation cannot be undone."},
+    "IDS_MISSINGVERSION": {"id": 1161, "text": "Unable to load settings file: missing version number."},
+    "IDS_BADVERSION": {"id": 1162, "text": "Unable to load settings file: unsupported version."},
+    "IDS_BADTEMP2": {
+      "id": 1163,
+      "text": "Unable to load settings file, bad value of 'target_dir': $(Temp) cannot be followed by any character."
+    },
+    "IDS_MISBAR2": {
+      "id": 1164,
+      "text": "Unable to load settings file, bad value of 'target_dir': missing closing bar of the $() sequence."
+    },
+    "IDS_BADVAR2": {"id": 1165, "text": "Unable to load settings file, bad value of 'target_dir': unknown $() variable."},
+    "IDS_BADKEY2": {"id": 1166, "text": "Unable to load settings file, bad value of 'target_dir': invalid key name."},
+    "IDS_CHDISKTEXT3": {"id": 1168, "text": "Please insert a disk with volume number %d."},
+    "IDS_NONTEXT": {"id": 1169, "text": "Please enter at least one character."},
+    "IDS_BADSFXVER": {
+      "id": 1170,
+      "text": "Unsupported version of SFX package (%s). Please, download the latest ZIP plugin with an appropriate SFX version."
+    },
+    "IDS_BADSFXVER2": {
+      "id": 1171,
+      "text": "Unsupported version of SFX package. Please, download the latest ZIP plugin with an appropriate SFX version."
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "id": 1177,
+      "text": "Cannot add 1 or more files to the list. The total path is too long.\nSome directories or files may be missing in the archive listing."
+    },
+    "IDS_TOOBIG2": {
+      "id": 1185,
+      "text": "Unable to finish operation, because of 4GB limit for ZIP file size.\n\nTo pack more than 4GB data to a ZIP archive use multi-volume archive feature. There can be 65536 volumes created, each 4GB in size. However size limit of every file compressed to an archive is 4GB."
+    },
+    "IDS_FILENOTFOUND": {"id": 1188, "text": "File not found."},
+    "IDS_ALLFILES": {"id": 1189, "text": "All Files (*.*)"},
+    "IDS_NOTFOUND": {"id": 1190, "text": "File not found."},
+    "IDS_MBAGREEDISAGREE": {"id": 1191, "text": "I Agree + I Disagree"},
+    "IDS_LONGMESSAGE": {"id": 1192, "text": "Long Message"},
+    "IDS_BADMSGBOXTYPE": {
+      "id": 1193,
+      "text": "\"I Agree + I Disagree\" buttons can be used only with conjuction with \"Long Message\" message box type."
+    },
+    "IDS_LOTFILES": {
+      "id": 1194,
+      "text": "You are going to create ZIP archive containing more than 65535 entries. Such archive is not compatible with original ZIP format and some archivers may not be able to unpack it.\n\nDo you want to continue?"
+    },
+    "IDS_LOTFILESSFX": {"id": 1195, "text": "Cannot create self-extracting ZIP archive containing more than 65535 entries."},
+    "IDS_BADAES": {"id": 1196, "text": "File is encrypted with unknown AES version."},
+    "IDS_PWDTOOLONG": {"id": 1197, "text": "Password too long.\nThe maximum password length for AES encryption is 128 characters."},
+    "IDS_AESERROR": {"id": 1198, "text": "AES error."},
+    "IDS_MACERROR": {
+      "id": 1199,
+      "text": "Authentication code does not match. The file is either corrupted or the password is incorrect."
+    },
+    "IDS_ERRZIP64": {
+      "id": 1200,
+      "text": "Desired operation is not supported for zip64 archives. The zip64 archives can be listed and unpacked only."
+    },
+    "IDS_ONLYFULLVERSION": {"id": 1201, "text": " (available only in full version)"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1202, "text": "Create, browse, and extract ZIP archives."},
+    "IDS_ERRBZIP2": {"id": 1208, "text": "Error encountered in BZIP2 stream. The archive may have been corrupted."},
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "id": 1209,
+      "text": "The Central Directory of this archive containing the list of files is encrypted or compressed.\nThis is not supported."
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "id": 1210,
+      "text": ";Self-Extractor Settings\r\n\r\n;This is settings file for Self-Extractor.\r\n;\r\n;File format syntax:\r\n;\r\n"
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "id": 1211,
+      "text": ";Lines beginning with ';' character are treated as comments and are\r\n;ignored while processing settings file.\r\n;\r\n"
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "id": 1212,
+      "text": ";All variables except version are optional. If the variable isn't\r\n;found in the settings file, its default value is used.\r\n;Default values for language dependent variables (dlg_text, dlg_title,\r\n;button_text) are taken from the sfx package.\r\n;\r\n"
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "id": 1213,
+      "text": ";All string values, including null strings, should be enclosed in\r\n;double quotes. To enter double quotes in the string use two\r\n;subsequent double quotes.\r\n;\r\n;Numbers cannot be enclosed in double quotes.\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "id": 1214,
+      "text": "\r\n;version of the settings file, current version is 2\r\n;this is the only mandatory variable\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "id": 1215,
+      "text": "\r\n;target directory specification, it could be either absolute path\r\n;or relative path; relative path is relative to current directory\r\n;when sfx executable is launched\r\n"
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "id": 1216,
+      "text": ";you could also use predefined variables at the beginning (!)\r\n;of the 'target_dir' string:\r\n;\r\n"
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "id": 1217,
+      "text": ";  $(Temp)      temporary directory, should stand only alone\r\n;               in the target_dir field not followed by any path\r\n;               portion\r\n"
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "id": 1218,
+      "text": ";  $(ProgFiles) user's 'Program Files' folder\r\n;  $(WinDir)    windows directory\r\n;  $(SysDir)    system directory\r\n"
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "id": 1219,
+      "text": ";  $[variable]  value of an environment variable described by\r\n;               'variable'\r\n;  $<regkey>    value of registry key value described by 'regkey'\r\n;  e.g SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "id": 1220,
+      "text": "\r\n;specify whether the user can change a target directory when\r\n;unpacking\r\n;set its value to 1 if you want to enable this\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "id": 1221,
+      "text": "\r\n;specify whether to remove extracted files in the temporary folder\r\n;when a program specified by the 'command' variable is finished\r\n"
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "id": 1222,
+      "text": ";set its value to 1 if you want to remove the temporary files\r\n;use of this variable make sense only if 'target_dir' is set to\r\n;\"$(Temp)\", otherwise the value is ignored\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "id": 1223,
+      "text": "\r\n;specify whether to start extraction automatically when a user runs\r\n;self-extracting archive\r\n;set its value to 1 if you want the extraction to begin automatically\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "id": 1224,
+      "text": "\r\n;specify whether to show a message box notifying of the operation\r\n;success after files extracting is finished\r\n;set its value to 1 if you want to show operation summary\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "id": 1225,
+      "text": "\r\n;specify whether to show the main dialog of self-extractor\r\n;set its value to 1 if you don't want to show the main sfx dialog\r\n;use of this variable makes sense only if 'autostart' is set to 1,\r\n;otherwise the value is ignored\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "id": 1226,
+      "text": "\r\n;specify whether to overwrite automatically all files in target\r\n;directory\r\n;set its value to 1 if you want the files to be overwritten\r\n;automatically\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "id": 1227,
+      "text": "\r\n;specify whether to create target directory automatically without asking\r\n;user\r\n;set its value to 1 if you want the target directory to be created\r\n;automatically\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "id": 1228,
+      "text": "\r\n;program, http link or document to be run/opened when the files\r\n;extraction is successfully finished, the path is relative to the\r\n;extraction target directory, if you specify a program you can also\r\n;type in its arguments\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "id": 1229,
+      "text": "\r\n;sfx package to be used when creating self-extracting archive\r\n;relative path is relative to the directory with zip2sfx.exe\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "id": 1230,
+      "text": "\r\n;buttons in the optional message box\r\n;could be one of the following: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "id": 1231,
+      "text": "\r\n;type of the optional message box\r\n;could be one of the following: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "id": 1232,
+      "text": "\r\n;text and title of the optional message box, which is shown before\r\n;the extraction begins\r\n;if you don't want to display any message box leave both fields\r\n;empty (\"\")\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_TEXT": {"id": 1233, "text": "\r\n;text which will be displayed in the main self-extractor's dialog\r\n\r\n"},
+    "IDS_SFX_COMMENT_TITLE": {"id": 1234, "text": "\r\n;title of the main self-extractor's dialog\r\n\r\n"},
+    "IDS_SFX_COMMENT_BUTTON": {"id": 1235, "text": "\r\n;text in the extract button of the main sfx dialog\r\n\r\n"},
+    "IDS_SFX_COMMENT_VENDOR": {"id": 1236, "text": "\r\n;vendor name in bottom-left corner of main sfx dialog\r\n\r\n"},
+    "IDS_SFX_COMMENT_WWW": {"id": 1237, "text": "\r\n;www link in bottom-right corner of main sfx dialog\r\n\r\n"},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "id": 1238,
+      "text": "\r\n;files containing icon data, it can be either an ICO file or an PE\r\n;executable file (like win32 EXEs or DLLs) containing the icon\r\n;relative path is relative to the directory with zip2sfx.exe\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "id": 1239,
+      "text": "\r\n;positive value means the index of an icon in the executable file\r\n;specified by 'icon_file' variable\r\n;negative value means a resource ID of the icon\r\n;for ICO files the index is always 0 and its value is ignored\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "id": 1240,
+      "text": "\r\n;This option enables you to wait for another process than the process\r\n;you specified in the field 'Command'. After this process is finished\r\n;the self-extractor removes temporary files and then finishes itself.\r\n"
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "id": 1241,
+      "text": ";It is necessary only if the installation program launches another\r\n;executable which continues installation while the original installation\r\n;program is finished.\r\n"
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "id": 1242,
+      "text": ";In this manner behaves e.g like some versions of Install Shield.\r\n;This option is ignored unless 'remove_temp' is set to 1.\r\n\r\n"
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {"id": 1243, "text": "\r\n;requires administrative privileges to run on Windows Vista or later\r\n\r\n"},
+    "IDS_LISTINFO_PAKEDSIZE": {"id": 1250, "text": "Packed"},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"id": 1251, "text": "Packed size of file"},
+    "IDS_SIZE_KB": {"id": 1252, "text": "KB"},
+    "IDS_SIZE_MB": {"id": 1253, "text": "MB"},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {
+      "id": 1254,
+      "text": "The ZIP file uses data format which is not supported for modification by the current version of the ZIP plugin"
+    },
+    "IDS_WAITFOR_INFO": {
+      "id": 1255,
+      "text": "It is necessary only if the installation program launch another executable which continues installation while the original installation program is finished.\nIn this manner behaves e.g some versions of Install Shield."
+    },
+    "IDS_ZIP_TEXT_ENCODING": {"id": 1390, "text": "This text contains characters that cannot be stored using the current Windows code page."},
+    "IDS_ZIP_TEXT_LENGTH": {"id": 1391, "text": "This text exceeds the limit of %u encoded bytes. Shorten it and try again."},
+    "IDS_ZIP_TEXT_READ": {"id": 1392, "text": "Unable to read the text. Please try again."},
+    "IDS_ACTION_PALETTE": {"id": 12500, "text": "Command palette"},
+    "IDS_ACTION_FAVORITE_PREFIX": {"id": 12501, "text": "Favorites: "},
+    "IDS_ACTION_PACK_ADVANCED": {"id": 12510, "text": "Advanced..."},
+    "IDS_ACTION_PACK_CONFIGURATION": {"id": 12511, "text": "Configure..."},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"id": 12512, "text": "Set Defaults"},
+    "IDS_ACTION_VOLUME_BROWSE": {"id": 12513, "text": "Select Archive File"},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"id": 12514, "text": "Advanced..."},
+    "IDS_ACTION_TEXTS_RESET": {"id": 12515, "text": "Reset"},
+    "IDS_ACTION_FAVORITES_RENAME": {"id": 12516, "text": "Rename"},
+    "IDS_ACTION_FAVORITES_REMOVE": {"id": 12517, "text": "Remove"},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"id": 12518, "text": "Remove All"},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"id": 12519, "text": "Extract to"},
+    "IDS_ACTION_SFX_WAIT_FOR": {"id": 12520, "text": "Wait For..."},
+    "IDS_ACTION_SFX_TEXTS": {"id": 12521, "text": "Texts..."},
+    "IDS_ACTION_SFX_ICON": {"id": 12522, "text": "Change Icon..."},
+    "IDS_ACTION_SFX_EXPORT": {"id": 12523, "text": "Export Settings..."},
+    "IDS_ACTION_SFX_IMPORT": {"id": 12524, "text": "Import Settings..."},
+    "IDS_ACTION_SFX_PREVIEW": {"id": 12525, "text": "Preview SFX Dialog Box..."},
+    "IDS_ACTION_SFX_RESET_ALL": {"id": 12526, "text": "Reset All"},
+    "IDS_ACTION_SFX_RESET_VALUES": {"id": 12527, "text": "Reset Values"},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"id": 12528, "text": "Reset Texts"},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"id": 12529, "text": "Add to Favorites..."},
+    "IDS_ACTION_SFX_FAVORITES": {"id": 12530, "text": "Favorites"},
+    "IDS_ACTION_SFX_LAST_USED": {"id": 12531, "text": "Last Used"},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"id": 12532, "text": "Manage..."},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"id": 12533, "text": "Temporary Directory"},
+    "IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES": {"id": 12534, "text": "Program Files"},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"id": 12535, "text": "Windows Directory"},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"id": 12536, "text": "System Directory"},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"id": 12537, "text": "Environment Variable"},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"id": 12538, "text": "Registry Entry"},
+    "IDS_ACTION_COMMENT_SAVE": {"id": 12539, "text": "Save"},
+    "IDS_ACTION_PREVIEW_ABOUT": {"id": 12540, "text": "About"},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"id": 12541, "text": "Website"}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "id": 100,
+      "rect": [41, 41, 308, 201],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Extended Pack Options",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Archive:",
+          "rect": [17, 9, 30, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ARCHIVE",
+          "id": 101,
+          "class": "Static",
+          "text": "",
+          "rect": [50, 9, 250, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 24, 292, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_MULTIVOL",
+          "id": 102,
+          "class": "Button",
+          "text": "Create &multi-volume archive",
+          "rect": [17, 31, 106, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "&Volume Size:",
+          "rect": [167, 33, 46, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_VOLSIZE",
+          "id": 103,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [216, 31, 51, 110],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDC_UNITS",
+          "id": 111,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [272, 31, 27, 34],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_SEQNAME",
+          "id": 125,
+          "class": "Button",
+          "text": "&Name files sequentially",
+          "rect": [17, 45, 90, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 63, 292, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_SELFEXTR",
+          "id": 104,
+          "class": "Button",
+          "text": "Create &self-extracting archive",
+          "rect": [17, 70, 110, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_ADVANCED",
+          "id": 105,
+          "class": "Button",
+          "text": "&Advanced...",
+          "rect": [244, 70, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 3004,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 90, 292, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_ENCRYPT",
+          "id": 106,
+          "class": "Button",
+          "text": "&Encrypt files",
+          "rect": [17, 97, 53, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 3005,
+          "class": "Static",
+          "text": "&Password:",
+          "rect": [28, 113, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PASSWORD1",
+          "id": 107,
+          "class": "Edit",
+          "text": "",
+          "rect": [94, 111, 85, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 3006,
+          "class": "Static",
+          "text": "C&onfirm Password:",
+          "rect": [28, 129, 65, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PASSWORD2",
+          "id": 108,
+          "class": "Edit",
+          "text": "",
+          "rect": [94, 127, 85, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 3007,
+          "class": "Button",
+          "text": " Encryption Method ",
+          "rect": [188, 97, 111, 50],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_ENC_ZIP20",
+          "id": 121,
+          "class": "Button",
+          "text": "&ZIP 2.0 compatible (weak)",
+          "rect": [193, 108, 101, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_GROUP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_ENC_AES128",
+          "id": 122,
+          "class": "Button",
+          "text": "&128-bit AES",
+          "rect": [193, 120, 53, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_ENC_AES256",
+          "id": 123,
+          "class": "Button",
+          "text": "&256-bit AES",
+          "rect": [193, 132, 55, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 3008,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 154, 292, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_DONTSHOW",
+          "id": 110,
+          "class": "Button",
+          "text": "&Don't show this dialog box again (you can change it later in config dialog)",
+          "rect": [17, 161, 260, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [32, 180, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [95, 180, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CONFIG",
+          "id": 109,
+          "class": "Button",
+          "text": "&Configure...",
+          "rect": [158, 180, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [221, 180, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CONFIG": {
+      "id": 112,
+      "rect": [50, 37, 312, 277],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "ZIP Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Unpacking",
+          "rect": [7, 6, 38, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "",
+          "rect": [46, 10, 261, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_AUTOEXPANDMV",
+          "id": 145,
+          "class": "Button",
+          "text": "&Automatically expand multi-volume archives stored on fixed disk",
+          "rect": [14, 17, 232, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "Packing",
+          "rect": [7, 35, 28, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "",
+          "rect": [36, 39, 271, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_BACKUP",
+          "id": 114,
+          "class": "Button",
+          "text": "Use &temporary copy of archive for its modifications (recommended, crash immune)",
+          "rect": [14, 46, 290, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NOEMPTYDIRS",
+          "id": 115,
+          "class": "Button",
+          "text": "Don't store &empty directories in ZIP archive",
+          "rect": [14, 58, 157, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SETFILETIME",
+          "id": 174,
+          "class": "Button",
+          "text": "Set archive time to the &newest file time when modifying archive",
+          "rect": [14, 70, 240, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_WINZIPNAMES",
+          "id": 118,
+          "class": "Button",
+          "text": "Use WinZip compatible file names for multi-volume archives (except for self-",
+          "rect": [14, 82, 279, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 3004,
+          "class": "Static",
+          "text": "extracting archives, which always use Sally naming conventions)",
+          "rect": [26, 94, 262, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 3005,
+          "class": "Static",
+          "text": "Compression &level (0 - 9, 9 best compression, longest time):",
+          "rect": [14, 107, 203, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LEVEL",
+          "id": 116,
+          "class": "Edit",
+          "text": "",
+          "rect": [218, 105, 16, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 3006,
+          "class": "Static",
+          "text": "Default &self-extractor language:",
+          "rect": [14, 120, 109, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LANGUAGE",
+          "id": 163,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [124, 118, 64, 57],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_SORT", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 3007,
+          "class": "Static",
+          "text": "Confirmations",
+          "rect": [7, 136, 48, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 3008,
+          "class": "Static",
+          "text": "",
+          "rect": [55, 140, 252, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 3009,
+          "class": "Button",
+          "text": "When SFX language changes",
+          "rect": [14, 148, 259, 49],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_ASK",
+          "id": 251,
+          "class": "Button",
+          "text": "Al&ways ask before changing texts",
+          "rect": [20, 158, 171, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_REPLACE",
+          "id": 252,
+          "class": "Button",
+          "text": "Automatically &replace texts with their default values",
+          "rect": [20, 170, 212, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LEAVE",
+          "id": 253,
+          "class": "Button",
+          "text": "Don't ask and leave always texts &unchanged",
+          "rect": [20, 182, 200, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SHOWEXOPTIONS",
+          "id": 117,
+          "class": "Button",
+          "text": "Display dialog box with extended &options before packing",
+          "rect": [14, 200, 202, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_11",
+          "id": 3010,
+          "class": "Static",
+          "text": "Panel settings",
+          "rect": [7, 217, 49, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_12",
+          "id": 3011,
+          "class": "Static",
+          "text": "",
+          "rect": [56, 221, 251, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_CFG_LISTINFOPACKEDSIZE",
+          "id": 123,
+          "class": "Button",
+          "text": "Show column \"&Packed\" when listing archive",
+          "rect": [14, 228, 220, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_13",
+          "id": 3012,
+          "class": "Static",
+          "text": "",
+          "rect": [6, 247, 301, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [42, 256, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [101, 256, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_DEFAULT",
+          "id": 113,
+          "class": "Button",
+          "text": "Set &Defaults",
+          "rect": [160, 256, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [219, 256, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_PASSWORD": {
+      "id": 123,
+      "rect": [6, 15, 271, 74],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Enter ZIP Password",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_LOCK",
+          "id": 124,
+          "class": "Static",
+          "text": "",
+          "rect": [21, 10, 18, 20],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_ICON"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "This file is encrypted. Please enter password for decryption.",
+          "rect": [57, 10, 202, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "File:",
+          "rect": [57, 23, 17, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FILE",
+          "id": 121,
+          "class": "Static",
+          "text": "",
+          "rect": [77, 23, 182, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "&Password:",
+          "rect": [57, 36, 37, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PASSWORD",
+          "id": 120,
+          "class": "Edit",
+          "text": "",
+          "rect": [97, 34, 162, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [20, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_SKIP",
+          "id": 118,
+          "class": "Button",
+          "text": "&Skip",
+          "rect": [80, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_SKIPALL",
+          "id": 119,
+          "class": "Button",
+          "text": "S&kip All",
+          "rect": [140, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [200, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_LOWFREESPACE": {
+      "id": 126,
+      "rect": [13, 54, 355, 94],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Low Disk Free Space",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_TEXT",
+          "id": 134,
+          "class": "Static",
+          "text": "Warning: Free space on the disk is smaller than the volume size you have specified.",
+          "rect": [58, 9, 283, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Path:",
+          "rect": [6, 26, 47, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_PATH",
+          "id": 130,
+          "class": "Static",
+          "text": "",
+          "rect": [58, 26, 284, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "Free Space:",
+          "rect": [6, 39, 47, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_FREESPACE",
+          "id": 131,
+          "class": "Static",
+          "text": "",
+          "rect": [58, 39, 284, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "Volume Size:",
+          "rect": [6, 52, 47, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_VOLUMESIZE",
+          "id": 133,
+          "class": "Static",
+          "text": "",
+          "rect": [58, 52, 284, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_IGNORE",
+          "id": 127,
+          "class": "Button",
+          "text": "&Ignore",
+          "rect": [58, 73, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_ALL",
+          "id": 128,
+          "class": "Button",
+          "text": "Ignore &All",
+          "rect": [121, 73, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_RETRY",
+          "id": 129,
+          "class": "Button",
+          "text": "&Retry",
+          "rect": [184, 73, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [247, 73, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CHANGEDISK": {
+      "id": 135,
+      "rect": [24, 40, 199, 77],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Change Disk",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_CHDISKTEXT",
+          "id": 136,
+          "class": "Static",
+          "text": "",
+          "rect": [13, 8, 173, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Press OK when ready.",
+          "rect": [13, 39, 173, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [44, 57, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [104, 57, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_OVERWRITE": {
+      "id": 137,
+      "rect": [6, 15, 350, 79],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Confirm File Overwrite",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Overwrite file:",
+          "rect": [6, 14, 50, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_FILE",
+          "id": 121,
+          "class": "Static",
+          "text": "",
+          "rect": [61, 14, 269, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FILEATTR",
+          "id": 140,
+          "class": "Static",
+          "text": "",
+          "rect": [61, 24, 269, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "File already exists on the disk. Overwrite?",
+          "rect": [61, 39, 174, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_YES",
+          "id": 138,
+          "class": "Button",
+          "text": "&Yes",
+          "rect": [63, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_ALL",
+          "id": 128,
+          "class": "Button",
+          "text": "&All",
+          "rect": [121, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_RETRY",
+          "id": 129,
+          "class": "Button",
+          "text": "&Retry",
+          "rect": [179, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [237, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CHANGEDISK2": {
+      "id": 141,
+      "rect": [24, 40, 210, 108],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "ZIP",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "This file is either a part of the multi-volume archive or is corrupted.",
+          "rect": [13, 8, 184, 16],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "If you believe, it should be a multi-volume archive, please insert a disk with the last part of the archive or locate the file on the fixed disk. Press OK when ready.",
+          "rect": [13, 31, 184, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "&Last part of the archive:",
+          "rect": [13, 61, 89, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FILENAME",
+          "id": 142,
+          "class": "Edit",
+          "text": "",
+          "rect": [13, 71, 168, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_BROWSE",
+          "id": 141,
+          "class": "Button",
+          "text": "...",
+          "rect": [185, 71, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [50, 89, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [110, 89, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CHANGEDISK3": {
+      "id": 142,
+      "rect": [24, 40, 210, 132],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Change Disk",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_CHDISKTEXT",
+          "id": 136,
+          "class": "Static",
+          "text": "",
+          "rect": [13, 8, 184, 16],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Press OK when ready.",
+          "rect": [13, 31, 184, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_SEQNAME",
+          "id": 125,
+          "class": "Button",
+          "text": "Files are named &sequentially",
+          "rect": [13, 43, 135, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_WINZIP",
+          "id": 126,
+          "class": "Button",
+          "text": "Disk numbers in &extension",
+          "rect": [13, 55, 114, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_PROCEEDALL",
+          "id": 143,
+          "class": "Button",
+          "text": "Proceed &all volumes without asking",
+          "rect": [13, 67, 129, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "&File name:",
+          "rect": [13, 84, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FILENAME",
+          "id": 142,
+          "class": "Edit",
+          "text": "",
+          "rect": [13, 94, 168, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_BROWSE",
+          "id": 141,
+          "class": "Button",
+          "text": "...",
+          "rect": [185, 94, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [49, 112, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [111, 112, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_ADVANCEDSE": {
+      "id": 146,
+      "rect": [37, 14, 305, 303],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Self-Extractor Settings",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "",
+          "rect": [0, 0, 305, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Button",
+          "text": "Directory to extract files to",
+          "rect": [7, 7, 292, 89],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "E&xtract to:",
+          "rect": [20, 19, 38, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TARGETDIR",
+          "id": 193,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 29, 249, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NOHIDESEL", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_SPECDIR",
+          "id": 200,
+          "class": "Button",
+          "text": ">",
+          "rect": [272, 29, 12, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "Note: You can enter a relative path, which will be combined with the current directory when the self-extractor is run, or a full path. Leave the field blank for extraction to the current directory.",
+          "rect": [20, 47, 252, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ALLOWUSER",
+          "id": 162,
+          "class": "Button",
+          "text": "Allow &user to change the directory",
+          "rect": [20, 77, 146, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 3004,
+          "class": "Static",
+          "text": "&Execute command or open document:",
+          "rect": [20, 113, 132, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_EXECUTE",
+          "id": 150,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 123, 264, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_REMOVE",
+          "id": 213,
+          "class": "Button",
+          "text": "&Remove extracted files",
+          "rect": [20, 139, 131, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_WAITFOR",
+          "id": 192,
+          "class": "Button",
+          "text": "&Wait For...",
+          "rect": [234, 138, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 3005,
+          "class": "Button",
+          "text": "Interface",
+          "rect": [7, 163, 292, 53],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_TEXTS",
+          "id": 191,
+          "class": "Button",
+          "text": "&Texts...",
+          "rect": [20, 177, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 3006,
+          "class": "Static",
+          "text": "&Language:",
+          "rect": [20, 198, 38, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LANGUAGE",
+          "id": 163,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [74, 196, 64, 57],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_SORT", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 3007,
+          "class": "Static",
+          "text": "Icon:",
+          "rect": [170, 198, 20, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_EXEICON",
+          "id": 159,
+          "class": "Static",
+          "text": "",
+          "rect": [193, 194, 19, 18],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CHANGEICON",
+          "id": 160,
+          "class": "Button",
+          "text": "Change &Icon...",
+          "rect": [220, 196, 64, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 3008,
+          "class": "Button",
+          "text": "Confirmations and other options",
+          "rect": [7, 221, 292, 57],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_AUTO",
+          "id": 155,
+          "class": "Button",
+          "text": "Start extracti&on automatically",
+          "rect": [20, 234, 111, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_HIDEMAINDLG",
+          "id": 157,
+          "class": "Button",
+          "text": "&Hide main self-extractor's dialog box",
+          "rect": [20, 246, 134, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_AUTODIR",
+          "id": 161,
+          "class": "Button",
+          "text": "Automatically &create target directory",
+          "rect": [20, 258, 135, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SUMDLG",
+          "id": 158,
+          "class": "Button",
+          "text": "Show operation &summary dialog box",
+          "rect": [160, 234, 135, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_OVEWRITE",
+          "id": 154,
+          "class": "Button",
+          "text": "Overwrite files &automatically",
+          "rect": [160, 246, 108, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_REQSADMIN",
+          "id": 256,
+          "class": "Button",
+          "text": "Requires administrative &privileges ",
+          "rect": [160, 258, 127, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [66, 283, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [127, 283, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [188, 283, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 3009,
+          "class": "Button",
+          "text": "After extraction is finished",
+          "rect": [7, 101, 292, 57],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        }
+      ]
+    },
+    "IDD_OVERWRITE2": {
+      "id": 152,
+      "rect": [6, 15, 350, 79],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Confirm File Overwrite",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Overwrite file:",
+          "rect": [6, 14, 50, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_FILE",
+          "id": 121,
+          "class": "Static",
+          "text": "",
+          "rect": [61, 14, 269, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FILEATTR",
+          "id": 140,
+          "class": "Static",
+          "text": "",
+          "rect": [61, 24, 269, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "File already exists on the disk. Overwrite?",
+          "rect": [61, 39, 174, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_YES",
+          "id": 138,
+          "class": "Button",
+          "text": "&Yes",
+          "rect": [89, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_NO_",
+          "id": 153,
+          "class": "Button",
+          "text": "&No",
+          "rect": [150, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [211, 56, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_RENAMEFAVSET": {
+      "id": 166,
+      "rect": [100, 37, 194, 99],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "New Favorite Settings",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "&Name:",
+          "rect": [14, 8, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_NAME",
+          "id": 167,
+          "class": "Edit",
+          "text": "",
+          "rect": [14, 18, 164, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "Note: To define menu hot-key for this favorite settings type ampersand (&&) just before the character you want to be the hot-key.",
+          "rect": [14, 41, 161, 24],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "",
+          "rect": [7, 74, 181, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [39, 80, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [99, 80, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CREATESFX": {
+      "id": 170,
+      "rect": [6, 15, 204, 113],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Create Self-Extracting Archive",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_SOURCE",
+          "id": 172,
+          "class": "Static",
+          "text": "&Create a self-extracting archive from the archive:",
+          "rect": [16, 11, 167, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ARCHIVE",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [16, 21, 172, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_TARGET",
+          "id": 173,
+          "class": "Static",
+          "text": "&File name of the new self-extracting archive:",
+          "rect": [16, 39, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_NEWARCHIVE",
+          "id": 171,
+          "class": "Edit",
+          "text": "",
+          "rect": [16, 49, 172, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_ADVANCED",
+          "id": 105,
+          "class": "Button",
+          "text": "&Advanced...",
+          "rect": [128, 68, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "",
+          "rect": [7, 87, 191, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [18, 94, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [77, 94, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [136, 94, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_COMMENT": {
+      "id": 180,
+      "rect": [9, 34, 340, 180],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "WS_THICKFRAME", "WS_MINIMIZEBOX", "WS_MAXIMIZEBOX", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "ZIP Archive Comment",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "menu": "IDM_COMMENTMENU",
+      "controls": [
+        {
+          "name": "IDC_COMMENT",
+          "id": 181,
+          "class": "Edit",
+          "text": "",
+          "rect": [0, 0, 340, 180],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_HSCROLL", "WS_TABSTOP", "ES_WANTRETURN", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        }
+      ]
+    },
+    "IDD_SFXTEXTS": {
+      "id": 190,
+      "rect": [94, 18, 260, 352],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Self-Extractor Texts",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Button",
+          "text": "Message Box ",
+          "rect": [8, 5, 245, 158],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "This message box is displayed before the main dialog box and before unpacking begins.",
+          "rect": [20, 18, 221, 16],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "Leave the fields 'Title' and 'Message' empty if you don't want to display any message.",
+          "rect": [20, 38, 221, 16],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "&Buttons:",
+          "rect": [20, 61, 30, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_MBOXBUTTONS",
+          "id": 196,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [53, 59, 94, 70],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 3004,
+          "class": "Static",
+          "text": "&Type:",
+          "rect": [20, 77, 22, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_MBOXICON",
+          "id": 197,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [53, 75, 94, 70],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 3005,
+          "class": "Static",
+          "text": "Tit&le:",
+          "rect": [20, 92, 145, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_MBOXTITLE",
+          "id": 194,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 102, 221, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 3006,
+          "class": "Static",
+          "text": "&Message:",
+          "rect": [20, 117, 34, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_MBOXTEXT",
+          "id": 11,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 127, 221, 29],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_WANTRETURN", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 3007,
+          "class": "Button",
+          "text": "Main Dialog Box",
+          "rect": [8, 169, 245, 158],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 3008,
+          "class": "Static",
+          "text": "Titl&e:",
+          "rect": [20, 179, 28, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TITLE",
+          "id": 161,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 189, 221, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 3009,
+          "class": "Static",
+          "text": "Text &displayed in the dialog box:",
+          "rect": [20, 205, 112, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TEXT",
+          "id": 134,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 215, 221, 29],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_WANTRETURN", "ES_AUTOHSCROLL", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_11",
+          "id": 3010,
+          "class": "Static",
+          "text": "Text in the 'E&xtract' button:",
+          "rect": [20, 247, 94, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_BUTTONTEXT",
+          "id": 165,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 257, 68, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDS_VENDOR",
+          "id": 195,
+          "class": "Static",
+          "text": "&Vendor name:",
+          "rect": [20, 272, 174, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_VENDOR",
+          "id": 199,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 282, 184, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDS_WWW",
+          "id": 201,
+          "class": "Static",
+          "text": "&WWW link:",
+          "rect": [20, 297, 174, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_WWW",
+          "id": 202,
+          "class": "Edit",
+          "text": "",
+          "rect": [20, 307, 108, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [24, 333, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [78, 333, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_RESET",
+          "id": 198,
+          "class": "Button",
+          "text": "&Reset",
+          "rect": [132, 333, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [186, 333, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_MANFAVS": {
+      "id": 210,
+      "rect": [59, 61, 220, 123],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Manage Favorites",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "&Favorites:",
+          "rect": [9, 4, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FAVORITIES",
+          "id": 211,
+          "class": "ListBox",
+          "text": "",
+          "rect": [9, 14, 142, 100],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_HSCROLL", "WS_TABSTOP", "LBS_NOINTEGRALHEIGHT", "LBS_HASSTRINGS", "LBS_NOTIFY"]
+        },
+        {
+          "name": "IDC_RENAME",
+          "id": 212,
+          "class": "Button",
+          "text": "Re&name",
+          "rect": [161, 13, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_REMOVE",
+          "id": 213,
+          "class": "Button",
+          "text": "&Remove",
+          "rect": [161, 32, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_REMOVEALL",
+          "id": 214,
+          "class": "Button",
+          "text": "Remove &All",
+          "rect": [161, 51, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Close",
+          "rect": [161, 100, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_WAITFOR": {
+      "id": 220,
+      "rect": [15, 24, 227, 147],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Wait For",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "This option enables you to wait for another process than the process you specified in the field 'Command'. After this process is finished the self-extractor remove temporary files and finish itself.",
+          "rect": [12, 9, 200, 32],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "",
+          "rect": [12, 49, 200, 32],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "&Filename of the executable:",
+          "rect": [12, 89, 103, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FILENAME",
+          "id": 142,
+          "class": "Edit",
+          "text": "",
+          "rect": [12, 99, 200, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "",
+          "rect": [3, 121, 221, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [28, 128, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [88, 128, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [148, 128, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CHANGELANG": {
+      "id": 250,
+      "rect": [6, 15, 248, 114],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Change Self-Extractor Texts",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "You have changed the self-extractor language, do you wish the custom texts you entered in the 'Self-Extractor Texts' dialog box to be changed to their default values corresponding with the language you selected?",
+          "rect": [11, 8, 214, 32],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Yes",
+          "rect": [40, 48, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "No",
+          "rect": [99, 48, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [158, 48, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "",
+          "rect": [3, 70, 242, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_ASK",
+          "id": 251,
+          "class": "Button",
+          "text": "Always &ask before changing texts",
+          "rect": [11, 74, 127, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_REPLACE",
+          "id": 252,
+          "class": "Button",
+          "text": "Automatically &replace texts with their default values in the future",
+          "rect": [11, 86, 228, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LEAVE",
+          "id": 253,
+          "class": "Button",
+          "text": "Don't ask in the future and leave always texts &unchanged",
+          "rect": [11, 98, 205, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        }
+      ]
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "id": 400,
+      "items": [
+        {
+          "popup": "&File",
+          "items": [
+            {"name": "CM_SFX_EXPORT", "id": 401, "text": "&Export Settings...\tCtrl+E"},
+            {"name": "CM_SFX_IMPORT", "id": 402, "text": "&Import Settings...\tCtrl+I"}
+          ]
+        },
+        {
+          "popup": "&View",
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "id": 403, "text": "Pre&view SFX Dialog Box...\tCtr+V"}
+          ]
+        },
+        {
+          "popup": "&Options",
+          "items": [
+            {"name": "CM_SFX_RESETALL", "id": 404, "text": "&Reset All\tCtrl+Shift+R"},
+            {"name": "CM_SFX_RESETVALUES", "id": 405, "text": "Reset &Values\tCtrl+R"},
+            {"name": "CM_SFX_RESETTEXTS", "id": 406, "text": "Reset &Texts\tCtrl+T"},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "id": 407, "text": "&Add to Favorites...\tCtrl+A"},
+            {"name": "CM_SFX_FAVORITIES", "id": 408, "text": "&Favorites\tCtrl+F"},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "id": 409, "text": "&Last Used\tCtrl+L"}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "id": 800,
+      "items": [
+        {
+          "popup": "",
+          "items": [
+            {"name": "CM_FAVRENAME", "id": 801, "text": "&Rename"},
+            {"name": "CM_FAVDELETE", "id": 802, "text": "&Delete"},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "id": 803, "text": "Remove &All"}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "id": 850,
+      "items": [
+        {
+          "popup": "&File",
+          "items": [
+            {"name": "CM_SAVE", "id": 851, "text": "&Save"},
+            {"separator": true},
+            {"name": "CM_CLOSE", "id": 852, "text": "&Close\tAlt+F4"}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "id": 860,
+      "items": [
+        {
+          "popup": "",
+          "items": [
+            {"name": "CM_TEMP", "id": 861, "text": "&Temporary Directory"},
+            {"name": "CM_PROGFILES", "id": 862, "text": "&Program Files"},
+            {"name": "CM_WINDIR", "id": 863, "text": "&Windows Directory"},
+            {"name": "CM_SYSDIR", "id": 864, "text": "&System Directory"},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "id": 865, "text": "&Environment Variable"},
+            {"name": "CM_REGENTRY", "id": 866, "text": "&Registry Entry"}
+          ]
+        }
+      ]
+    }
+  }
+}

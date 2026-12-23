@@ -5,6 +5,9 @@
 #include "precomp.h"
 
 #include "ui/IPrompter.h"
+#include "common/ui/WaitWindowLayout.h"
+#include "common/DriveInfoTexts.h"
+#include "common/PaneFilterSetting.h"
 #include "common/IFileSystem.h"
 #include "common/SalPathWide.h"
 #include "common/unicode/helpers.h"
@@ -310,12 +313,23 @@ void CFilterDialog::Validate(CTransferInfo& ti)
     if (useFilter)
     {
         const std::wstring candidate = GetWindowTextStringW(GetDlgItem(HWindow, IDE_FILTER));
-        CMaskGroup candidateMasks(candidate.c_str(), Filter->GetExtendedMode());
         int errorPos = 0;
-        // An enabled blank filter would match no files. Empty mask groups remain
-        // valid for other callers; require an actual mask in this dialog only.
-        if (candidate.find_first_not_of(L" ") == std::wstring::npos ||
-            !candidateMasks.PrepareMasks(errorPos))
+        bool valid = candidate.find_first_not_of(L" ") != std::wstring::npos;
+        if (valid)
+        {
+            if (!Filter->GetExtendedMode())
+            {
+                const PaneFilterCheck check = PaneFilterValidate(true, candidate);
+                valid = check.valid;
+                errorPos = check.errorPos;
+            }
+            else
+            {
+                CMaskGroup candidateMasks(candidate.c_str(), TRUE);
+                valid = candidateMasks.PrepareMasks(errorPos) != FALSE;
+            }
+        }
+        if (!valid)
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_INCORRECTSYNTAX));
             COMBOBOXINFO combo = {sizeof(combo)};
@@ -756,46 +770,7 @@ void CCopyMoveMoreDialog::Transfer(CTransferInfo& ti)
 
 BOOL GetSpeedLimit(int sel, wchar_t* speedLimitText, DWORD* returnSpeedLimit)
 {
-    if (sel >= 0 && sel <= 3)
-    {
-        __int64 speedLimit = 0;
-        wchar_t* s = speedLimitText;
-        while (*s != 0 && *s <= ' ')
-            s++;
-        while (*s >= '0' && *s <= '9')
-        {
-            speedLimit = 10 * speedLimit + (*s - '0');
-            if (speedLimit - 1 > 0xFFFFFFFF)
-                break;
-            s++;
-        }
-        while (*s != 0 && *s <= ' ')
-            s++;
-        if (*s == 0)
-        {
-            switch (sel)
-            {
-            case 1:
-                speedLimit *= 1024;
-                break;
-            case 2:
-                speedLimit *= 1024 * 1024;
-                break;
-            case 3:
-                speedLimit *= 1024 * 1024 * 1024;
-                break;
-            }
-            if (speedLimit - 1 == 0xFFFFFFFF)
-                speedLimit--; // treat 4GB as 0xFFFFFFFF, otherwise we cannot store the number
-            if (speedLimit > 0 && speedLimit <= 0xFFFFFFFF)
-            {
-                if (returnSpeedLimit != NULL)
-                    *returnSpeedLimit = (DWORD)speedLimit;
-                return TRUE;
-            }
-        }
-    }
-    return FALSE;
+    return SalSpeedLimitFromText(sel, speedLimitText, returnSpeedLimit); // common/SpeedLimit.h, shared with the Qt frontend
 }
 
 void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
@@ -839,30 +814,10 @@ void CCopyMoveMoreDialog::TransferCriteriaControls(CTransferInfo& ti)
     }
     if (ti.Type == ttDataToWindow)
     {
-        DWORD speedLimNum = Configuration.LastUsedSpeedLimit;
-        if (Criteria->UseSpeedLimit)
-            speedLimNum = Criteria->SpeedLimit;
+        DWORD speedLimNum = 0;
         int speedLimUnits = 0;
-        if (speedLimNum == 0xFFFFFFFF)
-        {
-            speedLimNum = 4;
-            speedLimUnits = 3;
-        }
-        else
-        {
-            while (speedLimNum % 1024 == 0)
-            {
-                speedLimNum /= 1024;
-                speedLimUnits++;
-                if (speedLimNum == 0 || speedLimUnits > 3) // cannot happen, just for peace of mind
-                {
-                    TRACE_E("CCopyMoveMoreDialog::TransferCriteriaControls(): unexpected situation!");
-                    speedLimNum = 4;
-                    speedLimUnits = 3;
-                    break;
-                }
-            }
-        }
+        SalSpeedLimitToText(Criteria->UseSpeedLimit ? Criteria->SpeedLimit : Configuration.LastUsedSpeedLimit, speedLimNum,
+                            speedLimUnits); // common/SpeedLimit.h, shared with the Qt frontend
 
         HWND speedLimitUnits = GetDlgItem(HWindow, IDC_CM_SPEEDLIMITUNITS);
         SendMessageW(speedLimitUnits, CB_RESETCONTENT, 0, 0);
@@ -1432,40 +1387,12 @@ CChangeDirDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 static bool GetNetworkConnectionTextW(const std::wstring& localName, std::wstring& remoteName)
 {
-    DWORD capacity = 256;
-    for (;;)
-    {
-        remoteName.assign(capacity, L'\0');
-        DWORD length = capacity;
-        const DWORD result = WNetGetConnectionW(localName.c_str(), remoteName.data(), &length);
-        if (result == NO_ERROR)
-        {
-            remoteName.resize(wcslen(remoteName.c_str()));
-            return true;
-        }
-        if (result != ERROR_MORE_DATA)
-            return false;
-        capacity = length > capacity ? length : capacity * 2;
-    }
+    return gNetworkResources->GetConnection(localName.c_str(), remoteName) == NO_ERROR;
 }
 
 static bool GetNetworkUserTextW(const std::wstring& localName, std::wstring& userName)
 {
-    DWORD capacity = 256;
-    for (;;)
-    {
-        userName.assign(capacity, L'\0');
-        DWORD length = capacity;
-        const DWORD result = WNetGetUserW(localName.c_str(), userName.data(), &length);
-        if (result == NO_ERROR)
-        {
-            userName.resize(wcslen(userName.c_str()));
-            return true;
-        }
-        if (result != ERROR_MORE_DATA)
-            return false;
-        capacity = length > capacity ? length : capacity * 2;
-    }
+    return gNetworkResources->GetConnectionUser(localName.c_str(), userName) == NO_ERROR;
 }
 
 CDriveInfo::CDriveInfo(HWND parent, const wchar_t* path, CObjectOrigin origin)
@@ -1516,152 +1443,180 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
     CALL_STACK_MESSAGE1("CDriveInfo::Transfer()");
     if (ti.Type == ttDataToWindow)
     {
-        BOOL err;
         //---  GetVolumeInformation
         std::wstring volumeName;
         std::wstring volumePathWithBackslash;
-        DWORD volumeSerialNumber;
-        DWORD maximumComponentLength;
-        DWORD fileSystemFlags;
+        DWORD volumeSerialNumber = 0;
+        DWORD maximumComponentLength = 0;
+        DWORD fileSystemFlags = 0;
         std::wstring fileSystemName;
         std::wstring junctionOrSymlinkTgt;
-        int linkType;
+        int linkType = 0;
         // MyGetVolumeInformationW (consts.h:1044) returns its two path outputs
         // as std::wstring* rather than caller buffers, so they are received into locals and
         // copied into dynamically owned UTF-16 values used by every later operation.
         std::wstring rootReparseW, junctionTgtW;
-        err = (MyGetVolumeInformationW(VolumePath.c_str(), &rootReparseW, &junctionTgtW, &linkType,
-                                       &volumeName, &volumeSerialNumber, &maximumComponentLength,
-                                       &fileSystemFlags, &fileSystemName) == 0);
+        const bool volumeKnown = (MyGetVolumeInformationW(VolumePath.c_str(), &rootReparseW, &junctionTgtW, &linkType,
+                                                          &volumeName, &volumeSerialNumber, &maximumComponentLength,
+                                                          &fileSystemFlags, &fileSystemName) != 0);
         volumePathWithBackslash = std::move(rootReparseW);
         junctionOrSymlinkTgt = std::move(junctionTgtW);
         VolumePath = volumePathWithBackslash;
         SalPathAddBackslashW(volumePathWithBackslash);
-        //---  GetVolumeInformation - display
-        if (!err)
+
+        std::wstring mountPoint;
+        std::wstring guidPath;
+        if (volumeKnown)
         {
-            SetWindowTextW(GetDlgItem(HWindow, IDE_VOLNAME), volumeName.c_str());
             OldVolumeName = volumeName;
-
-            std::wstring mountPoint;
-            std::wstring guidPath;
-            if (GetResolvedPathMountPointAndGUIDW(VolumePath.c_str(), &mountPoint, &guidPath))
-            {
-                SetWindowTextW(GetDlgItem(HWindow, IDT_MOUNTPOINT), mountPoint.c_str());
-                SetWindowTextW(GetDlgItem(HWindow, IDT_GUIDPATH), guidPath.c_str());
-            }
-
-            std::wstring titlePath = VolumePath;
-            if (!titlePath.empty() && titlePath.back() == L'\\')
-                titlePath.pop_back();
-            const std::wstring title = L"(" + titlePath + L") " + GetWindowTextStringW(HWindow);
-            SetWindowTextW(HWindow, title.c_str());
-
-            const std::wstring serialNumber = FormatStrW(
-                L"%04X-%04X", HIWORD(volumeSerialNumber), LOWORD(volumeSerialNumber));
-            SetWindowTextW(GetDlgItem(HWindow, IDT_VOLSERNUM), serialNumber.c_str());
-
-            SetWindowTextW(GetDlgItem(HWindow, IDT_LONGNAMES),
-                           (maximumComponentLength > 100) ? LoadStrW(IDS_INFODLGYES)
-                                                          : LoadStrW(IDS_INFODLGNO));
-
-            std::wstring flagsText;
-            const auto appendFlag = [&flagsText](const wchar_t* flag) {
-                if (!flagsText.empty())
-                    flagsText.append(L", ");
-                flagsText.append(flag);
-            };
-            if (fileSystemFlags & FS_CASE_IS_PRESERVED)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG1));
-            if (fileSystemFlags & FS_CASE_SENSITIVE)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG2));
-            if (fileSystemFlags & FS_UNICODE_STORED_ON_DISK)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG3));
-            if (fileSystemFlags & FS_PERSISTENT_ACLS)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG4));
-            if (fileSystemFlags & FS_FILE_COMPRESSION)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG5));
-            if (fileSystemFlags & FS_VOL_IS_COMPRESSED)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG6));
-            if (fileSystemFlags & FILE_NAMED_STREAMS)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG7));
-            if (fileSystemFlags & FILE_READ_ONLY_VOLUME)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG8));
-            if (fileSystemFlags & FILE_SUPPORTS_ENCRYPTION)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG9));
-            if (fileSystemFlags & FILE_SUPPORTS_OBJECT_IDS)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG10));
-            if (fileSystemFlags & FILE_SUPPORTS_REPARSE_POINTS)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG11));
-            if (fileSystemFlags & FILE_SUPPORTS_SPARSE_FILES)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG12));
-            if (fileSystemFlags & FILE_VOLUME_QUOTAS)
-                appendFlag(LoadStrW(IDS_INFODLGFLAG13));
-            SetWindowTextW(GetDlgItem(HWindow, IDT_FILESYSTEMFLAGS), flagsText.c_str());
-
-            SetWindowTextW(GetDlgItem(HWindow, IDT_FILESYSTEMNAME), fileSystemName.c_str());
+            GetResolvedPathMountPointAndGUIDW(VolumePath.c_str(), &mountPoint, &guidPath);
         }
+
         //---  GetDiskFreeSpace
-        DWORD sectorsPerCluster;
-        DWORD bytesPerSector;
-        DWORD numberOfFreeClusters;
-        DWORD totalNumberOfClusters;
-        err = (MyGetDiskFreeSpaceW(volumePathWithBackslash.c_str(), &sectorsPerCluster,
-                                   &bytesPerSector, &numberOfFreeClusters, &totalNumberOfClusters) == 0);
+        DWORD sectorsPerCluster = 0;
+        DWORD bytesPerSector = 0;
+        DWORD numberOfFreeClusters = 0;
+        DWORD totalNumberOfClusters = 0;
+        const bool geometryKnown = (MyGetDiskFreeSpaceW(volumePathWithBackslash.c_str(), &sectorsPerCluster,
+                                                        &bytesPerSector, &numberOfFreeClusters, &totalNumberOfClusters) != 0);
 
-        CQuadWord diskTotalBytes = CQuadWord(-1, -1), diskFreeBytes;
-        ULARGE_INTEGER availBytes, totalBytes, freeBytes;
-        if (GetDiskFreeSpaceExW(volumePathWithBackslash.c_str(), &availBytes, &totalBytes, &freeBytes))
+        bool spaceKnown = false;
+        uint64_t availBytes = 0, totalBytes = 0;
+        if (gFileSystem->GetDiskFree(volumePathWithBackslash.c_str(), &availBytes, &totalBytes).success)
         {
-            diskTotalBytes.Value = (unsigned __int64)totalBytes.QuadPart;
-            diskFreeBytes.Value = (unsigned __int64)availBytes.QuadPart;
+            spaceKnown = true;
         }
-        if (diskTotalBytes == CQuadWord(-1, -1) && !err)
+        else if (geometryKnown)
         {
-            diskTotalBytes = CQuadWord(bytesPerSector, 0) * CQuadWord(sectorsPerCluster, 0) *
-                             CQuadWord(totalNumberOfClusters, 0);
-            diskFreeBytes = CQuadWord(bytesPerSector, 0) * CQuadWord(sectorsPerCluster, 0) *
-                            CQuadWord(numberOfFreeClusters, 0);
+            const uint64_t clusterBytes = static_cast<uint64_t>(bytesPerSector) * static_cast<uint64_t>(sectorsPerCluster);
+            totalBytes = clusterBytes * static_cast<uint64_t>(totalNumberOfClusters);
+            availBytes = clusterBytes * static_cast<uint64_t>(numberOfFreeClusters);
+            spaceKnown = true;
         }
-        //---  GetDiskFreeSpace - display
-        if (!err)
+
+        //---  GetDriveType
+        const UINT driveType = MyGetDriveTypeW(volumePathWithBackslash.c_str());
+        const bool driveTypeKnown = (driveType != 0 && driveType != 1);
+        std::wstring typeSuffix;
+        if (driveTypeKnown)
         {
-            SetWindowTextW(GetDlgItem(HWindow, IDT_SPC), NumberToStr(CQuadWord(sectorsPerCluster, 0)).c_str());
-
-            SetWindowTextW(GetDlgItem(HWindow, IDT_BPS), NumberToStr(CQuadWord(bytesPerSector, 0)).c_str());
-
-            const std::wstring clusterCount = CQuadWord(bytesPerSector, 0) * CQuadWord(sectorsPerCluster, 0) != CQuadWord(0, 0)
-                                                  ? NumberToStr(diskTotalBytes / (CQuadWord(bytesPerSector, 0) * CQuadWord(sectorsPerCluster, 0)))
-                                                  : std::wstring();
-            SetWindowTextW(GetDlgItem(HWindow, IDT_NOC), clusterCount.c_str());
-
-            const std::wstring bytesPerCluster = CQuadWord(bytesPerSector, 0) * CQuadWord(sectorsPerCluster, 0) != CQuadWord(0, 0)
-                                                     ? NumberToStr(CQuadWord(bytesPerSector, 0) * CQuadWord(sectorsPerCluster, 0))
-                                                     : std::wstring();
-            SetWindowTextW(GetDlgItem(HWindow, IDT_BPC), bytesPerCluster.c_str());
+            if (driveType == DRIVE_REMOTE)
+            {
+                std::wstring localName = volumePathWithBackslash;
+                if (localName.size() <= 3 && localName.size() >= 2 && localName[1] == L':')
+                    localName.resize(2); // "x:\\" -> "x:"
+                std::wstring remoteName;
+                std::wstring userName;
+                const bool remoteNameValid = GetNetworkConnectionTextW(localName, remoteName);
+                const bool userNameValid = GetNetworkUserTextW(localName, userName);
+                if (remoteNameValid || userNameValid)
+                {
+                    typeSuffix = FormatStrW(LoadStrW(IDS_INFODLGTYPE8),
+                                            remoteNameValid ? remoteName.c_str() : L"",
+                                            userNameValid ? userName.c_str() : L"");
+                }
+            }
+            BOOL substInfo = FALSE;
+            if (!volumePathWithBackslash.empty() && volumePathWithBackslash[0] != L'\\' &&
+                volumePathWithBackslash.size() <= 3)
+            {
+                wchar_t drive = towupper(volumePathWithBackslash[0]);
+                std::wstring substTarget;
+                if (GetSubstInformationW(static_cast<BYTE>(drive - L'A'), substTarget))
+                {
+                    substInfo = TRUE;
+                    if (!typeSuffix.empty())
+                        typeSuffix += L" ";
+                    typeSuffix += FormatStrW(LoadStrW(IDS_INFODLGTYPE7), substTarget.c_str());
+                }
+            }
+            if (!substInfo && !junctionOrSymlinkTgt.empty())
+            {
+                if (!typeSuffix.empty())
+                    typeSuffix += L" ";
+                typeSuffix += FormatStrW(LoadStrW(linkType == 2 ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
+                                         junctionOrSymlinkTgt.c_str());
+            }
         }
-        if (diskTotalBytes != CQuadWord(-1, -1))
-        {
-            double used = 1 - (diskFreeBytes <= diskTotalBytes && diskTotalBytes > CQuadWord(0, 0) ? diskFreeBytes.GetDouble() / diskTotalBytes.GetDouble() : 1);
-            Graph->SetUsed(used);
 
-            int spaceForLongAndShort = 0;
+        DriveInfoInput info;
+        info.caption = GetWindowTextStringW(HWindow);
+        info.root = VolumePath;
+        info.mountPoint = mountPoint;
+        info.guidPath = guidPath;
+        info.volumeKnown = volumeKnown;
+        info.volumeName = volumeName;
+        info.serialKnown = volumeKnown;
+        info.serial = volumeSerialNumber;
+        info.maximumComponentLength = maximumComponentLength;
+        info.fileSystemFlags = fileSystemFlags;
+        info.fileSystemName = fileSystemName;
+        info.geometryKnown = geometryKnown;
+        info.bytesPerSector = bytesPerSector;
+        info.sectorsPerCluster = sectorsPerCluster;
+        info.spaceKnown = spaceKnown;
+        info.totalBytes = totalBytes;
+        info.freeBytes = availBytes;
+        info.driveType = static_cast<int>(driveType);
+        info.typeSuffix = typeSuffix;
+
+        const DriveInfoFormats formats{
+            [](std::uint32_t id) { return std::wstring(LoadStrW(static_cast<int>(id))); },
+            [](std::uint64_t n) { return NumberToStr(CQuadWord().SetUI64(n)); },
+            [](std::uint64_t n, int mode) { return PrintDiskSize(CQuadWord().SetUI64(n), mode); },
+        };
+        const DriveInfoIds ids{
+            IDS_INFODLGYES,
+            IDS_INFODLGNO,
+            IDS_INFODLGTYPE1,
+            IDS_INFODLGTYPE2,
+            IDS_INFODLGTYPE3,
+            IDS_INFODLGTYPE4,
+            IDS_INFODLGTYPE5,
+            IDS_INFODLGTYPE6,
+            {IDS_INFODLGFLAG1, IDS_INFODLGFLAG2, IDS_INFODLGFLAG3, IDS_INFODLGFLAG4, IDS_INFODLGFLAG5,
+             IDS_INFODLGFLAG6, IDS_INFODLGFLAG7, IDS_INFODLGFLAG8, IDS_INFODLGFLAG9, IDS_INFODLGFLAG10,
+             IDS_INFODLGFLAG11, IDS_INFODLGFLAG12, IDS_INFODLGFLAG13},
+        };
+        const DriveInfoTexts texts = DriveInfoMake(info, formats, ids);
+
+        if (volumeKnown)
+        {
+            SetWindowTextW(GetDlgItem(HWindow, IDE_VOLNAME), texts.volumeName.c_str());
+            if (!texts.mountPoint.empty() || !texts.guidPath.empty())
+            {
+                SetWindowTextW(GetDlgItem(HWindow, IDT_MOUNTPOINT), texts.mountPoint.c_str());
+                SetWindowTextW(GetDlgItem(HWindow, IDT_GUIDPATH), texts.guidPath.c_str());
+            }
+            SetWindowTextW(HWindow, texts.caption.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_VOLSERNUM), texts.serial.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_LONGNAMES), texts.longNames.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_FILESYSTEMFLAGS), texts.flags.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_FILESYSTEMNAME), texts.fileSystemName.c_str());
+        }
+        if (geometryKnown)
+        {
+            SetWindowTextW(GetDlgItem(HWindow, IDT_SPC), texts.sectorsPerCluster.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_BPS), texts.bytesPerSector.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_NOC), texts.clusters.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_BPC), texts.bytesPerCluster.c_str());
+        }
+        if (texts.spaceShown)
+        {
+            Graph->SetUsed(texts.usedRatio);
+
             RECT tmpR1;
             RECT tmpR2;
             GetWindowRect(GetDlgItem(HWindow, IDT_CAPACITY), &tmpR1);
             GetWindowRect(GetDlgItem(HWindow, IDB_GRAPH), &tmpR2);
-            spaceForLongAndShort = tmpR2.left - tmpR1.left;
+            const int spaceForLongAndShort = tmpR2.left - tmpR1.left;
 
-            SetWindowTextW(GetDlgItem(HWindow, IDT_CAPACITY), PrintDiskSize(diskTotalBytes, 2).c_str());
-            SetWindowTextW(GetDlgItem(HWindow, IDT_CAPACITY_SHORT), PrintDiskSize(diskTotalBytes, 0).c_str());
-            SetWindowTextW(GetDlgItem(HWindow, IDT_FREESPACE), PrintDiskSize(diskFreeBytes, 2).c_str());
-            SetWindowTextW(GetDlgItem(HWindow, IDT_FREESPACE_SHORT), PrintDiskSize(diskFreeBytes, 0).c_str());
-            if (diskTotalBytes >= diskFreeBytes)
-                diskTotalBytes -= diskFreeBytes;
-            else
-                diskTotalBytes.SetUI64(0); // rather zero than complete nonsense
-            SetWindowTextW(GetDlgItem(HWindow, IDT_USEDSPACE), PrintDiskSize(diskTotalBytes, 2).c_str());
-            SetWindowTextW(GetDlgItem(HWindow, IDT_USEDSPACE_SHORT), PrintDiskSize(diskTotalBytes, 0).c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_CAPACITY), texts.capacity.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_CAPACITY_SHORT), texts.capacityShort.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_FREESPACE), texts.free.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_FREESPACE_SHORT), texts.freeShort.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_USEDSPACE), texts.used.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDT_USEDSPACE_SHORT), texts.usedShort.c_str());
             // position the static controls
             int height;
             RECT r;
@@ -1711,77 +1666,8 @@ void CDriveInfo::Transfer(CTransferInfo& ti)
             SetWindowPos(GetDlgItem(HWindow, IDT_USEDSPACE_SHORT), NULL, x, y3, shortWidth, height,
                          SWP_NOZORDER | SWP_NOOWNERZORDER);
         }
-        //---  GetDriveType
-        UINT driveType;
-        std::wstring remoteName;
-        bool remoteNameValid = false;
-        std::wstring userName;
-        bool userNameValid = false;
-        driveType = MyGetDriveTypeW(volumePathWithBackslash.c_str());
-        err = (driveType == 0 || driveType == 1);
-        if (driveType == DRIVE_REMOTE)
-        {
-            std::wstring localName = volumePathWithBackslash;
-            if (localName.size() <= 3 && localName.size() >= 2 && localName[1] == L':')
-                localName.resize(2); // "x:\\" -> "x:"
-            remoteNameValid = GetNetworkConnectionTextW(localName, remoteName);
-            userNameValid = GetNetworkUserTextW(localName, userName);
-        }
-        //---  GetDriveType - display
-        if (!err)
-        {
-            std::wstring driveTypeText;
-            switch (driveType)
-            {
-            case DRIVE_REMOVABLE:
-                driveTypeText = LoadStrW(IDS_INFODLGTYPE1);
-                break;
-            case DRIVE_FIXED:
-                driveTypeText = LoadStrW(IDS_INFODLGTYPE2);
-                break;
-            case DRIVE_REMOTE:
-            {
-                driveTypeText = LoadStrW(IDS_INFODLGTYPE3);
-                if (remoteNameValid || userNameValid)
-                {
-                    driveTypeText += L" ";
-                    driveTypeText += FormatStrW(LoadStrW(IDS_INFODLGTYPE8),
-                                                remoteNameValid ? remoteName.c_str() : L"",
-                                                userNameValid ? userName.c_str() : L"");
-                }
-                break;
-            }
-            case DRIVE_CDROM:
-                driveTypeText = LoadStrW(IDS_INFODLGTYPE4);
-                break;
-            case DRIVE_RAMDISK:
-                driveTypeText = LoadStrW(IDS_INFODLGTYPE5);
-                break;
-            default:
-                driveTypeText = FormatStrW(LoadStrW(IDS_INFODLGTYPE6), driveType);
-                break;
-            }
-            BOOL substInfo = FALSE;
-            if (!volumePathWithBackslash.empty() && volumePathWithBackslash[0] != L'\\' &&
-                volumePathWithBackslash.size() <= 3)
-            {
-                wchar_t drive = towupper(volumePathWithBackslash[0]);
-                std::wstring substTarget;
-                if (GetSubstInformationW(static_cast<BYTE>(drive - L'A'), substTarget))
-                {
-                    substInfo = TRUE;
-                    driveTypeText += L" ";
-                    driveTypeText += FormatStrW(LoadStrW(IDS_INFODLGTYPE7), substTarget.c_str());
-                }
-            }
-            if (!substInfo && !junctionOrSymlinkTgt.empty())
-            {
-                driveTypeText += L" ";
-                driveTypeText += FormatStrW(LoadStrW(linkType == 2 ? IDS_INFODLGTYPE9 : IDS_INFODLGTYPE10),
-                                            junctionOrSymlinkTgt.c_str());
-            }
-            SetWindowTextW(GetDlgItem(HWindow, IDT_DRIVETYPE), driveTypeText.c_str());
-        }
+        if (driveTypeKnown)
+            SetWindowTextW(GetDlgItem(HWindow, IDT_DRIVETYPE), texts.type.c_str());
         //---  GetDriveIcon
         HDriveIcon = GetDriveIconW(volumePathWithBackslash.c_str(), driveType, TRUE, TRUE);
         SendDlgItemMessage(HWindow, IDI_DI_DRIVE, STM_SETIMAGE, IMAGE_ICON, (LPARAM)HDriveIcon);
@@ -2636,9 +2522,6 @@ void CWaitWindow::SetCaption(const wchar_t* text)
     Caption = text ? text : L"";
 }
 
-#define WAITWINDOW_HMARGIN 21
-#define WAITWINDOW_VMARGIN 14
-
 HWND CWaitWindow::Create(HWND hForegroundWnd)
 {
     if (Text.empty())
@@ -2664,31 +2547,31 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
     int scrW = clipRect.right - clipRect.left;
     int scrH = clipRect.bottom - clipRect.top;
 
-    // compute the text size => window size
+    // compute the text size => window size (common/ui/WaitWindowLayout.h: wrapped only when the
+    // window would be about as wide as the work area)
     NeedWrap = FALSE;
     HDC dc = HANDLES(GetDC(NULL));
+    WaitWindowLayout layout;
     if (dc != NULL)
     {
         HFONT old = (HFONT)SelectObject(dc, EnvFont);
-
-        RECT tR;
-        tR.left = 0;
-        tR.top = 0;
-        tR.right = 1;
-        tR.bottom = 1;
-        DrawTextW(dc, Text.c_str(), -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX);
-        if (tR.right + 2 * WAITWINDOW_HMARGIN >= scrW)
-        {
-            tR.right = (int)(scrW / 1.8);
-            tR.bottom = 1;
-            DrawTextW(dc, Text.c_str(), -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
-            NeedWrap = TRUE;
-        }
-        TextSize.cx = tR.right;
-        TextSize.cy = tR.bottom;
+        auto measure = [&](int width, UINT wrapFlag) {
+            RECT tR = {0, 0, width, 1};
+            DrawTextW(dc, Text.c_str(), -1, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | wrapFlag);
+            return WaitWindowSize{tR.right, tR.bottom};
+        };
+        layout = WaitWindowLayoutFor(measure(1, 0), scrW, [&](int width) { return measure(width, DT_WORDBREAK); },
+                                     ShowProgressBar != FALSE);
+        NeedWrap = layout.wrap ? TRUE : FALSE;
+        TextSize.cx = layout.text.cx;
+        TextSize.cy = layout.text.cy;
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
     }
+    else
+        layout = WaitWindowLayoutFor(WaitWindowSize{TextSize.cx, TextSize.cy}, scrW,
+                                     [this](int) { return WaitWindowSize{TextSize.cx, TextSize.cy}; },
+                                     ShowProgressBar != FALSE);
 
     // an application compiled with a newer platform toolset handles window sizes differently, see
     // https://social.msdn.microsoft.com/Forums/vstudio/en-US/7ca548b5-8931-41dc-ac1d-ed9aed223d7a/different-dialog-box-position-and-size-with-visual-c-2012
@@ -2696,17 +2579,15 @@ HWND CWaitWindow::Create(HWND hForegroundWnd)
     // so we use a hack: create the window first, then measure the client area and adjust the window size after
     // note: AdjustWindowRectEx is unusable because it lies; the original frame addition is unusable too, see the links above
 
-    int width = TextSize.cx + 2 * WAITWINDOW_HMARGIN;
-    int height = TextSize.cy + 2 * WAITWINDOW_VMARGIN;
+    int width = layout.clientWidth;
+    int height = layout.clientHeight;
 
     if (ShowProgressBar)
     {
-        height += 8; // create space for the progress bar
-
-        BarRect.left = WAITWINDOW_HMARGIN;
-        BarRect.top = WAITWINDOW_VMARGIN + TextSize.cy + 7;
-        BarRect.right = BarRect.left + TextSize.cx;
-        BarRect.bottom = BarRect.top + 4;
+        BarRect.left = layout.barLeft;
+        BarRect.top = layout.barTop;
+        BarRect.right = layout.barRight;
+        BarRect.bottom = layout.barBottom;
     }
 
     CreateEx(WS_EX_DLGMODALFRAME | WS_EX_TOOLWINDOW,
@@ -3041,7 +2922,7 @@ void CConversionTablesDialog::Transfer(CTransferInfo& ti)
             const std::wstring path = L"convert\\" + std::wstring(dirName) + L"\\convert.cfg";
             ListView_SetItemTextW(HListView, index - 1, 2, const_cast<wchar_t*>(path.c_str()));
         }
-        const std::wstring codePage = std::to_wstring(GetACP());
+        const std::wstring codePage = std::to_wstring(SalGetACP());
         SetDlgItemTextW(HWindow, IDC_CT_CODEPAGE, codePage.c_str());
         if (bestIndex != -1)
         {

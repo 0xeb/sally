@@ -1,0 +1,47 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Red", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Proporciona acceso a los ordenadores de la red.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Comentario", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> objeto{|1|s} seleccionado{1:0|1|s}", "translated": true},
+    "IDS_MENUITEM": {"text": "Red", "translated": true},
+    "IDS_REFRESHING": {"text": "Explorando la red…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "La red no está disponible.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 en %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Ordenador local", "translated": true},
+    "IDS_TSHOST": {"text": "Ordenador huésped", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Discos de %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Configuración de red",
+      "translated": true,
+      "size": [230, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "Ver participaciones &administrativas", "translated": true, "rect": [7, 7, 129, 10]},
+        "IDC_HIDESYSSHARES": {
+          "text": "Ver participaciones administrativas como elementos &ocultos",
+          "translated": true,
+          "rect": [13, 22, 211, 10]
+        },
+        "IDC_NETSHORTCUTS": {"text": "Ver elementos de &Mis sitios de red a nivel superior", "translated": true, "rect": [7, 37, 180, 10]},
+        "IDC_SHOWWORKGRP": {"text": "Ver ordenadores en &red a nivel superior", "translated": true, "rect": [7, 52, 146, 10]},
+        "IDC_SHOWTSC": {"text": "Ver &discos conectados por Escritorio remoto", "translated": true, "rect": [7, 67, 159, 10]},
+        "IDC_PRELOAD": {"text": "&Explorar la red al iniciar Sally", "translated": true, "rect": [7, 82, 134, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 216, 1]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [35, 106, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [90, 106, 50, 14]},
+        "IDHELP": {"text": "Ayuda", "translated": true, "rect": [145, 106, 50, 14]}
+      }
+    }
+  }
+}

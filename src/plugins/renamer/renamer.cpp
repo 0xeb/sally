@@ -7,6 +7,10 @@
 #include "../../registry_names.h"
 #include "renamer_dialog_policy.h"
 
+// compiled-in narrow text (versinfo.rh2, spl_vers.h) as wide literals: no code page decides its "©"
+#define RENAMER_WIDE_IMPL(x) L##x
+#define RENAMER_WIDE(x) RENAMER_WIDE_IMPL(x)
+
 // enables dumping of blocks that remain allocated on the heap after the plugin finishes
 // #define DUMP_MEM
 
@@ -85,7 +89,7 @@ BOOL ErrorHelper(HWND parent, const wchar_t* message, int lastError, va_list arg
     vswprintf_s(buf, _countof(buf), message, arglist);
     if (lastError != ERROR_SUCCESS)
     {
-        int l = lstrlenW(buf);
+        int l = SalStrLen(buf);
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
                       MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, 1024 - l, NULL);
     }
@@ -228,8 +232,8 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // set the basic plugin information
     salamander->SetBasicPluginData(LangStr(IDS_PLUGINNAME).c_str(),
                                    FUNCTION_LOADSAVECONFIGURATION | FUNCTION_CONFIGURATION,
-                                   RenamerTextToWide(VERSINFO_VERSION_NO_PLATFORM).c_str(),
-                                   RenamerTextToWide(VERSINFO_COPYRIGHT).c_str(),
+                                   RENAMER_WIDE(VERSINFO_VERSION_NO_PLATFORM),
+                                   RENAMER_WIDE(VERSINFO_COPYRIGHT),
                                    LangStr(IDS_DESCRIPTION).c_str(),
                                    L"Renamer" /* do not translate! */);
 
@@ -247,8 +251,8 @@ void CPluginInterface::About(HWND parent)
 {
     sally::plugin_actions::ActionCallGate::Lease admission(sally::renamer_actions::Calls());
     if (!admission) return;
-    const std::wstring version = RenamerTextToWide(VERSINFO_VERSION);
-    const std::wstring copyright = RenamerTextToWide(VERSINFO_COPYRIGHT);
+    const std::wstring version = std::wstring(RENAMER_WIDE(VERSINFO_VERSION));
+    const std::wstring copyright = std::wstring(RENAMER_WIDE(VERSINFO_COPYRIGHT));
     wchar_t buf[1000];
     _snwprintf_s(buf, _countof(buf), _TRUNCATE, L"%ls %ls\n\n%ls\n\n%ls",
                  LangStr(IDS_PLUGINNAME).c_str(), version.c_str(), copyright.c_str(),

@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SpawnResultProtocol.h"
 #include <string>
 
-// Anonymous, per-launch mapping. Its inheritable handle is given only to salspawn;
-// the helper removes inheritance before launching the actual external tool.
 class Win32SpawnResultChannel
 {
 public:
@@ -15,7 +14,7 @@ public:
     Win32SpawnResultChannel& operator=(const Win32SpawnResultChannel&) = delete;
     bool Create();
     std::wstring Argument() const;
-    void FinishLaunch(); // Retain only the non-inheritable view while waiting/pumping.
+    void FinishLaunch();
     bool Read(SpawnResultRecord& result) const;
 
 private:

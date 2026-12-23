@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalText.h"
+#include "common/SalLanguageUi.h"
+#include "common/IModuleLoader.h"
 
 #include <windows.h>
 #include <crtdbg.h>
@@ -467,21 +470,19 @@ INT_PTR
 CDialog::Execute()
 {
     Modal = TRUE;
-    return DialogBoxParam(Modul, MAKEINTRESOURCE(ResID), Parent,
-                          (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    return SalDialogBoxParam(Modul, ResID, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 HWND CDialog::Create()
 {
     Modal = FALSE;
-    return CreateDialogParam(Modul, MAKEINTRESOURCE(ResID), Parent,
-                             (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    return SalCreateDialogParam(Modul, ResID, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 HWND CDialog::CreateIndirect(const DLGTEMPLATE* dialogTemplate)
 {
     Modal = FALSE;
-    return CreateDialogIndirectParamW(Modul, dialogTemplate, Parent,
+    return CreateDialogIndirectParamW(gModuleLoader->ResourceInstance(Modul), dialogTemplate, Parent,
                                       (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
@@ -1132,7 +1133,7 @@ void CTransferInfo::EditLine(int ctrlID, __int64& value, BOOL select, BOOL unsig
                 _ui64tow_s(value, buff, _countof(buff), hexMode ? 16 : 10);
             else
                 _i64tow_s(value, buff, _countof(buff), hexMode ? 16 : 10);
-            CharUpperW(buff);
+            SalCharUpper(buff);
             SendMessageW(HWindow, WM_SETTEXT, 0, (LPARAM)buff);
             if (select)
                 SendMessageW(HWindow, EM_SETSEL, 0, -1);
@@ -1142,7 +1143,7 @@ void CTransferInfo::EditLine(int ctrlID, __int64& value, BOOL select, BOOL unsig
         case ttDataFromWindow:
         {
             SendMessageW(HWindow, WM_GETTEXT, 26, (LPARAM)buff);
-            CharUpperW(buff);
+            SalCharUpper(buff);
 
             wchar_t* s = buff;
             BOOL minus = !unsignedNum && *s == L'-';

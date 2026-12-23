@@ -405,13 +405,9 @@ BOOL CSalamanderGUI::DestroyMenuBar(CGUIMenuBarAbstract* menuBar)
 BOOL CSalamanderGUI::CreateGrayscaleAndMaskBitmaps(HBITMAP hSource, COLORREF transparent,
                                                    HBITMAP& hGrayscale, HBITMAP& hMask)
 {
-    BOOL ret = ::CreateGrayscaleAndMaskBitmaps(hSource, transparent, hGrayscale, hMask);
-    if (ret)
-    { // handles are passed out to plugins; the plugin is responsible for deleting them, so remove them from Salamander's HANDLES tracking
-        HANDLES_REMOVE(hGrayscale, __htHandle_comp_with_DeleteObject, "DeleteObject");
-        HANDLES_REMOVE(hMask, __htHandle_comp_with_DeleteObject, "DeleteObject");
-    }
-    return ret;
+    // the plugin deletes the two bitmaps; they were never tracked (common/ui/GrayscaleMask.h, shared with the Qt
+    // frontend, creates them without HANDLES), so there is nothing to take off Sally's HANDLES tracking
+    return ::CreateGrayscaleAndMaskBitmaps(hSource, transparent, hGrayscale, hMask);
 }
 
 //****************************************************************************
@@ -534,7 +530,7 @@ void CSalamanderGUI::SetSubjectTruncatedText(HWND subjectWnd, const wchar_t* sub
         if (duplicateAmpersands)
         {
             wchar_t buff[1000];
-            lstrcpynW(buff, subject.Get(), 1000);
+            SalStrCopyN(buff, subject.Get(), 1000);
             DuplicateAmpersands(buff, 1000, TRUE);
             SetWindowTextW(subjectWnd, buff);
         }

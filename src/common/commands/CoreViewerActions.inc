@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// command, stable action suffix, localized native menu caption
 VIEWER_ACTION(CM_OPENFILE, L"open-file", IDS_ACTION_VIEWER_0)
 VIEWER_ACTION(CM_REREADFILE, L"refresh", IDS_ACTION_VIEWER_1)
 VIEWER_ACTION(CM_PREVFILE, L"previous-file", IDS_ACTION_VIEWER_2)

@@ -18,6 +18,9 @@ CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "manifest.xml"
 
 #include "plugins\\shared\\versinfo.rc2"
 
+// The stock icons bundled with Sally (common/ui/StockIcons.h), generated
+#include "stock_icons.rc2"
+
 IDI_SALAMANDER ICON "res\\icons\\application\\red.ico"
 IDI_SALAMANDER_RED ICON "res\\icons\\application\\red.ico"
 IDI_SALAMANDER_GREEN ICON "res\\icons\\application\\green.ico"

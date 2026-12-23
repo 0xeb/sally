@@ -7,11 +7,6 @@
 
 bool DecodeUnmimeNameBytes(const std::string& bytes, std::wstring& name)
 {
-    // The attachment name the parser assembled is a byte string; a MIME header may declare its
-    // charset, but plenty do not, and the decoder falls back to the active ANSI code page. Refusing
-    // an ill-formed sequence aborted the listing or the unpack of the ENTIRE message with no message
-    // at all, where pre-unicode simply showed the bytes. Degrade the name; keep the mail readable.
-    // The strict DecodeUnmimeAsciiToken below still governs protocol tokens.
     return Win32DecodeAcpPermissive(bytes.data(), bytes.size(), name).Succeeded();
 }
 
@@ -19,7 +14,7 @@ bool EqualUnmimeNameBytesAndWide(const std::string& bytes, const wchar_t* name)
 {
     std::wstring decoded;
     return name != nullptr && DecodeUnmimeNameBytes(bytes, decoded) &&
-           CompareStringOrdinal(decoded.c_str(), -1, name, -1, TRUE) == CSTR_EQUAL;
+           SalCompareStringOrdinal(decoded.c_str(), -1, name, -1, TRUE) == CSTR_EQUAL;
 }
 
 bool DecodeUnmimeAsciiToken(const std::string& bytes, std::wstring& token)

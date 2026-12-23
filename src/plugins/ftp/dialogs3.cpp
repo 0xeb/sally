@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugin_window_text.h"
 
 //
@@ -189,8 +190,8 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
 
         if (SalamanderGeneral->SalGetFileAttributes(fileName.c_str()) != 0xFFFFFFFF)
             SetFileAttributesW(fileName.c_str(), FILE_ATTRIBUTE_ARCHIVE);
-        HANDLE file = HANDLES_Q(CreateFileW(fileName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
-                                           CREATE_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL));
+        HANDLE file = gFileSystem->CreateFile(fileName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
+                                           CREATE_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
         if (file != INVALID_HANDLE_VALUE)
         {
             DWORD err = serverType->ExportToFile(file);
@@ -199,7 +200,7 @@ void CConfigPageServers::OnExportServer(CServerType* serverType)
             if (err != NO_ERROR)
             {
                 FTPShowSystemError(HWindow, IDS_SRVTYPEEXPORTERROR, err);
-                DeleteFileW(fileName.c_str());
+                gFileSystem->DeleteFile(fileName.c_str());
             }
         }
         else
@@ -245,11 +246,11 @@ void CConfigPageServers::OnImportServer()
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
             FtpRememberSelectedDirectory(fileName, ImpExpInitDir);
 
-            HANDLE file = HANDLES_Q(CreateFileW(fileName.c_str(), GENERIC_READ,
+            HANDLE file = gFileSystem->CreateFile(fileName.c_str(), GENERIC_READ,
                                                FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                                                OPEN_EXISTING,
                                                FILE_FLAG_SEQUENTIAL_SCAN,
-                                               NULL));
+                                               NULL);
             if (file != INVALID_HANDLE_VALUE)
             {
                 DWORD err;
@@ -548,7 +549,7 @@ CConfigPageServers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case IDB_OTHERSERVERACT:
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SERVERSOTHERACT));
+            HMENU main = SalLoadMenu(HLanguage, IDM_SERVERSOTHERACT);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -1357,7 +1358,7 @@ CEditRulesControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
         }
 
-        HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SRVTYPERULESMENU));
+        HMENU main = SalLoadMenu(HLanguage, IDM_SRVTYPERULESMENU);
         if (main != NULL)
         {
             HMENU subMenu = GetSubMenu(main, 0);
@@ -1647,7 +1648,7 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
 
         case IDB_MOVECOLUMN:
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SRVTYPEMOVECOLUMN));
+            HMENU main = SalLoadMenu(HLanguage, IDM_SRVTYPEMOVECOLUMN);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -1725,7 +1726,7 @@ MENU_TEMPLATE_ITEM EditServerTypeADCondMenu[] =
 
             case NM_RCLICK:
             {
-                HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SRVTYPECOLUMNS));
+                HMENU main = SalLoadMenu(HLanguage, IDM_SRVTYPECOLUMNS);
                 if (main != NULL)
                 {
                     HMENU subMenu = GetSubMenu(main, 0);

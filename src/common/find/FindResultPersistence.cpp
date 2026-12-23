@@ -1,11 +1,20 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include "precomp.h"
+#include "FindResultPersistence.h"
+#include "../IFileSystem.h"
+#include "../PathModel.h"
+#include "../Win32TextCodec.h"
+#if !defined(_WIN32)
+#include "../SalCrt.h"
+#endif
 
-#include "common/find/FindResultPersistence.h"
-#include "common/IFileSystem.h"
-#include "common/Win32TextCodec.h"
+#include <cerrno>
+#include <cstring>
+
+#ifndef ERROR_WRITE_FAULT
+#define ERROR_WRITE_FAULT 29u
+#endif
 
 #include <algorithm>
 #include <cwchar>
@@ -17,9 +26,11 @@ namespace
 {
 constexpr unsigned char UTF8_BOM[] = {0xef, 0xbb, 0xbf};
 
+constexpr PathFlavor Flavor = NativePathFlavor();
+
 bool IsSlash(wchar_t ch)
 {
-    return ch == L'\\' || ch == L'/';
+    return IsPathSeparator(Flavor, ch);
 }
 
 void SetError(std::wstring* error, const wchar_t* text)
@@ -28,8 +39,11 @@ void SetError(std::wstring* error, const wchar_t* text)
         *error = text != nullptr ? text : L"";
 }
 
-std::wstring FormatLastError(DWORD err)
+std::wstring FormatLastError(const FindResultsIo& io, DWORD err)
 {
+    if (io.errorText)
+        return io.errorText(err);
+#if defined(_WIN32)
     wchar_t* message = nullptr;
     DWORD len = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
                                    FORMAT_MESSAGE_IGNORE_INSERTS,
@@ -40,34 +54,19 @@ std::wstring FormatLastError(DWORD err)
     while (!ret.empty() && (ret.back() == L'\r' || ret.back() == L'\n' || ret.back() == L'.'))
         ret.pop_back();
     return ret;
+#else
+    return L"error " + std::to_wstring(err);
+#endif
 }
 
-void SetLastErrorText(std::wstring* error, const wchar_t* prefix, DWORD err)
+void SetLastErrorText(const FindResultsIo& io, std::wstring* error, const wchar_t* prefix, DWORD err)
 {
     if (error == nullptr)
         return;
     *error = prefix;
     *error += L" ";
-    *error += FormatLastError(err);
+    *error += FormatLastError(io, err);
     *error += L".";
-}
-
-unsigned __int64 FileTimeToUInt64(const FILETIME& ft)
-{
-    ULARGE_INTEGER value = {};
-    value.LowPart = ft.dwLowDateTime;
-    value.HighPart = ft.dwHighDateTime;
-    return value.QuadPart;
-}
-
-FILETIME UInt64ToFileTime(unsigned __int64 value)
-{
-    ULARGE_INTEGER q = {};
-    q.QuadPart = value;
-    FILETIME ft = {};
-    ft.dwLowDateTime = q.LowPart;
-    ft.dwHighDateTime = q.HighPart;
-    return ft;
 }
 
 bool ParseUnsigned64(const std::wstring& text, unsigned __int64* value)
@@ -85,7 +84,7 @@ bool ParseUnsigned64(const std::wstring& text, unsigned __int64* value)
 
 std::wstring LowerExtension(const std::wstring& fileName)
 {
-    size_t slash = fileName.find_last_of(L"\\/");
+    size_t slash = fileName.find_last_of(Flavor == PathFlavor::Windows ? L"\\/" : L"/");
     size_t dot = fileName.find_last_of(L'.');
     if (dot == std::wstring::npos || (slash != std::wstring::npos && dot < slash))
         return std::wstring();
@@ -142,7 +141,7 @@ std::wstring BuildCsvRow(const FindResultRecord& record)
     AppendCsvField(out, record.Path, false);
     AppendCsvField(out, record.Name, false);
     AppendCsvField(out, UInt64ToString(record.Size), false);
-    AppendCsvField(out, UInt64ToString(FileTimeToUInt64(record.LastWrite)), false);
+    AppendCsvField(out, UInt64ToString(record.LastWrite), false);
     AppendCsvField(out, UInt64ToString(record.Attr), false);
     return out;
 }
@@ -269,6 +268,8 @@ bool HeaderMatches(const std::vector<std::wstring>& row)
 
 size_t RootLength(const std::wstring& path)
 {
+    if (Flavor == PathFlavor::Posix)
+        return PathRootLength(Flavor, path);
     if (path.length() >= 3 && path[1] == L':' && IsSlash(path[2]))
         return 3;
     if (path.length() >= 2 && IsSlash(path[0]) && IsSlash(path[1]))
@@ -293,7 +294,7 @@ bool SplitFullPath(const std::wstring& fullPath, std::wstring& path, std::wstrin
     while (normalized.length() > rootLen && IsSlash(normalized.back()))
         normalized.pop_back();
 
-    size_t pos = normalized.find_last_of(L"\\/");
+    size_t pos = normalized.find_last_of(Flavor == PathFlavor::Windows ? L"\\/" : L"/");
     if (pos == std::wstring::npos || pos + 1 >= normalized.length())
         return false;
 
@@ -310,18 +311,11 @@ bool IsDotName(const std::wstring& text)
     return text == L"." || text == L"..";
 }
 
-// Loaded records feed directly into actionable list rows (focus/open/delete),
-// so their shape must be structurally safe before anything else looks at them:
-// Name a single real component, Path drive-absolute or UNC with no relative
-// escapes, no embedded NULs anywhere (C-string consumers would silently
-// truncate, diverging display from action target). Characters that cannot
-// exist in Win32 names are left to the load-time re-stat — the serializer
-// round-trips arbitrary content and the parser stays symmetric with it.
 bool ValidateRecordShape(const FindResultRecord& record)
 {
     const std::wstring& name = record.Name;
     if (name.empty() || IsDotName(name) ||
-        name.find_first_of(L"\\/:") != std::wstring::npos ||
+        name.find_first_of(Flavor == PathFlavor::Windows ? L"\\/:" : L"/") != std::wstring::npos ||
         name.find(L'\0') != std::wstring::npos)
         return false;
 
@@ -329,12 +323,12 @@ bool ValidateRecordShape(const FindResultRecord& record)
     if (path.find(L'\0') != std::wstring::npos)
         return false;
     size_t rootLen = RootLength(path);
-    if (rootLen < 3) // rejects empty, relative, and drive-relative "\foo" forms
+    if (rootLen < (Flavor == PathFlavor::Windows ? 3u : 1u))
         return false;
     size_t pos = rootLen;
     while (pos <= path.length())
     {
-        size_t end = path.find_first_of(L"\\/", pos);
+        size_t end = path.find_first_of(Flavor == PathFlavor::Windows ? L"\\/" : L"/", pos);
         if (end == std::wstring::npos)
             end = path.length();
         std::wstring component = path.substr(pos, end - pos);
@@ -345,9 +339,9 @@ bool ValidateRecordShape(const FindResultRecord& record)
     return true;
 }
 
-bool StatFullPath(const std::wstring& fullPath, FindResultRecord& record)
+bool StatFullPath(const FindResultsIo& io, const std::wstring& fullPath, FindResultRecord& record)
 {
-    IFileSystem* fs = gFileSystem != nullptr ? gFileSystem : GetWin32FileSystem();
+    IFileSystem* fs = io.fs;
     FileInfo info = {};
     if (!fs->GetFileInfo(fullPath.c_str(), info).success)
         return false;
@@ -366,7 +360,7 @@ bool StatFullPath(const std::wstring& fullPath, FindResultRecord& record)
     return true;
 }
 
-bool WideToUtf8(const std::wstring& text, std::string& bytes, std::wstring* error)
+bool WideToUtf8(const FindResultsIo& io, const std::wstring& text, std::string& bytes, std::wstring* error)
 {
     std::string encoded;
     const Win32TextConversionResult result = Win32EncodeText(CP_UTF8, text, encoded);
@@ -375,14 +369,14 @@ bool WideToUtf8(const std::wstring& text, std::string& bytes, std::wstring* erro
         if (result.Error == Win32TextConversionError::InputTooLarge)
             SetError(error, L"Text is too large to encode as UTF-8.");
         else
-            SetLastErrorText(error, L"Cannot encode UTF-8:", result.Win32Error);
+            SetLastErrorText(io, error, L"Cannot encode UTF-8:", result.Win32Error);
         return false;
     }
     bytes.swap(encoded);
     return true;
 }
 
-bool Utf8ToWide(const unsigned char* bytes, size_t size, std::wstring& text, std::wstring* error)
+bool Utf8ToWide(const FindResultsIo& io, const unsigned char* bytes, size_t size, std::wstring& text, std::wstring* error)
 {
     if (size >= 3 && bytes[0] == UTF8_BOM[0] && bytes[1] == UTF8_BOM[1] && bytes[2] == UTF8_BOM[2])
     {
@@ -403,14 +397,14 @@ bool Utf8ToWide(const unsigned char* bytes, size_t size, std::wstring& text, std
         if (result.Error == Win32TextConversionError::InputTooLarge)
             SetError(error, L"File is too large to decode as UTF-8.");
         else
-            SetLastErrorText(error, L"Cannot decode UTF-8:", result.Win32Error);
+            SetLastErrorText(io, error, L"Cannot decode UTF-8:", result.Win32Error);
         return false;
     }
     text.swap(decoded);
     return true;
 }
 
-bool BytesToWideText(const std::vector<unsigned char>& bytes, std::wstring& text, std::wstring* error)
+bool BytesToWideText(const FindResultsIo& io, const std::vector<unsigned char>& bytes, std::wstring& text, std::wstring* error)
 {
     if (bytes.size() >= 2 && bytes[0] == 0xff && bytes[1] == 0xfe)
     {
@@ -430,16 +424,17 @@ bool BytesToWideText(const std::vector<unsigned char>& bytes, std::wstring& text
         SetError(error, L"UTF-16BE files are not supported.");
         return false;
     }
-    return Utf8ToWide(bytes.data(), bytes.size(), text, error);
+    return Utf8ToWide(io, bytes.data(), bytes.size(), text, error);
 }
 
-bool ReadWholeFile(const std::wstring& fileName, std::vector<unsigned char>& bytes, std::wstring* error)
+bool ReadWholeFile(const FindResultsIo& io, const std::wstring& fileName, std::vector<unsigned char>& bytes,
+                   std::wstring* error)
 {
-    IFileSystem* fs = gFileSystem != nullptr ? gFileSystem : GetWin32FileSystem();
+    IFileSystem* fs = io.fs;
     HANDLE file = fs->OpenFileForRead(fileName.c_str(), FILE_SHARE_READ);
     if (file == INVALID_HANDLE_VALUE)
     {
-        SetLastErrorText(error, L"Cannot open file:", GetLastError());
+        SetLastErrorText(io, error, L"Cannot open file:", SalGetLastError());
         return false;
     }
 
@@ -449,7 +444,7 @@ bool ReadWholeFile(const std::wstring& fileName, std::vector<unsigned char>& byt
     {
         DWORD err = sizeResult.success ? ERROR_NOT_ENOUGH_MEMORY : sizeResult.errorCode;
         fs->CloseFileHandle(file);
-        SetLastErrorText(error, L"Cannot get file size:", err);
+        SetLastErrorText(io, error, L"Cannot get file size:", err);
         return false;
     }
 
@@ -464,7 +459,7 @@ bool ReadWholeFile(const std::wstring& fileName, std::vector<unsigned char>& byt
         {
             DWORD err = readResult.errorCode;
             fs->CloseFileHandle(file);
-            SetLastErrorText(error, L"Cannot read file:", err);
+            SetLastErrorText(io, error, L"Cannot read file:", err);
             return false;
         }
         if (read == 0)
@@ -476,13 +471,14 @@ bool ReadWholeFile(const std::wstring& fileName, std::vector<unsigned char>& byt
     return true;
 }
 
-bool WriteWholeFile(const std::wstring& fileName, const std::string& bytes, std::wstring* error)
+bool WriteWholeFile(const FindResultsIo& io, const std::wstring& fileName, const std::string& bytes,
+                    std::wstring* error)
 {
-    IFileSystem* fs = gFileSystem != nullptr ? gFileSystem : GetWin32FileSystem();
+    IFileSystem* fs = io.fs;
     HANDLE file = fs->CreateFileForWrite(fileName.c_str(), false);
     if (file == INVALID_HANDLE_VALUE)
     {
-        SetLastErrorText(error, L"Cannot create file:", GetLastError());
+        SetLastErrorText(io, error, L"Cannot create file:", SalGetLastError());
         return false;
     }
 
@@ -496,7 +492,7 @@ bool WriteWholeFile(const std::wstring& fileName, const std::string& bytes, std:
         {
             DWORD err = writeResult.success ? ERROR_WRITE_FAULT : writeResult.errorCode;
             fs->CloseFileHandle(file);
-            SetLastErrorText(error, L"Cannot write file:", err);
+            SetLastErrorText(io, error, L"Cannot write file:", err);
             return false;
         }
         offset += written;
@@ -562,7 +558,7 @@ bool ParseCsvRecord(const std::vector<std::wstring>& row, size_t rowNumber,
         SetError(error, buffer);
         return false;
     }
-    record.LastWrite = UInt64ToFileTime(parsed);
+    record.LastWrite = parsed;
 
     if (!ParseUnsigned64(row[6], &parsed) || parsed > (std::numeric_limits<DWORD>::max)())
     {
@@ -575,13 +571,13 @@ bool ParseCsvRecord(const std::vector<std::wstring>& row, size_t rowNumber,
     return true;
 }
 
-} // namespace
+}
 
 std::wstring FindResultRecord::FullPath() const
 {
     std::wstring fullPath = Path;
     if (!fullPath.empty() && !IsSlash(fullPath.back()))
-        fullPath.push_back(L'\\');
+        fullPath.push_back(PathSeparator(Flavor));
     fullPath += Name;
     return fullPath;
 }
@@ -632,7 +628,7 @@ bool ParseFindResultsCsv(const std::wstring& text, std::vector<FindResultRecord>
     return true;
 }
 
-bool ParseFindResultsText(const std::wstring& text, std::vector<FindResultRecord>& records,
+bool ParseFindResultsText(const FindResultsIo& io, const std::wstring& text, std::vector<FindResultRecord>& records,
                           size_t* skippedRows, std::wstring* error)
 {
     records.clear();
@@ -657,7 +653,7 @@ bool ParseFindResultsText(const std::wstring& text, std::vector<FindResultRecord
             continue;
 
         FindResultRecord record;
-        if (StatFullPath(line, record))
+        if (StatFullPath(io, line, record))
             records.push_back(record);
         else if (skippedRows != nullptr)
             (*skippedRows)++;
@@ -666,47 +662,37 @@ bool ParseFindResultsText(const std::wstring& text, std::vector<FindResultRecord
     return true;
 }
 
-bool SaveFindResultsFile(const std::wstring& fileName, FindResultsFormat format,
+bool SaveFindResultsFile(const FindResultsIo& io, const std::wstring& fileName, FindResultsFormat format,
                          const std::vector<FindResultRecord>& records, std::wstring* error)
 {
     std::wstring text = format == FindResultsFormat::Csv
                             ? SerializeFindResultsCsv(records)
                             : SerializeFindResultsText(records);
     std::string utf8;
-    if (!WideToUtf8(text, utf8, error))
+    if (!WideToUtf8(io, text, utf8, error))
         return false;
 
-    // UTF8_BOM is a 3-byte unsigned char[]. Reinterpreting it as
-    // wchar_t* and iterating [begin, begin + sizeof(UTF8_BOM)) read 3 wchar_t
-    // elements (6 bytes) - 3 bytes past the actual 3-byte array - producing
-    // undefined/garbage BOM bytes on disk (caught by gtest_find_results_persistence
-    // once sally_e2e_core stopped being stale; see 00-master.md's History-cluster
-    // entry for how that was found).
     std::string bytes(reinterpret_cast<const char*>(UTF8_BOM), sizeof(UTF8_BOM));
     bytes += utf8;
-    return WriteWholeFile(fileName, bytes, error);
+    return WriteWholeFile(io, fileName, bytes, error);
 }
 
-bool LoadFindResultsFile(const std::wstring& fileName, FindResultsFormat format,
-                         std::vector<FindResultRecord>& records, size_t* skippedRows,
-                         std::wstring* error)
+bool LoadFindResultsFile(const FindResultsIo& io, const std::wstring& fileName, FindResultsFormat format,
+                         std::vector<FindResultRecord>& records, size_t* skippedRows, std::wstring* error)
 {
     if (skippedRows != nullptr)
         *skippedRows = 0;
 
     std::vector<unsigned char> bytes;
-    if (!ReadWholeFile(fileName, bytes, error))
+    if (!ReadWholeFile(io, fileName, bytes, error))
         return false;
 
     std::wstring text;
-    if (!BytesToWideText(bytes, text, error))
+    if (!BytesToWideText(io, bytes, text, error))
         return false;
 
     if (format == FindResultsFormat::Csv)
     {
-        // Like the text format, re-stat every row: loaded results become
-        // actionable list rows, so only rows that exist on disk — with their
-        // live metadata — may enter the list; the rest count as skipped.
         std::vector<FindResultRecord> parsed;
         if (!ParseFindResultsCsv(text, parsed, error))
             return false;
@@ -714,15 +700,46 @@ bool LoadFindResultsFile(const std::wstring& fileName, FindResultsFormat format,
         for (const FindResultRecord& record : parsed)
         {
             FindResultRecord live;
-            if (StatFullPath(record.FullPath(), live))
+            if (StatFullPath(io, record.FullPath(), live))
                 records.push_back(live);
             else if (skippedRows != nullptr)
                 (*skippedRows)++;
         }
         return true;
     }
-    return ParseFindResultsText(text, records, skippedRows, error);
+    return ParseFindResultsText(io, text, records, skippedRows, error);
 }
+
+#if defined(_WIN32)
+namespace
+{
+FindResultsIo DefaultIo()
+{
+    FindResultsIo io;
+    io.fs = gFileSystem != nullptr ? gFileSystem : GetWin32FileSystem();
+    return io;
+}
+}
+
+bool ParseFindResultsText(const std::wstring& text, std::vector<FindResultRecord>& records,
+                          size_t* skippedRows, std::wstring* error)
+{
+    return ParseFindResultsText(DefaultIo(), text, records, skippedRows, error);
+}
+
+bool SaveFindResultsFile(const std::wstring& fileName, FindResultsFormat format,
+                         const std::vector<FindResultRecord>& records, std::wstring* error)
+{
+    return SaveFindResultsFile(DefaultIo(), fileName, format, records, error);
+}
+
+bool LoadFindResultsFile(const std::wstring& fileName, FindResultsFormat format,
+                         std::vector<FindResultRecord>& records, size_t* skippedRows,
+                         std::wstring* error)
+{
+    return LoadFindResultsFile(DefaultIo(), fileName, format, records, skippedRows, error);
+}
+#endif
 
 bool TryFindResultsFormatFromPathOrFilter(const std::wstring& fileName, DWORD filterIndex,
                                           FindResultsFormat* format)
@@ -764,4 +781,4 @@ void AppendFindResultsDefaultExtension(std::wstring& fileName, FindResultsFormat
     fileName += format == FindResultsFormat::Csv ? L".csv" : L".txt";
 }
 
-} // namespace sally::find
+}

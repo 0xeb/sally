@@ -1,0 +1,1008 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\zip.atp", "textVersion": "1.39", "version": "1,3,9,180"},
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "Over deze plugin", "translated": true},
+    "IDS_ERROPEN": {"text": "Kan het bestand niet openen.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "Onjuist data formaat.", "translated": true},
+    "IDS_ERREOCENTRDIR": {
+      "text": "Kan het einde van de centrale directoryhandtekening niet vinden. Mogelijkerwijs een corrupt/beschadigd bestand.",
+      "translated": true
+    },
+    "IDS_LOWMEM": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "Kan het bestand niet toevoegen aan de lijst.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "Kan de directory niet toevoegen aan de lijst.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP", "translated": true},
+    "IDS_TOOBIG": {"text": "Bestanden groter dan 4GB worden niet ondersteund.", "translated": true},
+    "IDS_ERRACCESS": {"text": "Geen toegang tot het bestand.", "translated": true},
+    "IDS_ERRREAD": {"text": "Kan het bestand niet lezen.", "translated": true},
+    "IDS_EOF": {"text": "Onverwacht einde van bestand.", "translated": true},
+    "IDS_NODISPLAY": {"text": "Foutmelding is reeds weergegeven. Deze tekst mag niet op het scherm verschijnen.", "translated": true},
+    "IDS_ERRCREATE": {"text": "Kan het bestand niet openen noch creëren.", "translated": true},
+    "IDS_MULDISK": {
+      "text": "Sorry, meerdere schijf archieven worden niet ondersteund in deze versie van ZIP-plugin.",
+      "translated": true
+    },
+    "IDS_TOOLONGNAME": {"text": "Het bestand heeft een te lange padnaam en kan daardoor niet verwerkt worden.", "translated": true},
+    "IDS_TOOLONGNAME2": {
+      "text": "Het bestand heeft een te lange padnaam en kan daardoor niet weergegeven worden in het dialoogvenster.",
+      "translated": true
+    },
+    "IDS_PREPAREDATA": {"text": "voorbereiden van data...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Uitpakken vanuit ZIP-archief - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "Kan geen tijdelijke directory aanmaken in de bestemmings-directory.", "translated": true},
+    "IDS_EXTRACTING": {"text": "uitpakken: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "Vanwege een te lange padnaam kan het bestand niet uitgepakt worden.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Één of meerdere directories kunnen niet toegevoegd worden aan de lijst. Het totale pad is te lang.\nEnkele directories of bestanden kunnen ontbreken in het achiefbestand.",
+      "translated": true
+    },
+    "IDS_ERRCOMPDATA": {"text": "Fout in gecomprimeerde data.", "translated": true},
+    "IDS_BADMETHOD": {
+      "text": "Bestand is gecomprimeerd gebruikmakende van een methode welke niet wordt ondersteund door deze versie van ZIP plugin.",
+      "translated": true
+    },
+    "IDS_ERRCRC": {"text": "Fout in gecomprimeerde data. CRC komt niet overeen.", "translated": true},
+    "IDS_ERRWRITE": {"text": "Kan niet naar het bestand schrijven.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Masker is te lang.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "uitpakken...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "Verkeerde compressie niveau.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "Onverwachte fout opgetreden tijdens de compressie: block verdwenen.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Verwijderen van ZIP-archief items - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "verwijderen...", "translated": true},
+    "IDS_DELETING": {"text": "Verwijderen: ", "translated": true},
+    "IDS_CANCELING": {"text": "voortgang wordt onderbroken, een moment geduld alstublieft...", "translated": true},
+    "IDS_ERRTEMP": {"text": "Kan geen tijdelijk back-up bestand creëren.", "translated": true},
+    "IDS_READONLY": {
+      "text": "Dit archiefbestand is alleen-lezen. Diese Archivdatei ist schreibgeschützt. Gelieve eerst het kenmerk alleen-lezen opklaren.",
+      "translated": true
+    },
+    "IDS_USERBREAK": {"text": "Afgebroken door gebruiker. Deze tekst mag niet op het scherm verschijnen.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "verwijderen van overbodige bestanden uit het archiefbestand...", "translated": true},
+    "IDS_ADDFILES": {"text": "inpakken...", "translated": true},
+    "IDS_ADDING": {"text": "Inpakken: ", "translated": true},
+    "IDS_BACKUPING": {"text": "backing-up achiefbestand...", "translated": true},
+    "IDS_SKIP": {"text": "Sla het bestand over. Deze tekst mag niet op het scherm verschijnen.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "Geen toegang tot de directory.", "translated": true},
+    "IDS_REMOVING": {"text": "verwijderen: ", "translated": true},
+    "IDS_ERRRESTORE": {
+      "text": "Kan het originele archiefbestand niet vervangen door tijdelijk werkbestand. Het archiefbestand is onveranderd gebleven.",
+      "translated": true
+    },
+    "IDS_AUTO": {"text": "automatisch", "translated": true},
+    "IDS_BADLEVEL": {"text": "Compressie niveau moet in het bereik van 0 tot 9.", "translated": true},
+    "IDS_ERROR": {"text": "Fout", "translated": true},
+    "IDS_BADVOLSIZE": {
+      "text": "Onjuiste waarde van de volumegrootte. De vermelding kan alleen cijfers bevatten en één decimaal scheidingsteken.\n\nVolumegrootte moet groter of gelijk zijn aan 1KB en kleiner dan 4 GB.",
+      "translated": true
+    },
+    "IDS_PWDDONTMATCH": {"text": "Het ingevoerde wachtwoord komt niet overeen.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "Wachtwoord zou tenminste één karakter lang moeten zijn.", "translated": true},
+    "IDS_BADPWD": {
+      "text": "Het wachtwoord is onjuist. Probeert u het nogmaals alstublieft. Wachtwoorden zijn hoofdletter gevoelig. Verzeker u ervan dat de CapsLock-toets is uitgeschakeld.",
+      "translated": true
+    },
+    "IDS_BADPWDTITLE": {"text": "Onjuist wachtwoord", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Inpakken van ZIP-archief - %s", "translated": true},
+    "IDS_ERRRECOVER": {
+      "text": "Poging om het zip-archief te herstellen is mislukt. Bestandgegevens zijn mogelijkerwijs beschadigd.",
+      "translated": true
+    },
+    "IDS_ECRYPTSTORED": {
+      "text": "Codering kan niet worden uitgevoerd gebruikmakende van de methode opslaan (niveau 0).",
+      "translated": true
+    },
+    "IDS_ECRYPTSFX": {"text": "AES-codering wordt niet ondersteund door zelfuitpakkende archiefbestanden.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "Kan geen directory creëren.", "translated": true},
+    "IDS_CANTMULTIVOL": {
+      "text": "Archiefbestand van dezelfde bestandsnaam bestaat al.\nHet multi-delig archiefbestand kan alleen worden gecreëerd als een nieuw archiefbestand.",
+      "translated": true
+    },
+    "IDS_FILEEXIST": {"text": "Het opgegeven bestand bestaat al, wilt u het overschrijven?", "translated": true},
+    "IDS_CHDISKTEXT": {
+      "text": "Inpakken van volume nummer %d is voltooid.\nGelieve plaatst u een andere schijf voor de inbruikname voor volume nummer %d.",
+      "translated": true
+    },
+    "IDS_BYTES": {"text": "bytes", "translated": true},
+    "IDS_TOOLOWSPACE": {
+      "text": "Er is niet genoeg ruimte op de schijf. Schijf kan daardoor niet worden gebruikt voor het inpakken.",
+      "translated": true
+    },
+    "IDS_LOWSPACE": {
+      "text": "Waarschuwing: De vrije ruimte op de schijf is kleiner dan de volumegrootte die u hebt opgegeven.",
+      "translated": true
+    },
+    "IDS_LOWSPACE2": {"text": "Waarschuwing: Niet genoeg vrije ruimte op de schijf.", "translated": true},
+    "IDS_MULTISTORED": {
+      "text": "Multi-delige archiefbestanden kunnen niet gecreëerd worden gebruikmakende van de methode opslaan (niveau 0).",
+      "translated": true
+    },
+    "IDS_CHDISKTEXT2": {
+      "text": "Gelieve plaatst u de schijf met het volume nummer %d of zoekt u het bestand op de schijf.",
+      "translated": true
+    },
+    "IDS_ZIPARCHIVES": {"text": "ZIP archiefbestanden (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Selecteer archiefbestand", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "Gewenste bewerking wordt niet ondersteund voor multi-delige archiefbestanden. Het multi-delig archiefbestand kan worden opgenomen en alleen worden uitgepakt.\n\nOpmerking: Als dit geen multi-delig archiefbestand is, zullen de bestandsgegevens onbekende opmaak hebben of zijn beschadigd.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "Onjuist data formaat. Lokale bestandskop handtekening ontbreekt.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "Kan geen vrije schijfruimte detecteren.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "Onjuist data formaat. Centraal bestandkop handtekening ontbreekt.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "schrijven van een zelfuitpakkend uitvoerbaar bestand...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "Onmogelijk om verder te gaan. Het ZIP bestand heeft een te lange pad naam.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "Kan module-naam niet verkrijgen.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "Dit zal het archiefbestand uitpakken.", "translated": true},
+    "IDS_CREAETARCH": {"text": "Creër nieuw archiefbestand", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "Toevoegen van bestanden aan archiefbestand", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "Zelfuitpakkend ZIP archief", "translated": true},
+    "IDS_ERRBADTITLE": {
+      "text": "De titel in het hoofd-dialoogvenster kan niet leeg zijn. Geeft u ten minste één karakter op.",
+      "translated": true
+    },
+    "IDS_ERRLAODSHELLDLL": {"text": "Kan shell32.dll niet laden. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "Onmogelijk om het procedure-adres van de DLL-module te identificeren. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "Kan geen pictogram toevoegen aan het uitvoerbaar bestand van de Zelf-Extractor.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "Kan het pictogram niet uit een bestand laden. ", "translated": true},
+    "IDS_ERRLOADLIB": {
+      "text": "Kan de module, welke het pictogram bevat, niet laden. Deze module is geen geldig Win32-toepassing. ",
+      "translated": true
+    },
+    "IDS_ERRLOADLIB2": {"text": "Kan de module, welke het pictogram bevat, niet laden. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "Kan het pictogram niet laden voor de zelf-extractor.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Sorry, de plugin is verlopen. Gelieve onze website te raadplegen voor een nieuwere versie.",
+      "translated": true
+    },
+    "IDS_UNDERCOSTRUCT": {"text": "Onder constructie.", "translated": true},
+    "IDS_NOSFXINSTALLED": {
+      "text": "Kan geen Zelf-Extractor bestanden vinden.\n\nAls u zelfuitpakkende archiefbestanden wilt creëren, gelieve de ZIP plugin opnieuw installeren.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFXDIR": {"text": "Kan niet lezen vanuit de zelf-extractor directory: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "Geen van de zelf-extractor bestanden kunnen worden geladen.", "translated": true},
+    "IDS_UNABLEREADSFX": {
+      "text": "Kan het zelf-extractor bestand '%s' niet laden.\n\nDrukt u op OK om verder te gaan of Annuleren om af te breken.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFX2": {"text": "Kan een standaard zelf-extractor bestand niet laden: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "Zelf-extractor bestand is corrupt.", "translated": true},
+    "IDS_CORRUPTSFX2": {
+      "text": "Zelf-extractor bestand '%s' is corrupt.\n\nDrukt u op OK om verder te gaan of Annuleren om af te breken.",
+      "translated": true
+    },
+    "IDS_ERRLOADMENU": {"text": "Kan het menu niet laden.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "Kan de versnellers tabel niet laden.", "translated": true},
+    "IDS_NODEFSFX": {"text": "Het standaard zelf-extractor bestand is niet laden.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "Kan het configuratiebestand niet laden - onvoldoende geheugen.", "translated": true},
+    "IDS_EMPTY": {"text": "Leeg", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "Instellingen van favorieten hernoemen.", "translated": true},
+    "IDS_USEDNAME": {"text": "Deze naam is al in gebruik.", "translated": true},
+    "IDS_NOLANGFILE": {
+      "text": "Kan de favorieten instellingen niet laden: de vereiste zelf-extractor taal is niet geïnstalleerd (%s).",
+      "translated": true
+    },
+    "IDS_SETTINGSFILE": {"text": "Configuratiebestanden (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "&uitpakken", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "Bestand bestaat reeds. Overschrijven?", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "Kan geen tijdelijk-bestand creëren.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "&Over >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< &Over", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "&Zelfuitpakkend uitvoerbaar bestand creëren (.exe)...", "translated": true},
+    "IDS_MENUTEST": {"text": "&Testen van archiefbestand", "translated": true},
+    "IDS_MENUREPAIR": {"text": "&Repareren van beschadigd archiefbestand", "translated": true},
+    "IDS_CONTINUE": {"text": "Laatste bewerking is niet succesvol voltooid. Verder gaan met het volgende bestand?", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "Ontbrekend archiefbestandsnaam.", "translated": true},
+    "IDS_NOEXETYPED": {
+      "text": "Er ontbreekt een bestandsnaam van het zelfuitpakkende archiefbestand waardoor deze niet kan worden aangemaakt.",
+      "translated": true
+    },
+    "IDS_SFXPROGTITLE": {"text": "Creër een zelfuitpakkend ZIP archiefbestand - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "kopiëren van archiefdata...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "Het archiefbestand is leeg.", "translated": true},
+    "IDS_BADMETHODSFX": {
+      "text": "Het archiefbestand bevat gecomprimeerde bestanden met methoden welke niet ondersteund worden door Zelf-Extractor.\n\nGelieve deze opnieuw te comprimeren gebruikmakende van de ZIP plugin.",
+      "translated": true
+    },
+    "IDS_TESTPROGTITLE": {"text": "Testen van ZIP archiefbestanden - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "testen van bestanden...", "translated": true},
+    "IDS_TESTING": {"text": "testen: ", "translated": true},
+    "IDS_TESTOK": {"text": "Archiefbestand '%s' is OK.", "translated": true},
+    "IDS_TESTKO": {
+      "text": "Sommige bestanden in het archiefbestand '%s' zijn beschadigd of gecodeerd met een onbekend wachtwoord.",
+      "translated": true
+    },
+    "IDS_MENUCOMMENT": {"text": "&Opmerking bij archiefbestand...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "De opmerking van het bestand is veranderd.\n\nWilt u de wijzigingen opslaan?", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "ZIP archief opmerking - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "Er is een fout opgetreden bij het lezen van het ZIP archief opmerking; het bestand is ofwel corrupt of van onbekende indeling.\n\nDrukt u op OK om deze achief opmerking over te slaan en ga verder met het lezen van het archiefbestand.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {"text": "Mult-delige archief opmerkingen kunnen bekeken worden, maar niet worden opgeslagen.", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "Repareren van ZIP archiefbestand", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "&Repareren van archiefbestand:", "translated": true},
+    "IDS_TARGETHEADING": {"text": "&Sla het gerepareerde archiefbestand op als:", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "Reparatie van het ZIP archiefbestand - %s", "translated": true},
+    "IDS_SAVING": {"text": "opslaan: ", "translated": true},
+    "IDS_REPAIRING": {"text": "repareren archiefbestand...", "translated": true},
+    "IDS_ERROPENICO": {"text": "Kan het pictogram niet uit een bestand openen.", "translated": true},
+    "IDS_BADBUTTONTEXT": {
+      "text": "De titel in het hoofd-dialoogvenster kan niet leeg zijn. Geeft u ten minste één karakter op.",
+      "translated": true
+    },
+    "IDS_ERRBADMBOXTITLE": {
+      "text": "De titel in het bericht-dialoogvenster kan niet leeg zijn. Geeft u ten minste één karakter op.",
+      "translated": true
+    },
+    "IDS_MISBAR": {"text": "Missende afsluitbalk in de $() sequence.", "translated": true},
+    "IDS_BADTEMP": {
+      "text": "$(Temp) kan en mag door geen enkel karakter worden gevolgd. Gelieve alleen $(Temp) ingeven als u wilt uitpakken naar een tijdelijke directory.",
+      "translated": true
+    },
+    "IDS_MBOK": {"text": "OK", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "OK + Annuleren", "translated": true},
+    "IDS_MBYESNO": {"text": "Ja + Nee", "translated": true},
+    "IDS_MBNOICON": {"text": "Eenvoudig", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "Waarschuwing", "translated": true},
+    "IDS_MBINFORMATION": {"text": "Informatie", "translated": true},
+    "IDS_MBQUESTION": {"text": "Vraag", "translated": true},
+    "IDS_BADVAR": {"text": "Onbekende $() variabel.", "translated": true},
+    "IDS_BADKEY": {"text": "Verkeerde sleutel naam.", "translated": true},
+    "IDS_MANAGE": {"text": "&Beheren...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "Verwijder instellingen van favorieten", "translated": true},
+    "IDS_REMOVEWARN": {
+      "text": "Bent u zeker dat u deze instellingen wilt verwijderen '%s' ?\n\nDeze actie kan niet ongedaan worden gemaakt.",
+      "translated": true
+    },
+    "IDS_REMOVEALLWARN": {
+      "text": "Bent u zeker dat u alle opgeslagen instellingen wilt verwijderen?\n\nDeze actie kan niet ongedaan worden gemaakt.",
+      "translated": true
+    },
+    "IDS_MISSINGVERSION": {"text": "Kan het instellings-bestand niet laden: mist een versienummer.", "translated": true},
+    "IDS_BADVERSION": {"text": "Kan het instellings-bestand niet laden: versie wordt niet ondersteund.", "translated": true},
+    "IDS_BADTEMP2": {
+      "text": "Kan het instellings-bestand niet laden, slechte waarde van 'bestemmings-directory': $(Temp) kan en mag door geen enkel karakter worden gevolgd.",
+      "translated": true
+    },
+    "IDS_MISBAR2": {
+      "text": "Kan het instellings-bestand niet laden, slechte waarde van 'bestemmings-directory': missende afsluitbalk in de $() sequence.",
+      "translated": true
+    },
+    "IDS_BADVAR2": {
+      "text": "Kan het instellings-bestand niet laden, slechte waarde van 'bestemmings-directory': onbekende $() variabel.",
+      "translated": true
+    },
+    "IDS_BADKEY2": {
+      "text": "Kan het instellings-bestand niet laden, slechte waarde van 'bestemmings-directory': verkeerde sleutel naam.",
+      "translated": true
+    },
+    "IDS_CHDISKTEXT3": {"text": "Gelieve plaatst u een schijf met volume nummer %d.", "translated": true},
+    "IDS_NONTEXT": {"text": "Geeft u ten minste één karakter op.", "translated": true},
+    "IDS_BADSFXVER": {
+      "text": "Niet-ondersteunde versie van SFX-bestand (%s). Gelieve, download de nieuwste ZIP plugin met een passende SFX versie.",
+      "translated": true
+    },
+    "IDS_BADSFXVER2": {
+      "text": "Niet-ondersteunde versie van SFX-bestand. Gelieve, download de nieuwste ZIP plugin met een passende SFX versie.",
+      "translated": true
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Kan één of meerdere bestanden niet toevoegen aan de lijst. Het totale pad is te lang.\nSommige directories of bestanden kunnen ontbreken in het achiefbestand.",
+      "translated": true
+    },
+    "IDS_TOOBIG2": {
+      "text": "Kan de actie niet succesvol voltooien omdat het ZIP-bestand is gelimiteerd tot aan 4GB qua bestandsgrootte.\n\nOm meer dan 4GB data in een ZIP-bestand dient u gebruik te maken van functionaliteit multi-delige archiefbestanden. U kunt 65536 volumes creëren van elk 4GB in grootte.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "Bestand niet gevonden.", "translated": true},
+    "IDS_ALLFILES": {"text": "Alle bestanden (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "Bestand niet gevonden.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "Ik ga akkoord + Ik ga niet akkoord", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "Lang bericht", "translated": true},
+    "IDS_BADMSGBOXTYPE": {
+      "text": "\"Ik ga akkoord + Ik ga niet akkoord\" knoppen kunnen alleen gebruikt worden in combinatie met \"Lang bericht\" berichten vensters.",
+      "translated": true
+    },
+    "IDS_LOTFILES": {
+      "text": "U bent bezig met het creëren van een ZIP-bestand welke meer dan 65535 items bevat. Dergelijk archiefbestanden zijn niet compatibel met originele ZIP-indelingen en sommige extractors zijn niet in staat deze uit te pakken.\n\nWilt u doorgaan?",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "Kan geen zelfuitpakkend ZIP-achiefbestand creëren welke meer dan 65535 items bevat.", "translated": true},
+    "IDS_BADAES": {"text": "Bestand is gecodeerd met een onbekende AES versie.", "translated": true},
+    "IDS_PWDTOOLONG": {
+      "text": "Wachtwoord is te lang.\nDe macimale wachtwoordlengte voor AES codering is 128 karakters.",
+      "translated": true
+    },
+    "IDS_AESERROR": {"text": "AES fout.", "translated": true},
+    "IDS_MACERROR": {
+      "text": "Authenticatie-code komt niet overeen. Het bestand is beschadigd of het wachtwoord is onjuist.",
+      "translated": true
+    },
+    "IDS_ERRZIP64": {
+      "text": "Gewenste bewerking wordt niet ondersteund voor zip64 archiefbestanden. De zip64 archiefbestanden kunnen alleen worden opgenomen en uitgepakt.",
+      "translated": true
+    },
+    "IDS_ONLYFULLVERSION": {"text": " (alleen in de volledige versie beschikbaar)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Creër, blader, en pak ZIP-archiefbstanden uit.", "translated": true},
+    "IDS_ERRBZIP2": {
+      "text": "Er is een fout opgetreden in BZIP2 stream. Het archiefbestand is mogelijkerwijs beschadigd.",
+      "translated": true
+    },
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "text": "De index van dit archiefbestand, welke de lijst van bestanden bevat, is gecodeerd ofwel gecomprimeerd.\nDit wordt niet ondersteund.",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "text": ";Zelf-Extractor Instellingen\r\n\r\n;Dit is een bestand met instellingen voor Zelf-Extractor.\r\n;\r\n;Bestandsformaat syntax:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "text": ";Regels die beginnen met een ';' karakter worden behandeld als commentaar en worden\r\n;genegeerd bij het verwerken van het instellingen-bestand.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";Alle variabelen zijn optioneel, behalve versie. Als de variabel niet \r\n;gevonden wordt in het instellings-bestand, wordt de standaardwaarde gebruikt.\r\n;Standaardwaarden voor taal afhankelijke variabelen (dlg_text, dlg_title,\r\n;button_text) zijn afkomstig uit het SFX pakket.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";Alle String-waarden, met inbegrip van null strings, dient te worden ingesloten in\r\n;dubbele aanhalingstekens. Voor het invoeren van dubbele aanhalingstekens in een string gebruik twee\r\n;daaropvolgende dubbele aanhalingstekens.\r\n;\r\n;Nummers kunnen niet worden ingesloten in dubbele aanhalingstekens.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "text": "\r\n;versie van het instelling-bestand, de huidige versie is 2\r\n;dit is de enige verplichte variabel\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;bestemmings-directory specificatie, het kan een absoluut pad zijn\r\n; ofwel een ralatief pad; een relatief pad is in relatie met de huidige directory\r\n;als een SFX uitvoerbaar bestand wordt uitgevoerd\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "text": ";u kunt ook voorgedefineerde variabelen gebruiken in het begin (!)\r\n;van de 'target_dir' string:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      tijdelijke directory, mag alleen zelf bestaan\r\n;               in het 'target_dir' veld niet gevolgd worden door welk pad\r\n;               deel ook\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) gebruikers 'Programma bestanden'\r\n;  $(WinDir)    Windows bestanden\r\n;  $(SysDir)    Systeem bestanden\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  waarde van een omgevingsvariabele beschreven door\r\n;               'variable'\r\n;  $<regkey>    waarde van de registersleutel beschreven door 'regkey'\r\n;  bijv. SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "text": "\r\n;bepaalt of de gebruiker de bestemming voor het uitpakken van directory kan veranderen\r\n;stel de waarde op 1 als u het wilt toestaan\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "text": "\r\n;bepaalt of de uitgepakte bestanden na extractie wilt verwijderen uit de tijdelijke directory\r\n;als een programma aangegeven door een 'command' variabel is voltooid\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";zet deze waarde naar 1 als u wilt dat de tijdelijke bestanden worden verwijderd\r\n;gebruik maken van deze variabel is alleen zinvol als 'target_dir' is ingesteld op\r\n;\"$(Temp)\", anders wordt de waarde genegeerd\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;bepaalt of de extractie automatisch wordt uitgevoerd\r\n;bij een zelfuitpakkend archiefbestand\r\n;zet deze waarde naar 1 als u wilt dat deze extractie automatisch geschied\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;bepaalt of een berichten dialoogvenster wordt weergegeven (voortgang)\r\n;bij het succesvol uitpakken van bestanden\r\n;zet deze waarde naar 1 als u wilt dat deze berichten weergegeven worden\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;bepaalt of het hoofd-dialoogvenster van de Zelf-Extractor wordt weergegeven\r\n;zet deze waarde naar 1 als u niet wilt dat deze weergegeven wordt\r\n;gebruik maken van deze variabel is alleen zinvol als 'autostart' ingesteld staat op 1,\r\n;anders wordt deze waarde genegeerd\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "text": "\r\n;bepaalt automatisch of alle bestanden worden overschreven in de bestemmings-\r\n;directory\r\n;zet deze waarde naar 1 als u wilt dat al deze automatisch worden\r\n;overschreven\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;bepaalt of een nieuwe directory automatisch gecreëerd dient te worden zonder navraag bij de\r\n;gebruiker\r\n;zet deze waarde naar 1 als u wilt dat deze automatisch worden\r\n;gecreëerd\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;programma, HTTP link of het document dat uitgevoerd/geopend wordt als de bestanden\r\n;succesvol zijn uitgepakt, het pad is verwant aan de\r\n;uitgepakte bestemmings-directory, als u een programma hebt gedefineerd kunt u ook\r\n;zijn argumenten opgeven\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "text": "\r\n;SFX pakket wordt gebruikt bij het creëren van zelfuitpakkende archiefbestanden\r\n;het relatieve pad is verwant aan de directory van zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;knoppen in het optionele berichten dialoogvenster\r\n;kunnen één van de volgende zijn: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;type van het optionele berichten dialoogvenster\r\n;kunnen één van de volgende zijn: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;tekst en titel van de optionele berichten dialoogvenster, welke wordt weergegeven voordat\r\n;het uitpakken begint\r\n;als u niet wilt dat er berichten dialoogvensters worden weergegeven laat u beide velden\r\n;leeg (\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {
+      "text": "\r\n;tekst welke wordt weergegeven in het hoofd-dialoogvenster van de zelf-extractor\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;titel van het hoofd-dialoogvenster van de zelf-extractor\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {
+      "text": "\r\n;tekst in de uitpak-knop van het hoofd-dialoogvenster van de zelf-extractor\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VENDOR": {
+      "text": "\r\n;naam van de verkoper in de linker-onderhoek van het hoofd-dialoogvenster van de zelf-extractor\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WWW": {
+      "text": "\r\n;WWW-adres in de rechter-onderhoek van het hoofd-dialoogvenster van de zelf-extractor\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;bestanden welke pictogrammen bevatten, kunnen zowel ICO-bestanden zijn als PE-\r\n;uitvoerbaar bestanden (zoals win32 EXEs of DLLs) bevatten het pictogram\r\n;het relatieve pad is verwant aan de directory van zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;positieve waarden in de index van een pictogram vanuit een uitvoerbaar bestand betekent\r\n;gedefineerd uit het 'icon_file' variabel\r\n;een negatieve waarden betekent een hulpbron ID van een pictogram\r\n;voor ICO-bestanden is de waarde altijd 0 en zijn waarde wordt genegeerd\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;deze optie geeft u de mogelijkheid te wachten op een ander proces dan hetgeen\r\n;door uzelf is gedefineerd onder het veld 'Commando'. Nadien het gehele proces is voltooid\r\n;zal de zelfuitpakker de tijdelijke bestanden verwijderen en zichzelf afronden.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";dit is alleen noodzakelijk als de originele installatie een ander uitvoerbaar bestand\r\n;uitvoert, terwijl de originale installatie\r\n;reeds is voltooid\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";dit is van toepassing op sommige versies van Install Shield.\r\n;deze optie wordt genegeerd tenzij 'remove_temp' is ingesteld op de waarde 1.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {"text": "\r\n;vereist beheerdersbevoegdheden om te draaien op Windows Vista of later\r\n\r\n", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Ingepakte grootte", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Ingepakte grootte van bestand", "translated": true},
+    "IDS_SIZE_KB": {"text": "KB", "translated": true},
+    "IDS_SIZE_MB": {"text": "MB", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {
+      "text": "Het ZIP bestand gebruikt gegevens in een formaat dat modificatie door de huidige versie van de ZIP plugin niet ondersteund",
+      "translated": true
+    },
+    "IDS_WAITFOR_INFO": {
+      "text": "Dit is alleen noodzakelijk als de originele installatie een ander uitvoerbaar bestand uitvoert, terwijl de originale installatie reeds is voltooid.\nDit is van toepassing op sommige versies van Install Shield.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_ENCODING": {
+      "text": "Deze tekst bevat tekens die niet met de huidige Windows-codepagina kunnen worden opgeslagen.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_LENGTH": {
+      "text": "Deze tekst overschrijdt de limiet van %u gecodeerde bytes. Kort de tekst in en probeer het opnieuw.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_READ": {"text": "De tekst kan niet worden gelezen. Probeer het opnieuw.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Opdrachtenpalet", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "Favorieten: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "Geavanceerd...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "Configureren...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "Standaardwaarden instellen", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "Selecteer archiefbestand", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "Geavanceerd...", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "Hernoemen", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "Verwijderen", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "Alles verwijderen", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "Uitpakken naar", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "Wachten op...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "Teksten...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "Verander pictogram...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "Instellingen exporteren...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "Instellingen importeren...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "Voorvertoning SFX-dialoogvenster...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "Alles resetten", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "Reset waarden", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "Reset teksten", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "Toevoegen aan favorieten...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "Favorieten", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "Laatst gebruikt", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "Beheren...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "Tijdelijke directory", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES": {"text": "Programmabestanden", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Windows directory", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "Systeem directory", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "Omgevingsvariabele", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "Registervermelding", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "Opslaan", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "Over", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "Uitgebreide inpak-opties",
+      "translated": true,
+      "size": [328, 201],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archief:", "translated": true, "rect": [17, 9, 28, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [48, 9, 272, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 24, 311, 1]},
+        "IDC_MULTIVOL": {"text": "Maken van &multi-delig archiefbestand", "translated": true, "rect": [17, 31, 138, 12]},
+        "IDC_STATIC_3": {"text": "&Volumegrootte:", "translated": true, "rect": [171, 33, 54, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": true, "rect": [226, 31, 61, 110]},
+        "IDC_UNITS": {"text": "", "translated": true, "rect": [292, 31, 27, 34]},
+        "IDC_SEQNAME": {"text": "Sequentiële &bestandsnamen", "translated": true, "rect": [17, 45, 107, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 63, 311, 1]},
+        "IDC_SELFEXTR": {"text": "Maken van &zelf-uitpakkend archiefbestand", "translated": true, "rect": [17, 70, 154, 12]},
+        "IDC_ADVANCED": {"text": "&Geavanceerd...", "translated": true, "rect": [254, 70, 65, 14]},
+        "IDC_STATIC_5": {"text": "", "translated": true, "rect": [8, 90, 311, 1]},
+        "IDC_ENCRYPT": {"text": "Bestanden &coderen", "translated": true, "rect": [17, 97, 77, 12]},
+        "IDC_STATIC_6": {"text": "&Wachtwoord:", "translated": true, "rect": [28, 113, 47, 8]},
+        "IDC_PASSWORD1": {"text": "", "translated": true, "rect": [105, 111, 85, 12]},
+        "IDC_STATIC_7": {"text": "Bevestig w&achtwoord:", "translated": true, "rect": [28, 129, 76, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": true, "rect": [105, 127, 85, 12]},
+        "IDC_STATIC_8": {"text": " Coderingmethode ", "translated": true, "rect": [205, 97, 114, 50]},
+        "IDC_ENC_ZIP20": {"text": "ZI&P 2.0 verenigbaar (zwak)", "translated": true, "rect": [210, 108, 103, 12]},
+        "IDC_ENC_AES128": {"text": "&128-bit AES", "translated": true, "rect": [210, 120, 52, 12]},
+        "IDC_ENC_AES256": {"text": "&256-bit AES", "translated": true, "rect": [210, 132, 52, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 154, 311, 1]},
+        "IDC_DONTSHOW": {
+          "text": "&Dit scherm niet meer weergeven (u kunt dit wijzigen in het configuratiescherm)",
+          "translated": true,
+          "rect": [17, 161, 280, 12]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [34, 180, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [92, 180, 50, 14]},
+        "IDC_CONFIG": {"text": "C&onfigureren...", "translated": true, "rect": [150, 180, 65, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [223, 180, 50, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "ZIP Configuratie",
+      "translated": true,
+      "size": [407, 277],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Uitpakken", "translated": true, "rect": [7, 6, 35, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [44, 10, 357, 1]},
+        "IDC_AUTOEXPANDMV": {
+          "text": "&Automatisch uitbreiden van een multi-delig archiefbestand welke is opgeslagen op de vaste schijf",
+          "translated": true,
+          "rect": [14, 17, 338, 12]
+        },
+        "IDC_STATIC_3": {"text": "Inpakken", "translated": true, "rect": [7, 35, 34, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [43, 39, 358, 1]},
+        "IDC_BACKUP": {
+          "text": "Gebruik bij &wijzigingen aan het archiefbestand een tijdelijk kopie-achiefbestand (aanbevolen, crash-bestendig)",
+          "translated": true,
+          "rect": [14, 46, 383, 12]
+        },
+        "IDC_NOEMPTYDIRS": {"text": "Geen &lege mappen opslaan in ZIP-archief", "translated": true, "rect": [14, 58, 152, 12]},
+        "IDC_SETFILETIME": {
+          "text": "Wi&jzig de archieftijd naar de nieuwste bestandstijd bij wijzigingen aan het archiefbestand",
+          "translated": true,
+          "rect": [14, 70, 312, 12]
+        },
+        "IDC_WINZIPNAMES": {
+          "text": "Gebruik WinZip verenigbare bestandsnamen voor multi-delige archiefbestanden (behalve voor zelf-",
+          "translated": true,
+          "rect": [14, 82, 345, 12]
+        },
+        "IDC_STATIC_5": {
+          "text": "uitpakkende archiefbestanden, welke altijd gebruik maken van de Sally naamconventie)",
+          "translated": true,
+          "rect": [26, 94, 341, 8]
+        },
+        "IDC_STATIC_6": {
+          "text": "Compressie &niveau (0 - 9, 9 beste compressie, langste tijd):",
+          "translated": true,
+          "rect": [14, 107, 202, 8]
+        },
+        "IDC_LEVEL": {"text": "", "translated": true, "rect": [217, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "Standaardtaal van de &zelf-extractor:", "translated": true, "rect": [14, 120, 123, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [138, 118, 64, 57]},
+        "IDC_STATIC_8": {"text": "Bevestigingen", "translated": true, "rect": [7, 136, 49, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [58, 140, 343, 1]},
+        "IDC_STATIC_10": {"text": "Bij verandering van de SFX taal", "translated": true},
+        "IDC_ASK": {"text": "Altij&d navragen voordat er tekst veranderd wordt", "translated": true, "rect": [20, 158, 176, 12]},
+        "IDC_REPLACE": {
+          "text": "Tekst automatisch &vervangen met hun standaardwaarden",
+          "translated": true,
+          "rect": [20, 170, 206, 12]
+        },
+        "IDC_LEAVE": {"text": "Ni&et opnieuw vragen en laat tekst onveranderd", "translated": true, "rect": [20, 182, 170, 12]},
+        "IDC_SHOWEXOPTIONS": {
+          "text": "Geef uitgebreide &opties weer alvorens het archiveren",
+          "translated": true,
+          "rect": [14, 200, 190, 12]
+        },
+        "IDC_STATIC_11": {"text": "Paneel instellingen", "translated": true, "rect": [7, 217, 64, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [73, 221, 328, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {
+          "text": "Toon kolom \"&Inpakken\" bij het bekijken van archiefbestand",
+          "translated": true,
+          "rect": [14, 228, 211, 12]
+        },
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [6, 247, 395, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [62, 256, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [121, 256, 50, 14]},
+        "IDC_DEFAULT": {"text": "&Standaardwaarden instellen", "translated": true, "rect": [180, 256, 105, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [294, 256, 50, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "Voer ZIP wachtwoord in",
+      "translated": true,
+      "size": [294, 82],
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Dit bestand is gecodeerd. Voert u alstublieft het juiste wachtwoord in voor het decoderen.",
+          "translated": true,
+          "rect": [57, 10, 226, 16]
+        },
+        "IDC_STATIC_2": {"text": "Bestand:", "translated": true, "rect": [57, 31, 32, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [92, 31, 192, 8]},
+        "IDC_STATIC_3": {"text": "&Wachtwoord:", "translated": true, "rect": [57, 44, 47, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [105, 42, 178, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [26, 63, 50, 14]},
+        "IDC_SKIP": {"text": "&Overslaan", "translated": true, "rect": [85, 63, 50, 14]},
+        "IDC_SKIPALL": {"text": "Alles o&verslaan", "translated": true, "rect": [144, 63, 65, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [218, 63, 50, 14]}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "Lage vrije schijfruimte",
+      "translated": true,
+      "controls": {
+        "IDC_TEXT": {
+          "text": "Waarschuwing: De vrije ruimte op de schijf is kleiner dan de volumegrootte die u hebt opgegeven.",
+          "translated": true,
+          "rect": [9, 9, 334, 8]
+        },
+        "IDC_STATIC_1": {"text": "Pad:", "translated": true, "rect": [4, 26, 54, 8]},
+        "IDC_PATH": {"text": "", "translated": true, "rect": [63, 26, 284, 8]},
+        "IDC_STATIC_2": {"text": "Vrije ruimte:", "translated": true, "rect": [4, 39, 54, 8]},
+        "IDC_FREESPACE": {"text": "", "translated": true, "rect": [63, 39, 284, 8]},
+        "IDC_STATIC_3": {"text": "Volumegrootte:", "translated": true, "rect": [4, 52, 54, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": true, "rect": [63, 52, 284, 8]},
+        "IDC_IGNORE": {"text": "&Negeren", "translated": true, "rect": [46, 73, 50, 14]},
+        "IDC_ALL": {"text": "&Alles negeren", "translated": true, "rect": [105, 73, 60, 14]},
+        "IDC_RETRY": {"text": "&Opnieuw proberen", "translated": true, "rect": [174, 73, 75, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [258, 73, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "Verander schijf",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Druk op OK wanneer u klaar bent.", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "Bevestig het overschijven van bestand",
+      "translated": true,
+      "size": [362, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Bestand overschrijven:", "translated": true, "rect": [4, 14, 78, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [87, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [87, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Bestand bestaat al op de schijf. Overschrijven?", "translated": true, "rect": [87, 39, 174, 8]},
+        "IDC_YES": {"text": "&Ja", "translated": true, "rect": [55, 56, 50, 14]},
+        "IDC_ALL": {"text": "&Alles", "translated": true, "rect": [114, 56, 50, 14]},
+        "IDC_RETRY": {"text": "&Opnieuw proberen", "translated": true, "rect": [173, 56, 75, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [257, 56, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "size": [226, 116],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Het bestand maakt deel uit van een multi-delig archiefbestand of is corrupt.",
+          "translated": true,
+          "rect": [13, 8, 204, 16]
+        },
+        "IDC_STATIC_2": {
+          "text": "Wanneer u van mening bent dat het gaat om een multi-delig achiefbestand, voeg dan alstublieft het laatste deel in van het achiefbestand toe of zoek het bestand op de vaste schijf. Druk op OK wanneer u klaar bent.",
+          "translated": true,
+          "rect": [13, 31, 204, 32]
+        },
+        "IDC_STATIC_3": {"text": "&Laatste deel van het archiefbestand:", "translated": true, "rect": [13, 69, 125, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [13, 79, 184, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [201, 79, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [58, 97, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [118, 97, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "Verander schijf",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Druk op OK wanneer u klaar bent.", "translated": true},
+        "IDC_SEQNAME": {"text": "Bestanden worden &sequentieel genoemd", "translated": true, "rect": [13, 43, 150, 12]},
+        "IDC_WINZIP": {"text": "Schijf nummers in &uitbreiding", "translated": true, "rect": [13, 55, 112, 12]},
+        "IDC_PROCEEDALL": {"text": "Zonder navraag &alle volumes voortzetten", "translated": true, "rect": [13, 67, 149, 12]},
+        "IDC_STATIC_2": {"text": "&Bestandsnaam:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "Instellingen van de Zelfuitpakker",
+      "translated": true,
+      "size": [370, 303],
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [0, 0, 370, 1]},
+        "IDC_STATIC_2": {"text": "Pad voor het uitpakken van bestanden", "translated": true, "rect": [7, 7, 357, 89]},
+        "IDC_STATIC_3": {"text": "&Uitpakken naar:", "translated": true, "rect": [20, 19, 56, 8]},
+        "IDC_TARGETDIR": {"text": "", "translated": true, "rect": [20, 29, 314, 12]},
+        "IDC_SPECDIR": {"text": ">", "translated": true, "rect": [337, 29, 12, 12]},
+        "IDC_STATIC_4": {
+          "text": "Opmerking: U kunt een relatief pad, die zal worden gecombineerd met de huidige directory als de zelfuitpakker wordt uitgevoerd, of het volledige pad opgeven. Laat het veld leeg voor het uitpakken naar de huidige directory.",
+          "translated": true,
+          "rect": [20, 47, 265, 24]
+        },
+        "IDC_ALLOWUSER": {"text": "Laat toe dat de &gebruiker het pad kan veranderen", "translated": true, "rect": [20, 77, 181, 12]},
+        "IDC_STATIC_5": {"text": "&Commando uitvoeren of document openen:", "translated": true, "rect": [20, 113, 149, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": true, "rect": [20, 123, 329, 12]},
+        "IDC_REMOVE": {"text": "&Verwijder uitgepakte bestanden", "translated": true, "rect": [20, 139, 119, 12]},
+        "IDC_WAITFOR": {"text": "&Wachten op...", "translated": true, "rect": [289, 138, 60, 14]},
+        "IDC_STATIC_6": {"text": "Gebruikersinterface", "translated": true, "rect": [7, 163, 357, 53]},
+        "IDC_TEXTS": {"text": "T&eksten...", "translated": true},
+        "IDC_STATIC_7": {"text": "&Taal:", "translated": true, "rect": [20, 198, 20, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [44, 196, 64, 57]},
+        "IDC_STATIC_8": {"text": "Pictogram:", "translated": true, "rect": [197, 198, 38, 8]},
+        "IDC_EXEICON": {"text": "", "translated": true, "rect": [238, 194, 19, 18]},
+        "IDC_CHANGEICON": {"text": "Verander &pictogram...", "translated": true, "rect": [265, 196, 84, 14]},
+        "IDC_STATIC_9": {"text": "Bevestigingen en andere opties", "translated": true, "rect": [7, 221, 357, 57]},
+        "IDC_AUTO": {"text": "Start e&xtractie automatisch", "translated": true, "rect": [20, 234, 103, 12]},
+        "IDC_HIDEMAINDLG": {"text": "Ve&rberg extractie dialoogvenster", "translated": true, "rect": [20, 246, 121, 12]},
+        "IDC_AUTODIR": {"text": "&Automatisch aanmaken van bestemmings-directory", "translated": true, "rect": [20, 258, 184, 12]},
+        "IDC_SUMDLG": {"text": "Toon voortgang &dialoogvenster", "translated": true, "rect": [210, 234, 116, 12]},
+        "IDC_OVEWRITE": {"text": "Automatisch &overschrijven van bestanden", "translated": true, "rect": [210, 246, 152, 12]},
+        "IDC_REQSADMIN": {"text": "&Beheerdersbevoegdheden vereist ", "translated": true, "rect": [210, 258, 127, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [99, 283, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [160, 283, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [221, 283, 50, 14]},
+        "IDC_STATIC_10": {"text": "Na extractie is voltooid", "translated": true, "rect": [7, 101, 357, 57]}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "Bevestig het overschijven van bestand",
+      "translated": true,
+      "size": [362, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Bestand overschrijven:", "translated": true, "rect": [4, 14, 78, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [87, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [87, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Bestand bestaat al op de schijf. Overschrijven?", "translated": true, "rect": [87, 39, 174, 8]},
+        "IDC_YES": {"text": "&Ja", "translated": true, "rect": [95, 56, 50, 14]},
+        "IDC_NO_": {"text": "&Nee", "translated": true, "rect": [156, 56, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [217, 56, 50, 14]}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "Instellingen nieuwe favorieten",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Naam:", "translated": true},
+        "IDC_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Opmerking: Voor het defineren van sneltoetsen van deze favorieten typt u een ampersand (&&) voor het (letter)teken van deze sneltoest.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [7, 74, 180, 1]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "Creëer zelfuitpakkend achiefbestand",
+      "translated": true,
+      "size": [254, 113],
+      "controls": {
+        "IDC_SOURCE": {
+          "text": "&Creëer een zelfuitpakkend achiefbestand van dit archiefbestand:",
+          "translated": true,
+          "rect": [16, 11, 219, 8]
+        },
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [16, 21, 222, 12]},
+        "IDC_TARGET": {
+          "text": "&Bestandsnaam van het nieuwe zelfuitpakkend archiefbestand:",
+          "translated": true,
+          "rect": [16, 39, 210, 8]
+        },
+        "IDC_NEWARCHIVE": {"text": "", "translated": true, "rect": [16, 49, 222, 12]},
+        "IDC_ADVANCED": {"text": "&Geavanceerd...", "translated": true, "rect": [178, 68, 60, 14]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 87, 240, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [43, 94, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [102, 94, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [161, 94, 50, 14]}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "ZIP archief aantekening",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": true}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "Zelf-Extractor teksten",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Berichten dialoogvenster ", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Dit berichten dialoogvenster wordt getoond voor het hoofd-dialoogvenster en voordat het uitpakken begint.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {
+          "text": "Laat de velden 'Titel' en 'Bericht' leeg als u niet wilt dat er berichten worden weergeven.",
+          "translated": true
+        },
+        "IDC_STATIC_4": {"text": "&Knoppen:", "translated": true, "rect": [20, 61, 35, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": true, "rect": [56, 59, 140, 70]},
+        "IDC_STATIC_5": {"text": "&Type:", "translated": true},
+        "IDC_MBOXICON": {"text": "", "translated": true, "rect": [56, 75, 140, 70]},
+        "IDC_STATIC_6": {"text": "Tite&l:", "translated": true},
+        "IDC_MBOXTITLE": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "&Bericht:", "translated": true},
+        "IDC_MBOXTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Hoofd-dialoogvenster", "translated": true},
+        "IDC_STATIC_9": {"text": "Tit&el van het dialoogvenster:", "translated": true, "rect": [20, 179, 98, 8]},
+        "IDC_TITLE": {"text": "", "translated": true},
+        "IDC_STATIC_10": {"text": "Tek&st welke weergegeven wordt in het dialoogvenster:", "translated": true, "rect": [20, 205, 186, 8]},
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_11": {"text": "Tekst in de knop '&Uitpakken':", "translated": true, "rect": [20, 247, 99, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": true},
+        "IDS_VENDOR": {"text": "&Naam verkoper:", "translated": true},
+        "IDE_VENDOR": {"text": "", "translated": true},
+        "IDS_WWW": {"text": "&Internet adres:", "translated": true},
+        "IDE_WWW": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true},
+        "IDC_RESET": {"text": "&Reset", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "Beheren van favorieten",
+      "translated": true,
+      "size": [240, 123],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Favorieten:", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": true},
+        "IDC_RENAME": {"text": "&Hernoemen", "translated": true, "rect": [161, 13, 70, 14]},
+        "IDC_REMOVE": {"text": "&Verwijderen", "translated": true, "rect": [161, 32, 70, 14]},
+        "IDC_REMOVEALL": {"text": "&Alles verwijderen", "translated": true, "rect": [161, 51, 70, 14]},
+        "IDOK": {"text": "Sluiten", "translated": true, "rect": [161, 100, 70, 14]}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "Wachten op",
+      "translated": true,
+      "size": [232, 155],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Deze optie geeft u de mogelijkheid te wachten op een ander proces dan hetgeen door uzelf is gedefineerd onder het veld 'Commando'. Nadien het gehele proces is voltooid zal de zelfuitpakker de tijdelijke bestanden verwijderen en zichzelf afronden.",
+          "translated": true,
+          "rect": [12, 9, 205, 40]
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [12, 57, 205, 32]},
+        "IDC_STATIC_3": {"text": "&Bestandsnaam van het uitvoerbaar bestand:", "translated": true, "rect": [12, 97, 151, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 107, 205, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [3, 129, 225, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [31, 136, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [91, 136, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [151, 136, 50, 14]}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "Verander Zelf-Extractor teksten",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "U hebt de zelf-extractor taal verandert, wilt u de aangepaste teksten die u hebt verandert in het dialoogvenster 'Zelf-Extractor teksten' laten wijzigigen naar hun standaardwaarden die corresponderen met de taal die u geselecteerd hebt?",
+          "translated": true,
+          "rect": [11, 8, 227, 32]
+        },
+        "IDOK": {"text": "Ja", "translated": true},
+        "IDCANCEL": {"text": "Nee", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true},
+        "IDC_ASK": {"text": "&Altijd navragen voordat er tekst veranderd wordt", "translated": true, "rect": [11, 74, 176, 12]},
+        "IDC_REPLACE": {"text": "Tekst automatisch &vervangen met hun standaardwaarden", "translated": true, "rect": [11, 86, 206, 12]},
+        "IDC_LEAVE": {"text": "Niet opnieuw vragen en laat tekst &onveranderd", "translated": true, "rect": [11, 98, 170, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "&Bestand",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "&Instellingen exporteren...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "I&nstellingen importeren...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "&Tonen",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "&Voorvertoning SFX-dialoogvenster...\tCtrl+V", "translated": true}
+          ]
+        },
+        {
+          "text": "&Opties",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "Alles &resetten\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "Reset &waarden\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "Reset &teksten\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "T&oevoegen aan favorieten...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "&Favorieten\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "&Laatst gebruikt\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "&Hernoemen", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "&Verwijderen", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "&Alles verwijderen", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "&Bestand",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "&Opslaan", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "&Sluiten\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "&Tijdelijke directory", "translated": true},
+            {"name": "CM_PROGFILES", "text": "&Programmabestanden", "translated": true},
+            {"name": "CM_WINDIR", "text": "&Windows directory", "translated": true},
+            {"name": "CM_SYSDIR", "text": "&Systeem directory", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "&Omgevingsvariabele", "translated": true},
+            {"name": "CM_REGENTRY", "text": "&Registervermelding", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

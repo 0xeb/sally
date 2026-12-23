@@ -10,8 +10,6 @@ namespace sally::commands
 {
 struct LegacyPluginMenuEntry
 {
-    // The configured, installation-relative DLL identity, never translated text,
-    // a menu position, SUID, HMODULE, registry ordinal or CPluginData pointer.
     std::wstring OwnerKey;
     std::int32_t Command = 0;
     std::wstring Label;
@@ -22,15 +20,17 @@ struct LegacyPluginMenuEntry
 };
 
 std::wstring PluginOwnerIdentity(const std::wstring& ownerKey);
-// Opaque text components preserve separators (not every argument is a path).
 std::wstring ActionIdentityComponent(const std::wstring& value);
 std::wstring PluginMenuActionId(const std::wstring& ownerKey, std::int32_t command);
 Chord DecodeLegacyPluginHotKey(std::uint16_t hotkey);
 std::uint16_t EncodeLegacyPluginHotKey(Chord key);
+std::uint16_t EffectivePluginHotKey(const CommandCatalog& catalog, const BindingSnapshot& effective,
+                                    const std::wstring& owner, int command);
+bool EditPluginPanelAliases(const CommandCatalog& catalog, const BindingSnapshot& effective, const BindingMap& preset,
+                            const std::wstring& owner, const std::vector<std::pair<int, std::uint16_t>>& changes,
+                            BindingSettings& candidate);
 BindingMap LegacyPluginRetiredBindings(const CommandCatalog& catalog, const BindingSettings& settings);
 
-// Entry text/defaults are copied. Discovery and search need no plugin callbacks.
-// Only executable entries belong here; submenu markers and separators do not.
 std::shared_ptr<CommandCatalog> AddPluginMenuActions(const CommandCatalog& base,
                                                     const std::vector<LegacyPluginMenuEntry>& entries);
 
@@ -42,9 +42,6 @@ struct LegacyBindingIssue
 
 struct PluginMenuBindingMigration
 {
-    // Store preserves all assignments, even conflicting ones, and one-time
-    // receipts. Runtime removes ambiguous/invalid bindings until explicitly
-    // repaired. An ambiguity never selects an arbitrary owner or an old handler.
     BindingSettings Store;
     BindingSettings Runtime;
     std::vector<LegacyBindingIssue> Invalid;
@@ -56,7 +53,5 @@ PluginMenuBindingMigration PreparePluginMenuBindings(const CommandCatalog& catal
     const std::vector<LegacyPluginMenuEntry>& entries,
     const std::function<bool(Chord)>& protectedChord = {});
 
-// Existing quarantined problems may remain while a draft repairs them one at a
-// time. New invalid assignments or collisions must be explained before mutation.
 bool IsPluginBindingRepair(const PluginMenuBindingMigration& previous, const PluginMenuBindingMigration& candidate);
 }

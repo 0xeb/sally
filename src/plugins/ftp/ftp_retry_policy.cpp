@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "ftp_retry_policy.h"
 
@@ -41,8 +42,6 @@ std::uint32_t CFtpRetryPolicy::RemainingDelay(int uid, std::uint32_t now) const 
     const auto wait = Waiting.find(uid);
     if (wait == Waiting.end())
         return 0;
-    // Unsigned elapsed time handles tick wrap and long pauses without turning
-    // an expired one-second wait into a positive signed difference of weeks.
     const std::uint32_t elapsed = now - (wait->second.Due - DelayMs);
     return elapsed < DelayMs ? DelayMs - elapsed : 0;
 }
@@ -60,6 +59,6 @@ bool FtpIsItemRetryChoice(int dialog, int result) noexcept
     if (dialog >= 9 && dialog <= 11)
         return result == CM_SISE_RETRY;
     if (dialog == 27 || dialog == 38)
-        return result == CM_SATR_RETRY; // IDOK is Use Binary Mode
+        return result == CM_SATR_RETRY;
     return dialog >= 1 && dialog <= 51 && result == IDOK;
 }

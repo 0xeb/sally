@@ -1,0 +1,150 @@
+{
+  "format": "sally-lang/1",
+  "module": "uniso",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\uniso.atp", "textVersion": "1.37", "version": "1,3,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnISO", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Nu pot deschide fisierul.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Eroare nespecificata.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Dezarhivare Arhiva ISO", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Eroare la dezarhivarea arhivei.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Nu pot utiliza acest fisier.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage fisierele imagine CD/DVD ISO.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Nu pot crea director temporar.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Nu pot sterge fisierul temporar.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Format de fisier necunoscut sau imagine invalida ISO.\n\nDaca sunteti sigur-a ca aceasta e o imagine valida ISO, va rugam deschideti un issue la https://github.com/0xeb/sally/issues si ajutati-ne sa suportam acest format.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Nu pot deschide fisierul '%s'.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Crearea fisierului temporar a esuat.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Nu pot seta atributele fisierului.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Nu pot crea directorul '%s'.", "translated": true},
+    "IDS_YES": {"text": "Da", "translated": true},
+    "IDS_NO": {"text": "Nu", "translated": true},
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_WARNING": {"text": "Atentionare", "translated": true},
+    "IDS_ERROR_OPENING_MULTISESSION": {
+      "text": "Ceva erori au avut loc in timp ce citea imaginea multisesiune.\n\nArat doar sesiunile ce se pot citi corect.",
+      "translated": true
+    },
+    "IDS_UNKNOWN_TRACK_TYPE": {"text": "Track de tip necunoscut.", "translated": true},
+    "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": {
+      "text": "Strategie de alocare necunoscuta (%d).\n\nVa rugam deschideti un issue la https://github.com/0xeb/sally/issues si ajutati-ne sa rezolvam aceasta problema.",
+      "translated": true
+    },
+    "IDS_CCD_BAD_FORMAT": {"text": "Format prost de fisier .CCD.\n\nImaginea aratata poate fi incompleta.", "translated": true},
+    "IDS_CCD_MISSING": {"text": "Lipseste fisierul .CCD.\n\nImaginea aratata poate fi incompleta.", "translated": true},
+    "IDS_ERROR_READING_SECTOR": {"text": "Nu pot citi sectorul  #%08X.", "translated": true},
+    "IDS_UDF_INVALID_TAG_ID": {"text": "Tag ID UDF invalid.", "translated": true},
+    "IDS_ERROR_LISTING_IMAGE": {
+      "text": "Eroare la citirea structurii directorului la sectorul #%08X.\n\nContinut incomplet al imaginii ISO.",
+      "translated": true
+    },
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Eroare interna plugin.", "translated": true},
+    "IDS_UDF_ERROR_READING_VAT": {"text": "Eroare la citirea tabelului de alocare virtuala la sectorul #%08X.", "translated": true},
+    "IDS_UDF_MISSING_VAT": {"text": "Tabelul de alocare virtuala lipseste.", "translated": true},
+    "IDS_UDF_BAD_ROOT_ICB": {"text": "Root rau ICB.\n\nNu [pot citi structura directoare.", "translated": true},
+    "IDS_UDF_ICB_AND_FILESIZE_MISMATCH": {
+      "text": "Fisierul \"%s\" nu poate fi extras.\n\nNepotrivire intre marimea fisierului si blocurile ICB.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_TRACK": {"text": "Nu pot deschide track #%d.", "translated": true},
+    "IDS_BOOT_OR_MBR": {
+      "text": "Acest fisier pare sa fie o unitate floppy sau un hard disk sau o imagine a partitiei unui hard disk.\nIncercati sa redenumiti fisierul in  .ima pentru a activa plugin UnFAT.",
+      "translated": true
+    },
+    "IDS_UNSUPPORTED_APFS": {
+      "text": "Aceasta imagine de disc contine sistemul de fisiere APFS.\nAcest sistem de fisiere nu este suportat inca.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_READ": {"text": "Nu pot citi inceputul partitiei. Fisier prea mic.", "translated": true},
+    "IDS_ERR_HFS_INVALID_PARTITION": {"text": "Structuri Corupte ale Managerului de Partitie.", "translated": true},
+    "IDS_ERR_HFS_UNRECOGNIZED": {"text": "Aceasta imagine de disk nu contine o partitie HFS Plus.", "translated": true},
+    "IDS_ERR_HFS_ORIGINAL_HFS": {
+      "text": "Aceasta imagine de disk contine HFS si nu contine fisier sistem HFS Plus.\nHFS nu e suportat.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_SEEK_BLOCK_EXTR": {"text": "Nu pot cauta pana la blocul #%08X.\nFisierul %s nu va fi extras.", "translated": true},
+    "IDS_ERR_HFS_SEEK": {"text": "Nu pot cauta pana la blocul #%08X.", "translated": true},
+    "IDS_ERR_HFS_BTREE_NODETYPE": {"text": "Tip nod root nesuportat BTree in fisierul Catalog.", "translated": true},
+    "IDS_ERR_HFS_BTREE_FRAGMENTED": {"text": "Fisierul Catalog e fragmentat in mai mult de 8 fragmente care nu sunt suportate.", "translated": true},
+    "IDS_ERR_HFS_FILE_FRAGMENTED": {
+      "text": "Fisierul '%s' e fragmentat in mai mult de 8 fragmente care nu e suportat.\nFisierul nu va fi extras.",
+      "translated": true
+    },
+    "IDS_ERR_TOO_LONG_PATH": {"text": "Aceasta imagine de disk contine o cale prea lunga pe care Sally nu o poate rezolva.", "translated": true},
+    "IDS_ERR_TOO_LONG_NAME": {"text": "Nu pot termina operatiunea din cauza numelui prea lung.", "translated": true},
+    "IDS_ERR_DMG_READ_HDR": {"text": "Nu pot citi inceputul pachetului. Fisier prea mic.", "translated": true},
+    "IDS_ERR_DMG_ENCRYPTED": {"text": "Acest pachet e criptat.\nPachetele criptate nu sunt suportate.", "translated": true},
+    "IDS_ERR_DMG_NO_FOOTER": {
+      "text": "Acest fisier nu pare sa fie un pachet DMG sau e incomplet.\nNu contine un footer valid DMG.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_PLIST": {
+      "text": "Acest fisier nu pare sa fie un pachet valid DMG sau e incomplet.\nNu contine o Lista Proprietate valida.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_BLOCK_UNDEFINED": {
+      "text": "Acest pachet nu contine un bloc de date din partitia HFS Plus care incepe la %I64u.\nBlocul e necesar pentru procesarea corecta a pachetului.",
+      "translated": true
+    },
+    "IDS_ERR_BF_READ": {"text": "Nu pot citi datele din imaginea disk la pozitia %I64u.", "translated": true},
+    "IDS_ERR_BF_SEEK": {"text": "Nu pot cauta in imaginea disk la pozitia %I64u.", "translated": true},
+    "IDS_ERR_BF_UNSUPPORTED_SEEK_METHOD": {"text": "Eroare interna: Metoda de cautare nesuportata.", "translated": true},
+    "IDS_ERR_BF_BLOCK_UNK_TYPE": {
+      "text": "Aceasta imagine disk contine un bloc comprimat cu o metoda necunoscuta.\nasemenea imagini disk nu sunt suportate.",
+      "translated": true
+    },
+    "IDS_ERR_BF_ZLIB": {"text": "Dezarhivarea unui bloc comprimat ZLIB a esuat. Imaginea disk pare corupta.", "translated": true},
+    "IDS_ERR_BF_BZIP2": {"text": "Dezarhivarea unui bloc comprimat BZIP2 a esuat. Imaginea disk pare corupta.", "translated": true},
+    "IDS_ERR_ISZ_NO_HEADER": {
+      "text": "Acest fisier nu pare sa fie o imagine comprimata ISZ sau e incomplet.\nNu contine un cap de fisier valid ISZ.",
+      "translated": true
+    },
+    "IDS_ERR_ISZ_READ_HDR": {"text": "Nu pot citi cap de imagine comprimat. Fisier prea mic.", "translated": true},
+    "IDS_ERR_ISZ_SEGMENTED": {"text": "Aceasta imagine e segmentata.\nImaginile segmentate nu sunt suportate.", "translated": true},
+    "IDS_ERR_ISZ_ENCRYPTED": {"text": "Aceasta imagine e criptata.\nImagini criptate nu sunt suportate.", "translated": true},
+    "IDS_READERROR": {"text": "Eroare de citire", "translated": true},
+    "IDS_WRITEERROR": {"text": "Eroare de scriere", "translated": true},
+    "IDS_AUDIO_NOT_EXTRACTABLE": {"text": "Track-urile audio nu pot fi extrase.", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Anulez operatiunea, va rugam asteptati...", "translated": true},
+    "IDS_INFO_LABEL": {"text": "Informatie despre imagine\n\n", "translated": true},
+    "IDS_INFO_LABEL_LABEL": {"text": "Informatie despre imagine \"%s\"\n\n", "translated": true},
+    "IDS_INFO_CNT_SESSIONS": {"text": "Numar de sesiuni: %d", "translated": true},
+    "IDS_INFO_SESSION_NUM": {"text": "\nSesiune %d\n", "translated": true},
+    "IDS_INFO_CNT_TRACKS": {"text": "  Numar de track-uri: %d\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE": {"text": "  Track: %d, %s, Marime: %d KBytes\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE_LABEL": {"text": "  Track: %d, %s, Marime: %d KBytes - \"%s\"\n", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "Configurare UnISO",
+      "translated": true,
+      "size": [230, 83],
+      "controls": {
+        "IDC_CFG_READONLY": {
+          "text": "&Sterge atributul de mod doar-citire cand copii din arhiva",
+          "translated": true,
+          "rect": [8, 11, 201, 10]
+        },
+        "IDC_CFG_SESSIONASDIR": {
+          "text": "&Arata sesiunea ca director (permite acces la toate sesiunile)",
+          "translated": true,
+          "rect": [8, 23, 213, 10]
+        },
+        "IDC_CFG_BOOTIMAGEASFILE": {"text": "A&rata imaginea disk boot ca fisier", "translated": true, "rect": [8, 35, 124, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [2, 58, 226, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [118, 64, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [173, 64, 50, 14]}
+      }
+    }
+  }
+}

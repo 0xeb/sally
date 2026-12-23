@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "IProcess.h"
+#include "common/SalSync.h"
+#include <sddl.h>
 #include <cstdlib>
 #include <string.h>
 #include <new>
 #include <vector>
 
-// Internal state for process handles
 struct ProcessState
 {
     HANDLE hProcess;
-    HANDLE hThread;  // Thread handle from CreateProcess (closed immediately)
+    HANDLE hThread;
     DWORD processId;
 };
 
@@ -29,7 +30,6 @@ public:
                          ? nullptr
                          : const_cast<LPWSTR>(startInfo.windowTitle.c_str());
 
-        // Set window visibility
         if (startInfo.hideWindow)
         {
             si.dwFlags |= STARTF_USESHOWWINDOW;
@@ -55,7 +55,6 @@ public:
             si.dwYSize = startInfo.height;
         }
 
-        // Set standard handles if provided
         if (startInfo.hStdInput || startInfo.hStdOutput || startInfo.hStdError)
         {
             si.dwFlags |= STARTF_USESTDHANDLES;
@@ -64,7 +63,6 @@ public:
             si.hStdError = startInfo.hStdError;
         }
 
-        // Build creation flags
         DWORD flags = startInfo.creationFlags;
         if (startInfo.createNewConsole)
             flags |= CREATE_NEW_CONSOLE;
@@ -83,7 +81,6 @@ public:
             flags |= CREATE_UNICODE_ENVIRONMENT;
         }
 
-        // CreateProcessW modifies the command line buffer, so we need a copy
         std::vector<wchar_t> commandLine;
         try
         {
@@ -103,8 +100,8 @@ public:
         BOOL result = ::CreateProcessW(
             startInfo.applicationName.empty() ? nullptr : startInfo.applicationName.c_str(),
             commandLine.empty() ? nullptr : commandLine.data(),
-            nullptr,  // process security attributes
-            nullptr,  // thread security attributes
+            nullptr,
+            nullptr,
             startInfo.inheritHandles ? TRUE : FALSE,
             flags,
             environment,
@@ -115,10 +112,8 @@ public:
         if (!result)
             return INVALID_HPROCESS;
 
-        // Close thread handle immediately - we don't need it
         ::CloseHandle(pi.hThread);
 
-        // Allocate state
         ProcessState* state = (ProcessState*)malloc(sizeof(ProcessState));
         if (!state)
         {
@@ -128,7 +123,7 @@ public:
         }
 
         state->hProcess = pi.hProcess;
-        state->hThread = nullptr;  // Already closed
+        state->hThread = nullptr;
         state->processId = pi.dwProcessId;
 
         return static_cast<HPROCESS>(state);
@@ -140,7 +135,7 @@ public:
             return WaitResult::Failed;
 
         ProcessState* state = static_cast<ProcessState*>(process);
-        DWORD result = ::WaitForSingleObject(state->hProcess, timeoutMs);
+        DWORD result = SalWaitForSingleObject(state->hProcess, timeoutMs);
 
         switch (result)
         {
@@ -183,7 +178,7 @@ public:
             return false;
 
         ProcessState* state = static_cast<ProcessState*>(process);
-        DWORD result = ::WaitForSingleObject(state->hProcess, 0);
+        DWORD result = SalWaitForSingleObject(state->hProcess, 0);
         return result == WAIT_TIMEOUT;
     }
 
@@ -224,6 +219,127 @@ public:
         return state->processId;
     }
 
+    DWORD GetCurrentProcessId() override
+    {
+        return ::GetCurrentProcessId();
+    }
+
+    void TerminateCurrentProcess(UINT exitCode) override
+    {
+        ::TerminateProcess(::GetCurrentProcess(), exitCode);
+    }
+
+    ProcessResult CreatePipe(HANDLE& readEnd, HANDLE& writeEnd, bool inheritable) override
+    {
+        SECURITY_ATTRIBUTES sa;
+        sa.nLength = sizeof(sa);
+        sa.lpSecurityDescriptor = NULL;
+        sa.bInheritHandle = inheritable ? TRUE : FALSE;
+        if (!::CreatePipe(&readEnd, &writeEnd, &sa, 0))
+        {
+            readEnd = writeEnd = nullptr;
+            return ProcessResult::Error(GetLastError());
+        }
+        return ProcessResult::Ok();
+    }
+
+    ProcessResult DuplicateHandle(HANDLE source, HANDLE& duplicate, bool inheritable) override
+    {
+        if (!::DuplicateHandle(::GetCurrentProcess(), source, ::GetCurrentProcess(), &duplicate, 0,
+                               inheritable ? TRUE : FALSE, DUPLICATE_SAME_ACCESS))
+        {
+            duplicate = nullptr;
+            return ProcessResult::Error(GetLastError());
+        }
+        return ProcessResult::Ok();
+    }
+
+    ProcessResult GetHandleExitCode(HANDLE process, DWORD& exitCode) override
+    {
+        if (!::GetExitCodeProcess(process, &exitCode))
+            return ProcessResult::Error(GetLastError());
+        return ProcessResult::Ok();
+    }
+
+    ProcessResult GetCurrentUserId(std::vector<uint8_t>& sid, std::wstring& text) override
+    {
+        sid.clear();
+        text.clear();
+        std::vector<BYTE> user;
+        ProcessResult r = QueryToken(TokenUser, user);
+        if (!r.success)
+            return r;
+        PSID userSid = reinterpret_cast<PTOKEN_USER>(user.data())->User.Sid;
+        if (!IsValidSid(userSid))
+            return ProcessResult::Error(ERROR_INVALID_SID);
+        const BYTE* bytes = static_cast<const BYTE*>(userSid);
+        sid.assign(bytes, bytes + GetLengthSid(userSid));
+        LPWSTR printable = nullptr;
+        if (!ConvertSidToStringSidW(userSid, &printable))
+            return ProcessResult::Error(GetLastError());
+        try
+        {
+            text = printable;
+        }
+        catch (...)
+        {
+            LocalFree(printable);
+            throw;
+        }
+        LocalFree(printable);
+        return ProcessResult::Ok();
+    }
+
+    ProcessResult GetCurrentIntegrityLevel(DWORD& level) override
+    {
+        level = 0;
+        std::vector<BYTE> label;
+        ProcessResult r = QueryToken(TokenIntegrityLevel, label);
+        if (!r.success)
+            return r;
+        PSID labelSid = reinterpret_cast<PTOKEN_MANDATORY_LABEL>(label.data())->Label.Sid;
+        level = *GetSidSubAuthority(labelSid, (DWORD)(UCHAR)(*GetSidSubAuthorityCount(labelSid) - 1));
+        return ProcessResult::Ok();
+    }
+
+    bool IsCurrentUserAdmin() override
+    {
+        std::vector<BYTE> groups;
+        if (!QueryToken(TokenGroups, groups).success)
+            return false;
+        SID_IDENTIFIER_AUTHORITY ntAuthority = SECURITY_NT_AUTHORITY;
+        PSID adminSid = nullptr;
+        if (!AllocateAndInitializeSid(&ntAuthority, 2, SECURITY_BUILTIN_DOMAIN_RID, DOMAIN_ALIAS_RID_ADMINS,
+                                      0, 0, 0, 0, 0, 0, &adminSid))
+            return false;
+        const TOKEN_GROUPS* list = reinterpret_cast<const TOKEN_GROUPS*>(groups.data());
+        bool member = false;
+        for (DWORD i = 0; i < list->GroupCount && !member; i++)
+            member = EqualSid(adminSid, list->Groups[i].Sid) != FALSE;
+        FreeSid(adminSid);
+        return member;
+    }
+
+    ProcessResult EnablePrivilege(const wchar_t* name) override
+    {
+        LUID value;
+        if (name == nullptr || !LookupPrivilegeValueW(NULL, name, &value))
+            return ProcessResult::Error(name == nullptr ? ERROR_INVALID_PARAMETER : GetLastError());
+        HANDLE token = nullptr;
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &token))
+            return ProcessResult::Error(GetLastError());
+        TOKEN_PRIVILEGES privileges;
+        privileges.PrivilegeCount = 1;
+        privileges.Privileges[0].Luid = value;
+        privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+        const BOOL adjusted = AdjustTokenPrivileges(token, FALSE, &privileges, sizeof(privileges), NULL, NULL);
+        const DWORD err = GetLastError();
+        ::CloseHandle(token);
+        if (!adjusted || err != ERROR_SUCCESS)
+            return ProcessResult::Error(err != ERROR_SUCCESS ? err : ERROR_ACCESS_DENIED);
+        return ProcessResult::Ok();
+    }
+
     HPROCESS OpenProcess(DWORD processId, DWORD desiredAccess) override
     {
         HANDLE hProcess = ::OpenProcess(desiredAccess, FALSE, processId);
@@ -244,9 +360,33 @@ public:
 
         return static_cast<HPROCESS>(state);
     }
+
+private:
+    static ProcessResult QueryToken(TOKEN_INFORMATION_CLASS type, std::vector<BYTE>& data)
+    {
+        HANDLE token = nullptr;
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+            return ProcessResult::Error(GetLastError());
+        DWORD size = 0;
+        DWORD err = ERROR_SUCCESS;
+        data.clear();
+        for (;;)
+        {
+            if (GetTokenInformation(token, type, data.empty() ? NULL : data.data(), (DWORD)data.size(), &size))
+                break;
+            err = GetLastError();
+            if (err != ERROR_INSUFFICIENT_BUFFER || size <= data.size())
+                break;
+            err = ERROR_SUCCESS;
+            data.assign(size, 0);
+        }
+        ::CloseHandle(token);
+        if (err != ERROR_SUCCESS || data.empty())
+            return ProcessResult::Error(err != ERROR_SUCCESS ? err : ERROR_INVALID_DATA);
+        return ProcessResult::Ok();
+    }
 };
 
-// Global instance
 static Win32Process g_win32Process;
 IProcess* gProcess = &g_win32Process;
 

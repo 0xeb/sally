@@ -4,6 +4,8 @@
 
 #include "precomp.h"
 
+#include "common/IFileSystem.h"
+
 #include <lm.h>
 
 #include "ui/IPrompter.h"
@@ -11,6 +13,7 @@
 #include "common/TipOfDayResource.h"
 #include "common/configuration/OverlayChoices.h"
 #include "common/unicode/helpers.h"
+#include "common/PaneColumnText.h"
 #include "common/widepath.h"
 #include "common/fsutil.h" // GetRootPathW - the FREE function, not the CPluginFSInterfaceAbstract method
 #include "mainwnd.h"
@@ -415,7 +418,7 @@ CSharesDialog::CreateImageList()
     HIMAGELIST himl = ImageList_Create(16, 16, GetImageListColorFlags() | ILC_MASK, 2, 0);
     //  ImageList_SetBkColor(himl, GetSysColor(COLOR_WINDOW)); // make transparent icons work under XP
 
-    HICON hIcon = SalLoadImage(4, 4, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // symbolsDirectory
+    HICON hIcon = SalLoadImage(StockIcon::Folder, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // symbolsDirectory
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -591,7 +594,7 @@ DWORD CSharesDialog::RemoveShare(const wchar_t* shareName)
     // shareName is the exact wide name from NetShareEnum now - no ANSI
     // round trip before NetShareDel (a Unicode-only API to begin with), so a share
     // name CP_ACP cannot spell no longer gets narrowed, mangled, and rewidened wrong.
-    return NetShareDel(NULL, const_cast<LPWSTR>(shareName), 0);
+    return gNetworkResources->DeleteShare(shareName);
 }
 
 void CSharesDialog::OnContextMenu(int x, int y)
@@ -764,7 +767,7 @@ CSharesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 
 CDisconnectDialog::CDisconnectDialog(CFilesWindow* panel)
-    : CCommonDialog(HLanguage, IDD_DISCONNECT, IDD_DISCONNECT, panel->HWindow), Connections(10, 5)
+    : CCommonDialog(HLanguage, IDD_DISCONNECT, IDD_DISCONNECT, panel->HWindow)
 {
     Panel = panel;
     HListView = NULL;
@@ -774,7 +777,6 @@ CDisconnectDialog::CDisconnectDialog(CFilesWindow* panel)
 
 CDisconnectDialog::~CDisconnectDialog()
 {
-    DestroyConnections();
 }
 
 void CDisconnectDialog::Validate(CTransferInfo& ti)
@@ -797,27 +799,16 @@ BOOL CDisconnectDialog::OnDisconnect()
         // just disconnect items but leave them in Connections array, which will be cleaned
         // in this dialog's destructor or during Refresh() before this method returns FALSE
 
-        if (Connections[index].Type == citNetwork)
+        const sally::disconnect::Row& row = Connections[index];
+        if (row.kind == sally::disconnect::RowKind::Network)
         {
             // NETWORK
             // DISCDLGSTRUCT/WNetDisconnectDialog1 are TCHAR-generic and would
             // resolve to the ANSI form until the UNICODE define flips; use the
             // explicit wide forms now since Name/Path are already wchar_t*.
-            DISCDLGSTRUCTW conn;
-            conn.cbStructure = sizeof(conn);
-            conn.hwndOwner = HWindow;
-            if (_wcsicmp(Connections[index].Name, LoadStrW(IDS_NETWORK_NONE)) == 0)
-            {
-                conn.lpLocalName = Connections[index].Path;
-                conn.lpRemoteName = NULL;
-            }
-            else
-            {
-                conn.lpLocalName = Connections[index].Name;
-                conn.lpRemoteName = Connections[index].Path;
-            }
-            conn.dwFlags = DISC_UPDATE_PROFILE;
-            if (WNetDisconnectDialog1W(&conn) != NO_ERROR)
+            if (gNetworkResources->ShowDisconnectDialog(HWindow, row.deviceless ? row.path.c_str() : row.name.c_str(),
+                                                        row.deviceless ? NULL : row.path.c_str(),
+                                                        DISC_UPDATE_PROFILE) != NO_ERROR)
             {
                 Refresh(); // we must rebuild the array and list view to remove already disconnected items
                 // without invalidating and updating the main window, the area under the Disconnect dialog isn't redrawn after closing
@@ -830,10 +821,10 @@ BOOL CDisconnectDialog::OnDisconnect()
         }
         else
         {
-            if (Connections[index].Type == citPlugin)
+            if (row.kind == sally::disconnect::RowKind::Plugin)
             {
                 // PLUGIN FILE SYSTEM
-                CPluginFSInterfaceAbstract* pluginFS = Connections[index].PluginFS;
+                CPluginFSInterfaceAbstract* pluginFS = reinterpret_cast<CPluginFSInterfaceAbstract*>(row.fs);
                 if (pluginFS != NULL)
                 {
                     BOOL isInPanel = FALSE;
@@ -886,7 +877,7 @@ BOOL CDisconnectDialog::OnDisconnect()
                         TRACE_E("CDisconnectDialog::OnDisconnect(): unexpected situation - unable to disconnect FS, because it not not found (most probably it has been already closed)!");
                 }
                 else
-                    TRACE_E("CDisconnectDialog::OnDisconnect(): unexpected situation - CConnectionItem::PluginFS is NULL!");
+                    TRACE_E("CDisconnectDialog::OnDisconnect(): unexpected situation - the row's file system is NULL!");
             }
         }
     }
@@ -912,7 +903,7 @@ CDisconnectDialog::CreateImageList()
     //  ImageList_SetBkColor(himl, GetSysColor(COLOR_WINDOW)); // make transparent icons work under XP
 
     // CONNECTION_ICON_NETWORK
-    HICON hIcon = SalLoadImage(33, 10, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // accessible network drive
+    HICON hIcon = SalLoadImage(StockIcon::DriveNetwork, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // accessible network drive
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -927,7 +918,7 @@ CDisconnectDialog::CreateImageList()
     HANDLES(DestroyIcon(hIcon));
 
     // CONNECTION_ICON_ACCESSIBLE
-    hIcon = SalLoadImage(33, 10, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // accessible network drive
+    hIcon = SalLoadImage(StockIcon::DriveNetwork, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // accessible network drive
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -937,7 +928,7 @@ CDisconnectDialog::CreateImageList()
         TRACE_E("Icon was not found!");
 
     // CONNECTION_ICON_INACCESSIBLE
-    hIcon = SalLoadImage(31, 11, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // non-accessible network drive
+    hIcon = SalLoadImage(StockIcon::DriveNetworkDisconnected, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags); // non-accessible network drive
     if (hIcon != NULL)
     {
         ImageList_ReplaceIcon(himl, -1, hIcon);
@@ -973,10 +964,26 @@ void CDisconnectDialog::InitColumns()
     ListView_SetColumnWidth(HListView, 0, width + 15);               // space for the scrollbar
 }
 
-wchar_t* CreateIndexedPluginPathText(const wchar_t* pathText, int index)
+// a plugin file system's row; 'fs' may no longer exist when the row is used, so it is looked up then
+static void AddPluginRow(std::vector<sally::disconnect::Row>& rows, int icon, std::wstring path, bool active,
+                         CPluginFSInterfaceAbstract* fs)
 {
-    std::wstring newText = std::wstring(pathText) + L" [" + std::to_wstring(index) + L"]";
-    return _wcsdup(newText.c_str());
+    sally::disconnect::Row row;
+    row.kind = sally::disconnect::RowKind::Plugin;
+    row.icon = icon;
+    row.path = std::move(path);
+    row.active = active;
+    row.fs = reinterpret_cast<std::uintptr_t>(fs);
+    rows.push_back(std::move(row));
+}
+
+static void InsertGroupRow(std::vector<sally::disconnect::Row>& rows, size_t at, int icon, const wchar_t* name)
+{
+    sally::disconnect::Row row;
+    row.kind = sally::disconnect::RowKind::Group;
+    row.icon = icon;
+    row.name = name;
+    rows.insert(rows.begin() + at, std::move(row));
 }
 
 void CDisconnectDialog::EnumConnections()
@@ -986,48 +993,44 @@ void CDisconnectDialog::EnumConnections()
     // Network: CONNECTED resources
 
     wchar_t noneText[50]; // (none)
-    lstrcpynW(noneText, LoadStrW(IDS_NETWORK_NONE), _countof(noneText));
-    HANDLE hEnumNet;
-    // WNetEnumResourceW, not a courtesy sibling: the enumeration is the
-    // authority HasTheSameRootPath compares the panel path against (same defect
-    // class as IsNetworkProviderDriveW, sally_path_validation.cpp) - narrowing it
-    // would corrupt both sides of the comparison at once, so a mapped drive or share
-    // whose name the code page cannot spell was never recognised as the panel's
-    // current one and never shown pre-selected. Display stays narrow (unchanged
-    // behavior for spellable names, best-effort otherwise) - only the
-    // bold/default-item DECISION needs to be honest.
-    DWORD err = WNetOpenEnumW(RESOURCE_CONNECTED, RESOURCETYPE_DISK, 0, NULL, &hEnumNet);
+    SalStrCopyN(noneText, LoadStrW(IDS_NETWORK_NONE), _countof(noneText));
+    // The enumeration is the authority HasTheSameRootPath compares the panel path
+    // against (same defect class as IsNetworkProviderDriveW, sally_path_validation.cpp):
+    // the names stay wide end to end, so a mapped drive or share whose name the code
+    // page cannot spell is still recognised as the panel's current one and shown
+    // pre-selected.
+    struct CNetEntry
+    {
+        std::wstring Local;
+        std::wstring Remote;
+        bool HasLocal;
+    };
+    std::vector<CNetEntry> entries;
+    auto collect = [](void* param, const NetworkConnectionEntry& entry) -> bool
+    {
+        static_cast<std::vector<CNetEntry>*>(param)->push_back(
+            {entry.localName != NULL ? entry.localName : L"", entry.remoteName != NULL ? entry.remoteName : L"",
+             entry.localName != NULL});
+        return true;
+    };
+    DWORD err = gNetworkResources->EnumDiskConnections(NetworkConnectionScope::Connected, false, collect, &entries);
     if (err == ERROR_SUCCESS)
     {
-        DWORD bufSize;
-        DWORD entries = 0;
-        BYTE buffer[10000];
-        NETRESOURCEW* netSources = (NETRESOURCEW*)buffer;
-        while (1)
+        for (const CNetEntry& entry : entries) // process new data
         {
-            DWORD e = 0xFFFFFFFF; // as many as possible
-            bufSize = sizeof(buffer);
-            err = WNetEnumResourceW(hEnumNet, &e, netSources, &bufSize);
-            if (err == ERROR_SUCCESS && e > 0)
-            {
-                int i;
-                for (i = 0; i < (int)e; i++) // process new data
-                {
-                    const wchar_t* nameW = netSources[i].lpLocalName;
-                    BOOL isNone = (nameW == NULL);
-                    const wchar_t* pathW = netSources[i].lpRemoteName;
-                    if (pathW == NULL)
-                        pathW = L"";
-                    BOOL defaultItem = Panel->Is(ptDisk) &&
-                                       HasTheSameRootPath(Panel->GetPathW(), isNone ? pathW : nameW);
-                    InsertItem(-2, FALSE, citNetwork, CONNECTION_ICON_ACCESSIBLE, isNone ? noneText : nameW, pathW, defaultItem, NULL); // -2 -> insert alphabetically
-                }
-                entries += e;
-            }
-            else
-                break;
+            const wchar_t* nameW = entry.Local.c_str();
+            BOOL isNone = !entry.HasLocal;
+            const wchar_t* pathW = entry.Remote.c_str();
+            BOOL defaultItem = Panel->Is(ptDisk) &&
+                               HasTheSameRootPath(Panel->GetPathW(), isNone ? pathW : nameW);
+            sally::disconnect::Row row;
+            row.icon = CONNECTION_ICON_ACCESSIBLE;
+            row.name = isNone ? noneText : nameW;
+            row.path = pathW;
+            row.active = defaultItem != FALSE;
+            row.deviceless = _wcsicmp(row.name.c_str(), noneText) == 0;
+            sally::disconnect::InsertNetworkRow(Connections, std::move(row), false);
         }
-        WNetCloseEnum(hEnumNet);
     }
     else
     {
@@ -1038,49 +1041,35 @@ void CDisconnectDialog::EnumConnections()
     // Network: REMEMBERED resources
 
     // available drives
-    DWORD mask = GetLogicalDrives();
+    DWORD mask = gFileSystem->QueryLogicalDrives();
 
-    err = WNetOpenEnumW(RESOURCE_REMEMBERED, RESOURCETYPE_DISK, 0, NULL, &hEnumNet);
+    entries.clear();
+    err = gNetworkResources->EnumDiskConnections(NetworkConnectionScope::Remembered, false, collect, &entries);
     if (err == ERROR_SUCCESS)
     {
-        DWORD bufSize;
-        DWORD entries = 0;
-        BYTE buffer[10000];
-        NETRESOURCEW* netSources = (NETRESOURCEW*)buffer;
-        while (1)
+        for (const CNetEntry& entry : entries) // process new data
         {
-            DWORD e = 0xFFFFFFFF; // as many as possible
-            bufSize = sizeof(buffer);
-            err = WNetEnumResourceW(hEnumNet, &e, netSources, &bufSize);
-            if (err == ERROR_SUCCESS && e > 0)
+            if (entry.HasLocal)
             {
-                int i;
-                for (i = 0; i < (int)e; i++) // process new data
-                {
-                    const wchar_t* nameW = netSources[i].lpLocalName;
-                    if (nameW != NULL)
-                    {
-                        BOOL iconIndex = CONNECTION_ICON_ACCESSIBLE;
-                        // a remembered drive-letter mapping's letter is always ASCII
-                        // by construction; only the remote share name can be Unicode.
-                        char drv = LowerCase[(char)nameW[0]];
-                        if (drv >= 'a' && drv <= 'z' && (mask & (0x00000001 << (drv - 'a'))) == 0)
-                            iconIndex = CONNECTION_ICON_INACCESSIBLE;
+                const wchar_t* nameW = entry.Local.c_str();
+                BOOL iconIndex = CONNECTION_ICON_ACCESSIBLE;
+                // a remembered drive-letter mapping's letter is always ASCII
+                // by construction; only the remote share name can be Unicode.
+                char drv = LowerCase[(char)nameW[0]];
+                if (drv >= 'a' && drv <= 'z' && (mask & (0x00000001 << (drv - 'a'))) == 0)
+                    iconIndex = CONNECTION_ICON_INACCESSIBLE;
 
-                        const wchar_t* pathW = netSources[i].lpRemoteName;
-                        if (pathW == NULL)
-                            pathW = L"";
-                        BOOL defaultItem = Panel->Is(ptDisk) &&
-                                           HasTheSameRootPath(Panel->GetPathW(), *nameW == 0 ? pathW : nameW);
-                        InsertItem(-2, TRUE, citNetwork, iconIndex, nameW, pathW, defaultItem, NULL); // -2 -> insert alphabetically
-                    }
-                }
-                entries += e;
+                const wchar_t* pathW = entry.Remote.c_str();
+                BOOL defaultItem = Panel->Is(ptDisk) &&
+                                   HasTheSameRootPath(Panel->GetPathW(), *nameW == 0 ? pathW : nameW);
+                sally::disconnect::Row row;
+                row.icon = iconIndex;
+                row.name = nameW;
+                row.path = pathW;
+                row.active = defaultItem != FALSE;
+                sally::disconnect::InsertNetworkRow(Connections, std::move(row), true);
             }
-            else
-                break;
         }
-        WNetCloseEnum(hEnumNet);
     }
     else
     {
@@ -1089,10 +1078,10 @@ void CDisconnectDialog::EnumConnections()
     }
 
     // if at least one network drive was inserted, add it in front of the first network group
-    if (Connections.Count > 0)
-        InsertItem(0, FALSE, citGroup, CONNECTION_ICON_NETWORK, LoadStrW(IDS_NETWORK_NETWORK), L"", FALSE, NULL);
+    if (!Connections.empty())
+        InsertGroupRow(Connections, 0, CONNECTION_ICON_NETWORK, LoadStrW(IDS_NETWORK_NETWORK));
 
-    int pluginGroupIndex = Connections.Count;
+    const size_t pluginGroupIndex = Connections.size();
 
     // Plugins: FILE SYSTEMS
 
@@ -1141,17 +1130,8 @@ void CDisconnectDialog::EnumConnections()
                         iconIndex = ImageList_ReplaceIcon(HImageList, -1, icon);
                     if (destroyIcon && icon != NULL)
                         HANDLES(DestroyIcon(icon));
-                    wchar_t* text = txt;
-                    while (*text != 0 && *text != L'\t')
-                        text++;
-                    if (*text == L'\t')
-                        text++;
-                    wchar_t* s = text;
-                    while (*s != 0 && *s != L'\t')
-                        s++;
-                    *s = 0;
-                    InsertItem(-1, FALSE, citPlugin, iconIndex != -1 ? iconIndex : CONNECTION_ICON_PLUGIN,
-                               L"", text, fs == activePanelFS, fs->GetInterface());
+                    AddPluginRow(Connections, iconIndex != -1 ? iconIndex : CONNECTION_ICON_PLUGIN,
+                                 sally::disconnect::PluginRowPath(txt), fs == activePanelFS, fs->GetInterface());
                     free(txt);
                 }
                 else // FS does not want to add any item
@@ -1164,37 +1144,12 @@ void CDisconnectDialog::EnumConnections()
             }
 
             // check items text uniqueness and index duplicate items
-            for (i = pluginGroupIndex; i < Connections.Count; i++)
-            {
-                BOOL freePluginPath = FALSE;
-                wchar_t* pluginPath = Connections[i].Path;
-                int currentIndex = 1;
-                int x;
-                for (x = i + 1; x < Connections.Count; x++)
-                {
-                    wchar_t* testedPath = Connections[x].Path;
-                    if (StrICmpW(pluginPath, testedPath) == 0) // match -> the item must be indexed
-                    {
-                        if (!freePluginPath) // the first match found, index also the first duplicate item
-                        {
-                            currentIndex = GetIndexForDrvText(fsList, count, Connections[i].PluginFS, currentIndex);
-                            Connections[i].Path = CreateIndexedPluginPathText(pluginPath, currentIndex++);
-                            if (Connections[i].Path == NULL)
-                                Connections[i].Path = pluginPath;
-                            else
-                                freePluginPath = TRUE;
-                        }
-                        currentIndex = GetIndexForDrvText(fsList, count, Connections[x].PluginFS, currentIndex);
-                        Connections[x].Path = CreateIndexedPluginPathText(testedPath, currentIndex++);
-                        if (Connections[x].Path == NULL)
-                            Connections[x].Path = testedPath;
-                        else
-                            free(testedPath);
-                    }
-                }
-                if (freePluginPath)
-                    free(pluginPath);
-            }
+            sally::disconnect::NumberEqualPaths(
+                Connections, pluginGroupIndex,
+                [](const std::wstring& a, const std::wstring& b) { return StrICmpW(a.c_str(), b.c_str()) == 0; },
+                [fsList, count](const sally::disconnect::Row& row, int next) {
+                    return GetIndexForDrvText(fsList, count, reinterpret_cast<CPluginFSInterfaceAbstract*>(row.fs), next);
+                });
 
             // ensure addition for "unary" FS (RegEdit, WMobile, etc.) - they have no entries for open FS
             // and allow only one opened FS
@@ -1218,8 +1173,8 @@ void CDisconnectDialog::EnumConnections()
                             iconIndex = ImageList_ReplaceIcon(HImageList, -1, icon);
                         if (destroyIcon && icon != NULL)
                             HANDLES(DestroyIcon(icon));
-                        InsertItem(-1, FALSE, citPlugin, iconIndex != -1 ? iconIndex : CONNECTION_ICON_PLUGIN,
-                                   L"", path.c_str(), fs == activePanelFS, fs->GetInterface());
+                        AddPluginRow(Connections, iconIndex != -1 ? iconIndex : CONNECTION_ICON_PLUGIN, path,
+                                     fs == activePanelFS, fs->GetInterface());
                     }
                 }
             }
@@ -1230,137 +1185,45 @@ void CDisconnectDialog::EnumConnections()
     }
 
     // if at least one file system was inserted, add in front of the the first plugin group
-    if (pluginGroupIndex < Connections.Count)
-        InsertItem(pluginGroupIndex, FALSE, citGroup, CONNECTION_ICON_PLUGIN, LoadStrW(IDS_NETWORK_PLUGINS), L"", FALSE, NULL);
-}
-
-BOOL CDisconnectDialog::InsertItem(int index, BOOL ignoreDuplicate, CConnectionItemType type, int iconIndex, const wchar_t* name,
-                                   const wchar_t* path, BOOL defaultItem, CPluginFSInterfaceAbstract* pluginFS)
-{
-    if (ignoreDuplicate)
-    {
-        int i;
-        for (i = 0; i < Connections.Count; i++)
-        {
-            if (Connections[i].Type == type &&
-                _wcsicmp(Connections[i].Name, name) == 0 &&
-                _wcsicmp(Connections[i].Path, path) == 0)
-            {
-                return TRUE;
-            }
-        }
-    }
-
-    CConnectionItem item;
-    ZeroMemory(&item, sizeof(item));
-
-    item.Type = type;
-    item.IconIndex = iconIndex;
-    item.Name = DupStr(name);
-    if (item.Name == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        return FALSE;
-    }
-    item.Default = defaultItem;
-    item.PluginFS = pluginFS;
-
-    item.Path = DupStr(path);
-    if (item.Path == NULL)
-    {
-        free(item.Name);
-        TRACE_E(LOW_MEMORY);
-        return FALSE;
-    }
-
-    if (index == -2)
-    {
-        // the item should be inserted alphabetically (tche@thlsofts.be sent a screenshot showing
-        // that enumerators return the list in random order)
-        int i;
-        for (i = 0; i < Connections.Count; i++)
-        {
-            if (Connections[i].Type == type &&
-                _wcsicmp(Connections[i].Name, name) > 0)
-            {
-                index = i;
-                break;
-            }
-        }
-        if (index == -2)
-            index = -1;
-    }
-
-    if (index == -1)
-        Connections.Add(item);
-    else
-        Connections.Insert(index, item);
-
-    if (!Connections.IsGood())
-    {
-        free(item.Name);
-        free(item.Path);
-        Connections.ResetState();
-        TRACE_E(LOW_MEMORY);
-        return FALSE;
-    }
-
-    TRACE_IW(L"ADDED: " << name << L"    " << path);
-    return TRUE;
-}
-
-void CDisconnectDialog::DestroyConnections()
-{
-    int i;
-    for (i = 0; i < Connections.Count; i++)
-    {
-        free(Connections[i].Name);
-        free(Connections[i].Path);
-    }
-    Connections.DestroyMembers();
+    if (pluginGroupIndex < Connections.size())
+        InsertGroupRow(Connections, pluginGroupIndex, CONNECTION_ICON_PLUGIN, LoadStrW(IDS_NETWORK_PLUGINS));
 }
 
 void CDisconnectDialog::Refresh()
 {
-    DestroyConnections();
+    Connections.clear();
     EnumConnections();
 
     SendMessage(HListView, WM_SETREDRAW, FALSE, 0);
     ListView_DeleteAllItems(HListView);
 
-    int defaultIndex = -1;
     int i;
-    for (i = 0; i < Connections.Count; i++)
+    for (i = 0; i < (int)Connections.size(); i++)
     {
         // LVITEMW + LVM_INSERTITEMW explicitly: this build does not define _UNICODE, so
         // the ListView_InsertItem macro resolves to the A form, which would narrow
-        // CConnectionItem::Name through the code page. Same reason as the local
+        // the row's name through the code page. Same reason as the local
         // ListView_SetItemTextW macro at the top of this file.
         LVITEMW lvi;
         lvi.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM | LVIF_INDENT;
         lvi.iItem = i;
         lvi.iSubItem = 0;
-        lvi.iImage = Connections[i].IconIndex;
-        lvi.pszText = Connections[i].Name;
+        lvi.iImage = Connections[i].icon;
+        lvi.pszText = Connections[i].name.data();
         lvi.lParam = i; // for later sorting
-        lvi.iIndent = (Connections[i].Type == citGroup) ? 0 : 1;
+        lvi.iIndent = Connections[i].kind == sally::disconnect::RowKind::Group ? 0 : 1;
         int index = (int)SendMessageW(HListView, LVM_INSERTITEMW, 0, (LPARAM)&lvi);
-        ListView_SetItemTextW(HListView, index, 1, Connections[i].Path);
-        if (Connections[i].Default)
-        {
-            if (defaultIndex == -1)
-                defaultIndex = i;
-            else
-                TRACE_E("CDisconnectDialog::Refresh(): Only one item should have set Default==TRUE; ignoring others.");
-        }
+        ListView_SetItemTextW(HListView, index, 1, Connections[i].path.data());
     }
     ListView_SetImageList(HListView, HImageList, LVSIL_SMALL);
 
     DWORD state = LVIS_SELECTED | LVIS_FOCUSED;
-    if (defaultIndex == -1)
-        defaultIndex = 1;
-    ListView_SetItemState(HListView, defaultIndex, state, state);
-    ListView_EnsureVisible(HListView, defaultIndex, FALSE);
+    const int defaultIndex = sally::disconnect::FirstSelected(Connections); // -1: no rows, the dialog closes
+    if (defaultIndex != -1)
+    {
+        ListView_SetItemState(HListView, defaultIndex, state, state);
+        ListView_EnsureVisible(HListView, defaultIndex, FALSE);
+    }
 
     ListView_SetColumnWidth(HListView, 0, LVSCW_AUTOSIZE_USEHEADER);
     ListView_SetColumnWidth(HListView, 1, LVSCW_AUTOSIZE_USEHEADER);
@@ -1419,8 +1282,8 @@ CDisconnectDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     lvi.mask = LVIF_PARAM;
                     ListView_GetItem(HListView, &lvi);
                     int index = (int)lvi.lParam;
-                    if (index < 0 || index >= Connections.Count || // just in case
-                        Connections[index].Type == citGroup)
+                    if (index < 0 || index >= (int)Connections.size() || // just in case
+                        Connections[index].kind == sally::disconnect::RowKind::Group)
                     {
                         // clear the selection
                         ListView_SetItemState(HListView, i, 0, LVIS_SELECTED);
@@ -1869,11 +1732,11 @@ BOOL CCmpDirProgressDialog::Continue()
     }
 
     // redraw modified data every 100 ms (text + progress bars)
-    DWORD ticks = GetTickCount();
+    DWORD ticks = SalGetTickCount();
     if (ticks - LastTickCount > 100)
     {
         FlushDataToControls();
-        LastTickCount = GetTickCount();
+        LastTickCount = SalGetTickCount();
     }
 
     return !Cancel;
@@ -1929,7 +1792,7 @@ CCmpDirProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         // when opening the dialog set msgbox parent for plug-ins to this dialog (main thread only)
         // PluginMsgBoxParent is restored in CCommonDialog::DialogProc on WM_DESTROY
-        if (MainThreadID == GetCurrentThreadId())
+        if (MainThreadID == SalGetCurrentThreadId())
         {
             HOldPluginMsgBoxParent = PluginMsgBoxParent;
             PluginMsgBoxParent = HWindow;
@@ -2289,26 +2152,9 @@ CErrorSettingAttrsDlg::CErrorSettingAttrsDlg(HWND parent, const wchar_t* file, D
 
 void GetAttrsStringW(wchar_t* text, DWORD attrs)
 {
-    // if we support showing another attribute,
-    // InternalGetAttr() and DISPLAYED_ATTRIBUTES mask need to be extended
-    int l = 0;
-    if (attrs & FILE_ATTRIBUTE_READONLY)
-        text[l++] = L'R';
-    if (attrs & FILE_ATTRIBUTE_HIDDEN)
-        text[l++] = L'H';
-    if (attrs & FILE_ATTRIBUTE_SYSTEM)
-        text[l++] = L'S';
-    if (attrs & FILE_ATTRIBUTE_ARCHIVE)
-        text[l++] = L'A';
-    if (attrs & FILE_ATTRIBUTE_TEMPORARY)
-        text[l++] = L'T';
-    if (attrs & FILE_ATTRIBUTE_COMPRESSED)
-        text[l++] = L'C';
-    if (attrs & FILE_ATTRIBUTE_ENCRYPTED)
-        text[l++] = L'E';
-    if (attrs & FILE_ATTRIBUTE_OFFLINE)
-        text[l++] = L'O';
-    text[l] = 0;
+    // the Attr column's letters (common/PaneColumnText.h); 'text' holds at least nine characters
+    const std::wstring letters = PaneAttrText(attrs);
+    wmemcpy(text, letters.c_str(), letters.size() + 1);
 }
 
 INT_PTR
@@ -2493,7 +2339,7 @@ CDriveSelectErrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (drvType == DRIVE_REMOVABLE || drvType == DRIVE_CDROM || drvType == DRIVE_NO_ROOT_DIR)
         {
             std::wstring root = GetRootPath(DrvPath.c_str());
-            switch (GetDriveTypeW(root.c_str()))
+            switch (gFileSystem->QueryDriveType(root.c_str()))
             {
             case DRIVE_REMOVABLE: // check whether it's a floppy disk (probably can't be in a mount point, so this is enough)
             {

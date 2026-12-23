@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <initializer_list>
 #include <utility>
@@ -8,8 +9,6 @@ namespace pictview
 {
 enum class ClipboardImageFormat { DibV5, Dib, Bitmap };
 
-// Format availability can include delayed or Windows-synthesized data that
-// cannot actually be retrieved. The caller keeps the clipboard open throughout.
 template<class Available, class Decode>
 auto ReadClipboardImageFormats(Available available, Decode decode)
 {

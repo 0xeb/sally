@@ -1,0 +1,46 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Retea", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Da acces computerelor la retea.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Comentariu", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> obiect selectat{|1|s}", "translated": true},
+    "IDS_MENUITEM": {"text": "Retea", "translated": true},
+    "IDS_REFRESHING": {"text": "Scaneaza reteaua…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "Reteaua este indisponibila.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 pe %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Computer Local", "translated": true},
+    "IDS_TSHOST": {"text": "Computer Gazda", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Disk-uri din %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Configurare Retea",
+      "translated": true,
+      "controls": {
+        "IDC_SYSSHARES": {"text": "Arata partajari &administrative", "translated": true, "rect": [7, 7, 111, 10]},
+        "IDC_HIDESYSSHARES": {"text": "Arata partajari administrative ca obiecte asc&unse", "translated": true, "rect": [13, 22, 176, 10]},
+        "IDC_NETSHORTCUTS": {
+          "text": "Arata obiectele &My Network Places in directorul de sus",
+          "translated": true,
+          "rect": [7, 37, 193, 10]
+        },
+        "IDC_SHOWWORKGRP": {"text": "Arata retea &computere in directorul de sus", "translated": true, "rect": [7, 52, 154, 10]},
+        "IDC_SHOWTSC": {"text": "Arata &disk-uri conectate prin Remote Desktop", "translated": true, "rect": [7, 67, 165, 10]},
+        "IDC_PRELOAD": {"text": "&Scaneaza reteaua la pornirea Sally", "translated": true, "rect": [7, 82, 153, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    }
+  }
+}

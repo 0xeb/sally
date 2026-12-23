@@ -41,7 +41,15 @@ BOOL SalLPFindNextFile(HANDLE hFindFile, WIN32_FIND_DATAW* findData);
 // filesystem adapter. Retains BOOL only for this transitional wrapper surface.
 BOOL SalLPFindClose(HANDLE hFindFile);
 
+// Close a handle opened by SalCreateFileH through the active filesystem adapter; in
+// handle-tracking builds the close is recorded like the open.
+BOOL SalLPCloseFile(HANDLE hFile);
+
 #ifdef HANDLES_ENABLE
+
+#define SalCloseFileH(hFile) SalLPCloseFileTracked(hFile, __FILE__, __LINE__)
+
+BOOL SalLPCloseFileTracked(HANDLE hFile, const char* srcFile, int srcLine);
 
 #define SalCreateFileH(fileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile) \
     SalLPCreateFileTracked(fileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile, __FILE__, __LINE__)
@@ -68,6 +76,7 @@ HANDLE SalLPFindFirstFileTrackedW(
 #else // !HANDLES_ENABLE
 
 #define SalCreateFileH SalLPCreateFile
+#define SalCloseFileH SalLPCloseFile
 #define SalFindFirstFileHW SalLPFindFirstFile
 
 #endif // HANDLES_ENABLE

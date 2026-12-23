@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 // Wide. This existed to widen a narrow LoadStr at the last moment; LangStr
 // means there is nothing left to widen.
@@ -458,7 +459,7 @@ CConfigPageDefaults::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDB_ADDPROXYSRV) // drop-down menu on the Add button
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_ADDPROXYSERVER));
+            HMENU main = SalLoadMenu(HLanguage, IDM_ADDPROXYSERVER);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -659,8 +660,7 @@ void CBookmarksListbox::OpenContextMenu(int curSel, int menuX, int menuY)
 {
     auto actions = sally::ftp_actions::DialogActions::BeginMenu(ParentDlg->HWindow);
     if (!actions) return;
-    HMENU main = LoadMenu(HLanguage,
-                          MAKEINTRESOURCE(ParentDlg->AddBookmarkMode == 0 ? IDM_SRVCONTEXTMENU : IDM_SRVCONTEXTMENU2));
+    HMENU main = SalLoadMenu(HLanguage, ParentDlg->AddBookmarkMode == 0 ? IDM_SRVCONTEXTMENU : IDM_SRVCONTEXTMENU2);
     if (main != NULL)
     {
         HMENU subMenu = GetSubMenu(main, 0);
@@ -1288,7 +1288,7 @@ CConnectDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDB_PASSWORD_CHANGE) // drop-down menu on the Unlock button
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_UNLOCKPASSWORD));
+            HMENU main = SalLoadMenu(HLanguage, IDM_UNLOCKPASSWORD);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);

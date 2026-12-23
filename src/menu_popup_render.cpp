@@ -7,9 +7,10 @@
 #include "bitmap.h"
 #include "menu.h"
 #include "darkmode.h"
+#include "common/ui/MenuPopupSpec.h"
 #include "common/DialogFont.h"
 
-#define COLUMN_L1_L2_MARGIN 5 // space between column L1 and L2
+// COLUMN_L1_L2_MARGIN, the space between the key and the name: MenuPopupColumnKeyNameMargin
 #define STANDARD_BITMAP_SIZE 17
 
 static void FillRectWithColor(HDC hDC, const RECT* rect, COLORREF color)
@@ -97,7 +98,7 @@ CMenuSharedResources::~CMenuSharedResources()
         HANDLES(DeleteObject(HMenuBitmaps));
 
     if (HCloseEvent != NULL)
-        HANDLES(CloseHandle(HCloseEvent));
+        SalCloseEvent(HCloseEvent);
 }
 
 BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
@@ -108,12 +109,13 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
     // colors
     if (DarkMode_ShouldUseDark())
     {
-        NormalBkColor = RGB(45, 45, 48);
-        SelectedBkColor = RGB(62, 62, 64);
-        NormalTextColor = RGB(232, 232, 232);
-        SelectedTextColor = RGB(245, 245, 245);
-        HilightColor = RGB(95, 95, 95);
-        GrayTextColor = RGB(130, 130, 130);
+        const MenuPopupPalette& p = MenuPopupDarkPalette;
+        NormalBkColor = RGB(p.NormalBk.R, p.NormalBk.G, p.NormalBk.B);
+        SelectedBkColor = RGB(p.SelectedBk.R, p.SelectedBk.G, p.SelectedBk.B);
+        NormalTextColor = RGB(p.NormalText.R, p.NormalText.G, p.NormalText.B);
+        SelectedTextColor = RGB(p.SelectedText.R, p.SelectedText.G, p.SelectedText.B);
+        HilightColor = RGB(p.Hilight.R, p.Hilight.G, p.Hilight.B);
+        GrayTextColor = RGB(p.GrayText.R, p.GrayText.G, p.GrayText.B);
     }
     else
     {
@@ -148,9 +150,8 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
     TEXTMETRIC tm;
     HFONT hOldFont = (HFONT)SelectObject(hDC, HNormalFont);
     GetTextMetrics(hDC, &tm);
-    TextItemHeight = 3 + tm.tmHeight + 3;
-    if (TextItemHeight < 2 + STANDARD_BITMAP_SIZE)
-        TextItemHeight = 2 + STANDARD_BITMAP_SIZE;
+    static_assert(MenuPopupStandardBitmap == STANDARD_BITMAP_SIZE, "the shared spec's icon size");
+    TextItemHeight = MenuPopupRowHeight(tm.tmHeight);
     SelectObject(hDC, hOldFont);
     HANDLES(ReleaseDC(NULL, hDC));
 
@@ -160,7 +161,7 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
         BitmapsZoom = 1;
 
     // prepare bitmap for check marks
-    MenuBitmapWidth = TextItemHeight - 3 - 3;
+    MenuBitmapWidth = MenuPopupArrowSize(TextItemHeight);
     HMenuBitmaps = HANDLES(CreateBitmap(MenuBitmapWidth * 1, MenuBitmapWidth, 1, 1, NULL));
     HBITMAP hOldBitmap = (HBITMAP)SelectObject(HTempMemDC, HMenuBitmaps);
     RECT r;
@@ -190,7 +191,7 @@ BOOL CMenuSharedResources::Create(HWND hParent, int width, int height)
     int bwWidth = max(MenuBitmapWidth, iconSize); // small icons must fit inside it
     MonoBitmap->CreateBmpBW(bwWidth, bwWidth);
 
-    HCloseEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // "non-signaled" state, manual
+    HCloseEvent = SalCreateEvent(true, false); // "non-signaled" state, manual
 
     GetCursorPos(&LastMouseMove);
     return TRUE;
@@ -261,7 +262,7 @@ void CMenuPopup::LayoutColumns()
             {
                 if (item->Type & MENU_TYPE_SEPARATOR)
                 {
-                    item->Height = 2 + 2 + 2;
+                    item->Height = MenuPopupSeparatorHeight;
                     item->MinWidth = SharedRes->TextItemHeight;
                 }
                 else
@@ -324,35 +325,16 @@ void CMenuPopup::LayoutColumns()
 
         if (!(item->Type & MENU_TYPE_OWNERDRAW) && (item->Type & MENU_TYPE_STRING))
         {
-            // width of the two left columns
-            int columnWidth = 0;
-            if (item->ColumnL1 != NULL)
-            {
-                item->ColumnL1X = 2;
-                if (threeCol)
-                    columnWidth += 2 + col1MaxWidth;
-                else
-                    columnWidth += 2 + item->ColumnL1Width;
-            }
-            if (item->ColumnL2 != NULL)
-            {
-                item->ColumnL2X = 2 + col1MaxWidth;
-                if (item->ColumnL1 != NULL)
-                {
-                    columnWidth += COLUMN_L1_L2_MARGIN;
-                    item->ColumnL2X += COLUMN_L1_L2_MARGIN;
-                }
-                columnWidth += item->ColumnL2Width;
-            }
-            // width of the right column
-            if (item->ColumnR != NULL)
-            {
-                if (item->ColumnL1 != NULL || item->ColumnL2 != NULL)
-                {
-                    columnWidth += SharedRes->TextItemHeight; // separator for column R
-                }
-                columnWidth += item->ColumnRWidth;
-            }
+            // the columns' width and x (common/ui/MenuPopupSpec.h, shared with the Qt frontend)
+            const bool l1 = item->ColumnL1 != NULL, l2 = item->ColumnL2 != NULL, r = item->ColumnR != NULL;
+            if (l1)
+                item->ColumnL1X = MenuPopupTextX;
+            if (l2)
+                item->ColumnL2X = MenuPopupNameColumnX(col1MaxWidth, l1);
+            const int columnWidth =
+                threeCol ? MenuPopupThreeColumnsWidth(l1, col1MaxWidth, l2, item->ColumnL2Width, r, item->ColumnRWidth,
+                                                      SharedRes->TextItemHeight)
+                         : MenuPopupColumnsWidth(l1, item->ColumnL1Width, r, item->ColumnRWidth, SharedRes->TextItemHeight);
             if (columnWidth > maxWidth)
                 maxWidth = columnWidth;
             // handle the menu stretching after the loop
@@ -386,7 +368,8 @@ void CMenuPopup::LayoutColumns()
         if (!(item->Type & MENU_TYPE_OWNERDRAW) && (item->Type & MENU_TYPE_STRING))
         {
             if (item->ColumnR != NULL)
-                item->ColumnRX = Width - SharedRes->TextItemHeight - 1 - item->ColumnRWidth - SharedRes->TextItemHeight;
+                item->ColumnRX = MenuPopupShortcutX(Width, item->ColumnRWidth, SharedRes->TextItemHeight) -
+                                 (SharedRes->TextItemHeight + 1); // relative to the label column
         }
     }
 
@@ -1038,7 +1021,7 @@ void CMenuPopup::DrawItem(HDC hDC, CMenuItem* item, int yOffset, BOOL selected)
         {
             if (item->Type & MENU_TYPE_SEPARATOR)
             {
-                int y = yOffset + item->Height / 2 - 1;
+                int y = MenuPopupSeparatorY(yOffset, item->Height);
                 // horizontal gray line
                 HBRUSH hOldBrush2 = (HBRUSH)SelectObject(hDC, HMenuGrayTextBrush);
                 PatBlt(hDC, 2, y, Width - 2 * 2, 1, PATCOPY);

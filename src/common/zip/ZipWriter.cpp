@@ -69,7 +69,7 @@ struct DeflateStream
     }
 };
 
-} // namespace
+}
 
 ZipWriter::~ZipWriter()
 {
@@ -157,7 +157,7 @@ bool ZipWriter::AddFile(const std::wstring& sourcePath, const std::wstring& entr
     AppendLe16(local, kMethodDeflated);
     AppendLe16(local, dosTime);
     AppendLe16(local, dosDate);
-    AppendLe32(local, 0); // CRC-32, sizes: patched once the data is written
+    AppendLe32(local, 0);
     AppendLe32(local, 0);
     AppendLe32(local, 0);
     AppendLe16(local, static_cast<uint16_t>(name.size()));
@@ -236,10 +236,10 @@ bool ZipWriter::AddFile(const std::wstring& sourcePath, const std::wstring& entr
     AppendLe32(central, static_cast<uint32_t>(packed));
     AppendLe32(central, static_cast<uint32_t>(total));
     AppendLe16(central, static_cast<uint16_t>(name.size()));
-    AppendLe16(central, 0); // extra field
-    AppendLe16(central, 0); // comment
-    AppendLe16(central, 0); // disk
-    AppendLe16(central, 0); // internal attributes
+    AppendLe16(central, 0);
+    AppendLe16(central, 0);
+    AppendLe16(central, 0);
+    AppendLe16(central, 0);
     AppendLe32(central, FILE_ATTRIBUTE_ARCHIVE);
     AppendLe32(central, static_cast<uint32_t>(headerOffset));
     central += name;
@@ -276,4 +276,4 @@ bool ZipWriter::Finish()
     return true;
 }
 
-} // namespace Sally::Zip
+}

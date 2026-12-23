@@ -17,7 +17,7 @@
 
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // ****************************************************************************
 //
@@ -82,14 +82,19 @@ BOOL C7zClient::CreateObject(const GUID* interfaceID, void** object)
     std::wstring dllPath;
     if (!SPLGetModuleFileNameOwned(DLLInstance, dllPath))
         return FALSE;
-    const size_t dllName = dllPath.find_last_of(L'\\');
+    const size_t dllName = dllPath.find_last_of(L"\\/"); // the module's folder (POSIX names it with '/')
     if (dllName == std::wstring::npos)
         return FALSE;
     dllPath.resize(dllName + 1);
-    dllPath += L"7za.dll";
+#ifdef _WIN32
+    const wchar_t* const library = L"7za.dll";
+#else
+    const wchar_t* const library = L"7za.so"; // the engine built for POSIX beside the plugin
+#endif
+    dllPath += library;
 
     if (!Load(dllPath.c_str()))
-        return Error(IDS_CANT_LOAD_LIBRARY);
+        return Error(IDS_CANT_LOAD_LIBRARY, FALSE, library); // the message names the platform's library file
 
     TCreateObjectFunc createObjectFunc = (TCreateObjectFunc)::GetProcAddress(Get_HMODULE(), "CreateObject");
     if (createObjectFunc == 0)
@@ -145,6 +150,10 @@ BOOL C7zClient::ListArchive(const wchar_t* fileName, CSalamanderDirectoryAbstrac
     UINT32 i;
     // Get the path-less archive file name
     const wchar_t* archiveName = wcsrchr(fileName, L'\\');
+#ifndef _WIN32
+    if (archiveName == NULL)
+        archiveName = wcsrchr(fileName, L'/'); // a POSIX disk path
+#endif
     if (archiveName)
         archiveName++;
     else
@@ -203,7 +212,7 @@ BOOL C7zClient::AddFileDir(IInArchive* archive, UINT32 idx,
     NWindows::NCOM::CPropVariant propVariant;
     // path
     archive->GetProperty(idx, kpidPath, &propVariant);
-    UString path = propVariant.bstrVal;
+    UString path = FromEnginePath(propVariant.bstrVal);
 
     BOOL ret = FALSE;
     wchar_t* p = NULL;
@@ -510,7 +519,7 @@ int C7zClient::GetArchiveItemList(IInArchive* archive, TIndirectArray<CArchiveIt
         // path
         archive->GetProperty(i, kpidPath, &propVariant);
         UString path;
-        path = propVariant.bstrVal;
+        path = FromEnginePath(propVariant.bstrVal);
 
         // Creation Time
         archive->GetProperty(i, kpidMTime, &propVariant);
@@ -610,9 +619,7 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const wchar_
     DWORD err;
 
     std::wstring srcPath = archiveName;
-    const size_t rbackslash = srcPath.find_last_of(L'\\');
-    if (rbackslash != std::wstring::npos)
-        srcPath.resize(rbackslash);
+    SPLCutDirectoryOwned(SalamanderGeneral, srcPath); // the archive's folder (the host's separators)
 
     if (!SPLSalGetTempFileNameOwned(SalamanderGeneral, srcPath.c_str(), L"sal", tmpName, TRUE, &err))
     {
@@ -706,7 +713,7 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const wchar_
             // close the open archive
             inArchive->Close();
             // delete it
-            if (DeleteFileW(archiveName))
+            if (gFileSystem->DeleteFile(archiveName).success)
             {
                 DWORD err2;
                 // rename the tmp file to the archive
@@ -751,7 +758,7 @@ int C7zClient::Delete(CSalamanderForOperationsAbstract* salamander, const wchar_
     }
 
     delete archiveItems;
-    DeleteFileW(tmpName.c_str());
+    gFileSystem->DeleteFile(tmpName.c_str());
 
     return ret;
 } /* C7zClient::Delete */
@@ -967,7 +974,7 @@ int C7zClient::Update(CSalamanderForOperationsAbstract* salamander, const wchar_
                 // close the open archive
                 inArchive->Close();
                 // delete it
-                if (!DeleteFileW(archiveName))
+                if (!gFileSystem->DeleteFile(archiveName).success)
                 {
                     ErrorWidePath(IDS_CANT_UPDATE_ARCHIVE, FALSE, archiveName);
                     throw OPER_CANCEL;
@@ -1035,7 +1042,7 @@ int C7zClient::Update(CSalamanderForOperationsAbstract* salamander, const wchar_
     delete archiveItems;
     delete updateList;
 
-    DeleteFileW(tempFile.c_str());
+    gFileSystem->DeleteFile(tempFile.c_str());
 
     return ret;
 } /* C7zClient::Update */

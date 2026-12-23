@@ -27,6 +27,9 @@ extern "C"
 #include "common/text/CaseFolding.h"
 #include "common/unicode/PanelPathPolicy.h"
 #include "common/fsutil.h" // IsTheSamePath
+#include "common/ui/PanelLayout.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/ViewModeMenu.h"
 
 //****************************************************************************
 
@@ -43,7 +46,7 @@ GUID GUID_IO_LockVolume = {0x50708874, 0xC9AF, 0x11D1, 0x8F, 0xEF, 0x00, 0xA0, 0
 BOOL IsCustomEventGUID(LPARAM lParam, REFGUID guidEvent)
 {
     BOOL ret = FALSE;
-    __try
+    SAL_TRY
     {
         DEV_BROADCAST_HDR* data = (DEV_BROADCAST_HDR*)lParam;
         if (data != NULL)
@@ -56,7 +59,7 @@ BOOL IsCustomEventGUID(LPARAM lParam, REFGUID guidEvent)
             }
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
     }
     return ret;
@@ -67,10 +70,28 @@ BOOL IsCustomEventGUID(LPARAM lParam, REFGUID guidEvent)
 // WindowProc
 //
 
+SalAccessibleNode CFilesWindow::AccessibleSelf() const
+{
+    const bool left = MainWindow != NULL && MainWindow->LeftPanel == this;
+    return AccessibleSurface(SalAccessibleRole::Pane, LoadStrW(left ? IDS_ACC_LEFTPANEL : IDS_ACC_RIGHTPANEL),
+                             SalAccessibleClientRect(HWindow));
+}
+
 LRESULT
 CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CFilesWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
     if (MainWindow && MainWindow->FolderTrees)
     {
         if (uMsg == WM_NOTIFY)
@@ -100,7 +121,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             // The tab strip, when shown, sits on top and everything else moves down
             int tsHeight = 0;
-            int dlHeight = 3;
+            int dlHeight = 0;
             int stHeight = 0;
             int windowsCount = 1;
             if (TabStrip != NULL && TabStrip->HWindow != NULL)
@@ -124,6 +145,8 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 InvalidateRect(StatusLine->HWindow, NULL, FALSE);
                 windowsCount++;
             }
+            // the rows the Qt frontend lays out too (common/ui/PanelLayout.h)
+            const PanelLayout layout = ComputePanelLayout(height - tsHeight, dlHeight, stHeight);
 
             HDWP hdwp = HANDLES(BeginDeferWindowPos(windowsCount));
             if (hdwp != NULL)
@@ -135,16 +158,16 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                 if (DirectoryLine->HWindow != NULL)
                     hdwp = HANDLES(DeferWindowPos(hdwp, DirectoryLine->HWindow, NULL,
-                                                  0, tsHeight, width, dlHeight,
+                                                  0, tsHeight + layout.directoryLine.y, width, layout.directoryLine.height,
                                                   SWP_NOACTIVATE | SWP_NOZORDER));
 
                 hdwp = HANDLES(DeferWindowPos(hdwp, ListBox->HWindow, NULL,
-                                              0, tsHeight + dlHeight, width, height - stHeight - dlHeight - tsHeight,
+                                              0, tsHeight + layout.items.y, width, layout.items.height,
                                               SWP_NOACTIVATE | SWP_NOZORDER));
 
                 if (StatusLine->HWindow != NULL)
                     hdwp = HANDLES(DeferWindowPos(hdwp, StatusLine->HWindow, NULL,
-                                                  0, height - stHeight, width, stHeight,
+                                                  0, tsHeight + layout.statusLine.y, width, layout.statusLine.height,
                                                   SWP_NOACTIVATE | SWP_NOZORDER));
 
                 HANDLES(EndDeferWindowPos(hdwp));
@@ -170,7 +193,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 RECT r;
                 GetClientRect(HWindow, &r);
                 r.top = GetTabStripHeight(); // the gap is below the tab strip
-                r.bottom = r.top + 3;
+                r.bottom = r.top + HiddenDirectoryLineStrip;
                 FillRect((HDC)wParam, &r, HDialogBrush);
             }
         }
@@ -191,9 +214,9 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     SleepIconCacheThread();                 // pause icon/thumbnail reading
                 DetachDirectory((CFilesWindow*)this, TRUE); // close change notifications + DeviceNotification
 
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 int t1 = MyTimeCounter++;
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Leave();
                 BOOL salIsActive = GetForegroundWindow() == MainWindow->HWindow;
                 PostMessage(HWindow, WM_USER_REFRESH_DIR_EX, salIsActive, t1); // refresh will restore icon/thumbnail reading + re-open change notifications + DeviceNotification; we know it's probably an unnecessary refresh
             }
@@ -251,7 +274,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             ProgressDialogActivateDrop = LastWndFromGetData;
             UnpackZIPArchive(NULL, FALSE, tgtPath);
             ProgressDialogActivateDrop = NULL; // for further use of progress dialog we must clear the global variable
-            SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath, NULL);
+            gShell->NotifyDirectoryChanged(tgtPath);
         }
         free(tgtPath);
         return 0;
@@ -274,7 +297,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 BeginSuspendMode(); // the snooper takes a break
                 BeginStopRefresh(); // just to prevent path change notifications from being distributed
 
-                UserWorkedOnThisPath = TRUE;
+                UserWorkedOnThisPath.Mark();
                 StoreSelection(); // store selection for the Restore Selection command
 
                 ProgressDialogActivateDrop = LastWndFromGetData;
@@ -306,7 +329,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 }
 
                 // lower the thread priority to "normal" (so operations do not overload the machine too much)
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                 BOOL ret = GetPluginFS()->CopyOrMoveFromFS(copy, 5, GetPluginFS()->GetPluginFSName(),
                                                            HWindow, panel,
@@ -316,7 +339,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                            ProgressDialogActivateDrop);
 
                 // raise the thread priority again, the operation has finished
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
                 if (ret && !cancelOrHandlePath)
                 {
@@ -337,7 +360,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (tgtPath[0] == '\\' && tgtPath[1] == '\\' || // UNC path
                     tgtPath[0] != 0 && tgtPath[1] == ':')       // classic disk path (C:\path)
                 {
-                    SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATH, tgtPath, NULL);
+                    gShell->NotifyDirectoryChanged(tgtPath);
                 }
 
                 EndStopRefresh();
@@ -405,7 +428,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         (UseSystemIcons || UseThumbnails) && IconCache != NULL)
                     {
                         //              TRACE_I("Timer IDT_ICONOVRREFRESH: refreshing icon overlays");
-                        LastIconOvrRefreshTime = GetTickCount();
+                        LastIconOvrRefreshTime = SalGetTickCount();
                         SleepIconCacheThread();
                         WakeupIconCacheThread();
                     }
@@ -417,12 +440,11 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (wParam == IDT_INACTIVEREFRESH)
                     {
                         KillTimer(HWindow, IDT_INACTIVEREFRESH);
-                        if (InactiveRefreshTimerSet) // it's not just a "stray" WM_TIMER
+                        if (InactiveRefresh.TimerFired()) // it's not just a "stray" WM_TIMER
                         {
                             //                TRACE_I("Timer IDT_INACTIVEREFRESH: posting refresh!");
                             PostMessage(HWindow, WM_USER_INACTREFRESH_DIR, FALSE, InactRefreshLParam);
                         }
-                        InactiveRefreshTimerSet = FALSE;
                         return 0;
                     }
                 }
@@ -504,7 +526,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             NeedRefreshAfterIconsReading = TRUE;
             RefreshAfterIconsReadingTime = max(RefreshAfterIconsReadingTime, (int)lParam);
             if (wParam)
-                SetEvent(RefreshFinishedEvent); // probably unnecessary, but it's in the description of WM_USER_S_REFRESH_DIR
+                SalSetEvent(RefreshFinishedEvent); // probably unnecessary, but it's in the description of WM_USER_S_REFRESH_DIR
             return 0;                           // we noted the change message (refresh will be posted after icon reading finishes), end processing
         }
 
@@ -543,7 +565,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (uMsg == WM_USER_ICONREADING_END)
         {
             IconCacheValid = TRUE;
-            EndOfIconReadingTime = GetTickCount();
+            EndOfIconReadingTime = SalGetTickCount();
             if (NeedRefreshAfterIconsReading) // should a refresh happen?
             {
                 //          TRACE_I("Doing delayed refresh (all icons are read).");
@@ -564,7 +586,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         (UseSystemIcons || UseThumbnails) && IconCache != NULL)
                     {
                         //              TRACE_I("NeedIconOvrRefreshAfterIconsReading: refreshing icon overlays");
-                        LastIconOvrRefreshTime = GetTickCount();
+                        LastIconOvrRefreshTime = SalGetTickCount();
                         SleepIconCacheThread();
                         WakeupIconCacheThread();
                     }
@@ -581,7 +603,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         //      if (uMsg == WM_USER_INACTREFRESH_DIR) TRACE_I("WM_USER_INACTREFRESH_DIR");
         if (uMsg != WM_USER_ICONREADING_END)
         {
-            if (GetTickCount() - EndOfIconReadingTime < 1000)
+            if (SalGetTickCount() - EndOfIconReadingTime < 1000)
             {
                 probablyUselessRefresh = TRUE; // within 1 second after icon reading finishes we still expect unnecessary refresh caused by icon reading
                                                //          TRACE_I("less than second after reading of icons was finished: probablyUselessRefresh=TRUE");
@@ -627,38 +649,25 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         //              TRACE_I("Refresh from snooper in inactive window");
                         isInactiveRefresh = TRUE;
-                        if (LastInactiveRefreshStart != LastInactiveRefreshEnd) // some refresh already occurred since last deactivation
+                        // after the first refresh since the deactivation, twenty times the last one's
+                        // duration between refreshes (common/InactiveRefreshThrottle.h)
+                        const InactiveRefreshThrottle::Decision delayed = InactiveRefresh.Change(SalGetTickCount());
+                        if (!delayed.refresh)
                         {
-                            DWORD delay = 20 * (LastInactiveRefreshEnd - LastInactiveRefreshStart);
-                            //                TRACE_I("Calculated delay between refreshes is " << delay);
-                            if (delay < MIN_DELAY_BETWEENINACTIVEREFRESHES)
-                                delay = MIN_DELAY_BETWEENINACTIVEREFRESHES;
-                            if (delay > MAX_DELAY_BETWEENINACTIVEREFRESHES)
-                                delay = MAX_DELAY_BETWEENINACTIVEREFRESHES;
-                            //                TRACE_I("Delay between refreshes is " << delay);
-                            DWORD ti = GetTickCount();
-                            //                TRACE_I("Last refresh was before " << ti - LastInactiveRefreshEnd);
-                            if (InactiveRefreshTimerSet ||                 // timer is already running, just wait for it
-                                ti - LastInactiveRefreshEnd + 100 < delay) // +100 so timer is not set "unnecessarily" (so refresh delay is at least 100ms)
+                            if (delayed.timer != 0) // timer is not running yet, let's create it
                             {
-                                //                  TRACE_I("Delaying refresh");
-                                if (!InactiveRefreshTimerSet) // timer is not running yet, let's create it
+                                if (SetTimer(HWindow, IDT_INACTIVEREFRESH, delayed.timer, NULL))
                                 {
-                                    //                    TRACE_I("Setting timer");
-                                    if (SetTimer(HWindow, IDT_INACTIVEREFRESH, max(200, delay - (ti - LastInactiveRefreshEnd)), NULL))
-                                    {
-                                        InactiveRefreshTimerSet = TRUE;
-                                        InactRefreshLParam = lParam;
-                                        skipRefresh = TRUE;
-                                    }
-                                }
-                                else // timer is already running, just wait for it
-                                {
-                                    //                    TRACE_I("Timer already set");
-                                    if (lParam > InactRefreshLParam)
-                                        InactRefreshLParam = lParam; // take the newer time into InactRefreshLParam
+                                    InactiveRefresh.TimerStarted(true);
+                                    InactRefreshLParam = lParam;
                                     skipRefresh = TRUE;
                                 }
+                            }
+                            else // timer is already running, just wait for it
+                            {
+                                if (lParam > InactRefreshLParam)
+                                    InactRefreshLParam = lParam; // take the newer time into InactRefreshLParam
+                                skipRefresh = TRUE;
                             }
                         }
                     }
@@ -677,27 +686,21 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         {
                             pathBackup = GetPathW(); // we're only interested in disk paths and paths to archives (for plugin-FS the snooper doesn't inform us about changes)
                             typeBackup = GetPanelType();
-                            LastInactiveRefreshStart = GetTickCount();
+                            InactiveRefresh.Started(SalGetTickCount());
                         }
 
-                        HANDLES(EnterCriticalSection(&TimeCounterSection));
+                        TimeCounterSection.Enter();
                         LastRefreshTime = MyTimeCounter++;
-                        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                        TimeCounterSection.Leave();
 
                         RefreshDirectory(probablyUselessRefresh, FALSE, isInactiveRefresh);
 
                         if (isInactiveRefresh)
                         {
-                            if (typeBackup != GetPanelType() || StrICmpW(pathBackup.c_str(), GetPathW()) != 0)
-                            { // if the path has changed (probably someone just deleted the directory displayed in the panel), we perform any other refresh without waiting (it can be expected that they will also delete the newly displayed directory, so we can quickly "back out" from it)
-                                LastInactiveRefreshEnd = LastInactiveRefreshStart;
-                            }
-                            else
-                            {
-                                LastInactiveRefreshEnd = GetTickCount();
-                                if ((int)(LastInactiveRefreshEnd - LastInactiveRefreshStart) <= 0)
-                                    LastInactiveRefreshEnd = LastInactiveRefreshStart + 1; // they must not be the same (that's the state "no refresh yet")
-                            }
+                            // a changed path (probably the folder just deleted): any other refresh without
+                            // waiting, to "back out" quickly from a folder deleted next
+                            InactiveRefresh.Ended(SalGetTickCount(), typeBackup == GetPanelType() &&
+                                                                         StrICmpW(pathBackup.c_str(), GetPathW()) == 0);
                         }
                         /*  // Petr: I don't know why LastRefreshTime was set only here - logically if a change occurs during refresh, another refresh is necessary - it failed in Nethood because the enumeration thread managed to post refresh before RefreshDirectory completed, so it was ignored (it's a refresh during refresh)
               HANDLES(EnterCriticalSection(&TimeCounterSection));
@@ -712,7 +715,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
         }
         if (wParam)
-            SetEvent(RefreshFinishedEvent);
+            SalSetEvent(RefreshFinishedEvent);
         return 0;
     }
 
@@ -775,7 +778,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             BOOL leaveSection;
                             if (!IconCacheValid)
                             {
-                                HANDLES(EnterCriticalSection(&ICSectionUsingIcon));
+                                ICSectionUsingIcon.Enter();
                                 leaveSection = TRUE;
                             }
                             else
@@ -785,7 +788,7 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                             if (leaveSection)
                             {
-                                HANDLES(LeaveCriticalSection(&ICSectionUsingIcon));
+                                ICSectionUsingIcon.Leave();
                             }
 
                             if (!StopIconRepaint)
@@ -1187,14 +1190,13 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_ENUMFILENAMES: // finding next/previous name for viewer
     {
-        HANDLES(EnterCriticalSection(&FileNamesEnumDataSect));
+        FileNamesEnumDataSect.Enter();
 
-        if (InactiveRefreshTimerSet) // if there is a delayed refresh here, we must execute it immediately, otherwise we will enumerate over outdated listing; if it takes longer it's ok, GetFileNameForViewer will wait for the result...
+        if (InactiveRefresh.CancelTimer()) // if there is a delayed refresh here, we must execute it immediately, otherwise we will enumerate over outdated listing; if it takes longer it's ok, GetFileNameForViewer will wait for the result...
         {
             //        TRACE_I("Refreshing during enumeration (refresh in inactive window was delayed)");
             KillTimer(HWindow, IDT_INACTIVEREFRESH);
-            InactiveRefreshTimerSet = FALSE;
-            LastInactiveRefreshEnd = LastInactiveRefreshStart;
+            InactiveRefresh.ForgetLast();
             SendMessage(HWindow, WM_USER_INACTREFRESH_DIR, FALSE, InactRefreshLParam);
         }
 
@@ -1389,9 +1391,9 @@ CFilesWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             else
                 TRACE_E("Unexpected situation in handling of WM_USER_ENUMFILENAMES: srcUID was not changed before changing path from disk or invalidating of listing!");
-            SetEvent(FileNamesEnumDone);
+            SalSetEvent(FileNamesEnumDone);
         }
-        HANDLES(LeaveCriticalSection(&FileNamesEnumDataSect));
+        FileNamesEnumDataSect.Leave();
         return 0;
     }
 
@@ -1577,10 +1579,10 @@ MENU_TEMPLATE_ITEM SortByMenu[] =
     // temporary solution for 1.6 beta 6: always fill (regardless of ValidFileData)
     // items Name, Ext, Date, Size
     // order must correspond with CSortType enum
-    int textResID[5] = {IDS_COLUMN_MENU_NAME, IDS_COLUMN_MENU_EXT, IDS_COLUMN_MENU_TIME, IDS_COLUMN_MENU_SIZE, IDS_COLUMN_MENU_ATTR};
+    // the texts and images shared with the Qt frontend (common/ui/ViewModeMenu.h)
     int leftCmdID[5] = {CM_LEFTNAME, CM_LEFTEXT, CM_LEFTTIME, CM_LEFTSIZE, CM_LEFTATTR};
     int rightCmdID[5] = {CM_RIGHTNAME, CM_RIGHTEXT, CM_RIGHTTIME, CM_RIGHTSIZE, CM_RIGHTATTR};
-    int imgIndex[5] = {IDX_TB_SORTBYNAME, IDX_TB_SORTBYEXT, IDX_TB_SORTBYDATE, IDX_TB_SORTBYSIZE, -1};
+    static_assert(sizeof(SortByMenuRows) / sizeof(SortByMenuRows[0]) == 5, "the sort types");
     int* cmdID = MainWindow->LeftPanel == this ? leftCmdID : rightCmdID;
     MENU_ITEM_INFO mii;
     int i;
@@ -1588,8 +1590,8 @@ MENU_TEMPLATE_ITEM SortByMenu[] =
     {
         mii.Mask = MENU_MASK_TYPE | MENU_MASK_STRING | MENU_MASK_IMAGEINDEX | MENU_MASK_ID | MENU_MASK_STATE;
         mii.Type = MENU_TYPE_STRING;
-        mii.String = LoadStrW(textResID[i]);
-        mii.ImageIndex = imgIndex[i];
+        mii.String = LoadStrW(SortByMenuRows[i].textResId);
+        mii.ImageIndex = SortByMenuRows[i].imageIndex;
         mii.ID = cmdID[i];
         mii.State = 0;
         if (Tabs.ActiveTab().Role == sally::tabs::TabRole::Tree && i != stName && i != stTime)
@@ -1630,7 +1632,7 @@ void CFilesWindow::SetThumbnailSize(int size)
             // clear icon-cache
             SleepIconCacheThread();
             IconCache->Release();
-            EndOfIconReadingTime = GetTickCount() - 10000;
+            EndOfIconReadingTime = SalGetTickCount() - 10000;
 
             ListBox->ThumbnailWidth = size;
             ListBox->ThumbnailHeight = size;

@@ -12,20 +12,17 @@
 namespace sally::legacy_search
 {
 
-// The historical regexp and Moore search implementations consume byte strings. Keep their
-// process-ACP and UTF-8 projections explicit at this boundary; wide UI/search ownership must not
-// acquire a second narrow mirror.
 inline Win32TextConversionResult EncodePatternAcpExact(
     const std::wstring& pattern, std::string& bytes) noexcept
 {
-    return Win32EncodeText(GetACP(), pattern.data(), pattern.size(), bytes);
+    return Win32EncodeText(SalGetACP(), pattern.data(), pattern.size(), bytes);
 }
 
 inline bool EncodePatternAcpLossy(const std::wstring& pattern,
                                   std::string& bytes) noexcept
 {
     return static_cast<bool>(
-        Win32EncodeTextLossy(GetACP(), pattern.data(), pattern.size(), bytes));
+        Win32EncodeTextLossy(SalGetACP(), pattern.data(), pattern.size(), bytes));
 }
 
 inline Win32TextConversionResult EncodePatternUtf8(
@@ -38,7 +35,7 @@ inline bool DecodeAcp(const char* bytes, size_t length,
                       std::wstring& text) noexcept
 {
     return static_cast<bool>(
-        Win32DecodeTextPermissive(GetACP(), bytes, length, text));
+        Win32DecodeTextPermissive(SalGetACP(), bytes, length, text));
 }
 
 inline std::wstring DecodeEngineAcp(const char* text) noexcept
@@ -49,8 +46,6 @@ inline std::wstring DecodeEngineAcp(const char* text) noexcept
     return decoded;
 }
 
-// Legacy viewer mode deliberately renders one visual cell per source byte. A DBCS lead byte is
-// therefore incomplete by itself and becomes U+FFFD rather than borrowing its neighboring cell.
 inline wchar_t DecodeDisplayCellAcp(std::uint8_t byte) noexcept
 {
     const char source = static_cast<char>(byte);
@@ -60,4 +55,4 @@ inline wchar_t DecodeDisplayCellAcp(std::uint8_t byte) noexcept
     return decoded[0];
 }
 
-} // namespace sally::legacy_search
+}

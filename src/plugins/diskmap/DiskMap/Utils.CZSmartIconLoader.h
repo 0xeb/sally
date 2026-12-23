@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalThread.h"
+
 #include "Utils.CZIconLoader.h"
 
 class CZSmartIconLoader
@@ -67,7 +69,7 @@ protected:
             if (this->_worker->Aborting())
                 break;
 
-            Sleep(50);
+            SalSleep(50);
 
             if (this->_worker->Aborting())
                 break;

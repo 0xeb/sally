@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <cwchar>
 #include <string>
 
 // Raw DWORD-wise comparator over the packed sort keys of CIconCache (CIconData::NameAndData)
@@ -52,4 +53,50 @@ inline std::wstring MakeDwordCompareKey(const wchar_t* text, size_t length)
 inline std::wstring MakeDwordCompareKey(const std::wstring& text)
 {
     return MakeDwordCompareKey(text.data(), text.size());
+}
+
+// The binary search of CIconCache::GetIndex and CAssociations::GetIndex over their keys sorted with
+// CompareDWORDS ('keyAt(i)': the stored key of item i, 0 <= i < count). The lookup key is padded here,
+// whatever the caller passed: a plain std::wstring of an even length longer than its inline buffer (an
+// extension of 8 characters or more) left the extra wchar_t to whatever the heap held, and the lookup
+// failed at random. True with 'index' at the match; false with 'index' where the key belongs.
+template <class KeyAt>
+bool FindDwordCompareKey(int count, KeyAt keyAt, const wchar_t* name, int& index)
+{
+    if (count <= 0)
+    {
+        index = 0;
+        return false;
+    }
+    const std::wstring key = MakeDwordCompareKey(name, std::wcslen(name));
+    const int length = (int)((key.size() - 2) * sizeof(wchar_t));
+    int l = 0, r = count - 1;
+    while (true)
+    {
+        const int m = (l + r) / 2;
+        const int res = CompareDWORDS(keyAt(m), key.c_str(), length);
+        if (res == 0)
+        {
+            index = m;
+            return true;
+        }
+        if (res > 0)
+        {
+            if (l == r || l > m - 1)
+            {
+                index = m; // it belongs here
+                return false;
+            }
+            r = m - 1;
+        }
+        else
+        {
+            if (l == r)
+            {
+                index = m + 1; // it belongs after this one
+                return false;
+            }
+            l = m + 1;
+        }
+    }
 }

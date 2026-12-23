@@ -19,7 +19,6 @@ namespace pictview
 namespace
 {
 
-// The pages edit one copy of the preferences; OK hands it back.
 class CConfigPage : public CPropSheetPage
 {
 public:
@@ -158,7 +157,6 @@ private:
         m_actions.Invalidate();
         return SALLY_ACTION_OK;
     }
-    // The actual button menu and palette/key choices share the same adapters.
     SallyActionStatusV1 ChooseSlotColor(std::size_t index)
     {
         auto& slot = m_slots[index];
@@ -186,8 +184,6 @@ private:
         RECT rect{}; GetWindowRect(GetDlgItem(HWindow, slot.Control), &rect);
         popup->SetSelectedItemIndex(0);
         const auto command = popup->Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTBUTTON | MENU_TRACK_SELECT, rect.right, rect.top, HWindow, &rect);
-        // Destroy before invoking the selected identity; no active menu can own
-        // input or permit another action to mutate the captured slot.
         m_gui->DestroyMenuPopup(popup); owner.Popup = nullptr; m_actions.EndMenu();
         if (command) m_actions.Route(command, &origin);
         return SALLY_ACTION_OK;
@@ -346,13 +342,12 @@ public:
 
 DWORD LastConfigurationPage = 0;
 
-// Centers the sheet on its parent and drops the caption's '?' button, as Sally's own sheets do.
 int CALLBACK ConfigurationSheetCallback(HWND sheet, UINT message, LPARAM lParam)
 {
     if (message == PSCB_PRECREATE)
     {
         auto* extended = reinterpret_cast<DLGTEMPLATE*>(lParam);
-        if (reinterpret_cast<WORD*>(extended)[1] == 0xFFFF) // DLGTEMPLATEEX: style follows helpID and exStyle
+        if (reinterpret_cast<WORD*>(extended)[1] == 0xFFFF)
             reinterpret_cast<DWORD*>(reinterpret_cast<BYTE*>(lParam) + 12)[0] &= ~DS_CONTEXTHELP;
         else
             extended->style &= ~DS_CONTEXTHELP;
@@ -366,7 +361,7 @@ int CALLBACK ConfigurationSheetCallback(HWND sheet, UINT message, LPARAM lParam)
     return 0;
 }
 
-} // namespace
+}
 
 bool PromptViewerPreferences(HWND parent, HINSTANCE instance, ViewerPreferences& preferences)
 {
@@ -391,4 +386,4 @@ bool PromptViewerPreferences(HWND parent, HINSTANCE instance, ViewerPreferences&
     return true;
 }
 
-} // namespace pictview
+}

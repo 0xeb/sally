@@ -62,4 +62,4 @@ inline DWORD DecodeAnsiClipboardPayload(const void* data, size_t byteSize, UINT 
     return ERROR_SUCCESS;
 }
 
-} // namespace sally::clipboard
+}

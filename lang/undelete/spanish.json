@@ -1,0 +1,236 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\undelete.atp", "textVersion": "1.11", "version": "1,1,1,180"},
+  "strings": {
+    "IDS_UNDELETE": {"text": "Desborrado", "translated": true},
+    "IDS_LOWMEM": {"text": "Memoria insuficiente.", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Recupera ficheros borrados desde particiones FAT o NTFS.", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_ERRORREADINGMFT": {"text": "Error leyendo clusters MFT.", "translated": true},
+    "IDS_MFTRECORDDAMAGED": {"text": "Error leyendo MFT: el primer registro está dañado.", "translated": true},
+    "IDS_ROOTNOTFOUND": {"text": "No se pudo encontrar el directorio raíz.", "translated": true},
+    "IDS_VDIRECTORY": {"text": "Directorio%06d", "translated": true},
+    "IDS_ERRORNOTNTFS": {"text": "Error interno: el volumen no es NTFS.", "translated": true},
+    "IDS_ERRORNOTOPEN": {"text": "Error interno: el volumen no está abierto.", "translated": true},
+    "IDS_ERROROPENINGVOLUME": {"text": "Error al abrir volumen.", "translated": true},
+    "IDS_ERRORREADINGBOOT": {"text": "Error leyendo el sector de arranque.", "translated": true},
+    "IDS_ALLDELETEDFILES": {"text": "{Todos los ficheros borrados}", "translated": true},
+    "IDS_PATHDISK": {"text": "La ruta debe contener un disco.", "translated": true},
+    "IDS_PATHNOTFOUND": {"text": "Ruta no encontrada.", "translated": true},
+    "IDS_PATHFILE": {"text": "La ruta lleva hacia un fichero. No se puede abrir el fichero.", "translated": true},
+    "IDS_READINGMFT": {"text": "Leyendo MFT...", "translated": true},
+    "IDS_ERROROPENINGPROGRESS": {"text": "Error abriendo diálogo de progreso.", "translated": true},
+    "IDS_OPENINGVOLUME": {"text": "Abriendo volumen...", "translated": true},
+    "IDS_ERRORVOLUMETYPE": {"text": "Tipo de volumen no reconocido; sólo se admiten volúmenes FAT 12, 16, 32 y NTFS.", "translated": true},
+    "IDS_ERRORREADINGFAT": {"text": "Error leyendo FAT.", "translated": true},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"text": "Error leyendo clusters de directorios.", "translated": true},
+    "IDS_ERRORNOTFAT": {"text": "Error interno: el volumen no es FAT.", "translated": true},
+    "IDS_READINGEXISTINGDIRS": {"text": "Leyendo directorios existentes...", "translated": true},
+    "IDS_LOADINGFAT": {"text": "Leyendo FAT...", "translated": true},
+    "IDS_READINGDELETEDDIRS": {"text": "Leyendo directorios borrados...", "translated": true},
+    "IDS_SCANNINGVACANTCLUSTERS": {"text": "Explorando clusters vacantes...", "translated": true},
+    "IDS_SCANNINGFOUND": {
+      "text": "{!}Explorando clusters vacantes... (%d cluster{|1|s} de directorios encontrados{1:|1|s})",
+      "translated": true
+    },
+    "IDS_REUSESCANNEDINFO": {"text": "¿Desea vovler a usar información de la exploración de clusters previa?", "translated": true},
+    "IDS_ALWAYSCHOOSEYES": {"text": "Siempre escoger Sí (Si es necesario se puede modificar en el diálogo Configuración)", "translated": true},
+    "IDS_RELOADINGCLUSTERS": {"text": "Recargando clusters previamente encontrados...", "translated": true},
+    "IDS_FLOPPY350": {"text": "Diskette 3.5", "translated": true},
+    "IDS_FLOPPY525": {"text": "Diskette 5.25", "translated": true},
+    "IDS_FLOPPY800": {"text": "Diskette 8.0", "translated": true},
+    "IDS_COMPACT_DISK": {"text": "Disco compacto", "translated": true},
+    "IDS_LOCAL_DISK": {"text": "Disco local", "translated": true},
+    "IDS_REMOVABLE_DISK": {"text": "Disco removible", "translated": true},
+    "IDS_PATHTOOLONG": {"text": "La ruta destino es muy larga", "translated": true},
+    "IDS_QUESTION": {"text": "Pregunta", "translated": true},
+    "IDS_WANTCANCEL": {"text": "¿Desea cancelar esta operación?", "translated": true},
+    "IDS_BADPATH": {"text": "No se admite desborrar hacia archivos o sistemas de ficheros de plugin.", "translated": true},
+    "IDS_ERROR": {"text": "Error", "translated": true},
+    "IDS_VIEW": {"text": "Ver", "translated": true},
+    "IDS_TEMPDIR": {
+      "text": "Para ver ficheros en %c: necesita especificar un directorio temporal alternativo en un disco lógico diferente de %c:",
+      "translated": true
+    },
+    "IDS_VOLENUMERATE": {"text": "Error enumerando volúmenes de sistema.", "translated": true},
+    "IDS_IMAGENOTFOUND": {"text": "No se encontró´el fichero especificado.", "translated": true},
+    "IDS_WAIT": {"text": "Desborrando fichero hacia un directorio temporal, espere", "translated": true},
+    "IDS_ENCRYPTEDWARNING": {
+      "text": "El volumen destino no admite Sistema de Ficheros Encriptados (EFS).\n\nLos ficheros encriptados serán desborrados en formato copia de seguridad, que puede usarse para restaurar más tarde los ficheros a una partición NTFS con el comando \"Plugins/Desborrado/Restaurar ficheros encriptados desde copia de seguridad\".",
+      "translated": true
+    },
+    "IDS_DONTSHOWAGAIN": {"text": "No mostrar esto de nuevo", "translated": true},
+    "IDS_CHOOSETEMPDIR": {"text": "Escoja directorio temporal alternativo:", "translated": true},
+    "IDS_SAMEPARTITION": {
+      "text": "Parece que está desborrando al mismo disco lógico donde residen los ficheros borrados. Siempre debe desborrar a una partición distinta, si no, los ficheros que est´á´desborrando pueden ser sobreescritos por ellos mismos o puede perder otros ficheros borrados.\n\nAyuda: Si no tiene varias particiones, puede también desborrar hacia diskette o un disco USB.",
+      "translated": true
+    },
+    "IDS_ANALYZINGDIRS": {"text": "Analizando directorios...", "translated": true},
+    "IDS_UNDELETECMD": {"text": "&Recuperar ficheros y directorios borrados...", "translated": true},
+    "IDS_ERRORENCRYPTED": {"text": "No se pudo desborrar el fichero encriptado: ", "translated": true},
+    "IDS_RESTORECMD": {"text": "Restaurar ficheros &encriptados desde copia de seguridad...", "translated": true},
+    "IDS_CANNOTVIEW": {
+      "text": "Imposible ver fichero - el directorio temporal no admite Sistema de FIcheros Encriptados (EFS)",
+      "translated": true
+    },
+    "IDS_CHOOSETARGET": {"text": "Escoja directorio destino", "translated": true},
+    "IDS_READINGTREE": {"text": "Leyendo árbol de directorio...", "translated": true},
+    "IDS_RESTORE": {"text": "Restaurar", "translated": true},
+    "IDS_RESTORING": {"text": "Restaurando", "translated": true},
+    "IDS_NOEFS": {"text": "El volumen destino no admite Sistema de Ficheros Encriptados (EFS).", "translated": true},
+    "IDS_READINGDIRS": {"text": "Leyendo directorios...", "translated": true},
+    "IDS_METAFILES": {"text": "{Metarchivos}", "translated": true},
+    "IDS_INCOMPLETEMFT": {
+      "text": "Desborrado fue incapaz de explorar toda la Tabla Master de Ficheros (MFT). ¿Desea presentar resultados parciales?",
+      "translated": true
+    },
+    "IDS_VOLUME_MOUNT": {"text": "Punto de montaje", "translated": true},
+    "IDS_VOLUME_NAME": {"text": "Nombre", "translated": true},
+    "IDS_VOLUME_FORMAT": {"text": "Formato", "translated": true},
+    "IDS_VOLUME_SIZE": {"text": "Tamaño", "translated": true},
+    "IDS_VOLUME_FREE": {"text": "Libre", "translated": true},
+    "IDS_VOLUME_FREEPROC": {"text": "% Libre", "translated": true},
+    "IDS_VOLUME_VOLID": {"text": "Ruta de acceso al GUID", "translated": true},
+    "IDS_BITMAPISEMPTY": {"text": "$Bitmap tiene tamaño cero. Se saltará la estimación de daño de ficheros.", "translated": true},
+    "IDS_BITMAPNOTFOUND": {
+      "text": "Fallo en localizar $Bitmap en este volumen. Cancelada la estimación de daño de ficheros.",
+      "translated": true
+    },
+    "IDS_BITMAPNOSTREAM": {
+      "text": "Fallo al localizar corriente por defecto en el fichero $Bitmap. Cancelada la estimación de daño de ficheros.",
+      "translated": true
+    },
+    "IDS_LOWMEMBITMAP": {
+      "text": "No hay memoria suficiente para cargar fichero bitmap de clusters. Se saltará la estimación de daño de ficheros.",
+      "translated": true
+    },
+    "IDS_ERRORREADINGBMP": {"text": "Error leyendo fichero $Bitmap. Cancelada la estimación de daño de ficheros.", "translated": true},
+    "IDS_CONDITION": {"text": "Condición", "translated": true},
+    "IDS_CONDITIONDESC": {"text": "Estimación de daño de ficheros", "translated": true},
+    "IDS_CONDITION_GOOD": {"text": "Bueno", "translated": true},
+    "IDS_CONDITION_FAIR": {"text": "Regular", "translated": true},
+    "IDS_CONDITION_POOR": {"text": "Pobre", "translated": true},
+    "IDS_CONDITION_LOST": {"text": "Perdido", "translated": true},
+    "IDS_CONDITION_UNKNOWN": {"text": "Desconocido", "translated": true},
+    "IDS_UNDELETEINCHDRVMENU": {"text": "\tDesborrado", "translated": true},
+    "IDS_PARTIALRECOVER": {
+      "text": "El siguiente fichero no pudo ser recuperado totalmente: %s\n\n¿Desea recuperar sólo parte del fichero?",
+      "translated": true
+    },
+    "IDS_PARTIALRECOVER_DONTASK": {"text": "Elija la misma respuesta la próxima vez", "translated": true},
+    "IDS_ERRORRECOVER": {"text": "Error al recuperar fichero %s", "translated": true},
+    "IDS_SELECTVOLUME": {"text": "Seleccione un volumen o una imagen de disco.", "translated": true},
+    "4000": {"text": "Imagen de disco: Hojear...", "translated": true},
+    "4001": {"text": "Escoja directorio temporal alternativo", "translated": true},
+    "4002": {"text": "Escoja directorio destino", "translated": true},
+    "4003": {"text": "Aceptar el nombre de archivo dañado (Todo)", "translated": true},
+    "4090": {"text": "Paleta de comandos", "translated": true}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "caption": "Desborrado",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_FILENAME": {"text": "", "translated": true},
+        "IDC_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [145, 54, 50, 14]},
+        "IDC_STATIC_1": {"text": "Total:", "translated": true}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Desborrado",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Seleccione &disco para analizar", "translated": true},
+        "IDC_LIST_VOLUMES": {"text": "", "translated": true},
+        "IDC_CHECK_IMAGE": {"text": "&Imagen de disco", "translated": true, "rect": [14, 166, 68, 10]},
+        "IDC_EDIT_IMAGE": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "&Hojear...", "translated": true},
+        "IDC_CHECK_SCANVACANT": {"text": "Explorar clusters &vacantes en particiones FAT", "translated": true},
+        "IDC_CHECK_SHOWEXISTING": {"text": "Mostrar ficheros y directorios &existentes", "translated": true},
+        "IDC_CHECK_SHOWZEROFILES": {"text": "Mostrar ficheros con tamaño &cero", "translated": true},
+        "IDC_CHECK_SHOWEMPTYDIRS": {"text": "M&ostrar directorios vacíos", "translated": true},
+        "IDC_CHECK_SHOWMETAFILES": {"text": "Mostrar &metaficheros", "translated": true},
+        "IDC_CHECK_ESTIMATEDAMAGE": {"text": "Estimar daño a los &ficheros", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true},
+        "IDHELP": {"text": "Ayuda", "translated": true}
+      }
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "caption": "Desborrado",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_UNDELETING": {"text": "Desborra", "translated": true},
+        "IDC_LABEL_SOURCE": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "hacia", "translated": true},
+        "IDC_LABEL_DEST": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Fichero:", "translated": true},
+        "IDC_PROGRESS_FILE": {"text": "", "translated": true},
+        "IDC_STATIC_3": {"text": "Total:", "translated": true},
+        "IDC_PROGRESS_TOTAL": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_FILENAME": {
+      "caption": "Nombre de fichero dañado",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "La primera letra del siguiente nombre de fichero no pudo recuperarse. Escriba el caracter original.",
+          "translated": true
+        },
+        "IDC_EDIT_FILENAME": {"text": "", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDC_BUTTON_ALL": {"text": "&Todo", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuración de Desborrado",
+      "translated": true,
+      "size": [267, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Directorio &temporal alternativo para ver ficheros:", "translated": true, "rect": [7, 7, 165, 8]},
+        "IDC_EDIT_TEMPPATH": {"text": "", "translated": true, "rect": [7, 17, 232, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true, "rect": [245, 17, 16, 14]},
+        "IDC_CHECK_ALWAYSREUSE": {
+          "text": "&Volver a usar siempre información previa de clusters previa en FAT",
+          "translated": true,
+          "rect": [7, 39, 236, 10]
+        },
+        "IDC_CHECK_SAMEPARTITION": {"text": "No avisar al desborrar al &mismo disco lógico", "translated": true, "rect": [7, 50, 159, 10]},
+        "IDC_CHECK_EFS": {
+          "text": "No avisar antes de restaurar ficheros &encriptados a FAT o exFAT",
+          "translated": true,
+          "rect": [7, 61, 230, 10]
+        },
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [101, 80, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [156, 80, 50, 14]},
+        "IDHELP": {"text": "Ayuda", "translated": true, "rect": [211, 80, 50, 14]}
+      }
+    },
+    "IDD_RESTORE": {
+      "caption": "Restaurar ficheros encriptados desde copia de seguridad",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Esta función restaurará ficheros encriptados previamente desborrados hacia una partición sin soporte para Sistema de Ficheros Encriptados (EFS), como es FAT. Los ficheros normales (distintos de *.bak) se copiarán sin alterar.",
+          "translated": true
+        },
+        "IDC_LABEL_SOURCE": {"text": "&Restaurar %s a:", "translated": true},
+        "IDC_EDIT_TARGET": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true},
+        "IDHELP": {"text": "Ayuda", "translated": true}
+      }
+    }
+  }
+}

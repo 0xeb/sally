@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// The EXIF tag titles and decoded values PictView shows, as string IDs (pictview.rh2,
-// lang/lang.rc2). Included by exif_text.cpp.
-
 const ExifTitle ExifTitles[] = {
     {0x0001, IDS_EXIF_TAG_0001},
     {0x0002, IDS_EXIF_TAG_0002},

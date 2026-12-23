@@ -44,7 +44,6 @@ CFTPWorker::CFTPWorker(CFTPOperation* oper, CFTPQueue* queue, const wchar_t* hos
     WorkerDataConState = wdcsDoesNotExist;
     DataConAllDataTransferred = FALSE;
 
-    HANDLES(InitializeCriticalSection(&WorkerCritSect));
     CopyOfUID = UID;
     CopyOfMsg = Msg;
     ID = 0;
@@ -150,7 +149,6 @@ CFTPWorker::~CFTPWorker()
         TRACE_E("Unexpected situation in CFTPWorker::~CFTPWorker(): DiskWorkIsUsed is TRUE!");
     if (CurItem != NULL)
         TRACE_E("Unexpected situation in CFTPWorker::~CFTPWorker(): CurItem is not NULL!");
-    HANDLES(DeleteCriticalSection(&WorkerCritSect));
     if (BytesToWrite != NULL)
         free(BytesToWrite);
     if (ReadBytes != NULL)
@@ -163,9 +161,9 @@ int CFTPWorker::GetID()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetID()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     int id = ID;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return id;
 }
 
@@ -173,9 +171,9 @@ int CFTPWorker::GetLogUID()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetLogUID()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     int uid = LogUID;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return uid;
 }
 
@@ -183,9 +181,9 @@ BOOL CFTPWorker::GetShouldStop()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetShouldStop()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = ShouldStop;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -193,9 +191,9 @@ void CFTPWorker::SetID(int id)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::SetID()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     ID = id;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 CFTPWorkerState
@@ -203,9 +201,9 @@ CFTPWorker::GetState()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetState()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     CFTPWorkerState state = State;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return state;
 }
 
@@ -213,10 +211,10 @@ BOOL CFTPWorker::IsPaused(BOOL* isWorking)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::IsPaused()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = ShouldBePaused;
     *isWorking = State != fwsSleeping && State != fwsConnectionError && State != fwsStopped;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -224,12 +222,12 @@ BOOL CFTPWorker::RefreshCopiesOfUIDAndMsg()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::RefreshCopiesOfUIDAndMsg()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    SocketCritSect.Enter();
+    WorkerCritSect.Enter();
     CopyOfUID = UID;
     CopyOfMsg = Msg;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    WorkerCritSect.Leave();
+    SocketCritSect.Leave();
     return TRUE;
 }
 
@@ -237,9 +235,9 @@ int CFTPWorker::GetCopyOfUID()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetCopyOfUID()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     int uid = CopyOfUID;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return uid;
 }
 
@@ -247,9 +245,9 @@ int CFTPWorker::GetCopyOfMsg()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetCopyOfMsg()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     int msg = CopyOfMsg;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return msg;
 }
 
@@ -260,11 +258,11 @@ BOOL CFTPWorker::GetPostTarget(int* msg, int* uid)
     int localMsg;
     int localUID;
     int localID;
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     localMsg = CopyOfMsg;
     localUID = CopyOfUID;
     localID = ID;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 
     if (msg != NULL)
         *msg = localMsg;
@@ -282,7 +280,7 @@ BOOL CFTPWorker::GetPostTarget(int* msg, int* uid)
 void CFTPWorker::CorrectErrorDescr()
 {
 #ifdef _DEBUG
-    if (WorkerCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (WorkerCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::CorrectErrorDescr(): not from section WorkerCritSect!");
@@ -298,7 +296,7 @@ BOOL CFTPWorker::InitDiskWork(DWORD msgID, CFTPDiskWorkType type, const wchar_t*
                               HANDLE workFile) noexcept
 {
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (SocketCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::InitDiskWork(): not from section SocketCritSect!");
@@ -458,7 +456,7 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, std::wstring& text) noexcept
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetListViewData()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     try
     {
         text.clear();
@@ -812,24 +810,24 @@ void CFTPWorker::GetListViewData(LVITEM* itemData, std::wstring& text) noexcept
         if (itemData->mask & LVIF_TEXT)
             itemData->pszText = const_cast<LPWSTR>(text.c_str());
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 void CFTPWorker::ReportWorkerMayBeClosed()
 {
-    HANDLES(EnterCriticalSection(&WorkerMayBeClosedStateCS));
+    WorkerMayBeClosedStateCS.Enter();
     WorkerMayBeClosedState++;
-    HANDLES(LeaveCriticalSection(&WorkerMayBeClosedStateCS));
-    PulseEvent(WorkerMayBeClosedEvent);
+    WorkerMayBeClosedStateCS.Leave();
+    SalPulseEvent(WorkerMayBeClosedEvent);
 }
 
 BOOL CFTPWorker::HaveError()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::HaveError()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = State == fwsConnectionError || State == fwsWaitingForReconnect;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -837,7 +835,7 @@ BOOL CFTPWorker::GetErrorDescr(std::wstring& errorText, BOOL* postActivate, CCer
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetErrorDescr(,)");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (unverifiedCertificate != NULL)
         *unverifiedCertificate = NULL;
     BOOL operStatusMaybeChanged = FALSE;
@@ -861,7 +859,7 @@ BOOL CFTPWorker::GetErrorDescr(std::wstring& errorText, BOOL* postActivate, CCer
             (*unverifiedCertificate)->AddRef();
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     if (operStatusMaybeChanged)
         Oper->OperationStatusMaybeChanged();
     return ret;
@@ -871,10 +869,10 @@ BOOL CFTPWorker::CanDeleteFromRetCons()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::CanDeleteFromRetCons()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = CanDeleteSocket;
     ReturnToControlCon = FALSE; // we already asked from CReturningConnections methods
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -882,10 +880,10 @@ BOOL CFTPWorker::CanDeleteFromDelWorkers()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::CanDeleteFromDelWorkers()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = !ReturnToControlCon;
     CanDeleteSocket = TRUE; // we already asked from DeleteWorkers
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -893,7 +891,7 @@ BOOL CFTPWorker::InformAboutStop()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::InformAboutStop()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = FALSE;
     if (!ShouldStop) // if this is not a repeated call
     {
@@ -914,7 +912,7 @@ BOOL CFTPWorker::InformAboutStop()
                   WorkerDataConState == wdcsTransferFinished;
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -922,8 +920,8 @@ void CFTPWorker::CloseDataConnectionOrPostShouldStop()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::CloseDataConnectionOrPostShouldStop()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    SocketCritSect.Enter();
+    WorkerCritSect.Enter();
     // if a "data-connection" exists and we are not waiting for the server connection, we need to close the "data-connection"
     CDataConnectionSocket* workerDataCon = NULL;
     CUploadDataConnectionSocket* workerUploadDataCon = NULL;
@@ -942,8 +940,8 @@ void CFTPWorker::CloseDataConnectionOrPostShouldStop()
                                                                      SubState == fwssWorkCopyWaitForListen ||
                                                                      SubState == fwssWorkUploadWaitForListen) ||
                                              State == fwsLookingForWork && ShouldBePaused));
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    WorkerCritSect.Leave();
+    SocketCritSect.Leave();
 
     if (workerDataCon != NULL)
     {
@@ -968,10 +966,10 @@ void CFTPWorker::CloseDataConnectionOrPostShouldStop()
 
     if (postShouldStop)
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         int msg = Msg;
         int uid = UID;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         SocketsThread->PostSocketMessage(msg, uid, WORKER_SHOULDSTOP, NULL);
     }
@@ -981,7 +979,7 @@ BOOL CFTPWorker::InformAboutPause(BOOL pause)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::InformAboutPause()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = FALSE;
     if (ShouldBePaused != pause) // if this is not a redundant or repeated call
     {
@@ -990,7 +988,7 @@ BOOL CFTPWorker::InformAboutPause(BOOL pause)
         Oper->ReportWorkerChange(ID, FALSE);
         ret = TRUE; // we will call PostShouldPauseOrResume()
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -998,8 +996,8 @@ void CFTPWorker::PostShouldPauseOrResume()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::PostShouldPauseOrResume()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    SocketCritSect.Enter();
+    WorkerCritSect.Enter();
     BOOL paused = ShouldBePaused;
     BOOL leaveWorkerCS = TRUE;
     if (paused && State == fwsWorking)
@@ -1011,7 +1009,7 @@ void CFTPWorker::PostShouldPauseOrResume()
         BOOL writeNewStatus = FALSE;
         if (StatusType == wstDownloadStatus && WorkerDataCon != NULL)
         {
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
             leaveWorkerCS = FALSE;
             if (WorkerDataCon->IsTransfering(NULL)) // data transfer is still in progress
             {                                       // obtain status information from the data connection
@@ -1023,7 +1021,7 @@ void CFTPWorker::PostShouldPauseOrResume()
         {
             if (StatusType == wstUploadStatus && WorkerUploadDataCon != NULL)
             {
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Leave();
                 leaveWorkerCS = FALSE;
                 // obtain status information from the data connection
                 WorkerUploadDataCon->GetStatus(&statusTransferred, &statusTotal, &statusConnectionIdleTime, &statusSpeed);
@@ -1032,7 +1030,7 @@ void CFTPWorker::PostShouldPauseOrResume()
         }
         if (writeNewStatus)
         {
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
             leaveWorkerCS = TRUE;
             StatusConnectionIdleTime = statusConnectionIdleTime;
             StatusSpeed = statusSpeed;
@@ -1041,10 +1039,10 @@ void CFTPWorker::PostShouldPauseOrResume()
         }
     }
     if (leaveWorkerCS)
-        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+        WorkerCritSect.Leave();
     int msg = Msg;
     int uid = UID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     SocketsThread->PostSocketMessage(msg, uid, paused ? WORKER_SHOULDPAUSE : WORKER_SHOULDRESUME, NULL);
 }
@@ -1053,9 +1051,9 @@ BOOL CFTPWorker::SocketClosedAndDataConDoesntExist()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::SocketClosedAndDataConDoesntExist()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = SocketClosed && WorkerDataConState == wdcsDoesNotExist; // cannot use IsConnected(); must not enter the CSocket::SocketCritSect section
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -1063,9 +1061,9 @@ BOOL CFTPWorker::HaveWorkInDiskThread()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::HaveWorkInDiskThread()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = DiskWorkIsUsed;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
@@ -1073,15 +1071,15 @@ void CFTPWorker::ForceClose()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::ForceClose()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CDataConnectionSocket* workerDataCon = WorkerDataCon;
     WorkerDataCon = NULL;
     CUploadDataConnectionSocket* workerUploadDataCon = WorkerUploadDataCon;
     WorkerUploadDataCon = NULL;
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     WorkerDataConState = wdcsDoesNotExist;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    WorkerCritSect.Leave();
+    SocketCritSect.Leave();
 
     if (workerDataCon != NULL)
     {
@@ -1098,16 +1096,16 @@ void CFTPWorker::ForceClose()
         DeleteSocket(workerUploadDataCon);
     }
 
-    HANDLES(EnterCriticalSection(&SocketCritSect)); // optimization: ensure IsConnected and CloseSocket run together
+    SocketCritSect.Enter(); // optimization: ensure IsConnected and CloseSocket run together
     if (IsConnected())
         CloseSocket(NULL); // close the socket
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     // simulate the server closing the socket (for safety always do it, not only with an open socket)
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     SocketClosed = TRUE;
     int logUID = LogUID; // worker's log UID
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     Logs.SetIsConnected(logUID, IsConnected());
     Logs.RefreshListOfLogsInLogsDlg(); // show the "connection inactive" notification
     ReportWorkerMayBeClosed();         // announce the socket closure (for other waiting threads)
@@ -1117,7 +1115,7 @@ void CFTPWorker::ForceCloseDiskWork()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::ForceCloseDiskWork()");
     // WARNING: may be called repeatedly (see calls from CFTPWorkersList::ForceCloseWorkers())
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (DiskWorkIsUsed)
     {
         BOOL workIsInProgress;
@@ -1136,14 +1134,14 @@ void CFTPWorker::ForceCloseDiskWork()
             DiskWorkIsUsed = FALSE; // if the work is already finished, wait until the worker terminates on its own (otherwise interrupt the disk work)
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 void CFTPWorker::ReleaseData(CUploadWaitingWorker** uploadFirstWaitingWorker)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::ReleaseData()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (CommandState == fwcsWaitForCmdError) // the worker was terminated before the WORKER_CMDERRORTIMERID timer fired, so we must print the error message here
     {
         if (WaitForCmdErrError != NO_ERROR) // if there is something to show, display it
@@ -1291,17 +1289,17 @@ void CFTPWorker::ReleaseData(CUploadWaitingWorker** uploadFirstWaitingWorker)
         UnverifiedCertificate->Release();
     UnverifiedCertificate = NULL;
     Oper->ReportWorkerChange(ID, FALSE);
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 void CFTPWorker::SocketWasClosed(DWORD error)
 {
     CALL_STACK_MESSAGE2("CFTPWorker::SocketWasClosed(%u)", error);
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     SocketClosed = TRUE;
     int logUID = LogUID; // worker's log UID
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 
     Logs.SetIsConnected(logUID, IsConnected());
     Logs.RefreshListOfLogsInLogsDlg(); // show the "connection inactive" notification
@@ -1314,7 +1312,7 @@ void CFTPWorker::SocketWasClosed(DWORD error)
 void CFTPWorker::ReturnCurItemToQueue()
 {
 #ifdef _DEBUG
-    if (WorkerCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (WorkerCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::ReturnCurItemToQueue(): not from section WorkerCritSect!");
@@ -1334,7 +1332,7 @@ void CFTPWorker::CloseOpenedFile(BOOL transferAborted, BOOL setDateAndTime, cons
                                  const CFTPTime* time, BOOL deleteFile, CQuadWord* setEndOfFile)
 {
 #ifdef _DEBUG
-    if (WorkerCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (WorkerCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::CloseOpenedFile(): not from section WorkerCritSect!");
@@ -1382,7 +1380,7 @@ void CFTPWorker::CloseOpenedFile(BOOL transferAborted, BOOL setDateAndTime, cons
 void CFTPWorker::CloseOpenedInFile()
 {
 #ifdef _DEBUG
-    if (WorkerCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (WorkerCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::CloseOpenedInFile(): not from section WorkerCritSect!");
@@ -1427,10 +1425,10 @@ void CFTPWorker::PostActivateMsg()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::PostActivateMsg()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int msg = Msg;
     int uid = UID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (msg < WM_APP_SOCKET_MIN || msg > WM_APP_SOCKET_MAX || uid == -1)
     {
         TRACE_I("Skipping FTP worker activate for invalid live target: msg=" << msg << " uid=" << uid);
@@ -1441,30 +1439,30 @@ void CFTPWorker::PostActivateMsg()
 
 BOOL CFTPWorker::IsSleeping(BOOL* hasOpenedConnection, BOOL* receivingWakeup)
 {
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     BOOL ret = State == fwsSleeping;
     if (ret)
     {
         *hasOpenedConnection = !SocketClosed;
         *receivingWakeup = ReceivingWakeup;
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
 void CFTPWorker::SetReceivingWakeup(BOOL receivingWakeup)
 {
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (State == fwsSleeping)
         ReceivingWakeup = receivingWakeup;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 void CFTPWorker::GiveWorkToSleepingConWorker(CFTPWorker* sourceWorker)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GiveWorkToSleepingConWorker()");
 
-    HANDLES(EnterCriticalSection(&(sourceWorker->WorkerCritSect)));
+    sourceWorker->WorkerCritSect.Enter();
     if (sourceWorker->State != fwsConnecting)
         TRACE_E("Unexpected situation in CFTPWorker::GiveWorkToSleepingConWorker(): source worker is not in state fwsConnecting!");
     sourceWorker->State = fwsLookingForWork; // post activate should transition to fwsSleeping (unless some work appeared in the meantime)
@@ -1474,42 +1472,42 @@ void CFTPWorker::GiveWorkToSleepingConWorker(CFTPWorker* sourceWorker)
     CFTPQueueItem* curItem = sourceWorker->CurItem;
     sourceWorker->CurItem = NULL;
     Oper->ReportWorkerChange(sourceWorker->ID, FALSE); // request to redraw the worker
-    HANDLES(LeaveCriticalSection(&(sourceWorker->WorkerCritSect)));
+    sourceWorker->WorkerCritSect.Leave();
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (State != fwsSleeping || SocketClosed)
         TRACE_E("Unexpected situation in CFTPWorker::GiveWorkToSleepingConWorker(): target worker is not in state fwsSleeping or is not connected!");
     State = fwsPreparing;
     SubState = fwssNone;
     CurItem = curItem;
     Oper->ReportWorkerChange(ID, FALSE); // request to redraw the worker
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 void CFTPWorker::AddCurrentDownloadSize(CQuadWord* downloaded)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::AddCurrentDownloadSize()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (State == fwsWorking && StatusType == wstDownloadStatus &&
         CurItem != NULL && (CurItem->Type == fqitCopyFileOrFileLink || CurItem->Type == fqitMoveFileOrFileLink))
     {
         *downloaded += ResumingOpenedFile ? OpenedFileResumedAtOffset + StatusTransferred : StatusTransferred;
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 void CFTPWorker::AddCurrentUploadSize(CQuadWord* uploaded)
 {
     CALL_STACK_MESSAGE1("CFTPWorker::AddCurrentUploadSize()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     if (State == fwsWorking && StatusType == wstUploadStatus &&
         CurItem != NULL && (CurItem->Type == fqitUploadCopyFile || CurItem->Type == fqitUploadMoveFile))
     {
         *uploaded += ResumingFileOnServer ? FileOnServerResumedAtOffset + StatusTransferred : StatusTransferred;
     }
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 }
 
 DWORD
@@ -1517,17 +1515,17 @@ CFTPWorker::GetErrorOccurenceTime()
 {
     CALL_STACK_MESSAGE1("CFTPWorker::GetErrorOccurenceTime()");
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     DWORD ret = -1;
     if (State == fwsConnectionError)
         ret = ErrorOccurenceTime;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
     return ret;
 }
 
 void CFTPWorker::ResetBuffersAndEvents()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     EventConnectSent = FALSE;
 
@@ -1537,13 +1535,13 @@ void CFTPWorker::ResetBuffersAndEvents()
     ReadBytesCount = 0;
     ReadBytesOffset = 0;
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
     CommandState = fwcsIdle;
     CommandTransfersData = FALSE;
     WaitForCmdErrError = NO_ERROR;
-    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Leave();
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CFTPWorker::Write(const char* buffer, int bytesToWrite, DWORD* error, BOOL* allBytesWritten)
@@ -1563,7 +1561,7 @@ BOOL CFTPWorker::Write(const char* buffer, int bytesToWrite, DWORD* error, BOOL*
         return TRUE;
     }
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     BOOL ret = FALSE;
     if (Socket != INVALID_SOCKET) // socket is connected
@@ -1595,7 +1593,7 @@ BOOL CFTPWorker::Write(const char* buffer, int bytesToWrite, DWORD* error, BOOL*
                         }
                         else
                         {
-                            DWORD err = WSAGetLastError();
+                            DWORD err = SalSocketLastError();
                             if (err == WSAEWOULDBLOCK) // nothing else can be sent (Windows no longer has buffer space)
                             {
                                 ret = TRUE;
@@ -1715,7 +1713,7 @@ BOOL CFTPWorker::Write(const char* buffer, int bytesToWrite, DWORD* error, BOOL*
     else
         TRACE_I("CFTPWorker::Write(): Socket is already closed.");
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return ret;
 }
@@ -1725,7 +1723,7 @@ BOOL CFTPWorker::ReadFTPReply(char** reply, int* replySize, int* replyCode)
     CALL_STACK_MESSAGE1("CFTPWorker::ReadFTPReply(, ,)");
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (SocketCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::ReadFTPReply: not from section SocketCritSect!");
@@ -1739,7 +1737,7 @@ void CFTPWorker::SkipFTPReply(int replySize)
     CALL_STACK_MESSAGE2("CFTPWorker::SkipFTPReply(%d)", replySize);
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (SocketCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::SkipFTPReply: not from section SocketCritSect!");
@@ -1773,14 +1771,14 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
     case FD_READ:
     {
         BOOL sendFDCloseAgain = FALSE; // TRUE = FD_CLOSE arrived and there was data to read (handled as FD_READ) => post FD_CLOSE again (the current FD_CLOSE was a false alarm)
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
 
         if (!EventConnectSent) // if FD_READ arrived before FD_CONNECT, post fwseConnect before reading
         {
             EventConnectSent = TRUE;
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             HandleSocketEvent(fwseConnect, eventError, 0); // post the event with the connection result
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
         }
 
         BOOL ret = FALSE;
@@ -1837,7 +1835,7 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
                         }
                         else
                         {
-                            err = WSAGetLastError();
+                            err = SalSocketLastError();
                             if (err != WSAEWOULDBLOCK)
                                 genEvent = TRUE; // generate an event with the error
                         }
@@ -1882,7 +1880,7 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
                 err = eventError;
             }
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         if (genEvent) // generate the fwseNewBytesRead event
         {
@@ -1907,7 +1905,7 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
 
     case FD_WRITE:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
 
         BOOL ret = FALSE;
         DWORD err = NO_ERROR;
@@ -1936,7 +1934,7 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
                             }
                             else
                             {
-                                err = WSAGetLastError();
+                                err = SalSocketLastError();
                                 if (err == WSAEWOULDBLOCK) // nothing else can be sent (Windows no longer has buffer space)
                                 {
                                     ret = TRUE;
@@ -2013,7 +2011,7 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
             BytesToWriteCount = 0; // error -> reset the buffer
             BytesToWriteOffset = 0;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         if (genEvent) // generate the fwseWriteDone event
         {
@@ -2024,14 +2022,14 @@ void CFTPWorker::ReceiveNetEvent(LPARAM lParam, int index)
 
     case FD_CONNECT:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         BOOL call = FALSE;
         if (!EventConnectSent)
         {
             EventConnectSent = TRUE;
             call = TRUE;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         if (call)
             HandleSocketEvent(fwseConnect, eventError, 0); // post the event with the connection result
         break;
@@ -2054,24 +2052,24 @@ void CFTPWorker::ReceiveTimer(DWORD id, void* param)
 
     case WORKER_CONTIMEOUTTIMID:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         HandleEvent(fweConTimeout, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
 
     case WORKER_RECONTIMEOUTTIMID:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         HandleEvent(fweReconTimeout, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
 
     case WORKER_STATUSUPDATETIMID:
     { // perform regular status updates in the operation dialog and cancel them when no longer needed
-        HANDLES(EnterCriticalSection(&SocketCritSect));
-        HANDLES(EnterCriticalSection(&WorkerCritSect));
+        SocketCritSect.Enter();
+        WorkerCritSect.Enter();
         BOOL clearStatusType = TRUE;
         if (State == fwsWorking)
         {
@@ -2082,24 +2080,24 @@ void CFTPWorker::ReceiveTimer(DWORD id, void* param)
             BOOL writeNewStatus = FALSE;
             if (StatusType == wstDownloadStatus && WorkerDataCon != NULL)
             {
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Leave();
                 if (WorkerDataCon->IsTransfering(NULL)) // data transfer is still in progress
                 {
                     // obtain status information from the data connection
                     WorkerDataCon->GetStatus(&statusTransferred, &statusTotal, &statusConnectionIdleTime, &statusSpeed);
                     writeNewStatus = TRUE;
                 }
-                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Enter();
             }
             else
             {
                 if (StatusType == wstUploadStatus && WorkerUploadDataCon != NULL)
                 {
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     // obtain status information from the data connection
                     WorkerUploadDataCon->GetStatus(&statusTransferred, &statusTotal, &statusConnectionIdleTime, &statusSpeed);
                     writeNewStatus = TRUE;
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
                 }
             }
             if (writeNewStatus)
@@ -2117,7 +2115,7 @@ void CFTPWorker::ReceiveTimer(DWORD id, void* param)
 
                 // since we are already in the CSocketsThread::CritSect section, this call
                 // is possible even from the CSocket::SocketCritSect and CFTPWorker::WorkerCritSect sections (no deadlock risk)
-                SocketsThread->AddTimer(Msg, UID, GetTickCount() + WORKER_STATUSUPDATETIMEOUT,
+                SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + WORKER_STATUSUPDATETIMEOUT,
                                         WORKER_STATUSUPDATETIMID, NULL); // ignore errors; at worst the status will not update
             }
         }
@@ -2126,41 +2124,41 @@ void CFTPWorker::ReceiveTimer(DWORD id, void* param)
             StatusType = wstNone;
             LastTimeEstimation = -1;
         }
-        HANDLES(LeaveCriticalSection(&WorkerCritSect));
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        WorkerCritSect.Leave();
+        SocketCritSect.Leave();
         break;
     }
 
     case WORKER_DATACONSTARTTIMID:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         HandleEvent(fweDataConStartTimeout, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
 
     case WORKER_DELAYEDAUTORETRYTIMID:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         HandleEvent(fweDelayedAutoRetry, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
 
     case WORKER_ITEMRETRYTIMERID:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         ItemRetryTimerArmed = FALSE;
         HandleEvent(fweActivate, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
 
     case WORKER_LISTENTIMEOUTTIMID:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         HandleEvent(fweDataConListenTimeout, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
     }
@@ -2170,7 +2168,7 @@ void CFTPWorker::ReceivePostMessage(DWORD id, void* param)
 {
     SLOW_CALL_STACK_MESSAGE2("CFTPWorker::ReceivePostMessage(%u,)", id);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     switch (id)
     {
     case WORKER_ACTIVATE:
@@ -2192,9 +2190,9 @@ void CFTPWorker::ReceivePostMessage(DWORD id, void* param)
     case WORKER_WAKEUP:
     {
         HandleEvent(fweWakeUp, NULL, 0, 0);
-        HANDLES(EnterCriticalSection(&WorkerCritSect));
+        WorkerCritSect.Enter();
         ReceivingWakeup = FALSE;
-        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+        WorkerCritSect.Leave();
         break;
     }
 
@@ -2306,7 +2304,7 @@ void CFTPWorker::ReceivePostMessage(DWORD id, void* param)
         HandleEvent(fweTgtPathListingFinished, NULL, 0, 0);
         break;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CFTPWorker::ReadFTPErrorReplies()
@@ -2314,11 +2312,11 @@ void CFTPWorker::ReadFTPErrorReplies()
     CALL_STACK_MESSAGE1("CFTPWorker::ReadFTPErrorReplies(, ,)");
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (SocketCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::ReadFTPErrorReplies: not from section SocketCritSect!");
-    if (WorkerCritSect.RecursionCount == 0 /* does not catch the situation where
+    if (WorkerCritSect.RecursionCount() == 0 /* does not catch the situation where
       another thread uses the section */
     )
         TRACE_E("Incorrect call to CFTPWorker::ReadFTPErrorReplies: not from section WorkerCritSect!");
@@ -2354,16 +2352,16 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
             Oper->SetServerIP(data1); // store the IP address; all workers fetch it from the operation
         else                          // error, store it in ErrorDescr for later use
         {
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
             SetFormattedLocalErrorDescr(IDS_WORKERGETIPERROR,
                                         GetWorkerErrorTxt(data2, errorText));
             CorrectErrorDescr();
             resEvent = fweIPRecFailure;
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
         }
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         HandleEvent(resEvent, NULL, 0, 0);
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
     }
     else
     {
@@ -2381,21 +2379,21 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                     errorText.swap(proxyError);
                     errorDetail = errorText.c_str();
                 }
-                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Enter();
                 SetFormattedLocalErrorDescr(IDS_WORKEROPENCONERR, errorDetail);
                 CorrectErrorDescr();
                 resEvent = fweConnectFailure;
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Leave();
             }
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             HandleEvent(resEvent, NULL, 0, 0);
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
         }
         else // handling of other messages
         {
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             int uid = UID;
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
 
             BOOL leaveSect = TRUE;
             BOOL handleClose = FALSE;
@@ -2448,7 +2446,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                            ReadFTPReply(&reply, &replySize, &replyCode)) // as long as we have some server reply (one read may contain several at once)
                     {
                         if (!firstRound)
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
                         firstRound = FALSE;
                         Logs.LogServerMessage(LogUID, reply, replySize, TextPolicy, CommandState == fwcsIdle); // put the command reply into the log (time is printed for "unexpected replies")
                         if (FTP_DIGIT_1(replyCode) != FTP_D1_MAYBESUCCESS)                   // command reply
@@ -2457,7 +2455,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                             CommandTransfersData = FALSE;
                         }
                         ErrorDescr.clear(); // guard against duplicate messages (receiving the expected reply = connection OK, so discard the supposed error text)
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         if (FTP_DIGIT_1(replyCode) != FTP_D1_MAYBESUCCESS) // command reply
                         {
                             // since we are already in the CSocketsThread::CritSect section, this call
@@ -2473,8 +2471,8 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                         SkipFTPReply(replySize); // discard the server reply from the buffer (already processed)
                     }
                     if (firstRound)
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        WorkerCritSect.Leave();
+                    SocketCritSect.Leave();
                     leaveSect = FALSE;
                     break;
                 }
@@ -2504,7 +2502,7 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
 
                         BOOL trFinished;
                         DWORD start;
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // since we are already in the CSocketsThread::CritSect section, this call
                         // is possible even from the CSocket::SocketCritSect section (no deadlock risk)
                         BOOL isTransfering = WorkerDataCon != NULL ? WorkerDataCon->IsTransfering(&trFinished) : WorkerUploadDataCon->IsTransfering(&trFinished);
@@ -2512,9 +2510,9 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                         { // waiting for data, so this is not a timeout
                             // since we are already in the CSocketsThread::CritSect section, this call
                             // is possible even from the CSocket::SocketCritSect section (no deadlock risk)
-                            SocketsThread->AddTimer(Msg, UID, GetTickCount() + serverTimeout,
+                            SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + serverTimeout,
                                                     WORKER_TIMEOUTTIMERID, NULL); // ignore the error; at worst the user will press Stop
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
                             break;
                         }
                         else
@@ -2526,13 +2524,13 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                                 // since we are already in the CSocketsThread::CritSect section, this call
                                 // is possible even from the CSocket::SocketCritSect section (no deadlock risk)
                                 start = WorkerDataCon != NULL ? WorkerDataCon->GetSocketCloseTime() : WorkerUploadDataCon->GetSocketCloseTime();
-                                if ((GetTickCount() - start) < (DWORD)serverTimeout) // the timeout since closing the connection has not yet expired
+                                if ((SalGetTickCount() - start) < (DWORD)serverTimeout) // the timeout since closing the connection has not yet expired
                                 {
                                     // since we are already in the CSocketsThread::CritSect section, this call
                                     // is possible even from the CSocket::SocketCritSect section (no deadlock risk)
                                     SocketsThread->AddTimer(Msg, UID, start + serverTimeout,
                                                             WORKER_TIMEOUTTIMERID, NULL); // ignore the error; at worst the user will press Stop
-                                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                    WorkerCritSect.Enter();
                                     break;
                                 }
                                 // else ;  // the timeout since closing the connection already expired -> time out
@@ -2542,31 +2540,31 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                             std::string proxyTimeoutText;
                             if (WorkerDataCon != NULL ? WorkerDataCon->GetProxyTimeoutDescr(proxyTimeoutText) : WorkerUploadDataCon->GetProxyTimeoutDescr(proxyTimeoutText))
                             { // if we have any timeout description for the data connection, write it to the log
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 std::string logMessage;
                                 if (FTPFormatString(logMessage, LoadStr(IDS_LOGMSGDATCONERROR),
                                                     proxyTimeoutText.c_str()))
                                     Logs.LogMessage(LogUID, logMessage.c_str(), -1, TRUE);
                             }
                             else
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                         }
                     }
 
                     Logs.LogMessage(LogUID, LangStr(CommandState == fwcsWaitForLoginPrompt ? IDS_WORKERWAITLOGTIM : IDS_LOGMSGCMDTIMEOUT).c_str(), -1, TRUE);
 
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    WorkerCritSect.Leave();
+                    SocketCritSect.Leave();
                     leaveSect = FALSE;
 
                     ForceClose(); // manually close the socket
 
                     handleClose = TRUE;
                     isTimeout = TRUE;
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
                     SetLocalErrorDescr(LoadStr(CommandState == fwcsWaitForLoginPrompt ? IDS_WORKERWAITLOGTIM : IDS_LOGMSGCMDTIMEOUT));
                     CorrectErrorDescr();
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     break;
                 }
                 }
@@ -2608,20 +2606,20 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                             Logs.LogMessage(LogUID, errorText.c_str(), -1, TRUE);
                     }
 
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    WorkerCritSect.Leave();
+                    SocketCritSect.Leave();
                     leaveSect = FALSE;
 
                     ForceClose(); // manually close the socket
 
                     handleClose = TRUE;
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
                     if (ErrorDescr.empty())
                     {
                         SetLocalErrorDescr(GetWorkerErrorTxt(WaitForCmdErrError, errorText));
                         CorrectErrorDescr();
                     }
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     break;
                 }
                 }
@@ -2631,8 +2629,8 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
 
             if (leaveSect)
             {
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                WorkerCritSect.Leave();
+                SocketCritSect.Leave();
             }
             if (deleteTimerShowErr)
                 SocketsThread->DeleteTimer(uid, WORKER_CMDERRORTIMERID);
@@ -2640,16 +2638,16 @@ void CFTPWorker::HandleSocketEvent(CFTPWorkerSocketEvent event, DWORD data1, DWO
                 SocketsThread->DeleteTimer(uid, WORKER_TIMEOUTTIMERID);
             if (handleClose)
             {
-                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Enter();
                 CommandState = fwcsIdle;
                 CommandTransfersData = FALSE;
                 CommandReplyTimeout = isTimeout;
                 WaitForCmdErrError = NO_ERROR;
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Leave();
 
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 HandleEvent(fweCmdConClosed, NULL, 0, 0); // report the socket closure to HandleEvent()
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             }
         }
     }

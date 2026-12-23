@@ -1,0 +1,33 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Fisier invalid LZH sau format fisier necunoscut.", "translated": true},
+    "IDS_CHECKSUMERROR": {"text": "Eroare checksum cap fisier.\nArhiva e corupta - nu toate fisierele pot fi listate.", "translated": true},
+    "IDS_LOWMEM": {"text": "Am ramas fara memorie.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Eroare de scriere", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Eroare la deschiderea arhivei.", "translated": true},
+    "IDS_LIST": {"text": "Nu pot aduga intrare arhiva la lista de fisiere.", "translated": true},
+    "IDS_SYMLINK": {"text": "Arhiva contine unul sau mai multe link-uri simbolice UNIX, care nu sunt aratate.", "translated": true},
+    "IDS_UNPACKERROR": {"text": "Nu pot dezarhiva fisierul.", "translated": true},
+    "IDS_CRCERROR": {"text": "Eroare in data comprimata. CRC nu se potriveste.", "translated": true},
+    "IDS_READERROR": {"text": "Eroare in citirea arhivei.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Dezarhivarea Arhivei LHA - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pregatesc datele si creez directoarele...", "translated": true},
+    "IDS_UNPACKING": {"text": "dezarhivez: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "dezarhivez...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nu pot termina operatiunea pentru ca nume cale e prea lung.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nu pot termina operatiunea pentru ca masca e prea lunga.", "translated": true},
+    "IDS_METHOD": {"text": "Metoda de compresie necunoscuta. Fisierul nu poate fi dezarhivat.", "translated": true},
+    "IDS_METHOD2": {"text": "metoda necunoscuta sarit peste...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage arhivele LHA.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true}
+  }
+}

@@ -14,7 +14,7 @@ bool HasCurrentFile(const ViewerSourceNavigation& source)
     return source.SourceUID != -1 && !source.CurrentPath.empty();
 }
 
-} // namespace
+}
 
 void SourceSelectionState::Refresh(const ViewerSourceNavigation& source)
 {
@@ -47,4 +47,4 @@ bool SourceSelectionState::Toggle(const ViewerSourceNavigation& source, bool& so
     return true;
 }
 
-} // namespace pictview
+}

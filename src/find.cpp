@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/IFileSystem.h"
 #include "command_actions_native.h"
 #include <limits>
 #include <map>
@@ -21,6 +22,9 @@
 #include "common/unicode/PanelPathPolicy.h"
 #include "common/widepath.h"
 #include "common/fsutil.h" // SkipRootW
+#include "common/find/FindWalk.h"
+#include "common/find/FindRefine.h"
+#include "common/find/FindDuplicates.h"
 
 // find.h has declared these wchar_t*[] for some time; the definitions were
 // still char*[]. Every other TU indexing them through the header saw wide pointers over
@@ -36,30 +40,10 @@ CFindDialogQueue FindDialogQueue(L"Find Dialogs");
 HANDLE FindDialogContinue = NULL;
 
 
-const wchar_t* FINDOPTIONSITEM_ITEMNAME_REG = L"ItemName";
-const wchar_t* FINDOPTIONSITEM_SUBDIRS_REG = L"SubDirectories";
-const wchar_t* FINDOPTIONSITEM_WHOLEWORDS_REG = L"WholeWords";
-const wchar_t* FINDOPTIONSITEM_CASESENSITIVE_REG = L"CaseSensitive";
-const wchar_t* FINDOPTIONSITEM_HEXMODE_REG = L"HexMode";
-const wchar_t* FINDOPTIONSITEM_REGULAR_REG = L"RegularExpresions";
-const wchar_t* FINDOPTIONSITEM_FILETYPEMODE_REG = L"FileTypeMode";
-const wchar_t* FINDOPTIONSITEM_AUTOLOAD_REG = L"AutoLoad";
-const wchar_t* FINDOPTIONSITEM_NAMED_REG = L"Named";
-// Read-only aliases written by interim Unicode builds. Save() writes the canonical values only.
-const wchar_t* FINDOPTIONSITEM_NAMEDW_REG = L"NamedTextW";
-const wchar_t* FINDOPTIONSITEM_LOOKIN_REG = L"LookIn";
-const wchar_t* FINDOPTIONSITEM_LOOKINW_REG = L"LookInW";
-const wchar_t* FINDOPTIONSITEM_GREPW_REG = L"GrepTextW";
-const wchar_t* FINDOPTIONSITEM_GREP_REG = L"Grep";
-
 // wide: a registry VALUE NAME addresses the same value through either form,
 // so this is a rename of the C++ constant only - no migration.
 const wchar_t* FINDIGNOREITEM_PATH_REG = L"Path";
 const wchar_t* FINDIGNOREITEM_ENABLED_REG = L"Enabled";
-
-// following variable was used up to Altap Salamander 2.5,
-// where we switched to CFilterCriteria with its Save/Load
-const wchar_t* OLD_FINDOPTIONSITEM_EXCLUDEMASK_REG = L"ExcludeMask";
 
 //*********************************************************************************
 //
@@ -76,7 +60,7 @@ BOOL InitializeFind()
     for (i = 0; i < FIND_GREP_HISTORY_SIZE; i++)
         FindGrepHistory[i] = NULL;
 
-    FindDialogContinue = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    FindDialogContinue = SalCreateEvent(false, false);
     if (FindDialogContinue == NULL)
     {
         TRACE_E("Unable to create FindDialogContinue event.");
@@ -127,7 +111,7 @@ void ReleaseFind()
 {
     ClearFindHistory(TRUE); // we only release data
     if (FindDialogContinue != NULL)
-        HANDLES(CloseHandle(FindDialogContinue));
+        SalCloseEvent(FindDialogContinue);
 }
 
 //*********************************************************************************
@@ -135,152 +119,19 @@ void ReleaseFind()
 // CFindOptionsItem
 //
 
-CFindOptionsItem::CFindOptionsItem()
-{
-    // Internal
-    ItemName.clear();
-
-    // Find dialog
-    SubDirectories = TRUE;
-    WholeWords = FALSE;
-    CaseSensitive = FALSE;
-    HexMode = FALSE;
-    RegularExpresions = FALSE;
-    FileTypeMode = fftmAll;
-
-    AutoLoad = FALSE;
-
-    NamedText.clear();
-    LookInText.clear();
-    GrepText.clear();
-}
-
-CFindOptionsItem&
-CFindOptionsItem::operator=(const CFindOptionsItem& s)
-{
-    // Internal
-    ItemName = s.ItemName;
-
-    memmove(&Criteria, &s.Criteria, sizeof(Criteria));
-
-    // Find dialog
-    SubDirectories = s.SubDirectories;
-    WholeWords = s.WholeWords;
-    CaseSensitive = s.CaseSensitive;
-    HexMode = s.HexMode;
-    RegularExpresions = s.RegularExpresions;
-    FileTypeMode = s.FileTypeMode;
-
-    AutoLoad = s.AutoLoad;
-
-    NamedText = s.NamedText;
-    LookInText = s.LookInText;
-    GrepText = s.GrepText;
-
-    return *this;
-}
-
-sally::commands::SavedFindDefinition CFindOptionsItem::ActionDefinition() const
-{
-    sally::commands::SavedFindDefinition value{NamedText, LookInText, GrepText};
-    value.Values = {static_cast<std::uint64_t>(SubDirectories != 0), static_cast<std::uint64_t>(WholeWords != 0),
-        static_cast<std::uint64_t>(CaseSensitive != 0), static_cast<std::uint64_t>(HexMode != 0),
-        static_cast<std::uint64_t>(RegularExpresions != 0), static_cast<std::uint64_t>(FileTypeMode),
-        static_cast<std::uint64_t>(AutoLoad != 0)};
-    const auto criteria = Criteria.PersistentValues();
-    value.Values.insert(value.Values.end(), criteria.begin(), criteria.end());
-    return value;
-}
-
 void CFindOptionsItem::BuildItemName()
 {
-    ItemName = FormatStrW(L"\"%s\" %s \"%s\"", NamedText.c_str(),
-                          LoadStrW(IDS_FF_IN), LookInText.c_str());
+    ItemName = DefaultName(LoadStrW(IDS_FF_IN));
 }
 
 BOOL CFindOptionsItem::Save(HKEY hKey)
 {
-    BOOL saved = TRUE;
-    // optimize registry size by storing only non-default values;
-    // before saving, we need to clear the key we’re going to save into
-    CFindOptionsItem def;
-
-    if (ItemName != def.ItemName)
-        saved = gRegistry->SetString(hKey, FINDOPTIONSITEM_ITEMNAME_REG, ItemName.c_str()).success && saved;
-    if (SubDirectories != def.SubDirectories)
-        saved = SetValue(hKey, FINDOPTIONSITEM_SUBDIRS_REG, REG_DWORD, &SubDirectories, sizeof(DWORD)) && saved;
-    if (WholeWords != def.WholeWords)
-        saved = SetValue(hKey, FINDOPTIONSITEM_WHOLEWORDS_REG, REG_DWORD, &WholeWords, sizeof(DWORD)) && saved;
-    if (CaseSensitive != def.CaseSensitive)
-        saved = SetValue(hKey, FINDOPTIONSITEM_CASESENSITIVE_REG, REG_DWORD, &CaseSensitive, sizeof(DWORD)) && saved;
-    if (HexMode != def.HexMode)
-        saved = SetValue(hKey, FINDOPTIONSITEM_HEXMODE_REG, REG_DWORD, &HexMode, sizeof(DWORD)) && saved;
-    if (RegularExpresions != def.RegularExpresions)
-        saved = SetValue(hKey, FINDOPTIONSITEM_REGULAR_REG, REG_DWORD, &RegularExpresions, sizeof(DWORD)) && saved;
-    if (FileTypeMode != def.FileTypeMode)
-        saved = SetValue(hKey, FINDOPTIONSITEM_FILETYPEMODE_REG, REG_DWORD, &FileTypeMode, sizeof(DWORD)) && saved;
-    if (AutoLoad != def.AutoLoad)
-        saved = SetValue(hKey, FINDOPTIONSITEM_AUTOLOAD_REG, REG_DWORD, &AutoLoad, sizeof(DWORD)) && saved;
-    if (NamedText != def.NamedText)
-        saved = gRegistry->SetString(hKey, FINDOPTIONSITEM_NAMED_REG, NamedText.c_str()).success && saved;
-    if (LookInText != def.LookInText)
-        saved = gRegistry->SetString(hKey, FINDOPTIONSITEM_LOOKIN_REG, LookInText.c_str()).success && saved;
-    if (GrepText != def.GrepText)
-        saved = SetValueW(hKey, FINDOPTIONSITEM_GREP_REG, REG_SZ, GrepText.c_str(), -1) && saved;
-
-    // advanced options
-    saved = Criteria.Save(hKey) && saved;
-    return saved;
+    return SaveTo(*gRegistry, hKey).success;
 }
 
 BOOL CFindOptionsItem::Load(HKEY hKey, DWORD cfgVersion)
 {
-    GetStringValueW(hKey, FINDOPTIONSITEM_ITEMNAME_REG, ItemName);
-    GetValue(hKey, FINDOPTIONSITEM_SUBDIRS_REG, REG_DWORD, &SubDirectories, sizeof(DWORD));
-    GetValue(hKey, FINDOPTIONSITEM_WHOLEWORDS_REG, REG_DWORD, &WholeWords, sizeof(DWORD));
-    GetValue(hKey, FINDOPTIONSITEM_CASESENSITIVE_REG, REG_DWORD, &CaseSensitive, sizeof(DWORD));
-    GetValue(hKey, FINDOPTIONSITEM_HEXMODE_REG, REG_DWORD, &HexMode, sizeof(DWORD));
-    GetValue(hKey, FINDOPTIONSITEM_REGULAR_REG, REG_DWORD, &RegularExpresions, sizeof(DWORD));
-    GetValue(hKey, FINDOPTIONSITEM_FILETYPEMODE_REG, REG_DWORD, &FileTypeMode, sizeof(DWORD));
-    if (FileTypeMode < fftmAll || FileTypeMode > fftmFolders)
-        FileTypeMode = fftmAll;
-    GetValue(hKey, FINDOPTIONSITEM_AUTOLOAD_REG, REG_DWORD, &AutoLoad, sizeof(DWORD));
-    GetStringValueW(hKey, FINDOPTIONSITEM_NAMED_REG, NamedText);
-    GetStringValueW(hKey, FINDOPTIONSITEM_LOOKIN_REG, LookInText);
-    GetStringValueW(hKey, FINDOPTIONSITEM_GREP_REG, GrepText);
-    // Import the temporary sidecar values emitted during the Unicode migration. They win when
-    // present because an older canonical value may contain an ACP-damaged projection.
-    std::wstring migratedValue;
-    if (gRegistry->GetString(hKey, FINDOPTIONSITEM_NAMEDW_REG, migratedValue).success &&
-        !migratedValue.empty())
-        NamedText = migratedValue;
-    migratedValue.clear();
-    if (gRegistry->GetString(hKey, FINDOPTIONSITEM_LOOKINW_REG, migratedValue).success &&
-        !migratedValue.empty())
-        LookInText = migratedValue;
-    migratedValue.clear();
-    if (gRegistry->GetString(hKey, FINDOPTIONSITEM_GREPW_REG, migratedValue).success &&
-        !migratedValue.empty())
-        GrepText = migratedValue;
-
-    if (cfgVersion <= 13)
-    {
-        // conversion of old values
-
-        // exclude mask
-        BOOL excludeMask = FALSE;
-        GetValue(hKey, OLD_FINDOPTIONSITEM_EXCLUDEMASK_REG, REG_DWORD, &excludeMask, sizeof(DWORD));
-        if (excludeMask)
-        {
-            NamedText.insert(NamedText.begin(), L'|');
-        }
-
-        Criteria.LoadOld(hKey);
-    }
-    else
-        Criteria.Load(hKey);
-
-    return TRUE;
+    return LoadFrom(*gRegistry, hKey, cfgVersion).success;
 }
 
 //*********************************************************************************
@@ -291,6 +142,7 @@ BOOL CFindOptionsItem::Load(HKEY hKey, DWORD cfgVersion)
 struct CFindOptions::Impl
 {
     std::mutex Mutex;
+    bool Readable = true;
     std::shared_ptr<const CFindOptionsSnapshot> Current = std::make_shared<CFindOptionsSnapshot>();
     std::map<std::uint64_t, std::function<void()>> Observers;
     std::uint64_t NextObserver = 1;
@@ -357,7 +209,13 @@ std::shared_ptr<void> CFindOptions::Watch(std::function<void()> changed)
 
 BOOL CFindOptions::Save(HKEY hKey)
 {
-    const auto snapshot = Read();
+    std::shared_ptr<const CFindOptionsSnapshot> snapshot;
+    {
+        std::lock_guard<std::mutex> lock(State->Mutex);
+        if (!State->Readable)
+            return FALSE;
+        snapshot = State->Current;
+    }
     if (!ClearKey(hKey)) return FALSE;
     for (std::size_t index = 0; index < snapshot->Items.size(); ++index)
     {
@@ -375,19 +233,31 @@ BOOL CFindOptions::Save(HKEY hKey)
 BOOL CFindOptions::Load(HKEY hKey, DWORD cfgVersion)
 {
     const auto previous = Read();
+    {
+        std::lock_guard<std::mutex> lock(State->Mutex);
+        State->Readable = false;
+    }
     std::vector<CFindOptionsItem> items;
     for (std::size_t index = 1;; ++index)
     {
         const auto name = std::to_wstring(index);
         HKEY subKey;
-        if (!OpenKey(hKey, name.c_str(), subKey)) break;
+        const auto opened = gRegistry->OpenKeyRead(hKey, name.c_str(), subKey);
+        if (opened.notFound())
+            break;
+        if (!opened.success)
+            return FALSE;
         CFindOptionsItem item;
         const auto loaded = item.Load(subKey, cfgVersion);
         CloseKey(subKey);
         if (!loaded) return FALSE;
         items.push_back(std::move(item));
     }
-    return Replace(std::move(items), previous->Revision);
+    if (!Replace(std::move(items), previous->Revision))
+        return FALSE;
+    std::lock_guard<std::mutex> lock(State->Mutex);
+    State->Readable = true;
+    return TRUE;
 }
 
 BOOL CFindOptions::Add(CFindOptionsItem* item)
@@ -415,8 +285,6 @@ BOOL CFindOptions::Add(CFindOptionsItem* item)
 CFindIgnoreItem::CFindIgnoreItem()
 {
     Enabled = TRUE;
-    Type = fiitUnknow;
-    Len = 0;
 }
 
 CFindIgnoreItem::~CFindIgnoreItem()
@@ -527,71 +395,20 @@ BOOL CFindIgnore::Prepare(CFindIgnore* source)
 BOOL CFindIgnore::Prepare(const std::shared_ptr<const CFindIgnoreSnapshot>& source)
 {
     if (!source) return FALSE;
-    std::vector<CFindIgnoreItem> items;
+    std::vector<sally::find::FindIgnoreEntry> entries;
+    entries.reserve(source->Items.size());
     for (const auto& original : source->Items)
-        if (original.Enabled)
-        {
-            const wchar_t* path = original.Path.c_str();
-            while (*path == L' ') ++path;
-            CFindIgnoreItem item;
-            item.Type = fiitRelative;
-            if (path[0] == L'\\' && path[1] != L'\\') item.Type = fiitRooted;
-            else if ((path[0] == L'\\' && path[1] == L'\\') ||
-                (((path[0] >= L'a' && path[0] <= L'z') || (path[0] >= L'A' && path[0] <= L'Z')) && path[1] == L':')) item.Type = fiitFull;
-            if (item.Type != fiitFull && path[0] != L'\\') item.Path.push_back(L'\\');
-            item.Path.append(path);
-            if (item.Path.back() != L'\\') item.Path.push_back(L'\\');
-            item.Len = static_cast<int>(item.Path.size());
-            items.push_back(std::move(item));
-        }
-    return Replace(items, Version());
+        entries.push_back({original.Enabled != FALSE, original.Path});
+    std::lock_guard<std::mutex> lock(Mutex);
+    Prepared = sally::find::FindIgnorePrepare(entries, L'\\');
+    return TRUE;
 }
 
 BOOL CFindIgnore::Contains(const wchar_t* path, int startPathLen)
 {
     std::lock_guard<std::mutex> lock(Mutex);
-    // full path
-    int i;
-    for (i = 0; i < Items->Count; i++)
-    {
-        // startPathLen is the path length entered in the Find dialog (search root);
-        // only its subpaths are ignored
-        CFindIgnoreItem* item = (*Items)[i];
-        switch (item->Type)
-        {
-        case fiitFull:
-        {
-            if (item->Len > startPathLen && StrNICmpW(path, item->Path.c_str(), item->Len) == 0)
-                return TRUE;
-            break;
-        }
-
-        case fiitRooted:
-        {
-            const wchar_t* noRoot = SkipRootW(path);
-            if ((noRoot - path) + item->Len > startPathLen && StrNICmpW(noRoot, item->Path.c_str(), item->Len) == 0)
-                return TRUE;
-            break;
-        }
-
-        case fiitRelative:
-        {
-            const wchar_t* m = path;
-            while (m != NULL)
-            {
-                m = StrIStr(m, item->Path.c_str());
-                if (m != NULL) // found
-                {
-                    if ((m - path) + item->Len > startPathLen) // is it a subpath? then ignore it
-                        return TRUE;
-                    m++; // look for another occurrence, maybe it will be in a subpath
-                }
-            }
-            break;
-        }
-        }
-    }
-    return FALSE;
+    const size_t rootLen = static_cast<size_t>(SkipRootW(path) - path);
+    return sally::find::FindIgnoreContains(Prepared, path, startPathLen, rootLen) ? TRUE : FALSE;
 }
 
 BOOL CFindIgnore::Move(int srcIndex, int dstIndex)
@@ -704,10 +521,6 @@ public:
     void Examine(CGrepData* data);
 
 protected:
-    // compares two records using criteria byName, bySize and byMD5
-    // byPath is a criterium with the lowest priority and is used only for clearer output
-    int CompareFunc(CFoundFilesData* f1, CFoundFilesData* f2, BOOL byName, BOOL bySize, BOOL byMD5, BOOL byPath);
-
     // sort stored files by byName, bySize and byMD5 criteria
     void QuickSort(int left, int right, BOOL byName, BOOL bySize, BOOL byMD5);
 
@@ -748,104 +561,11 @@ static int CompareFoundStringsWide(const std::wstring& s1W, const std::wstring& 
     return RegSetStrICmpW(s1W.c_str(), s2W.c_str());
 }
 
-int CDuplicateCandidates::CompareFunc(CFoundFilesData* f1, CFoundFilesData* f2,
-                                      BOOL byName, BOOL bySize, BOOL byMD5, BOOL byPath)
-{
-    int res;
-    if (bySize)
-    {
-        if (byName)
-            res = CompareFoundStringsWide(f1->NameW, f2->NameW);
-        else
-            res = 0;
-        if (res == 0)
-        {
-            if (f1->Size < f2->Size)
-                res = -1;
-            else
-            {
-                if (f1->Size == f2->Size)
-                {
-                    if (!byMD5 || f1->Size == CQuadWord(0, 0))
-                        res = 0;
-                    else
-                        res = memcmp((void*)f1->Group, (void*)f2->Group, MD5_DIGEST_SIZE);
-                }
-                else
-                    res = 1;
-            }
-        }
-    }
-    else
-    {
-        // byName && !bySize
-        res = CompareFoundStringsWide(f1->NameW, f2->NameW);
-    }
-    if (byPath && res == 0)
-        res = CompareFoundStringsWide(f1->PathW, f2->PathW);
-    return res;
-}
-
+// the candidates' order, the singles, the marks and the groups: common/find/FindDuplicates.h
 void CDuplicateCandidates::QuickSort(int left, int right, BOOL byName, BOOL bySize, BOOL byMD5)
 {
-
-LABEL_QuickSort:
-
-    int i = left, j = right;
-    CFoundFilesData* pivot = At((i + j) / 2);
-
-    do
-    {
-        while (CompareFunc(At(i), pivot, byName, bySize, byMD5, TRUE) < 0 && i < right)
-            i++;
-        while (CompareFunc(pivot, At(j), byName, bySize, byMD5, TRUE) < 0 && j > left)
-            j--;
-
-        if (i <= j)
-        {
-            CFoundFilesData* swap = At(i);
-            At(i) = At(j);
-            At(j) = swap;
-            i++;
-            j--;
-        }
-    } while (i <= j);
-
-    // the following "nice" code was replaced by a version that saves stack space (max. log(N) recursion depth)
-    //  if (left < j) QuickSort(left, j, byName, bySize, byMD5);
-    //  if (i < right) QuickSort(i, right, byName, bySize, byMD5);
-
-    if (left < j)
-    {
-        if (i < right)
-        {
-            if (j - left < right - i) // both halves must be sorted: send the smaller half to recursion and handle the other via "goto"
-            {
-                QuickSort(left, j, byName, bySize, byMD5);
-                left = i;
-                goto LABEL_QuickSort;
-            }
-            else
-            {
-                QuickSort(i, right, byName, bySize, byMD5);
-                right = j;
-                goto LABEL_QuickSort;
-            }
-        }
-        else
-        {
-            right = j;
-            goto LABEL_QuickSort;
-        }
-    }
-    else
-    {
-        if (i < right)
-        {
-            left = i;
-            goto LABEL_QuickSort;
-        }
-    }
+    sally::find::FindDuplicateQuickSort(*this, left, right, byName != FALSE, bySize != FALSE, byMD5 != FALSE,
+                                        CompareFoundStringsWide);
 }
 
 #define DUPLICATES_BUFFER_SIZE 16384 // buffer size for MD5 calculation
@@ -872,11 +592,12 @@ BOOL CDuplicateCandidates::GetMD5Digest(CGrepData* data, CFoundFilesData* file,
         while (TRUE)
         {
             // read a segment from a file 'file' into 'buffer'
-            if (!ReadFile(hFile, buffer, DUPLICATES_BUFFER_SIZE, &read, NULL))
+            const FileResult readResult = gFileSystem->ReadFromHandle(hFile, buffer, DUPLICATES_BUFFER_SIZE, &read);
+            if (!readResult.success)
             {
                 // error reading the file
-                DWORD err = GetLastError();
-                HANDLES(CloseHandle(hFile));
+                DWORD err = readResult.errorCode;
+                SalCloseFileH(hFile);
 
                 std::wstring message = FormatStrW(LoadStrW(IDS_ERROR_READING_FILE2), GetErrorTextOwned(err).c_str());
                 FIND_LOG_ITEM log;
@@ -891,7 +612,7 @@ BOOL CDuplicateCandidates::GetMD5Digest(CGrepData* data, CFoundFilesData* file,
             // does the user want to stop the operation?
             if (data->StopSearch)
             {
-                HANDLES(CloseHandle(hFile));
+                SalCloseFileH(hFile);
                 return FALSE;
             }
 
@@ -919,7 +640,7 @@ BOOL CDuplicateCandidates::GetMD5Digest(CGrepData* data, CFoundFilesData* file,
             if (read != DUPLICATES_BUFFER_SIZE)
                 break;
         }
-        HANDLES(CloseHandle(hFile));
+        SalCloseFileH(hFile);
 
         context.finalize();
         memcpy((BYTE*)file->Group, context.digest, MD5_DIGEST_SIZE);
@@ -944,96 +665,19 @@ BOOL CDuplicateCandidates::GetMD5Digest(CGrepData* data, CFoundFilesData* file,
 
 void CDuplicateCandidates::RemoveSingleFiles(BOOL byName, BOOL bySize, BOOL byMD5)
 {
-    if (Count == 0)
-        return;
-
-    CFoundFilesData* lastData = Count > 0 ? At(Count - 1) : NULL;
-    int lastDataIndex = Count - 1;
-    BOOL lastIsSingle = TRUE;
-    int i;
-    for (i = Count - 2; i >= 0; i--)
-    {
-        if (CompareFunc(At(i), lastData, byName, bySize, byMD5, FALSE) == 0)
-        {
-            lastIsSingle = FALSE;
-        }
-        else
-        {
-            if (lastIsSingle)
-            {
-                // lastData points to an item that occurs only once; remove it
-                Delete(lastDataIndex);
-            }
-            lastDataIndex = i;
-            lastData = At(i);
-            lastIsSingle = TRUE;
-        }
-    }
-    if (lastIsSingle)
-    {
-        // lastData points to an item that occurs only once; remove it
-        Delete(lastDataIndex);
-    }
+    sally::find::FindDuplicateRemoveSingles(*this, Count, [this](int index) { Delete(index); }, byName != FALSE,
+                                            bySize != FALSE, byMD5 != FALSE, CompareFoundStringsWide);
 }
 
 void CDuplicateCandidates::SetDifferentFlag(BOOL byName, BOOL bySize, BOOL byMD5)
 {
-    if (Count == 0)
-        return;
-
-    CFoundFilesData* lastData = NULL;
-    int different = 0;
-    if (Count > 0)
-    {
-        lastData = At(0);
-        lastData->Different = different;
-    }
-    int i;
-    for (i = 1; i < Count; i++)
-    {
-        CFoundFilesData* data = At(i);
-        if (CompareFunc(data, lastData, byName, bySize, byMD5, FALSE) == 0)
-        {
-            data->Different = different;
-        }
-        else
-        {
-            different++;
-            if (different > 1)
-                different = 0;
-            lastData = data;
-            lastData->Different = different;
-        }
-    }
+    sally::find::FindDuplicateSetDifferent(*this, Count, byName != FALSE, bySize != FALSE, byMD5 != FALSE,
+                                           CompareFoundStringsWide);
 }
 
 void CDuplicateCandidates::SetGroupByDifferentFlag()
 {
-    if (Count == 0)
-        return;
-
-    CFoundFilesData* lastData = NULL;
-    DWORD custom = 0;
-    if (Count > 0)
-    {
-        lastData = At(0);
-        lastData->Group = custom;
-    }
-    int i;
-    for (i = 1; i < Count; i++)
-    {
-        CFoundFilesData* data = At(i);
-        if (data->Different == lastData->Different)
-        {
-            data->Group = custom;
-        }
-        else
-        {
-            custom++;
-            lastData = data;
-            lastData->Group = custom;
-        }
-    }
+    sally::find::FindDuplicateSetGroups(*this, Count);
 }
 
 void CDuplicateCandidates::Examine(CGrepData* data)
@@ -1188,36 +832,10 @@ void CSearchForData::Set(const wchar_t* dirW, const wchar_t* masksGroupW, BOOL i
 
 //*********************************************************************************
 //
-// Search engine
+// Search engine: a file's content is searched by common/find/FindContent.h (the Qt frontend's too);
+// here is what it needs from the Find thread - its data and window, the tracked file handles, the
+// view's reads guarded
 //
-
-#define SEARCH_SIZE 10000 // must be greater than the maximum string length
-
-int SearchForward(CGrepData* data, char* txt, int size, int off)
-{
-    if (size < 0)
-        return -1;
-    int curOff = off, curSize = min(SEARCH_SIZE, size - curOff);
-    int found;
-    while (!data->StopSearch)
-    {
-        if (curSize >= data->SearchData.GetLength())
-            found = data->SearchData.SearchForward(txt + curOff, curSize, 0); // find
-        else
-            break; // not found
-        if (found == -1)
-        {
-            curOff += curSize - data->SearchData.GetLength() + 1;
-            curSize = min(SEARCH_SIZE, size - curOff);
-        }
-        else
-            return curOff + found;
-    }
-    return -1;
-}
-
-//
-// ****************************************************************************
 
 // TestFileContentAux uses __try/__except (SEH), which under /EHsc cannot
 // coexist in the same function with a C++ object that needs unwind-driven destruction
@@ -1234,419 +852,16 @@ void SendRegExpErrorLog(HWND hWindow, const char* lastErrorText)
     SendMessage(hWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
 }
 
-// Regular-expression search over UTF-16 content: the completion of
-// the "regex arm" the engine swap staged. The byte engine's CR/LF line splitter
-// assumes ASCII-transparent bytes, which UTF-16 is not (a stray 0x0A/0x0D low
-// byte inside an unrelated code unit would look like a line break) - so unlike
-// UTF-8-native content (where only the PATTERN was wrong), the CONTENT itself
-// must be re-encoded first. common/text/Utf16RegexBridge does that; this
-// function reuses data->RegExpUtf8 (the same pattern the UTF-8-native arm
-// already uses) against the re-encoded bytes, mirroring TestFileContentAux's
-// own line-splitting/GREP_LINE_LEN/WholeWords logic exactly so the two arms stay
-// behaviorally consistent (including the same byte-table WholeWords limitation
-// on non-ASCII boundaries the UTF-8-native arm already has - not fixed here,
-// out of scope for this task same as there).
-//
-// Deliberately its OWN function, not inlined into TestFileContentAux: that
-// function uses __try/__except, which under /EHsc cannot host a local variable
-// with a non-trivial destructor (MSVC C2712, see SendRegExpErrorLog above) -
-// this function's std::string/std::vector decode buffers must live outside it.
-// Windows SEH still protects this function's own memory access to 'txt': an
-// exception here unwinds normally up to TestFileContentAux's __except, exactly
-// like any other plain call made from within that __try block.
-BOOL TestUtf16RegexContent(BOOL& ok, CQuadWord& fileOffset, const CQuadWord& totalSize,
-                           DWORD viewSize, char* txt, CGrepData* data,
-                           const sally::text::DetectionResult& enc)
+// a view searched with its reads guarded: a file that cannot be read part-way (a network drive gone)
+// becomes a log entry and is not searched further
+BOOL TestFileContentAux(BOOL& ok, std::uint64_t& fileOffset, std::uint64_t totalSize, DWORD viewSize,
+                        const wchar_t* path, char* txt, CGrepData* data, sally::find::FindContentContext& context)
 {
-    if (!data->RegExpUtf8.IsGood())
-        return TRUE; // no usable UTF-8 pattern - regex over UTF-16 behaves as before: no match
-
-    const std::uint8_t* body = (const std::uint8_t*)txt + enc.textOffset;
-    const std::size_t bodySize = (std::size_t)viewSize - (std::size_t)enc.textOffset;
-    const bool bigEndian = enc.encoding == sally::text::Encoding::Utf16Be;
-
-    std::string decoded;
-    std::vector<std::int64_t> offsets;
-    const std::size_t rawConsumed =
-        sally::text::DecodeUtf16ToUtf8(body, bodySize, bigEndian, decoded, offsets);
-
-    // Whether the file has no more content beyond what THIS view could offer, and
-    // whether the decoder actually consumed every byte it was given (false only
-    // for a trailing lone byte / unpaired high surrogate right at the window edge).
-    const bool isLastView = fileOffset + CQuadWord(viewSize, 0) >= totalSize;
-    const bool decodedEverything = rawConsumed == bodySize;
-
-    const char* dbeg = decoded.empty() ? NULL : decoded.data();
-    const char* dtotalEnd = dbeg + decoded.size();
-    const char* dcur = dbeg;
-    BOOL EOL_CR = data->EOL_CR;
-    BOOL EOL_LF = data->EOL_LF;
-    BOOL EOL_CRLF = data->EOL_CRLF;
-
-    while (!data->StopSearch && dcur < dtotalEnd)
+    SAL_TRY
     {
-        const char* lend = dcur;
-        const char* lineLimit = dcur + GREP_LINE_LEN;
-        if (lineLimit > dtotalEnd)
-            lineLimit = dtotalEnd;
-        const char* nextLineBeg = NULL;
-        do
-        {
-            if (*lend > '\r')
-                lend++;
-            else
-            {
-                if (*lend == '\r')
-                {
-                    if (lend + 1 < dtotalEnd && *(lend + 1) == '\n' && EOL_CRLF)
-                    {
-                        nextLineBeg = lend + 2;
-                        break;
-                    }
-                    else
-                    {
-                        if (EOL_CR &&
-                            (lend + 1 < dtotalEnd ||
-                             !EOL_CRLF ||
-                             (isLastView && decodedEverything)))
-                        {
-                            nextLineBeg = lend + 1;
-                            break;
-                        }
-                    }
-                }
-                else
-                {
-                    if (*lend == '\n' && EOL_LF || *lend == 0)
-                    {
-                        nextLineBeg = lend + 1;
-                        break;
-                    }
-                }
-                lend++;
-            }
-        } while (lend < lineLimit);
-        if (nextLineBeg == NULL)
-            nextLineBeg = lend;
-
-        if (lend == lineLimit && !(isLastView && decodedEverything))
-        {
-            // Incomplete line at the edge of what this view could decode, and the
-            // file has more content still to come: resume at the RAW offset where
-            // THIS line started (mapped through the offset table), exactly like
-            // TestFileContentAux's own byte-domain continuation.
-            const std::size_t startIdx = (std::size_t)(dcur - dbeg);
-            const std::int64_t rawLineStart =
-                startIdx < offsets.size() ? offsets[startIdx] : (std::int64_t)rawConsumed;
-            fileOffset += CQuadWord((DWORD)((std::int64_t)enc.textOffset + rawLineStart), 0);
-            return TRUE;
-        }
-
-        if (data->RegExpUtf8.SetLine(dcur, lend))
-        {
-            int foundLen, start = 0;
-        UTF16_REGEXP_NEXT:
-            int found = data->RegExpUtf8.SearchForward(start, foundLen);
-            if (found != -1)
-            {
-                if (data->WholeWords)
-                {
-                    if (sally::text::HasWideWordBoundariesUtf8(
-                            std::string_view(dcur, static_cast<std::size_t>(lend - dcur)),
-                            static_cast<std::size_t>(found), static_cast<std::size_t>(foundLen)))
-                    {
-                        ok = TRUE;
-                        return TRUE;
-                    }
-                    start = found + 1;
-                    if (start < lend - dcur)
-                        goto UTF16_REGEXP_NEXT;
-                }
-                else
-                {
-                    ok = TRUE;
-                    return TRUE;
-                }
-            }
-        }
-        else
-        {
-            SendRegExpErrorLog(data->HWindow, data->RegExpUtf8.GetLastErrorText());
-            return FALSE;
-        }
-
-        dcur = nextLineBeg;
+        return sally::find::FindTestContentView(ok, fileOffset, totalSize, viewSize, txt, *data, context) ? TRUE : FALSE;
     }
-    // reached the end of what this view decoded without a match: advance past the
-    // whole raw view, mirroring TestFileContentAux's own "beg >= totalEnd" case.
-    fileOffset += CQuadWord(viewSize, 0);
-    return TRUE;
-}
-
-// CORRECTION to P1.5w, which claimed 'path' was unreferenced and deleted it:
-// it IS used, once, by the __except handler below (log.Path). P1.5w's grep stopped short of
-// the handler. The parameter is back, wide - which is what FIND_LOG_ITEM::Path wants anyway,
-// so TestFileContentW still has no reason to carry a narrow mirror.
-BOOL TestFileContentAux(BOOL& ok, CQuadWord& fileOffset, const CQuadWord& totalSize,
-                        DWORD viewSize, const wchar_t* path, char* txt, CGrepData* data)
-{
-    __try
-    {
-        if (data->Regular)
-        {
-            char *beg, *end, *nextBeg, *totalEnd, *endLimit;
-            //      BOOL EOL_NULL = TRUE;
-            BOOL EOL_CR = data->EOL_CR;
-            BOOL EOL_LF = data->EOL_LF;
-            BOOL EOL_CRLF = data->EOL_CRLF;
-
-            // Pick the expression that matches THIS file's encoding.
-            //
-            // The pattern is compiled from UTF-8 and, when exactly representable,
-            // from ACP too (see CGrepData::RegExpUtf8). UTF-8 content uses the
-            // lossless UTF-8 expression; legacy content uses only the exact ACP twin.
-            //
-            // Nothing else has to change for UTF-8. The encoding is
-            // ASCII-transparent, so a CR or LF byte never occurs inside a
-            // multi-byte sequence: the line splitter below and the byte engine are
-            // already correct over UTF-8 bytes. Only the pattern was wrong.
-            //
-            // Detection runs per view segment, matching what the literal path
-            // already does. That is safe here even though a BOM only appears in the
-            // first segment: a segment that detects as LegacyBytes is one with no
-            // multi-byte sequences in it, i.e. pure ASCII, and both compilations
-            // agree on pure ASCII.
-            //
-            // UTF-16: the byte engine cannot run over it directly for the same
-            // reason as above, but its bytes are NOT a superset of ASCII, so
-            // (unlike UTF-8) the CONTENT needs transforming too, not just the
-            // pattern. common/text/Utf16RegexBridge re-encodes each view's UTF-16
-            // bytes to UTF-8 — ASCII-transparent, so the line splitter and byte
-            // engine below become correct over it, exactly as they already are
-            // for UTF-8-native content — with a raw-offset table so a truncated
-            // trailing line can be resumed from the right place. Handled in its
-            // own block below (returns before reaching the byte-domain loop).
-            CRegularExpression* regExp = &data->RegExp;
-            sally::text::DetectionResult enc;
-            if (data->RegExpUtf8.IsGood())
-            {
-                enc = sally::text::Detect((const std::uint8_t*)txt, viewSize);
-                if (enc.encoding == sally::text::Encoding::Utf8)
-                    regExp = &data->RegExpUtf8;
-                else if (enc.encoding == sally::text::Encoding::Utf16Le ||
-                        enc.encoding == sally::text::Encoding::Utf16Be)
-                {
-                    return TestUtf16RegexContent(ok, fileOffset, totalSize, viewSize,
-                                                 txt, data, enc);
-                }
-            }
-            if (!regExp->IsGood())
-            {
-                fileOffset += CQuadWord(viewSize, 0);
-                return TRUE;
-            }
-            beg = txt;
-            totalEnd = txt + viewSize;
-
-            while (!data->StopSearch && beg < totalEnd)
-            {
-                end = beg;
-                endLimit = beg + GREP_LINE_LEN;
-                if (endLimit > totalEnd)
-                    endLimit = totalEnd;
-                nextBeg = NULL;
-                do
-                {
-                    if (*end > '\r')
-                        end++;
-                    else
-                    {
-                        if (*end == '\r')
-                        {
-                            if (end + 1 < totalEnd && *(end + 1) == '\n' && EOL_CRLF)
-                            {
-                                nextBeg = end + 2;
-                                break;
-                            }
-                            else
-                            {
-                                if (EOL_CR &&
-                                    (end + 1 < totalEnd ||                              // it was able to test that there is no LF there
-                                     !EOL_CRLF ||                                       // LF should not be considered an EOL
-                                     fileOffset + CQuadWord(viewSize, 0) >= totalSize)) // it is the end of the file
-                                {
-                                    nextBeg = end + 1;
-                                    break;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (*end == '\n' && EOL_LF || *end == 0 /*&& EOL_NULL*/)
-                            {
-                                nextBeg = end + 1;
-                                break;
-                            }
-                        }
-                        end++;
-                    }
-                } while (end < endLimit);
-                if (nextBeg == NULL)
-                    nextBeg = end;
-
-                if (end == endLimit &&                               // if no line ending character was found
-                    fileOffset + CQuadWord(viewSize, 0) < totalSize) // the end of the file is not in the file view
-                {                                                    // the line can continue beyond the boundary of the current view of the file
-                    fileOffset += CQuadWord(DWORD(beg - txt), 0);
-                    return TRUE; // continue with the next view segment
-                }
-
-                // line beg->end
-                if (regExp->SetLine(beg, end))
-                {
-                    int foundLen, start = 0;
-
-                GREP_REGEXP_NEXT:
-
-                    int found = regExp->SearchForward(start, foundLen);
-                    if (found != -1)
-                    {
-                        if (data->WholeWords)
-                        {
-                            const bool wholeWord = regExp == &data->RegExpUtf8
-                                ? sally::text::HasWideWordBoundariesUtf8(
-                                      std::string_view(beg, static_cast<std::size_t>(end - beg)),
-                                      static_cast<std::size_t>(found), static_cast<std::size_t>(foundLen))
-                                : (found == 0 || *(beg + found - 1) != '_' && IsNotAlphaNorNum[*(beg + found - 1)]) &&
-                                      (found + foundLen == (end - beg) ||
-                                       *(beg + found + foundLen) != '_' && IsNotAlphaNorNum[*(beg + found + foundLen)]);
-                            if (wholeWord)
-                            {
-                                ok = TRUE; // found
-                                break;
-                            }
-                            start = found + 1;
-                            if (start < end - beg)
-                                goto GREP_REGEXP_NEXT;
-                        }
-                        else
-                        {
-                            ok = TRUE; // found
-                            break;
-                        }
-                    }
-                }
-                else
-                {
-                    // See SendRegExpErrorLog above: its std::wstring must not
-                    // live inside this __try-bearing function (MSVC C2712).
-                    SendRegExpErrorLog(data->HWindow, regExp->GetLastErrorText());
-                    return FALSE; // do not search this file further
-                }
-
-                beg = nextBeg;
-            }
-            // line ends exactly at the end of the view segment (may also be the end of the file)
-            if (beg >= totalEnd)
-                fileOffset += CQuadWord(viewSize, 0); // advance the offset to continue searching
-        }
-        else if (!data->GrepText.empty())
-        {
-            // ENCODING-AWARE LITERAL SEARCH.
-            //
-            // The byte grep below can only find the needle when the file happens
-            // to be in the active code page. A UTF-8 or UTF-16 file simply does
-            // not contain those bytes, so content search silently reported
-            // nothing — and with the needle itself previously captured through
-            // GetDlgItemTextA from a Unicode dialog, a CJK search was meaningless
-            // rather than merely lossy.
-            //
-            // SearchContent detects the content's encoding and matches wide
-            // against wide, falling back to the byte path for legacy content whose
-            // needle round-trips exactly. Its third outcome matters here:
-            // NoMatchPossible means this file's encoding cannot represent the
-            // needle at all, which is a different fact from "not found" and must
-            // not be reported as a miss on a file we simply could not ask about.
-            sally::text::SearchOptions options;
-            options.caseSensitive = data->GrepCaseSensitive;
-            options.wholeWords = data->WholeWords;
-            const sally::text::SearchResult result =
-                sally::text::SearchContent((const std::uint8_t*)txt, viewSize,
-                                           data->GrepText, options);
-            if (result.found())
-                ok = TRUE;
-            // NotFound and NoMatchPossible both leave 'ok' alone: the file is not
-            // reported. They are distinguished for the caller's benefit, not for
-            // this decision.
-            else if (!data->StopSearch)
-            {
-                // This branch used to leave fileOffset untouched on a miss, so
-                // the caller's `while (fileOffset < totalSize)` loop remapped and
-                // re-searched the SAME view forever on any file that did not
-                // contain the needle - Find hung on essentially the first file.
-                //
-                // SearchContent's own contract (ContentSearcher.h) is that a
-                // match straddling the end of this view is not reported, so the
-                // next view must overlap by at least one needle's worth of
-                // bytes. The needle is wide; size the overlap for the widest
-                // encoding this module can search (UTF-8, up to 4 bytes per wide
-                // code unit) so a needle spanning the boundary is never missed.
-                const CQuadWord overlap(
-                    (DWORD)(data->GrepText.length() * 4 + 4), 0);
-                if (fileOffset + CQuadWord(viewSize, 0) < totalSize &&
-                    overlap < CQuadWord(viewSize, 0))
-                {
-                    fileOffset = fileOffset + CQuadWord(viewSize, 0) - overlap;
-                }
-                else
-                    fileOffset = totalSize; // the rest of the file fit in this view
-            }
-        }
-        else
-        {
-            int off = 0;
-            while (1)
-            {
-                off = SearchForward(data, txt, viewSize, off);
-                if (off != -1)
-                {
-                    if (data->WholeWords)
-                    {
-                        if ((fileOffset + CQuadWord(off, 0) == CQuadWord(0, 0) ||                                        // beginning of the file
-                             off > 0 && txt[off - 1] != '_' && IsNotAlphaNorNum[txt[off - 1]]) &&                        // not at the start of the buffer and no letter or digit before the pattern
-                            (fileOffset + CQuadWord(off, 0) + CQuadWord(data->SearchData.GetLength(), 0) >= totalSize || // end of the file
-                             (DWORD)(off + data->SearchData.GetLength()) < viewSize &&                                   // not at the end of the buffer
-                                 txt[off + data->SearchData.GetLength()] != '_' &&
-                                 IsNotAlphaNorNum[txt[off + data->SearchData.GetLength()]])) // no letter or digit after the pattern
-                        {
-                            ok = TRUE; // found
-                            break;
-                        }
-                        off++;
-                    }
-                    else
-                    {
-                        ok = TRUE; // found
-                        break;
-                    }
-                }
-                else
-                    break; // not found or terminated
-            }
-            if (!ok && !data->StopSearch) // not found and not interrupted
-            {
-                if (fileOffset + CQuadWord(viewSize, 0) < totalSize &&
-                    CQuadWord(data->SearchData.GetLength() + 1, 0) < CQuadWord(viewSize, 0))
-                {
-                    fileOffset = fileOffset + CQuadWord(viewSize, 0) - CQuadWord(data->SearchData.GetLength() + 1, 0);
-                }
-                else
-                    fileOffset = totalSize; // the pattern cannot be in the file anymore
-            }
-        }
-        return TRUE; // continue searching (unless we are at the end of the file)
-    }
-    __except (HandleFileException(GetExceptionInformation(), txt, viewSize))
+    SAL_EXCEPT(HandleFileException(GetExceptionInformation(), txt, viewSize))
     {
         // file error
         FIND_LOG_ITEM log;
@@ -1659,89 +874,52 @@ BOOL TestFileContentAux(BOOL& ok, CQuadWord& fileOffset, const CQuadWord& totalS
     }
 }
 
+namespace
+{
+class NativeFindContentContext final : public sally::find::FindContentContext
+{
+public:
+    explicit NativeFindContentContext(CGrepData* data) : Data(data) {}
+
+    bool Stopped() override { return Data->StopSearch != FALSE; }
+    void Searching(const wchar_t* path) override { Data->SearchingText->Set(path); } // the current file
+    void RegExpError(const char* lastErrorText) override { SendRegExpErrorLog(Data->HWindow, lastErrorText); }
+    void FileError(const wchar_t* path, sally::find::FindContentFileError error, DWORD code) override
+    {
+        std::wstring message = FormatStrW(LoadStrW(error == sally::find::FindContentFileError::LinkSize ? IDS_GETLINKTGTFILESIZEERROR : IDS_ERROR_OPENING_FILE2),
+                                          GetErrorTextOwned(code).c_str());
+        FIND_LOG_ITEM log;
+        log.Flags = FLI_ERROR;
+        log.Text = message.c_str();
+        log.Path = path;
+        SendMessage(Data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
+    }
+    HANDLE OpenFile(const wchar_t* path) override
+    {
+        return SalCreateFileH(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                              FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    }
+    void CloseFile(HANDLE file) override { SalCloseFileH(file); }
+    bool TestView(BOOL& ok, std::uint64_t& fileOffset, std::uint64_t totalSize, DWORD viewSize, const wchar_t* path,
+                  char* txt, sally::find::FindContentData&) override
+    {
+        return TestFileContentAux(ok, fileOffset, totalSize, viewSize, path, txt, Data, *this) != FALSE;
+    }
+
+private:
+    CGrepData* Data;
+};
+} // namespace
+
+// links: their size is 0, the target's is read
 BOOL TestFileContentW(DWORD sizeLow, DWORD sizeHigh, const wchar_t* pathW,
                       CGrepData* data, BOOL isLink)
 {
-    CQuadWord totalSize(sizeLow, sizeHigh);
-    CQuadWord fileOffset(0, 0);
-    DWORD viewSize = 0;
-
-    BOOL ok = FALSE;
-    if (totalSize > CQuadWord(0, 0) || isLink)
-    {
-        DWORD err = ERROR_SUCCESS;
-        data->SearchingText->Set(pathW); // set the current file
-        HANDLE hFile = SalCreateFileH(pathW, GENERIC_READ,
-                                          FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
-                                          OPEN_EXISTING,
-                                          FILE_FLAG_SEQUENTIAL_SCAN,
-                                          NULL);
-        BOOL getLinkFileSizeErr = FALSE;
-        if (hFile != INVALID_HANDLE_VALUE)
-        {
-            // links have zero file size; size of the target file must be obtained separately
-            if (!isLink || SalGetFileSize(hFile, totalSize, err))
-            {
-                HANDLE mFile = HANDLES(CreateFileMapping(hFile, NULL, PAGE_READONLY,
-                                                         0, 0, NULL));
-                if (mFile != NULL)
-                {
-                    CQuadWord allocGran(AllocationGranularity, 0);
-                    while (!data->StopSearch && fileOffset < totalSize)
-                    {
-                        // ensure the offset matches the granularity
-                        CQuadWord mapFileOffset(fileOffset);
-                        mapFileOffset = (mapFileOffset / allocGran) * allocGran;
-
-                        // calculate the size of the view segment
-                        if (CQuadWord(VOF_VIEW_SIZE, 0) <= totalSize - mapFileOffset)
-                            viewSize = VOF_VIEW_SIZE;
-                        else
-                            viewSize = (DWORD)(totalSize - mapFileOffset).Value;
-
-                        // map the file view
-                        char* txt = (char*)HANDLES(MapViewOfFile(mFile, FILE_MAP_READ,
-                                                                 mapFileOffset.HiDWord, mapFileOffset.LoDWord,
-                                                                 viewSize));
-                        if (txt != NULL)
-                        {
-                            // let the file view be examined
-                            DWORD diff = (DWORD)(fileOffset - mapFileOffset).Value;
-                            BOOL err2 = !TestFileContentAux(ok, fileOffset, totalSize, viewSize - diff,
-                                                            pathW, txt + diff, data);
-                            HANDLES(UnmapViewOfFile(txt));
-                            if (err2 || ok)
-                                break;
-                        }
-                        else
-                            err = GetLastError();
-                    }
-
-                    HANDLES(CloseHandle(mFile));
-                }
-                else
-                    err = GetLastError();
-            }
-            else
-                getLinkFileSizeErr = TRUE;
-            HANDLES(CloseHandle(hFile));
-        }
-        else
-            err = GetLastError();
-
-        if (err != ERROR_SUCCESS || getLinkFileSizeErr)
-        {
-            std::wstring message = FormatStrW(LoadStrW(getLinkFileSizeErr ? IDS_GETLINKTGTFILESIZEERROR : IDS_ERROR_OPENING_FILE2),
-                                               GetErrorTextOwned(err).c_str());
-            FIND_LOG_ITEM log;
-            log.Flags = FLI_ERROR;
-            log.Text = message.c_str();
-            log.Path = pathW;
-            SendMessage(data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
-        }
-    }
-
-    return ok;
+    NativeFindContentContext context(data);
+    return sally::find::FindTestFileContent(*gFileSystem, sizeLow, sizeHigh, pathW, isLink != FALSE, *data, context,
+                                            sally::find::FindContentViewSize, AllocationGranularity)
+               ? TRUE
+               : FALSE;
 }
 
 BOOL AddFoundItem(const wchar_t* path, const wchar_t* name,
@@ -1775,7 +953,7 @@ BOOL AddFoundItem(const wchar_t* path, const wchar_t* name,
                     // also after 0.5 seconds has passed since the last redraw
                     // we also call update for each item when grepping
                     if (data->FoundFilesListView->GetCount() >= data->FoundVisibleCount + 100 ||
-                        GetTickCount() - data->FoundVisibleTick >= 500
+                        SalGetTickCount() - data->FoundVisibleTick >= 500
                         /* || data->Grep*/) // a half-second update interval is enough even for grepping
                     {
                         SendMessage(data->HWindow, WM_USER_ADDFILE, 0, 0);
@@ -1816,242 +994,102 @@ BOOL AddFoundItem(const wchar_t* path, const wchar_t* name,
     return TRUE;
 }
 
-static std::wstring GetDirectoryWithoutSearchBackslashW(const std::wstring& pathW, size_t endIndex)
+namespace
 {
-    std::wstring result(pathW, 0, endIndex);
-    if (result.length() > 3 && (result[result.length() - 1] == L'\\' || result[result.length() - 1] == L'/'))
-        result.resize(result.length() - 1);
-    return result;
-}
-
-// 'dirStack' stores directories for late grepping. Otherwise,
-// during searching in the current directory, recursive searching in subdirectories would occur. With this
-// trick all files and directories matching the criteria are found first and
-// then this function is called for all discovered directories.
-// 'dirStack' only grows. When items are removed from it, they are just destroyed but
-// not removed from the array, therefore the variable 'dirStackCount' holds the
-// actual number of items in the array (always less than or equal to dirStack->Count).
-// If memory is low or subdirectories are not searched,
-// 'dirStack' is NULL.
-// If 'duplicateCandidates' != NULL, found items will be added to this array
-// instead of data->FoundFilesListView
-void SearchDirectoryW(std::wstring& pathW, size_t endIndex, int startPathLen,
-                      CMaskGroup* masksGroup, BOOL includeSubDirs, CGrepData* data,
-                      TDirectArray<wchar_t*>* dirStack, int dirStackCount,
-                      CDuplicateCandidates* duplicateCandidates,
-                      CFindIgnore* ignoreList)
+// the walk's file system: the tracked handles of this module
+class NativeFindWalkEnumerator final : public sally::find::FindWalkEnumerator
 {
-    std::wstring pathWithSlashW(pathW, 0, endIndex);
-    // pathWithSlashA was a CP_ACP mirror of pathWithSlashW used for the trace,
-    // CFindIgnore::Contains and FIND_LOG_ITEM::Path - all three take wide now.
-    SLOW_CALL_STACK_MESSAGE6("SearchDirectoryW(%ls, , %d, %ls, %d, , , %d, , )",
-                             pathWithSlashW.c_str(), startPathLen, masksGroup->GetMasksString(),
-                             includeSubDirs, dirStackCount);
+public:
+    HANDLE First(const wchar_t* pattern, WIN32_FIND_DATAW* data) override { return SalFindFirstFileHW(pattern, data); }
+    BOOL Next(HANDLE find, WIN32_FIND_DATAW* data) override { return SalLPFindNextFile(find, data); }
+    void Close(HANDLE find) override { SalLPFindClose(find); }
+};
 
-    if (ignoreList != NULL && ignoreList->Contains(pathWithSlashW.c_str(), startPathLen))
+// the walk's checks and results for the Find thread: the found items list view (or the duplicates'
+// candidates), the log, the "Searching:" text
+class NativeFindWalkSink final : public sally::find::FindWalkSink
+{
+public:
+    NativeFindWalkSink(CMaskGroup* masksGroup, CGrepData* data, CDuplicateCandidates* duplicateCandidates,
+                       CFindIgnore* ignoreList)
+        : MasksGroup(masksGroup), Data(data), DuplicateCandidates(duplicateCandidates), IgnoreList(ignoreList)
+    {
+    }
+
+    bool Ignored(const std::wstring& pathWithSeparator, int startPathLen) override
+    {
+        return IgnoreList != NULL && IgnoreList->Contains(pathWithSeparator.c_str(), startPathLen);
+    }
+    void Skipped(const std::wstring& pathWithSeparator) override
     {
         FIND_LOG_ITEM log;
         log.Flags = FLI_INFO;
         log.Text = LoadStrW(IDS_FINDLOG_SKIP);
-        log.Path = pathWithSlashW.c_str();
-        SendMessage(data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
-        return;
+        log.Path = pathWithSeparator.c_str();
+        SendMessage(Data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
     }
-
-    WIN32_FIND_DATAW file;
-    std::wstring findMaskW = pathWithSlashW;
-    findMaskW.push_back(L'*');
-    HANDLE find = SalFindFirstFileHW(findMaskW.c_str(), &file);
-    if (find != INVALID_HANDLE_VALUE)
+    void Searching(const std::wstring& text) override { Data->SearchingText->Set(text.c_str()); }
+    void Entry() override
     {
-        std::wstring displayDirW = GetDirectoryWithoutSearchBackslashW(pathW, endIndex);
-        data->SearchingText->Set(displayDirW.c_str()); // set the current path
-
-        int dirStackEnterCount = 0; // number of items before starting the search at this level
-        if (dirStack != NULL)
-            dirStackEnterCount = dirStackCount;
-        BOOL testFindNextErr = TRUE;
-
-        do
+        // after finding an item without displaying it and once 0.5 s have passed since the last
+        // redraw, we request the listview to redraw
+        if (Data->NeedRefresh && SalGetTickCount() - Data->FoundVisibleTick >= 500)
         {
-            BOOL isDir = (file.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            BOOL ignoreDir = isDir && (wcscmp(file.cFileName, L".") == 0 || wcscmp(file.cFileName, L"..") == 0);
-            size_t fileNameLenW = wcslen(file.cFileName);
-            if (ignoreDir || file.cFileName[0] != 0)
-            {
-                // after finding an item without displaying it and once 0.5 s have passed since the last redraw,
-                // we request the listview to redraw
-                if (data->NeedRefresh && GetTickCount() - data->FoundVisibleTick >= 500)
-                {
-                    SendMessage(data->HWindow, WM_USER_ADDFILE, 0, 0);
-                    data->NeedRefresh = FALSE;
-                }
-
-                // file.cFileName[0] != 0 replaces the old cFileNameA[0] != 0 check -
-                // that was a CP_ACP mirror (WideFileNameToAnsi, best-fit ON, unchecked) computed
-                // solely to test non-emptiness, the same defect shape as this file's own
-                // the earlier fixes (real logic already migrated to the wide name;
-                // the mirror was vestigial and could spuriously read empty on a non-representable
-                // name, silently dropping a real find result). Win32 never returns an empty
-                // cFileName for a found entry, so this is always true - deleted the round-trip
-                // instead of guarding it.
-                if (file.cFileName[0] != 0 && !ignoreDir)
-                {
-                    // add all files and directories except "." and ".."
-                    std::wstring currentItemW = pathWithSlashW;
-                    currentItemW.append(file.cFileName);
-                    data->SearchingText->Set(currentItemW.c_str()); // set the current item
-
-                    // test the criteria attributes, size, date and time
-                    CQuadWord size(file.nFileSizeLow, file.nFileSizeHigh);
-                    BOOL fileTypeOK = data->FileTypeMode == fftmAll ||
-                                      (data->FileTypeMode == fftmFiles && !isDir) ||
-                                      (data->FileTypeMode == fftmFolders && isDir);
-                    if (fileTypeOK && data->Criteria.Test(file.dwFileAttributes, &size, &file.ftLastWriteTime))
-                    {
-                        // file name
-                        // let the extension be resolved if ext==NULL
-                        // wide: match the genuine wide name directly instead of the
-                        // CP_ACP mirror - the same defect as RefineData's fix in this file.
-                        if (masksGroup->AgreeMasks(file.cFileName, NULL)) // mask is OK
-                        {
-                            BOOL ok;
-                            if (data->Grep)
-                            {
-                                // content
-                                if (isDir)
-                                    ok = FALSE; // a directory cannot be grepped
-                                else
-                                {
-                                    std::wstring fullPathW = pathWithSlashW;
-                                    fullPathW.append(file.cFileName);
-                                    // links: file.nFileSizeLow == 0 && file.nFileSizeHigh == 0, the file size
-                                    // must be additionally obtained via SalGetFileSize()
-                                    BOOL isLink = (file.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
-                                    ok = TestFileContentW(file.nFileSizeLow, file.nFileSizeHigh,
-                                                          fullPathW.c_str(), data, isLink);
-                                }
-                            }
-                            else
-                                ok = TRUE;
-
-                            // if the item matches all criteria,
-                            // add it to the list of found items
-                            if (ok)
-                            {
-                                AddFoundItem(displayDirW.c_str(), file.cFileName,
-                                              file.nFileSizeLow, file.nFileSizeHigh,
-                                              file.dwFileAttributes, &file.ftLastWriteTime, isDir, data,
-                                              duplicateCandidates);
-                            }
-                        }
-                    }
-                }
-                if (isDir && includeSubDirs && !ignoreDir) // directory + not "." or ".."
-                {
-                    BOOL searchNow = TRUE;
-
-                    if (dirStack != NULL)
-                    {
-                        // just store for later search
-                        wchar_t* newFileName = new wchar_t[fileNameLenW + 1];
-                        if (newFileName != NULL)
-                        {
-                            wcscpy_s(newFileName, fileNameLenW + 1, file.cFileName);
-                            if (dirStackCount < dirStack->Count)
-                            {
-                                // no need to assign an item - we have space
-                                dirStack->At(dirStackCount) = newFileName;
-                                dirStackCount++;
-                                searchNow = FALSE;
-                            }
-                            else
-                            {
-                                // we must allocate a new item in the array
-                                dirStack->Add(newFileName);
-                                if (dirStack->IsGood())
-                                {
-                                    dirStackCount++;
-                                    searchNow = FALSE;
-                                }
-                                else
-                                {
-                                    dirStack->ResetState();
-                                    delete[] newFileName;
-                                }
-                            }
-                        }
-                    }
-
-                    if (searchNow)
-                    {
-                        // out of memory - we will not use dirStack
-                        pathW.resize(endIndex);
-                        pathW.append(file.cFileName);
-                        pathW.push_back(L'\\');
-                        SearchDirectoryW(pathW, pathW.length(), startPathLen, masksGroup, includeSubDirs, data,
-                                         NULL, 0, duplicateCandidates, ignoreList);
-                        pathW.resize(endIndex);
-                    }
-                }
-            }
-            if (data->StopSearch)
-            {
-                testFindNextErr = FALSE;
-                break;
-            }
-        } while (SalLPFindNextFile(find, &file));
-        DWORD err = GetLastError();
-        SalLPFindClose(find);
-
-        if (testFindNextErr && err != ERROR_NO_MORE_FILES)
-        {
-            std::wstring message = FormatStrW(LoadStrW(IDS_DIRERRORFORMAT), GetErrorTextOwned(err).c_str());
-            FIND_LOG_ITEM log;
-            log.Flags = FLI_ERROR;
-            log.Text = message.c_str();
-            log.Path = displayDirW.c_str();
-            SendMessage(data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
-        }
-
-        // search through directories
-        if (dirStack != NULL)
-        {
-            int i;
-            for (i = dirStackEnterCount; i < dirStackCount; i++)
-            {
-                wchar_t* newFileName = (wchar_t*)dirStack->At(i);
-                if (!data->StopSearch) // may be set during SearchDirectoryW
-                {
-                    pathW.resize(endIndex);
-                    pathW.append(newFileName);
-                    pathW.push_back(L'\\');
-                    SearchDirectoryW(pathW, pathW.length(), startPathLen, masksGroup, includeSubDirs, data,
-                                     dirStack, dirStackCount, duplicateCandidates, ignoreList);
-                    pathW.resize(endIndex);
-                }
-            }
-            // and release data from this level
-            for (i = dirStackEnterCount; i < dirStackCount; i++)
-                delete[] dirStack->At(i);
+            SendMessage(Data->HWindow, WM_USER_ADDFILE, 0, 0);
+            Data->NeedRefresh = FALSE;
         }
     }
-    else
+    bool Accepts(const WIN32_FIND_DATAW& file, bool isDir) override
     {
-        DWORD err = GetLastError();
-        if (err != ERROR_FILE_NOT_FOUND && err != ERROR_NO_MORE_FILES)
-        {
-            std::wstring displayDirW = GetDirectoryWithoutSearchBackslashW(pathW, endIndex);
-            std::wstring message = FormatStrW(LoadStrW(IDS_DIRERRORFORMAT), GetErrorTextOwned(err).c_str());
-
-            FIND_LOG_ITEM log;
-            log.Flags = FLI_ERROR | FLI_IGNORE;
-            log.Text = message.c_str();
-            log.Path = displayDirW.c_str();
-            SendMessage(data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
-        }
+        // the criteria: attributes, size, date and time
+        CQuadWord size(file.nFileSizeLow, file.nFileSizeHigh);
+        const BOOL fileTypeOK = Data->FileTypeMode == fftmAll || (Data->FileTypeMode == fftmFiles && !isDir) ||
+                                (Data->FileTypeMode == fftmFolders && isDir);
+        return fileTypeOK && Data->Criteria.Test(file.dwFileAttributes, &size, &file.ftLastWriteTime);
     }
-    pathW.resize(endIndex);
+    bool AcceptsName(const wchar_t* name) override { return MasksGroup->AgreeMasks(name, NULL) != FALSE; }
+    bool AcceptsContent(const std::wstring& fullPath, const WIN32_FIND_DATAW& file, bool isLink) override
+    {
+        // links: nFileSizeLow == 0 && nFileSizeHigh == 0, the size is read by SalGetFileSize()
+        return TestFileContentW(file.nFileSizeLow, file.nFileSizeHigh, fullPath.c_str(), Data, isLink) != FALSE;
+    }
+    void Found(const std::wstring& directory, const WIN32_FIND_DATAW& file, bool isDir) override
+    {
+        AddFoundItem(directory.c_str(), file.cFileName, file.nFileSizeLow, file.nFileSizeHigh, file.dwFileAttributes,
+                     &file.ftLastWriteTime, isDir, Data, DuplicateCandidates);
+    }
+    void DirectoryError(const std::wstring& directory, DWORD error, bool atFirst) override
+    {
+        std::wstring message = FormatStrW(LoadStrW(IDS_DIRERRORFORMAT), GetErrorTextOwned(error).c_str());
+        FIND_LOG_ITEM log;
+        log.Flags = atFirst ? FLI_ERROR | FLI_IGNORE : FLI_ERROR;
+        log.Text = message.c_str();
+        log.Path = directory.c_str();
+        SendMessage(Data->HWindow, WM_USER_ADDLOG, (WPARAM)&log, 0);
+    }
+    bool Stopped() override { return Data->StopSearch != FALSE; }
+
+private:
+    CMaskGroup* MasksGroup;
+    CGrepData* Data;
+    CDuplicateCandidates* DuplicateCandidates;
+    CFindIgnore* IgnoreList;
+};
+} // namespace
+
+// The walk is common/find/FindWalk.h's (the Qt frontend's too): per folder its entries in the file
+// system's order, its subfolders after them; found items go to data->FoundFilesListView, or to
+// 'duplicateCandidates' when that is not NULL.
+void SearchDirectoryW(std::wstring& pathW, size_t endIndex, int startPathLen,
+                      CMaskGroup* masksGroup, BOOL includeSubDirs, CGrepData* data,
+                      CDuplicateCandidates* duplicateCandidates, CFindIgnore* ignoreList)
+{
+    SLOW_CALL_STACK_MESSAGE5("SearchDirectoryW(%ls, , %d, %ls, %d, , )", pathW.c_str(), startPathLen,
+                             masksGroup->GetMasksString(), includeSubDirs);
+    NativeFindWalkEnumerator files;
+    NativeFindWalkSink sink(masksGroup, data, duplicateCandidates, ignoreList);
+    sally::find::FindWalkDirectory(files, pathW, endIndex, startPathLen, includeSubDirs != FALSE, data->Grep != FALSE, L'\\',
+                                   sink);
 }
 
 void RefineData(CMaskGroup* masksGroup, CGrepData* data)
@@ -2077,43 +1115,27 @@ void RefineData(CMaskGroup* masksGroup, CGrepData* data)
 
         CFoundFilesData* refineData = data->FoundFilesListView->GetDataForRefine(i);
 
-        // test the criteria
-        BOOL ok = TRUE;
-
-        if (ok && data->FileTypeMode == fftmFiles && refineData->IsDir)
-            ok = FALSE;
-        if (ok && data->FileTypeMode == fftmFolders && !refineData->IsDir)
-            ok = FALSE;
-
-        // attributes, size, date, time
-        if (ok && !data->Criteria.Test(refineData->Attr, &refineData->Size, &refineData->LastWrite))
-            ok = FALSE;
-
-        // file name (let the extension be resolved if ext==NULL)
-        // wide: AgreeMasks(char*) round-tripped the already-lossy CP_ACP mirror
-        // through AnsiToWide internally; compare the genuine wide name directly instead.
-        if (ok && !masksGroup->AgreeMasks(refineData->NameW.c_str(), NULL))
-            ok = FALSE;
-
-        // content
-        if (ok && data->Grep)
-        {
-            if (refineData->IsDir)
-                ok = FALSE; // a directory cannot be grepped
-            else
-            {
-                std::wstring fullPathW = refineData->GetFullNameW(); // was the same double construction
-                // links: refineData->Size == 0, the file size must be additionally obtained via SalGetFileSize()
-                BOOL isLink = (refineData->Attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0; // size == 0, the file size must be obtained via SalGetFileSize()
-                ok = TestFileContentW(refineData->Size.LoDWord, refineData->Size.HiDWord,
-                                      fullPathW.c_str(), data, isLink);
-            }
-        }
+        // the type, the criteria (attributes, size, date, time), the name, the content
+        // (common/find/FindRefine.h)
+        BOOL ok = sally::find::FindRefineAccepts(
+            data->FileTypeMode, refineData->IsDir != 0,
+            [&] { return data->Criteria.Test(refineData->Attr, &refineData->Size, &refineData->LastWrite) != FALSE; },
+            // wide: the genuine wide name, not the CP_ACP mirror
+            [&] { return masksGroup->AgreeMasks(refineData->NameW.c_str(), NULL) != FALSE; },
+            data->Grep != FALSE,
+            [&] {
+                std::wstring fullPathW = refineData->GetFullNameW();
+                // links: refineData->Size == 0, the file size must be obtained via SalGetFileSize()
+                BOOL isLink = (refineData->Attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+                return TestFileContentW(refineData->Size.LoDWord, refineData->Size.HiDWord,
+                                        fullPathW.c_str(), data, isLink) != FALSE;
+            })
+                      ? TRUE
+                      : FALSE;
 
         // if refine==1 (intersect) and the item matches, add it
         // if refine==2 (subtract) and the item does not match, add it
-        if (data->Refine == 1 && ok ||
-            data->Refine == 2 && !ok)
+        if (sally::find::FindRefineKeeps(data->Refine, ok != FALSE))
         {
             AddFoundItem(refineData->PathW.c_str(), refineData->NameW.c_str(),
                           refineData->Size.LoDWord, refineData->Size.HiDWord,
@@ -2190,13 +1212,6 @@ unsigned GrepThreadFBody(void* ptr)
                 }
 
                 BOOL includeSubDirs = searchData->IncludeSubDirs;
-                TDirectArray<wchar_t*>* dirStack = NULL; // see description at SearchDirectoryW
-                if (includeSubDirs)
-                {
-                    dirStack = new TDirectArray<wchar_t*>(1000, 1000);
-                    if (dirStack == NULL)
-                        TRACE_E(LOW_MEMORY); // the algorithm will run even without the stack
-                }
 
                 // create a local copy of the ignore list since it has to be processed anyway
                 // and as a bonus the user can edit the ignore list while searching
@@ -2212,14 +1227,11 @@ unsigned GrepThreadFBody(void* ptr)
                     }
                 }
 
-                SearchDirectoryW(pathW, pathW.length(), len, mg, includeSubDirs, data, dirStack, 0,
-                                 duplicateCandidates, ignoreList);
+                SearchDirectoryW(pathW, pathW.length(), len, mg, includeSubDirs, data, duplicateCandidates, ignoreList);
 
                 if (ignoreList != NULL)
                     delete ignoreList;
 
-                if (dirStack != NULL)
-                    delete dirStack;
                 if (data->StopSearch)
                     break;
             }
@@ -2242,17 +1254,17 @@ unsigned GrepThreadFBody(void* ptr)
 unsigned GrepThreadFEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return GrepThreadFBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread Grep: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this call still performs some operations)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this call still performs some operations)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -2273,62 +1285,60 @@ DWORD WINAPI GrepThreadF(void* param)
 
 CSearchingString::CSearchingString()
 {
-    HANDLES(InitializeCriticalSection(&Section));
     BaseLen = 0;
     Dirty = FALSE;
 }
 
 CSearchingString::~CSearchingString()
 {
-    HANDLES(DeleteCriticalSection(&Section));
 }
 
 void CSearchingString::SetBase(const wchar_t* buf)
 {
-    HANDLES(EnterCriticalSection(&Section));
+    Section.Enter();
     Buffer = buf != NULL ? buf : L"";
     BaseLen = Buffer.length();
-    HANDLES(LeaveCriticalSection(&Section));
+    Section.Leave();
 }
 
 void CSearchingString::Set(const wchar_t* buf)
 {
-    HANDLES(EnterCriticalSection(&Section));
+    Section.Enter();
     if (Buffer.length() > BaseLen)
         Buffer.resize(BaseLen);
     Buffer.append(buf != NULL ? buf : L"");
     Dirty = TRUE;
-    HANDLES(LeaveCriticalSection(&Section));
+    Section.Leave();
 }
 
 void CSearchingString::Get(wchar_t* buf, int bufSize)
 {
-    HANDLES(EnterCriticalSection(&Section));
-    lstrcpynW(buf, Buffer.c_str(), bufSize);
-    HANDLES(LeaveCriticalSection(&Section));
+    Section.Enter();
+    SalStrCopyN(buf, Buffer.c_str(), bufSize);
+    Section.Leave();
 }
 
 std::wstring CSearchingString::GetWString()
 {
-    HANDLES(EnterCriticalSection(&Section));
+    Section.Enter();
     std::wstring text = Buffer;
-    HANDLES(LeaveCriticalSection(&Section));
+    Section.Leave();
     return text;
 }
 
 void CSearchingString::SetDirty(BOOL dirty)
 {
-    HANDLES(EnterCriticalSection(&Section));
+    Section.Enter();
     Dirty = dirty;
-    HANDLES(LeaveCriticalSection(&Section));
+    Section.Leave();
 }
 
 BOOL CSearchingString::GetDirty()
 {
     BOOL r;
-    HANDLES(EnterCriticalSection(&Section));
+    Section.Enter();
     r = Dirty;
-    HANDLES(LeaveCriticalSection(&Section));
+    Section.Leave();
     return r;
 }
 
@@ -2359,7 +1369,7 @@ unsigned ThreadFindDialogMessageLoopBody(void* parameter)
 
         data->Success = TRUE;
 
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
         if (findDialog->Create() != NULL)
         {
@@ -2371,7 +1381,7 @@ unsigned ThreadFindDialogMessageLoopBody(void* parameter)
 
         ok = data->Success;
         data = NULL;                  // no longer valid afterwards
-        SetEvent(FindDialogContinue); // let the main thread continue
+        SalSetEvent(FindDialogContinue); // let the main thread continue
 
         if (ok) // if the window was created, run the message loop
         {
@@ -2423,24 +1433,23 @@ unsigned ThreadFindDialogMessageLoopBody(void* parameter)
 #ifndef CALLSTK_DISABLE
     CCallStack::ReleaseBeforeExitThread(); // before exiting the thread, we must release call-stack data (still in protected section - generating our bug report)
 #endif                                     // CALLSTK_DISABLE
-    _endthreadex(ok ? 0 : 1);
-    return ok ? 0 : 1; // dead code to keep the compiler happy
+    SalExitCurrentThread(ok ? 0 : 1);
 }
 
 unsigned ThreadFindDialogMessageLoopEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadFindDialogMessageLoopBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread FindDialogMessageLoop: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this call still performs some operations)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this call still performs some operations)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -2476,17 +1485,17 @@ BOOL OpenFindDialog(HWND hCenterAgainst, const sally::find::LookInSeed& seed)
         data.FindDialog = findDlg;
 
         DWORD ThreadID;
-        HANDLE loop = HANDLES(CreateThread(NULL, 0, ThreadFindDialogMessageLoop, &data, 0, &ThreadID));
+        HANDLE loop = SalCreateThread(ThreadFindDialogMessageLoop, &data, &ThreadID);
         if (loop == NULL)
         {
             TRACE_E("Unable to start ThreadFindDialogMessageLoop thread.");
             goto ERROR_TFD_CREATE;
         }
 
-        WaitForSingleObject(FindDialogContinue, INFINITE); // wait until the thread starts
+        SalWaitForSingleObject(FindDialogContinue, INFINITE); // wait until the thread starts
         if (!data.Success)
         {
-            HANDLES(CloseHandle(loop));
+            SalCloseThread(loop);
             goto ERROR_TFD_CREATE;
         }
         AddAuxThread(loop); // add the thread among existing viewers (killed on exit)

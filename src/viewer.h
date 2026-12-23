@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #define VIEW_BUFFER_SIZE 60000 // 0.5 * VIEW_BUFFER_SIZE must be > max. length \
                                // of a displayable line
 #define BORDER_WIDTH 3         // separates the text from the window edge
@@ -293,8 +295,10 @@ protected:
     BOOL CheckSelectionIsNotTooBig(HWND parent, BOOL* msgBoxDisplayed = NULL);
 
     // if a read error occurs, fatalErr == TRUE; ExitTextMode does not arise here (it does not become TRUE)
-    HGLOBAL GetSelectedText(BOOL& fatalErr); // text for clipboard and drag & drop operations
-    HGLOBAL GetSelectedTextW(BOOL& fatalErr, int* textLen); // decoded Unicode text for clipboard and drag & drop operations
+    BOOL GetSelectedBytes(BOOL& fatalErr, std::string& bytes);          // the selected bytes (clipboard)
+    BOOL GetSelectedDecodedText(BOOL& fatalErr, std::wstring& text);    // the selection decoded (clipboard)
+    HGLOBAL GetSelectedText(BOOL& fatalErr);                            // the selected bytes for OLE drag & drop
+    HGLOBAL GetSelectedTextW(BOOL& fatalErr, int* textLen);             // the decoded selection for OLE drag & drop
 
     BOOL HasDecodedTextMode() const { return Type == vtText && Sally::Unicode::IsDecodedEncoding(TextEncoding); }
     BOOL HasDecodedTextEncoding() const { return Sally::Unicode::IsDecodedEncoding(TextEncoding); }
@@ -473,7 +477,7 @@ extern int CharWidth, // character width (in points)
 
 // Vista: the fixedsys font contains characters that do not have the expected width (even though it is a fixed-width font), therefore
 // measure individual characters and map those with an incorrect width to a replacement character with the correct width
-extern CRITICAL_SECTION ViewerFontMeasureCS; // critical section for measuring the font
+extern CSalLock ViewerFontMeasureCS; // critical section for measuring the font
 extern BOOL ViewerFontMeasured;              // TRUE = the font created from ViewerLogFont was already measured; FALSE = the font must be measured
 // One UTF-16 display cell for each byte in the explicit legacy/hex view. Text
 // encodings with native Unicode decoders never use this table.

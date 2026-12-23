@@ -55,9 +55,9 @@ void Initialize__CallStk();
 
 C__MSInit::C__MSInit()
 {
-    SalamanderStartTime = GetTickCount();
+    SalamanderStartTime = SalGetTickCount();
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
 
 #ifdef TRACE_ENABLE
     Initialize__Trace(); // trace.cpp

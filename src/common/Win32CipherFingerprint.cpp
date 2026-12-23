@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "common/security/ICredentialChangeHost.h"
 #include <bcrypt.h>
 #include <ntsecapi.h>

@@ -107,6 +107,19 @@ to parse JSON settings and GitHub release metadata.
 Copyright (c) 2020 YaoYuan <ibireme@gmail.com>
 Licensed under the MIT License. See doc/license/license_yyjson.txt.
 
+=== Wine ===
+On Linux, Sally's Qt frontend draws its dialog controls and scroll bars with Wine's
+light visual style, and with a port of Wine's theme drawing (src/common/ui/ThemeImage.*
+follows Wine's dlls/uxtheme and dlls/win32u/dibdrv). The style's bitmaps and settings in
+src/qt/theme/light were extracted from Wine 11.0's light.msstyles.
+The shared path compaction rule in src/common/ui/CompactPathText.h is a port of
+Wine 11.0's PathCompactPathW with dynamically owned text.
+Copyright (C) 1999-2000 Juergen Schmied; Copyright (C) 2001-2002 Jon Griffiths.
+Copyright (C) 2003 Kevin Koltzau; Copyright 2021 Zhiyi Zhang for CodeWeavers;
+Copyright (C) the Wine Project Authors.
+Licensed under the GNU Lesser General Public License version 2.1 or later. See
+doc/license/license_lgpl21.txt.
+
 === libsodium ===
 Sally and SalUpdate use libsodium 1.0.22 to verify offline supporter keys and
 signed display content. Copyright (c) 2013-2026 Frank Denis <j at pureftpd dot org>.

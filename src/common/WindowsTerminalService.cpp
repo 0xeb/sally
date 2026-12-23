@@ -7,6 +7,7 @@
 
 #include "WindowsTerminalService.h"
 #include "IShell.h"
+#include "SalCommandLine.h"
 #include "Win32Utf8.h"
 
 #pragma push_macro("free")
@@ -88,36 +89,7 @@ namespace
         yyjson_val* member = yyjson_obj_get(object, key);
         return yyjson_is_bool(member) ? yyjson_get_bool(member) : fallback;
     }
-
-    std::wstring QuoteArgument(const std::wstring& value)
-    {
-        std::wstring quoted(L"\"");
-        size_t slashCount = 0;
-        for (wchar_t ch : value)
-        {
-            if (ch == L'\\')
-            {
-                slashCount++;
-                continue;
-            }
-
-            if (ch == L'\"')
-            {
-                quoted.append(slashCount * 2 + 1, L'\\');
-                quoted.push_back(L'\"');
-            }
-            else
-            {
-                quoted.append(slashCount, L'\\');
-                quoted.push_back(ch);
-            }
-            slashCount = 0;
-        }
-        quoted.append(slashCount * 2, L'\\');
-        quoted.push_back(L'\"');
-        return quoted;
-    }
-} // namespace
+}
 
 CWindowsTerminalService::CWindowsTerminalService(IExecutableLocator* executableLocator,
                                                  IEnvironment* environment,
@@ -326,7 +298,7 @@ bool CWindowsTerminalService::ParseSettingsJson(const char* json, size_t size,
                 continue;
             ReadJsonString(value, "guid", profile.guid);
             if (!profile.guid.empty() && !IsCanonicalWindowsTerminalGuid(profile.guid))
-                continue; // Terminal cannot identify a malformed GUID profile reliably.
+                continue;
 
             std::wstring foldedGuid = FoldCase(profile.guid);
             if (!foldedGuid.empty() && seenGuids.find(foldedGuid) != seenGuids.end())
@@ -367,7 +339,7 @@ const WindowsTerminalCatalog& CWindowsTerminalService::Refresh(bool force)
         Catalog.executablePath == executable.executablePath &&
         Catalog.settingsPath == settingsPath &&
         CachedSettingsFilePresent == settingsFound &&
-        (!settingsFound || SameFileTime(CachedSettingsWriteTime, settingsInfo.lastWriteTime)))
+        (!settingsFound || SameFileTime(CachedSettingsWriteTime, SalToFileTime(settingsInfo.lastWriteTime))))
         return Catalog;
 
     Catalog = WindowsTerminalCatalog{};
@@ -375,7 +347,7 @@ const WindowsTerminalCatalog& CWindowsTerminalService::Refresh(bool force)
     Catalog.executablePath = executable.executablePath;
     Catalog.settingsPath = settingsPath;
     CachedSettingsFilePresent = settingsFound;
-    CachedSettingsWriteTime = settingsFound ? settingsInfo.lastWriteTime : FILETIME{};
+    CachedSettingsWriteTime = settingsFound ? SalToFileTime(settingsInfo.lastWriteTime) : FILETIME{};
     CacheInitialized = true;
     if (!settingsFound)
         return Catalog;
@@ -437,7 +409,7 @@ bool ResolveWindowsTerminalTarget(const WindowsTerminalCatalog& catalog,
                 return true;
             }
         }
-        return false; // A saved identity must not become another same-named profile.
+        return false;
     }
 
     if (!requested.profileName.empty())
@@ -449,13 +421,12 @@ bool ResolveWindowsTerminalTarget(const WindowsTerminalCatalog& catalog,
             if (FoldCase(profile.name) == wanted)
             {
                 if (match != nullptr)
-                    return false; // Name-only assignments must be unambiguous.
+                    return false;
                 match = &profile;
             }
         }
         if (match != nullptr)
         {
-            // A GUID-shaped display name is interpreted as an identity by Terminal.
             if (match->guid.empty() && IsCanonicalWindowsTerminalGuid(match->name))
                 return false;
             resolved.profileGuid = match->guid;
@@ -476,7 +447,7 @@ std::wstring CWindowsTerminalService::BuildCommandLine(
     const std::wstring& executablePath, const ShellTarget& target,
     const WindowsTerminalLaunchRequest& request)
 {
-    return QuoteArgument(executablePath) + L" " + BuildParameters(target, request);
+    return SalQuoteCommandLineArgument(executablePath) + L" " + BuildParameters(target, request);
 }
 
 std::wstring CWindowsTerminalService::BuildParameters(
@@ -493,21 +464,18 @@ std::wstring CWindowsTerminalService::BuildParameters(
     commandLine.append(L" new-tab");
     if (target.kind == ShellTargetKind::WindowsTerminalProfile)
     {
-        // Terminal accepts a canonical GUID or a name. Keep duplicate names and
-        // renamed profiles attached to the selected identity; dynamic name-only
-        // profiles continue to use their unique resolved name.
         const bool canonicalGuid = IsCanonicalWindowsTerminalGuid(target.profileGuid);
         const std::wstring& selector = canonicalGuid ? target.profileGuid : target.profileName;
         if (!selector.empty())
         {
             commandLine.append(L" -p ");
-            commandLine.append(QuoteArgument(selector));
+            commandLine.append(SalQuoteCommandLineArgument(selector));
         }
     }
     if (!request.workingDirectory.empty())
     {
         commandLine.append(L" -d ");
-        commandLine.append(QuoteArgument(request.workingDirectory));
+        commandLine.append(SalQuoteCommandLineArgument(request.workingDirectory));
     }
     return commandLine;
 }

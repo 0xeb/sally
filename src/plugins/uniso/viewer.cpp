@@ -11,7 +11,7 @@
 #include "uniso.h"
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #include "fs.h"
 
@@ -20,7 +20,7 @@ void
 CISOImage::CopyDateTimeRecord(CISOImage::CVolumeDateTime &date, BYTE bytes[])
 {
 #define CpyN(Var, Ofs, N) \
-  memcpy(&(date.##Var), bytes + Ofs, N);
+  memcpy(&(date.Var), bytes + Ofs, N);
 
   CpyN(Year, 0, 4);
   CpyN(Month, 4, 2);

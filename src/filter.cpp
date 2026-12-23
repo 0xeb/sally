@@ -7,60 +7,28 @@
 
 #include "darkmode.h"
 #include "ui/IPrompter.h"
+#include "common/ui/FilterDarkSkin.h"
 
 #include <uxtheme.h>
 
-// Attributes
-const wchar_t* FILTERCRITERIA_ATTRIBUTESMASK_REG = L"Attributes Mask";
-const wchar_t* FILTERCRITERIA_ATTRIBUTESVALUE_REG = L"Attributes Value";
-// Size Min/Max
-const wchar_t* FILTERCRITERIA_USEMINSIZE_REG = L"UseMinSize";
-const wchar_t* FILTERCRITERIA_MINSIZELO_REG = L"MinSizeLo";
-const wchar_t* FILTERCRITERIA_MINSIZEHI_REG = L"MinSizeHi";
-const wchar_t* FILTERCRITERIA_MINSIZEUNITS_REG = L"MinSizeUnits";
-const wchar_t* FILTERCRITERIA_USEMAXSIZE_REG = L"UseMaxSize";
-const wchar_t* FILTERCRITERIA_MAXSIZELO_REG = L"MaxSizeLo";
-const wchar_t* FILTERCRITERIA_MAXSIZEHI_REG = L"MaxSizeHi";
-const wchar_t* FILTERCRITERIA_MAXSIZEUNITS_REG = L"MaxSizeUnits";
-// Date & Time
-const wchar_t* FILTERCRITERIA_TIMEMODE_REG = L"TimeMode";
-const wchar_t* FILTERCRITERIA_DURINGTIMELO_REG = L"DuringTimeLo";
-const wchar_t* FILTERCRITERIA_DURINGTIMEHI_REG = L"DuringTimeHi";
-const wchar_t* FILTERCRITERIA_DURINGUNITS_REG = L"DuringUnits";
-const wchar_t* FILTERCRITERIA_USEFROMDATE_REG = L"UseFromDate";
-const wchar_t* FILTERCRITERIA_USEFROMTIME_REG = L"UseFromTime";
-const wchar_t* FILTERCRITERIA_FROMLO_REG = L"FromLo";
-const wchar_t* FILTERCRITERIA_FROMHI_REG = L"FromHi";
-const wchar_t* FILTERCRITERIA_USETODATE_REG = L"UseToDate";
-const wchar_t* FILTERCRITERIA_USETOTIME_REG = L"UseToTime";
-const wchar_t* FILTERCRITERIA_TOLO_REG = L"ToLo";
-const wchar_t* FILTERCRITERIA_TOHI_REG = L"ToHi";
-
-// we used the following variables in Altap Salamander 2.5,
-// where we switched to CFilterCriteria and its Save/Load
-const wchar_t* OLD_FINDOPTIONSITEM_ARCHIVE_REG = L"Archive";
-const wchar_t* OLD_FINDOPTIONSITEM_READONLY_REG = L"ReadOnly";
-const wchar_t* OLD_FINDOPTIONSITEM_HIDDEN_REG = L"Hidden";
-const wchar_t* OLD_FINDOPTIONSITEM_SYSTEM_REG = L"System";
-const wchar_t* OLD_FINDOPTIONSITEM_COMPRESSED_REG = L"Compressed";
-const wchar_t* OLD_FINDOPTIONSITEM_DIRECTORY_REG = L"Directory";
-const wchar_t* OLD_FINDOPTIONSITEM_SIZEACTION_REG = L"SizeAction";
-const wchar_t* OLD_FINDOPTIONSITEM_SIZELO_REG = L"SizeLo";
-const wchar_t* OLD_FINDOPTIONSITEM_SIZEHI_REG = L"SizeHi";
-const wchar_t* OLD_FINDOPTIONSITEM_DATEACTION_REG = L"DateAction";
-const wchar_t* OLD_FINDOPTIONSITEM_DAY_REG = L"Day";
-const wchar_t* OLD_FINDOPTIONSITEM_MONTH_REG = L"Month";
-const wchar_t* OLD_FINDOPTIONSITEM_YEAR_REG = L"Year";
-const wchar_t* OLD_FINDOPTIONSITEM_TIMEACTION_REG = L"TimeAction";
-const wchar_t* OLD_FINDOPTIONSITEM_HOUR_REG = L"Hour";
-const wchar_t* OLD_FINDOPTIONSITEM_MINUTE_REG = L"Minute";
-const wchar_t* OLD_FINDOPTIONSITEM_SECOND_REG = L"Second";
+// the values' names: common/FilterCriteria.h (SaveTo, LoadFrom)
 
 static const UINT_PTR FILTER_DARK_SKIN_SUBCLASS_ID = 1;
-static const COLORREF FILTER_DARK_LINE = RGB(55, 55, 58);
-static const COLORREF FILTER_DARK_FRAME = RGB(62, 62, 66);
-static const COLORREF FILTER_DARK_BUTTON = RGB(52, 52, 56);
-static const COLORREF FILTER_DARK_SECTION_LINE = RGB(82, 82, 86);
+// the skin's colours and geometry: common/ui/FilterDarkSkin.h, shared with the Qt frontend
+static const COLORREF FILTER_DARK_LINE = RGB(FilterDarkLine.R, FilterDarkLine.G, FilterDarkLine.B);
+static const COLORREF FILTER_DARK_FRAME = RGB(FilterDarkFrame.R, FilterDarkFrame.G, FilterDarkFrame.B);
+static const COLORREF FILTER_DARK_BUTTON = RGB(FilterDarkButton.R, FilterDarkButton.G, FilterDarkButton.B);
+static const COLORREF FILTER_DARK_SECTION_LINE = RGB(FilterDarkSectionLine.R, FilterDarkSectionLine.G, FilterDarkSectionLine.B);
+
+static FilterDarkRect FilterDarkOf(const RECT& r)
+{
+    return {r.left, r.top, r.right, r.bottom};
+}
+
+static RECT RectOf(const FilterDarkRect& r)
+{
+    return {r.left, r.top, r.right, r.bottom};
+}
 
 enum CFilterDarkSkinKind
 {
@@ -102,13 +70,9 @@ static void FilterDrawRectOutline(HDC hdc, const RECT* rect, COLORREF color)
 
 static void FilterDrawDownArrow(HDC hdc, const RECT* rect, COLORREF color)
 {
-    int centerX = (rect->left + rect->right) / 2;
-    int centerY = (rect->top + rect->bottom) / 2;
-    POINT arrow[3] = {
-        {centerX - 3, centerY - 1},
-        {centerX + 4, centerY - 1},
-        {centerX, centerY + 3},
-    };
+    FilterDarkPoint p[3];
+    FilterDarkDownArrow(FilterDarkOf(*rect), p);
+    POINT arrow[3] = {{p[0].x, p[0].y}, {p[1].x, p[1].y}, {p[2].x, p[2].y}};
 
     HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
     HGDIOBJ oldBrush = SelectObject(hdc, GetStockObject(DC_BRUSH));
@@ -123,13 +87,9 @@ static void FilterDrawDownArrow(HDC hdc, const RECT* rect, COLORREF color)
 
 static void FilterDrawUpArrow(HDC hdc, const RECT* rect, COLORREF color)
 {
-    int centerX = (rect->left + rect->right) / 2;
-    int centerY = (rect->top + rect->bottom) / 2;
-    POINT arrow[3] = {
-        {centerX - 3, centerY + 2},
-        {centerX + 4, centerY + 2},
-        {centerX, centerY - 2},
-    };
+    FilterDarkPoint p[3];
+    FilterDarkUpArrow(FilterDarkOf(*rect), p);
+    POINT arrow[3] = {{p[0].x, p[0].y}, {p[1].x, p[1].y}, {p[2].x, p[2].y}};
 
     HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
     HGDIOBJ oldBrush = SelectObject(hdc, GetStockObject(DC_BRUSH));
@@ -146,11 +106,11 @@ static void FilterDrawCheckMark(HDC hdc, const RECT* rect, COLORREF color)
 {
     HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
     COLORREF oldColor = SetDCPenColor(hdc, color);
-    int left = rect->left + max(2, (rect->right - rect->left) / 4);
-    int midY = (rect->top + rect->bottom) / 2;
-    MoveToEx(hdc, left, midY, NULL);
-    LineTo(hdc, left + 3, midY + 3);
-    LineTo(hdc, rect->right - 2, rect->top + 3);
+    FilterDarkPoint p[3];
+    FilterDarkCheckMark(FilterDarkOf(*rect), p);
+    MoveToEx(hdc, p[0].x, p[0].y, NULL);
+    LineTo(hdc, p[1].x, p[1].y);
+    LineTo(hdc, p[2].x, p[2].y);
     SetDCPenColor(hdc, oldColor);
     SelectObject(hdc, oldPen);
 }
@@ -242,7 +202,7 @@ static BOOL PaintFilterDarkStaticLine(HWND hwnd, HDC paintDC)
     RECT client;
     GetClientRect(hwnd, &client);
     FilterFillRectSolid(hdc, &client, colors.DialogBackground);
-    int y = max(client.top, min(client.bottom - 1, (client.top + client.bottom) / 2));
+    int y = FilterDarkLineY(FilterDarkOf(client));
 
     HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
     COLORREF oldColor = SetDCPenColor(hdc, FILTER_DARK_LINE);
@@ -292,16 +252,8 @@ static BOOL PaintFilterDarkCombo(HWND hwnd, HDC paintDC)
     GetClientRect(hwnd, &client);
     FilterFillRectSolid(hdc, &client, colors.InputBackground);
 
-    int buttonWidth = max(GetSystemMetrics(SM_CXVSCROLL), client.bottom - client.top);
-    RECT button = client;
-    button.left = max(client.left + 1, client.right - buttonWidth - 1);
-    button.top = client.top + 1;
-    button.right = client.right - 1;
-    button.bottom = client.bottom - 1;
-
-    RECT textRect = client;
-    textRect.left += 4;
-    textRect.right = max(textRect.left, button.left - 3);
+    RECT button = RectOf(FilterDarkButtonRect(FilterDarkOf(client), GetSystemMetrics(SM_CXVSCROLL)));
+    RECT textRect = RectOf(FilterDarkTextRect(FilterDarkOf(client), FilterDarkOf(button)));
 
     HFONT hFont = (HFONT)SendMessage(hwnd, WM_GETFONT, 0, 0);
     HFONT hOldFont = NULL;
@@ -397,9 +349,9 @@ static BOOL GetFilterDateTimeText(HWND hwnd, LPWSTR text, int textLen, BOOL* has
     LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
     BOOL ok;
     if ((style & DTS_UPDOWN) != 0)
-        ok = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, text, textLen) != 0;
+        ok = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, text, textLen) != 0;
     else
-        ok = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, textLen) != 0;
+        ok = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, textLen) != 0;
     if (!ok)
         text[0] = 0;
     text[textLen - 1] = 0;
@@ -424,26 +376,13 @@ static BOOL PaintFilterDarkDateTime(HWND hwnd, HDC paintDC)
     FilterFillRectSolid(hdc, &client, colors.InputBackground);
 
     LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
-    int buttonWidth = max(GetSystemMetrics(SM_CXVSCROLL), client.bottom - client.top);
-    RECT button = client;
-    button.left = max(client.left + 1, client.right - buttonWidth - 1);
-    button.top = client.top + 1;
-    button.right = client.right - 1;
-    button.bottom = client.bottom - 1;
-
-    RECT textRect = client;
-    textRect.left += 4;
-    textRect.right = max(textRect.left, button.left - 3);
+    RECT button = RectOf(FilterDarkButtonRect(FilterDarkOf(client), GetSystemMetrics(SM_CXVSCROLL)));
+    RECT textRect = RectOf(FilterDarkTextRect(FilterDarkOf(client), FilterDarkOf(button)));
 
     BOOL hasValue = FALSE;
     if ((style & DTS_SHOWNONE) != 0)
     {
-        int boxSize = max(9, min(13, client.bottom - client.top - 4));
-        RECT check = {
-            client.left + 4,
-            client.top + max(1, (client.bottom - client.top - boxSize) / 2),
-            client.left + 4 + boxSize,
-            client.top + max(1, (client.bottom - client.top - boxSize) / 2) + boxSize};
+        RECT check = RectOf(FilterDarkCheckRect(FilterDarkOf(client)));
         FilterFillRectSolid(hdc, &check, colors.InputBackground);
         FilterDrawRectOutline(hdc, &check, FILTER_DARK_FRAME);
 
@@ -615,7 +554,7 @@ static BOOL PaintFilterCriteriaDialogSectionLines(HWND hDialog, HDC paintDC)
         if (!GetFilterChildRectInDialog(hDialog, lineIDs[i], &rect))
             continue;
 
-        int y = max(rect.top, min(rect.bottom - 1, (rect.top + rect.bottom) / 2));
+        int y = FilterDarkLineY(FilterDarkOf(rect));
         MoveToEx(hdc, rect.left, y, NULL);
         LineTo(hdc, rect.right, y);
     }
@@ -820,780 +759,38 @@ static LRESULT CALLBACK FilterDarkSkinSubclassProc(HWND hwnd, UINT uMsg, WPARAM 
     return DefSubclassProc(hwnd, uMsg, wParam, lParam);
 }
 
-// leap year
-#define IsLeapYear(_yr) ((!((_yr) % 400) || ((_yr) % 100) && !((_yr) % 4)) ? TRUE : FALSE)
-
-// number of days in months
-const static WORD DaysPerMonth[] =
-    {
-        31, //  JAN
-        28, //  FEB
-        31, //  MAR
-        30, //  APR
-        31, //  MAY
-        30, //  JUN
-        31, //  JUL
-        31, //  AUG
-        30, //  SEP
-        31, //  OCT
-        30, //  NOV
-        31  //  DEC
-};
-
 //****************************************************************************
 //
 // CFilterCriteria
 //
-
-CFilterCriteria::CFilterCriteria()
-{
-    Reset();
-}
-
-void CFilterCriteria::Reset()
-{
-    // Attributes
-    AttributesMask = 0; // 0 -> indeterminate checkbox state
-    AttributesValue = 0;
-
-    // Size Min/Max
-    UseMinSize = FALSE;
-    MinSize.Set(1, 0);
-    MinSizeUnits = fcsuKB;
-    UseMaxSize = FALSE;
-    MaxSize.Set(1, 0);
-    MaxSizeUnits = fcsuKB;
-
-    // Date & Time
-    TimeMode = fctmIgnore;
-    DuringTime.Set(1, 0);
-    DuringTimeUnits = fctuDays;
-    UseFromDate = TRUE;
-    UseFromTime = FALSE;
-    UseToDate = TRUE;
-    UseToTime = FALSE;
-
-    // Set 'From' to one day back and 'To' to the current date
-    SYSTEMTIME st;
-    GetSystemTime(&st);
-    SystemTimeToFileTime(&st, (FILETIME*)&To);
-    From = To - (unsigned __int64)10000000 * 60 * 60 * 24; // one day back
-
-    // internal variables
-    NeedPrepare = FALSE; // in this given situation it is not necessary to call PrepareForTest
-    UseMinTime = FALSE;
-    UseMaxTime = FALSE;
-}
-
-void SizeToBytes(CQuadWord* out, const CQuadWord* in, CFilterCriteriaSizeUnitsEnum units)
-{
-    switch (units)
-    {
-    case fcsuBytes:
-        *out = *in;
-        break;
-    case fcsuKB:
-        out->SetUI64(in->Value * (unsigned __int64)1024);
-        break;
-    case fcsuMB:
-        out->SetUI64(in->Value * (unsigned __int64)1024 * 1024);
-        break;
-    case fcsuGB:
-        out->SetUI64(in->Value * (unsigned __int64)1024 * 1024 * 1024);
-        break;
-    case fcsuTB:
-        out->SetUI64(in->Value * (unsigned __int64)1024 * 1024 * 1024 * 1024);
-        break;
-    case fcsuPB:
-        out->SetUI64(in->Value * (unsigned __int64)1024 * 1024 * 1024 * 1024 * 1024);
-        break;
-    case fcsuEB:
-        out->SetUI64(in->Value * (unsigned __int64)1024 * 1024 * 1024 * 1024 * 1024 * 1024);
-        break;
-    default:
-    {
-        TRACE_E("Unknown units=" << units);
-    }
-    }
-}
-
-// returns the maximum number that still fits into CQuadWord after conversion to bytes
-void MaxSizeForUnits(CQuadWord* out, CFilterCriteriaSizeUnitsEnum units)
-{
-    switch (units)
-    {
-    case fcsuBytes:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff);
-        break;
-    case fcsuKB:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff / ((unsigned __int64)1024));
-        break;
-    case fcsuMB:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff / ((unsigned __int64)1024 * 1024));
-        break;
-    case fcsuGB:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff / ((unsigned __int64)1024 * 1024 * 1024));
-        break;
-    case fcsuTB:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff / ((unsigned __int64)1024 * 1024 * 1024 * 1024));
-        break;
-    case fcsuPB:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff / ((unsigned __int64)1024 * 1024 * 1024 * 1024 * 1024));
-        break;
-    case fcsuEB:
-        out->SetUI64((unsigned __int64)0xffffffffffffffff / ((unsigned __int64)1024 * 1024 * 1024 * 1024 * 1024 * 1024));
-        break;
-    default:
-    {
-        TRACE_E("Unknown units=" << units);
-    }
-    }
-}
-
-// returns the maximum number that after conversion to seconds still fits into unsigned __int64
-void MaxTimeForUnits(unsigned __int64* out, CFilterCriteriaTimeUnitsEnum units)
-{
-    // we'll only handle searching 300 years back :)
-    switch (units)
-    {
-    case fctuSeconds:
-        *out = (unsigned __int64)300 * 365 * 24 * 60 * 60;
-        break;
-    case fctuMinutes:
-        *out = (unsigned __int64)300 * 365 * 24 * 60;
-        break;
-    case fctuHours:
-        *out = (unsigned __int64)300 * 365 * 24;
-        break;
-    case fctuDays:
-        *out = (unsigned __int64)300 * 365;
-        break;
-    case fctuWeeks:
-        *out = (unsigned __int64)300 * 52;
-        break;
-    case fctuMonths:
-        *out = (unsigned __int64)300 * 12;
-        break;
-    case fctuYears:
-        *out = (unsigned __int64)300;
-        break;
-    default:
-    {
-        TRACE_E("Unknown units=" << units);
-    }
-    }
-}
-
-void CFilterCriteria::PrepareForTest()
-{
-    UseMinTime = FALSE;
-    UseMaxTime = FALSE;
-
-    // determine sizes in bytes
-    if (UseMinSize)
-        SizeToBytes(&MinSizeBytes, &MinSize, MinSizeUnits);
-
-    if (UseMaxSize)
-        SizeToBytes(&MaxSizeBytes, &MaxSize, MaxSizeUnits);
-
-    if (TimeMode == fctmDuring)
-    {
-        SYSTEMTIME st; // 'st' can be modified, see the reset of hours, minutes, and seconds
-        GetLocalTime(&st);
-        // weekday is redundant information; we will not work with it
-        st.wDayOfWeek = 0;
-        SYSTEMTIME stCurrent = st; // current time that we won't modify
-
-        unsigned __int64 offset = 0;
-        switch (DuringTimeUnits)
-        {
-        case fctuSeconds:
-        {
-            offset = DuringTime.Value * (unsigned __int64)10000000;
-            break;
-        }
-
-        case fctuMinutes:
-        {
-            offset = DuringTime.Value * (unsigned __int64)10000000 * 60;
-            break;
-        }
-
-        case fctuHours:
-        {
-            offset = DuringTime.Value * (unsigned __int64)10000000 * 60 * 60;
-            break;
-        }
-
-        case fctuDays:
-        case fctuWeeks:
-        {
-            // in the case of days and weeks, the time value does not matter, we go by the date only
-            st.wHour = 0;
-            st.wMinute = 0;
-            st.wSecond = 0;
-            st.wMilliseconds = 0;
-
-            unsigned __int64 days;
-            if (DuringTimeUnits == fctuDays)
-                days = DuringTime.Value; // days
-            else
-                days = DuringTime.Value * 7; // weeks
-
-            offset = days * (unsigned __int64)10000000 * 60 * 60 * 24;
-
-            break;
-        }
-
-        case fctuMonths:
-        case fctuYears:
-        {
-            // in the case of months and years, the time value does not matter, we go by the date only
-            st.wHour = 0;
-            st.wMinute = 0;
-            st.wSecond = 0;
-            st.wMilliseconds = 0;
-
-            if (DuringTimeUnits == fctuMonths)
-            {
-                unsigned __int64 i;
-                for (i = 0; i < DuringTime.Value; i++)
-                {
-                    // we go back by one month
-                    if (st.wMonth > 1)
-                        st.wMonth--;
-                    else
-                    {
-                        // January -> December and one year back
-                        st.wMonth = 12;
-                        st.wYear--;
-                    }
-                }
-            }
-            else
-                st.wYear = st.wYear - (WORD)DuringTime.Value;
-
-            // if the day does not exist, we move back to an existing one
-            if (st.wMonth >= 1 && st.wMonth <= 12)
-            {
-                int maxDay = DaysPerMonth[st.wMonth - 1];
-                if (IsLeapYear(st.wYear) && st.wMonth == 2)
-                    maxDay++; // February has one extra day in a leap year
-                if (st.wDay > maxDay)
-                    st.wDay = maxDay;
-            }
-            break;
-        }
-        }
-
-        if (SystemTimeToFileTime(&st, (FILETIME*)&MinTime))
-        {
-            MinTime -= offset;
-            UseMinTime = TRUE;
-        }
-        if (SystemTimeToFileTime(&stCurrent, (FILETIME*)&MaxTime))
-        {
-            // since 2.52b1, we do not include future files in "Modified during" (reported by users)
-            UseMaxTime = TRUE;
-        }
-    }
-
-    if (TimeMode == fctmFromTo)
-    {
-        if (UseFromDate)
-        {
-            SYSTEMTIME st;
-            if (FileTimeToSystemTime((FILETIME*)&From, &st))
-            {
-                st.wMilliseconds = 0; // the control returns suspicious values, so we trim them
-                if (!UseFromTime)
-                {
-                    st.wHour = 0;
-                    st.wMinute = 0;
-                    st.wSecond = 0;
-                }
-                if (SystemTimeToFileTime(&st, (FILETIME*)&MinTime))
-                {
-                    UseMinTime = TRUE;
-                }
-            }
-        }
-
-        if (UseToDate)
-        {
-            SYSTEMTIME st;
-            if (FileTimeToSystemTime((FILETIME*)&To, &st))
-            {
-                st.wMilliseconds = 0; // the control returns suspicious values, so we trim them
-                if (!UseToTime)
-                {
-                    st.wHour = 23;
-                    st.wMinute = 59;
-                    st.wSecond = 59;
-                }
-                if (SystemTimeToFileTime(&st, (FILETIME*)&MaxTime))
-                {
-                    // we want to be the absolute maximum time, sticking right at the very end of the interval
-                    // at the resolution of FILETIME
-                    MaxTime += 9999999; // almost one second
-
-                    UseMaxTime = TRUE;
-                }
-            }
-        }
-    }
-
-    NeedPrepare = FALSE;
-}
-
-BOOL CFilterCriteria::Test(DWORD attributes, const CQuadWord* size, const FILETIME* modified)
-{
-    if (NeedPrepare)
-        TRACE_E("You must call PrepareForTest before Test method is called");
-
-    // Attributes
-    BOOL ok = ((attributes & AttributesMask) == (AttributesValue & AttributesMask));
-
-    // Size Min/Max
-    if (ok && (UseMinSize || UseMaxSize))
-    {
-        if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-        {
-            // it's a directory, so we'll skip it
-            ok = FALSE;
-        }
-        else
-        {
-            // it's a file, so we can compare its size
-            if (UseMinSize)
-                ok = *size >= MinSizeBytes;
-            if (ok && UseMaxSize)
-                ok = *size <= MaxSizeBytes;
-        }
-    }
-
-    // Date & Time
-    if (ok && TimeMode != fctmIgnore)
-    {
-        unsigned __int64 time;
-        if (!FileTimeToLocalFileTime(modified, (FILETIME*)&time))
-            time = 0; // in case of an error, set to zero (so that the behavior is deterministic)
-
-        if (UseMinTime)
-            ok = time >= MinTime;
-
-        if (ok && UseMaxTime)
-            ok = time <= MaxTime;
-    }
-
-    return ok;
-}
+// Reset, PrepareForTest, Test and the description are SalFilterCriteria's (common/FilterCriteria.h)
 
 std::wstring CFilterCriteria::GetAdvancedDescription(BOOL& dirty)
 {
-    int count = 1;
-
-    PrepareForTest();
-
-    std::wstring description = LoadStrW(IDS_FFA_OPTIONS);
-
-    if (AttributesMask != 0)
-    {
-        description += LoadStrW(IDS_FFA_ATTRIBUTES);
-        description += L": ";
-        if (AttributesMask & FILE_ATTRIBUTE_ARCHIVE)
-            description += AttributesValue & FILE_ATTRIBUTE_ARCHIVE ? L"+A" : L"-A";
-        if (AttributesMask & FILE_ATTRIBUTE_READONLY)
-            description += AttributesValue & FILE_ATTRIBUTE_READONLY ? L"+R" : L"-R";
-        if (AttributesMask & FILE_ATTRIBUTE_HIDDEN)
-            description += AttributesValue & FILE_ATTRIBUTE_HIDDEN ? L"+H" : L"-H";
-        if (AttributesMask & FILE_ATTRIBUTE_SYSTEM)
-            description += AttributesValue & FILE_ATTRIBUTE_SYSTEM ? L"+S" : L"-S";
-        if (AttributesMask & FILE_ATTRIBUTE_COMPRESSED)
-            description += AttributesValue & FILE_ATTRIBUTE_COMPRESSED ? L"+C" : L"-C";
-        if (AttributesMask & FILE_ATTRIBUTE_ENCRYPTED)
-            description += AttributesValue & FILE_ATTRIBUTE_ENCRYPTED ? L"+E" : L"-E";
-        if (AttributesMask & FILE_ATTRIBUTE_DIRECTORY)
-            description += AttributesValue & FILE_ATTRIBUTE_DIRECTORY ? L"+D" : L"-D";
-        count++;
-    }
-
-    if (UseMinSize || UseMaxSize)
-    {
-        if (count > 1)
-            description += L", ";
-        description += LoadStrW(IDS_FFA_SIZE);
-        count++;
-    }
-
-    if (TimeMode != fctmIgnore)
-    {
-        if (count > 1)
-            description += L", ";
-        if (TimeMode == fctmFromTo || DuringTimeUnits >= fctuDays)
-            description += LoadStrW(IDS_FFA_DATE);
-        else
-            description += LoadStrW(IDS_FFA_TIME);
-        count++;
-    }
-
-    if (TimeMode == fctmFromTo &&
-        (UseFromTime || UseToTime))
-    {
-        if (count > 1)
-            description += L", ";
-        description += LoadStrW(IDS_FFA_TIME);
-        count++;
-    }
-
-    if (count == 1)
-        description = LoadStrW(IDS_FFA_NONE);
-
-    dirty = count > 1;
-    return description;
-}
-
-std::array<std::uint64_t, 17> CFilterCriteria::PersistentValues() const
-{
-    return {AttributesMask, AttributesValue, static_cast<std::uint64_t>(UseMinSize != 0), MinSize.Value,
-        static_cast<std::uint64_t>(MinSizeUnits), static_cast<std::uint64_t>(UseMaxSize != 0), MaxSize.Value,
-        static_cast<std::uint64_t>(MaxSizeUnits), static_cast<std::uint64_t>(TimeMode), DuringTime.Value,
-        static_cast<std::uint64_t>(DuringTimeUnits), static_cast<std::uint64_t>(UseFromDate != 0),
-        static_cast<std::uint64_t>(UseFromTime != 0),
-        TimeMode == fctmFromTo && (UseFromDate || UseFromTime) ? From : 0,
-        static_cast<std::uint64_t>(UseToDate != 0), static_cast<std::uint64_t>(UseToTime != 0),
-        TimeMode == fctmFromTo && (UseToDate || UseToTime) ? To : 0};
+    SalFilterCriteriaTexts texts;
+    texts.options = LoadStrW(IDS_FFA_OPTIONS);
+    texts.attributes = LoadStrW(IDS_FFA_ATTRIBUTES);
+    texts.size = LoadStrW(IDS_FFA_SIZE);
+    texts.date = LoadStrW(IDS_FFA_DATE);
+    texts.time = LoadStrW(IDS_FFA_TIME);
+    texts.none = LoadStrW(IDS_FFA_NONE);
+    return Description(texts, dirty);
 }
 
 BOOL CFilterCriteria::Save(HKEY hKey)
 {
-    BOOL saved = TRUE;
-    // space optimization in the Registry: we store only "non-default values"
-    // before saving, it is necessary to clear the key where we will store the data
-    CFilterCriteria def;
-
-    // Attributes
-    if (AttributesMask != def.AttributesMask)
-        saved = SetValueW(hKey, FILTERCRITERIA_ATTRIBUTESMASK_REG, REG_DWORD, &AttributesMask, sizeof(DWORD)) && saved;
-    if (AttributesValue != def.AttributesValue)
-        saved = SetValueW(hKey, FILTERCRITERIA_ATTRIBUTESVALUE_REG, REG_DWORD, &AttributesValue, sizeof(DWORD)) && saved;
-
-    // Size Min/Max
-    if (UseMinSize != def.UseMinSize)
-        saved = SetValueW(hKey, FILTERCRITERIA_USEMINSIZE_REG, REG_DWORD, &UseMinSize, sizeof(DWORD)) && saved;
-    if (MinSize != def.MinSize)
-    {
-        saved = SetValueW(hKey, FILTERCRITERIA_MINSIZELO_REG, REG_DWORD, &MinSize.LoDWord, sizeof(DWORD)) && saved;
-        saved = SetValueW(hKey, FILTERCRITERIA_MINSIZEHI_REG, REG_DWORD, &MinSize.HiDWord, sizeof(DWORD)) && saved;
-    }
-    if (MinSizeUnits != def.MinSizeUnits)
-        saved = SetValueW(hKey, FILTERCRITERIA_MINSIZEUNITS_REG, REG_DWORD, &MinSizeUnits, sizeof(DWORD)) && saved;
-    if (UseMaxSize != def.UseMaxSize)
-        saved = SetValueW(hKey, FILTERCRITERIA_USEMAXSIZE_REG, REG_DWORD, &UseMaxSize, sizeof(DWORD)) && saved;
-    if (MaxSize != def.MaxSize)
-    {
-        saved = SetValueW(hKey, FILTERCRITERIA_MAXSIZELO_REG, REG_DWORD, &MaxSize.LoDWord, sizeof(DWORD)) && saved;
-        saved = SetValueW(hKey, FILTERCRITERIA_MAXSIZEHI_REG, REG_DWORD, &MaxSize.HiDWord, sizeof(DWORD)) && saved;
-    }
-    if (MaxSizeUnits != def.MaxSizeUnits)
-        saved = SetValueW(hKey, FILTERCRITERIA_MAXSIZEUNITS_REG, REG_DWORD, &MaxSizeUnits, sizeof(DWORD)) && saved;
-
-    // Date & Time
-    if (TimeMode != def.TimeMode)
-        saved = SetValueW(hKey, FILTERCRITERIA_TIMEMODE_REG, REG_DWORD, &TimeMode, sizeof(DWORD)) && saved;
-    if (DuringTime != def.DuringTime)
-    {
-        saved = SetValueW(hKey, FILTERCRITERIA_DURINGTIMELO_REG, REG_DWORD, &DuringTime.LoDWord, sizeof(DWORD)) && saved;
-        saved = SetValueW(hKey, FILTERCRITERIA_DURINGTIMEHI_REG, REG_DWORD, &DuringTime.HiDWord, sizeof(DWORD)) && saved;
-    }
-    if (DuringTimeUnits != def.DuringTimeUnits)
-        saved = SetValueW(hKey, FILTERCRITERIA_DURINGUNITS_REG, REG_DWORD, &DuringTimeUnits, sizeof(DWORD)) && saved;
-    if (UseFromDate != def.UseFromDate)
-        saved = SetValueW(hKey, FILTERCRITERIA_USEFROMDATE_REG, REG_DWORD, &UseFromDate, sizeof(DWORD)) && saved;
-    if (UseFromTime != def.UseFromTime)
-        saved = SetValueW(hKey, FILTERCRITERIA_USEFROMTIME_REG, REG_DWORD, &UseFromTime, sizeof(DWORD)) && saved;
-
-    // note: starting with 2.53 we'll "forget" the times in disabled FROM/TO controls (see TimeMode == fctmFromTo condition)
-    // if users request a return to the old behavior, we could by default disable the checkboxes in the Date controls,
-    // which would not meet the UseFromDate/UseToDate condition; we would enable the checkbox only when the user enables the control via radio buttons
-    if (From != def.From && TimeMode == fctmFromTo && (UseFromDate || UseFromTime)) // there's no point in storing times when they are not used (controls would insert the current time)
-    {
-        saved = SetValueW(hKey, FILTERCRITERIA_FROMLO_REG, REG_DWORD, &(((FILETIME*)&From)->dwLowDateTime), sizeof(DWORD)) && saved;
-        saved = SetValueW(hKey, FILTERCRITERIA_FROMHI_REG, REG_DWORD, &(((FILETIME*)&From)->dwHighDateTime), sizeof(DWORD)) && saved;
-    }
-    if (UseToDate != def.UseToDate)
-        saved = SetValueW(hKey, FILTERCRITERIA_USETODATE_REG, REG_DWORD, &UseToDate, sizeof(DWORD)) && saved;
-    if (UseToTime != def.UseToTime)
-        saved = SetValueW(hKey, FILTERCRITERIA_USETOTIME_REG, REG_DWORD, &UseToTime, sizeof(DWORD)) && saved;
-    if (To != def.To && TimeMode == fctmFromTo && (UseToDate || UseToTime)) // there's no point in storing times when they are not used (controls would insert the current time)
-    {
-        saved = SetValueW(hKey, FILTERCRITERIA_TOLO_REG, REG_DWORD, &(((FILETIME*)&To)->dwLowDateTime), sizeof(DWORD)) && saved;
-        saved = SetValueW(hKey, FILTERCRITERIA_TOHI_REG, REG_DWORD, &(((FILETIME*)&To)->dwHighDateTime), sizeof(DWORD)) && saved;
-    }
-    return saved;
+    // space optimization in the Registry: we store only "non-default values"; before saving, it is
+    // necessary to clear the key where we will store the data (the values in common/FilterCriteria.h,
+    // the Qt frontend's too)
+    if (gRegistry != NULL)
+        SaveTo(*gRegistry, hKey);
+    return TRUE;
 }
 
 BOOL CFilterCriteria::Load(HKEY hKey)
 {
-    // Attributes
-    GetValueW(hKey, FILTERCRITERIA_ATTRIBUTESMASK_REG, REG_DWORD, &AttributesMask, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_ATTRIBUTESVALUE_REG, REG_DWORD, &AttributesValue, sizeof(DWORD));
-
-    // Size Min/Max
-    GetValueW(hKey, FILTERCRITERIA_USEMINSIZE_REG, REG_DWORD, &UseMinSize, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_MINSIZELO_REG, REG_DWORD, &MinSize.LoDWord, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_MINSIZEHI_REG, REG_DWORD, &MinSize.HiDWord, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_MINSIZEUNITS_REG, REG_DWORD, &MinSizeUnits, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_USEMAXSIZE_REG, REG_DWORD, &UseMaxSize, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_MAXSIZELO_REG, REG_DWORD, &MaxSize.LoDWord, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_MAXSIZEHI_REG, REG_DWORD, &MaxSize.HiDWord, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_MAXSIZEUNITS_REG, REG_DWORD, &MaxSizeUnits, sizeof(DWORD));
-    // Date & Time
-    GetValueW(hKey, FILTERCRITERIA_TIMEMODE_REG, REG_DWORD, &TimeMode, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_DURINGTIMELO_REG, REG_DWORD, &DuringTime.LoDWord, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_DURINGTIMEHI_REG, REG_DWORD, &DuringTime.HiDWord, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_DURINGUNITS_REG, REG_DWORD, &DuringTimeUnits, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_USEFROMDATE_REG, REG_DWORD, &UseFromDate, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_USEFROMTIME_REG, REG_DWORD, &UseFromTime, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_FROMLO_REG, REG_DWORD, &(((FILETIME*)&From)->dwLowDateTime), sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_FROMHI_REG, REG_DWORD, &(((FILETIME*)&From)->dwHighDateTime), sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_USETODATE_REG, REG_DWORD, &UseToDate, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_USETOTIME_REG, REG_DWORD, &UseToTime, sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_TOLO_REG, REG_DWORD, &(((FILETIME*)&To)->dwLowDateTime), sizeof(DWORD));
-    GetValueW(hKey, FILTERCRITERIA_TOHI_REG, REG_DWORD, &(((FILETIME*)&To)->dwHighDateTime), sizeof(DWORD));
-
-    NeedPrepare = TRUE;
-
-    return TRUE;
-}
-
-BOOL CFilterCriteria::LoadOld(HKEY hKey)
-{
-    // attributes
-    int archive = 2;
-    int readOnly = 2;
-    int hidden = 2;
-    int system = 2;
-    int compressed = 2;
-    int directory = 2;
-
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_ARCHIVE_REG, REG_DWORD, &archive, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_READONLY_REG, REG_DWORD, &readOnly, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_HIDDEN_REG, REG_DWORD, &hidden, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_SYSTEM_REG, REG_DWORD, &system, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_COMPRESSED_REG, REG_DWORD, &compressed, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_DIRECTORY_REG, REG_DWORD, &directory, sizeof(DWORD));
-
-    AttributesMask = 0;
-    AttributesValue = 0;
-
-    if (archive != 2)
-    {
-        AttributesMask |= FILE_ATTRIBUTE_ARCHIVE;
-        if (archive == 1)
-            AttributesValue |= FILE_ATTRIBUTE_ARCHIVE;
-    }
-
-    if (readOnly != 2)
-    {
-        AttributesMask |= FILE_ATTRIBUTE_READONLY;
-        if (readOnly == 1)
-            AttributesValue |= FILE_ATTRIBUTE_READONLY;
-    }
-
-    if (hidden != 2)
-    {
-        AttributesMask |= FILE_ATTRIBUTE_HIDDEN;
-        if (hidden == 1)
-            AttributesValue |= FILE_ATTRIBUTE_HIDDEN;
-    }
-
-    if (system != 2)
-    {
-        AttributesMask |= FILE_ATTRIBUTE_SYSTEM;
-        if (system == 1)
-            AttributesValue |= FILE_ATTRIBUTE_SYSTEM;
-    }
-
-    if (compressed != 2)
-    {
-        AttributesMask |= FILE_ATTRIBUTE_COMPRESSED;
-        if (compressed == 1)
-            AttributesValue |= FILE_ATTRIBUTE_COMPRESSED;
-    }
-
-    if (directory != 2)
-    {
-        AttributesMask |= FILE_ATTRIBUTE_DIRECTORY;
-        if (directory == 1)
-            AttributesValue |= FILE_ATTRIBUTE_DIRECTORY;
-    }
-
-    // size
-    UseMinSize = FALSE;
-    UseMaxSize = FALSE;
-
-    int sizeAction = 0;
-    CQuadWord size = CQuadWord(0, 0);
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_SIZEACTION_REG, REG_DWORD, &sizeAction, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_SIZELO_REG, REG_DWORD, &size.LoDWord, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_SIZEHI_REG, REG_DWORD, &size.HiDWord, sizeof(DWORD));
-
-    switch (sizeAction) // size:
-    {
-    case 1: // greater than
-    {
-        UseMinSize = TRUE;
-        MinSize.SetUI64(size.Value + (unsigned __int64)1);
-        MinSizeUnits = fcsuBytes;
-        break;
-    }
-
-    case 2: // greater or equal to
-    {
-        UseMinSize = TRUE;
-        MinSize = size;
-        MinSizeUnits = fcsuBytes;
-        break;
-    }
-
-    case 3: // equal to
-    {
-        UseMinSize = TRUE;
-        MinSize = size;
-        MinSizeUnits = fcsuBytes;
-        UseMaxSize = TRUE;
-        MaxSize = size;
-        MaxSizeUnits = fcsuBytes;
-        break;
-    }
-
-    case 4: // smaller or equal to
-    {
-        UseMaxSize = TRUE;
-        MaxSize = size;
-        MaxSizeUnits = fcsuBytes;
-        break;
-    }
-
-    case 5: // smaller than
-    {
-        UseMaxSize = TRUE;
-        if (size.Value > (unsigned __int64)0)
-            MaxSize.SetUI64(size.Value - (unsigned __int64)1);
-        MaxSizeUnits = fcsuBytes;
-        break;
-    }
-    }
-
-    // date/time
-    UseFromDate = FALSE;
-    UseToDate = FALSE;
-    int dateAction = 0;
-    int day = 1;
-    int month = 1;
-    int year = 1601;
-    int timeAction = 0;
-    int hour = 0;
-    int minute = 0;
-    int second = 0;
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_DATEACTION_REG, REG_DWORD, &dateAction, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_DAY_REG, REG_DWORD, &day, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_MONTH_REG, REG_DWORD, &month, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_YEAR_REG, REG_DWORD, &year, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_TIMEACTION_REG, REG_DWORD, &timeAction, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_HOUR_REG, REG_DWORD, &hour, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_MINUTE_REG, REG_DWORD, &minute, sizeof(DWORD));
-    GetValueW(hKey, OLD_FINDOPTIONSITEM_SECOND_REG, REG_DWORD, &second, sizeof(DWORD));
-
-    SYSTEMTIME st;
-    ZeroMemory(&st, sizeof(st));
-    st.wYear = year;
-    st.wMonth = month;
-    st.wDay = day;
-    st.wHour = hour;
-    st.wMinute = minute;
-    st.wSecond = second;
-
-    switch (dateAction)
-    {
-    case 1: // older than
-    case 2: // older or equal to
-    {
-        if (timeAction == 0)
-        {
-            st.wHour = 0;
-            st.wMinute = 0;
-            st.wSecond = 0;
-        }
-        if (SystemTimeToFileTime(&st, (FILETIME*)&To))
-        {
-            UseToDate = TRUE;
-            if (timeAction == 1)
-                UseToTime = TRUE;
-            if (dateAction == 1) // older than
-            {
-                if (timeAction == 1)
-                    To -= (unsigned __int64)10000000; // second
-                else
-                    To -= (unsigned __int64)10000000 * 60 * 60 * 24; // day
-            }
-        }
-        break;
-    }
-
-    case 3: // equal to
-    {
-        if (timeAction == 0)
-        {
-            st.wHour = 0;
-            st.wMinute = 0;
-            st.wSecond = 0;
-        }
-        if (SystemTimeToFileTime(&st, (FILETIME*)&From))
-        {
-            To = From;
-            UseFromDate = TRUE;
-            UseToDate = TRUE;
-
-            if (timeAction == 1)
-            {
-                UseFromTime = TRUE;
-                UseToTime = TRUE;
-            }
-        }
-        break;
-    }
-
-    case 4: // newer or equal to
-    case 5: // newer than
-    {
-        if (timeAction == 0)
-        {
-            st.wHour = 0;
-            st.wMinute = 0;
-            st.wSecond = 0;
-        }
-        if (SystemTimeToFileTime(&st, (FILETIME*)&From))
-        {
-            UseFromDate = TRUE;
-            if (timeAction == 1)
-                UseFromTime = TRUE;
-            if (dateAction == 5) // newer than
-            {
-                if (timeAction == 1)
-                    From += (unsigned __int64)10000000; // second
-                else
-                    From += (unsigned __int64)10000000 * 60 * 60 * 24; // day
-            }
-        }
-        break;
-    }
-    }
-
-    if (UseFromDate || UseToDate)
-        TimeMode = fctmFromTo;
-
+    if (gRegistry != NULL)
+        LoadFrom(*gRegistry, hKey);
     NeedPrepare = TRUE;
     return TRUE;
 }
@@ -1778,12 +975,12 @@ void CFilterCriteriaDialog::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataToWindow)
     {
         SYSTEMTIME st;
-        FileTimeToSystemTime((FILETIME*)&Data->From, &st);
+        SalFileTimeToSystemTime((FILETIME*)&Data->From, &st);
         DateTime_SetSystemtime(GetDlgItem(HWindow, IDC_FFA_FROM_DATE),
                                Data->UseFromDate ? GDT_VALID : GDT_NONE, &st);
         DateTime_SetSystemtime(GetDlgItem(HWindow, IDC_FFA_FROM_TIME),
                                Data->UseFromTime ? GDT_VALID : GDT_NONE, &st);
-        FileTimeToSystemTime((FILETIME*)&Data->To, &st);
+        SalFileTimeToSystemTime((FILETIME*)&Data->To, &st);
         DateTime_SetSystemtime(GetDlgItem(HWindow, IDC_FFA_TO_DATE),
                                Data->UseToDate ? GDT_VALID : GDT_NONE, &st);
         DateTime_SetSystemtime(GetDlgItem(HWindow, IDC_FFA_TO_TIME),
@@ -1809,7 +1006,7 @@ void CFilterCriteriaDialog::Transfer(CTransferInfo& ti)
             st.wSecond = 0;
         }
         st.wMilliseconds = 0;
-        if (!SystemTimeToFileTime(&st, (FILETIME*)&Data->From))
+        if (!SalSystemTimeToFileTime(&st, (FILETIME*)&Data->From))
             Data->From = (unsigned __int64)0; // error for validation
 
         Data->UseToDate = DateTime_GetSystemtime(GetDlgItem(HWindow, IDC_FFA_TO_DATE), &st) == GDT_VALID;
@@ -1827,7 +1024,7 @@ void CFilterCriteriaDialog::Transfer(CTransferInfo& ti)
             st.wSecond = 0;
         }
         st.wMilliseconds = 0;
-        if (!SystemTimeToFileTime(&st, (FILETIME*)&Data->To))
+        if (!SalSystemTimeToFileTime(&st, (FILETIME*)&Data->To))
             Data->To = (unsigned __int64)0; // error for validation
     }
 

@@ -9,8 +9,6 @@
 
 namespace sally::plugin_actions
 {
-// Compiled separately into each provider DLL. Nothing in this C++ helper is
-// exported: only the versioned C tables cross the optional SDK boundary.
 struct ActionConnection
 {
     SallyActionHostV1 Host{};

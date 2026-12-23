@@ -31,6 +31,9 @@
 #include "common/unicode/AnsiFallbackPolicy.h"
 #include "common/IEnvironment.h"
 #include "common/text/CaseFolding.h"
+#include "common/DiskListing.h"
+#include "common/PathModel.h"
+#include "common/PaneListing.h"
 
 //
 // ****************************************************************************
@@ -117,7 +120,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
     // icon-cache cleanup
     SleepIconCacheThread();
     IconCache->Release();
-    EndOfIconReadingTime = GetTickCount() - 10000;
+    EndOfIconReadingTime = SalGetTickCount() - 10000;
     StopThumbnailLoading = FALSE; // icon-cache is cleaned, the period of impossibility of using data about "thumbnail-loaders" in icon-cache ends
 
     TemporarilySimpleIcons = FALSE;
@@ -263,33 +266,12 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
             }
         }
         //--- reading directory content
-        BOOL upDir;
-        BOOL UNCRootUpDir = FALSE;
-        if (GetPathW()[0] == '\\' && GetPathW()[1] == '\\')
-        {
-            if (GetPathW()[2] == '.' && GetPathW()[3] == '\\' && GetPathW()[4] != 0 && GetPathW()[5] == ':') // "\\.\C:\" type path
-            {
-                upDir = wcslen(GetPathW()) > 7;
-            }
-            else // UNC path
-            {
-                const wchar_t* s2 = GetPathW() + 2;
-                while (*s2 != 0 && *s2 != '\\')
-                    s2++;
-                if (*s2 != 0)
-                    s2++;
-                while (*s2 != 0 && *s2 != '\\')
-                    s2++;
-                upDir = (*s2 == '\\' && *(s2 + 1) != 0);
-                if (!upDir && Plugins.GetFirstNethoodPluginFSName())
-                {
-                    upDir = TRUE;
-                    UNCRootUpDir = TRUE;
-                }
-            }
-        }
-        else
-            upDir = wcslen(GetPathW()) > 3;
+        // ".." below a root; on a UNC share's root when a Network plugin can go up (the Windows
+        // path rules, common/PathModel.h)
+        bool uncRootUpDir = false;
+        BOOL upDir = PathHasUpDir(PathFlavor::Windows, GetPathW(), Plugins.GetFirstNethoodPluginFSName() != FALSE,
+                                  &uncRootUpDir);
+        BOOL UNCRootUpDir = uncRootUpDir;
 
         if (filesOnly) upDir = FALSE;
         CALL_STACK_MESSAGE1("CFilesWindow::ReadDirectory::disk2");
@@ -309,6 +291,31 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
         file.CutToClip = 0;
         file.IconOverlayIndex = ICONOVERLAYINDEX_NOTUSED;
         file.IconOverlayDone = 0;
+        // each entry is described by the shared step (common/PaneListing.h): the
+        // extension, the flags, and Sally's tables asked as before
+        const DiskListingEntry* describedEntry = NULL; // the folder's entry, or passEntry for ".." and redirected dirs
+        DiskListingEntry passEntry;
+        PaneRowValue row;
+        PaneEntryDetail rowDetail;
+        PaneDescribeOptions describeOptions;
+        describeOptions.sortDirsByExt = Configuration.SortDirsByExt != FALSE;
+        // the rules that keep an entry out (common/PaneFilter.h, shared with the Qt panes)
+        PaneFilterOptions paneFilter;
+        paneFilter.hideHiddenAndSystem = Configuration.NotHiddenSystemFiles != FALSE;
+        if (FilterEnabled)
+        {
+            paneFilter.mask = std::shared_ptr<const MaskGroup>(&Filter.Masks(), [](const MaskGroup*) {}); // the panel's own
+            paneFilter.maskFolds = CMaskGroup::NativeFolds();
+        }
+        paneFilter.hiddenName = [this](bool isDir, const wchar_t* name) { return HiddenNames.Contains(isDir, name) != FALSE; };
+        PaneDescribeLookups describeLookups;
+        describeLookups.fold = [](const std::wstring& text) { return sally::text::Fold(text); };
+        describeLookups.isArchive = [](const std::wstring& name)
+        { return PackerFormatConfig.PackIsArchive(name.c_str(), (int)name.size()) != 0; };
+        describeLookups.isAssociated = [&](const std::wstring& foldedExtension)
+        { return Associations.IsAssociated(foldedExtension.c_str(), addtoIconCache, iconSize) != FALSE; };
+        if (testShares)
+            describeLookups.isShared = [](const std::wstring& name) { return Shares.SearchW(name.c_str()) != FALSE; };
         int len;
 #ifndef _WIN64
         int foundWin64RedirectedDirs = 0;
@@ -323,45 +330,100 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
 
         DWORD lastEscCheckTime;
         //lastEscCheckTime = GetTickCount() - 200;  // the first ESC will go immediately
-        lastEscCheckTime = GetTickCount(); // the first ESC will go after 200 ms -- it's a protection
+        lastEscCheckTime = SalGetTickCount(); // the first ESC will go after 200 ms -- it's a protection
                                            // against the cancel prompt for listing after the user
                                            // has closed a dialog (e.g. Files/Security/*) by Esc and
                                            // in the panel there was a network drive (and during the
                                            // opened dialog the user switched to Salamander and back,
                                            // so that there was a refresh of the directory)
 
-        BOOL isUpDir = FALSE;
         WIN32_FIND_DATAW fileDataW;
-        const wchar_t* s = NULL;
         wchar_t* st = NULL;
         HANDLE search;
+        BOOL firstPass = TRUE; // the folder's entries; FALSE: the passes adding ".." or a win64 redirected dir
         IFileSystem* fileSystem = GetPanelFileSystem();
-        size_t readyAt = 0;
-        const HANDLE readyHandle = reinterpret_cast<HANDLE>(&readyAt);
-        const auto nextReady = [&](WIN32_FIND_DATAW* data) {
-            if (readyAt == readyListing->Entries.size()) { SetLastError(ERROR_NO_MORE_FILES); return FALSE; }
-            const auto& entry = readyListing->Entries[readyAt++];
-            if (entry.name.size() >= _countof(data->cFileName)) { SetLastError(ERROR_FILENAME_EXCED_RANGE); return FALSE; }
-            *data = {};
-            std::copy(entry.name.begin(), entry.name.end(), data->cFileName);
-            data->dwFileAttributes = entry.attributes; data->dwReserved0 = entry.reparseTag;
-            data->nFileSizeLow = static_cast<DWORD>(entry.size); data->nFileSizeHigh = static_cast<DWORD>(entry.size >> 32);
-            data->ftCreationTime = entry.creationTime; data->ftLastAccessTime = entry.lastAccessTime; data->ftLastWriteTime = entry.lastWriteTime;
-            return TRUE;
+        // check ESC - doesn't user want to interrupt reading? Asked by the provider for each entry
+        // before it is kept: TRUE stops, keeping what was read
+        auto userStopsReading = [&]() -> bool
+        {
+            if (SalGetTickCount() - lastEscCheckTime >= 200) // 5 times per second
+            {
+                if (UserWantsToCancelSafeWaitWindow())
+                {
+                    MSG msg; // remove buffered ESC
+                    while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
+                        ;
+
+                    SetCurrentDirectoryToSystem();
+                    RefreshListBox(0, -1, -1, FALSE, FALSE);
+
+                    PromptResult resBut = gPrompter->AskYesNoCancel(LoadStrW(IDS_QUESTION), LoadStrW(IDS_READDIRTERMINATED));
+                    UpdateWindow(MainWindow->HWindow);
+
+                    WaitForESCRelease();
+                    WaitForESCReleaseBeforeTestingESC = FALSE; // another waiting makes no sense
+                    GetAsyncKeyState(VK_ESCAPE);               // new init GetAsyncKeyState - see help
+
+                    if (resBut.type == PromptResult::kYes)
+                        return true; // finish reading
+                    if (resBut.type == PromptResult::kNo)
+                    {
+                        if (GetMonitorChanges()) // need to suppress monitoring of changes (autorefresh)
+                        {
+                            DetachDirectory((CFilesWindow*)this);
+                            SetMonitorChanges(FALSE); // the changes won't be monitored anymore
+                        }
+
+                        SetSuppressAutoRefresh(TRUE);
+                    }
+                }
+                lastEscCheckTime = SalGetTickCount();
+            }
+            return false;
         };
-        const auto closeInput = [&](HANDLE handle) { if (handle != readyHandle) SalLPFindClose(handle); };
-        const auto nextInput = [&](HANDLE handle, WIN32_FIND_DATAW* data) {
-            return handle == readyHandle ? nextReady(data) : SalLPFindNextFile(handle, data);
-        };
+        // the folder's entries through the shared provider (common/DiskListing.h: IFileSystem's
+        // FindFirstFile/FindNextFile), or from an already-completed readyListing, then described and filtered below
+        DiskListing listing;
         if (readyListing)
         {
-            search = nextReady(&fileDataW) ? readyHandle : INVALID_HANDLE_VALUE;
-            if (search == INVALID_HANDLE_VALUE && GetLastError() == ERROR_NO_MORE_FILES) SetLastError(ERROR_FILE_NOT_FOUND);
+            if (readyListing->Entries.empty())
+            {
+                listing.status = DiskListingStatus::Failed;
+                listing.osError = ERROR_FILE_NOT_FOUND;
+            }
+            else
+            {
+                listing.status = DiskListingStatus::Complete;
+                listing.entries.reserve(readyListing->Entries.size());
+                for (const auto& entry : readyListing->Entries)
+                {
+                    if (entry.name.size() >= _countof(fileDataW.cFileName))
+                    {
+                        listing.status = DiskListingStatus::PartialError;
+                        listing.osError = ERROR_FILENAME_EXCED_RANGE;
+                        break;
+                    }
+                    WIN32_FIND_DATAW data = {};
+                    std::copy(entry.name.begin(), entry.name.end(), data.cFileName);
+                    data.dwFileAttributes = entry.attributes;
+                    data.dwReserved0 = entry.reparseTag;
+                    data.nFileSizeLow = static_cast<DWORD>(entry.size);
+                    data.nFileSizeHigh = static_cast<DWORD>(entry.size >> 32);
+                    data.ftCreationTime = {static_cast<DWORD>(entry.creationTime), static_cast<DWORD>(entry.creationTime >> 32)};
+                    data.ftLastAccessTime = {static_cast<DWORD>(entry.lastAccessTime), static_cast<DWORD>(entry.lastAccessTime >> 32)};
+                    data.ftLastWriteTime = {static_cast<DWORD>(entry.lastWriteTime), static_cast<DWORD>(entry.lastWriteTime >> 32)};
+                    listing.entries.push_back(DiskListingEntryOf(data));
+                }
+            }
         }
-        else search = SalFindFirstFileHW(fileNameW.c_str(), &fileDataW);
-        if (search == INVALID_HANDLE_VALUE)
+        else
         {
-            DWORD err = GetLastError();
+            listing = ListDiskDirectory(fileNameW, *fileSystem, 0, userStopsReading);
+        }
+        size_t nextEntry = 0;
+        if (listing.status == DiskListingStatus::Failed)
+        {
+            DWORD err = listing.osError;
             DestroySafeWaitWindow();
             if (err == ERROR_FILE_NOT_FOUND || err == ERROR_NO_MORE_FILES)
             {
@@ -454,49 +516,20 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
         {
             BOOL testFindNextErr;
             testFindNextErr = TRUE;
-            do
+            if (listing.status == DiskListingStatus::Cancelled)
+                NumberOfItemsInCurDir++; // the entry read when the user stopped: counted, not kept (as before)
+            while (nextEntry < listing.entries.size())
             {
+                describedEntry = &listing.entries[nextEntry++];
+                DiskListingFindData(*describedEntry, fileDataW);
                 NumberOfItemsInCurDir++;
 
-                // test ESC - doesn't user want to interrupt reading?
-                if (!readyListing && GetTickCount() - lastEscCheckTime >= 200) // 5 times per second
+                // ESC is checked while the entries are described too (one loop before the provider):
+                // the same check on the same 200 ms clock
+                if (!readyListing && userStopsReading())
                 {
-                    if (UserWantsToCancelSafeWaitWindow())
-                    {
-                        MSG msg; // remove buffered ESC
-                        while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
-                            ;
-
-                        SetCurrentDirectoryToSystem();
-                        RefreshListBox(0, -1, -1, FALSE, FALSE);
-
-                        PromptResult resBut = gPrompter->AskYesNoCancel(LoadStrW(IDS_QUESTION), LoadStrW(IDS_READDIRTERMINATED));
-                        UpdateWindow(MainWindow->HWindow);
-
-                        WaitForESCRelease();
-                        WaitForESCReleaseBeforeTestingESC = FALSE; // another waiting makes no sense
-                        GetAsyncKeyState(VK_ESCAPE);               // new init GetAsyncKeyState - see help
-
-                        if (resBut.type == PromptResult::kYes)
-                        {
-                            testFindNextErr = FALSE;
-                            break; // finish reading
-                        }
-                        else
-                        {
-                            if (resBut.type == PromptResult::kNo)
-                            {
-                                if (GetMonitorChanges()) // need to suppress monitoring of changes (autorefresh)
-                                {
-                                    DetachDirectory((CFilesWindow*)this);
-                                    SetMonitorChanges(FALSE); // the changes won't be monitored anymore
-                                }
-
-                                SetSuppressAutoRefresh(TRUE);
-                            }
-                        }
-                    }
-                    lastEscCheckTime = GetTickCount();
+                    testFindNextErr = FALSE;
+                    break; // finish reading
                 }
 
                 // This used to build a lossy CP_ACP projection of the real
@@ -510,51 +543,22 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                 len = (int)wcslen(st);
                 BOOL isDir;
                 isDir = (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-                isUpDir = (len == 2 && *st == '.' && *(st + 1) == '.');
-                if (filesOnly && (isDir || (len == 1 && *st == L'.'))) continue;
                 //--- handling of "." and ".." and hidden/system files (file "." is not ignored, FLAME spyware uses these files, so let them be visible)
-                if (len == 0 || len == 1 && *st == '.' && isDir ||
-                    ((isRootPath || !isDir ||
-                      CQuadWord(fileDataW.ftLastWriteTime.dwLowDateTime, // date on ".." is older or equal to 1.1.1980, we better read it later "properly"
-                                fileDataW.ftLastWriteTime.dwHighDateTime) <= CQuadWord(2148603904, 27846551)) &&
-                     isUpDir))
+                if (PaneSkipsEntry(*describedEntry, isRootPath != FALSE, filesOnly != FALSE))
                     continue;
 
-                if (Configuration.NotHiddenSystemFiles &&
-                    !IsFilePlaceholderW(&fileDataW) && // placeholder is hidden, but Explorer shows it normally, so we will show it normally too
-                    (fileDataW.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) &&
-                    (len != 2 || *st != '.' || *(st + 1) != '.'))
-                { // skip hidden/system file/directory
-                    if (isDir)
-                        HiddenDirsCount++;
-                    else
-                        HiddenFilesCount++;
-                    HiddenDirsFilesReason |= HIDDEN_REASON_ATTRIBUTE;
-                    continue;
-                }
-                //--- applying filter to files
-                // wide: matching against ansiFileName (the CP_ACP best-fit mirror,
-                // possibly '?'-mangled) let a filter mask wrongly hide/show non-ASCII names, since
-                // '?' is itself a mask wildcard. AgreeMasks self-computes the extension the same
-                // way when passed NULL, so match the true wide name directly.
-                if (FilterEnabled && !isDir)
-                {
-                    if (!Filter.AgreeMasks(fileDataW.cFileName, NULL))
-                    {
-                        HiddenFilesCount++;
-                        HiddenDirsFilesReason |= HIDDEN_REASON_FILTER;
-                        continue;
-                    }
-                }
-
-                //--- if the name is occupied in the array HiddenNames, we will discard it
-                if (!PreparingNewLocation && HiddenNames.Contains(isDir, st))
+                // hidden/system (a placeholder is hidden, but Explorer shows it normally, so we do too;
+                // ".." never), the filter (files only, matched against the real wide name), the
+                // hidden names - in that order (common/PaneFilter.h)
+                const std::uint32_t hiddenReason =
+                    PaneDiskFilterReason(st, len, fileDataW.dwFileAttributes, IsFilePlaceholderW(&fileDataW) != FALSE, paneFilter);
+                if (hiddenReason != 0)
                 {
                     if (isDir)
                         HiddenDirsCount++;
                     else
                         HiddenFilesCount++;
-                    HiddenDirsFilesReason |= HIDDEN_REASON_HIDECMD;
+                    HiddenDirsFilesReason |= hiddenReason;
                     continue;
                 }
 
@@ -564,10 +568,9 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                 file.Name = (wchar_t*)malloc((len + 1) * sizeof(wchar_t)); // allocation
                 if (file.Name == NULL)
                 {
-                    if (search != NULL)
+                    if (firstPass) // the wait window is up (the provider has closed its search)
                     {
                         DestroySafeWaitWindow();
-                        closeInput(search);
                     }
                     TRACE_E(LOW_MEMORY);
                     SetCurrentDirectoryToSystem();
@@ -582,40 +585,16 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                 memmove(file.Name, st, (len + 1) * sizeof(wchar_t)); // copy of text
                 file.NameLen = len;
 
-                //--- extension
-                if (!Configuration.SortDirsByExt && (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) // this is ptDisk
-                {
-                    file.Ext = file.Name + file.NameLen; // directories have no extension
-                }
-                else
-                {
-                    s = st + len;
-                    while (--s >= st && *s != '.')
-                        ;
-                    if (s >= st)
-                        file.Ext = file.Name + (s - st + 1); // ".cvspass" in Windows is an extension ...
-                                                             //          if (s > st) file.Ext = file.Name + (s - st + 1);
-                    else
-                        file.Ext = file.Name + file.NameLen;
-                }
+                //--- extension, flags (the shared description)
+                row = DescribeDiskEntry(*describedEntry, describeOptions, describeLookups, &rowDetail);
+                file.Ext = file.Name + row.extOffset; // ".cvspass" in Windows is an extension; directories have none unless sorted by it
                 //--- others
                 file.Size = CQuadWord(fileDataW.nFileSizeLow, fileDataW.nFileSizeHigh);
                 file.Attr = fileDataW.dwFileAttributes;
                 file.LastWrite = fileDataW.ftLastWriteTime;
-                // placeholder is hidden, but Explorer shows it normally, so we will show it normally too (without ghosted icon)
-                file.Hidden = (file.Attr & FILE_ATTRIBUTE_HIDDEN) && !IsFilePlaceholderW(&fileDataW) ? 1 : 0;
-
-                file.IsOffline = !isUpDir && (file.Attr & FILE_ATTRIBUTE_OFFLINE) ? 1 : 0;
-                if (testShares && (file.Attr & FILE_ATTRIBUTE_DIRECTORY)) // this is ptDisk
-                {
-                    // Was a UseWideName()/NameW ternary whose comment
-                    // argued the narrow arm was faithful. Both members were deleted at
-                    // P1.3 ("NameW is GONE", spl_com.h) - Name is the wide name now, so
-                    // there is one arm and no choice to make.
-                    file.Shared = Shares.SearchW(file.Name);
-                }
-                else
-                    file.Shared = 0;
+                file.Hidden = row.hidden ? 1 : 0;   // a placeholder is hidden, but Explorer shows it normally, so we do too
+                file.IsOffline = row.offline ? 1 : 0;
+                file.Shared = row.shared ? 1 : 0;   // directories, when the drive's shares are checked
 
                 if (fileDataW.cAlternateFileName[0] != 0)
                 {
@@ -627,10 +606,9 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                     if (file.DosName == NULL)
                     {
                         free(file.Name);
-                        if (search != NULL)
+                        if (firstPass) // the wait window is up (the provider has closed its search)
                         {
                             DestroySafeWaitWindow();
-                            closeInput(search);
                         }
                         TRACE_E(LOW_MEMORY);
                         SetCurrentDirectoryToSystem();
@@ -651,12 +629,12 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                     file.Association = 0;
                     file.Archive = 0;
 #ifndef _WIN64
-                    file.IsLink = (isWin64RedirectedDir || (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || // CAUTION: pseudo-directory must have IsLink set, otherwise ContainsWin64RedirectedDir must be changed
+                    file.IsLink = (isWin64RedirectedDir || row.link || // CAUTION: pseudo-directory must have IsLink set, otherwise ContainsWin64RedirectedDir must be changed
                                    isWindows64BitDir && file.NameLen == 8 && StrICmpW(file.Name, L"system32") == 0)
                                       ? 1
                                       : 0; // system32 directory in 32-bit Salamander is link to SysWOW64 + win64 redirected-dir + volume mount point or junction point = show directory with link overlay
 #else                                      // _WIN64
-                    file.IsLink = (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ? 1 : 0; // volume mount point or junction point = show directory with link overlay
+                    file.IsLink = row.link ? 1 : 0; // volume mount point or junction point = show directory with link overlay
 #endif                                     // _WIN64
                     if (len == 2 && *st == '.' && *(st + 1) == '.')
                     { // handling ".."
@@ -683,10 +661,9 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                     if (!Dirs->IsGood())
                     {
                         Dirs->ResetState();
-                        if (search != NULL)
+                        if (firstPass) // the wait window is up (the provider has closed its search)
                         {
                             DestroySafeWaitWindow();
-                            closeInput(search);
                         }
                         SetCurrentDirectoryToSystem();
                         Files->DestroyMembers();
@@ -700,81 +677,25 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                 }
                 else
                 {
-                    if (s >= st) // an extension exists
-                    {
-                        // sally::text::Fold UPPERCASES - it is a comparison key, not a
-                        // display form - and CAssociations stores its extensions folded
-                        // the same way, so the lookups below are ordinal-correct. The
-                        // literals must be folded too: spelled in lower case they never
-                        // matched, which cost .lnk/.pif/.url their link overlay and cost
-                        // .scr/.pif/.lnk their icon-cache handling.
-                        const std::wstring foldedExtension = sally::text::Fold(s + 1);
-                        const wchar_t* extension = foldedExtension.c_str();
-
-                        if (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
-                            file.IsLink = 1; // if the file is reparse-point (maybe it's not possible at all) = show it with link overlay
-                        else
-                        {
-                            file.IsLink = (wcscmp(extension, L"LNK") == 0 ||
-                                           wcscmp(extension, L"PIF") == 0 ||
-                                           wcscmp(extension, L"URL") == 0)
-                                              ? 1
-                                              : 0;
-                        }
-
-                        if (PackerFormatConfig.PackIsArchive(file.Name, file.NameLen)) // is it an archive which we can process?
-                        {
-                            file.Association = 1;
-                            file.Archive = 1;
-                            addtoIconCache = FALSE;
-                        }
-                        else
-                        {
-                            file.Association = Associations.IsAssociated(extension, addtoIconCache, iconSize);
-                            file.Archive = 0;
-                            if (wcscmp(extension, L"SCR") == 0 || // few exceptions
-                                wcscmp(extension, L"PIF") == 0)
-                            {
-                                addtoIconCache = TRUE;
-                            }
-                            else
-                            {
-                                if (wcscmp(extension, L"LNK") == 0) // icons via link
-                                {
-                                    std::wstring linkTargetName(file.Name);
-                                    const size_t extensionPos = linkTargetName.find_last_of(L'.');
-                                    if (extensionPos != std::wstring::npos) // ".cvspass" in Windows is an extesion
-                                    {
-                                        linkTargetName.resize(extensionPos);
-                                        if (PackerFormatConfig.PackIsArchive(linkTargetName.c_str())) // is it a link to archive which we can process?
-                                        {
-                                            file.Association = 1;
-                                            file.Archive = 1;
-                                            addtoIconCache = FALSE;
-                                        }
-                                    }
-                                    if (!file.Archive)
-                                        addtoIconCache = TRUE;
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        file.Association = 0;
-                        file.Archive = 0;
-                        file.IsLink = (fileDataW.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ? 1 : 0; // if the file is reparse-point (maybe it's not possible at all) = show it with link overlay
-                        addtoIconCache = FALSE;
-                    }
+                    // link (reparse point, .lnk/.pif/.url), archive (also a .lnk to one) and association
+                    // come from the description, which asked PackerFormatConfig and Associations (the
+                    // latter also sets addtoIconCache)
+                    file.IsLink = row.link ? 1 : 0;
+                    file.Association = row.association ? 1 : 0;
+                    file.Archive = row.archive ? 1 : 0;
+                    if (!rowDetail.hasDot || row.archive)
+                        addtoIconCache = FALSE; // no extension, or an archive: no icon from the cache
+                    else if (rowDetail.foldedExtension == L"SCR" || rowDetail.foldedExtension == L"PIF" || // few exceptions
+                             rowDetail.foldedExtension == L"LNK")                                          // icons via link
+                        addtoIconCache = TRUE;
 
                     Files->Add(file);
                     if (!Files->IsGood())
                     {
                         Files->ResetState();
-                        if (search != NULL)
+                        if (firstPass) // the wait window is up (the provider has closed its search)
                         {
                             DestroySafeWaitWindow();
-                            closeInput(search);
                         }
                         SetCurrentDirectoryToSystem();
                         Files->DestroyMembers();
@@ -937,7 +858,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                             free(iconData.NameAndData);
                     }
                 }
-                if (search == NULL)
+                if (!firstPass)
                 {
                     testFindNextErr = FALSE;
 #ifndef _WIN64
@@ -945,16 +866,13 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
 #endif                     // _WIN64
                     break; // the second pass (adding ".." or win64 redirected-dir)
                 }
-            } while (nextInput(search, &fileDataW));
-            DWORD err = GetLastError();
-
-            if (search != NULL) // the first pass
-            {
-                DestroySafeWaitWindow();
-                closeInput(search);
             }
+            DWORD err = listing.osError;
 
-            if (testFindNextErr && err != ERROR_NO_MORE_FILES)
+            if (firstPass) // the first pass (the provider has closed its search)
+                DestroySafeWaitWindow();
+
+            if (testFindNextErr && listing.status == DiskListingStatus::PartialError)
             {
                 SetCurrentDirectoryToSystem();
                 RefreshListBox(0, -1, -1, FALSE, FALSE);
@@ -985,25 +903,26 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
                 ltNone.wSecond = 0;
                 ltNone.wMilliseconds = 0;
                 FILETIME ft;
-                SystemTimeToFileTime(&ltNone, &ft);
-                LocalFileTimeToFileTime(&ft, &fileDataW.ftCreationTime);
-                LocalFileTimeToFileTime(&ft, &fileDataW.ftLastAccessTime);
-                LocalFileTimeToFileTime(&ft, &fileDataW.ftLastWriteTime);
+                SalSystemTimeToFileTime(&ltNone, &ft);
+                SalLocalFileTimeToFileTime(&ft, &fileDataW.ftCreationTime);
+                SalLocalFileTimeToFileTime(&ft, &fileDataW.ftLastAccessTime);
+                SalLocalFileTimeToFileTime(&ft, &fileDataW.ftLastWriteTime);
 
                 fileDataW.nFileSizeHigh = 0;
                 fileDataW.nFileSizeLow = 0;
                 fileDataW.dwReserved0 = fileDataW.dwReserved1 = 0;
             }
             else
-                closeInput(search);
-            search = NULL;                                               // the second/third pass
+                SalLPFindClose(search);
+            firstPass = FALSE;                                           // the second/third pass
             fileDataW.dwFileAttributes |= FILE_ATTRIBUTE_DIRECTORY;      // this is ptDisk
             fileDataW.dwFileAttributes &= ~FILE_ATTRIBUTE_REPARSE_POINT; // need to remove flag FILE_ATTRIBUTE_REPARSE_POINT, otherwise link overlay will be on ".."
             wcscpy(fileDataW.cFileName, L"..");
             fileDataW.cAlternateFileName[0] = 0;
             st = fileDataW.cFileName;
             len = 2;
-            isUpDir = TRUE;
+            passEntry = DiskListingEntryOf(fileDataW); // described like a read entry
+            describedEntry = &passEntry;
             goto ADD_ITEM;
         }
 
@@ -1040,10 +959,11 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
             }
 
             isWin64RedirectedDir = TRUE;
-            search = NULL; // the second/third pass...
+            firstPass = FALSE; // the second/third pass...
             st = fileDataW.cFileName;
             len = (int)wcslen(st);
-            isUpDir = FALSE;
+            passEntry = DiskListingEntryOf(fileDataW); // described like a read entry
+            describedEntry = &passEntry;
             goto ADD_ITEM;
         }
         if (foundWin64RedirectedDirs >= 10)
@@ -1090,67 +1010,7 @@ BOOL CFilesWindow::ReadDirectory(HWND parent, BOOL isRefresh, const sally::tree:
     return TRUE;
 }
 
-// sorts array Dirs and Files independently on global variables
-void SortFilesAndDirectories(CFilesArray* files, CFilesArray* dirs, CSortType sortType, BOOL reverseSort, BOOL sortDirsByName)
-{
-    CALL_STACK_MESSAGE1("SortDirectoryAux()");
-
-    // CAUTION: must correspond to sort-code in RefreshDirectory, ChangeSortType and CompareDirectories !!!
-
-    if (dirs->Count > 0)
-    {
-        BOOL hasRoot = (dirs->At(0).NameLen == 2 && dirs->At(0).Name[0] == '.' &&
-                        dirs->At(0).Name[1] == '.'); // root directory
-        int firstIndex = hasRoot ? 1 : 0;
-        if (dirs->Count - firstIndex > 1) // if there's one item only, there's nothing to sort
-        {
-            switch (sortType)
-            {
-            case stName:
-                SortNameExt(*dirs, firstIndex, dirs->Count - 1, reverseSort);
-                break;
-            case stExtension:
-                SortExtName(*dirs, firstIndex, dirs->Count - 1, reverseSort);
-                break;
-            case stTime:
-            {
-                if (sortDirsByName)
-                    SortNameExt(*dirs, firstIndex, dirs->Count - 1, FALSE);
-                else
-                    SortTimeNameExt(*dirs, firstIndex, dirs->Count - 1, reverseSort);
-                break;
-            }
-            case stSize:
-                SortSizeNameExt(*dirs, firstIndex, dirs->Count - 1, reverseSort);
-                break;
-            case stAttr:
-                SortAttrNameExt(*dirs, firstIndex, dirs->Count - 1, reverseSort);
-                break;
-            }
-        }
-    }
-    if (files->Count > 1)
-    {
-        switch (sortType)
-        {
-        case stName:
-            SortNameExt(*files, 0, files->Count - 1, reverseSort);
-            break;
-        case stExtension:
-            SortExtName(*files, 0, files->Count - 1, reverseSort);
-            break;
-        case stTime:
-            SortTimeNameExt(*files, 0, files->Count - 1, reverseSort);
-            break;
-        case stSize:
-            SortSizeNameExt(*files, 0, files->Count - 1, reverseSort);
-            break;
-        case stAttr:
-            SortAttrNameExt(*files, 0, files->Count - 1, reverseSort);
-            break;
-        }
-    }
-}
+// SortFilesAndDirectories: common/PanelSort.cpp
 
 void CFilesWindow::SortDirectory(CFilesArray* files, CFilesArray* dirs)
 {
@@ -1316,7 +1176,7 @@ BOOL AddWin64RedirectedDirAux(const wchar_t* path, const wchar_t* subDir, const 
                 {
                     if (deleteIndex != -1)
                         dirs->Delete(deleteIndex); // there's is a directory here, we will delete it, redirected-dir has priority (redirector ignores this directory)
-                    lstrcpynW(fileData->cFileName, redirectedDirLastComp, _countof(fileData->cFileName));
+                    SalStrCopyN(fileData->cFileName, redirectedDirLastComp, _countof(fileData->cFileName));
                     fileData->cAlternateFileName[0] = 0;
 
                     if (CutDirectoryW(findPath)) // find out if there's a directory with the same name as redirected-dir on the disk (it does not need to be in the 'dirs' array, e.g. because of the command "Hide Selected Names")
@@ -2192,7 +2052,8 @@ void CFilesWindow::UpdateDriveIcon(BOOL check)
                 const std::wstring root = GetRootPath(GetPathW());
                 HICON hIcon = GetDriveIconW(root.c_str(), type, TRUE);
                 DirectoryLine->SetDriveIcon(hIcon);
-                HANDLES(DestroyIcon(hIcon));
+                if (hIcon != NULL)
+                    HANDLES(DestroyIcon(hIcon));
             }
             // 2.5RC3: the button in drive bars must be set even if directory line is disabled
             MainWindow->UpdateDriveBars(); // press the correct disk in drive bar

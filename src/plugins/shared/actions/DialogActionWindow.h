@@ -12,8 +12,6 @@
 
 namespace sally::plugin_actions
 {
-// One instance owns a dialog or active property page. Input hooks and native
-// system-menu presentation stay on that endpoint's UI thread.
 struct DialogActionIdentity
 {
     const wchar_t* Id;
@@ -30,9 +28,6 @@ public:
     using Availability = std::function<bool(unsigned)>;
     using Execution = std::function<SallyActionStatusV1(unsigned)>;
     ~DialogActionWindow() { Close(); }
-    // Opt in only when CanRun can query through this helper's own modal
-    // palette; custom native modal ownership remains protected. Older hosts
-    // and providers without the per-window marker retain snapshot queries.
     bool Initialize(std::shared_ptr<const ActionConnection> connection, HWND endpoint, const wchar_t* context, const wchar_t* paletteLabel,
         unsigned paletteCommand, CommandLookup byCommand, AdapterLookup byAdapter,
         Snapshot snapshot, Availability available, Execution execute, bool fileDialog = false, ExtraKey extraKey = {}, bool keyboardHooks = true, bool livePaletteQueries = false);
@@ -40,8 +35,6 @@ public:
     bool SetContext(const wchar_t* context);
     void Observe() noexcept;
     void SetInputStarted(std::function<void()> callback) { InputStarted = std::move(callback); }
-    // A native tool/editor may own additional keys while active. Its priority
-    // is stronger than an action binding or an eligible legacy alias.
     void SetProtectedKeys(ExtraKey policy) { ProtectedKeys = std::move(policy); }
     void SetStateInvalidator(std::function<void()> invalidator) { StateInvalidator = std::move(invalidator); }
     void TrackListSelectionWrites() noexcept { ListSelectionWrites = true; }
@@ -87,6 +80,7 @@ public:
     bool HandleMessage(const MSG& message) noexcept;
     bool CopyInvocationOrigin(SallyActionOriginV1& origin) const noexcept;
     std::wstring MenuLabel(unsigned command, const wchar_t* label, const wchar_t* context = nullptr) const;
+    static bool OnThisThread(HWND window) noexcept;
     static ActionState::Fields Controls(HWND window, std::initializer_list<unsigned> ids);
 private:
     static SallyActionStatusV1 SALLY_ACTION_CALL Capture(void*, SallyActionStateV1*);

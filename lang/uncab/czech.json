@@ -1,0 +1,130 @@
+{
+  "format": "sally-lang/1",
+  "module": "uncab",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\uncab.atp", "textVersion": "1.27", "version": "1,2,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCAB", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatek paměti.", "translated": true},
+    "IDS_UNKNOWN": {"text": "Vyskytla se neznámá chyba.", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Vyberte adresář", "translated": true},
+    "IDS_LIST": {"text": "Položku z archivu nelze přidat do výpisu souborů.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahování CAB archivu - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "připravuji data a vytvářím adresáře...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahuji...", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahuji: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Nelze získat ukazatel souboru: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Nelze zapsat soubor:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Nelze nastavit ukazatel souboru: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nelze dokončit operaci, kvůli příliš dlouhému názvu cesty.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nelze dokončit operaci, kvůli příliš dlouhé masce.", "translated": true},
+    "IDS_EXPIRE": {"text": "Promiňte, plugin vypršel. Prosím prohlédněte naší web stránku pro novější verzi.", "translated": true},
+    "IDS_UNABLECREATE": {"text": "Nelze vytvořit nebo otevřít soubor.", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Nelze číst soubor.", "translated": true},
+    "IDS_CABINET_NOT_FOUND": {"text": "Cabinet nenalezen.", "translated": true},
+    "IDS_NOT_A_CABINET": {"text": "Cabinet nemá správný formát.", "translated": true},
+    "IDS_UNKNOWN_CABINET_VERSION": {"text": "Cabinet má neznámé číslo verze.", "translated": true},
+    "IDS_CORRUPT_CABINET": {"text": "Cabinet je poškozený.", "translated": true},
+    "IDS_BAD_COMPR_TYPE": {"text": "Neznámý typ komprimace v cabinet adresáři.", "translated": true},
+    "IDS_MDI_FAIL": {"text": "Selhala dekomprimace dat z cabinet souboru.", "translated": true},
+    "IDS_RESERVE_MISMATCH": {"text": "Cabinety nemají nastavenu stejnou rezervní velikost.", "translated": true},
+    "IDS_USER_ABORT": {"text": "Přerušeno uživatelem.", "translated": true},
+    "IDS_BROWSEFOLDERTEXT": {"text": "Vybraný adresář obsahuje '%s'.", "translated": true},
+    "IDS_WRONG_CABINET": {"text": "Neplatný cabinet soubor.", "translated": true},
+    "IDS_NOTFOUND": {"text": "Soubor nenalezen.", "translated": true},
+    "IDS_SKIPPING": {"text": "přeskakuji soubor", "translated": true},
+    "IDS_NEXTVOLTEXT": {
+      "text": "Prosím vložte disketu se svazkem cabinetu číslo %d nebo najděte příslušný cabinet soubor na disku.\n\nKlikněte na OK, pokud je připraven.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prohlíží a extrahuje CAB archivy.", "translated": true},
+    "IDS_ABOUT": {"text": "O pluginu", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paleta příkazů", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Další svazek cabinetu",
+      "translated": true,
+      "size": [226, 122],
+      "controls": {
+        "IDC_TEXT": {"text": "", "translated": true, "rect": [12, 9, 203, 32]},
+        "IDC_STATIC_1": {"text": "Název disku:", "translated": true, "rect": [12, 48, 45, 8]},
+        "IDC_DISKNAME": {"text": "", "translated": true, "rect": [58, 48, 157, 8]},
+        "IDC_STATIC_2": {"text": "Název CABu:", "translated": true, "rect": [12, 59, 45, 8]},
+        "IDC_CABNAME": {"text": "", "translated": true, "rect": [58, 59, 157, 8]},
+        "IDC_STATIC_3": {"text": "&Cesta:", "translated": true, "rect": [12, 70, 24, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 80, 187, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [202, 80, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [111, 103, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [165, 103, 50, 14]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [6, 97, 214, 1]}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Chyba",
+      "translated": true,
+      "size": [350, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Název:", "translated": true, "rect": [4, 10, 26, 8]},
+        "IDS_FILENAME": {"text": "", "translated": true, "rect": [34, 10, 309, 8]},
+        "IDC_STATIC_2": {"text": "Chyba:", "translated": true, "rect": [4, 23, 26, 8]},
+        "IDC_STATIC_3": {
+          "text": "Soubor nemůže být extrahován, protože je pokračující z předchozího svazku. Pro extrahování tohoto souboru musíte začít svazkem, v kterém soubor začíná.",
+          "translated": true,
+          "rect": [34, 23, 309, 16]
+        },
+        "IDC_DONTSHOW": {"text": "&Příště nezobrazovat.", "translated": true, "rect": [34, 44, 183, 12]},
+        "IDSKIP": {"text": "Přes&kočit", "translated": true, "rect": [86, 63, 55, 14]},
+        "IDALL": {"text": "Přeskočit &vše", "translated": true, "rect": [147, 63, 55, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [208, 63, 55, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "UnCAB - Konfigurace",
+      "translated": true,
+      "size": [225, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "z předchozího svazku.", "translated": true},
+        "IDC_SKIPCONTINUED": {
+          "text": "&Při extrahování automaticky přeskočit soubory pokračující",
+          "translated": true,
+          "rect": [12, 10, 203, 12]
+        },
+        "IDC_STATIC_2": {"text": "obsah archivu.", "translated": true},
+        "IDC_NOVOLATTENTION": {
+          "text": "&Nezobrazovat upozornění, pokud nemůže být vypsán celý",
+          "translated": true,
+          "rect": [12, 32, 205, 12]
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 213, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [60, 66, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [115, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnCAB - Upozornění",
+      "translated": true,
+      "size": [223, 108],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Ne všechny soubory ve více-svazkovém archivu můžou být vypsány (a zobrazeny v panelu), protože nelze nalézt některý svazek archivu.",
+          "translated": true,
+          "rect": [11, 9, 203, 24]
+        },
+        "IDC_STATIC_2": {
+          "text": "Pro výpis celého obsahu archivu zkopírujte všechny svazky archivu do stejného adresáře a otevřete první svazek.",
+          "translated": true,
+          "rect": [11, 40, 203, 16]
+        },
+        "IDC_DONTSHOW": {"text": "&Příště nezobrazovat", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [5, 83, 212, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [164, 90, 50, 14]}
+      }
+    }
+  }
+}

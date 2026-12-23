@@ -26,11 +26,11 @@ CSTR::CSTR()
     char charTable[256];
     for (i = 0; i < 256; i++)
     {
-        LowerCase[i] = (char)(UINT_PTR)CharLowerA((LPSTR)i);
-        UpperCase[i] = (char)(UINT_PTR)CharUpperA((LPSTR)i);
+        LowerCase[i] = (char)(UINT_PTR)SalCharLowerA((LPSTR)i);
+        UpperCase[i] = (char)(UINT_PTR)SalCharUpperA((LPSTR)i);
         charTable[i] = (unsigned char)i;
     }
-    if (!GetStringTypeA(LOCALE_USER_DEFAULT, CT_CTYPE1, charTable, 256, CType))
+    if (!SalGetStringTypeA(LOCALE_USER_DEFAULT, CT_CTYPE1, charTable, 256, CType))
     {
         //TRACE_E("GetStringTypeA failed. Last Error = " << GetLastError());
     }

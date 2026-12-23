@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <string_view>
 
 namespace sally::configuration
 {
-    // Column widths are stored in unsigned 16-bit fields. Invalid or transient
-    // edit text must never wrap or overwrite the last usable value.
     inline bool TryParseColumnWidth(std::wstring_view text, unsigned& width)
     {
         if (!text.empty() && text.front() == L'+')
@@ -26,4 +25,4 @@ namespace sally::configuration
         width = candidate;
         return true;
     }
-} // namespace sally::configuration
+}

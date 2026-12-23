@@ -189,7 +189,7 @@ sequence_comparator(const iterator a, const iterator b)
 class diff_exception : public std::exception
 {
 public:
-    diff_exception() : exception("") {}
+    diff_exception() {}
 };
 
 // ****************************************************************************

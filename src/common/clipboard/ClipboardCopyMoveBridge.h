@@ -24,5 +24,5 @@ namespace sally
 
         bool CreateCopyMoveData(const ClipboardFileTransfer& transfer,
                                 CCopyMoveData** data) noexcept;
-    } // namespace clipboard
-} // namespace sally
+    }
+}

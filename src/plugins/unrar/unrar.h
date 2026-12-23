@@ -5,6 +5,8 @@
 #pragma once
 
 #include "unrardll.h"
+#include <string>
+#include <vector>
 
 /* winnt.h
 #define FILE_ATTRIBUTE_READONLY             0x00000001
@@ -203,8 +205,8 @@ public:
                             const wchar_t* sourceName, const wchar_t* sourceInfo, BOOL* skipped, CQuadWord* allocateWholeFile);
     void DeleteTargetFile();
     void SetTargetAttributes(DWORD attributes);
-    BOOL ConstructMaskArray(TIndirectArray2<wchar_t>& maskArray, const wchar_t* masks);
-    BOOL UnpackWholeArchiveCalculateProgress(TIndirectArray2<wchar_t>& masks);
+    BOOL ConstructMaskArray(std::vector<std::wstring>& maskArray, const wchar_t* masks);
+    BOOL UnpackWholeArchiveCalculateProgress(std::vector<std::wstring>& masks);
 };
 
 class CPluginInterface : public CPluginInterfaceAbstract

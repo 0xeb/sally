@@ -17,6 +17,8 @@
 #include "command_actions_native.h"
 #include "stswnd.h"
 #include "darkmode.h"
+#include "common/ui/CommandLineSpec.h"
+#include "common/CommandLineEdit.h" // CommandLineWindowsLimit
 #include "common/CommandShellService.h"
 #include "common/DiagnosticTextEncoding.h"
 #include "common/clipboard/ClipboardTextPayload.h"
@@ -33,8 +35,8 @@
 namespace
 {
 const COLORREF EDITWND_DARK_BG = RGB(45, 45, 48);
-const COLORREF EDITWND_DARK_INPUT_BG = RGB(30, 30, 30);
-const COLORREF EDITWND_DARK_TEXT = RGB(232, 232, 232);
+const COLORREF EDITWND_DARK_INPUT_BG = RGB(DarkInputBackground.R, DarkInputBackground.G, DarkInputBackground.B);
+const COLORREF EDITWND_DARK_TEXT = RGB(DarkCommandLineText.R, DarkCommandLineText.G, DarkCommandLineText.B);
 const COLORREF EDITWND_DARK_DISABLED_TEXT = RGB(140, 140, 140);
 const COLORREF EDITWND_DARK_BORDER_OUTER = RGB(45, 45, 48);
 const COLORREF EDITWND_DARK_BORDER_INNER = RGB(62, 62, 66);
@@ -132,7 +134,7 @@ EditWordBreakProc(char* text, int current, int textLen, int code)
     {
         do
         {
-            esi = CharPrevA(text, esi);
+            esi = SalCharPrevA(text, esi);
             if (esi == text)
                 break;
             if (!IsCharacterDelimiter(*esi))
@@ -162,7 +164,7 @@ EditWordBreakProc(char* text, int current, int textLen, int code)
             return (int)(esi - text);
         do
         {
-            esi = CharNextA(esi);
+            esi = SalCharNextA(esi);
             if (esi == ebp_10)
                 return (int)(esi - text);
 
@@ -217,7 +219,7 @@ int EditWordBreakCoreW(const wchar_t* wtext, int current, int textLen, int code)
     {
         do
         {
-            esi = CharPrevW(wtext, esi);
+            esi = SalCharPrev(wtext, esi);
             if (esi == wtext)
                 break;
             if (!IsCharacterDelimiterW(*esi))
@@ -247,7 +249,7 @@ int EditWordBreakCoreW(const wchar_t* wtext, int current, int textLen, int code)
             return (int)(esi - wtext);
         do
         {
-            esi = CharNextW(esi);
+            esi = SalCharNext(esi);
             if (esi == endPtr)
                 return (int)(esi - wtext);
 
@@ -405,28 +407,18 @@ BOOL IsChangeDirAttempt(const wchar_t* text)
 
 int GetCmdLineLimit()
 {
-    /*
-  Measured limits when launching via COMSPEC:
-    (4094 + length of the exe string)  W2K (not dependent on COMSPEC length)
-    (8190 + length of the exe string)  XP (not dependent on COMSPEC length)
-    8156                             Vista + Win7 with COMSPEC=C:\Windows\system32\cmd.exe (depends on COMSPEC lenght: longer COMSPEC = smaller limit)
-*/
-
+    // The command the shell gets, "<COMSPEC>" /K "<line>", fits the longest command cmd.exe takes
+    // (measured on Vista and Windows 7: 8156 with COMSPEC=C:\Windows\system32\cmd.exe, less with a
+    // longer COMSPEC); the formula and its numbers: CommandLineWindowsLimit.
+    // ;! TODO 8192: SALCMDLINE_MAXLEN, the plugin interface's longest command line, hard-coded; every limit returned here stays below it
 #if SALCMDLINE_MAXLEN != 8192 // maximum value that GetCmdLineLimit() can return
 #pragma message(__FILE__ " ERROR: SALCMDLINE_MAXLEN != 8192. SALCMDLINE_MAXLEN and GetCmdLineLimit() must contain the same maximal value!")
 #endif
-
-    if (WindowsXP64AndLater) // XP64 + Vista + Win7 + ...
-    {
-        CommandShellRequest request;
-        CommandShellPolicyResult policy = gCommandShellService != NULL
-                                              ? gCommandShellService->GetPolicyInfo(request)
-                                              : CommandShellPolicyResult::Error(ERROR_INVALID_PARAMETER);
-        int comspecLen = policy.success ? (int)policy.info.quotedComspec.length() : 0;
-        return 8191 - comspecLen - 6; // 6 = strlen(" /K ") + 2 (two quotation marks around the command itself)
-    }
-    else
-        return 8192; // XP
+    CommandShellRequest request;
+    CommandShellPolicyResult policy = gCommandShellService != NULL
+                                          ? gCommandShellService->GetPolicyInfo(request)
+                                          : CommandShellPolicyResult::Error(ERROR_INVALID_PARAMETER);
+    return CommandLineWindowsLimit(policy.success ? policy.info.quotedComspec.length() : 0);
 }
 
 //
@@ -531,7 +523,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         return 0;
                     }
 
-                    panel->UserWorkedOnThisPath = TRUE;
+                    panel->UserWorkedOnThisPath.Mark();
 
                     BOOL setWait = (GetCursor() != LoadCursor(NULL, IDC_WAIT)); // is it already waiting?
                     HCURSOR oldCur;
@@ -582,10 +574,10 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     { // executing commands from FS
                         command = cmdLineW;
 
-                        panel->UserWorkedOnThisPath = TRUE;
+                        panel->UserWorkedOnThisPath.Mark();
 
                         // lower the thread priority to "normal" (so the operations do not burden the machine too much)
-                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                         if (panel->GetPluginFS()->ExecuteCommandLine(HWindow, command, selFrom, selTo))
                         {
@@ -593,7 +585,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                         }
 
                         // increase the thread priority again once the operation has finished
-                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                     }
                 }
 
@@ -691,10 +683,10 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // and then route it so it reaches the window under the cursor as we've always done
 
         // if the message arrived "recently" through the other channel, ignore this one
-        if (MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (GetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
+        if (MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (SalGetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
             return 0;
         MouseWheelMSGThroughHook = FALSE;
-        MouseWheelMSGTime = GetTickCount();
+        MouseWheelMSGTime = SalGetTickCount();
 
         MSG msg;
         DWORD pos = GetMessagePos();
@@ -770,6 +762,7 @@ CEditLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (wParam == VK_SHIFT && firstPress && panel->Dirs->Count + panel->Files->Count > 0)
         {
             panel->SelectItems = !panel->GetSel(panel->FocusedIndex);
+            panel->ShiftRange = PaneShiftBegin(panel->SelectionRows(), panel->FocusedIndex); // the Shift range starts at the caret
         }
 
         if (MainWindow->EditWindow->Dropped())
@@ -1295,7 +1288,7 @@ public:
                     std::wstring text;
                     const DWORD decodeError = UseUnicode
                                                   ? sally::clipboard::DecodeUnicodeClipboardPayload(payload, byteSize, text)
-                                                  : sally::clipboard::DecodeAnsiClipboardPayload(payload, byteSize, GetACP(), text);
+                                                  : sally::clipboard::DecodeAnsiClipboardPayload(payload, byteSize, SalGetACP(), text);
                     if (decodeError == ERROR_SUCCESS && !text.empty())
                         InsertTextW(pt, text.c_str());
                     HANDLES(GlobalUnlock(stgMedium.hGlobal));
@@ -1427,6 +1420,10 @@ BOOL CInnerText::SetText(const wchar_t* txt)
     if (Message == newMessage)
         return FALSE;
     Message = newMessage;
+    // the window's text too: what assistive technology reads as the prompt, the current directory
+    // (the prompt paints Message itself)
+    if (HWindow != NULL)
+        SetWindowTextW(HWindow, Message.c_str());
     return TRUE;
 }
 
@@ -1443,7 +1440,7 @@ int CInnerText::GetNeededWidth()
         GetTextExtentPoint32W(dc, Message.c_str(), (int)Message.size(), &s);
         SelectObject(dc, old);
         HANDLES(ReleaseDC(NULL, dc));
-        return s.cx + TXEL_SPACE;
+        return CommandLinePromptWidth(s.cx, false);
     }
     return 0;
 }
@@ -1502,7 +1499,7 @@ BOOL CEditWindow::Create(HWND hParent, int childID)
         if (Text != NULL)
         {
             if (!Text->Create(L"STATIC",
-                              L"",
+                              Text->GetText(), // the prompt as the window's text
                               WS_VISIBLE | WS_CHILD | SS_RIGHT | SS_NOPREFIX,
                               0, 0, 0, 0,
                               HWindow,
@@ -1585,28 +1582,21 @@ void CEditWindow::SetDirectoryW(const wchar_t* dir)
 
 int CEditWindow::GetNeededHeight()
 {
-    return 2 * (EL_YBORDER + 3) + EnvFontCharHeight;
+    return CommandLineNeededHeight(EnvFontCharHeight);
 }
 
 void CEditWindow::ResizeChilds(int cx, int cy, BOOL repaint)
 {
-    int textWidth;
-    if (Text != NULL && Text->HWindow != NULL)
-    {
-        textWidth = Text->GetNeededWidth();
-        int pulka = (cx - 2 * EL_XBORDER) / 2;
-        if (textWidth > pulka)
-            textWidth = pulka;
-        MoveWindow(Text->HWindow, EL_XBORDER, 4, textWidth,
-                   EnvFontCharHeight, repaint);
-    }
-    else
-        textWidth = 0;
+    const bool haveText = Text != NULL && Text->HWindow != NULL;
+    const CommandLineChildren children = ComputeCommandLineChildren(
+        cx, haveText ? Text->GetNeededWidth() : 0, EnvFontCharHeight, GetSystemMetrics(SM_CXVSCROLL));
+    if (haveText)
+        MoveWindow(Text->HWindow, children.prompt.left, children.prompt.top,
+                   children.prompt.right - children.prompt.left, EnvFontCharHeight, repaint);
 
     if (EditLine != NULL && EditLine->HWindow != NULL)
-        MoveWindow(EditLine->HWindow, EL_XBORDER + textWidth, 4,
-                   cx - 2 * EL_XBORDER - textWidth + 1 - GetSystemMetrics(SM_CXVSCROLL),
-                   EnvFontCharHeight, repaint);
+        MoveWindow(EditLine->HWindow, children.edit.left, children.edit.top,
+                   children.edit.right - children.edit.left, EnvFontCharHeight, repaint);
 }
 
 LRESULT
@@ -1812,8 +1802,8 @@ CEditWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             // so we must manually clear the area between child windows and the
             // combobox edge, otherwise garbage remains there
             (HPEN) SelectObject(hDC, WndPen);
-            Rectangle(hDC, cr.left + EL_XBORDER - 1, cr.top + 4 - 1,
-                      cr.right - GetSystemMetrics(SM_CXVSCROLL) - 1, cr.bottom - 4 + 1);
+            const CommandLineRect clear = CommandLineClearRect(cr.right, cr.bottom, GetSystemMetrics(SM_CXVSCROLL));
+            Rectangle(hDC, clear.left, clear.top, clear.right, clear.bottom);
         }
 
         // if a visual style is active, we won't decorate the button

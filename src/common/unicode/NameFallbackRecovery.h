@@ -10,9 +10,6 @@ namespace sally
 {
 namespace unicode
 {
-// Restores original wide characters when UI text comes back with ANSI fallback
-// placeholders ('?'). We only replace positions that still match the original
-// lossy text to avoid overwriting user edits.
 inline std::wstring RecoverWideCharsFromLossyInput(const std::wstring& edited,
                                                    const std::wstring& originalLossy,
                                                    const std::wstring& originalWide)
@@ -50,5 +47,5 @@ inline std::wstring RecoverWideCharsFromLossyInput(const std::wstring& edited,
 
     return recovered;
 }
-} // namespace unicode
-} // namespace sally
+}
+}

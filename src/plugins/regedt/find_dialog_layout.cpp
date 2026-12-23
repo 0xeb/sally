@@ -6,6 +6,8 @@
 #include "plugindarkmode.h"
 #include "regedt_find_pattern.h"
 #include "regedt_number_parse.h"
+#include "StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 
 int DialogWidth;
 int DialogHeight;
@@ -620,24 +622,11 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         //InstallWordBreakProc(GetDlgItem(HWindow, IDC_PATTERN), TRUE); // install WordBreakProc into the combo box
 
         // assign an icon to the window
-        HICON findIcon = NULL;
-        HINSTANCE iconsDLL = NULL;
-        if (WindowsVistaAndLater)
-            iconsDLL = LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
-        else
-            iconsDLL = LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
-        if (iconsDLL != NULL)
-        {
-            if (WindowsVistaAndLater)
-                findIcon = LoadIcon(iconsDLL, MAKEINTRESOURCE(8));
-            else
-                findIcon = LoadIcon(iconsDLL, MAKEINTRESOURCE(134));
-        }
+        // the bundled find icon (StockIconTable.h)
+        HICON findIcon = LoadIcon(DLLInstance, MAKEINTRESOURCE(StockIconResourceId(StockIconTable, StockIcon::Search)));
         if (findIcon == NULL)
             findIcon = LoadIcon(DLLInstance, MAKEINTRESOURCE(IDI_FIND));
         SendMessage(HWindow, WM_SETICON, ICON_BIG, (LPARAM)findIcon);
-        if (iconsDLL != NULL)
-            FreeLibrary(iconsDLL);
 
         // construct the list view
         List = new CFoundFilesListView(this);

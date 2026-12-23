@@ -1,0 +1,119 @@
+{
+  "format": "sally-lang/1",
+  "module": "uncab",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\uncab.atp", "textVersion": "1.27", "version": "1,2,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCAB", "translated": true},
+    "IDS_LOWMEM": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_UNKNOWN": {"text": "A aparut o eroare necunoscuta.", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Selectează directorul", "translated": true},
+    "IDS_LIST": {"text": "Nu pot adauga la lista de fisiere intrare arhiva.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Dezarhivez Arhiva CAB - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pregatire date si creare directoare...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "dezarhivez...", "translated": true},
+    "IDS_EXTRACTING": {"text": "dezarhivez: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Nu pot obtine pointer fisier: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Nu pot scrie in fisier:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Nu pot seta pointer fisier: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nu pot termina operatiuneadin cauza ca nume cale prea lung.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nu pot termina operatiunea, masca prea lunga.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ne pare rau, plugin a expirat. Va rugam cautati pe web site-ul nostru o versiune mai noua.",
+      "translated": true
+    },
+    "IDS_UNABLECREATE": {"text": "Nu pot crea sau deschide fisier.", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Nu pot citi fisierul.", "translated": true},
+    "IDS_CABINET_NOT_FOUND": {"text": "Nu gasesc cabinet.", "translated": true},
+    "IDS_NOT_A_CABINET": {"text": "Fisierul cabinet nu are format corect.", "translated": true},
+    "IDS_UNKNOWN_CABINET_VERSION": {"text": "Fisierul cabinet are un numar de versiune necunoscut.", "translated": true},
+    "IDS_CORRUPT_CABINET": {"text": "Fisierul cabinet este corupt.", "translated": true},
+    "IDS_BAD_COMPR_TYPE": {"text": "Tip de compresie necunoscut in directorul cabinet.", "translated": true},
+    "IDS_MDI_FAIL": {"text": "Esec de decompresie date din fisierul cabinet.", "translated": true},
+    "IDS_RESERVE_MISMATCH": {"text": "Cabinetele din set nu au aceasi marime RESERVE.", "translated": true},
+    "IDS_USER_ABORT": {"text": "Pauza utilizator.", "translated": true},
+    "IDS_BROWSEFOLDERTEXT": {"text": "Selecteaza un director ce contine '%s'.", "translated": true},
+    "IDS_WRONG_CABINET": {"text": "Fisier cabinet incorect.", "translated": true},
+    "IDS_NOTFOUND": {"text": "Nu gasesc fisierul.", "translated": true},
+    "IDS_SKIPPING": {"text": "sar peste fisier", "translated": true},
+    "IDS_NEXTVOLTEXT": {
+      "text": "Introdu discul cu numarul de volum cabinet %d sau localizeaza fisierul cabinet potrivit pe disc.\n\nApasa OK cand sunteti gata.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage archive CAB.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paletă de comenzi", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Urmatorul volum cabinet",
+      "translated": true,
+      "controls": {
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Nume disc:", "translated": true},
+        "IDC_DISKNAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Nume CAB:", "translated": true, "rect": [12, 59, 41, 8]},
+        "IDC_CABNAME": {"text": "", "translated": true},
+        "IDC_STATIC_3": {"text": "&Cale:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Eroare",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nume:", "translated": true},
+        "IDS_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Eroare:", "translated": true},
+        "IDC_STATIC_3": {
+          "text": "Fisierul nu poate fi extras deoarece continua din volumul precedent. Ca sa extragi acest fisier, trebuie sa pornesti cu volumul de unde incepe fisierul.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "Nu mai afisa acest mesaj alta &data.", "translated": true},
+        "IDSKIP": {"text": "S&ari Peste", "translated": true, "rect": [78, 63, 60, 14]},
+        "IDALL": {"text": "Sari Peste &Tot", "translated": true, "rect": [146, 63, 60, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [214, 63, 60, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configurare UnCAB",
+      "translated": true,
+      "size": [210, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "precedent cand dezarhivezi.", "translated": true},
+        "IDC_SKIPCONTINUED": {"text": "&Automat sari peste fisierele continuate din volumul", "translated": true, "rect": [12, 10, 181, 12]},
+        "IDC_STATIC_2": {"text": "nu poate fi listat.", "translated": true},
+        "IDC_NOVOLATTENTION": {"text": "Nu afisa atentionare can&d tot continutul arhivei", "translated": true, "rect": [12, 32, 170, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 198, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [52, 66, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [107, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnCAB - Atentie",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Nu toate fisierele din arhiva multi-volum pot fi listate (si vazute in panou), deoarece unele volume ale arhivei nu pot fi gasite.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {
+          "text": "Ca sa listezi tot continutul arhivei, copie toate volumele in acelasi director si deschide PRIMUL volum al archivei.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "Nu mai afisa acest mesaj alta &data", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true}
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 
 #include "CoreFindCatalog.h"
 #include "CoreActionCatalog.h"
-#include <windows.h>
+#include "CatalogCodes.h"
 #include "../../resource.rh2"
 #include "../../texts.rh2"
 #include "../../lang/lang.rh"
@@ -139,11 +139,6 @@ std::vector<Action> CoreFindActions()
             if (action.Adapter == command)
                 action.Defaults.push_back({context, {static_cast<std::uint16_t>(key), static_cast<std::uint16_t>(modifiers)}});
     };
-    // These are the actual LVN_KEYDOWN defaults, including both physical aliases
-    // for keys whose old handler ignored the extended-key bit. Escape, Tab and
-    // the context menu stay protected native interactions.
-    // Native WM_HELP handles F1 throughout Find, including its form controls.
-    // Own that default at the parent context so unbinding prevents OS fallback.
     bind(CM_HELP_CONTENTS, VK_F1, 0, L"core.find");
     bind(CM_FIND_VIEW, VK_F3, 0);
     bind(CM_FIND_ALTVIEW, VK_F3, Alt);

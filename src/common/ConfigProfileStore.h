@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "common/ConfigProfile.h"
@@ -7,8 +8,6 @@
 
 namespace sally::profile
 {
-// Registry transport is injected; no windows, prompts or process launch in this layer.
-// An empty name denotes the usual configuration, never a named profile called Default.
 class Store
 {
 public:
@@ -35,4 +34,4 @@ inline std::wstring ResolveStartup(const std::wstring& explicitName, bool specif
         return explicitName.empty() || IsValidProfileName(explicitName) ? explicitName : L"";
     return rememberedExists && IsValidProfileName(remembered) ? remembered : L"";
 }
-} // namespace sally::profile
+}

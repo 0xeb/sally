@@ -5,3 +5,5 @@ Z CHMLIB jsou vyvezene typy do types.h + opravene warningy pretypovani + signed/
 mismatch + presunuty blok s include <window.h>.
 
 Petr
+
+Sally (2026): lzx.c includes <crtdbg.h> only under MSVC, for the POSIX build of chmlib.so.

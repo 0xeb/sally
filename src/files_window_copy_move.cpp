@@ -20,6 +20,7 @@
 #include "filesbox.h"
 #include "ui/IPrompter.h"
 #include "common/unicode/helpers.h"
+#include "common/OperationExecution.h"
 #include "common/unicode/AnsiToolPathPolicy.h"
 #include "common/IFileEnumerator.h" // loss detector
 #include "common/unicode/CopyNamePolicy.h"
@@ -271,7 +272,7 @@ BOOL SnapshotFilterPredicate(const CBuildFilterEntry& entry, void* context)
     data.ftLastWriteTime = entry.LastWrite;
     if (entry.NameW == NULL || entry.NameW[0] == L'\0')
         return FALSE;
-    lstrcpynW(data.cFileName, entry.NameW, MAX_PATH);
+    SalStrCopyN(data.cFileName, entry.NameW, MAX_PATH);
 
     return criteria->AgreeMasksAndAdvanced(&data);
 }
@@ -1001,7 +1002,7 @@ BOOL CanBuildMain2FromSnapshot(BOOL isDiskPanel,
         item.IsDir = isDir;
         item.Size = isDir ? 0 : fileInfo.size;
         item.Attr = attrs;
-        item.LastWrite = fileInfo.lastWriteTime;
+        item.LastWrite = SalToFileTime(fileInfo.lastWriteTime);
         snapshot.Items.push_back(item);
     }
 
@@ -1113,12 +1114,12 @@ void CFilesWindow::Activate(BOOL shares)
 {
     CALL_STACK_MESSAGE_NONE
     //  TRACE_I("CFilesWindow::Activate");
-    LastInactiveRefreshStart = LastInactiveRefreshEnd; // activation cancels information about the last refresh in the inactive window
+    InactiveRefresh.Activated(); // activation cancels information about the last refresh in the inactive window
     BOOL needToRefreshIcons = InactWinOptimizedReading;
     if (Is(ptDisk) || Is(ptZIPArchive)) // disks and archives
     {
         if (!SkipOneActivateRefresh && (!GetNetworkDrive() || !Configuration.DrvSpecRemoteDoNotRefreshOnAct) ||
-            InactiveRefreshTimerSet) // delayed refresh in an inactive window must be performed immediately upon activation
+            InactiveRefresh.TimerSet()) // delayed refresh in an inactive window must be performed immediately upon activation
         {
             DWORD checkPathRet;
             if ((checkPathRet = CheckPath(FALSE)) != ERROR_SUCCESS)
@@ -1138,9 +1139,9 @@ void CFilesWindow::Activate(BOOL shares)
                 }
                 else // another path error, schedule a refresh
                 {
-                    HANDLES(EnterCriticalSection(&TimeCounterSection));
+                    TimeCounterSection.Enter();
                     int t1 = MyTimeCounter++;
-                    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                    TimeCounterSection.Leave();
                     PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
                 }
                 needToRefreshIcons = FALSE;
@@ -1151,17 +1152,16 @@ void CFilesWindow::Activate(BOOL shares)
                     GetNetworkDrive() &&                                 // for network drives, we refresh on every
                         !Configuration.DrvSpecRemoteDoNotRefreshOnAct || // activation unless explicitly disabled (used to handle Samba behavior)
                     shares && !GetNetworkDrive() ||                      // restore shares (not relevant for network drives)
-                    InactiveRefreshTimerSet)                             // delayed refresh in inactive window must be executed immediately upon activation
+                    InactiveRefresh.TimerSet())                          // delayed refresh in inactive window must be executed immediately upon activation
                 {
-                    if (InactiveRefreshTimerSet)
+                    if (InactiveRefresh.CancelTimer())
                     {
                         //            TRACE_I("Refreshing on window activation (refresh in inactive window was delayed)");
                         KillTimer(HWindow, IDT_INACTIVEREFRESH);
-                        InactiveRefreshTimerSet = FALSE;
                     }
-                    HANDLES(EnterCriticalSection(&TimeCounterSection));
+                    TimeCounterSection.Enter();
                     int t1 = MyTimeCounter++;
-                    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                    TimeCounterSection.Leave();
                     PostMessage(HWindow, WM_USER_REFRESH_DIR_EX, FALSE, t1); // we know this is probably an unnecessary refresh
                     needToRefreshIcons = FALSE;
                 }
@@ -1436,7 +1436,7 @@ BOOL CFilesWindow::MoveFiles(const wchar_t* source, const wchar_t* target, const
         // classification on those values instead of routing them into the legacy ANSI helpers.
         BOOL sameRootPath = HasTheSameRootPath(source, target);
         script->SameRootButDiffVolume = sameRootPath && !HasTheSameRootPathAndVolume(source, target);
-        script->ShowStatus = !sameRootPath || script->SameRootButDiffVolume;
+        script->ShowStatus = OperationShowsStatus(false, sameRootPath != FALSE, script->SameRootButDiffVolume != FALSE);
         script->IsCopyOperation = FALSE;
         // script->IsCopyOrMoveOperation = TRUE;   // commented out because we don't want to add this Move to the Copy/Move operation queue
 
@@ -1449,7 +1449,7 @@ BOOL CFilesWindow::MoveFiles(const wchar_t* source, const wchar_t* target, const
             {
                 wchar_t root[4] = L" :\\";
                 root[0] = source[0];
-                sourceType = GetDriveTypeW(root);
+                sourceType = gFileSystem->QueryDriveType(root);
             }
 
             if (sourceType == DRIVE_REMOTE) // network drive
@@ -1460,7 +1460,7 @@ BOOL CFilesWindow::MoveFiles(const wchar_t* source, const wchar_t* target, const
         }
 
         //---  initialize build interruption test
-        bsState.LastTickCount = GetTickCount();
+        bsState.LastTickCount = SalGetTickCount();
 
         //---  snapshot build: the last BuildScriptDir/File consumer
         //     (archive unpack temp-move with remap) rides the single builder.
@@ -1507,7 +1507,7 @@ BOOL CFilesWindow::MoveFiles(const wchar_t* source, const wchar_t* target, const
                     item.IsDir = (entry.attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
                     item.Size = item.IsDir ? 0 : entry.size;
                     item.Attr = entry.attributes;
-                    item.LastWrite = entry.lastWriteTime;
+                    item.LastWrite = SalToFileTime(entry.lastWriteTime);
                     snapshot.Items.push_back(item);
                 }
                 if (!er.success)
@@ -1638,7 +1638,6 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, const wchar_
 
     CScopedBuildScriptState scopedBuildScriptState;
 
-    std::wstring fsName;
     DWORD dummy, flags;
 
     BOOL fastDirectoryMove = TRUE; // Configuration.FastDirectoryMove;
@@ -1670,22 +1669,10 @@ BOOL CFilesWindow::BuildScriptMain2(COperations* script, BOOL copy, const wchar_
             if (sourceType == DRIVE_REMOVABLE)
                 script->RemovableSrcDisk = TRUE;
 
-            if (Configuration.ClearReadOnly)
-            {
-                if (sourceType == DRIVE_REMOTE)
-                {
-                    if (GetFileSystemNameForPathW(name, &dummy, &flags, fsName) &&
-                        StrICmpW(fsName.c_str(), L"CDFS") == 0)
-                    {
-                        script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);
-                    }
-                }
-                else
-                {
-                    if (sourceType == DRIVE_CDROM)
-                        script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);
-                }
-            }
+            // from a CD (a CD-ROM drive, or a network drive whose file system is CDFS)
+            script->ClearReadonlyMask = OperationClearReadonlyMask(
+                Configuration.ClearReadOnly != FALSE, sourceType,
+                [&](std::wstring& fileSystem) { return GetFileSystemNameForPathW(name, &dummy, &flags, fileSystem) != FALSE; });
         }
     }
 
@@ -1764,7 +1751,7 @@ BOOL CFilesWindow::DropCopyMove(BOOL copy, const wchar_t* targetPath, CCopyMoveD
                 BOOL sameRootPath = HasTheSameRootPath(sourceDirW.c_str(), targetPath);
                 script->SameRootButDiffVolume = sameRootPath &&
                                                  !HasTheSameRootPathAndVolume(sourceDirW.c_str(), targetPath);
-                script->ShowStatus = !sameRootPath || script->SameRootButDiffVolume;
+                script->ShowStatus = OperationShowsStatus(false, sameRootPath != FALSE, script->SameRootButDiffVolume != FALSE);
             }
             if (copy)
                 script->ShowStatus = TRUE;
@@ -1887,7 +1874,6 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
     CScopedBuildScriptState scopedBuildScriptState;
     CBuildScriptState& bsState = GetActiveBuildScriptState();
 
-    std::wstring fsName;
 
     //---  when copying/moving from CD, clear the read-only attribute
     //     and set CurrentDirectory to the slower medium
@@ -1928,24 +1914,12 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
                 fastDirectoryMove = Configuration.NetwareFastDirMove;
         }
 
-        script->ClearReadonlyMask = 0xFFFFFFFF;
-        if (Configuration.ClearReadOnly)
-        {
-            if (sourceType == DRIVE_REMOTE)
-            {
+        // from a CD (a CD-ROM drive, or a network drive whose file system is CDFS)
+        script->ClearReadonlyMask = OperationClearReadonlyMask(
+            Configuration.ClearReadOnly != FALSE, sourceType, [&](std::wstring& fileSystem) {
                 DWORD dummy, flags;
-                if (GetFileSystemNameForPathW(sourceRoot, &dummy, &flags, fsName) &&
-                    StrICmpW(fsName.c_str(), L"CDFS") == 0)
-                {
-                    script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);
-                }
-            }
-            else
-            {
-                if (sourceType == DRIVE_CDROM)
-                    script->ClearReadonlyMask = ~(FILE_ATTRIBUTE_READONLY);
-            }
-        }
+                return GetFileSystemNameForPathW(sourceRoot, &dummy, &flags, fileSystem) != FALSE;
+            });
 
         // check if the target is removable media (floppy, ZIP) -> a larger buffer is used for speed
         if (towlower(*targetPath) >= L'a' && towlower(*targetPath) <= L'z' &&
@@ -1953,7 +1927,7 @@ BOOL CFilesWindow::BuildScriptMain(COperations* script, CActionType type,
         {
             wchar_t root2[4] = L" :\\";
             root2[0] = targetPath[0];
-            UINT targetType = GetDriveTypeW(root2);
+            UINT targetType = gFileSystem->QueryDriveType(root2);
 
             if (targetType == DRIVE_REMOVABLE)
                 script->RemovableTgtDisk = TRUE;
@@ -2461,14 +2435,14 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         const wchar_t* backSlash = wcsrchr(name, L'\\');
         const std::wstring tmpPath(name, backSlash);
         BeginStopRefresh(); // the snooper can take a break
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         if (PackUnpackOneFile(this, GetZIPArchive(), PluginData.GetInterface(),
                               dcFileName.c_str() + wcslen(GetZIPArchive()) + 1, f, tmpPath.c_str(),
                               NULL, NULL))
         {
             SetCursor(oldCur);
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
             HANDLE find = SalFindFirstFileHW(name, &data);
             if (find != INVALID_HANDLE_VALUE)
@@ -2478,7 +2452,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
                 lastWrite = data.ftLastWriteTime;
                 attr = data.dwFileAttributes;
                 if (data.cAlternateFileName[0] != 0)
-                    lstrcpynW(dosName, data.cAlternateFileName, 14);
+                    SalStrCopyN(dosName, data.cAlternateFileName, 14);
             }
 
             DiskCache.NamePrepared(dcFileName.c_str(), fileSize);
@@ -2487,7 +2461,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
         else
         {
             SetCursor(oldCur);
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
             DiskCache.ReleaseName(dcFileName.c_str(), FALSE); // not unpacked, nothing to cache
             EndStopRefresh();                         // the snooperresumes now
             return;
@@ -2539,7 +2513,7 @@ void CFilesWindow::ExecuteFromArchive(int index, BOOL edit, HWND editWithMenuPar
             lastWrite = data.ftLastWriteTime;
             attr = data.dwFileAttributes;
             if (data.cAlternateFileName[0] != 0)
-                lstrcpynW(dosName, data.cAlternateFileName, 14);
+                SalStrCopyN(dosName, data.cAlternateFileName, 14);
         }
     }
 

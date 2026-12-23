@@ -1,0 +1,250 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\undelete.atp", "textVersion": "1.11", "version": "1,1,1,180"},
+  "strings": {
+    "IDS_UNDELETE": {"text": "Wiederherstellen", "translated": true},
+    "IDS_LOWMEM": {"text": "Nicht genügend Speicher.", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Stellt auf FAT oder NTFS-Partitionen gelöschte Dateien wieder her.", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Über Plugin", "translated": true},
+    "IDS_ERRORREADINGMFT": {"text": "Fehler beim Lesen des MFT-Clusters.", "translated": true},
+    "IDS_MFTRECORDDAMAGED": {"text": "Fehler beim Lesen der MFT: Die erste Spur ist beschädigt.", "translated": true},
+    "IDS_ROOTNOTFOUND": {"text": "Kann das Wurzelverzeichnis nicht finden.", "translated": true},
+    "IDS_VDIRECTORY": {"text": "Verzeichnis%06d", "translated": true},
+    "IDS_ERRORNOTNTFS": {"text": "Interner Fehler: Partition ist kein NTFS.", "translated": true},
+    "IDS_ERRORNOTOPEN": {"text": "Interner Fehler: Partition ist nicht geöffnet.", "translated": true},
+    "IDS_ERROROPENINGVOLUME": {"text": "Fehler beim Öffnen des Laufwerks.", "translated": true},
+    "IDS_ERRORREADINGBOOT": {"text": "Fehler beim Lesen des Bootsektors.", "translated": true},
+    "IDS_ALLDELETEDFILES": {"text": "{Alle gelöschten Dateien}", "translated": true},
+    "IDS_PATHDISK": {"text": "Pfad muss einen Datenträger beinhalten.", "translated": true},
+    "IDS_PATHNOTFOUND": {"text": "Pfad nicht gefunden.", "translated": true},
+    "IDS_PATHFILE": {"text": "Der Pfad führt zu einer Datei. Fehler beim Öffnen der Datei.", "translated": true},
+    "IDS_READINGMFT": {"text": "Lese MFT...", "translated": true},
+    "IDS_ERROROPENINGPROGRESS": {"text": "Fehler beim Öffnen der Fortschrittsanzeige.", "translated": true},
+    "IDS_OPENINGVOLUME": {"text": "Öffne Laufwerk...", "translated": true},
+    "IDS_ERRORVOLUMETYPE": {
+      "text": "Unbekannter Laufwerkstyp, nur FAT12, FAT16, FAT32 und NTFS-Partitionen werden unterstützt.",
+      "translated": true
+    },
+    "IDS_ERRORREADINGFAT": {"text": "Fehler beim Lesen der FAT.", "translated": true},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"text": "Fehler beim Lesen des Verzeichnis-Clusters.", "translated": true},
+    "IDS_ERRORNOTFAT": {"text": "Interner Fehler: Das Laufwerk ist kein FAT.", "translated": true},
+    "IDS_READINGEXISTINGDIRS": {"text": "Lese existierende Verzeichnisse...", "translated": true},
+    "IDS_LOADINGFAT": {"text": "Lese FAT...", "translated": true},
+    "IDS_READINGDELETEDDIRS": {"text": "Lese gelöschte Verzeichnisse...", "translated": true},
+    "IDS_SCANNINGVACANTCLUSTERS": {"text": "Scanne leere Cluster...", "translated": true},
+    "IDS_SCANNINGFOUND": {"text": "{!}Scanne leere Cluster... (%d Verzeichniscluster{} gefunden)", "translated": true},
+    "IDS_REUSESCANNEDINFO": {"text": "Möchten Sie die Informationen des letzten Clusterscans wiederverwenden?", "translated": true},
+    "IDS_ALWAYSCHOOSEYES": {
+      "text": "Wähle immer 'JA' (wenn erforderlich, können Sie das im Konfigurationsdialog zurücksetzen)",
+      "translated": true
+    },
+    "IDS_RELOADINGCLUSTERS": {"text": "Neuladen der vorherigen gefundenen Cluster...", "translated": true},
+    "IDS_FLOPPY350": {"text": "3.5 Diskette", "translated": true},
+    "IDS_FLOPPY525": {"text": "5.25 Diskette", "translated": true},
+    "IDS_FLOPPY800": {"text": "8.0 Diskette", "translated": true},
+    "IDS_COMPACT_DISK": {"text": "CD", "translated": true},
+    "IDS_LOCAL_DISK": {"text": "Lokaler Datenträger", "translated": true},
+    "IDS_REMOVABLE_DISK": {"text": "Entfernbarer Datenträger", "translated": true},
+    "IDS_PATHTOOLONG": {"text": "Der Zielpfad ist zu lang", "translated": true},
+    "IDS_QUESTION": {"text": "Frage", "translated": true},
+    "IDS_WANTCANCEL": {"text": "Möchten diesen Vorgang abbrechen?", "translated": true},
+    "IDS_BADPATH": {"text": "Wiederherstellen in ein Archiv oder Dateisystem-Plugin wird nicht unterstützt.", "translated": true},
+    "IDS_ERROR": {"text": "Fehler", "translated": true},
+    "IDS_VIEW": {"text": "Anzeigen", "translated": true},
+    "IDS_TEMPDIR": {
+      "text": "Zum Anzeigen der Dateien auf %c: müssen Sie ein alternatives temporäres Verzeichnis auf einem anderen logischen Laufwerk angeben als %c:",
+      "translated": true
+    },
+    "IDS_VOLENUMERATE": {"text": "Fehler bei Ermittlung der Laufwerke des Systems.", "translated": true},
+    "IDS_IMAGENOTFOUND": {"text": "Die spezifizierte Datei wurde nicht gefunden.", "translated": true},
+    "IDS_WAIT": {"text": "Wiederherstellen der Datei in ein temporäre Verzeichniss, bitte warten", "translated": true},
+    "IDS_ENCRYPTEDWARNING": {
+      "text": "Das Ziellaufwerk unterstützt kein verschlüsseltes Dateisystem (EFS).\n\nVerschlüsselte Dateien werden im Backup-Format wiederhergestellt, diese können später in einer NTFS-Partition wiederhergestellt werden. Benutzen Sie dazu den Befehl \"'Plugins/Wiederherstellen/Wiederherstellen verschlüsselter Dateien aus einem Backup'\".",
+      "translated": true
+    },
+    "IDS_DONTSHOWAGAIN": {"text": "Nicht wieder anzeigen", "translated": true},
+    "IDS_CHOOSETEMPDIR": {"text": "Wählen Sie ein alternatives temporäres Verzeichnis:", "translated": true},
+    "IDS_SAMEPARTITION": {
+      "text": "Es scheint, als wenn Sie die Dateien auf demselben logischen Laufwerk wiederherstellen, wo die gelöschten Dateien gefunden wurden. Sie sollten immer auf ein anderes Laufwerk wiederherstellen, ansonsten könnten die wiederhergestellten Dateien mit sich selbst überschrieben werden oder Sie könnten andere gelöschte Dateien verlieren.\n\nHinweis: Sollten Sie nur eine Partition besitzen, können Sie auch auf eine Diskette, ein USB-Laufwerk oder einen Memory-Stick wiederherstellen.",
+      "translated": true
+    },
+    "IDS_ANALYZINGDIRS": {"text": "Analysiere Verzeichnisse...", "translated": true},
+    "IDS_UNDELETECMD": {"text": "&Gelöschte Dateien und Verzeichnisse wiederherstellen...", "translated": true},
+    "IDS_ERRORENCRYPTED": {"text": "Kann die verschlüsselte Datei nicht wiederherstellen: ", "translated": true},
+    "IDS_RESTORECMD": {"text": "&Verschlüsselte Dateien aus einer Sicherung wiederherstellen...", "translated": true},
+    "IDS_CANNOTVIEW": {
+      "text": "Kann die Datei nicht anzeigen - das temporäre Verzeichniss unterstützt kein verschlüsseltes Dateisystem (EFS)",
+      "translated": true
+    },
+    "IDS_CHOOSETARGET": {"text": "Wählen Sie das Zielverzeichnis", "translated": true},
+    "IDS_READINGTREE": {"text": "Lese Verzeichnisbaum...", "translated": true},
+    "IDS_RESTORE": {"text": "Speichern", "translated": true},
+    "IDS_RESTORING": {"text": "Speichere", "translated": true},
+    "IDS_NOEFS": {"text": "Das Ziellaufwerk unterstützt kein verschlüsseltes Dateisystem (EFS).", "translated": true},
+    "IDS_READINGDIRS": {"text": "Lese Verzeichnisse...", "translated": true},
+    "IDS_METAFILES": {"text": "{Metadateien}", "translated": true},
+    "IDS_INCOMPLETEMFT": {
+      "text": "Das Plugin war nicht in der Lage die gesamte MFT (Master File Table) einzulesen. Sollen die Teilergebnisse angezeigt werden?",
+      "translated": true
+    },
+    "IDS_VOLUME_MOUNT": {"text": "Einhängepunkt", "translated": true},
+    "IDS_VOLUME_NAME": {"text": "Name", "translated": true},
+    "IDS_VOLUME_FORMAT": {"text": "Format", "translated": true},
+    "IDS_VOLUME_SIZE": {"text": "Größe", "translated": true},
+    "IDS_VOLUME_FREE": {"text": "Frei", "translated": true},
+    "IDS_VOLUME_FREEPROC": {"text": "% Frei", "translated": true},
+    "IDS_VOLUME_VOLID": {"text": "GUID Pfad", "translated": true},
+    "IDS_BITMAPISEMPTY": {"text": "$Bitmap hat Größe Null. Dateischadensabschätzung abgebrochen.", "translated": true},
+    "IDS_BITMAPNOTFOUND": {
+      "text": "Fehler beim Ermitteln der $Bitmap auf diesem Laufwerk. Dateischadensabschätzung abgebrochen.",
+      "translated": true
+    },
+    "IDS_BITMAPNOSTREAM": {
+      "text": "Fehler beim Ermitteln des Standardstroms der $Bitmap-Datei. Dateischadensabschätzung abgebrochen.",
+      "translated": true
+    },
+    "IDS_LOWMEMBITMAP": {
+      "text": "Nicht genügend Speicher zum Laden des Clusters der Bitmap-Datei. Dateischadensabschätzung abgebrochen.",
+      "translated": true
+    },
+    "IDS_ERRORREADINGBMP": {"text": "Fehler beim Lesen der $Bitmap-Datei. Dateischadensabschätzung abgebrochen.", "translated": true},
+    "IDS_CONDITION": {"text": "Zustand", "translated": true},
+    "IDS_CONDITIONDESC": {"text": "Schadensabschätzung der Datei", "translated": true},
+    "IDS_CONDITION_GOOD": {"text": "Gut", "translated": true},
+    "IDS_CONDITION_FAIR": {"text": "Mittelmäßig", "translated": true},
+    "IDS_CONDITION_POOR": {"text": "Schlecht", "translated": true},
+    "IDS_CONDITION_LOST": {"text": "Verloren", "translated": true},
+    "IDS_CONDITION_UNKNOWN": {"text": "Unbekannt", "translated": true},
+    "IDS_UNDELETEINCHDRVMENU": {"text": "\tWiederherstellen", "translated": true},
+    "IDS_PARTIALRECOVER": {
+      "text": "Folgende Datei kann nicht völlig wiederhergestellt werden: %s\n\nMöchten Sie einen Teil der Datei wiederherstellen?",
+      "translated": true
+    },
+    "IDS_PARTIALRECOVER_DONTASK": {"text": "Beim nächsten Mal gleiche Antwort wählen", "translated": true},
+    "IDS_ERRORRECOVER": {"text": "Fehler beim Wiederherstellen der Datei %s", "translated": true},
+    "IDS_SELECTVOLUME": {"text": "Wählen Sie ein Volume oder ein Datenträgerabbild aus.", "translated": true},
+    "4000": {"text": "Festplattenimage: Öffnen...", "translated": true},
+    "4001": {"text": "Wählen Sie ein alternatives temporäres Verzeichnis", "translated": true},
+    "4002": {"text": "Wählen Sie das Zielverzeichnis", "translated": true},
+    "4003": {"text": "Beschädigten Dateinamen bestätigen (Alle)", "translated": true},
+    "4090": {"text": "Befehlspalette", "translated": true}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "caption": "Wiederherstellen",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_FILENAME": {"text": "", "translated": true},
+        "IDC_PROGRESSBAR": {"text": "", "translated": true, "rect": [43, 32, 284, 12]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true},
+        "IDC_STATIC_1": {"text": "Gesamt:", "translated": true, "rect": [12, 33, 30, 8]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Wiederherstellen",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Wählen Sie das zu analysierende &Laufwerk", "translated": true},
+        "IDC_LIST_VOLUMES": {"text": "", "translated": true},
+        "IDC_CHECK_IMAGE": {"text": "&Festplattenimage", "translated": true, "rect": [14, 166, 71, 10]},
+        "IDC_EDIT_IMAGE": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "&Öffnen...", "translated": true},
+        "IDC_CHECK_SCANVACANT": {"text": "Freie &Cluster auf FAT-Partitionen scannen", "translated": true},
+        "IDC_CHECK_SHOWEXISTING": {"text": "&Bestehende Dateien und Verzeichnisse zeigen", "translated": true},
+        "IDC_CHECK_SHOWZEROFILES": {"text": "Dateien mit &Größe Null zeigen", "translated": true},
+        "IDC_CHECK_SHOWEMPTYDIRS": {"text": "L&eere Verzeichnisse zeigen", "translated": true},
+        "IDC_CHECK_SHOWMETAFILES": {"text": "&Metadateien zeigen", "translated": true},
+        "IDC_CHECK_ESTIMATEDAMAGE": {"text": "Beschädigte &Dateien abschätzen", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true},
+        "IDHELP": {"text": "Hilfe", "translated": true}
+      }
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "caption": "Wiederherstellen",
+      "translated": true,
+      "size": [372, 102],
+      "controls": {
+        "IDC_LABEL_UNDELETING": {"text": "Wiederherstellen", "translated": true, "rect": [4, 11, 58, 8]},
+        "IDC_LABEL_SOURCE": {"text": "", "translated": true, "rect": [66, 11, 301, 8]},
+        "IDC_STATIC_1": {"text": "in", "translated": true, "rect": [4, 23, 58, 8]},
+        "IDC_LABEL_DEST": {"text": "", "translated": true, "rect": [66, 23, 301, 8]},
+        "IDC_STATIC_2": {"text": "Datei:", "translated": true, "rect": [4, 41, 58, 8]},
+        "IDC_PROGRESS_FILE": {"text": "", "translated": true, "rect": [66, 40, 293, 12]},
+        "IDC_STATIC_3": {"text": "Gesamt:", "translated": true, "rect": [4, 56, 58, 8]},
+        "IDC_PROGRESS_TOTAL": {"text": "", "translated": true, "rect": [66, 55, 293, 12]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [161, 78, 50, 14]}
+      }
+    },
+    "IDD_FILENAME": {
+      "caption": "Beschädigter Dateiname",
+      "translated": true,
+      "size": [285, 74],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Der erste Buchstabe des folgenden Dateinamens konnte nicht wiederhergestellt werden. Bitte geben Sie den ursprünglichen Buchstaben ein.",
+          "translated": true,
+          "rect": [7, 7, 272, 16]
+        },
+        "IDC_EDIT_FILENAME": {"text": "", "translated": true, "rect": [7, 27, 271, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [61, 53, 50, 14]},
+        "IDC_BUTTON_ALL": {"text": "&Alle", "translated": true, "rect": [117, 53, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [173, 53, 50, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Wiederherstellen - Konfiguration",
+      "translated": true,
+      "size": [327, 100],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "&Alternatives temporäres Verzeichnis zum Anzeigen der Dateien:",
+          "translated": true,
+          "rect": [7, 7, 219, 8]
+        },
+        "IDC_EDIT_TEMPPATH": {"text": "", "translated": true, "rect": [7, 17, 292, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true, "rect": [305, 17, 16, 14]},
+        "IDC_CHECK_ALWAYSREUSE": {
+          "text": "Informationen früherer &Clusterscans über FAT wiederverwenden",
+          "translated": true,
+          "rect": [7, 39, 229, 10]
+        },
+        "IDC_CHECK_SAMEPARTITION": {
+          "text": "Keine &Warnung beim Wiederherstellen in dasselbe logische Laufwerk",
+          "translated": true,
+          "rect": [7, 50, 243, 10]
+        },
+        "IDC_CHECK_EFS": {
+          "text": "&Keine Warnung beim Wiederherstellen von verschlüsselten Dateien in FAT oder exFAT",
+          "translated": true,
+          "rect": [7, 61, 301, 10]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [161, 80, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [216, 80, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [271, 80, 50, 14]}
+      }
+    },
+    "IDD_RESTORE": {
+      "caption": "Wiederherstellen verschlüsselter Dateien aus einem Backup",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Diese Funktion kopiert, zuvor verschlüsselte, wiederhergestellte Dateien in eine Partition ohne verschlüsseltem Dateisystem (EFS), wie z.B. FAT. Normale Dateien (ausgenommen *.bak) werden unverändert kopiert.",
+          "translated": true
+        },
+        "IDC_LABEL_SOURCE": {"text": "&Wiederherstellen %s nach:", "translated": true},
+        "IDC_EDIT_TARGET": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true},
+        "IDHELP": {"text": "Hilfe", "translated": true}
+      }
+    }
+  }
+}

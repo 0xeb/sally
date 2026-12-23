@@ -19,7 +19,6 @@ namespace pictview
 
         int IconSize() const
         {
-            // Match Sally's system-DPI icon buckets, including custom display scales.
             const int scale = Dpi <= 96 ? 100 : Dpi <= 120 ? 125
                                             : Dpi <= 144   ? 150
                                             : Dpi <= 192   ? 200
@@ -41,4 +40,4 @@ namespace pictview
         return {dpi == 0 ? 96 : dpi};
     }
 
-} // namespace pictview
+}

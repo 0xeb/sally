@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "DiskMap", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Afiseaza o harta arborescenta a fisierelor de pe disk-ul dumneavoastra.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "Despre Sally DiskMap Plugin", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "Arată &DiskMap", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Doriti sa inchideti DiskMap?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Nu aratati acest mesaj din nou si inchideti DiskMap fara a mai intreba", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "DiskMap", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "DiskMap - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Cautand fisiere...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...apasa tasta ESC pentru a renunta", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Marime:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Fisiere:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Directoare:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Cautarea de fisiere anulata...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...apasa Ctrl+R pentru reimprospatarea vizualizarii", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Log", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Tip", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Text", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Fisier sau Director", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Informatie", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Atentionare", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Eroare", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Focus in Panou", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "Zoom &In", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "Zoom &Out", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "&Deschide în panou", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "Schimbă &directorul", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Creat:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Modificat:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Accesat:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Marimea datelor:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Marimea reala:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Marimea disk-ului:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Fisiere:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Directoare:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "bytes", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "byte", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "bytes", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Nimic de afisat...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...acest director nu contine fisiere de mapat", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Desc&hide", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Afișează în &managerul de fișiere", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Afișează în Finde&r", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "Copiază &calea", "translated": true},
+    "4000": {"text": "Deschide fișierul", "translated": true},
+    "4001": {"text": "Focalizează în panou", "translated": true},
+    "4002": {"text": "Renunță", "translated": true},
+    "4003": {"text": "Reîmprospătează", "translated": true},
+    "4004": {"text": "Închide", "translated": true},
+    "4005": {"text": "Mărire", "translated": true},
+    "4006": {"text": "Micșorare", "translated": true},
+    "4007": {"text": "Anulează mărirea", "translated": true},
+    "4008": {"text": "Fereastră de jurnal...", "translated": true},
+    "4009": {"text": "Despre...", "translated": true},
+    "4010": {"text": "Confirmă închiderea cu Esc", "translated": true},
+    "4011": {"text": "Evidențiază directoarele", "translated": true},
+    "4012": {"text": "Afișează indiciul", "translated": true},
+    "4013": {"text": "Formatul căii în indiciu: Absolută", "translated": true},
+    "4014": {"text": "Formatul căii în indiciu: Relativă", "translated": true},
+    "4015": {"text": "Formatul căii în indiciu: Nume de fișier", "translated": true},
+    "4016": {"text": "Deschide în panou", "translated": true},
+    "4017": {"text": "Schimbă directorul", "translated": true},
+    "4090": {"text": "Paletă de comenzi", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Fisier",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "&Deschide fișierul", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Focalizează în panou\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "Re&nunță\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "Reî&mprospătează\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "Înch&ide\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Vizualizare",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "Măr&ire\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "Micș&orare\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "An&ulează mărirea\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "Fereastră de jurna&l...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "&Optiuni",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "Evi&dențiază directoarele", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "&Afișează indiciul\tCtrl+D", "translated": true},
+            {
+              "text": "&Formatul căii în indiciu",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Nume de fișier", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relativă", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Absolută", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "&Confirmă închiderea cu Esc", "translated": true}
+          ]
+        },
+        {
+          "text": "&Help",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&Despre...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

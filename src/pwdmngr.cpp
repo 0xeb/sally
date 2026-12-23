@@ -12,6 +12,8 @@
 #include "pwdmngr.h"
 #include "plugins.h"
 #include "spl_crypt.h"
+#include "common/PasswordManagerCore.h"
+#include "common/PasswordManagerState.h"
 #include "common/Win32TextCodec.h"
 #include "common/IRegistry.h"
 #include "common/ISecureRandom.h"
@@ -293,117 +295,11 @@ bool EncodeMasterPassword(const std::wstring& password, UINT codePage,
                                 encoded);
 }
 
-bool ScrambleUtf8Password(std::string& password)
+std::uint8_t NextRandomByte()
 {
-    const size_t length = password.size();
-    if (length > static_cast<size_t>((std::numeric_limits<int>::max)()) -
-                     UTF8_SCRAMBLE_LENGTH_DIGITS - 17)
-    {
-        SetLastError(ERROR_ARITHMETIC_OVERFLOW);
-        return false;
-    }
-
-    const size_t contentLength = length + UTF8_SCRAMBLE_LENGTH_DIGITS;
-    const size_t totalLength = (contentLength / 17) * 17 + 17;
-    const size_t padding = totalLength - contentLength;
-    std::string scrambled(totalLength, '\0');
-
-    if (InitSRand)
-    {
-        srand((unsigned)time(NULL));
-        InitSRand = FALSE;
-    }
-    for (size_t i = 0; i < padding; ++i)
-    {
-        int value = 0;
-        while (value <= 0 || value > 255 || value >= '0' && value <= '9')
-            value = (int)((double)rand() / ((double)RAND_MAX / 256.0));
-        scrambled[i] = static_cast<char>(value);
-    }
-
-    size_t remaining = length;
-    for (size_t i = 0; i < UTF8_SCRAMBLE_LENGTH_DIGITS; ++i)
-    {
-        scrambled[padding + i] = static_cast<char>('0' + remaining % 10);
-        remaining /= 10;
-    }
-    memcpy(scrambled.data() + padding + UTF8_SCRAMBLE_LENGTH_DIGITS,
-           password.data(), length);
-
-    int last = 31;
-    for (char& value : scrambled)
-    {
-        last = (last + static_cast<unsigned char>(value)) % 255 + 1;
-        value = static_cast<char>(ScrambleTable[last]);
-    }
-
-    password.swap(scrambled);
-    SecureClear(scrambled);
-    return true;
-}
-
-bool UnscrambleUtf8Password(const BYTE* scrambledBytes, size_t scrambledLength,
-                            std::string& password)
-{
-    if (InitUnscrambleTable)
-    {
-        for (int i = 0; i < 256; ++i)
-            UnscrambleTable[ScrambleTable[i]] = static_cast<unsigned char>(i);
-        InitUnscrambleTable = FALSE;
-    }
-
-    std::string decoded(reinterpret_cast<const char*>(scrambledBytes), scrambledLength);
-    int last = 31;
-    for (char& value : decoded)
-    {
-        int original = static_cast<int>(UnscrambleTable[static_cast<unsigned char>(value)]) -
-                       1 - (last % 255);
-        if (original <= 0)
-            original += 255;
-        value = static_cast<char>(original);
-        last = (last + original) % 255 + 1;
-    }
-
-    size_t lengthOffset = 0;
-    while (lengthOffset < decoded.size() &&
-           (decoded[lengthOffset] < '0' || decoded[lengthOffset] > '9'))
-        ++lengthOffset;
-
-    bool valid = decoded.size() - lengthOffset >= UTF8_SCRAMBLE_LENGTH_DIGITS;
-    size_t length = 0;
-    size_t multiplier = 1;
-    for (size_t i = 0; valid && i < UTF8_SCRAMBLE_LENGTH_DIGITS; ++i)
-    {
-        const char digit = decoded[lengthOffset + i];
-        if (digit < '0' || digit > '9')
-        {
-            valid = false;
-            break;
-        }
-        const size_t component = static_cast<size_t>(digit - '0') * multiplier;
-        if (length > (std::numeric_limits<size_t>::max)() - component)
-        {
-            valid = false;
-            break;
-        }
-        length += component;
-        if (i + 1 < UTF8_SCRAMBLE_LENGTH_DIGITS)
-            multiplier *= 10;
-    }
-
-    const size_t payloadOffset = lengthOffset + UTF8_SCRAMBLE_LENGTH_DIGITS;
-    if (!valid || payloadOffset > decoded.size() || length != decoded.size() - payloadOffset)
-    {
-        SecureClear(decoded);
-        SetLastError(ERROR_INVALID_DATA);
-        return false;
-    }
-
-    std::string staged(decoded.data() + payloadOffset, length);
-    password.swap(staged);
-    SecureClear(staged);
-    SecureClear(decoded);
-    return true;
+    BYTE b = 0;
+    GetWin32SecureRandom()->Fill(&b, 1);
+    return b;
 }
 } // namespace
 
@@ -584,9 +480,7 @@ void CChangeMasterPassword::EnableControls()
     std::wstring retypedPwd;
     const BOOL read = GetDlgItemPasswordW(HWindow, IDC_CHMP_NEWPWD, newPwd) &&
                       GetDlgItemPasswordW(HWindow, IDC_CHMP_RETYPEPWD, retypedPwd);
-    BOOL enableOK = read && newPwd == retypedPwd;
-    if (enableOK && !PwdManager->IsUsingMasterPassword() && newPwd.empty())
-        enableOK = FALSE;
+    const BOOL enableOK = read && sally::passwords::ChangeOkEnabled(PwdManager->IsUsingMasterPassword() != FALSE, newPwd, retypedPwd);
     EnableWindow(GetDlgItem(HWindow, IDOK), enableOK);
     SecureClear(newPwd);
     SecureClear(retypedPwd);
@@ -852,23 +746,7 @@ CPasswordManager::~CPasswordManager()
 
 BOOL CPasswordManager::IsPasswordSecure(const wchar_t* password)
 {
-    int l = (int)wcslen(password);
-    int a = 0, b = 0, c = 0, d = 0;
-
-    while (*password)
-    {
-        if (*password >= L'a' && *password <= L'z')
-            a = 1;
-        else if (*password >= L'A' && *password <= L'Z')
-            b = 1;
-        else if (*password >= L'0' && *password <= L'9')
-            c = 1;
-        else
-            d = 1;
-
-        password++;
-    }
-    return l >= 6 && (a + b + c + d) >= 2;
+    return password != NULL && sally::passwords::IsPasswordSecure(password) ? TRUE : FALSE;
 }
 
 BOOL CPasswordManager::EnsureCredentialJournal()
@@ -1014,99 +892,82 @@ BOOL CPasswordManager::EncryptRaw(const wchar_t* plainPassword, BYTE** encrypted
         return FALSE;
     }
 
-    std::string scrambledPassword;
+    std::string plainUtf8;
     const Win32TextConversionResult conversion =
-        Win32EncodeText(CP_UTF8, plainPassword, wcslen(plainPassword), scrambledPassword);
+        Win32EncodeText(CP_UTF8, plainPassword, wcslen(plainPassword), plainUtf8);
     if (!conversion)
     {
         SetLastError(conversion.Win32Error);
-        SecureClear(scrambledPassword);
+        SecureClear(plainUtf8);
         return FALSE;
     }
-    try
+    std::string masterPasswordBytes;
+    if (encrypt && !EncodeMasterPassword(master, CP_UTF8, masterPasswordBytes))
     {
-        if (!ScrambleUtf8Password(scrambledPassword))
-        {
-            SecureClear(scrambledPassword);
-            return FALSE;
-        }
-    }
-    catch (const std::bad_alloc&)
-    {
-        SecureClear(scrambledPassword);
-        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-        return FALSE;
-    }
-    const size_t overhead = encrypt ? 27u : 1u;
-    if (scrambledPassword.size() >
-        static_cast<size_t>((std::numeric_limits<int>::max)()) - overhead)
-    {
-        SecureClear(scrambledPassword);
-        SetLastError(ERROR_ARITHMETIC_OVERFLOW);
-        return FALSE;
-    }
-    const int scrambledPasswordLen = static_cast<int>(scrambledPassword.size());
-    const int resultSize = encrypt ? 1 + 16 + scrambledPasswordLen + 10
-                                   : 1 + scrambledPasswordLen;
-    BYTE* result = static_cast<BYTE*>(malloc(resultSize));
-    if (result == NULL)
-    {
-        SecureClear(scrambledPassword);
-        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        SecureClear(plainUtf8);
         return FALSE;
     }
 
-    result[0] = encrypt ? PWDMNGR_SIGNATURE_UTF8_ENCRYPTED
-                        : PWDMNGR_SIGNATURE_UTF8_SCRAMBLED;
+    BYTE aesSalt[16]{};
     if (encrypt)
     {
-        std::string masterPasswordBytes;
-        if (!EncodeMasterPassword(master, CP_UTF8,
-                                  masterPasswordBytes))
-        {
-            SecureZeroMemory(result, resultSize);
-            free(result);
-            SecureClear(scrambledPassword);
-            return FALSE;
-        }
-
-        const DWORD randomError = SecureRandom->Fill(result + 1, 16);
+        const DWORD randomError = SecureRandom->Fill(aesSalt, sizeof(aesSalt));
         if (randomError != ERROR_SUCCESS)
         {
+            SecureClear(plainUtf8);
             SecureClear(masterPasswordBytes);
-            SecureZeroMemory(result, resultSize);
-            free(result);
-            SecureClear(scrambledPassword);
+            SecureZeroMemory(aesSalt, sizeof(aesSalt));
             SetLastError(randomError);
             return FALSE;
         }
-        memcpy(result + 1 + 16, scrambledPassword.data(), scrambledPasswordLen);
-        CSalAES aes;
-        WORD dummy;
-        const int aesResult = SalamanderCrypt->AESInit(
-            &aes, PASSWORD_MANAGER_AES_MODE, masterPasswordBytes.data(),
-            masterPasswordBytes.size(), result + 1, &dummy);
-        SecureClear(masterPasswordBytes);
-        if (aesResult != SAL_AES_ERR_GOOD_RETURN)
-        {
-            SecureZeroMemory(result, resultSize);
-            free(result);
-            SecureClear(scrambledPassword);
-            SetLastError(ERROR_INVALID_DATA);
-            return FALSE;
-        }
-        SalamanderCrypt->AESEncrypt(&aes, result + 1 + 16,
-                                    scrambledPasswordLen);
-        SalamanderCrypt->AESEnd(
-            &aes, result + 1 + 16 + scrambledPasswordLen, NULL);
-        SecureZeroMemory(&aes, sizeof(aes));
-    }
-    else
-    {
-        memcpy(result + 1, scrambledPassword.data(), scrambledPasswordLen);
     }
 
-    SecureClear(scrambledPassword);
+    std::optional<std::vector<std::uint8_t>> stored;
+    try
+    {
+        const size_t scrambleBytes = plainUtf8.size() + 1; // ScrambleUtf8 consumes 1 random byte per char + 1
+        size_t calls = 0;
+        auto randomByte = [&]() -> std::uint8_t {
+            if (encrypt && calls >= scrambleBytes && (calls - scrambleBytes) < sizeof(aesSalt))
+                return aesSalt[calls++ - scrambleBytes];
+            ++calls;
+            return NextRandomByte();
+        };
+        stored = sally::passwords::EncryptPassword(plainUtf8, masterPasswordBytes, encrypt != FALSE, randomByte);
+    }
+    catch (const std::bad_alloc&)
+    {
+        SecureClear(plainUtf8);
+        SecureClear(masterPasswordBytes);
+        SecureZeroMemory(aesSalt, sizeof(aesSalt));
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
+    }
+    SecureZeroMemory(aesSalt, sizeof(aesSalt));
+    SecureClear(plainUtf8);
+    SecureClear(masterPasswordBytes);
+    if (!stored)
+    {
+        SetLastError(ERROR_INVALID_DATA);
+        return FALSE;
+    }
+    if (stored->size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
+    {
+        SecureClear(*stored);
+        SetLastError(ERROR_ARITHMETIC_OVERFLOW);
+        return FALSE;
+    }
+
+    const int resultSize = static_cast<int>(stored->size());
+    BYTE* result = static_cast<BYTE*>(malloc(resultSize));
+    if (result == NULL)
+    {
+        SecureClear(*stored);
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
+    }
+    memcpy(result, stored->data(), resultSize);
+    SecureClear(*stored);
     *encryptedPassword = result;
     *encryptedPasswordSize = resultSize;
     return TRUE;
@@ -1199,6 +1060,61 @@ BOOL CPasswordManager::DecryptRaw(const BYTE* encryptedPassword, int encryptedPa
         return FALSE;
     }
 
+    if (utf8)
+    {
+        const std::vector<std::uint8_t> stored(encryptedPassword, encryptedPassword + encryptedPasswordSize);
+        std::optional<std::string> decryptedUtf8;
+        try
+        {
+            if (!encrypted)
+            {
+                decryptedUtf8 = sally::passwords::DecryptPassword(stored, "");
+            }
+            else
+            {
+                auto tryMaster = [&](const std::wstring& masterPassword) -> bool {
+                    std::string masterBytes;
+                    if (!EncodeMasterPassword(masterPassword, CP_UTF8, masterBytes))
+                        return false;
+                    decryptedUtf8 = sally::passwords::DecryptPassword(stored, masterBytes);
+                    SecureClear(masterBytes);
+                    return decryptedUtf8.has_value();
+                };
+                if (!OldPlainMasterPassword.empty())
+                    tryMaster(OldPlainMasterPassword);
+                if (!decryptedUtf8 && UseMasterPassword && !PlainMasterPassword.empty())
+                    tryMaster(PlainMasterPassword);
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            return FALSE;
+        }
+        if (!decryptedUtf8)
+        {
+            if (!encrypted)
+                SetLastError(ERROR_INVALID_DATA);
+            else
+                TRACE_I("CPasswordManager::DecryptPassword(): wrong master password, password cannot be decrypted!");
+            return FALSE;
+        }
+        std::wstring decoded;
+        const Win32TextConversionResult conversion =
+            Win32DecodeText(CP_UTF8, *decryptedUtf8, decoded);
+        SecureClear(*decryptedUtf8);
+        if (!conversion)
+        {
+            SetLastError(conversion.Win32Error);
+            SecureClear(decoded);
+            return FALSE;
+        }
+        if (plainPassword != NULL)
+            plainPassword->swap(decoded);
+        SecureClear(decoded);
+        return TRUE;
+    }
+
     std::unique_ptr<BYTE[], CSecureByteArrayDeleter> tmpBuff(
         static_cast<BYTE*>(nullptr),
         CSecureByteArrayDeleter(encryptedPasswordSize + 1));
@@ -1217,11 +1133,10 @@ BOOL CPasswordManager::DecryptRaw(const BYTE* encryptedPassword, int encryptedPa
     int pwdOffset = 1; // signature
     if (encrypted)
     {
-        const UINT keyCodePage = utf8 ? CP_UTF8 : PASSWORD_MANAGER_LEGACY_CODE_PAGE;
         auto decryptWith = [&](const std::wstring& masterPassword) -> BOOL
         {
             std::string masterPasswordBytes;
-            if (!EncodeMasterPassword(masterPassword, keyCodePage,
+            if (!EncodeMasterPassword(masterPassword, PASSWORD_MANAGER_LEGACY_CODE_PAGE,
                                       masterPasswordBytes))
                 return FALSE;
             memcpy(tmpBuff.get(), encryptedPassword, encryptedPasswordSize);
@@ -1261,42 +1176,21 @@ BOOL CPasswordManager::DecryptRaw(const BYTE* encryptedPassword, int encryptedPa
         tmpBuff[encryptedPasswordSize - 10] = 0; // terminator for unscramble (placed over the first MAC byte)
     }
     std::string passwordBytes;
-    if (utf8)
+    try
     {
-        const size_t scrambledLength = encrypted
-                                           ? static_cast<size_t>(encryptedPasswordSize - pwdOffset - 10)
-                                           : static_cast<size_t>(encryptedPasswordSize - pwdOffset);
-        try
-        {
-            if (!UnscrambleUtf8Password(tmpBuff.get() + pwdOffset,
-                                        scrambledLength, passwordBytes))
-                return FALSE;
-        }
-        catch (const std::bad_alloc&)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        if (!UnscramblePassword((char*)tmpBuff.get() + pwdOffset))
             return FALSE;
-        }
+        passwordBytes.assign((char*)tmpBuff.get() + pwdOffset);
     }
-    else
+    catch (const std::bad_alloc&)
     {
-        try
-        {
-            if (!UnscramblePassword((char*)tmpBuff.get() + pwdOffset))
-                return FALSE;
-            passwordBytes.assign((char*)tmpBuff.get() + pwdOffset);
-        }
-        catch (const std::bad_alloc&)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return FALSE;
-        }
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return FALSE;
     }
 
     std::wstring decoded;
     const Win32TextConversionResult conversion =
-        Win32DecodeText(utf8 ? CP_UTF8 : PASSWORD_MANAGER_LEGACY_CODE_PAGE,
-                        passwordBytes, decoded);
+        Win32DecodeText(PASSWORD_MANAGER_LEGACY_CODE_PAGE, passwordBytes, decoded);
     SecureClear(passwordBytes);
     if (!conversion)
     {
@@ -1523,52 +1417,41 @@ BOOL CPasswordManager::CreateMasterPasswordVerifier(
                               passwordBytes))
         return FALSE;
 
-    CMasterPasswordVerifierUtf8 candidate = {};
-    candidate.Magic = PWDMNGR_MASTER_VERIFIER_UTF8_MAGIC;
-    candidate.Version = PWDMNGR_MASTER_VERIFIER_UTF8_VERSION;
-    DWORD randomError = SecureRandom->Fill(candidate.Salt, sizeof(candidate.Salt));
+    BYTE saltAndDummy[32]{};
+    DWORD randomError = SecureRandom->Fill(saltAndDummy, 16);
     if (randomError == ERROR_SUCCESS)
-        randomError = SecureRandom->Fill(candidate.Dummy, sizeof(candidate.Dummy));
+        randomError = SecureRandom->Fill(saltAndDummy + 16, 16);
     if (randomError != ERROR_SUCCESS)
     {
         SecureClear(passwordBytes);
-        SecureZeroMemory(&candidate, sizeof(candidate));
+        SecureZeroMemory(saltAndDummy, sizeof(saltAndDummy));
         SetLastError(randomError);
         return FALSE;
     }
 
-    CSalAES aes;
-    WORD dummy;
-    const int aesResult = SalamanderCrypt->AESInit(
-        &aes, PASSWORD_MANAGER_AES_MODE, passwordBytes.data(),
-        passwordBytes.size(), candidate.Salt, &dummy);
-    SecureClear(passwordBytes);
-    if (aesResult != SAL_AES_ERR_GOOD_RETURN)
-    {
-        SecureZeroMemory(&candidate, sizeof(candidate));
-        SetLastError(ERROR_INVALID_DATA);
-        return FALSE;
-    }
-    SalamanderCrypt->AESEncrypt(&aes, candidate.Dummy,
-                                sizeof(candidate.Dummy));
-    SalamanderCrypt->AESEnd(&aes, candidate.MAC, NULL);
-    SecureZeroMemory(&aes, sizeof(aes));
-
+    std::optional<std::vector<std::uint8_t>> created;
     try
     {
-        std::vector<BYTE> staged(sizeof(candidate));
-        memcpy(staged.data(), &candidate, sizeof(candidate));
-        SecureZeroMemory(&candidate, sizeof(candidate));
-        verifier.swap(staged);
-        SecureClear(staged);
-        return TRUE;
+        size_t idx = 0;
+        created = sally::passwords::CreateVerifier(passwordBytes, [&]() -> std::uint8_t { return saltAndDummy[idx++]; });
     }
     catch (const std::bad_alloc&)
     {
-        SecureZeroMemory(&candidate, sizeof(candidate));
+        SecureClear(passwordBytes);
+        SecureZeroMemory(saltAndDummy, sizeof(saltAndDummy));
         SetLastError(ERROR_NOT_ENOUGH_MEMORY);
         return FALSE;
     }
+    SecureZeroMemory(saltAndDummy, sizeof(saltAndDummy));
+    SecureClear(passwordBytes);
+    if (!created)
+    {
+        SetLastError(ERROR_INVALID_DATA);
+        return FALSE;
+    }
+    verifier.swap(*created);
+    SecureClear(*created);
+    return TRUE;
 }
 
 BOOL CPasswordManager::VerifyMasterPassword(const wchar_t* password)
@@ -1593,40 +1476,30 @@ BOOL CPasswordManager::VerifyMasterPassword(const wchar_t* password)
         return FALSE;
     }
 
+    if (!MasterPasswordVerifierIsLegacy)
+    {
+        std::string passwordBytes;
+        if (!EncodeMasterPassword(password, wcslen(password), CP_UTF8, passwordBytes))
+            return FALSE;
+        const BOOL ok = sally::passwords::VerifyMasterPassword(MasterPasswordVerifier, passwordBytes) ? TRUE : FALSE;
+        SecureClear(passwordBytes);
+        return ok;
+    }
+
+    if (MasterPasswordVerifier.size() != sizeof(CMasterPasswordVerifier))
+        return FALSE;
+    const CMasterPasswordVerifier* legacy =
+        reinterpret_cast<const CMasterPasswordVerifier*>(
+            MasterPasswordVerifier.data());
     BYTE salt[16];
     BYTE dummyData[16];
     BYTE storedMac[10];
-    UINT keyCodePage = CP_UTF8;
-    if (MasterPasswordVerifierIsLegacy)
-    {
-        if (MasterPasswordVerifier.size() != sizeof(CMasterPasswordVerifier))
-            return FALSE;
-        const CMasterPasswordVerifier* legacy =
-            reinterpret_cast<const CMasterPasswordVerifier*>(
-                MasterPasswordVerifier.data());
-        memcpy(salt, legacy->Salt, sizeof(salt));
-        memcpy(dummyData, legacy->Dummy, sizeof(dummyData));
-        memcpy(storedMac, legacy->MAC, sizeof(storedMac));
-        keyCodePage = PASSWORD_MANAGER_LEGACY_CODE_PAGE;
-    }
-    else
-    {
-        if (MasterPasswordVerifier.size() !=
-            sizeof(CMasterPasswordVerifierUtf8))
-            return FALSE;
-        const CMasterPasswordVerifierUtf8* current =
-            reinterpret_cast<const CMasterPasswordVerifierUtf8*>(
-                MasterPasswordVerifier.data());
-        if (current->Magic != PWDMNGR_MASTER_VERIFIER_UTF8_MAGIC ||
-            current->Version != PWDMNGR_MASTER_VERIFIER_UTF8_VERSION)
-            return FALSE;
-        memcpy(salt, current->Salt, sizeof(salt));
-        memcpy(dummyData, current->Dummy, sizeof(dummyData));
-        memcpy(storedMac, current->MAC, sizeof(storedMac));
-    }
+    memcpy(salt, legacy->Salt, sizeof(salt));
+    memcpy(dummyData, legacy->Dummy, sizeof(dummyData));
+    memcpy(storedMac, legacy->MAC, sizeof(storedMac));
 
     std::string passwordBytes;
-    if (!EncodeMasterPassword(password, wcslen(password), keyCodePage,
+    if (!EncodeMasterPassword(password, wcslen(password), PASSWORD_MANAGER_LEGACY_CODE_PAGE,
                               passwordBytes))
     {
         SecureZeroMemory(salt, sizeof(salt));
@@ -1881,7 +1754,7 @@ BOOL CSalamanderPasswordManager::IsUsingMasterPassword()
 {
     CALL_STACK_MESSAGE_NONE
 #ifdef _DEBUG
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderPasswordManager::IsUsingMasterPassword() only from main thread!");
         return FALSE;
@@ -1894,7 +1767,7 @@ BOOL CSalamanderPasswordManager::IsMasterPasswordSet()
 {
     CALL_STACK_MESSAGE_NONE
 #ifdef _DEBUG
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderPasswordManager::IsMasterPasswordSet() only from main thread!");
         return FALSE;
@@ -1907,7 +1780,7 @@ BOOL CSalamanderPasswordManager::AskForMasterPassword(HWND hParent)
 {
     CALL_STACK_MESSAGE1("CSalamanderPasswordManager::AskForMasterPassword()");
 #ifdef _DEBUG
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderPasswordManager::AskForMasterPassword() only from main thread!");
         return FALSE;
@@ -1920,7 +1793,7 @@ BOOL CSalamanderPasswordManager::EncryptPassword(const wchar_t* plainPassword, B
 {
     CALL_STACK_MESSAGE1("CSalamanderPasswordManager::EncryptPassword()");
 #ifdef _DEBUG
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderPasswordManager::EncryptPassword() only from main thread!");
         if (encryptedPassword != NULL)
@@ -1954,7 +1827,7 @@ BOOL CSalamanderPasswordManager::DecryptPassword(const BYTE* encryptedPassword, 
 {
     CALL_STACK_MESSAGE1("CSalamanderPasswordManager::DecryptPassword()");
 #ifdef _DEBUG
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderPasswordManager::DecryptPassword() only from main thread!");
         return FALSE;
@@ -1985,7 +1858,7 @@ BOOL CSalamanderPasswordManager::IsPasswordEncrypted(const BYTE* encryptedPasswo
 {
     CALL_STACK_MESSAGE1("CSalamanderPasswordManager::IsPasswordEncrypted()");
 #ifdef _DEBUG
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderPasswordManager::IsPasswordEncrypted() only from main thread!");
         return FALSE;

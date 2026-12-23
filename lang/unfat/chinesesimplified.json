@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\unfat.atp",
+    "textVersion": "1.1",
+    "version": "1,1,0,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览并提取 FAT 12, 16, 和 32 磁盘镜像。", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "打开文件错误 \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "读取文件错误 \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "解析文件错误 \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {"text": "引导扇区被破坏，或这个文件不是FAT12, 16, 或 32 镜像。", "translated": true},
+    "IDS_ERROR_READING_DIR": {"text": "从文件 \"%s\" 读取目录出错。\n%s\n扇区: %d, 位移: 0x%s\n\n文件不是有效的 FAT 12, 16, 或 32 镜像。", "translated": true},
+    "IDS_ERROR_READING_FILE2": {"text": "从文件 \"%s\" 读取文件出错。\n%s\n簇: %d\n\n文件不是有效的 FAT 12, 16, 或 32 镜像。", "translated": true},
+    "IDS_ERROR_WRITE": {"text": "写入文件出错", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {"text": "文件 \"%s\" 似乎是整个硬盘的镜像。\nUnFAT 插件不支持这样的镜像。", "translated": true},
+    "IDS_EXTRACTING_ARCHIVE": {"text": "正在提取 FAT 镜像 - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "正在提取: %s", "translated": true}
+  }
+}

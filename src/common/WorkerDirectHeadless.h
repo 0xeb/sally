@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// WorkerDirectHeadless - linkable headless worker-direct entrypoint for the
-// COperations script subset covered by HeadlessScriptExecutor.
-
 #pragma once
 
 #include <windows.h>
@@ -25,4 +22,4 @@ BOOL RunWorkerDirectHeadless(COperations* script,
                              CChangeAttrsData* attrsData = NULL,
                              CConvertData* convertData = NULL);
 
-} // namespace sally::worker
+}

@@ -3,36 +3,6 @@
 
 #include "shexreg_ipc_names.h"
 
-//const char *SALSHEXT_SHAREDMEMMUTEXNAME = "SalShExt_SharedMemMutex"; // salshext.dll (Sal 2.5 beta 1)
-//const char *SALSHEXT_SHAREDMEMNAME = "SalShExt_SharedMem";           // salshext.dll (Sal 2.5 beta 1)
-//const char *SALSHEXT_SHAREDMEMMUTEXNAME = "SalExten_SharedMemMutex"; // salexten.dll - pracovni verze, pred 2.5 beta 2
-//const char *SALSHEXT_SHAREDMEMNAME = "SalExten_SharedMem";           // salexten.dll - pracovni verze, pred 2.5 beta 2
-//const char *SALSHEXT_SHAREDMEMMUTEXNAME = "SalExten_SharedMemMutex2";// salexten.dll (od verze 2.5 beta 2) + salamext.dll
-//const char *SALSHEXT_SHAREDMEMNAME = "SalExten_SharedMem2";          // salexten.dll (od verze 2.5 beta 2) + salamext.dll
-//const char *SALSHEXT_DOPASTEEVENTNAME = "SalExten_DoPasteEvent2";    // salamext.dll - pracovni verze pro 2.52 beta 1, pouzivala se jen pod Vista+
-//const char *SALSHEXT_SHAREDMEMMUTEXNAME = "SalExten_SharedMemMutex3";// salamext.dll (od verze 2.52 beta 1)
-//const char *SALSHEXT_SHAREDMEMNAME = "SalExten_SharedMem3";          // salamext.dll (od verze 2.52 beta 1)
-//const char *SALSHEXT_DOPASTEEVENTNAME = "SalExten_DoPasteEvent3";    // salamext.dll (od verze 2.52 beta 1, pouziva se jen pod Vista+)
-// Wide, to match the declarations in shexreg_ipc_names.h. The header was
-// widened by an earlier sweep while this .c was not - the sweep glob only ever covered
-// *.cpp and *.h - and because the header is extern "C" there is no mangling, so the
-// linker matched the mismatched signatures without a word. The NAME STRINGS are
-// unchanged: CreateMutexA("X") and CreateMutexW(L"X") address the same kernel object, so
-// widening here does not alter which objects Explorer and Sally meet on.
-//const wchar_t* SALSHEXT_SHAREDMEMMUTEXNAME = L"SalExten_SharedMemMutex5"; // salextx64.dll (Sally 1.0)
-//const wchar_t* SALSHEXT_SHAREDMEMNAME = L"SalExten_SharedMem5";        // salextx64.dll (Sally 1.0)
-//const wchar_t* SALSHEXT_DOPASTEEVENTNAME = L"SalExten_DoPasteEvent5";  // salextx64.dll (Sally 1.0)
-// `CSalShExtSharedMem` (shexreg.h) was widened to wchar_t fields under THIS
-// still-live "5" name, never bumped - violating the never-mutate-in-place convention this
-// very ladder exists to enforce (see SharedMemCompat.h's own header comment, which already
-// documented "_5 (current) -> _6 next" as the plan). A stale salextx64.dll built before that
-// widening (the normal case for a shell extension, not an exotic one - Explorer can keep an
-// old copy loaded indefinitely) would `CreateFileMapping`/`OpenFileMapping` the SAME name
-// with the SMALLER, narrow-struct size; today's sally.exe would then read/write the wide
-// struct's later fields past the end of that smaller mapping - cross-process memory
-// corruption with no error, no crash where you'd look for one. Bumping the name is the
-// documented fix: two different struct layouts now simply create two different, independent
-// mappings and never interoperate, instead of interoperating incorrectly.
 const wchar_t* SALSHEXT_V6_SHAREDMEMMUTEXNAME = L"SalExten_SharedMemMutex6";
 const wchar_t* SALSHEXT_V6_SHAREDMEMNAME = L"SalExten_SharedMem6";
 const wchar_t* SALSHEXT_SHAREDMEMMUTEXNAME = L"SalExten_SharedMemMutex7";
@@ -53,7 +23,6 @@ BOOL SALSHEXT_IsIpcIsolationEnabled()
 {
     wchar_t enabled[16];
     wchar_t instanceId[128];
-    // _countof, not sizeof: GetEnvironmentVariableW counts CHARACTERS.
     DWORD enabledLen = GetEnvironmentVariableW(SALSHEXT_IPC_ISOLATION_ENV_W, enabled, ARRAYSIZE(enabled));
     DWORD instanceLen = GetEnvironmentVariableW(SALSHEXT_INSTANCE_ID_ENV_W, instanceId, ARRAYSIZE(instanceId));
 

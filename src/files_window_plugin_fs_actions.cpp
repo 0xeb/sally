@@ -23,6 +23,8 @@
 #include "common/IFileSystem.h"
 #include "common/widepath.h"
 #include "common/IEnvironment.h"
+#include "common/IconReadOrder.h"
+#include "common/CopyMoveOptionsValues.h"
 
 void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
 {
@@ -103,7 +105,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
     {
         // IDS_COPYTO/IDS_MOVETO/IDS_CONFIRM_DELETE contain ampersands, cancel it
         wchar_t templW[200];
-        lstrcpynW(templW, LoadStrW(resID), 200);
+        SalStrCopyN(templW, LoadStrW(resID), 200);
         RemoveAmpersands(templW);
         // same two-stage %s nesting as the sibling Pack/Unpack Subject fixes: templW's
         // %s is filled with expandedW, whose own unfilled %s (single-item case) is then
@@ -121,7 +123,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             type == fsatCopy && GetPluginFS()->IsServiceSupported(FS_SERVICE_COPYFROMFS)) // "always true"
         {
             // lower thread's priority to "normal" (so that operations don't burden the machine too much)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             BOOL copy = (type == fsatCopy);
             BOOL operationMask = FALSE;
@@ -261,7 +263,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             }
 
             // raise thread's priority again, operation finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         }
         break;
     }
@@ -271,7 +273,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
         if (GetPluginFS()->IsServiceSupported(FS_SERVICE_DELETE)) // "always true"
         {
             // lower thread's priority to "normal" (so that operations don't burden the machine too much)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             BOOL cancelOrError = FALSE;
             BOOL ret = GetPluginFS()->Delete(GetPluginFS()->GetPluginFSName(), 1, HWindow,
@@ -284,8 +286,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
                     int res;
                     if (Configuration.CnfrmFileDirDel)
                     {                                                                                                           // ask only if the user wants it
-                        HICON hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
-                                                               IMAGE_ICON, 32, 32, IconLRFlags));
+                        HICON hIcon = SalLoadStockIcon(StockIcon::Delete, 32) /* delete icon (bundled) */;
                         int myRes = CMessageBox(HWindow, MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_SILENT,
                                                 LoadStrW(IDS_CONFIRM_DELETE_TITLE), &str, NULL,
                                                 NULL, hIcon, 0, NULL, NULL, NULL, NULL)
@@ -310,7 +311,7 @@ void CFilesWindow::PluginFSFilesAction(CPluginFSActionType type)
             }
 
             // raise thread's priority again, operation finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         }
         break;
     }
@@ -594,7 +595,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                     }
                     //---  actual packing
                     gEnvironment->SetCurrentDirectory(data->Data->SrcPath.c_str());
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                     sally::operations::OutcomeScope outcome;
                     const auto packed = PackCompress(HWindow, this, data->ArchiveOrFSName.c_str(), data->ArchivePathOrUserPart.c_str(),
                                      !data->Copy, data->Data->SrcPath.c_str(), PanelEnumDiskSelection, &dataEnum);
@@ -643,7 +644,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                             }
                         }
                     }
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                     SetCurrentDirectoryToSystem();
 
                     UpdateWindow(MainWindow->HWindow);
@@ -672,7 +673,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                 int selDirs = dataEnum.Dirs->Count;
 
                 // lower thread's priority to "normal" (so that operations don't burden the machine too much)
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                 // select the FS that performs the operation (priority: active, then new)
                 std::wstring targetPath = data->ArchiveOrFSName + L":" + data->ArchivePathOrUserPart;
@@ -754,7 +755,7 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
                 }
 
                 // raise thread's priority again, operation finished
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                 SetCurrentDirectoryToSystem(); // restore current directory in any case
             }
         }
@@ -783,7 +784,6 @@ void CFilesWindow::DragDropToArcOrFS(CTmpDragDropOperData* data)
 
 CVisibleItemsArray::CVisibleItemsArray(BOOL surroundArr)
 {
-    HANDLES(InitializeCriticalSection(&Monitor));
     ArrVersionNum = 0;
     ArrIsValid = FALSE;
     ArrNames = NULL;
@@ -796,7 +796,6 @@ CVisibleItemsArray::CVisibleItemsArray(BOOL surroundArr)
 
 CVisibleItemsArray::~CVisibleItemsArray()
 {
-    HANDLES(DeleteCriticalSection(&Monitor));
     if (ArrNamesAllocated > 0 && ArrNames != NULL)
         free(ArrNames);
     ArrNamesCount = 0;
@@ -807,23 +806,23 @@ BOOL CVisibleItemsArray::IsArrValid(int* versionNum)
 {
     CALL_STACK_MESSAGE_NONE
     //  CALL_STACK_MESSAGE1("CVisibleItemsArray::IsArrValid()");
-    HANDLES(EnterCriticalSection(&Monitor));
+    Monitor.Enter();
     if (versionNum != NULL)
         *versionNum = ArrVersionNum;
     BOOL ret = ArrIsValid;
-    HANDLES(LeaveCriticalSection(&Monitor));
+    Monitor.Leave();
     return ret;
 }
 
 void CVisibleItemsArray::InvalidateArr()
 {
     CALL_STACK_MESSAGE1("CVisibleItemsArray::InvalidateArr()");
-    HANDLES(EnterCriticalSection(&Monitor));
+    Monitor.Enter();
     ArrIsValid = FALSE;
     ArrNamesCount = 0;
     FirstVisibleItem = -1;
     LastVisibleItem = -1;
-    HANDLES(LeaveCriticalSection(&Monitor));
+    Monitor.Leave();
 }
 
 void SortNamesCS(wchar_t** names, int left, int right)
@@ -857,26 +856,16 @@ void SortNamesCS(wchar_t** names, int left, int right)
 void CVisibleItemsArray::RefreshArr(CFilesWindow* panel)
 {
     CALL_STACK_MESSAGE1("CVisibleItemsArray::RefreshArr()");
-    HANDLES(EnterCriticalSection(&Monitor));
+    Monitor.Enter();
     int firstIndex, count;
     panel->ListBox->GetVisibleItems(&firstIndex, &count);
 
     if (SurroundArr)
-    {
-        int origFirstIndex = firstIndex;
-        if (firstIndex > 0)
-            firstIndex -= count;
-        if (firstIndex < 0)
-            firstIndex = 0;
-        count = count * 2 + (origFirstIndex - firstIndex);
-    }
+        IconReadSurroundRows(firstIndex, count); // common/IconReadOrder.h
 
     int dirsCount = panel->Dirs->Count;
     int filesCount = panel->Files->Count;
-    if (firstIndex + count > filesCount + dirsCount)
-        count = filesCount + dirsCount - firstIndex;
-    if (count < 0)
-        count = 0;
+    IconReadClampRows(firstIndex, count, filesCount + dirsCount);
     if (count > ArrNamesAllocated)
     {
         wchar_t** n = (wchar_t**)realloc(ArrNames, count * sizeof(wchar_t*));
@@ -917,20 +906,20 @@ void CVisibleItemsArray::RefreshArr(CFilesWindow* panel)
         FirstVisibleItem = firstIndex;
         LastVisibleItem = firstIndex + count - 1;
     }
-    HANDLES(LeaveCriticalSection(&Monitor));
+    Monitor.Leave();
 }
 
 BOOL CVisibleItemsArray::ArrContains(const wchar_t* name, BOOL* isArrValid, int* versionNum)
 {
     DEBUG_SLOW_CALL_STACK_MESSAGE1("CVisibleItemsArray::ArrContains()");
-    HANDLES(EnterCriticalSection(&Monitor));
+    Monitor.Enter();
     if (versionNum != NULL)
         *versionNum = ArrVersionNum;
     if (isArrValid != NULL)
         *isArrValid = ArrIsValid;
     if (!ArrIsValid || ArrNamesCount <= 0)
     {
-        HANDLES(LeaveCriticalSection(&Monitor));
+        Monitor.Leave();
         return FALSE;
     }
 
@@ -941,7 +930,7 @@ BOOL CVisibleItemsArray::ArrContains(const wchar_t* name, BOOL* isArrValid, int*
         int res = wcscmp(name, ArrNames[m]);
         if (res == 0)
         {
-            HANDLES(LeaveCriticalSection(&Monitor));
+            Monitor.Leave();
             return TRUE; // found
         }
         else
@@ -950,7 +939,7 @@ BOOL CVisibleItemsArray::ArrContains(const wchar_t* name, BOOL* isArrValid, int*
             {
                 if (l == r || l > m - 1)
                 {
-                    HANDLES(LeaveCriticalSection(&Monitor));
+                    Monitor.Leave();
                     return FALSE; // not found
                 }
                 r = m - 1;
@@ -959,7 +948,7 @@ BOOL CVisibleItemsArray::ArrContains(const wchar_t* name, BOOL* isArrValid, int*
             {
                 if (l == r)
                 {
-                    HANDLES(LeaveCriticalSection(&Monitor));
+                    Monitor.Leave();
                     return FALSE; // not found
                 }
                 l = m + 1;
@@ -971,19 +960,19 @@ BOOL CVisibleItemsArray::ArrContains(const wchar_t* name, BOOL* isArrValid, int*
 BOOL CVisibleItemsArray::ArrContainsIndex(int index, BOOL* isArrValid, int* versionNum)
 {
     DEBUG_SLOW_CALL_STACK_MESSAGE1("CVisibleItemsArray::ArrContainsIndex()");
-    HANDLES(EnterCriticalSection(&Monitor));
+    Monitor.Enter();
     if (versionNum != NULL)
         *versionNum = ArrVersionNum;
     if (isArrValid != NULL)
         *isArrValid = ArrIsValid;
     if (!ArrIsValid || ArrNamesCount <= 0)
     {
-        HANDLES(LeaveCriticalSection(&Monitor));
+        Monitor.Leave();
         return FALSE;
     }
 
     BOOL ret = index >= FirstVisibleItem && index <= LastVisibleItem;
-    HANDLES(LeaveCriticalSection(&Monitor));
+    Monitor.Leave();
     return ret;
 }
 
@@ -1075,79 +1064,59 @@ BOOL CCriteriaData::AgreeMasksAndAdvanced(const WIN32_FIND_DATAW* file)
     return TRUE;
 }
 
-const wchar_t* CRITERIADATA_OVERWRITEOLDER_REG = L"Overwrite Older";
-const wchar_t* CRITERIADATA_STARTONIDLE_REG = L"Start On Idle";
-const wchar_t* CRITERIADATA_COPYSECURITY_REG = L"Copy Security";
-const wchar_t* CRITERIADATA_COPYATTRIBUTES_REG = L"Copy Attributes";
-const wchar_t* CRITERIADATA_PRESERVEDIRTIME_REG = L"Preserve Dir Time";
-const wchar_t* CRITERIADATA_IGNOREADS_REG = L"Ignore ADS";
-const wchar_t* CRITERIADATA_SKIPEMPTYDIRS_REG = L"Skip Empty Dirs";
-const wchar_t* CRITERIADATA_USENAMEMASK_REG = L"Use Name Masks";
-const wchar_t* CRITERIADATA_NAMEMASKS_REG = L"Name Masks";
-const wchar_t* CRITERIADATA_USESPEEDLIMIT_REG = L"Use Speed Limit";
-const wchar_t* CRITERIADATA_SPEEDLIMIT_REG = L"Speed Limit";
-const wchar_t* CRITERIADATA_USEADVANCED_REG = L"Use Advanced";
+// the values and their names: common/CopyMoveOptionsValues.h (the Qt frontend keeps the same)
+static PaneCopyOptions CriteriaToShared(CCriteriaData& c) // CMaskGroup::GetMasksString is not const
+{
+    PaneCopyOptions o;
+    o.overwriteOlder = c.OverwriteOlder != FALSE;
+    o.startOnIdle = c.StartOnIdle != FALSE;
+    o.copySecurity = c.CopySecurity != FALSE;
+    o.copyAttrs = c.CopyAttrs != FALSE;
+    o.preserveDirTime = c.PreserveDirTime != FALSE;
+    o.ignoreADS = c.IgnoreADS != FALSE;
+    o.skipEmptyDirs = c.SkipEmptyDirs != FALSE;
+    o.useMasks = c.UseMasks != FALSE;
+    o.masks = c.Masks.GetMasksString();
+    o.useSpeedLimit = c.UseSpeedLimit != FALSE;
+    o.speedLimit = c.SpeedLimit;
+    o.useAdvanced = c.UseAdvanced != FALSE;
+    o.criteria = c.Advanced;
+    return o;
+}
+
+static void CriteriaFromShared(const PaneCopyOptions& o, CCriteriaData& c)
+{
+    c.OverwriteOlder = o.overwriteOlder;
+    c.StartOnIdle = o.startOnIdle;
+    c.CopySecurity = o.copySecurity;
+    c.CopyAttrs = o.copyAttrs;
+    c.PreserveDirTime = o.preserveDirTime;
+    c.IgnoreADS = o.ignoreADS;
+    c.SkipEmptyDirs = o.skipEmptyDirs;
+    c.UseMasks = o.useMasks;
+    c.Masks.SetMasksString(o.masks.c_str());
+    c.UseSpeedLimit = o.useSpeedLimit;
+    c.SpeedLimit = o.speedLimit;
+    c.UseAdvanced = o.useAdvanced;
+    static_cast<SalFilterCriteria&>(c.Advanced) = o.criteria;
+}
 
 BOOL CCriteriaData::Save(HKEY hKey)
 {
     // to optimize for registry size, only non-default values are saved.
     // this requires clearing the destination key before writing.
-    CCriteriaData def;
-
-    if (OverwriteOlder != def.OverwriteOlder)
-        SetValueW(hKey, CRITERIADATA_OVERWRITEOLDER_REG, REG_DWORD, &OverwriteOlder, sizeof(DWORD));
-    if (StartOnIdle != def.StartOnIdle)
-        SetValueW(hKey, CRITERIADATA_STARTONIDLE_REG, REG_DWORD, &StartOnIdle, sizeof(DWORD));
-    if (CopySecurity != def.CopySecurity)
-        SetValueW(hKey, CRITERIADATA_COPYSECURITY_REG, REG_DWORD, &CopySecurity, sizeof(DWORD));
-    if (CopyAttrs != def.CopyAttrs)
-        SetValueW(hKey, CRITERIADATA_COPYATTRIBUTES_REG, REG_DWORD, &CopyAttrs, sizeof(DWORD));
-    if (PreserveDirTime != def.PreserveDirTime)
-        SetValueW(hKey, CRITERIADATA_PRESERVEDIRTIME_REG, REG_DWORD, &PreserveDirTime, sizeof(DWORD));
-    if (IgnoreADS != def.IgnoreADS)
-        SetValueW(hKey, CRITERIADATA_IGNOREADS_REG, REG_DWORD, &IgnoreADS, sizeof(DWORD));
-    if (SkipEmptyDirs != def.SkipEmptyDirs)
-        SetValueW(hKey, CRITERIADATA_SKIPEMPTYDIRS_REG, REG_DWORD, &SkipEmptyDirs, sizeof(DWORD));
-    if (UseMasks != def.UseMasks)
-        SetValueW(hKey, CRITERIADATA_USENAMEMASK_REG, REG_DWORD, &UseMasks, sizeof(DWORD));
-    if (wcscmp(Masks.GetMasksString(), def.Masks.GetMasksString()) != 0)
-        SetValueW(hKey, CRITERIADATA_NAMEMASKS_REG, REG_SZ, Masks.GetMasksString(), -1);
-    if (UseSpeedLimit != def.UseSpeedLimit)
-        SetValueW(hKey, CRITERIADATA_USESPEEDLIMIT_REG, REG_DWORD, &UseSpeedLimit, sizeof(DWORD));
-    if (SpeedLimit != def.SpeedLimit)
-        SetValueW(hKey, CRITERIADATA_SPEEDLIMIT_REG, REG_DWORD, &SpeedLimit, sizeof(DWORD));
-    if (UseAdvanced != def.UseAdvanced)
-        SetValueW(hKey, CRITERIADATA_USEADVANCED_REG, REG_DWORD, &UseAdvanced, sizeof(DWORD));
-
-    Advanced.Save(hKey);
-
+    if (gRegistry != NULL)
+        SalWriteCopyOptions(*gRegistry, hKey, CriteriaToShared(*this));
     return TRUE;
 }
 
 BOOL CCriteriaData::Load(HKEY hKey)
 {
-    GetValueW(hKey, CRITERIADATA_OVERWRITEOLDER_REG, REG_DWORD, &OverwriteOlder, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_STARTONIDLE_REG, REG_DWORD, &StartOnIdle, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_COPYSECURITY_REG, REG_DWORD, &CopySecurity, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_COPYATTRIBUTES_REG, REG_DWORD, &CopyAttrs, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_PRESERVEDIRTIME_REG, REG_DWORD, &PreserveDirTime, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_IGNOREADS_REG, REG_DWORD, &IgnoreADS, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_SKIPEMPTYDIRS_REG, REG_DWORD, &SkipEmptyDirs, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_USENAMEMASK_REG, REG_DWORD, &UseMasks, sizeof(DWORD));
-    // same boundary-conversion fix as main_window_config_persistence.cpp's
-    // mask configs (iteration 105) - reading narrow REG_SZ bytes directly into the wide
-    // buffer packed two ANSI bytes per wchar_t, corrupting the mask on every load. This
-    // one also undid iteration 104's CCopyMoveMoreDialog fix on every restart, since
-    // Criteria->Masks round-trips through this Load()/Save() pair.
-    std::wstring nameMasks;
-    if (GetStringValueW(hKey, CRITERIADATA_NAMEMASKS_REG, nameMasks))
-        Masks.SetMasksString(nameMasks.c_str());
-    GetValueW(hKey, CRITERIADATA_USESPEEDLIMIT_REG, REG_DWORD, &UseSpeedLimit, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_SPEEDLIMIT_REG, REG_DWORD, &SpeedLimit, sizeof(DWORD));
-    GetValueW(hKey, CRITERIADATA_USEADVANCED_REG, REG_DWORD, &UseAdvanced, sizeof(DWORD));
-
-    Advanced.Load(hKey);
-
+    if (gRegistry == NULL)
+        return TRUE;
+    PaneCopyOptions options = CriteriaToShared(*this);
+    SalReadCopyOptions(*gRegistry, hKey, options);
+    CriteriaFromShared(options, *this);
     return TRUE;
 }
 

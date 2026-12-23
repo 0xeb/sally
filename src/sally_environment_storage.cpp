@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+
+#include "common/IEnvironment.h"
 #include "cfgdlg.h"
 #include "plugins.h"
 #include "fileswnd.h"
@@ -48,7 +50,7 @@ BOOL RegenerateUserEnvironment()
     CALL_STACK_MESSAGE1("RegenerateUserEnvironment()");
 
     // undocumented API, found by stepping through NT4
-    FT_RegenerateUserEnvironment proc = (FT_RegenerateUserEnvironment)GetProcAddress(Shell32DLL, "RegenerateUserEnvironment"); // undocumented
+    FT_RegenerateUserEnvironment proc = (FT_RegenerateUserEnvironment)gModuleLoader->GetSymbol(Shell32DLL, "RegenerateUserEnvironment"); // undocumented
     if (proc == NULL)
     {
         TRACE_E("Cannot find RegenerateUserEnvironment export in the SHELL32.DLL!");
@@ -196,13 +198,11 @@ void CEnvVariables::LoadFromProcess()
     // discard current elements in array
     Clean();
 
-    wchar_t* vars = GetEnvironmentStringsW();
-    wchar_t* p = vars;
-    while (*p != 0)
+    std::vector<std::wstring> entries;
+    gEnvironment->GetEnvironmentBlock(entries); // empty on failure
+    for (const std::wstring& entry : entries)
     {
-        wchar_t* begin = p;
-        while (*p != 0)
-            p++;
+        const wchar_t* begin = entry.c_str();
         // if this is not current dir for drives, save found item to array
         // We ignore:
         // =::=::\
@@ -224,10 +224,7 @@ void CEnvVariables::LoadFromProcess()
             envVar.Value = value;
             Variables.Add(envVar);
         }
-        p++;
     }
-
-    FreeEnvironmentStringsW(vars);
 
     // note: array returned from GetEnvironmentStrings() looks sorted, but when setting env. variables new variables are added to the end,
     // so we sort to be able to compare and search
@@ -294,12 +291,12 @@ void CEnvVariables::ApplyDifferencesToCurrentProcess(CEnvVariables* diffVars)
     {
         const CEnvVariable* var = &diffVars->Variables[i];
         if (FindItemIndex(var->Name) == -1)
-            SetEnvironmentVariableW(var->Name, var->Type == ENVVARTYPE_ADD ? var->Value : NULL);
+            gEnvironment->SetVariable(var->Name, var->Type == ENVVARTYPE_ADD ? var->Value : NULL);
     }
 #ifndef _WIN64
     // HACK: working around a bug that MS made and haven't fixed yet (according to some statement on the web)
     // occurs with x86 processes running on x64 Windows, where reload incorrectly sets the value to AMD64
-    SetEnvironmentVariableW(L"PROCESSOR_ARCHITECTURE", L"x86");
+    gEnvironment->SetVariable(L"PROCESSOR_ARCHITECTURE", L"x86");
 #endif // _WIN64
 }
 
@@ -409,26 +406,12 @@ BOOL IsPathOnSSDW(const wchar_t* path)
 // that one waits for its callers.
 static BOOL GetVolumeGuidPathW(const wchar_t* mountPoint, std::wstring& guidPath)
 {
-    DWORD capacity = 64;
-    for (;;)
-    {
-        std::vector<wchar_t> buffer(capacity);
-        if (GetVolumeNameForVolumeMountPointW(mountPoint, buffer.data(), capacity))
-        {
-            guidPath.assign(buffer.data());
-            return TRUE;
-        }
-
-        const DWORD error = GetLastError();
-        if (error != ERROR_FILENAME_EXCED_RANGE && error != ERROR_MORE_DATA)
-            return FALSE;
-        if (capacity > (MAXDWORD / 2))
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return FALSE;
-        }
-        capacity *= 2;
-    }
+    // The query/retry loop lives in the platform layer (IFileSystem::QueryVolumeGuidPath);
+    // keep this helper's BOOL + GetLastError() contract for its callers.
+    const FileResult result = gFileSystem->QueryVolumeGuidPath(mountPoint, guidPath);
+    if (!result.success)
+        SetLastError(result.errorCode);
+    return result.success ? TRUE : FALSE;
 }
 BOOL GetResolvedPathMountPointAndGUIDW(const wchar_t* path, std::wstring* mountPoint, std::wstring* guidPath)
 {
@@ -437,7 +420,7 @@ BOOL GetResolvedPathMountPointAndGUIDW(const wchar_t* path, std::wstring* mountP
     std::wstring rootPath = GetRootPath(resolvedPath.c_str());
 
     BOOL remotePath = TRUE;
-    if (!IsUNCPathW(rootPath.c_str()) && GetDriveTypeW(rootPath.c_str()) == DRIVE_FIXED) // reparse points make sense to look for only on fixed disks
+    if (!IsUNCPathW(rootPath.c_str()) && gFileSystem->QueryDriveType(rootPath.c_str()) == DRIVE_FIXED) // reparse points make sense to look for only on fixed disks
     {
         CLocalPathResolutionW res;
         ResolveLocalPathWithReparsePointsW(path, res);

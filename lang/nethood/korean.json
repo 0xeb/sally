@@ -1,0 +1,39 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "네트워크", "translated": true},
+    "IDS_DESCRIPTION": {"text": "네트워크에 있는 컴퓨터에 액세스할 수 있게 합니다.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "설명", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d>개 개체 선택됨{}", "translated": true},
+    "IDS_MENUITEM": {"text": "네트워크", "translated": true},
+    "IDS_REFRESHING": {"text": "네트워크 검색 중…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "네트워크를 사용할 수 없습니다.", "translated": true},
+    "IDS_ABOUT": {"text": "플러그인 정보", "translated": true},
+    "IDS_TSCLIENT": {"text": "%2의 %1", "translated": true},
+    "IDS_TSFOLDER": {"text": "로컬 컴퓨터", "translated": true},
+    "IDS_TSHOST": {"text": "호스트 컴퓨터", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "%s의 디스크", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "네트워크 설정",
+      "translated": true,
+      "controls": {
+        "IDC_SYSSHARES": {"text": "관리 공유 표시(&A)", "translated": true},
+        "IDC_HIDESYSSHARES": {"text": "관리 공유를 숨김 항목으로 표시(&H)", "translated": true},
+        "IDC_NETSHORTCUTS": {"text": "최상위 디렉터리에 내 네트워크 환경 항목 표시(&M)", "translated": true},
+        "IDC_SHOWWORKGRP": {"text": "최상위 디렉터리에 네트워크 컴퓨터 표시(&C)", "translated": true},
+        "IDC_SHOWTSC": {"text": "원격 데스크톱으로 연결된 디스크 표시(&D)", "translated": true},
+        "IDC_PRELOAD": {"text": "Sally 시작 시 네트워크 검색(&S)", "translated": true},
+        "IDC_STATIC_1": {"text": "", "translated": false},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true},
+        "IDHELP": {"text": "도움말", "translated": true}
+      }
+    }
+  }
+}

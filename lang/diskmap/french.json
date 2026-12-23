@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "DiskMap", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Affiche un graphique hiérarchique des fichiers sur votre disque.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "A propos du module DiskMap de Sally", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "Voir &DiskMap", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Voulez-vous fermer DiskMap?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Ne pas remontrer ce message et fermer DiskMap sans rien demander", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "DiskMap", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "DiskMap - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Recherche de fichiers...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...appuyez sur Echap pour annuler", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Taille:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Fichiers:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Dossiers:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Recherche de fichier annulée...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...appuyez sur Ctrl+R pour rafraîchir la vue", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Journal", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Type", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Texte", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Fichier ou répertoire", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Information", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Attention", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Erreur", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Cibler dans le panneau", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "&Zoomer", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "&Dézoomer", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "&Ouvrir dans le panneau", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "Changer de &répertoire", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Créé:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Modifié:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Dernier accès:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Taille des données:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Taille réelle:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Taille du disque:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Fichiers:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Dossiers:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "octets", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "octet", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "octets", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Rien à afficher...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...ce dossier ne contient aucun fichier à cartographier", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Ou&vrir", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Afficher dans le &gestionnaire de fichiers", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Afficher dans le &Finder", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "Co&pier le chemin", "translated": true},
+    "4000": {"text": "Ouvrir le fichier", "translated": true},
+    "4001": {"text": "Cibler dans le panneau", "translated": true},
+    "4002": {"text": "Annuler", "translated": true},
+    "4003": {"text": "Rafraîchir", "translated": true},
+    "4004": {"text": "Fermer", "translated": true},
+    "4005": {"text": "Zoomer", "translated": true},
+    "4006": {"text": "Dézoomer", "translated": true},
+    "4007": {"text": "Vue initiale", "translated": true},
+    "4008": {"text": "Fenêtre de journalisation...", "translated": true},
+    "4009": {"text": "À propos...", "translated": true},
+    "4010": {"text": "Confirmer la fermeture par Echap", "translated": true},
+    "4011": {"text": "Surligner les dossiers", "translated": true},
+    "4012": {"text": "Afficher l'infobulle", "translated": true},
+    "4013": {"text": "Format du chemin dans l'infobulle : Absolu", "translated": true},
+    "4014": {"text": "Format du chemin dans l'infobulle : Relatif", "translated": true},
+    "4015": {"text": "Format du chemin dans l'infobulle : Nom de fichier", "translated": true},
+    "4016": {"text": "Ouvrir dans le panneau", "translated": true},
+    "4017": {"text": "Changer de répertoire", "translated": true},
+    "4090": {"text": "Palette de commandes", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Fichier",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "&Ouvrir le fichier", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Cibler dans le panneau\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "&Annuler\tEchap", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "&Rafraîchir\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "&Fermer\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Visualiser",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "&Zoomer\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "&Dézoomer\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "&Vue initiale\t Maj+Retour arrière", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "&Fenêtre de journalisation...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "&Options",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Surligner les dossiers", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "&Afficher l'infobulle\tCtrl+D", "translated": true},
+            {
+              "text": "&Format du chemin dans l'infobulle",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Nom de fichier", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relatif", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Absolu", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "&Confirmer la fermeture par Echap", "translated": true}
+          ]
+        },
+        {
+          "text": "&Aide",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "À propos (&A)...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

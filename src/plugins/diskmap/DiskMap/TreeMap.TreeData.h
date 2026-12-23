@@ -66,6 +66,7 @@ protected:
     EDirectionStyle _dirstyle;
 
 public:
+    virtual ~CTreeMapRendererBase() = default;
     CTreeMapRendererBase(EDirectionStyle dirstyle)
     {
         this->_dirstyle = dirstyle;

@@ -8,7 +8,7 @@
 #include "common/ApplicationAppearance.h"
 #include "common/DialogFont.h"
 #include "supporter/Win32SupporterUi.h"
-#include "ui/UnicodeHistoryUtils.h" // ShouldUseWidePair
+#include "ui/UnicodeHistoryUtils.h" // EscapeHotPathDollars, ShouldUseWidePair
 #include "common/IRegistry.h" // wide hot-path persistence
 
 #include "tooltip.h"
@@ -23,6 +23,9 @@
 #include "dialogs.h"
 #include "usermenu.h"
 #include "toolbar.h"
+#include "common/ui/BottomBarSpec.h"
+#include "common/ui/PaneEnablers.h" // PaneNtfsCommandAvailable: the capability registry's NTFS commands
+#include "common/clipboard/ClipboardPasteService.h"
 #include "shellib.h"
 #include "menu.h"
 #include "pack.h"
@@ -33,6 +36,10 @@
 #include "common/unicode/PanelPathPolicy.h"
 #include "common/TitlePathPolicy.h"
 #include "common/fsutil.h"
+#include "common/ui/HotPathMenu.h"
+#include "common/HotPathState.h"
+#include "common/HotPathValues.h"
+#include "common/ui/DetailedColumnWidths.h"
 
 #include "versinfo.rh2"
 
@@ -90,19 +97,7 @@ void RefreshToolTip()
 // CHotPathItems
 //
 
-// Wide value names. The hot path store is wide-primary now, and a
-// path pointing at a Unicode directory has to survive a save/load round trip -
-// through the ANSI values it came back narrowed, so it either failed to open or
-// opened a DIFFERENT directory whose name narrowed the same way.
-const wchar_t* SALAMANDER_HOTPATHS_NAME_W = L"Name W";
-const wchar_t* SALAMANDER_HOTPATHS_PATH_W = L"Path W";
-// Registry VALUE NAMES are form-agnostic -- the wide API addresses the same
-// values. These three still hold the LOSSY downgrade mirror (see Save); only the API used to
-// read and write them is wide now, which is byte-identical because REG_SZ is UTF-16 in the
-// registry either way.
-const wchar_t* SALAMANDER_HOTPATHS_NAME = L"Name";
-const wchar_t* SALAMANDER_HOTPATHS_PATH = L"Path";
-const wchar_t* SALAMANDER_HOTPATHS_VISIBLE = L"Visible";
+// the hot paths' value names: common/HotPathValues.h
 
 BOOL CHotPathItems::SwapItems(int index1, int index2)
 {
@@ -135,26 +130,8 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
         if (emptyItems || assigned)
         {
             menuIsEmpty = FALSE;
-            std::wstring sanitized;
-            const std::wstring& name = GetNameW(i);
-            sanitized.reserve(name.size() + 4);
-            for (wchar_t ch : name)
-            {
-                if (ch == L'&')
-                    sanitized.push_back(L'&');
-                sanitized.push_back(ch);
-            }
-
-            std::wstring label;
-            if (i < 10)
-            {
-                int key = (i == 9 ? 0 : i + 1);
-                label = emptyItems
-                            ? FormatStrW(L"%s\t%s+%s+%d", sanitized.c_str(), LoadStrW(IDS_CTRL), LoadStrW(IDS_SHIFT), key)
-                            : FormatStrW(L"%s\t%s+%d", sanitized.c_str(), LoadStrW(IDS_CTRL), key);
-            }
-            else
-                label = sanitized;
+            // the row shared with the Qt frontend (common/ui/HotPathMenu.h)
+            std::wstring label = HotPathMenuLabel(GetNameW(i), i, emptyItems != FALSE, LoadStrW(IDS_CTRL), LoadStrW(IDS_SHIFT));
             mii.ID = minCommand + i;
             mii.String = label.data();
             mii.HIcon = assigned ? HFavoritIcon : NULL;
@@ -206,13 +183,8 @@ void CHotPathItems::FillHotPathsMenu(CMenuPopup* menu, int minCommand, BOOL empt
 
 int CHotPathItems::GetUnassignedHotPathIndex()
 {
-    for (int i = 10; i < HOT_PATHS_COUNT; i++)
-    {
-        BOOL assigned = GetPathLen(i) > 0 && GetNameLen(i) > 0;
-        if (!assigned)
-            return i;
-    }
-    return -1;
+    static_assert(HotPathsCount == HOT_PATHS_COUNT, "the shared hot-path slots are native's");
+    return HotPathFirstUnassigned([this](int i) { return GetPathLen(i) > 0 && GetNameLen(i) > 0; });
 }
 
 BOOL CHotPathItems::CleanName(std::wstring& name)
@@ -230,104 +202,36 @@ BOOL CHotPathItems::CleanName(std::wstring& name)
 
 BOOL CHotPathItems::Save(HKEY hKey)
 {
-    int i;
-    for (i = 0; i < HOT_PATHS_COUNT; i++)
+    // the values and their names: common/HotPathValues.h (the Qt frontend keeps the same); the wide
+    // pair carries the truth, the legacy values are removed, an empty visible slot's key too
+    if (gRegistry == NULL)
+        return TRUE;
+    SalHotPathValues values;
+    for (int i = 0; i < HOT_PATHS_COUNT; i++)
     {
-        const std::wstring keyName = std::to_wstring(i + 1);
-        HKEY actKey;
-        if (CreateKeyW(hKey, keyName.c_str(), actKey))
-        {
-            const std::wstring& nameW = GetNameW(i);
-            const std::wstring& pathW = GetPathW(i);
-            DWORD visible = Items[i].Visible;
-
-            // emptiness is decided on the WIDE truth. It used to be decided
-            // on the lossy WideToAnsi() copies, so an entry whose name and path both vanish
-            // under the active code page would have had its registry key DELETED.
-            if (nameW.empty() && pathW.empty() && visible == TRUE)
-            {
-                // optimization: don't clutter the registry unless needed
-                // not ready for configuration merging, but neither is the rest of our configuration
-                ClearKey(actKey);
-                CloseKey(actKey);
-                DeleteKeyW(hKey, keyName.c_str());
-            }
-            else
-            {
-                // Wide-single-write: the *_W values carry the truth.
-                if (gRegistry != NULL)
-                {
-                    SetValueW(actKey, SALAMANDER_HOTPATHS_NAME_W, REG_SZ, nameW.c_str(), -1);
-                    SetValueW(actKey, SALAMANDER_HOTPATHS_PATH_W, REG_SZ, pathW.c_str(), -1);
-                }
-                // Legacy values are import-only. Remove stale mirrors after the wide write so
-                // an older build cannot silently act on a different best-fit path.
-                DeleteValueW(actKey, SALAMANDER_HOTPATHS_NAME);
-                DeleteValueW(actKey, SALAMANDER_HOTPATHS_PATH);
-                SetValueW(actKey, SALAMANDER_HOTPATHS_VISIBLE, REG_DWORD, &visible, sizeof(DWORD));
-                CloseKey(actKey);
-            }
-        }
+        SalHotPathValue& value = values[static_cast<size_t>(i)];
+        value.name = GetNameW(i);
+        value.path = GetPathW(i);
+        value.visible = Items[i].Visible;
     }
+    SalWriteHotPaths(*gRegistry, hKey, values);
     return TRUE;
 }
 
 BOOL CHotPathItems::Load(HKEY hKey)
 {
-    int i;
-    for (i = 0; i <= HOT_PATHS_COUNT; i++)
-    {
-        const std::wstring keyName = std::to_wstring(i);
-        HKEY actKey;
-        if (OpenKeyW(hKey, keyName.c_str(), actKey))
+    // DUAL-READ, same contract as the ten histories: the wide values are authoritative, the legacy
+    // ones only seed an entry the wide read did not supply (common/HotPathValues.h)
+    if (gRegistry == NULL)
+        return TRUE;
+    SalHotPathValues values;
+    SalReadHotPaths(*gRegistry, hKey, Configuration.ConfigVersion, values);
+    for (int i = 0; i < HOT_PATHS_COUNT; i++)
+        if (values[static_cast<size_t>(i)].present)
         {
-            // when there were only 10 hot paths, the tenth entry was stored under key '0', so we attempt to load it here
-            int index = (i == 0) ? 9 : i - 1;
-            std::wstring name;
-            std::wstring path;
-            DWORD visible;
-            visible = TRUE;
-            if (gRegistry != NULL)
-            {
-                gRegistry->GetString(actKey, SALAMANDER_HOTPATHS_NAME, name);
-                gRegistry->GetString(actKey, SALAMANDER_HOTPATHS_PATH, path);
-            }
-            CleanName(name);
-            if (!path.empty() && Configuration.ConfigVersion < 47)
-                EscapeHotPathDollars(path);
-            GetValueW(actKey, SALAMANDER_HOTPATHS_VISIBLE, REG_DWORD, &visible, sizeof(DWORD));
-
-            // DUAL-READ, same contract as the ten histories: the wide
-            // values are authoritative, and the ANSI ones above are used only to
-            // seed an entry the wide read did not supply. That is what lets an
-            // existing profile keep working while a Unicode hot path, once saved,
-            // comes back intact.
-            std::wstring nameW, pathW;
-            BOOL haveWide = FALSE;
-            if (gRegistry != NULL)
-            {
-                const BOOL gotName = gRegistry->GetString(actKey, SALAMANDER_HOTPATHS_NAME_W, nameW).success;
-                const BOOL gotPath = gRegistry->GetString(actKey, SALAMANDER_HOTPATHS_PATH_W, pathW).success;
-                // the precedence rule lives in a tested helper - this
-                // decision can silently corrupt a user's saved hot paths.
-                haveWide = ShouldUseWidePair(gotName, gotPath);
-            }
-            if (haveWide)
-            {
-                SetW(index, nameW.c_str(), pathW.c_str(), visible);
-            }
-            else
-            {
-                // Legacy profile: seed from the downgrade-mirror values. A name that was
-                // already lossy stays exactly as stored - it is not "healed" into something
-                // it never was. These buffers were widened by an earlier
-                // tranche, so reading them through the narrow API and then AnsiToWide-ing
-                // them in Set() was narrowing text that was no longer narrow.
-                SetW(index, name.c_str(), path.c_str(), visible);
-            }
-            CloseKey(actKey);
+            const SalHotPathValue& value = values[static_cast<size_t>(i)];
+            SetW(i, value.name.c_str(), value.path.c_str(), value.visible);
         }
-    }
     return TRUE;
 }
 
@@ -361,7 +265,6 @@ BOOL CHotPathItems::Load1_52(HKEY hKey)
 
 CMainWindow::CMainWindow() : ChangeNotifArray(3, 5)
 {
-    HANDLES(InitializeCriticalSection(&DispachChangeNotifCS));
     LastDispachChangeNotifTime = 0;
     NeedToResentDispachChangeNotif = FALSE;
     DoNotLoadAnyPlugins = FALSE;
@@ -370,13 +273,12 @@ CMainWindow::CMainWindow() : ChangeNotifArray(3, 5)
     FirstActivateApp = TRUE;
     UserMenuItems = new CUserMenuItems(10, 5);
     ViewerMasks = new CViewerMasks(10, 5);
-    HANDLES(InitializeCriticalSection(&ViewerMasksCS));
     AltViewerMasks = new CViewerMasks(10, 5);
     EditorMasks = new CEditorMasks(10, 5);
     HighlightMasks = new CHighlightMasks(10, 5);
     DetachedFSList = new CDetachedFSList;
     DirHistory = new CPathHistory(TRUE);
-    CanAddToDirHistory = FALSE;
+    // CanAddToDirHistory starts closed
     FileHistory = new CFileHistory;
     LeftPanel = RightPanel = NULL;
     SetActivePanel(NULL);
@@ -512,7 +414,6 @@ CMainWindow::~CMainWindow()
 {
     FolderTrees.reset();
     NamedActions.reset();
-    HANDLES(DeleteCriticalSection(&DispachChangeNotifCS));
     if (FileHistory != NULL)
         delete FileHistory;
     if (DetachedFSList != NULL)
@@ -523,7 +424,6 @@ CMainWindow::~CMainWindow()
         delete UserMenuItems;
     if (ViewerMasks != NULL)
         delete ViewerMasks;
-    HANDLES(DeleteCriticalSection(&ViewerMasksCS));
     if (AltViewerMasks != NULL)
         delete AltViewerMasks;
     if (EditorMasks != NULL)
@@ -1529,10 +1429,10 @@ void CMainWindow::SetFont()
         GetClientRect(HWindow, &r);
         PostMessage(HWindow, WM_SIZE, SIZE_RESTORED,
                     MAKELONG(r.right - r.left, r.bottom - r.top));
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
         int t2 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         if (LeftPanel != NULL)
             PostMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
         if (RightPanel != NULL)
@@ -1613,15 +1513,15 @@ void CMainWindow::SetEnvFont()
         GetClientRect(HWindow, &r);
         PostMessage(HWindow, WM_SIZE, SIZE_RESTORED,
                     MAKELONG(r.right - r.left, r.bottom - r.top));
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
         int t2 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         if (LeftPanel != NULL)
         {
             LeftPanel->SleepIconCacheThread();
             LeftPanel->IconCache->Release();
-            LeftPanel->EndOfIconReadingTime = GetTickCount() - 10000;
+            LeftPanel->EndOfIconReadingTime = SalGetTickCount() - 10000;
             LeftPanel->UseThumbnails = FALSE;
             PostMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
         }
@@ -1629,7 +1529,7 @@ void CMainWindow::SetEnvFont()
         {
             RightPanel->SleepIconCacheThread();
             RightPanel->IconCache->Release();
-            RightPanel->EndOfIconReadingTime = GetTickCount() - 10000;
+            RightPanel->EndOfIconReadingTime = SalGetTickCount() - 10000;
             RightPanel->UseThumbnails = FALSE;
             PostMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t2);
         }
@@ -1820,7 +1720,7 @@ void CMainWindow::AddTrayIcon(BOOL updateIcon)
     int resID = MainWindowIcons[Configuration.GetMainWindowIconIndex()].IconResID;
     tnid.hIcon = SalLoadIcon(HInstance, resID, GetIconSizePx(ICONSIZE_16));
     std::wstring tipW = MAINWINDOW_NAME;
-    lstrcpynW(tnid.szTip, tipW.c_str(), sizeof(tnid.szTip) / sizeof(tnid.szTip[0]));
+    SalStrCopyN(tnid.szTip, tipW.c_str(), sizeof(tnid.szTip) / sizeof(tnid.szTip[0]));
     Shell_NotifyIconW(updateIcon ? NIM_MODIFY : NIM_ADD, &tnid);
     HANDLES(DestroyIcon(tnid.hIcon));
 }
@@ -1851,7 +1751,7 @@ void CMainWindow::SetTrayIconTextW(const wchar_t* text)
     tnid.hWnd = HWindow;
     tnid.uID = TASKBAR_ICON_ID;
     tnid.uFlags = NIF_TIP;
-    lstrcpynW(tnid.szTip, text != NULL ? text : L"", sizeof(tnid.szTip) / sizeof(tnid.szTip[0]));
+    SalStrCopyN(tnid.szTip, text != NULL ? text : L"", sizeof(tnid.szTip) / sizeof(tnid.szTip[0]));
     Shell_NotifyIconW(NIM_MODIFY, &tnid);
 }
 
@@ -2005,14 +1905,12 @@ void CMainWindow::SetWindowTitle(const wchar_t* text)
     {
         std::wstring pathW = GetFormatedPathForTitleW(this);
 
-        if (Configuration.UseTitleBarPrefixForced && !Configuration.TitleBarPrefixForced.empty())
+        const std::wstring prefixW = sally::unicode::MainWindowTitlePrefix(
+            Configuration.UseTitleBarPrefixForced != FALSE, Configuration.TitleBarPrefixForced,
+            Configuration.UseTitleBarPrefix != FALSE, Configuration.TitleBarPrefix);
+        if (!prefixW.empty())
         {
-            textW += Configuration.TitleBarPrefixForced;
-            textW += L" - ";
-        }
-        else if (Configuration.UseTitleBarPrefix && !Configuration.TitleBarPrefix.empty())
-        {
-            textW += Configuration.TitleBarPrefix;
+            textW += prefixW;
             textW += L" - ";
         }
 
@@ -2047,12 +1945,12 @@ void CMainWindow::SetWindowTitle(const wchar_t* text)
         // beta version Expires on
         textW += L" - Expires on ";
         std::wstring expire;
-        const int required = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE,
+        const int required = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE,
                                             &BETA_EXPIRATION_DATE, NULL, NULL, 0);
         if (required > 0)
         {
             expire.resize(required, L'\0');
-            if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, &BETA_EXPIRATION_DATE,
+            if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &BETA_EXPIRATION_DATE,
                                NULL, expire.data(), required) != 0)
                 expire.resize(required - 1);
             else
@@ -2118,12 +2016,13 @@ void CMainWindow::UpdateBottomToolBar()
     {
         if (MenuBar != NULL && MenuBar->IsInMenuLoop())
             newState = btbsMenu;
+        else if (ctrlPressed && altPressed)
+            newState = (GetKeyState(VK_RMENU) & 0x8000) ? btbsCount : (shiftPressed ? btbsCtrlAltShift : btbsCtrlAlt);
         else
-            newState = ctrlPressed && (GetKeyState(VK_RMENU) & 0x8000) ? btbsCount :
-                VirtKeyStateTable[shiftPressed][altPressed][ctrlPressed];
+            newState = static_cast<CBottomTBStateEnum>(BottomBarStateFor(shiftPressed != FALSE, altPressed != FALSE, ctrlPressed != FALSE, true, false));
     }
     else
-        newState = btbsNormal;
+        newState = static_cast<CBottomTBStateEnum>(BottomBarStateFor(false, false, false, false, false));
 
     BottomToolBar->SetState(newState);
     BottomToolBar->UpdateItemsState();
@@ -2709,33 +2608,27 @@ MENU_TEMPLATE_ITEM InfoLineMenu[] =
             if (column->ID != COLUMN_ID_CUSTOM)
             {
                 CColumnConfig* colCfg = &panel->ViewTemplate->Columns[column->ID - 1];
+                // the rule the Qt frontend shares (common/ui/DetailedColumnWidths.h)
+                const bool name = column->ID == COLUMN_ID_NAME;
+                const ColumnWidthToggle toggle = AutomaticColumnWidthToggled(
+                    name, column->FixedWidth != 0, column->Width, name && !column->FixedWidth ? panel->GetResidualColumnWidth() : 0);
                 if (leftPanel)
-                    colCfg->LeftFixedWidth = column->FixedWidth ? 0 : 1;
+                    colCfg->LeftFixedWidth = toggle.fixed ? 1 : 0;
                 else
-                    colCfg->RightFixedWidth = column->FixedWidth ? 0 : 1;
-                if (column->ID == COLUMN_ID_NAME)
+                    colCfg->RightFixedWidth = toggle.fixed ? 1 : 0;
+                if (toggle.setWidth)
                 {
                     if (leftPanel)
-                    {
-                        if (colCfg->LeftFixedWidth)
-                            colCfg->LeftWidth = panel->GetResidualColumnWidth();
-                        else
-                            panel->ViewTemplate->LeftSmartMode = FALSE;
-                    }
+                        colCfg->LeftWidth = toggle.width;
                     else
-                    {
-                        if (colCfg->RightFixedWidth)
-                            colCfg->RightWidth = panel->GetResidualColumnWidth();
-                        else
-                            panel->ViewTemplate->RightSmartMode = FALSE;
-                    }
+                        colCfg->RightWidth = toggle.width;
                 }
-                else
+                if (toggle.smartModeOff)
                 {
                     if (leftPanel)
-                        colCfg->LeftWidth = column->Width;
+                        panel->ViewTemplate->LeftSmartMode = FALSE;
                     else
-                        colCfg->RightWidth = column->Width;
+                        panel->ViewTemplate->RightSmartMode = FALSE;
                 }
             }
             else
@@ -2995,21 +2888,11 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
         // compute the value of pasteFilesToArcOrFS
         if (pasteSimpleFiles)
         {
-            if (archiveEdit)
-                pasteFilesToArcOrFS = (pasteDefEffect & (DROPEFFECT_COPY | DROPEFFECT_MOVE)) != 0;
-            else
-            {
-                if (validPluginFS)
-                {
-                    if ((pasteDefEffect & DROPEFFECT_COPY) &&
-                            activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_COPYFROMDISKTOFS) ||
-                        (pasteDefEffect & DROPEFFECT_MOVE) &&
-                            activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_MOVEFROMDISKTOFS))
-                    {
-                        pasteFilesToArcOrFS = TRUE;
-                    }
-                }
-            }
+            pasteFilesToArcOrFS = sally::clipboard::ProviderPasteEffect(
+                                      (pasteDefEffect & DROPEFFECT_COPY) != 0, (pasteDefEffect & DROPEFFECT_MOVE) != 0,
+                                      archiveEdit || (validPluginFS && activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_COPYFROMDISKTOFS)),
+                                      archiveEdit || (validPluginFS && activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_MOVEFROMDISKTOFS)))
+                                      .has_value();
         }
     }
 
@@ -3075,7 +2958,7 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
     obj->CheckAndSet(&EnablerUnselected, unselCount > 0);
     obj->CheckAndSet(&EnablerHiddenNames, activePanel->HiddenNames.GetCount() > 0);
     obj->CheckAndSet(&EnablerSelectionStored, activePanel->OldSelection.GetCount() > 0);
-    obj->CheckAndSet(&EnablerGlobalSelStored, (GlobalSelection.GetCount() > 0 || pastePath));
+    obj->CheckAndSet(&EnablerGlobalSelStored, GlobalSelection.GetCount() > 0 || pastePath);
     obj->CheckAndSet(&EnablerSelGotoPrev, existPrevSel);
     obj->CheckAndSet(&EnablerSelGotoNext, existNextSel);
     obj->CheckAndSet(&EnablerLeftUpDir, leftUpDir);
@@ -3120,8 +3003,9 @@ void CMainWindow_RefreshCommandStates(CMainWindow* obj)
                                                     validPluginFS && activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_CONTEXTMENU)));
     obj->CheckAndSet(&EnablerOpenActiveFolder, (onDisk ||
                                                 validPluginFS && activePanel->GetPluginFS()->IsServiceSupported(FS_SERVICE_OPENACTIVEFOLDER)));
-    obj->CheckAndSet(&EnablerPermissions, onDisk && files && acls &&
-                                              ((containsFile && !containsDir) || (!containsFile && containsDir)));
+    obj->CheckAndSet(&EnablerPermissions,
+                     PanePermissionsCommandAvailable(onDisk != FALSE, files != FALSE, acls != FALSE,
+                                                     containsFile != FALSE, containsDir != FALSE));
 
     if (obj->IdleStatesChanged || IdleForceRefresh)
     {
@@ -3267,6 +3151,10 @@ void CMainWindow::OnEnterIdle()
 
     // the main window is surely fully started now, otherwise idle wouldn't occur
     FirstActivateApp = FALSE;
+
+    // plugin modules read on a worker thread after the start: their actions join the catalogue
+    if (NamedActions) // never created here: an early idle comes before the configuration
+        NamedActions->SettleDeferredPluginResources();
 
     // check if someone requested a state update
     if (IdleRefreshStates)

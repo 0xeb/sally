@@ -3,6 +3,7 @@
 
 #include "unarj_text.h"
 
+#include "common/SalCrt.h"
 #include "common/Win32TextCodec.h"
 
 #include <cwchar>

@@ -6,13 +6,13 @@
 #include "SallyUrls.h"
 #include "dbg.h"
 
-#include "..\7zip\7za\c\7zVersion.h"
+#include "7za/C/7zVersion.h"
 
 #include "7zip.h"
 #include "dialogs.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #include "7zclient.h"
 
@@ -314,12 +314,12 @@ BOOL SysError(int title, int error, ...)
 
 static std::wstring FormatLocalTime(const SYSTEMTIME& value)
 {
-    const int required = GetTimeFormatW(
+    const int required = SalGetTimeFormat(
         LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
     if (required > 0)
     {
         std::vector<wchar_t> buffer(static_cast<size_t>(required), L'\0');
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, buffer.data(),
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, buffer.data(),
                            required) > 0)
             return std::wstring(buffer.data());
     }
@@ -329,12 +329,12 @@ static std::wstring FormatLocalTime(const SYSTEMTIME& value)
 
 static std::wstring FormatLocalDate(const SYSTEMTIME& value)
 {
-    const int required = GetDateFormatW(
+    const int required = SalGetDateFormat(
         LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0);
     if (required > 0)
     {
         std::vector<wchar_t> buffer(static_cast<size_t>(required), L'\0');
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL,
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL,
                            buffer.data(), required) > 0)
             return std::wstring(buffer.data());
     }
@@ -347,8 +347,8 @@ std::wstring GetInfoW(const FILETIME* lastWrite, UINT64 size)
     CALL_STACK_MESSAGE2("GetInfoW(, , 0x%I64X)", size);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     CQuadWord qwsize;
     qwsize.Value = size;
@@ -367,7 +367,7 @@ BOOL SafeDeleteFile(const wchar_t* fileName, BOOL& silent)
     do
     {
         mbRet = DIALOG_OK;
-        if (!DeleteFileW(fileName) && !silent)
+        if (!gFileSystem->DeleteFile(fileName).success && !silent)
         {
             DWORD err = ::GetLastError();
             const std::wstring errorText = SPLGetErrorTextOwned(SalamanderGeneral, err);
@@ -1009,25 +1009,25 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
 
     // test whether the archive exists (we need to distinguish between update and create new archive)
     BOOL isNewArchive = FALSE;
-    HANDLE hArchive = ::CreateFileW(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE hArchive = gFileSystem->CreateFile(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hArchive == INVALID_HANDLE_VALUE)
     {
         isNewArchive = TRUE; // the file does not exist; this is a new archive
 
         // check whether the target path is writable
         hArchive = INVALID_HANDLE_VALUE;
-        hArchive = ::CreateFileW(fileName, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+        hArchive = gFileSystem->CreateFile(fileName, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
         if (hArchive == INVALID_HANDLE_VALUE)
             return SysError(IDS_CANT_CREATE_ARCHIVE, ::GetLastError());
         else
         {
-            ::CloseHandle(hArchive);
-            DeleteFileW(fileName);
+            gFileSystem->CloseFileHandle(hArchive);
+            gFileSystem->DeleteFile(fileName);
         }
     }
     else
     {
-        ::CloseHandle(hArchive); // the file exists; close it, we will update it
+        gFileSystem->CloseFileHandle(hArchive); // the file exists; close it, we will update it
 
         // check for the read-only attribute
         DWORD attrs = SalamanderGeneral->SalGetFileAttributes(fileName);
@@ -1040,11 +1040,11 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
 
         // check whether the file is writable
         hArchive = INVALID_HANDLE_VALUE;
-        hArchive = ::CreateFileW(fileName, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        hArchive = gFileSystem->CreateFile(fileName, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (hArchive == INVALID_HANDLE_VALUE)
             return SysErrorWidePath(IDS_CANT_UPDATE_ARCHIVE, ::GetLastError(), FALSE, fileName);
         else
-            ::CloseHandle(hArchive); // the file exists; close it, we will update it
+            gFileSystem->CloseFileHandle(hArchive); // the file exists; close it, we will update it
     }
 
     CCompressParams compressParams;
@@ -1149,7 +1149,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
     { // first lock the archive file so we cannot delete it ourselves
         while (1)
         {
-            hArchive = ::CreateFileW(fileName, GENERIC_READ /* I tried 0, but the system then allowed deleting the file */,
+            hArchive = gFileSystem->CreateFile(fileName, GENERIC_READ /* I tried 0, but the system then allowed deleting the file */,
                                        FILE_SHARE_READ | FILE_SHARE_WRITE,
                                        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 
@@ -1220,10 +1220,10 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
                     if (isDir)
                     {
                         std::wstring sourceName = sourceDirectory;
-                        SPLSalPathAppendOwned(sourceName, name);
+                        SPLSalDiskPathAppendOwned(sourceName, name);
                         // drop the read-only attribute if needed
                         SalamanderGeneral->ClearReadOnlyAttr(sourceName.c_str(), attr);
-                        RemoveDirectoryW(sourceName.c_str());
+                        gFileSystem->RemoveDirectory(sourceName.c_str());
                         if (!salamander->ProgressAddSize(1, TRUE))
                         {
                             salamander->ProgressDialogAddText(LangStr(IDS_CANCELING_OPERATION).c_str(), FALSE);
@@ -1235,7 +1235,7 @@ BOOL CPluginInterfaceForArchiver::PackToArchive(CSalamanderForOperationsAbstract
                     }
                 }
             }
-            ::CloseHandle(hArchive);
+            gFileSystem->CloseFileHandle(hArchive);
         }
     }
 
@@ -1323,7 +1323,7 @@ static BOOL TestArchive(CSalamanderForOperationsAbstract* salamander, HWND hPare
         salamander->CloseProgressDialog();
         return FALSE;
     }
-    SPLSalPathAppendOwned(fileName, cfd->Name);
+    SPLSalDiskPathAppendOwned(fileName, cfd->Name);
     int ret = client.TestArchive(salamander, fileName.c_str());
     salamander->CloseProgressDialog();
 
@@ -1470,8 +1470,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
         if (Config.ListInfoPackedSize)
         {
             // column for displaying the compressed size
-            lstrcpynW(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE).c_str(), _countof(column.Name));
-            lstrcpynW(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE_DESC).c_str(), _countof(column.Description));
+            SalStrCopyN(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE).c_str(), _countof(column.Name));
+            SalStrCopyN(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE_DESC).c_str(), _countof(column.Description));
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;
@@ -1486,8 +1486,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
         {
             // column for displaying the method
             sizeIndex = view->GetColumnsCount();
-            lstrcpynW(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_METHOD).c_str(), _countof(column.Name));
-            lstrcpynW(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_METHOD_DESC).c_str(), _countof(column.Description));
+            SalStrCopyN(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_METHOD).c_str(), _countof(column.Name));
+            SalStrCopyN(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_METHOD_DESC).c_str(), _countof(column.Description));
             column.GetText = GetMethodText;
             column.SupportSorting = 0;
             column.LeftAlignment = 1;

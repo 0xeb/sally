@@ -445,7 +445,7 @@ void CRendererWindow::RecognizeCodePage()
                 conversion += winCodePage;
 
                 char codeTable[256];
-                if (lstrcmpW(codePage.c_str(), winCodePage.c_str()) != 0 &&
+                if (SalStrCmp(codePage.c_str(), winCodePage.c_str()) != 0 &&
                     SalGeneral->GetConversionTable(HWindow, codeTable, conversion.c_str()))
                 {
                     Coding = codePage;

@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Недостаточно памяти.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Не удается открыть составной файл %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Не удается получить распределитель памяти.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Не удается записать в файл.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Не удается создать файл %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Не удается открыть поток %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Не удается прочитать файл.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Произошла неизвестная ошибка.", "translated": true},
+    "IDS_LIST": {"text": "Не удалось включить элемент архива в перечень файлов.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Распаковка составного файла", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "распаковка...", "translated": true},
+    "IDS_EXTRACTING": {"text": "распаковка: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Срок действия модуля истек. Пожалуйста, посетите наш сайт для обновления версии модуля.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Ошибка", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Просмотр и извлечение составных файлов OLE.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true}
+  }
+}

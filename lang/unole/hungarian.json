@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Kevés memória.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "A(z) %s összetett fájl nem nyitható meg.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "A memóriafoglaló nem érhető el.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Nem lehet írni a fájlba.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "A(z) %s fájl nem hozható létre.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "A(z) %s adatfolyam nem nyitható meg.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Nem lehet olvasni a fájlból.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Ismeretlen hiba történt.", "translated": true},
+    "IDS_LIST": {"text": "Nem adható archívum bejegyzés a fájl listához.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Összetett fájl kibontása", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "kibontás...", "translated": true},
+    "IDS_EXTRACTING": {"text": "kibontás: ", "translated": true},
+    "IDS_EXPIRE": {"text": "Sajnálom, a plugin lejárt. Látogassa meg weboldalunk az új verzióhoz.", "translated": true},
+    "IDS_ERROR": {"text": "Hiba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "OLE összetett fájlok böngészése és kibontása.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true}
+  }
+}

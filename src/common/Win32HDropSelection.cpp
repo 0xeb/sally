@@ -3,6 +3,7 @@
 
 #include "clipboard/HDropSelection.h"
 #include "common/Win32TextCodec.h"
+#include "common/SalText.h"
 
 #include <climits>
 #include <cstdint>
@@ -14,7 +15,7 @@ namespace
 {
 bool DecodeAnsiPath(const char* path, std::size_t length, std::wstring& decoded)
 {
-    return static_cast<bool>(Win32DecodeTextPermissive(GetACP(), path, length, decoded));
+    return static_cast<bool>(Win32DecodeTextPermissive(SalGetACP(), path, length, decoded));
 }
 
 bool DecodeStringList(const void* data, std::size_t dataSize, bool wide,
@@ -77,11 +78,9 @@ bool DecodeStringList(const void* data, std::size_t dataSize, bool wide,
 
 bool SamePath(const std::wstring& left, const std::wstring& right)
 {
-    // Source directories are Windows paths. Use an invariant ordinal comparison
-    // rather than the caller's UI locale so every consumer sees the same group.
-    return CompareStringOrdinal(left.c_str(), -1, right.c_str(), -1, TRUE) == CSTR_EQUAL;
+    return SalCompareStringOrdinal(left.c_str(), -1, right.c_str(), -1, TRUE) == CSTR_EQUAL;
 }
-} // namespace
+}
 
 namespace sally::clipboard
 {
@@ -109,8 +108,6 @@ bool TryDecodeHDropPaths(const DROPFILES* data, std::size_t dataSize,
         data->pFiles < sizeof(DROPFILES) || data->pFiles >= dataSize)
         return false;
 
-    // DROPFILES::pFiles is a byte offset in both format arms. Keep that unit
-    // until after the offset has been applied, then select the encoded element.
     const BYTE* bytes = reinterpret_cast<const BYTE*>(data) + data->pFiles;
     const std::size_t remaining = dataSize - data->pFiles;
     if (data->fWide && data->pFiles % alignof(wchar_t) != 0)
@@ -170,15 +167,6 @@ bool TryGetSingleHDropPath(const DROPFILES* data, std::size_t dataSize,
 {
     try
     {
-        // Decode the list directly rather than going through TryParseHDropSelection.
-        //
-        // That parser exists to split a multi-item drop into one source directory plus
-        // names, so it refuses any path it cannot split - and a volume root ("C:\") or a
-        // share root ("\\server\share") has no parent directory to split off. Borrowing
-        // it here inherited that refusal for the single-item case, where no split is
-        // wanted: dropping a drive root on the command line, the status bar or the user
-        // menu toolbar silently did nothing. Pre-unicode read the one name and used it
-        // verbatim, and that is the whole job here.
         std::vector<std::wstring> paths;
         if (!TryDecodeHDropPaths(data, dataSize, paths) || paths.size() != 1 ||
             paths.front().empty())
@@ -196,4 +184,4 @@ bool TryGetSingleHDropPath(const DROPFILES* data, std::size_t dataSize,
         return false;
     }
 }
-} // namespace sally::clipboard
+}

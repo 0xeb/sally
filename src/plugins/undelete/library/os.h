@@ -4,7 +4,11 @@
 
 #pragma once
 
+#include "../StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
+
 extern CSalamanderGeneralAbstract* SalamanderGeneral;
+extern HINSTANCE DLLInstance;
 
 // ****************************************************************************
 //
@@ -81,13 +85,10 @@ private:
 
     static TSHGetFileInfo F_SHGetFileInfo;
 
-    static HMODULE ImageResDLL;
 
     static BOOL OS_InitShell32Bindings();
     static void OS_ReleaseShell32Bindings();
 
-    static void OS_LoadImageResModule();
-    static void OS_FreeImageResModule();
 
     static HICON OS_GetFileOrPathIconAux(const CHAR* path, BOOL large);
 
@@ -158,7 +159,6 @@ BOOL OS<CHAR>::OS_InitLibraryData()
         return FALSE;
     if (!OS_InitShell32Bindings())
         return FALSE;
-    OS_LoadImageResModule();
 
     return TRUE;
 }
@@ -166,25 +166,7 @@ BOOL OS<CHAR>::OS_InitLibraryData()
 template <typename CHAR>
 void OS<CHAR>::OS_ReleaseLibraryData()
 {
-    OS_FreeImageResModule();
     OS<CHAR>::OS_ReleaseShell32Bindings();
-}
-
-template <typename CHAR>
-void OS<CHAR>::OS_LoadImageResModule()
-{
-    if (IsWindowsVistaAndLater)
-        ImageResDLL = LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
-}
-
-template <typename CHAR>
-void OS<CHAR>::OS_FreeImageResModule()
-{
-    if (ImageResDLL != NULL)
-    {
-        FreeLibrary(ImageResDLL);
-        ImageResDLL = NULL;
-    }
 }
 
 template <typename CHAR>
@@ -308,109 +290,51 @@ template <typename CHAR>
 HICON OS<CHAR>::OS_GetDriveIcon(const CHAR* root, UINT type, BOOL accessible, BOOL large)
 {
     CALL_STACK_MESSAGE4("GetDriveIcon(, %u, %d, %d)", type, accessible, large);
-    int id;
-    if (IsWindowsVistaAndLater && ImageResDLL != NULL)
+    StockIcon icon;
+    switch (type)
     {
-        switch (type)
-        {
-        case DRIVE_REMOVABLE: // icons 3.5, 5.25
-        {
-            HICON i = OS_GetFileOrPathIconAux(root, large);
-            if (i != NULL)
-                return i;
-            id = 28; // 3 1/2 " drive
-            break;
-        }
-
-        case DRIVE_REMOTE:
-            id = (accessible ? 33 : 31);
-            break;
-        case DRIVE_CDROM:
-            id = 30;
-            break;
-        case DRIVE_RAMDISK:
-            id = 34;
-            break;
-
-        default:
-        {
-            id = 32;
-            if (type == DRIVE_FIXED && root[1] == CHAR(':'))
-            {
-                const UINT required = GetWindowsDirectoryW(NULL, 0);
-                if (required != 0)
-                {
-                    std::vector<wchar_t> win(static_cast<size_t>(required) + 1, L'\0');
-                    const UINT length = GetWindowsDirectoryW(win.data(),
-                                                             static_cast<UINT>(win.size()));
-                    if (length > 1 && length < win.size() && win[1] == L':' &&
-                        CHAR(win[0]) == root[0])
-                        id = 36;
-                }
-            }
-            break;
-        }
-        }
-        return (HICON)LoadImage(ImageResDLL,
-                                MAKEINTRESOURCE(id), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
-    }
-    else
+    case DRIVE_REMOVABLE: // icons 3.5, 5.25
     {
-        switch (type)
-        {
-        case DRIVE_REMOVABLE: // icons 3.5, 5.25
-        {
-            HICON i = OS_GetFileOrPathIconAux(root, large);
-            if (i != NULL)
-                return i;
-            id = 7; // 3 1/2 " drive
-            break;
-        }
-
-        case DRIVE_REMOTE:
-            id = (accessible ? 10 : 11);
-            break;
-        case DRIVE_CDROM:
-            id = 12;
-            break;
-        case DRIVE_RAMDISK:
-            id = 13;
-            break;
-        default:
-            id = 9;
-            break;
-        }
-        return (HICON)LoadImage(GetModuleHandleW(L"shell32.dll"),
-                                MAKEINTRESOURCE(id), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
+        HICON i = OS_GetFileOrPathIconAux(root, large);
+        if (i != NULL)
+            return i;
+        icon = StockIcon::DriveRemovable; // 3 1/2 " drive
+        break;
     }
+
+    case DRIVE_REMOTE:
+        icon = (accessible ? StockIcon::DriveNetwork : StockIcon::DriveNetworkDisconnected);
+        break;
+    case DRIVE_CDROM:
+        icon = StockIcon::DriveCdrom;
+        break;
+    case DRIVE_RAMDISK:
+        icon = StockIcon::DriveRamdisk;
+        break;
+
+    default:
+    {
+        icon = StockIcon::DriveFixed;
+        if (type == DRIVE_FIXED && root[1] == CHAR(':'))
+        {
+            std::wstring win;
+            if (gEnvironment->GetWindowsDirectory(win).success && win.size() > 1 && win[1] == L':' &&
+                CHAR(win[0]) == root[0])
+                icon = StockIcon::DriveSystem;
+        }
+        break;
+    }
+    }
+    // the bundled drive icons (StockIconTable.h)
+    return LoadStockIconFromModule(DLLInstance, StockIconTable, icon, large ? 32 : 16);
 }
 
 template <typename CHAR>
 HICON OS<CHAR>::OS_GetEmptyRecycleBinIcon(BOOL large)
 {
     CALL_STACK_MESSAGE2("GetEmptyRecycleBinIcon(%d)", large);
-    if (IsWindowsVistaAndLater && ImageResDLL != NULL)
-    {
-        return (HICON)LoadImage(ImageResDLL,
-                                MAKEINTRESOURCE(55), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
-    }
-    else
-    {
-        return (HICON)LoadImage(GetModuleHandleW(L"shell32.dll"),
-                                MAKEINTRESOURCE(32), IMAGE_ICON,
-                                large ? 32 : 16, //ICON_CX,
-                                large ? 32 : 16, //ICON_CY,
-                                SalamanderGeneral->GetIconLRFlags());
-    }
+    // the bundled empty recycle bin icon (StockIconTable.h)
+    return LoadStockIconFromModule(DLLInstance, StockIconTable, StockIcon::RecycleBinEmpty, large ? 32 : 16);
 }
 
 // ****************************************************************************
@@ -494,7 +418,7 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
         else if (letter >= 'A' && letter <= 'Z')
             iDrive = letter - 'A' + 1;
 
-        h = CreateFileW(L"\\\\.\\VWIN32", 0, 0, 0, 0, FILE_FLAG_DELETE_ON_CLOSE, 0);
+        h = gFileSystem->CreateFile(L"\\\\.\\VWIN32", 0, 0, 0, 0, FILE_FLAG_DELETE_ON_CLOSE, 0);
 
         if (h != INVALID_HANDLE_VALUE)
         {
@@ -534,7 +458,7 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
                 }
             }
 
-            NOHANDLES(CloseHandle(h));
+            gFileSystem->CloseFileHandle(h);
         }
     }
     else
@@ -546,7 +470,7 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
             std::wstring devicePath = L"\\\\.\\";
             devicePath.push_back(static_cast<wchar_t>(drive[0]));
             devicePath.push_back(L':');
-            h = HANDLES_Q(CreateFileW(devicePath.c_str(), 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
+            h = HANDLES_Q(gFileSystem->CreateFile(devicePath.c_str(), 0, FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0));
         }
         else
         {
@@ -582,7 +506,7 @@ DWORD OS<CHAR>::OS_GetDriveFormFactor(const CHAR* drive)
                     break;
                 }
             }
-            HANDLES(CloseHandle(h));
+            gFileSystem->CloseFileHandle(h);
         }
     }
     return dwRc;

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "supporter/Win32SupporterUi.h"
+#include "supporter/SupporterSummary.h"
 #include "SallyUrls.h"
 #include "ApplicationAppearance.h"
 #include "plugins/shared/plugindarkmode.h"
@@ -465,23 +467,28 @@ namespace Sally::Supporter
         }
     }
 
+    namespace
+    {
+        std::wstring (*&TextSource())(UINT)
+        {
+            static std::wstring (*source)(UINT) = nullptr;
+            return source;
+        }
+    }
+    void SetSupporterTextSource(std::wstring (*source)(UINT id)) { TextSource() = source; }
     std::wstring SupporterText(UINT id, LANGID language)
     {
         auto text = LoadText(id, language);
-        return text.empty() ? LoadText(id, 0x409) : text;
+        if (text.empty())
+            text = LoadText(id, 0x409);
+        if (text.empty() && TextSource() != nullptr)
+            text = TextSource()(id);
+        return text;
     }
     std::wstring SupporterSummary(const Certificate& certificate, LANGID language)
     {
-        UINT id = certificate.State == Status::Active ? IDS_SUP_ACTIVE : certificate.State == Status::NotYetValid ? IDS_SUP_FUTURE
-                                                                     : certificate.State == Status::Expired       ? IDS_SUP_EXPIRED
-                                                                     : certificate.State == Status::Invalid       ? IDS_SUP_INVALID
-                                                                                                                  : IDS_SUP_FREE;
-        std::wstring result = SupporterText(id, language);
-        if (certificate.Authentic())
-        {
-            result = Wide(certificate.Holder) + L"\r\n" + result + L"\r\n" + SupporterText(IDS_SUP_SUPPORT_STARTS, language) + L": " + Date(certificate.ValidFrom) + L"\r\n" + SupporterText(IDS_SUP_END_EXCLUSIVE, language) + L": " + Date(certificate.ValidUntil);
-        }
-        return result;
+        return FormatSupporterSummary(certificate, [language](unsigned id)
+                                      { return SupporterText(id, language); }, Wide);
     }
     void OpenSupportPage(HWND parent) { ShellExecuteW(parent, L"open", Sally::Urls::Support, nullptr, nullptr, SW_SHOWNORMAL); }
     bool ShowSupportHub(HWND parent, LANGID language, const std::wstring& profile, IRegistry& registry)
@@ -627,7 +634,7 @@ namespace Sally::Supporter
         if (!s.Item(SupportLink) || !s.Item(DetailsHint) || !s.Item(DateEndValue) || !s.Item(Input) || !s.Item(IDCANCEL) || (s.Entry && !s.Item(Save)))
         { DestroyWindow(window); DeleteObject(s.NameFont); DeleteObject(s.Font); return false; }
         s.Ready = true;
-        if (s.Entry) s.Candidate = {}; // Key entry never exposes the previously saved token.
+        if (s.Entry) s.Candidate = {};
         s.PreviewCandidate(s.Candidate);
         if (!s.Entry)
         {
@@ -674,4 +681,4 @@ namespace Sally::Supporter
         if (enabled && IsWindow(parent)) { EnableWindow(parent, TRUE); SetActiveWindow(parent); }
         DeleteObject(s.NameFont); DeleteObject(s.Font); return s.Changed;
     }
-} // namespace Sally::Supporter
+}

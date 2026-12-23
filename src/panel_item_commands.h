@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "resource.rh2"
@@ -41,8 +42,6 @@ inline bool UnsupportedTreeSortCommand(unsigned command)
     }
 }
 
-// Tree operations have explicit selected-folder adapters. All other row-based
-// commands require a Files presentation, including direct WM_COMMAND dispatch.
 inline bool RequiresPanelItems(unsigned command)
 {
     if ((command >= CM_VIEWWITH_MIN && command <= CM_VIEWWITH_MAX) ||
@@ -128,8 +127,6 @@ inline bool RootSubjectCommandAllowed(unsigned command)
     }
 }
 
-// A failed synchronized Files presentation retains its accepted rows privately.
-// Neither row commands nor path-level writes may use that covered listing.
 inline bool RequiresReadableListing(unsigned command)
 {
     if (RequiresPanelItems(command) || PanelSubjectCommand(command) || PanelSortCommand(command)) return true;

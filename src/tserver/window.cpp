@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 #include <crtdbg.h>
 #include <ostream>
@@ -785,7 +786,7 @@ CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 MessageBeep(MB_ICONEXCLAMATION);
                 break;
             }
-            HMENU hMenu = LoadMenuW(HInstance, MAKEINTRESOURCEW(IDM_ICON_POPUP));
+            HMENU hMenu = SalLoadMenu(HInstance, IDM_ICON_POPUP);
             HMENU hPopupMenu = GetSubMenu(hMenu, 0);
             POINT p;
             GetCursorPos(&p);

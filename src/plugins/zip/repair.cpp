@@ -14,7 +14,7 @@
 #include "spl_menu.h"
 #include "dbg.h"
 
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "config.h"
 #include "typecons.h"
 #include "resource.h"

@@ -1,0 +1,98 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automat", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Face in mod automat tasks folosind scripturi.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Eroare de Script Automat", "translated": true},
+    "IDS_LINE": {"text": "Linie:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Coloana:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Eroare:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Rulează scriptul focalizat", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Progresul Operatiunei", "translated": true},
+    "IDS_SOURCE": {"text": "Sursa:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Deschide meniul scripturilor", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(fara script)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Eroare in a executa script '%s'.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Eroare necunoscuta.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Renunta", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t&Debug\t2\t&Renunta", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Directorul scripturi", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Selectati directorul care detine scripturile.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Anuleaza script", "translated": true},
+    "IDS_ABORTTIP": {"text": "Anuleaza script care ruleaza\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {
+      "text": "Fereastra Sally este blocata de plugin Automation. Va rugam terminati de rulat scriptul.",
+      "translated": true
+    },
+    "IDS_ENGINECREATEFAIL": {"text": "Esuare in initializarea motorului de script.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Arhiva invalida.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Calea curenta nu poate fi inchisa.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Calea a fost trunchiata.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "Nu pot schimba proprietatea sau a activa metoda '%s' in timp ce fereastra e afisata.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "Nu pot schimba proprietatea sau a activa metoda '%s' in timp ce fereastra e ascunsa.", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "Nu am reusit sa incarc plugin.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Eroare de plugin.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Eroare in a muta fisierul in cache-ul disk-ului.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Eroare de sintaxa in masca fisierului.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Numai componentele pot fi adaugate container-ului.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Formele nu pot fi adaugate container-ului.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "Executarea scriptului a fost anulata de utilizator.", "translated": true},
+    "4000": {"text": "Adaugă dosar de scripturi", "translated": true},
+    "4001": {"text": "Editează dosarul de scripturi", "translated": true},
+    "4002": {"text": "Elimină dosarul de scripturi din listă", "translated": true},
+    "4003": {"text": "Mută dosarul de scripturi în sus", "translated": true},
+    "4004": {"text": "Mută dosarul de scripturi în jos", "translated": true},
+    "4005": {"text": "Răsfoiește dosarele de scripturi", "translated": true},
+    "4006": {"text": "Inserează variabila dosarului Sally", "translated": true},
+    "4007": {"text": "Inserează o variabilă de mediu", "translated": true},
+    "4090": {"text": "Paletă de comenzi", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Dialog",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Prompt:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "OK", "translated": true},
+        "2": {"text": "Anulez", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configurare Automata",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "Directoarele de &Script:", "translated": true, "rect": [8, 9, 78, 8]},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Activeaza script &debugging", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anulez", "translated": true},
+        "IDHELP": {"text": "&Help", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Rasfoieste…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Directorul Sally", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Variabila de Mediu", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

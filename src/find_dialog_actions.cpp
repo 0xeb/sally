@@ -11,6 +11,7 @@
 #include "cfgdlg.h"
 #include "ui/IPrompter.h"
 #include "common/find/FindActionPaths.h"
+#include "common/find/FindSort.h"
 #include "common/commands/CoreFindCatalog.h"
 #include "common/commands/CommandSearch.h"
 #include "common/unicode/PanelPathPolicy.h"
@@ -319,41 +320,25 @@ void CFindDialog::OnHideSelection()
 
     HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
-    DWORD newSelectIndex = 0;
-    int i;
-    for (i = 0; i < (int)totalCount; i++)
-    {
-        if (ListView_GetItemState(hListView, i, LVIS_SELECTED) & LVIS_SELECTED)
-            break;
-        else
-            newSelectIndex = i + 1;
-    }
-
-    int deletedCount = 0;
-    for (i = totalCount - 1; i >= 0; i--)
-    {
-        if (ListView_GetItemState(hListView, i, LVIS_SELECTED) & LVIS_SELECTED)
-        {
-            FoundFilesListView->Delete(i);
-            deletedCount++;
-        }
-    }
-    if (deletedCount > 0)
+    const auto result = sally::find::FindHideRows(
+        static_cast<int>(totalCount), false,
+        [hListView](int i)
+        { return (ListView_GetItemState(hListView, i, LVIS_SELECTED) & LVIS_SELECTED) != 0; },
+        [this](int i)
+        { FoundFilesListView->Delete(i); });
+    if (result.remaining < static_cast<int>(totalCount))
     {
         // hack hack: without resetting to zero, the listview remembers the previous selection state
         ListView_SetItemCount(FoundFilesListView->HWindow, 0);
         // notify the listview of the new number of items
-        ListView_SetItemCount(FoundFilesListView->HWindow, totalCount - deletedCount);
+        ListView_SetItemCount(FoundFilesListView->HWindow, result.remaining);
     }
 
-    if (totalCount - deletedCount > 0)
+    if (result.remaining > 0)
     {
-        if (newSelectIndex >= totalCount - deletedCount)
-            newSelectIndex = totalCount - deletedCount - 1;
-
         ListView_SetItemState(hListView, -1, 0, LVIS_SELECTED | LVIS_FOCUSED); // -1: all items
-        ListView_SetItemState(hListView, newSelectIndex, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-        ListView_EnsureVisible(hListView, newSelectIndex, FALSE);
+        ListView_SetItemState(hListView, result.focus, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+        ListView_EnsureVisible(hListView, result.focus, FALSE);
     }
     else
         UpdateStatusBar = TRUE;
@@ -371,44 +356,24 @@ void CFindDialog::OnHideDuplicateNames()
     HCURSOR hOldCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
 
     // sort by path
-    FoundFilesListView->SortItems(1);
-
-    // discard the item if it has the same path and name as the previous one
-    int deletedCount = 0;
-    CFoundFilesData* lastData = NULL;
-    int i;
-    for (i = totalCount - 1; i >= 0; i--)
+    FoundFilesListView->SortItems(sally::find::FindSortPath);
+    const auto compare = [](const std::wstring& left, const std::wstring& right)
     {
-        if (lastData == NULL)
-            lastData = FoundFilesListView->At(i);
-        else
+        return RegSetStrICmpW(left.c_str(), right.c_str());
+    };
+    const auto result = sally::find::FindHideRows(
+        static_cast<int>(totalCount), true,
+        [this, totalCount, compare](int i)
         {
-            CFoundFilesData* data = FoundFilesListView->At(i);
-            // wide: ANSI compare first (cheap), wide compare to confirm - two
-            // different names/paths outside the code page share one '?'-mirror, so the mirror
-            // alone could delete a genuinely distinct found file as a false "duplicate." Found
-            // results can span multiple directories, so both Path and Name need confirming.
-            // the PanelItemWideNamesAgree confirmations are gone with the narrow
-            // halves they confirmed: they existed so two DIFFERENT wide names that narrow to the
-            // same ANSI bytes were not treated as one row. Comparing wide directly is that check.
-            if (lastData->IsDir == data->IsDir &&
-                RegSetStrICmpW(lastData->PathW.c_str(), data->PathW.c_str()) == 0 &&
-                RegSetStrICmpW(lastData->NameW.c_str(), data->NameW.c_str()) == 0)
-            {
-                FoundFilesListView->Delete(i);
-                deletedCount++;
-            }
-            else
-                lastData = data;
-        }
-    }
-    if (deletedCount > 0)
-    {
-        // notify the listview of the new number of items
-        ListView_SetItemCount(FoundFilesListView->HWindow, totalCount - deletedCount);
-    }
+            return i + 1 < static_cast<int>(totalCount) &&
+                   sally::find::FindSameResult(FoundFilesListView->At(i), FoundFilesListView->At(i + 1), compare);
+        },
+        [this](int i)
+        { FoundFilesListView->Delete(i); });
+    if (result.remaining < static_cast<int>(totalCount))
+        ListView_SetItemCount(FoundFilesListView->HWindow, result.remaining);
 
-    if (totalCount - deletedCount > 0)
+    if (result.remaining > 0)
     {
         // simply select the first item... this could be improved in future
         ListView_SetItemState(hListView, -1, 0, LVIS_SELECTED);
@@ -941,12 +906,12 @@ CFindTBHeader::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 const auto shortcut = sally::commands::ContextActionShortcutText(HNotifyWindow, commands[tt->Index]);
                 if (!shortcut.empty()) text += L'\t' + shortcut;
             }
-            wcsncpy_s(tt->Buffer, TOOLTIP_TEXT_MAX, text.c_str(), _TRUNCATE);
+            SalStrCopyN(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX);
             PrepareToolTipTextForAbiBuffer(tt->Buffer, TOOLTIP_TEXT_MAX, FALSE);
         }
         else
         {
-            wsprintfW(tt->Buffer, LoadStrW(IDS_FINDTBTT_MESSAGES), ErrorsCount, InfosCount);
+            swprintf(tt->Buffer, TOOLTIP_TEXT_MAX, LoadStrW(IDS_FINDTBTT_MESSAGES), ErrorsCount, InfosCount);
         }
         return TRUE;
     }
@@ -1581,12 +1546,12 @@ void CFindDialog::UninitializeOle()
 {
     if (OleInitialized)
     {
-        __try
+        SAL_TRY
         {
-            OleFlushClipboard(); // hand over data from the IDataObject left on the clipboard (this releases the IDataObject)
+            gClipboard->FlushDataObject(); // hand over data from the IDataObject left on the clipboard (this releases the IDataObject)
             OleUninitialize();
         }
-        __except (EXCEPTION_EXECUTE_HANDLER)
+        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
             OCUExceptionHasOccured++;
         }
@@ -1745,21 +1710,20 @@ HRESULT ContextMenuInvoke(IContextMenu2* contextMenu, CMINVOKECOMMANDINFO* ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower the thread priority so a misbehaving shell extension does not hog the CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     HRESULT result = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         result = contextMenu->InvokeCommand(ici);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 8))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 8))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
     return result;
 }
 
@@ -1768,11 +1732,10 @@ void ContextMenuQuery(IContextMenu2* contextMenu, HMENU h)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower the thread priority so a misbehaving shell extension does not hog the CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
-    __try
+    SAL_TRY
     {
         UINT flags = CMF_NORMAL | CMF_EXPLORE;
         // handle the pressed Shift - extended context menu, on W2K there is for example Run as...
@@ -1783,12 +1746,12 @@ void ContextMenuQuery(IContextMenu2* contextMenu, HMENU h)
 
         contextMenu->QueryContextMenu(h, 0, 0, -1, flags);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 9))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 9))
     {
         QCMExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 }
 
 void CFindDialog::OnDrag(BOOL rightMouseButton)
@@ -2152,11 +2115,9 @@ CFindDuplicatesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 // CFindLog
 //
 
-#define DEFERRED_ERRORS_MAX 300 // maximum number of remembered errors
-
 CFindLog::CFindLog()
-    : Items(1, 50)
 {
+    Views.reserve(static_cast<size_t>(sally::find::FindLog::MaxKept) + 2);
     Clean();
 }
 
@@ -2167,72 +2128,39 @@ CFindLog::~CFindLog()
 
 void CFindLog::Clean()
 {
-    int i;
-    for (i = 0; i < Items.Count; i++)
-    {
-        CFindLogItem* item = &Items[i];
-        free(item->Text);
-        free(item->Path);
-    }
-    Items.DetachMembers();
-    SkippedErrors = 0;
-    ErrorCount = 0;
-    InfoCount = 0;
+    Core.Clean();
+    Views.clear();
 }
 
 BOOL CFindLog::Add(DWORD flags, const wchar_t* text, const wchar_t* path)
 {
-    CFindLogItem item;
-
-    if (flags & FLI_ERROR)
-        ErrorCount++;
-    else
-        InfoCount++;
-
-    if (Items.Count >= DEFERRED_ERRORS_MAX)
+    const int before = Core.Count();
+    Core.Add(static_cast<unsigned>(flags), text != NULL ? text : L"", path != NULL ? path : L"");
+    if (Core.Count() > before)
     {
-        SkippedErrors++;
-        return TRUE;
+        // Rebuild lightweight pointer views so any std::vector reallocation inside Core
+        // stays synchronized with CFindLog::Get().
+        Views.resize(static_cast<size_t>(Core.Count()));
+        for (size_t i = 0; i < Core.Items().size(); i++)
+        {
+            const sally::find::FindLogItem& src = Core.Items()[i];
+            Views[i].Flags = src.flags;
+            Views[i].Text = const_cast<wchar_t*>(src.text.c_str());
+            Views[i].Path = const_cast<wchar_t*>(src.path.c_str());
+        }
     }
-
-    item.Flags = flags;
-    item.Text = DupStr(text == NULL ? L"" : text);
-    if (item.Text == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        return FALSE;
-    }
-
-    item.Path = DupStr(path == NULL ? L"" : path);
-    if (item.Path == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        free(item.Text);
-        return FALSE;
-    }
-
-    Items.Add(item);
-    if (!Items.IsGood())
-    {
-        TRACE_E(LOW_MEMORY);
-        free(item.Text);
-        free(item.Path);
-        Items.ResetState();
-        return FALSE;
-    }
-
     return TRUE;
 }
 
 const CFindLogItem*
 CFindLog::Get(int index)
 {
-    if (index < 0 || index >= Items.Count)
+    if (index < 0 || index >= static_cast<int>(Views.size()))
     {
         TRACE_E("Index is out of range");
         return NULL;
     }
-    return &Items[index];
+    return &Views[static_cast<size_t>(index)];
 }
 
 //*********************************************************************************
@@ -2359,7 +2287,7 @@ void CFindLogDialog::OnFocusFile()
 
     if (SalamanderBusy)
     {
-        Sleep(200); // give Salamander time - if we switched from the main window,
+        SalSleep(200); // give Salamander time - if we switched from the main window,
                     // the menu message queue might still be processing
         if (SalamanderBusy)
         {

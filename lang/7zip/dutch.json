@@ -1,0 +1,220 @@
+{
+  "format": "sally-lang/1",
+  "module": "7zip",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\7zip.atp", "textVersion": "1.31", "version": "1,3,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "7-Zip", "translated": true},
+    "IDS_ABOUT": {"text": "Over Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Creëer, blader en pak  7-Zip archiefbestanden uit.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_CANT_LOAD_LIBRARY": {"text": "Kan het bibliotheek-bestand %ls niet laden.", "translated": true},
+    "IDS_CANT_GET_CRATEOBJECT": {"text": "Kan de methode CreateObject niet laden.", "translated": true},
+    "IDS_CANT_GET_CLASS_OBJECT": {"text": "Kan klassenobject niet laden.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE": {"text": "Kan het archief '%s' niet openen.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE_PWD": {
+      "text": "Kan het archief '%s' niet openen.\nHet verkeerde wachtwoord van dit archief kan zijn ingevoerd.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Interne fout.", "translated": true},
+    "IDS_PACKING_ARCHIVE": {"text": "Inpakken van 7-Zip Archief", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Uitpakken van 7-Zip Archief", "translated": true},
+    "IDS_READING_DIRTREE": {"text": "Mapstructuur wordt gelezen...", "translated": true},
+    "IDS_CANT_CREATE_ARCHIVE": {"text": "Kan het archief niet aanmaken.", "translated": true},
+    "IDS_REMOVING": {"text": "Verwijderen...", "translated": true},
+    "IDS_TESTARCHIVE": {"text": "Test Archief", "translated": true},
+    "IDS_TESTARCHIVECORRUPTED": {"text": "Archief '%s' is beschadigd.", "translated": true},
+    "IDS_TESTARCHIVEOK": {"text": "Archief '%s' is OK.", "translated": true},
+    "IDS_TESTING_ARCHIVE": {"text": "Testen van 7-Zip Archief", "translated": true},
+    "IDS_INCORRECTPASSWORD": {"text": "Onjuist wachtwoord", "translated": true},
+    "IDS_INCORRECTPASSWORDBODY": {
+      "text": "Het wachtwoord is onjuist. Gelieve het wachtwoord opnieuw invoeren. De letters in het wachtwoord kunnen\n hoofdletter gevoelig zijn. Wees er zeker van dat de CapsLock niet per ongeluk is ingeschakeld.",
+      "translated": true
+    },
+    "IDS_PASSWORDSNOTMATCH": {"text": "De opgegeven wachtwoorden komen niet overeen.", "translated": true},
+    "IDS_EMPTYPASSWORD": {"text": "Het wachtwoord moet ten minste één teken lang zijn.", "translated": true},
+    "IDS_UPDATE_NOT_SUPPORTED": {"text": "Bijwerken worden niet ondersteund voor dit archiefbestand.", "translated": true},
+    "IDS_CANT_MOVE_TMPARCHIVE": {"text": "Kan het tijdelijk archiefbestand '%s' niet verplaatsen.", "translated": true},
+    "IDS_CANT_DELETE_TMPARCHIVE": {"text": "Kan het tijdelijk archiefbestand '%s' niet verwijderen.", "translated": true},
+    "IDS_7Z_UPDATE_ERROR": {
+      "text": "Er is een fout opgetreden tijdens het bijwerken van het archiefbestand.\n\nDit is geen fout van de Sally 7-Zip plug-in. Het probleem zit in het 7za.dll bestand,\ngelieve hierover GEEN bugreports te sturen, wij zijn ons bewust van dit probleem.",
+      "translated": true
+    },
+    "IDS_7Z_SOLID_DELETE_UNSUP": {"text": "Verwijderen van bestanden in solide archiefbestanden wordt niet ondersteund.", "translated": true},
+    "IDS_CANT_UPDATE_ARCHIVE": {"text": "Kan het archiefbestand '%s' niet bijwerken.", "translated": true},
+    "IDS_CANT_CREATE_TMPFILE": {"text": "Kan geen tijdelijk bestand aanmaken.", "translated": true},
+    "IDS_ARCHIVE_CHANGED": {
+      "text": "Archiefbestand '%s' is gewijzigd. Archiefbestand zal opnieuw geopend worden in paneel.",
+      "translated": true
+    },
+    "IDS_DELETE_ERROR": {"text": "Verwijder Fout", "translated": true},
+    "IDS_ADD_FILES_TO_ARCHIVE": {"text": "Bestanden toevoegen aan archiefbestand", "translated": true},
+    "IDS_CREATE_NEW_ARCHIVE": {"text": "Maak nieuw archief aan", "translated": true},
+    "IDS_REMOVING_FILES": {"text": "Verwijderen bestanden...", "translated": true},
+    "IDS_READING_ARCHIVEITEMS": {"text": "Lezen van archiefbestand...", "translated": true},
+    "IDS_UNPACKING": {"text": "Uitpakken...", "translated": true},
+    "IDS_PACKING": {"text": "Inpakken...", "translated": true},
+    "IDS_UPDATING_ARCHIVE": {"text": "Bijwerken van 7-Zip archief", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Annuleren van bewerking, een ogenblik geduld...", "translated": true},
+    "IDS_UNSUPPORTED_METHOD": {"text": "Niet ondersteunde methode.", "translated": true},
+    "IDS_CRC_FAILED": {"text": "CRC mislukt.", "translated": true},
+    "IDS_UNKNOWN_ERROR": {"text": "Onbekende fout.", "translated": true},
+    "IDS_DATA_ERROR": {"text": "Data fout opgetreden bij het uitpakken van bestand '%s'.", "translated": true},
+    "IDS_DATA_ERROR_PWD": {
+      "text": "Data fout opgetreden bij het uitpakken van bestand '%s'..\nHet verkeerde wachtwoord is mogelijk ingevoerd.",
+      "translated": true
+    },
+    "IDS_BTN_DELETE": {"text": "&Verwijderen", "translated": true},
+    "IDS_BTN_DELETE_ALL": {"text": "Ve&rwijder alles", "translated": true},
+    "IDS_BTN_KEEP": {"text": "&Behouden", "translated": true},
+    "IDS_BTN_KEEP_ALL": {"text": "B&ehoud alles", "translated": true},
+    "IDS_ERROR_PROCESSING_FILE": {"text": "Fout bij verwerken bestand '%s'.\n\nWilt u dit bestand verwijderen of behouden?", "translated": true},
+    "IDS_ERROR_PROCESSING_FILE_PWD": {
+      "text": "Fout bij verwerken bestand '%s'.\nHet verkeerde wachtwoord is mogelijk ingevoerd.\n\nWilt u dit bestand verwijderen of behouden?",
+      "translated": true
+    },
+    "IDS_OVERWRITE_FILE": {"text": "Bestand overschrijven", "translated": true},
+    "IDS_UPDATING": {"text": "Bijwerken...", "translated": true},
+    "IDS_READONLY_ARCHIVE": {
+      "text": "Het archiefbestand is alleen lezen. Gelieve het alleen lezen attribuut van het bestand verwijderen.",
+      "translated": true
+    },
+    "IDS_CANT_REMOVE_DIRECTORY": {"text": "Kan de map'%s' niet verwijderen", "translated": true},
+    "IDS_CANT_READ": {"text": "Fout bij het lezen van het invoer bestand.", "translated": true},
+    "IDS_CANT_READ_ARCHIVE": {"text": "Fout bij het lezen van het archiefbestand.", "translated": true},
+    "IDS_CANT_WRITE": {"text": "{!}Kan niet schrijven %d byte{|1|s}.", "translated": true},
+    "IDS_STORE": {"text": "Opslaan", "translated": true},
+    "IDS_FASTEST": {"text": "Snelste", "translated": true},
+    "IDS_FAST": {"text": "Snel", "translated": true},
+    "IDS_NORMAL": {"text": "Normaal", "translated": true},
+    "IDS_MAXIMUM": {"text": "Maximum", "translated": true},
+    "IDS_ULTRA": {"text": "Ultra", "translated": true},
+    "IDS_METHOD_LZMA2": {"text": "LZMA2", "translated": true},
+    "IDS_METHOD_LZMA": {"text": "LZMA", "translated": true},
+    "IDS_METHOD_PPMD": {"text": "PPMd", "translated": true},
+    "IDS_PACK_UPDATE_ERROR": {"text": "Er is een fout opgetreden tijdens het inpakken/bijwerken van het archiefbestand.", "translated": true},
+    "IDS_UNPACK_ERROR": {"text": "Er is een fout opgetreden tijdens het uitpakken van het archiefbestand.", "translated": true},
+    "IDS_TEST_ERROR": {"text": "Er is een fout opgetreden tijdens het testen van het archiefbestand.", "translated": true},
+    "IDS_UNSUPPORTED_ARCHIVE": {
+      "text": "Niet ondersteund of niet-herkend archiefbestand type.\nHet archiefbestand kan zwaar beschadigd zijn.",
+      "translated": true
+    },
+    "IDS_7Z_FATAL_ERROR": {"text": "Het archiefbstand is niet aangemaakt ten gevolge van een fatale fout.", "translated": true},
+    "IDS_7Z_UPDATE_UNKNOWN_ERROR": {"text": "Het archiefbestand is niet bijgewerkt ten gevolge van een onbekende fout %x.", "translated": true},
+    "IDS_7Z_CREATE_UNKNOWN_ERROR": {"text": "Het archiefbestand is niet aangemaakt ten gevolge van een onbekende fout %x.", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Ingepakt", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Ingepakte bestandsgrootte", "translated": true},
+    "IDS_LISTINFO_METHOD": {"text": "Methode", "translated": true},
+    "IDS_LISTINFO_METHOD_DESC": {"text": "Compressie methode", "translated": true},
+    "IDS_TESTING_ARCHIVE_NAME": {"text": "Testen van archiefbestand '%s'...", "translated": true},
+    "IDS_BTN_RETRY": {"text": "Opnieuw proberen", "translated": true},
+    "IDS_BTN_ABORT": {"text": "Afbreken", "translated": true},
+    "IDS_ARCLOCK_ERROR": {"text": "Archief vergrendelingsfout", "translated": true},
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Kan één of meerdere bestanden niet toevoegen aan de lijst. Het totale pad is te lang.\nSommige directories of bestanden kunnen ontbreken in het achiefbestand.",
+      "translated": true
+    },
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Één of meerdere mappen kunnen niet toegevoegd worden aan de lijst. Het totale pad is te lang.\nEnkele mappen of bestanden kunnen ontbreken in het achiefbestand.",
+      "translated": true
+    },
+    "IDS_NAMEISTOOLONG": {"text": "Naam \"%s\" met kompleet pad is te lang.\n\nPad: %s", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Opdrachtenpalet", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "Con&figureren...", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "7-Zip configuratie",
+      "translated": true,
+      "size": [253, 200],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Paneelinstellingen", "translated": true, "rect": [5, 6, 64, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [71, 10, 179, 1]},
+        "IDC_CFG_SHOWEXTENDEDOPTIONS": {
+          "text": "Laat dialoogvenster zien met uitgebreide &opties vóór het inpakken",
+          "translated": true,
+          "rect": [10, 19, 233, 10]
+        },
+        "IDC_CFG_EXTENDEDLISTINFO": {
+          "text": "Laat uitgebreide &informatie zien bij het weergeven van het archief",
+          "translated": true,
+          "rect": [10, 31, 234, 10]
+        },
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "Ingepakt", "translated": true, "rect": [26, 43, 42, 10]},
+        "IDC_CFG_LISTINFOMETHOD": {"text": "Methode", "translated": true, "rect": [26, 55, 42, 10]},
+        "IDC_STATIC_3": {"text": "Standaard compressie parameters", "translated": true, "rect": [5, 70, 117, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [124, 74, 126, 1]},
+        "IDC_STATIC_5": {"text": "Compressie &niveau:", "translated": true},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true, "rect": [89, 83, 86, 85]},
+        "IDC_STATIC_6": {"text": "Compressie &methode:", "translated": true},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true, "rect": [89, 101, 86, 41]},
+        "IDC_STATIC_7": {"text": "&Woordenboek grootte:", "translated": true, "rect": [10, 121, 78, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true, "rect": [89, 119, 86, 114]},
+        "IDC_STATIC_8": {"text": "Woo&rdgrootte:", "translated": true},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true, "rect": [89, 137, 86, 104]},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "Maak &solide archief aan", "translated": true, "rect": [10, 155, 90, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [3, 175, 247, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [86, 181, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [141, 181, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [196, 181, 50, 14]}
+      }
+    },
+    "IDD_NEWARCHIVE": {
+      "caption": "Maak nieuw archief",
+      "translated": true,
+      "size": [350, 224],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archief:", "translated": true},
+        "IDC_NA_ARCHIVE": {"text": "", "translated": true, "rect": [48, 7, 293, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 21, 334, 1]},
+        "IDC_NA_ENCRYPTFILES": {"text": "&Versleutel bestanden", "translated": true, "rect": [16, 28, 83, 10]},
+        "IDC_NA_PASSWORD_TXT": {"text": "&Wachtwoord:", "translated": true},
+        "IDC_NA_PASSWORD": {"text": "", "translated": true, "rect": [182, 27, 138, 12]},
+        "IDC_NA_CONFIRMPASSWORD_TXT": {"text": "Bevestig w&achtwoord:", "translated": true, "rect": [105, 46, 76, 8]},
+        "IDC_NA_CONFIRMPASSWORD": {"text": "", "translated": true, "rect": [182, 44, 138, 12]},
+        "IDC_STATIC_3": {"text": "Compressie parameters", "translated": true, "rect": [8, 67, 81, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [91, 71, 251, 1]},
+        "IDC_STATIC_5": {"text": "Compressie &niveau:", "translated": true, "rect": [16, 85, 68, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "Compressie &methode:", "translated": true, "rect": [16, 103, 75, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Wo&ordenboek grootte:", "translated": true, "rect": [16, 121, 78, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Woo&rdgrootte:", "translated": true, "rect": [16, 139, 51, 8]},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "Maak &solide archief aan", "translated": true, "rect": [16, 159, 92, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 181, 334, 1]},
+        "IDC_NA_NOTAGAIN": {
+          "text": "&Laat dit dialoogvenster niet meer zien (u kunt dit later veranderen in het configuratievenster)",
+          "translated": true,
+          "rect": [16, 187, 324, 12]
+        },
+        "IDC_SHOW_CONFIG": {"text": "Con&figureren...", "translated": true, "rect": [10, 204, 65, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [180, 204, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [235, 204, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [290, 204, 50, 14]}
+      }
+    },
+    "IDD_ENTERPASSWORD": {
+      "caption": "Voer 7-Zip wachtwoord in",
+      "translated": true,
+      "size": [267, 87],
+      "controls": {
+        "IDC_LOCK_ICON": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Dit bestand is versleuteld. Geeft u a.u.b. het wachtwoord in voor het ontsleutelen van het bestand.",
+          "translated": true,
+          "rect": [48, 12, 214, 16]
+        },
+        "IDC_STATIC_3": {"text": "Wachtwoord:", "translated": true, "rect": [48, 40, 47, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [96, 38, 153, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [142, 63, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [202, 63, 50, 14]}
+      }
+    }
+  }
+}

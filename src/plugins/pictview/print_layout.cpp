@@ -31,7 +31,7 @@ double PointsPerUnit(PrintUnits units)
     }
 }
 
-} // namespace
+}
 
 double PointsToUnits(double points, PrintUnits units)
 {
@@ -96,7 +96,6 @@ PrinterPage DescribePrinterPage(HDC printer)
     const int physicalHeight = GetDeviceCaps(printer, PHYSICALHEIGHT);
     const int offsetX = GetDeviceCaps(printer, PHYSICALOFFSETX);
     const int offsetY = GetDeviceCaps(printer, PHYSICALOFFSETY);
-    // Drivers without physical sizes (some virtual printers) print the whole area.
     const int paperWidth = physicalWidth > 0 ? physicalWidth : page.PrintableWidth;
     const int paperHeight = physicalHeight > 0 ? physicalHeight : page.PrintableHeight;
     page.PaperWidth = static_cast<double>(paperWidth) / page.DpiX;
@@ -176,4 +175,4 @@ RECT PlacementToDevice(const PrintPlacement& placement, const PrinterPage& page)
     return rect;
 }
 
-} // namespace pictview
+}

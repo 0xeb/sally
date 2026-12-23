@@ -273,13 +273,13 @@ unsigned SimpleMAPISendMailThreadEH(void* param)
 {
     CALL_STACK_MESSAGE_NONE
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return SimpleMAPISendMailThreadBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread SimpleMAPISendMailThreadBody: calling ExitProcess(1).");
         //    ExitProcess(1);

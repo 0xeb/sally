@@ -1,0 +1,776 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_ZIP_TEXT_ENCODING": {"text": "يحتوي هذا النص على أحرف لا يمكن تخزينها باستخدام صفحة رموز Windows الحالية.", "translated": true},
+    "IDS_ZIP_TEXT_LENGTH": {"text": "يتجاوز حجم هذا النص بعد الترميز الحد الأقصى البالغ %u بايت. اختصر النص ثم حاول مرة أخرى.", "translated": true},
+    "IDS_ZIP_TEXT_READ": {"text": "تعذرت قراءة النص. يرجى المحاولة مرة أخرى.", "translated": true},
+    "IDS_ABOUTPLUGINTITLE": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_ERROPEN": {"text": "لا يمكن فتح الملف.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "تنسيق بيانات غير صحيح.", "translated": true},
+    "IDS_ERREOCENTRDIR": {"text": "لا يمكن العثور على توقيع نهاية الدليل المركزي. قد يكون الملف تالفًا.", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "لا يمكن إضافة الملف إلى القائمة.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "لا يمكن إضافة المجلد إلى القائمة.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP", "translated": true},
+    "IDS_TOOBIG": {"text": "الملفات الأكبر من 4GB غير مدعومة.", "translated": true},
+    "IDS_ERRACCESS": {"text": "لا يمكن الوصول إلى الملف.", "translated": true},
+    "IDS_ERRREAD": {"text": "لا يمكن القراءة من الملف.", "translated": true},
+    "IDS_EOF": {"text": "نهاية غير متوقعة للملف.", "translated": true},
+    "IDS_NODISPLAY": {"text": "تم عرض رسالة الخطأ بالفعل. يجب ألا يظهر هذا النص على الشاشة.", "translated": true},
+    "IDS_ERRCREATE": {"text": "لا يمكن فتح الملف أو إنشاؤه.", "translated": true},
+    "IDS_MULDISK": {"text": "عذرًا، الأرشيفات متعددة الأقراص غير مدعومة في هذا الإصدار من المكوّن الإضافي ZIP.", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "مسار الملف طويل جدًا ولا يمكن معالجته.", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "مسار الملف طويل جدًا ولن يُعرض في اللوحة.", "translated": true},
+    "IDS_PREPAREDATA": {"text": "جارٍ تحضير البيانات...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "فك ضغط أرشيف ZIP - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "لا يمكن إنشاء مجلد مؤقت في المجلد الهدف.", "translated": true},
+    "IDS_EXTRACTING": {"text": "جارٍ الاستخراج: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "لا يمكن استخراج الملف لأن مساره طويل جدًا.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "لا يمكن إضافة مجلد واحد أو أكثر إلى القائمة. المسار الكلي طويل جدًا.\nقد تكون بعض المجلدات أو الملفات مفقودة من قائمة محتويات الأرشيف.",
+      "translated": true
+    },
+    "IDS_ERRCOMPDATA": {"text": "خطأ في البيانات المضغوطة.", "translated": true},
+    "IDS_BADMETHOD": {"text": "الملف مضغوط بطريقة لا يدعمها هذا الإصدار من المكوّن الإضافي ZIP.", "translated": true},
+    "IDS_ERRCRC": {"text": "خطأ في البيانات المضغوطة. قيمة CRC غير مطابقة.", "translated": true},
+    "IDS_ERRWRITE": {"text": "لا يمكن الكتابة إلى الملف.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "القناع طويل جدًا.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "جارٍ الاستخراج...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "مستوى ضغط غير صالح.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "حدث خطأ غير متوقع أثناء الضغط: اختفت كتلة بيانات.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "حذف عناصر أرشيف ZIP - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "جارٍ الحذف...", "translated": true},
+    "IDS_DELETING": {"text": "جارٍ الحذف: ", "translated": true},
+    "IDS_CANCELING": {"text": "جارٍ إلغاء العملية، يرجى الانتظار...", "translated": true},
+    "IDS_ERRTEMP": {"text": "لا يمكن إنشاء ملف النسخ الاحتياطي المؤقت.", "translated": true},
+    "IDS_READONLY": {"text": "ملف الأرشيف للقراءة فقط. يرجى إزالة سمة \"للقراءة فقط\" أولًا.", "translated": true},
+    "IDS_USERBREAK": {"text": "أوقف المستخدم العملية. يجب ألا يظهر هذا النص على الشاشة.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "جارٍ إزالة الملفات الزائدة من الأرشيف...", "translated": true},
+    "IDS_ADDFILES": {"text": "جارٍ الإضافة...", "translated": true},
+    "IDS_ADDING": {"text": "جارٍ الإضافة: ", "translated": true},
+    "IDS_BACKUPING": {"text": "جارٍ النسخ الاحتياطي للأرشيف...", "translated": true},
+    "IDS_SKIP": {"text": "تخطي الملف. يجب ألا يظهر هذا النص على الشاشة.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "لا يمكن الوصول إلى المجلد.", "translated": true},
+    "IDS_REMOVING": {"text": "جارٍ الإزالة: ", "translated": true},
+    "IDS_ERRRESTORE": {"text": "لا يمكن استبدال الأرشيف الأصلي بملف العمل المؤقت. لم يتم تغيير الأرشيف.", "translated": true},
+    "IDS_AUTO": {"text": "تلقائي", "translated": true},
+    "IDS_BADLEVEL": {"text": "يجب أن يكون مستوى الضغط بين 0 و9.", "translated": true},
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_BADVOLSIZE": {
+      "text": "قيمة حجم وحدة التخزين غير صحيحة. يمكن أن تحتوي السلسلة على أرقام وفاصل عشري واحد فقط.\n\nيجب أن يكون حجم وحدة التخزين 1KB أو أكثر وأقل من 4GB.",
+      "translated": true
+    },
+    "IDS_PWDDONTMATCH": {"text": "كلمتا المرور اللتان كتبتهما غير متطابقتين.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "يجب أن تتكون كلمة المرور من حرف واحد على الأقل.", "translated": true},
+    "IDS_BADPWD": {
+      "text": "كلمة المرور غير صحيحة. يرجى إعادة كتابة كلمة المرور. يجب كتابة أحرف كلمة المرور بحالة الأحرف الصحيحة. تأكد من أن مفتاح CapsLock ليس قيد التشغيل عن طريق الخطأ.",
+      "translated": true
+    },
+    "IDS_BADPWDTITLE": {"text": "كلمة مرور غير صحيحة", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "ضغط أرشيف ZIP - %s", "translated": true},
+    "IDS_ERRRECOVER": {"text": "فشلت محاولة استرداد أرشيف ZIP. قد تكون بيانات الملف تالفة.", "translated": true},
+    "IDS_ECRYPTSTORED": {"text": "لا يمكن التشفير باستخدام طريقة التخزين (مستوى الضغط 0).", "translated": true},
+    "IDS_ECRYPTSFX": {"text": "تشفير AES غير مدعوم في الأرشيفات ذاتية الاستخراج.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "لا يمكن إنشاء المجلد.", "translated": true},
+    "IDS_CANTMULTIVOL": {
+      "text": "يوجد أرشيف بنفس اسم الملف بالفعل.\nلا يمكن إنشاء الأرشيفات متعددة وحدات التخزين إلا كأرشيف جديد.",
+      "translated": true
+    },
+    "IDS_FILEEXIST": {"text": "الملف المحدد موجود بالفعل، هل تريد استبداله؟", "translated": true},
+    "IDS_CHDISKTEXT": {
+      "text": "انتهى ضغط وحدة التخزين رقم %d.\nيرجى إدخال قرص آخر في محرك الأقراص، وسيُستخدم لوحدة تخزين الأرشيف رقم %d.",
+      "translated": true
+    },
+    "IDS_BYTES": {"text": "بايت", "translated": true},
+    "IDS_TOOLOWSPACE": {"text": "لا توجد مساحة كافية على القرص. لا يمكن استخدام القرص للضغط.", "translated": true},
+    "IDS_LOWSPACE": {"text": "تحذير: المساحة الحرة على القرص أصغر من حجم وحدة التخزين الذي حددته.", "translated": true},
+    "IDS_LOWSPACE2": {"text": "تحذير: لا توجد مساحة كافية على القرص.", "translated": true},
+    "IDS_MULTISTORED": {"text": "لا يمكن إنشاء أرشيفات متعددة وحدات التخزين باستخدام طريقة التخزين (مستوى الضغط 0).", "translated": true},
+    "IDS_CHDISKTEXT2": {"text": "يرجى إدخال القرص الذي يحتوي على وحدة التخزين رقم %d أو تحديد موقع الملف على القرص.", "translated": true},
+    "IDS_ZIPARCHIVES": {"text": "ملفات أرشيف ZIP (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "تحديد ملف الأرشيف", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "العملية المطلوبة غير مدعومة للأرشيفات متعددة وحدات التخزين. يمكن فقط عرض محتويات هذه الأرشيفات وفك ضغطها.\n\nملاحظة: إذا لم يكن هذا أرشيفًا متعدد وحدات التخزين، فإن بيانات الملف ذات تنسيق غير معروف أو تالفة.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "تنسيق بيانات غير صحيح. توقيع الرأس المحلي للملف مفقود.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "لا يمكن تحديد المساحة الحرة على القرص.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "تنسيق بيانات غير صحيح. توقيع رأس الملف المركزي مفقود.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "جارٍ كتابة الملف التنفيذي ذاتي الاستخراج...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "تعذرت المتابعة. مسار ملف أرشيف ZIP طويل جدًا.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "تعذر الحصول على اسم الوحدة.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "سيؤدي هذا إلى استخراج أرشيف ZIP.", "translated": true},
+    "IDS_CREAETARCH": {"text": "إنشاء أرشيف جديد", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "إضافة ملفات إلى الأرشيف", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "أرشيف ZIP ذاتي الاستخراج", "translated": true},
+    "IDS_ERRBADTITLE": {"text": "لا يمكن أن يكون عنوان مربع الحوار الرئيسي فارغًا. يرجى إدخال حرف واحد على الأقل.", "translated": true},
+    "IDS_ERRLAODSHELLDLL": {"text": "تعذر تحميل shell32.dll. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "تعذر الحصول على عنوان الإجراء من وحدة DLL. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "تعذرت إضافة الأيقونة إلى الملف التنفيذي ذاتي الاستخراج.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "تعذر تحميل الأيقونة من الملف. ", "translated": true},
+    "IDS_ERRLOADLIB": {"text": "تعذر تحميل الوحدة التي تحتوي على بيانات الأيقونة. الوحدة ليست تطبيق Win32 صالحًا. ", "translated": true},
+    "IDS_ERRLOADLIB2": {"text": "تعذر تحميل الوحدة التي تحتوي على بيانات الأيقونة. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "تعذر تحميل أيقونة برنامج الاستخراج الذاتي.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "عذرًا، انتهت صلاحية المكوّن الإضافي. يرجى زيارة موقعنا على الويب للحصول على إصدار أحدث.",
+      "translated": true
+    },
+    "IDS_UNDERCOSTRUCT": {"text": "قيد الإنشاء.", "translated": true},
+    "IDS_NOSFXINSTALLED": {
+      "text": "تعذر العثور على أي ملف لبرنامج الاستخراج الذاتي.\n\nإذا كنت تريد إنشاء أرشيفات ذاتية الاستخراج، فيرجى إعادة تثبيت المكوّن الإضافي ZIP.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFXDIR": {"text": "تعذرت قراءة مجلد برامج الاستخراج الذاتي: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "تعذر تحميل أي من ملفات برامج الاستخراج الذاتي.", "translated": true},
+    "IDS_UNABLEREADSFX": {
+      "text": "تعذر تحميل ملف برنامج الاستخراج الذاتي: %s\n\nاضغط \"موافق\" للمتابعة أو \"إلغاء\" للإيقاف.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFX2": {"text": "تعذر تحميل ملف برنامج الاستخراج الذاتي الافتراضي: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "ملف برنامج الاستخراج الذاتي تالف.", "translated": true},
+    "IDS_CORRUPTSFX2": {
+      "text": "ملف برنامج الاستخراج الذاتي '%s' تالف.\n\nاضغط \"موافق\" للمتابعة أو \"إلغاء\" للإيقاف.",
+      "translated": true
+    },
+    "IDS_ERRLOADMENU": {"text": "تعذر تحميل القائمة.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "تعذر تحميل جدول مفاتيح الاختصار.", "translated": true},
+    "IDS_NODEFSFX": {"text": "لم يتم تحميل ملف برنامج الاستخراج الذاتي الافتراضي.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "تعذر تحميل التكوين - الذاكرة منخفضة.", "translated": true},
+    "IDS_EMPTY": {"text": "فارغ", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "إعادة تسمية الإعدادات المفضلة.", "translated": true},
+    "IDS_USEDNAME": {"text": "هذا الاسم مستخدم بالفعل.", "translated": true},
+    "IDS_NOLANGFILE": {"text": "تعذر تحميل الإعدادات المفضلة: لغة برنامج الاستخراج الذاتي المطلوبة غير مثبّتة (%s).", "translated": true},
+    "IDS_SETTINGSFILE": {"text": "ملفات الإعدادات (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "استخراج(&E)", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "الملف موجود بالفعل. هل تريد استبداله؟", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "لا يمكن إنشاء ملف مؤقت.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "حول(&A) >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< حول(&A)", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "إنشاء أرشيف ذاتي الاستخراج (.exe)(&S)...", "translated": true},
+    "IDS_MENUTEST": {"text": "اختبار الأرشيف(&T)", "translated": true},
+    "IDS_MENUREPAIR": {"text": "إصلاح الأرشيف التالف(&R)", "translated": true},
+    "IDS_CONTINUE": {"text": "لم تنتهِ العملية الأخيرة بنجاح. هل تريد المتابعة مع الملف التالي؟", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "اسم ملف الأرشيف مفقود.", "translated": true},
+    "IDS_NOEXETYPED": {"text": "اسم ملف الأرشيف ذاتي الاستخراج المراد إنشاؤه مفقود.", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "إنشاء أرشيف ZIP ذاتي الاستخراج - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "جارٍ نسخ بيانات الأرشيف...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "الأرشيف فارغ.", "translated": true},
+    "IDS_BADMETHODSFX": {
+      "text": "يحتوي الأرشيف على ملفات مضغوطة بطريقة لا يدعمها برنامج الاستخراج الذاتي.\n\nيرجى ضغط الأرشيف مجددًا باستخدام المكوّن الإضافي ZIP.",
+      "translated": true
+    },
+    "IDS_TESTPROGTITLE": {"text": "اختبار أرشيف ZIP - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "جارٍ اختبار الملفات...", "translated": true},
+    "IDS_TESTING": {"text": "جارٍ الاختبار: ", "translated": true},
+    "IDS_TESTOK": {"text": "الأرشيف '%s' سليم.", "translated": true},
+    "IDS_TESTKO": {"text": "بعض الملفات في الأرشيف '%s' تالفة أو مشفرة بكلمة مرور غير معروفة.", "translated": true},
+    "IDS_MENUCOMMENT": {"text": "تعليق الأرشيف(&C)...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "تم تغيير تعليق الملف.\n\nهل تريد حفظ التغييرات؟", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "تعليق أرشيف ZIP - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "حدث خطأ أثناء قراءة تعليق أرشيف ZIP، فالملف إما تالف أو ذو تنسيق غير معروف.\n\nاضغط \"موافق\" لتخطي تعليق الأرشيف ومتابعة قراءة الأرشيف.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {"text": "يمكن عرض تعليق الأرشيف متعدد وحدات التخزين ولكن لا يمكن حفظه.", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "إصلاح أرشيف ZIP", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "إصلاح الأرشيف(&R):", "translated": true},
+    "IDS_TARGETHEADING": {"text": "حفظ الأرشيف المسترد باسم(&S):", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "إصلاح أرشيف ZIP - %s", "translated": true},
+    "IDS_SAVING": {"text": "جارٍ الحفظ: ", "translated": true},
+    "IDS_REPAIRING": {"text": "جارٍ إصلاح الأرشيف...", "translated": true},
+    "IDS_ERROPENICO": {"text": "تعذر فتح الملف الذي يحتوي على بيانات الأيقونة.", "translated": true},
+    "IDS_BADBUTTONTEXT": {
+      "text": "لا يمكن أن يكون رأس مربع الحوار الرئيسي فارغًا. يرجى إدخال سلسلة من حرف واحد على الأقل.",
+      "translated": true
+    },
+    "IDS_ERRBADMBOXTITLE": {"text": "لا يمكن أن يكون عنوان مربع الرسالة فارغًا. يرجى إدخال حرف واحد على الأقل.", "translated": true},
+    "IDS_MISBAR": {"text": "القوس الختامي للتسلسل $() مفقودة.", "translated": true},
+    "IDS_BADTEMP": {"text": "لا يمكن أن يلي $(Temp) أي حرف. يرجى إدخال $(Temp) فقط للاستخراج إلى المجلد المؤقت.", "translated": true},
+    "IDS_MBOK": {"text": "موافق", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "موافق + إلغاء", "translated": true},
+    "IDS_MBYESNO": {"text": "نعم + لا", "translated": true},
+    "IDS_MBNOICON": {"text": "بسيط", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "تنبيه", "translated": true},
+    "IDS_MBINFORMATION": {"text": "معلومات", "translated": true},
+    "IDS_MBQUESTION": {"text": "سؤال", "translated": true},
+    "IDS_BADVAR": {"text": "متغير $() غير معروف.", "translated": true},
+    "IDS_BADKEY": {"text": "اسم مفتاح غير صالح.", "translated": true},
+    "IDS_MANAGE": {"text": "إدارة(&M)...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "إزالة الإعدادات المفضلة", "translated": true},
+    "IDS_REMOVEWARN": {"text": "هل أنت متأكد من إزالة الإعدادات '%s' ؟\n\nلا يمكن التراجع عن هذه العملية.", "translated": true},
+    "IDS_REMOVEALLWARN": {"text": "هل أنت متأكد من إزالة جميع الإعدادات المخزنة؟\n\nلا يمكن التراجع عن هذه العملية.", "translated": true},
+    "IDS_MISSINGVERSION": {"text": "تعذر تحميل ملف الإعدادات: رقم الإصدار مفقود.", "translated": true},
+    "IDS_BADVERSION": {"text": "تعذر تحميل ملف الإعدادات: إصدار غير مدعوم.", "translated": true},
+    "IDS_BADTEMP2": {
+      "text": "تعذر تحميل ملف الإعدادات، قيمة 'target_dir' غير صالحة: لا يمكن أن يلي $(Temp) أي حرف.",
+      "translated": true
+    },
+    "IDS_MISBAR2": {
+      "text": "تعذر تحميل ملف الإعدادات، قيمة 'target_dir' غير صالحة: القوس الختامي للتسلسل $() مفقودة.",
+      "translated": true
+    },
+    "IDS_BADVAR2": {"text": "تعذر تحميل ملف الإعدادات، قيمة 'target_dir' غير صالحة: متغير $() غير معروف.", "translated": true},
+    "IDS_BADKEY2": {"text": "تعذر تحميل ملف الإعدادات، قيمة 'target_dir' غير صالحة: اسم مفتاح غير صالح.", "translated": true},
+    "IDS_CHDISKTEXT3": {"text": "يرجى إدخال القرص الذي يحتوي على وحدة التخزين رقم %d.", "translated": true},
+    "IDS_NONTEXT": {"text": "يرجى إدخال حرف واحد على الأقل.", "translated": true},
+    "IDS_BADSFXVER": {
+      "text": "إصدار غير مدعوم من حزمة SFX ‏(%s). يرجى تنزيل أحدث إصدار من المكوّن الإضافي ZIP مع إصدار SFX المناسب.",
+      "translated": true
+    },
+    "IDS_BADSFXVER2": {
+      "text": "إصدار غير مدعوم من حزمة SFX. يرجى تنزيل أحدث إصدار من المكوّن الإضافي ZIP مع إصدار SFX المناسب.",
+      "translated": true
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "لا يمكن إضافة ملف واحد أو أكثر إلى القائمة. المسار الكلي طويل جدًا.\nقد تكون بعض المجلدات أو الملفات مفقودة من قائمة محتويات الأرشيف.",
+      "translated": true
+    },
+    "IDS_TOOBIG2": {
+      "text": "تعذر إنهاء العملية بسبب حد 4GB لحجم ملف ZIP.\n\nلضغط أكثر من 4GB من البيانات في أرشيف ZIP، استخدم ميزة الأرشيف متعدد وحدات التخزين. يمكن إنشاء 65536 وحدة تخزين، حجم كل منها 4GB. ولكن الحد الأقصى لحجم كل ملف مضغوط في الأرشيف هو 4GB.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "لم يتم العثور على الملف.", "translated": true},
+    "IDS_ALLFILES": {"text": "كل الملفات (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "لم يتم العثور على الملف.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "أوافق + لا أوافق", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "رسالة طويلة", "translated": true},
+    "IDS_BADMSGBOXTYPE": {"text": "لا يمكن استخدام الزرين \"أوافق + لا أوافق\" إلا مع نوع مربع الرسالة \"رسالة طويلة\".", "translated": true},
+    "IDS_LOTFILES": {
+      "text": "أنت على وشك إنشاء أرشيف ZIP يحتوي على أكثر من 65535 عنصرًا. هذا الأرشيف غير متوافق مع تنسيق ZIP الأصلي وقد لا تتمكن بعض برامج الأرشفة من فك ضغطه.\n\nهل تريد المتابعة؟",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "لا يمكن إنشاء أرشيف ZIP ذاتي الاستخراج يحتوي على أكثر من 65535 عنصرًا.", "translated": true},
+    "IDS_BADAES": {"text": "الملف مشفر بإصدار AES غير معروف.", "translated": true},
+    "IDS_PWDTOOLONG": {"text": "كلمة المرور طويلة جدًا.\nالحد الأقصى لطول كلمة المرور لتشفير AES هو 128 حرفًا.", "translated": true},
+    "IDS_AESERROR": {"text": "خطأ AES.", "translated": true},
+    "IDS_MACERROR": {"text": "رمز المصادقة غير مطابق. الملف إما تالف أو كلمة المرور غير صحيحة.", "translated": true},
+    "IDS_ERRZIP64": {
+      "text": "العملية المطلوبة غير مدعومة لأرشيفات zip64. يمكن فقط عرض محتويات أرشيفات zip64 وفك ضغطها.",
+      "translated": true
+    },
+    "IDS_ONLYFULLVERSION": {"text": " (متوفر في الإصدار الكامل فقط)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "إنشاء أرشيفات ZIP واستعراضها واستخراجها.", "translated": true},
+    "IDS_ERRBZIP2": {"text": "حدث خطأ في تدفق BZIP2. ربما يكون الأرشيف تالفًا.", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "text": "الدليل المركزي لهذا الأرشيف الذي يحتوي على قائمة الملفات مشفر أو مضغوط.\nهذا غير مدعوم.",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "text": ";إعدادات برنامج الاستخراج الذاتي\r\n\r\n;هذا ملف إعدادات برنامج الاستخراج الذاتي.\r\n;\r\n;بنية تنسيق الملف:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "text": ";الأسطر التي تبدأ بالحرف ';' تُعامل كتعليقات\r\n;ويتم تجاهلها عند معالجة ملف الإعدادات.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";جميع المتغيرات اختيارية باستثناء version. إذا لم يُعثر على المتغير\r\n;في ملف الإعدادات، تُستخدم قيمته الافتراضية.\r\n;القيم الافتراضية للمتغيرات المعتمدة على اللغة (dlg_text وdlg_title\r\n;وbutton_text) تؤخذ من حزمة sfx.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";يجب وضع جميع القيم النصية، بما فيها السلاسل الفارغة، بين\r\n;علامتي اقتباس مزدوجتين. لإدخال علامة اقتباس مزدوجة داخل السلسلة استخدم\r\n;علامتي اقتباس مزدوجتين متتاليتين.\r\n;\r\n;لا يمكن وضع الأرقام بين علامتي اقتباس مزدوجتين.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "text": "\r\n;إصدار ملف الإعدادات، الإصدار الحالي هو 2\r\n;هذا هو المتغير الإلزامي الوحيد\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;تحديد المجلد الهدف، ويمكن أن يكون مسارًا مطلقًا\r\n;أو مسارًا نسبيًا؛ المسار النسبي يكون نسبةً إلى المجلد الحالي\r\n;عند تشغيل الملف التنفيذي sfx\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "text": ";يمكنك أيضًا استخدام متغيرات معرّفة مسبقًا في بداية (!)\r\n;السلسلة 'target_dir':\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      المجلد المؤقت، ويجب أن يأتي منفردًا\r\n;               في الحقل target_dir دون أن يليه أي جزء\r\n;               من المسار\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) مجلد 'Program Files' الخاص بالمستخدم\r\n;  $(WinDir)    مجلد Windows\r\n;  $(SysDir)    مجلد النظام\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  قيمة متغير البيئة المحدد بواسطة\r\n;               'variable'\r\n;  $<regkey>    قيمة مفتاح التسجيل المحددة بواسطة 'regkey'\r\n;  مثال: SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "text": "\r\n;تحديد ما إذا كان بإمكان المستخدم تغيير المجلد الهدف عند\r\n;فك الضغط\r\n;عيّن القيمة 1 إذا كنت تريد تمكين ذلك\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "text": "\r\n;تحديد ما إذا كان سيتم حذف الملفات المستخرجة في المجلد المؤقت\r\n;عند انتهاء البرنامج المحدد بواسطة المتغير 'command'\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";عيّن القيمة 1 إذا كنت تريد حذف الملفات المؤقتة\r\n;لا معنى لاستخدام هذا المتغير إلا إذا كانت قيمة 'target_dir'\r\n;\"$(Temp)\"، وإلا فسيتم تجاهل القيمة\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;تحديد ما إذا كان سيبدأ الاستخراج تلقائيًا عند تشغيل المستخدم\r\n;للأرشيف ذاتي الاستخراج\r\n;عيّن القيمة 1 إذا كنت تريد أن يبدأ الاستخراج تلقائيًا\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;تحديد ما إذا كان سيتم عرض مربع رسالة يُعلم بنجاح\r\n;العملية بعد انتهاء استخراج الملفات\r\n;عيّن القيمة 1 إذا كنت تريد عرض ملخص العملية\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;تحديد ما إذا كان سيتم عرض مربع الحوار الرئيسي لبرنامج الاستخراج الذاتي\r\n;عيّن القيمة 1 إذا كنت لا تريد عرض مربع حوار sfx الرئيسي\r\n;لا معنى لاستخدام هذا المتغير إلا إذا كانت قيمة 'autostart' هي 1،\r\n;وإلا فسيتم تجاهل القيمة\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "text": "\r\n;تحديد ما إذا كان سيتم استبدال جميع الملفات في المجلد الهدف\r\n;تلقائيًا\r\n;عيّن القيمة 1 إذا كنت تريد استبدال الملفات\r\n;تلقائيًا\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;تحديد ما إذا كان سيتم إنشاء المجلد الهدف تلقائيًا دون سؤال\r\n;المستخدم\r\n;عيّن القيمة 1 إذا كنت تريد إنشاء المجلد الهدف\r\n;تلقائيًا\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;البرنامج أو ارتباط http أو المستند المراد تشغيله/فتحه عند\r\n;انتهاء استخراج الملفات بنجاح، والمسار نسبي إلى\r\n;المجلد الهدف للاستخراج، وإذا حددت برنامجًا يمكنك أيضًا\r\n;كتابة وسيطاته\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "text": "\r\n;حزمة sfx المستخدمة عند إنشاء الأرشيف ذاتي الاستخراج\r\n;المسار النسبي يكون نسبةً إلى المجلد الذي يحتوي على zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;الأزرار في مربع الرسالة الاختياري\r\n;يمكن أن تكون إحدى القيم التالية: \"ok\"، \"ok_cancel\"، \"yes_no\"،\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;نوع مربع الرسالة الاختياري\r\n;يمكن أن يكون إحدى القيم التالية: \"simple\"، \"exclamation\"، \"information\"،\r\n;\"question\"، \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;نص وعنوان مربع الرسالة الاختياري، الذي يُعرض قبل\r\n;بدء الاستخراج\r\n;إذا كنت لا تريد عرض أي مربع رسالة فاترك الحقلين\r\n;فارغين (\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;النص الذي سيُعرض في مربع الحوار الرئيسي لبرنامج الاستخراج الذاتي\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;عنوان مربع الحوار الرئيسي لبرنامج الاستخراج الذاتي\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;النص الموجود على زر الاستخراج في مربع حوار sfx الرئيسي\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;اسم المورّد في الزاوية السفلية اليسرى من مربع حوار sfx الرئيسي\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;ارتباط www في الزاوية السفلية اليمنى من مربع حوار sfx الرئيسي\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;الملفات التي تحتوي على بيانات الأيقونة، ويمكن أن تكون ملف ICO أو ملفًا\r\n;تنفيذيًا بتنسيق PE (مثل ملفات EXE أو DLL لنظام win32) يحتوي على الأيقونة\r\n;المسار النسبي يكون نسبةً إلى المجلد الذي يحتوي على zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;القيمة الموجبة تعني فهرس الأيقونة في الملف التنفيذي\r\n;المحدد بواسطة المتغير 'icon_file'\r\n;القيمة السالبة تعني معرّف مورد الأيقونة\r\n;بالنسبة لملفات ICO يكون الفهرس دائمًا 0 ويتم تجاهل قيمته\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;يتيح لك هذا الخيار انتظار عملية أخرى غير العملية\r\n;التي حددتها في الحقل 'Command'. بعد انتهاء هذه العملية\r\n;يحذف برنامج الاستخراج الذاتي الملفات المؤقتة ثم ينهي عمله.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";هذا ضروري فقط إذا كان برنامج التثبيت يشغّل ملفًا تنفيذيًا\r\n;آخر يتابع التثبيت بينما ينتهي برنامج التثبيت\r\n;الأصلي.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";بهذه الطريقة تعمل مثلًا بعض إصدارات Install Shield.\r\n;يتم تجاهل هذا الخيار ما لم تكن قيمة 'remove_temp' هي 1.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {"text": "\r\n;يتطلب امتيازات إدارية للتشغيل على Windows Vista أو أحدث\r\n\r\n", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "المضغوط", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "الحجم المضغوط للملف", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {"text": "يستخدم ملف ZIP تنسيق بيانات لا يدعم الإصدار الحالي من المكوّن الإضافي ZIP تعديله", "translated": true},
+    "IDS_WAITFOR_INFO": {
+      "text": "هذا ضروري فقط إذا كان برنامج التثبيت يشغّل ملفًا تنفيذيًا آخر يتابع التثبيت بينما ينتهي برنامج التثبيت الأصلي.\nبهذه الطريقة تعمل مثلًا بعض إصدارات Install Shield.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "لوحة الأوامر", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "المفضلة: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "متقدم...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "تكوين...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "تعيين الافتراضيات", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "تحديد ملف الأرشيف", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "متقدم...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "إعادة تعيين", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "إعادة تسمية", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "إزالة", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "إزالة الكل", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "استخراج إلى", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "الانتظار لـ...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "النصوص...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "تغيير الأيقونة...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "تصدير الإعدادات...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "استيراد الإعدادات...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "معاينة مربع حوار SFX...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "إعادة تعيين الكل", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "إعادة تعيين القيم", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "إعادة تعيين النصوص", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "إضافة إلى المفضلة...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "المفضلة", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "الأخير استخدامًا", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "إدارة...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "الدليل المؤقت", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES": {"text": "ملفات البرامج", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "مجلد Windows", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "مجلد النظام", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "متغير بيئة", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "إدخال السجل", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "حفظ", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "حول", "translated": true},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"text": "الموقع الإلكتروني", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "خيارات الضغط الموسّعة",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الأرشيف:", "translated": true},
+        "IDC_MULTIVOL": {"text": "إنشاء أرشيف متعدد وحدات التخزين(&M)", "translated": true},
+        "IDC_STATIC_3": {"text": "حجم وحدة التخزين(&V):", "translated": true},
+        "IDC_SEQNAME": {"text": "تسمية الملفات بشكل تسلسلي(&N)", "translated": true},
+        "IDC_SELFEXTR": {"text": "إنشاء أرشيف ذاتي الاستخراج(&S)", "translated": true},
+        "IDC_ADVANCED": {"text": "متقدم(&A)...", "translated": true},
+        "IDC_ENCRYPT": {"text": "تشفير الملفات(&E)", "translated": true},
+        "IDC_STATIC_6": {"text": "كلمة المرور(&P):", "translated": true},
+        "IDC_STATIC_7": {"text": "تأكيد كلمة المرور(&O):", "translated": true},
+        "IDC_STATIC_8": {"text": " طريقة التشفير ", "translated": true},
+        "IDC_ENC_ZIP20": {"text": "متوافق مع ZIP 2.0 (ضعيف)(&Z)", "translated": true},
+        "IDC_ENC_AES128": {"text": "AES بطول 128 بت(&1)", "translated": true},
+        "IDC_ENC_AES256": {"text": "AES بطول 256 بت(&2)", "translated": true},
+        "IDC_DONTSHOW": {
+          "text": "عدم إظهار مربع الحوار هذا مرة أخرى (يمكنك تغيير ذلك لاحقًا في مربع حوار التكوين)(&D)",
+          "translated": true
+        },
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_CONFIG": {"text": "تكوين(&C)...", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "تكوين ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "فك الضغط", "translated": true},
+        "IDC_AUTOEXPANDMV": {"text": "توسيع الأرشيفات متعددة وحدات التخزين المخزنة على قرص ثابت تلقائيًا(&A)", "translated": true},
+        "IDC_STATIC_3": {"text": "الضغط", "translated": true},
+        "IDC_BACKUP": {"text": "استخدام نسخة مؤقتة من الأرشيف عند تعديله (موصى به، آمن من الأعطال)(&T)", "translated": true},
+        "IDC_NOEMPTYDIRS": {"text": "عدم تخزين المجلدات الفارغة في أرشيف ZIP(&E)", "translated": true},
+        "IDC_SETFILETIME": {"text": "تعيين وقت الأرشيف إلى وقت أحدث ملف عند تعديل الأرشيف(&N)", "translated": true},
+        "IDC_WINZIPNAMES": {"text": "استخدام أسماء ملفات متوافقة مع WinZip للأرشيفات متعددة وحدات التخزين (باستثناء", "translated": true},
+        "IDC_STATIC_5": {"text": "الأرشيفات ذاتية الاستخراج، التي تستخدم دائمًا اصطلاحات تسمية Sally)", "translated": true},
+        "IDC_STATIC_6": {"text": "مستوى الضغط (0 - 9، 9 أفضل ضغط وأطول وقت)(&L):", "translated": true},
+        "IDC_STATIC_7": {"text": "لغة برنامج الاستخراج الذاتي الافتراضية(&S):", "translated": true},
+        "IDC_STATIC_8": {"text": "التأكيدات", "translated": true},
+        "IDC_STATIC_10": {"text": "عند تغيير لغة SFX", "translated": true},
+        "IDC_ASK": {"text": "السؤال دائمًا قبل تغيير النصوص(&W)", "translated": true},
+        "IDC_REPLACE": {"text": "استبدال النصوص بقيمها الافتراضية تلقائيًا(&R)", "translated": true},
+        "IDC_LEAVE": {"text": "عدم السؤال وترك النصوص دون تغيير دائمًا(&U)", "translated": true},
+        "IDC_SHOWEXOPTIONS": {"text": "عرض مربع حوار الخيارات الموسّعة قبل الضغط(&O)", "translated": true},
+        "IDC_STATIC_11": {"text": "إعدادات اللوحة", "translated": true},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "إظهار العمود \"المضغوط\" عند عرض محتويات الأرشيف(&P)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_DEFAULT": {"text": "تعيين القيم الافتراضية(&D)", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "إدخال كلمة مرور ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "هذا الملف مشفر. يرجى إدخال كلمة المرور لفك التشفير.", "translated": true},
+        "IDC_STATIC_2": {"text": "الملف:", "translated": true},
+        "IDC_STATIC_3": {"text": "كلمة المرور(&P):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDC_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDC_SKIPALL": {"text": "تخطي الكل(&K)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "مساحة القرص الحرة منخفضة",
+      "translated": true,
+      "controls": {
+        "IDC_TEXT": {"text": "تحذير: المساحة الحرة على القرص أصغر من حجم وحدة التخزين الذي حددته.", "translated": true},
+        "IDC_STATIC_1": {"text": "المسار:", "translated": true},
+        "IDC_STATIC_2": {"text": "المساحة الحرة:", "translated": true},
+        "IDC_STATIC_3": {"text": "حجم وحدة التخزين:", "translated": true},
+        "IDC_IGNORE": {"text": "تجاهل(&I)", "translated": true},
+        "IDC_ALL": {"text": "تجاهل الكل(&A)", "translated": true},
+        "IDC_RETRY": {"text": "إعادة المحاولة(&R)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "تغيير القرص",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "اضغط \"موافق\" عندما تكون جاهزًا.", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "تأكيد استبدال الملف",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "استبدال الملف:", "translated": true},
+        "IDC_STATIC_2": {"text": "الملف موجود بالفعل على القرص. هل تريد استبداله؟", "translated": true},
+        "IDC_YES": {"text": "نعم(&Y)", "translated": true},
+        "IDC_ALL": {"text": "الكل(&A)", "translated": true},
+        "IDC_RETRY": {"text": "إعادة المحاولة(&R)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "هذا الملف إما جزء من أرشيف متعدد وحدات التخزين أو أنه تالف.", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "إذا كنت تعتقد أنه أرشيف متعدد وحدات التخزين، فيرجى إدخال القرص الذي يحتوي على الجزء الأخير من الأرشيف أو تحديد موقع الملف على القرص الثابت. اضغط \"موافق\" عندما تكون جاهزًا.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "الجزء الأخير من الأرشيف(&L):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "تغيير القرص",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "اضغط \"موافق\" عندما تكون جاهزًا.", "translated": true},
+        "IDC_SEQNAME": {"text": "الملفات مسمّاة بشكل تسلسلي(&S)", "translated": true},
+        "IDC_WINZIP": {"text": "أرقام الأقراص في الامتداد(&E)", "translated": true},
+        "IDC_PROCEEDALL": {"text": "متابعة كل وحدات التخزين دون سؤال(&A)", "translated": true},
+        "IDC_STATIC_2": {"text": "اسم الملف(&F):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "إعدادات برنامج الاستخراج الذاتي",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_2": {"text": "المجلد الذي تُستخرج إليه الملفات", "translated": true},
+        "IDC_STATIC_3": {"text": "الاستخراج إلى(&X):", "translated": true},
+        "IDC_STATIC_4": {
+          "text": "ملاحظة: يمكنك إدخال مسار نسبي، سيُدمج مع المجلد الحالي عند تشغيل برنامج الاستخراج الذاتي، أو مسار كامل. اترك الحقل فارغًا للاستخراج إلى المجلد الحالي.",
+          "translated": true
+        },
+        "IDC_ALLOWUSER": {"text": "السماح للمستخدم بتغيير المجلد(&U)", "translated": true},
+        "IDC_STATIC_5": {"text": "تنفيذ أمر أو فتح مستند(&E):", "translated": true},
+        "IDC_REMOVE": {"text": "حذف الملفات المستخرجة(&R)", "translated": true},
+        "IDC_WAITFOR": {"text": "انتظار(&W)...", "translated": true},
+        "IDC_STATIC_6": {"text": "الواجهة", "translated": true},
+        "IDC_TEXTS": {"text": "النصوص(&T)...", "translated": true},
+        "IDC_STATIC_7": {"text": "اللغة(&L):", "translated": true},
+        "IDC_STATIC_8": {"text": "الأيقونة:", "translated": true},
+        "IDC_CHANGEICON": {"text": "تغيير الأيقونة(&I)...", "translated": true},
+        "IDC_STATIC_9": {"text": "التأكيدات وخيارات أخرى", "translated": true},
+        "IDC_AUTO": {"text": "بدء الاستخراج تلقائيًا(&O)", "translated": true},
+        "IDC_HIDEMAINDLG": {"text": "إخفاء مربع الحوار الرئيسي لبرنامج الاستخراج الذاتي(&H)", "translated": true},
+        "IDC_AUTODIR": {"text": "إنشاء المجلد الهدف تلقائيًا(&C)", "translated": true},
+        "IDC_SUMDLG": {"text": "إظهار مربع حوار ملخص العملية(&S)", "translated": true},
+        "IDC_OVEWRITE": {"text": "استبدال الملفات تلقائيًا(&A)", "translated": true},
+        "IDC_REQSADMIN": {"text": "يتطلب امتيازات إدارية(&P) ", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_STATIC_10": {"text": "بعد انتهاء الاستخراج", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "تأكيد استبدال الملف",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "استبدال الملف:", "translated": true},
+        "IDC_STATIC_2": {"text": "الملف موجود بالفعل على القرص. هل تريد استبداله؟", "translated": true},
+        "IDC_YES": {"text": "نعم(&Y)", "translated": true},
+        "IDC_NO_": {"text": "لا(&N)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "إعدادات مفضلة جديدة",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الاسم(&N):", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "ملاحظة: لتعريف مفتاح اختصار في القائمة لهذه الإعدادات المفضلة، اكتب علامة العطف (&&) قبل الحرف الذي تريده مفتاح اختصار مباشرةً.",
+          "translated": true
+        },
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "إنشاء أرشيف ذاتي الاستخراج",
+      "translated": true,
+      "controls": {
+        "IDC_SOURCE": {"text": "إنشاء أرشيف ذاتي الاستخراج من الأرشيف(&C):", "translated": true},
+        "IDC_TARGET": {"text": "اسم ملف الأرشيف ذاتي الاستخراج الجديد(&F):", "translated": true},
+        "IDC_ADVANCED": {"text": "متقدم(&A)...", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "تعليق أرشيف ZIP",
+      "translated": true,
+      "controls": {}
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "نصوص برنامج الاستخراج الذاتي",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "مربع الرسالة ", "translated": true},
+        "IDC_STATIC_2": {"text": "يُعرض مربع الرسالة هذا قبل مربع الحوار الرئيسي وقبل بدء فك الضغط.", "translated": true},
+        "IDC_STATIC_3": {"text": "اترك الحقلين 'العنوان' و'الرسالة' فارغين إذا كنت لا تريد عرض أي رسالة.", "translated": true},
+        "IDC_STATIC_4": {"text": "الأزرار(&B):", "translated": true},
+        "IDC_STATIC_5": {"text": "النوع(&T):", "translated": true},
+        "IDC_STATIC_6": {"text": "العنوان(&L):", "translated": true},
+        "IDC_STATIC_7": {"text": "الرسالة(&M):", "translated": true},
+        "IDC_STATIC_8": {"text": "مربع الحوار الرئيسي", "translated": true},
+        "IDC_STATIC_9": {"text": "العنوان(&E):", "translated": true},
+        "IDC_STATIC_10": {"text": "النص المعروض في مربع الحوار(&D):", "translated": true},
+        "IDC_STATIC_11": {"text": "النص على الزر 'استخراج'(&X):", "translated": true},
+        "IDS_VENDOR": {"text": "اسم المورّد(&V):", "translated": true},
+        "IDS_WWW": {"text": "ارتباط WWW(&W):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_RESET": {"text": "إعادة تعيين(&R)", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "إدارة المفضلة",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "المفضلة(&F):", "translated": true},
+        "IDC_RENAME": {"text": "إعادة تسمية(&N)", "translated": true},
+        "IDC_REMOVE": {"text": "إزالة(&R)", "translated": true},
+        "IDC_REMOVEALL": {"text": "إزالة الكل(&A)", "translated": true},
+        "IDOK": {"text": "إغلاق", "translated": true}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "انتظار",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "يتيح لك هذا الخيار انتظار عملية أخرى غير العملية التي حددتها في الحقل 'الأمر'. بعد انتهاء هذه العملية يحذف برنامج الاستخراج الذاتي الملفات المؤقتة وينهي عمله.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false},
+        "IDC_STATIC_3": {"text": "اسم الملف التنفيذي(&F):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "تغيير نصوص برنامج الاستخراج الذاتي",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "لقد غيّرت لغة برنامج الاستخراج الذاتي، فهل تريد تغيير النصوص المخصصة التي أدخلتها في مربع الحوار 'نصوص برنامج الاستخراج الذاتي' إلى قيمها الافتراضية المطابقة للغة التي حددتها؟",
+          "translated": true
+        },
+        "IDOK": {"text": "نعم", "translated": true},
+        "IDCANCEL": {"text": "لا", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_ASK": {"text": "السؤال دائمًا قبل تغيير النصوص(&A)", "translated": true},
+        "IDC_REPLACE": {"text": "استبدال النصوص بقيمها الافتراضية تلقائيًا في المستقبل(&R)", "translated": true},
+        "IDC_LEAVE": {"text": "عدم السؤال في المستقبل وترك النصوص دون تغيير دائمًا(&U)", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "ملف(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "تصدير الإعدادات(&E)...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "استيراد الإعدادات(&I)...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "عرض(&V)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "معاينة مربع حوار SFX(&V)...\tCtr+V", "translated": true}
+          ]
+        },
+        {
+          "text": "خيارات(&O)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "إعادة تعيين الكل(&R)\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "إعادة تعيين القيم(&V)\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "إعادة تعيين النصوص(&T)\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "إضافة إلى المفضلة(&A)...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "المفضلة(&F)\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "آخر ما تم استخدامه(&L)\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "إعادة تسمية(&R)", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "حذف(&D)", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "إزالة الكل(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "ملف(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "حفظ(&S)", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "إغلاق(&C)\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_TEMP", "text": "المجلد المؤقت(&T)", "translated": true},
+            {"name": "CM_PROGFILES", "text": "مجلد Program Files(&P)", "translated": true},
+            {"name": "CM_WINDIR", "text": "مجلد Windows(&W)", "translated": true},
+            {"name": "CM_SYSDIR", "text": "مجلد النظام(&S)", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "متغير البيئة(&E)", "translated": true},
+            {"name": "CM_REGENTRY", "text": "إدخال التسجيل(&R)", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

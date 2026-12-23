@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <algorithm>
@@ -66,8 +67,6 @@ int ClusterEnd(std::basic_string_view<Char> text, int begin)
     return end;
 }
 
-// Cell counts intentionally match the comparator's fixed-cell renderer, including
-// tab stops measured from the original logical line, never from a wrapped fragment.
 template<class Char>
 std::vector<Span> Split(std::basic_string_view<Char> text, int width, int tabSize)
 {

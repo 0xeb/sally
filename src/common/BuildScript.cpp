@@ -19,6 +19,7 @@
 
 #include "worker.h"
 #include "common/BuildScript.h"
+#include "common/PaneCountSize.h"
 #include "common/DirectoryDestinationPolicy.h"
 #include "common/AdsPolicy.h"
 #include "common/IFileEnumerator.h"
@@ -214,6 +215,8 @@ static bool IsLinkDirectory(const std::wstring& pathW, DWORD attr, DWORD* metada
     if (!HasUnsupportedAttributes(attr))
         return false;
     IFileSystem* fs = gFileSystem != nullptr ? gFileSystem : GetWin32FileSystem();
+    if (fs == nullptr)
+        return false;
     std::vector<BYTE> data;
     const FileResult result = fs->GetReparseData(pathW.c_str(), data);
     if (!result.success || data.size() < sizeof(DWORD))
@@ -515,7 +518,7 @@ static bool BuildWasCancelled(const CBuildConfig& config, CBuildScriptState* sta
         return false;
     if (state != nullptr)
     {
-        const DWORD now = GetTickCount();
+        const DWORD now = SalGetTickCount();
         if (now - state->LastTickCount <= BUILD_CANCEL_POLL_INTERVAL_MS)
             return false;
         state->LastTickCount = now;
@@ -582,7 +585,7 @@ static bool EnumerateDirectoryEntries(const std::wstring& dirW,
         entry.NameW = fe.name;
         entry.Attr = fe.attributes;
         entry.Size = fe.size;
-        entry.LastWrite = fe.lastWriteTime;
+        entry.LastWrite = SalToFileTime(fe.lastWriteTime);
         entry.IsDir = fe.IsDirectory();
         entries.push_back(entry);
     }
@@ -622,11 +625,7 @@ static DWORD TargetEncryptionFlag(DWORD sourceAttr,
 
 static CQuadWord ClusterRoundedSize(const CQuadWord& fileSize, DWORD bytesPerCluster)
 {
-    if (bytesPerCluster == 0 || fileSize == CQuadWord(0, 0))
-        return CQuadWord(0, 0);
-
-    const CQuadWord cluster(bytesPerCluster, 0);
-    return fileSize - ((fileSize - CQuadWord(1, 0)) % cluster) + CQuadWord(bytesPerCluster - 1, 0);
+    return CQuadWord().SetUI64(PaneClusterRounded(fileSize.Value, bytesPerCluster));
 }
 
 static bool MoveNeedsCopyAccounting(const COperation& op, const COperations* script)

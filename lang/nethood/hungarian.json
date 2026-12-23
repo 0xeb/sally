@@ -1,0 +1,55 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Hálózat", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Hozzáférést biztosít a hálózati számítógépekhez.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Megjegyzés", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> kijelölt tárgy{|1|}", "translated": true},
+    "IDS_MENUITEM": {"text": "Hálózat", "translated": true},
+    "IDS_REFRESHING": {"text": "Hálózat vizsgálata…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "A hálózat nem érhető el.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 / %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Helyi számítógép", "translated": true},
+    "IDS_TSHOST": {"text": "Gazda számítógép", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "%s lemezei", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Hálózati beállítás",
+      "translated": true,
+      "size": [235, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "&Adminisztratív megosztások megjelenítése", "translated": true, "rect": [7, 7, 154, 10]},
+        "IDC_HIDESYSSHARES": {
+          "text": "Adm&inisztratív megosztások megjelenítése rejtett elemként",
+          "translated": true,
+          "rect": [13, 22, 210, 10]
+        },
+        "IDC_NETSHORTCUTS": {
+          "text": "Hálózati helyek elemeinek &megjelenítése a legfelső mappánál",
+          "translated": true,
+          "rect": [7, 37, 216, 10]
+        },
+        "IDC_SHOWWORKGRP": {
+          "text": "&Hálózati számítógépek megjelenítése a legfelső mappánál",
+          "translated": true,
+          "rect": [7, 52, 204, 10]
+        },
+        "IDC_SHOWTSC": {"text": "Távoli asztalon át kapcsoló&dó lemezek mutatása", "translated": true, "rect": [7, 67, 173, 10]},
+        "IDC_PRELOAD": {"text": "Hálózat vizsgálata a Sally indítá&sakor", "translated": true, "rect": [7, 82, 155, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 221, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [37, 106, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [92, 106, 50, 14]},
+        "IDHELP": {"text": "Súgó", "translated": true, "rect": [147, 106, 50, 14]}
+      }
+    }
+  }
+}

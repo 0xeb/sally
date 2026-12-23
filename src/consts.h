@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include <string>
 #include "common/commands/FileActionValidation.h"
 #include <vector>
@@ -67,13 +69,13 @@ BOOL OpenHtmlHelp(const wchar_t* helpFileName, HWND parent, CHtmlHelpCommand com
 class CCriticalSection
 {
 public:
-    CRITICAL_SECTION cs;
+    CSalLock cs;
 
-    CCriticalSection() { InitializeCriticalSection(&cs); }
-    ~CCriticalSection() { DeleteCriticalSection(&cs); }
+    CCriticalSection() {  }
+    ~CCriticalSection() {  }
 
-    void Enter() { EnterCriticalSection(&cs); }
-    void Leave() { LeaveCriticalSection(&cs); }
+    void Enter() { cs.Enter(); }
+    void Leave() { cs.Leave(); }
 };
 
 class CEnterCriticalSection
@@ -728,15 +730,13 @@ BOOL ExpandWideVarStringW(HWND msgParent, const wchar_t* varText, std::wstring& 
                           BOOL ignoreEnvVarNotFoundOrTooLong = FALSE);
 
 // Clipboard adapters for explicitly ACP-encoded byte text.
-// returns ERROR_SUCCESS or GetLastError
-DWORD AddAcpTextToClipboard(const char* bytes, int byteCount);
 
 // Puts text on clipboard; if showEcho, shows message box that it's OK
 // if textLen==-1, calculates length itself
 BOOL CopyAcpTextToClipboard(const char* bytes, int byteCount = -1, BOOL showEcho = FALSE, HWND hEchoParent = NULL);
 BOOL CopyTextToClipboardW(const wchar_t* text, int textLen = -1, BOOL showEcho = FALSE, HWND hEchoParent = NULL);
-BOOL CopyAcpHTextToClipboard(HGLOBAL hGlobalBytes, int byteCount = -1, BOOL showEcho = FALSE, HWND hEchoParent = NULL);
-BOOL CopyHTextToClipboardW(HGLOBAL hGlobalText, int textLen = -1);
+// Copies ACP-encoded bytes: CF_UNICODETEXT (decoded, authoritative) plus the bytes as CF_TEXT.
+BOOL CopyAcpBytesToClipboard(const std::string& bytes);
 
 // Determines from buffer 'pattern' of length 'patternLen' if it's text (there's a code page
 // in which it contains only allowed chars - displayable and control) and if it's text, also
@@ -827,12 +827,13 @@ BOOL SafeInvokeCommand(IContextMenu2* menu, CMINVOKECOMMANDINFO& ici);
 std::wstring LoadStrOwned(int resID, HINSTANCE hInstance = NULL);
 WCHAR* LoadStrW(int resID, HINSTANCE hInstance = NULL);
 
-// Reads string 'id' of language 'langID' from 'module', whatever language the process uses
-// (the language selector shows each language's own credits); empty if that language has no
-// such string.
-std::wstring LoadStrForLangW(HMODULE module, UINT id, LANGID langID);
+// The catalog of a built-in language (common/BuiltinLanguages.h) in the lang directory beside
+// 'module' (NULL = sally.exe), English for what it lacks; nullptr when that language has none.
+class CLanguageCatalog;
+std::shared_ptr<const CLanguageCatalog> LoadBuiltinLanguageCatalog(HMODULE module, LANGID langID);
 
-// The built-in languages 'module' carries: the LANGUAGEs of its IDS_LANGMETA_xxx string bundle.
+// The built-in languages 'module' (NULL = sally.exe) has catalogs of: the languages of
+// common/BuiltinLanguages.h with a lang/<language>.json beside it.
 std::vector<LANGID> GetBuiltinLanguageIDs(HMODULE module);
 
 // Support for creating parameterized texts (handling singular and plural forms
@@ -924,6 +925,12 @@ void GetFileOverwriteInfoW(wchar_t* buff, int buffLen, HANDLE file, const wchar_
 void ColorsChanged(BOOL refresh, BOOL colorsOnly, BOOL reloadUMIcons);                // call after color change
 HICON GetDriveIconW(const wchar_t* root, UINT type, BOOL accessible, BOOL large = FALSE); // drive icon
 HICON SalLoadIcon(HINSTANCE hDLL, int id, int iconSize);
+// One of Sally's bundled stock icons (common/ui/StockIcons.h), at this size;
+// NULL (and a trace) if the icon is not bundled. The caller owns the icon.
+enum class StockIcon;
+HICON SalLoadStockIcon(StockIcon icon, int iconSize);
+// The ICON resource id of a bundled stock icon in Sally's module (for LoadIcon); 0 if none.
+int SalStockIconResourceId(StockIcon icon);
 
 // SetCurrentDirectory(system directory) - disconnect from directory in panel
 void SetCurrentDirectoryToSystem();
@@ -1403,14 +1410,13 @@ extern std::wstring DefaultDir['Z' - 'A' + 1]; // where to go on drive change
 // the bound said 'z'-'a' against a definition indexed by 'A'. Both now match the definition.
 
 extern int MyTimeCounter;                   // increment after each use !
-extern CRITICAL_SECTION TimeCounterSection; // for synchronization of access to ^
+extern CSalLock TimeCounterSection; // for synchronization of access to ^
 
 extern HINSTANCE NtDLL;               // handle to ntdll.dll
 extern HINSTANCE Shell32DLL;          // handle to shell32.dll (icons)
-extern HINSTANCE ImageResDLL;         // handle to imageres.dll (icons - Vista+)
 extern HINSTANCE User32DLL;           // handle to user32.dll (DisableProcessWindowsGhosting)
-extern HINSTANCE HLanguage;           // module with the language-dependent resources: sally.exe itself (every language is built in)
-extern WORD LanguageID;               // LANGID of the UI language Sally started in (Configuration.LoadedLanguageTag)
+extern HINSTANCE HLanguage;           // the language-dependent resources: the catalog of the UI language (lang/<language>.json)
+extern WORD LanguageID;               // LANGID of the UI language Sally started in (Configuration.LoadedSLGName)
 
 extern BOOL UseCustomPanelFont; // if TRUE, Font and FontUL come from LogFont structure; otherwise from system font (default)
 extern BOOL UseCustomConfigurationFont;
@@ -2028,113 +2034,8 @@ extern DWORD EnablerItemsContextMenu;     // focus|select is on files|directorie
 extern DWORD EnablerOpenActiveFolder;     // panel is disk or FS (with open-active-folder support)
 extern DWORD EnablerPermissions;          // focus|select is on files|directories && panel is disk, running on at least W2K, disk supports ACL (NTFS)
 
-//******************************************************************************
-//
-// ToolBar Bitmap indexes
-//
-// Items can be added to the array.
-// Array is divided into two parts. First are indexes for which there are
-// actual images in the bitmap.
-// Then follow indexes for icons pulled from shell32.dll.
-// These two groups must always be contiguous and indexes cannot be alternated.
-//
-
-#define IDX_TB_CONNECTNET 0    // Connect Network Drive
-#define IDX_TB_DISCONNECTNET 1 // Disconnect Network Drive
-#define IDX_TB_SHARED_DIRS 2   // Shared Directories
-#define IDX_TB_CHANGE_DIR 3    // Change Directory
-#define IDX_TB_CREATEDIR 4     // Create Directory
-#define IDX_TB_NEW 5           // New
-#define IDX_TB_FINDFILE 6      // Find Files
-#define IDX_TB_PREV_SELECTED 7 // Previous Selected Item
-#define IDX_TB_NEXT_SELECTED 8 // Next Selected Item
-#define IDX_TB_SORTBYNAME 9    // Sort by Name
-#define IDX_TB_SORTBYTYPE 10   // Sort by Type
-#define IDX_TB_SORTBYSIZE 11   // Sort by Size
-#define IDX_TB_SORTBYDATE 12   // Sort by Date
-#define IDX_TB_PARENTDIR 13    // Parent Directory
-#define IDX_TB_ROOTDIR 14      // Root Directory
-#define IDX_TB_FILTER 15       // Filter
-#define IDX_TB_BACK 16         // Back
-#define IDX_TB_FORWARD 17      // Forward
-#define IDX_TB_REFRESH 18      // Refresh
-#define IDX_TB_SWAPPANELS 19   // Swap Panels
-#define IDX_TB_CHANGEATTR 20   // Change Attributes
-#define IDX_TB_USERMENU 21     // User Menu
-#define IDX_TB_COMMANDSHELL 22 // Command Shell
-#define IDX_TB_COPY 23         // Copy
-#define IDX_TB_MOVE 24         // Move
-#define IDX_TB_DELETE 25       // Delete
-// 1x not used
-#define IDX_TB_COMPRESS 27       // Compress
-#define IDX_TB_UNCOMPRESS 28     // UnCompress
-#define IDX_TB_QUICKRENAME 29    // Quick Rename
-#define IDX_TB_CHANGECASE 30     // Change Case
-#define IDX_TB_VIEW 31           // View
-#define IDX_TB_CLIPBOARDCUT 32   // Clipboard Cut
-#define IDX_TB_CLIPBOARDCOPY 33  // Clipboard Copy
-#define IDX_TB_CLIPBOARDPASTE 34 // Clipboard Paste
-#define IDX_TB_PERMISSIONS 35    // Permissions
-#define IDX_TB_PROPERTIES 36     // Properties
-#define IDX_TB_COMPAREDIR 37     // Comapare Directories
-#define IDX_TB_DRIVEINFO 38      // Drive Information
-#define IDX_TB_RESELECT 39       // Reselect
-#define IDX_TB_HELP 40           // Help
-#define IDX_TB_CONTEXTHELP 41    // Context Help
-// 1x not used
-#define IDX_TB_EDIT 43              // Edit
-#define IDX_TB_SORTBYEXT 44         // Sort by Extension
-#define IDX_TB_SELECT 45            // Select
-#define IDX_TB_UNSELECT 46          // Unselect
-#define IDX_TB_INVERTSEL 47         // Invert selection
-#define IDX_TB_SELECTALL 48         // Select all
-#define IDX_TB_PACK 49              // Pack
-#define IDX_TB_UNPACK 50            // UnPack
-#define IDX_TB_CONVERT 51           // Convert
-#define IDX_TB_UNSELECTALL 52       // Unselect all
-#define IDX_TB_VIEW_MODE 53         // View Mode
-#define IDX_TB_HOTPATHS 54          // Hot Paths
-#define IDX_TB_FOCUS 55             // Focus (green arrow)
-#define IDX_TB_STOP 56              // Stop (red circle with cross)
-#define IDX_TB_EMAIL 57             // Email Files
-#define IDX_TB_EDITNEW 58           // Edit New
-#define IDX_TB_PASTESHORTCUT 59     // Paste Shortcut
-#define IDX_TB_FOCUSSHORTCUT 60     // Focus Shortcut or Link Target
-#define IDX_TB_CALCDIRSIZES 61      // Calculate Directory Sizes
-#define IDX_TB_OCCUPIEDSPACE 62     // Calculate Occupied Space
-#define IDX_TB_SAVESELECTION 63     // Save Selection
-#define IDX_TB_LOADSELECTION 64     // Load Selection
-#define IDX_TB_SEL_BY_EXT 65        // Select Files With Same Extension
-#define IDX_TB_UNSEL_BY_EXT 66      // Unselect Files With Same Extension
-#define IDX_TB_SEL_BY_NAME 67       // Select Files With Same Name
-#define IDX_TB_UNSEL_BY_NAME 68     // Unselect Files With Same Name
-#define IDX_TB_OPEN_FOLDER 69       // Open Folder
-#define IDX_TB_CONFIGURARTION 70    // Configuration
-#define IDX_TB_OPEN_IN_OTHER_ACT 71 // Focus Name in Other Panel
-#define IDX_TB_OPEN_IN_OTHER 72     // Open Name in Other Panel
-#define IDX_TB_AS_OTHER_PANEL 73    // Go To Path From Other Panel
-#define IDX_TB_HIDE_UNSELECTED 74   // Hide Unselected Names
-#define IDX_TB_HIDE_SELECTED 75     // Hide Selected Names
-#define IDX_TB_SHOW_ALL 76          // Show All Names
-#define IDX_TB_SMART_COLUMN_MODE 77 // Smart Column Mode
-
-#define IDX_TB_FD 78 // first "dynamic added" index
-// following icons will be added to bitmap dynamically
-// and some will be loaded from shell32.dll
-
-#define IDX_TB_CHANGEDRIVEL IDX_TB_FD + 0 // Change Drive Left
-#define IDX_TB_CHANGEDRIVER IDX_TB_FD + 1 // Change Drive Right
-#define IDX_TB_OPENACTIVE IDX_TB_FD + 2   // Open Active Folder
-#define IDX_TB_OPENDESKTOP IDX_TB_FD + 3  // Open Desktop
-#define IDX_TB_OPENMYCOMP IDX_TB_FD + 4   // Open Computer
-#define IDX_TB_OPENCONTROL IDX_TB_FD + 5  // Open Control Panel
-#define IDX_TB_OPENPRINTERS IDX_TB_FD + 6 // Open Printers
-#define IDX_TB_OPENNETWORK IDX_TB_FD + 7  // Open Network
-#define IDX_TB_OPENRECYCLE IDX_TB_FD + 8  // Open Recycle Bin
-#define IDX_TB_OPENFONTS IDX_TB_FD + 9    // Open Fonts
-#define IDX_TB_OPENMYDOC IDX_TB_FD + 10   // Open Documents
-
-#define IDX_TB_COUNT IDX_TB_FD + 11 // number of bitmaps including those pulled from shell32.dll
+// the toolbar image indices (IDX_TB_*): common/ui/MainToolBarButtons.h, shared with the Qt frontend
+#include "common/ui/MainToolBarButtons.h"
 
 //******************************************************************************
 //
@@ -2219,7 +2120,7 @@ struct CFileNamesEnumData
 
 // section for working with data associated with enumeration (FileNamesEnumSources, FileNamesEnumData,
 // FileNamesEnumDone, NextRequestUID and NextSourceUID)
-extern CRITICAL_SECTION FileNamesEnumDataSect;
+extern CSalLock FileNamesEnumDataSect;
 // structure with enumeration request+results
 extern CFileNamesEnumData FileNamesEnumData;
 // event is "signaled" once source fills result into FileNamesEnumData
@@ -2311,7 +2212,7 @@ void EnumFileNamesRemoveSourceUID(HWND hWnd);
 //******************************************************************************
 // non-blocking reading of CD drive volume-name
 
-extern CRITICAL_SECTION ReadCDVolNameCS;   // critical section for data access
+extern CSalLock ReadCDVolNameCS;   // critical section for data access
 extern UINT_PTR ReadCDVolNameReqUID;       // request UID (to identify if someone is still waiting for result)
 extern std::wstring ReadCDVolNameBuffer; // IN/OUT value (root/volume name), protected by ReadCDVolNameCS
 
@@ -2471,8 +2372,8 @@ void ClearListOfDisabledCustomIconOverlays();
 // adds 'name' to the list of disabled icon overlay handlers
 BOOL AddToListOfDisabledCustomIconOverlays(const wchar_t* name);
 
-// loads icon from ImageResDLL
-HICON SalLoadImage(int vistaResID, int otherResID, int cx, int cy, UINT flags);
+// the bundled stock icon 'icon' (common/ui/StockIcons.h)
+HICON SalLoadImage(StockIcon icon, int cx, int cy, UINT flags);
 
 // loads an icon for archives
 HICON LoadArchiveIcon(int cx, int cy, UINT flags);

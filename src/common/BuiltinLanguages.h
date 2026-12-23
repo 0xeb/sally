@@ -3,19 +3,6 @@
 
 #pragma once
 
-// The languages compiled into sally.exe and every plugin DLL (each one under its own
-// LANGUAGE in the module's resources), and how Sally picks one of them.
-//
-// A language is identified two ways:
-// - its LANGID, the LANGUAGE of its resources (what EnumResourceLanguages reports);
-// - its BCP-47 tag, what SetProcessPreferredUILanguages takes to make the Win32 resource
-//   loader pick that copy of every string, dialog and menu. The registry value
-//   Configuration\Language stores the tag too, e.g. "cs-CZ"; any other value names no
-//   language, so Sally picks one as on a first start.
-//
-// No UI and no Win32 calls here: callers enumerate the built-in languages and query the user's
-// preferred UI languages, and this header decides.
-
 #include <windows.h>
 
 #include <cstddef>
@@ -28,23 +15,24 @@ namespace sally::languages
 struct BuiltinLanguage
 {
     LANGID LangId;
-    const wchar_t* Tag; // BCP-47, e.g. L"cs-CZ"; also the Configuration\Language value
+    const wchar_t* Tag;
+    const wchar_t* PersistedName;
 };
 
-// English first: it is the fallback for everything.
 inline constexpr BuiltinLanguage kBuiltinLanguages[] = {
-    {0x0409, L"en-US"},
-    {0x0405, L"cs-CZ"},
-    {0x041B, L"sk-SK"},
-    {0x0407, L"de-DE"},
-    {0x040C, L"fr-FR"},
-    {0x0C0A, L"es-ES"},
-    {0x0413, L"nl-NL"},
-    {0x040E, L"hu-HU"},
-    {0x0418, L"ro-RO"},
-    {0x0419, L"ru-RU"},
-    {0x0804, L"zh-CN"},
-    {0x0412, L"ko-KR"},
+    {0x0409, L"en-US", L"english.slg"},
+    {0x0405, L"cs-CZ", L"czech.slg"},
+    {0x041B, L"sk-SK", L"slovak.slg"},
+    {0x0407, L"de-DE", L"german.slg"},
+    {0x040C, L"fr-FR", L"french.slg"},
+    {0x0C0A, L"es-ES", L"spanish.slg"},
+    {0x0413, L"nl-NL", L"dutch.slg"},
+    {0x040E, L"hu-HU", L"hungarian.slg"},
+    {0x0418, L"ro-RO", L"romanian.slg"},
+    {0x0419, L"ru-RU", L"russian.slg"},
+    {0x0804, L"zh-CN", L"chinesesimplified.slg"},
+    {0x0412, L"ko-KR", L"korean.slg"},
+    {0x0401, L"ar-SA", L"arabic.slg"},
 };
 
 inline constexpr LANGID kEnglishLangId = 0x0409;
@@ -69,7 +57,6 @@ inline bool EqualsNoCase(const wchar_t* a, const wchar_t* b)
     return *a == *b;
 }
 
-// "de-AT" -> "de"; "zh-Hant-TW" -> "zh"
 inline std::wstring PrimarySubtag(const std::wstring& tag)
 {
     std::wstring primary;
@@ -82,9 +69,6 @@ inline std::wstring PrimarySubtag(const std::wstring& tag)
     return primary;
 }
 
-// Simplified and Traditional Chinese share the primary subtag "zh" but are not
-// interchangeable: only a Simplified variant (zh-CN, zh-SG, zh-Hans-*) falls back to zh-CN.
-// A Traditional variant (zh-TW, zh-HK, zh-MO, zh-Hant-*) does not match any built-in language.
 inline bool IsTraditionalChinese(const std::wstring& tag)
 {
     std::wstring lower;
@@ -99,7 +83,7 @@ inline bool IsTraditionalChinese(const std::wstring& tag)
     const std::wstring region = lower.substr(3);
     return region == L"tw" || region == L"hk" || region == L"mo";
 }
-} // namespace detail
+}
 
 inline const BuiltinLanguage* FindByLangId(LANGID langId)
 {
@@ -111,7 +95,16 @@ inline const BuiltinLanguage* FindByLangId(LANGID langId)
     return nullptr;
 }
 
-// Case-insensitive. Returns 0 for a tag that is not exactly one of the built-in languages.
+inline LANGID LangIdFromPersistedName(const wchar_t* persistedName)
+{
+    for (const BuiltinLanguage& language : kBuiltinLanguages)
+    {
+        if (detail::EqualsNoCase(language.PersistedName, persistedName))
+            return language.LangId;
+    }
+    return 0;
+}
+
 inline LANGID LangIdFromTag(const wchar_t* tag)
 {
     for (const BuiltinLanguage& language : kBuiltinLanguages)
@@ -122,7 +115,12 @@ inline LANGID LangIdFromTag(const wchar_t* tag)
     return 0;
 }
 
-// NULL for a LANGID that is not a built-in language.
+inline const wchar_t* PersistedNameFromLangId(LANGID langId)
+{
+    const BuiltinLanguage* language = FindByLangId(langId);
+    return language != nullptr ? language->PersistedName : nullptr;
+}
+
 inline const wchar_t* TagFromLangId(LANGID langId)
 {
     const BuiltinLanguage* language = FindByLangId(langId);
@@ -139,14 +137,6 @@ inline bool Contains(const std::vector<LANGID>& available, LANGID langId)
     return false;
 }
 
-// Picks the language Sally starts in when the configuration names none.
-// 'available' are the built-in languages the module really carries; 'userPreferredTags' are the
-// user's preferred UI languages, most preferred first (GetUserPreferredUILanguages).
-// The first user language Sally can show wins: for each tag in order, an exact tag match, then a
-// built-in language with the same primary language (de-AT -> de-DE, en-GB -> en-US). Traditional
-// Chinese does not fall back to Simplified. If no user language matches, the result is en-US.
-// '*exact' (optional) is true when the result is one of the user's languages and false for the
-// en-US fallback, which is when Sally lets the user choose.
 inline LANGID ChooseDefault(const std::vector<LANGID>& available,
                             const std::vector<std::wstring>& userPreferredTags, bool* exact)
 {
@@ -180,20 +170,18 @@ inline LANGID ChooseDefault(const std::vector<LANGID>& available,
     return kEnglishLangId;
 }
 
-// A valid configured language, including English, takes precedence over Windows' preference.
-inline LANGID ChooseConfiguredOrDefault(const wchar_t* configuredTag,
+inline LANGID ChooseConfiguredOrDefault(const wchar_t* persistedName,
                                        const std::vector<LANGID>& available,
                                        const std::vector<std::wstring>& userPreferredTags)
 {
-    const LANGID configured = LangIdFromTag(configuredTag);
+    LANGID configured = LangIdFromTag(persistedName);
+    if (configured == 0)
+        configured = LangIdFromPersistedName(persistedName);
     return configured != 0 && Contains(available, configured)
                ? configured
                : ChooseDefault(available, userPreferredTags, nullptr);
 }
 
-// The MUI_LANGUAGE_NAME multi-string for SetProcessPreferredUILanguages: the language's tag, then
-// en-US so a resource missing from a translation falls back to English ("cs-CZ\0en-US\0\0").
-// 'count' receives the number of languages in the list. An unknown LANGID gives en-US alone.
 inline std::wstring PreferredUILanguagesList(LANGID langId, ULONG* count)
 {
     const wchar_t* tag = TagFromLangId(langId);
@@ -214,7 +202,6 @@ inline std::wstring PreferredUILanguagesList(LANGID langId, ULONG* count)
     return list;
 }
 
-// Splits a MUI_LANGUAGE_NAME multi-string (GetUserPreferredUILanguages) into tags.
 inline std::vector<std::wstring> SplitMultiString(const wchar_t* multiString, std::size_t length)
 {
     std::vector<std::wstring> tags;
@@ -226,7 +213,7 @@ inline std::vector<std::wstring> SplitMultiString(const wchar_t* multiString, st
         if (multiString[i] == L'\0')
         {
             if (i == start)
-                break; // the terminating empty string
+                break;
             tags.emplace_back(multiString + start, i - start);
             start = i + 1;
         }
@@ -234,4 +221,4 @@ inline std::vector<std::wstring> SplitMultiString(const wchar_t* multiString, st
     return tags;
 }
 
-} // namespace sally::languages
+}

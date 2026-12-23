@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "command_actions_resources.h"
+#include "common/BuiltinLanguages.h"
 #include "plugins/shared/spl_actions.h"
 #include <windows.h>
 #include <algorithm>
 #include <array>
 #include <exception>
+#include <filesystem>
+#include <map>
 
 namespace sally::commands
 {
@@ -38,7 +41,7 @@ BOOL CALLBACK CollectLanguage(HMODULE, LPCWSTR, LPCWSTR, WORD language, LONG_PTR
     catch (...)
     {
         choice.Error = std::current_exception();
-        return FALSE; // never unwind a C++ exception through a Win32 callback
+        return FALSE;
     }
     if (!choice.Any || language < choice.Lowest)
         choice.Lowest = language;
@@ -89,10 +92,14 @@ bool ValidText(const std::wstring& text)
     return true;
 }
 
-PluginResourceStatus Text(HMODULE module, std::uint32_t id, LANGID language, std::wstring& text)
+PluginResourceStatus Text(HMODULE module, std::uint32_t id, LANGID language, std::wstring& text, const ISalStringSource* catalog)
 {
+    if (catalog && catalog->FindString(id, text) && !text.empty())
+        return ValidText(text) ? PluginResourceStatus::Loaded : PluginResourceStatus::InvalidString;
+    if (!module)
+        return PluginResourceStatus::MissingString;
     const auto name = MAKEINTRESOURCEW(id / 16 + 1);
-    const auto type = MAKEINTRESOURCEW(6); // RT_STRING, explicitly wide
+    const auto type = MAKEINTRESOURCEW(6);
     const auto languages = Languages(module, type, name, language);
     std::vector<LANGID> candidates;
     for (std::size_t i = 0; i < languages.Preferred.size(); ++i)
@@ -132,18 +139,37 @@ PluginResourceStatus Text(HMODULE module, std::uint32_t id, LANGID language, std
 }
 }
 
-PluginResourceResult ReadPluginActionResources(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result)
+namespace
+{
+void CatalogPathsOf(const std::wstring& path, std::uint16_t language, std::filesystem::path& english, std::filesystem::path& translated)
+{
+    const auto directory = std::filesystem::path(path).parent_path() / L"lang";
+    english = directory / L"english.json";
+    translated.clear();
+    const auto* builtin = sally::languages::FindByLangId(language);
+    if (builtin && language != sally::languages::kEnglishLangId)
+    {
+        translated = directory / builtin->PersistedName;
+        translated.replace_extension(L".json");
+    }
+}
+
+PluginResourceResult ReadModule(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result,
+                                SalLanguageCatalogProvider catalogs, bool* declared, std::string* declaration,
+                                std::map<std::uint32_t, std::wstring>* texts)
 {
     ResourceModule module{LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE)};
     if (!module.Value)
         return {PluginResourceStatus::FileError, PluginMetadataError::None, GetLastError()};
-    const auto type = MAKEINTRESOURCEW(10); // RT_RCDATA, explicitly wide
+    const auto type = MAKEINTRESOURCEW(10);
     const auto name = SALLY_ACTIONS_RESOURCE_NAME_W;
     const auto languages = Languages(module.Value, type, name, language);
     if (!languages.Any)
+    {
+        if (declared)
+            *declared = false;
         return {PluginResourceStatus::Missing};
-    // A neutral declaration is preferred; language-specific declarations remain
-    // readable, but identifiers never depend on translated display strings.
+    }
     auto resourceLanguage = languages.Present[3] ? languages.Preferred[3] : languages.Lowest;
     if (!languages.Present[3])
         for (std::size_t i = 0; i < 3; ++i)
@@ -153,20 +179,67 @@ PluginResourceResult ReadPluginActionResources(const std::wstring& path, std::ui
                 break;
             }
     const auto bytes = Bytes(module.Value, type, name, resourceLanguage);
+    const std::string_view bytesView(bytes.Data ? static_cast<const char*>(bytes.Data) : "", bytes.Data ? bytes.Size : 0);
     PluginActionMetadata metadata;
-    const auto error = ParsePluginActionMetadata(std::string_view(bytes.Data ? static_cast<const char*>(bytes.Data) : "", bytes.Data ? bytes.Size : 0), metadata);
+    const auto error = ParsePluginActionMetadata(bytesView, metadata);
     if (error != PluginMetadataError::None)
         return {PluginResourceStatus::InvalidMetadata, error};
-    const auto status = ResolvePluginActionResourceText(module.Value, language, metadata);
+    std::shared_ptr<const ISalStringSource> catalog;
+    if (catalogs)
+    {
+        std::filesystem::path english, translated;
+        CatalogPathsOf(path, language, english, translated);
+        if (!translated.empty())
+            catalog = catalogs(translated.c_str());
+        if (!catalog)
+            catalog = catalogs(english.c_str());
+    }
+    std::map<std::uint32_t, std::wstring> resolved;
+    const auto status = ResolvePluginActionResourceText(module.Value, language, metadata, 0, catalog.get(), texts ? &resolved : nullptr);
     if (status != PluginResourceStatus::Loaded)
         return {status};
+    if (declared)
+        *declared = true;
+    if (declaration)
+        declaration->assign(bytesView.data(), bytesView.size());
+    if (texts)
+        *texts = std::move(resolved);
     result = std::move(metadata);
     return {PluginResourceStatus::Loaded};
 }
 
-PluginResourceStatus ResolvePluginActionResourceText(HMODULE module, std::uint16_t language,
-    PluginActionMetadata& metadata, std::size_t firstAction)
+}
+
+PluginResourceResult ReadPluginActionResources(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result,
+                                               SalLanguageCatalogProvider catalogs)
 {
+    return ReadModule(path, language, result, catalogs, nullptr, nullptr, nullptr);
+}
+
+PluginResourceResult ReadPluginActionResourcesCapturing(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result,
+                                                        SalLanguageCatalogProvider catalogs, bool& declared, std::string& declaration,
+                                                        std::map<std::uint32_t, std::wstring>& texts)
+{
+    declared = false;
+    declaration.clear();
+    texts.clear();
+    return ReadModule(path, language, result, catalogs, &declared, &declaration, &texts);
+}
+
+void PluginActionCatalogPaths(const std::wstring& path, std::uint16_t language, std::filesystem::path& english,
+                              std::filesystem::path& translated)
+{
+    CatalogPathsOf(path, language, english, translated);
+}
+
+PluginResourceStatus ResolvePluginActionResourceText(HMODULE module, std::uint16_t language,
+                                                     PluginActionMetadata& metadata, std::size_t firstAction, const ISalStringSource* catalog,
+                                                     std::map<std::uint32_t, std::wstring>* resolved)
+{
+    const auto keep = [resolved](std::uint32_t id, const std::wstring& text) {
+        if (resolved)
+            (*resolved)[id] = text;
+    };
     if (firstAction > metadata.Actions.size())
         return PluginResourceStatus::InvalidMetadata;
     for (std::size_t index = firstAction; index < metadata.Actions.size(); ++index)
@@ -175,22 +248,25 @@ PluginResourceStatus ResolvePluginActionResourceText(HMODULE module, std::uint16
         auto& action = row.Definition;
         if (action.Label.empty())
         {
-            const auto status = Text(module, action.LabelResource, language, action.Label);
+            const auto status = Text(module, action.LabelResource, language, action.Label, catalog);
             if (status != PluginResourceStatus::Loaded)
                 return status;
+            keep(action.LabelResource, action.Label);
         }
         if (action.Category.empty() && action.CategoryResource)
         {
-            const auto status = Text(module, action.CategoryResource, language, action.Category);
+            const auto status = Text(module, action.CategoryResource, language, action.Category, catalog);
             if (status != PluginResourceStatus::Loaded)
                 return status;
+            keep(action.CategoryResource, action.Category);
         }
         for (const auto alias : row.AliasResources)
         {
             std::wstring text;
-            const auto status = Text(module, alias, language, text);
+            const auto status = Text(module, alias, language, text, catalog);
             if (status != PluginResourceStatus::Loaded)
                 return status;
+            keep(alias, text);
             action.Aliases.push_back(std::move(text));
         }
     }

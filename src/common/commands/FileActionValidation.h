@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <functional>
 #include <type_traits>
@@ -7,8 +8,6 @@
 
 namespace sally::commands
 {
-// Host-only synchronous continuation. Preparation admits a provider's expected
-// catalogue publication without admitting changed source, bindings or file choices.
 class FileActionValidation
 {
     std::function<bool()> Check;

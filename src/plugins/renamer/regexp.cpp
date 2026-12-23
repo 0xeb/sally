@@ -1262,19 +1262,19 @@ BOOL CRegExp::RegExec(char* string, int length, int offset, BOOL separateThread)
         data.String = string;
         data.Length = length;
         data.Offset = offset;
-        HANDLE thread = CreateThread(NULL, 0, RegExecThread, &data, 0, &i);
+        HANDLE thread = SalCreateThread(RegExecThread, &data, &i);
         if (thread == 0)
         {
             State = reeErrorStartingThread;
             return FALSE;
         }
-        WaitForSingleObject(thread, INFINITE);
-        GetExitCodeThread(thread, &i);
-        CloseHandle(thread);
+        SalWaitForSingleObject(thread, INFINITE);
+        SalGetExitCodeThread(thread, &i);
+        SalCloseThread(thread);
         return i;
     }
 
-    __try
+    SAL_TRY
     {
         char* s;
 
@@ -1338,7 +1338,7 @@ BOOL CRegExp::RegExec(char* string, int length, int offset, BOOL separateThread)
         /* Failure. */
         return FALSE;
     }
-    __except (GetExceptionCode() == EXCEPTION_STACK_OVERFLOW)
+    SAL_EXCEPT(GetExceptionCode() == EXCEPTION_STACK_OVERFLOW)
     {
         State = reeStackOverflow;
         return FALSE;

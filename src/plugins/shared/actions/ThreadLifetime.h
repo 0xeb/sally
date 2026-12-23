@@ -8,8 +8,6 @@
 
 namespace sally::plugin_actions
 {
-// Windows disappearing is not a thread-completion boundary. Retain the real
-// handles through the final DLL/COM destructors and the kernel's exit signal.
 class ViewerThreadLifetime
 {
 public:
@@ -19,14 +17,13 @@ public:
     ViewerThreadLifetime(const ViewerThreadLifetime&) = delete;
     ViewerThreadLifetime& operator=(const ViewerThreadLifetime&) = delete;
     bool Start(LPTHREAD_START_ROUTINE entry, void* parameter) noexcept;
-    // For existing SDK thread launchers: caller retains the module until drain.
     bool TrackCurrentThread() noexcept;
     bool Empty();
     bool WaitForExit(DWORD timeoutMilliseconds, bool pumpSentMessages = true);
     static bool RetainModuleUntilExit();
 
 private:
-    void ReapCompleted(); // Mutex held
+    void ReapCompleted();
     ThreadCreator Creator;
     std::mutex Mutex;
     std::vector<HANDLE> Threads;

@@ -36,7 +36,7 @@ public:
 private:
     PIDLIST_ABSOLUTE Pidl;
 };
-} // namespace
+}
 
 HRESULT CreateShellSelectionDataObject(const std::wstring& parentPath,
                                        const std::vector<std::wstring>& itemPaths,
@@ -85,5 +85,5 @@ HRESULT CreateShellSelectionDataObject(const std::wstring& parentPath,
         CoTaskMemFree(const_cast<LPITEMIDLIST>(childPidl));
     return result;
 }
-} // namespace clipboard
-} // namespace sally
+}
+}

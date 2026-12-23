@@ -1,0 +1,37 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\unlha.atp",
+    "textVersion": "1.13",
+    "version": "1,1,3,180"
+  },
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "无效 LZH 文件或未知文件格式。", "translated": true},
+    "IDS_CHECKSUMERROR": {"text": "头部校验和错误。\n压缩包已损坏 - 不能列出所有文件。", "translated": true},
+    "IDS_LOWMEM": {"text": "内存溢出。", "translated": true},
+    "IDS_WRITEERROR": {"text": "写入错误", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "打开压缩包错误。", "translated": true},
+    "IDS_LIST": {"text": "不能添加压缩包项到文件列表。", "translated": true},
+    "IDS_SYMLINK": {"text": "压缩包包含一个或多个 UNIX 符号链接，将不被显示。", "translated": true},
+    "IDS_UNPACKERROR": {"text": "不能解压文件。", "translated": true},
+    "IDS_CRCERROR": {"text": "压缩数据中有错误。CRC 不匹配。", "translated": true},
+    "IDS_READERROR": {"text": "读取压缩包错误。", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "正在解压 LHA 压缩包 - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "正在准备数据并创建目录...", "translated": true},
+    "IDS_UNPACKING": {"text": "正在解压: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "正在解压...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "由于路径名太长无法完成操作。", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "由于掩码太长无法完成操作。", "translated": true},
+    "IDS_METHOD": {"text": "未知压缩方式。文件不能被解压。", "translated": true},
+    "IDS_METHOD2": {"text": "未知方式被跳过...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览并解压 LHA 压缩包。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true}
+  }
+}

@@ -7,6 +7,8 @@
 #include "mainwnd.h"
 #include "usermenu.h"
 #include "toolbar.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/DriveBarSpec.h"
 #include "shellib.h"
 #include "cfgdlg.h"
 #include "execute.h"
@@ -113,12 +115,8 @@ int CDriveBar::GetNeededHeight()
 {
     CALL_STACK_MESSAGE_NONE
     // even if we hold no icon, return the correct height
-    int height = CToolBar::GetNeededHeight();
-    int iconSize = GetIconSizeForSystemDPI(ICONSIZE_16);
-    int minH = 3 + iconSize + 3;
-    if (height < minH)
-        height = minH;
-    return height;
+    // common/ui/DriveBarSpec.h, shared with the Qt frontend
+    return DriveBarNeededHeight(CToolBar::GetNeededHeight(), GetIconSizeForSystemDPI(ICONSIZE_16));
 }
 
 void CDriveBar::Execute(DWORD id)
@@ -245,6 +243,65 @@ void CDriveBar::SetCheckedDrive(CFilesWindow* panel, BOOL force)
     }
 }
 
+std::wstring CDriveBar::ToolTipOf(DWORD id) const
+{
+    wchar_t buffer[TOOLTIP_TEXT_MAX];
+    buffer[0] = 0;
+    if (List != NULL)
+    {
+        if (id >= CM_DRIVEBAR_MIN && id <= CM_DRIVEBAR_MAX)
+            List->GetDriveBarToolTip(id - CM_DRIVEBAR_MIN, buffer);
+        else if (id >= CM_DRIVEBAR2_MIN && id <= CM_DRIVEBAR2_MAX)
+            List->GetDriveBarToolTip(id - CM_DRIVEBAR2_MIN, buffer);
+    }
+    return buffer;
+}
+
+int CDriveBar::AccessibleItem(int index) const
+{
+    int found = -1;
+    for (int i = 0; i < Items.Count; i++)
+    {
+        ItemFacts facts;
+        if (GetItemFacts(i, facts) && !facts.separator && ++found == index)
+            return i;
+    }
+    return -1;
+}
+
+SalAccessibleNode CDriveBar::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::ToolBar, LoadStrW(IDS_ACC_DRIVEBAR), SalAccessibleClientRect(HWindow));
+}
+
+int CDriveBar::AccessibleChildCount() const
+{
+    int count = 0;
+    while (AccessibleItem(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CDriveBar::AccessibleChild(int index) const
+{
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts))
+        return SalAccessibleNode();
+    // common/ui/AccessibleSpec.h: a drive by its letter, its tooltip the description; the other
+    // buttons by their tooltips
+    return AccessibleDriveBarButton(facts.text, ToolTipOf(facts.id), LoadStrW(IDS_ACC_PRESS), facts.checked,
+                                    facts.rect);
+}
+
+bool CDriveBar::AccessibleDoDefaultAction(int index)
+{
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts) || facts.id == 0)
+        return false;
+    PostMessage(HNotifyWindow, WM_COMMAND, MAKEWPARAM(facts.id, 0), (LPARAM)HWindow);
+    return true;
+}
+
 void CDriveBar::OnGetToolTip(LPARAM lParam)
 {
     CALL_STACK_MESSAGE2("CDriveBar::OnGetToolTip(0x%IX)", lParam);
@@ -324,6 +381,18 @@ CDriveBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     CALL_STACK_MESSAGE4("CDriveBar::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
     switch (uMsg)
     {
+    case WM_GETOBJECT:
+    {
+        LRESULT accessible = 0;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+        break;
+    }
+
+    case WM_NCDESTROY:
+        SalAccessibleWindowGone(HWindow);
+        break;
+
     case WM_DESTROY:
     {
         if (List != NULL)

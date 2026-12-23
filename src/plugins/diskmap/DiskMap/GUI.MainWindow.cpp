@@ -33,7 +33,7 @@ LRESULT CMainWindow::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 		InvalidateRect(this->_hWnd, NULL, TRUE); 
 		return 0;*/
         /*
-/* void Cls_OnActivate(HWND hwnd, UINT state, HWND hwndActDeact, BOOL fMinimized) * /
+   void Cls_OnActivate(HWND hwnd, UINT state, HWND hwndActDeact, BOOL fMinimized)
 #define HANDLE_WM_ACTIVATE(hwnd, wParam, lParam, fn) \
 	((fn)((hwnd), (UINT)LOWORD(wParam), (HWND)(lParam), (BOOL)HIWORD(wParam)), 0L)
 #define FORWARD_WM_ACTIVATE(hwnd, state, hwndActDeact, fMinimized, fn) \

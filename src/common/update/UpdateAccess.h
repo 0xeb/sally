@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "supporter/Supporter.h"
@@ -43,8 +44,6 @@ struct ManagedUpdateResult
     std::wstring Error;
 };
 
-// Process-local, single-use admission. It is never serialized or accepted from a command line.
-// The worker owns its release snapshot; a window message cannot manufacture successful work.
 class ManagedUpdateAttempt
 {
 public:
@@ -77,7 +76,6 @@ private:
     ManagedUpdateResult Result;
 };
 
-// The factory (including staging/sink opening) is deliberately inside the admission boundary.
 bool RunManagedUpdate(const std::shared_ptr<ManagedUpdateAttempt>& attempt,
     const std::function<ManagedUpdateResult(const ManagedUpdateAttempt&)>& work);
-} // namespace Sally::Update
+}

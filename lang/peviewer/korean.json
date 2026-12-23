@@ -1,0 +1,47 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_ABOUT": {"text": "플러그인 정보", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Portable Executable 뷰어", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "파일 %s을(를) 열 수 없습니다.", "translated": true},
+    "IDS_ERR_TMP": {"text": "임시 파일을 만들지 못했습니다.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "예외가 발생했습니다.\n\n보고 있던 파일: %s\n\n보고 있던 파일이 손상되지 않았다고 생각되면 https://github.com/0xeb/sally/issues 에 이슈를 등록하고 이 파일을 첨부해 주십시오.\n뷰어 버그를 재현하여 수정하겠습니다. 협조해 주셔서 감사합니다!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "EXE, DLL 등 Portable Executable 파일의 정보를 표시합니다.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "플러그인 설정에서 선택한 Portable Executable 섹션을 찾을 수 없습니다.\nSally 주 창에서 옵션 > 플러그인 설정 > Portable Executable 뷰어\n메뉴를 사용하여 표시할 섹션을 설정하십시오.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "명령 팔레트", "translated": true},
+    "IDS_ACTION_ADD": {"text": "추가(&A)", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "제거(&R)", "translated": true},
+    "IDS_ACTION_UP": {"text": "위로 이동(&U)", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "아래로 이동(&D)", "translated": true},
+    "IDS_ACTION_RESET": {"text": "초기화(&S)", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Portable Executable 뷰어 설정",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "사용 가능한 섹션(&B):", "translated": true},
+        "IDC_AVAILABLELB": {"text": "", "translated": false},
+        "IDC_ADD": {"text": "추가(&A) ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- 제거(&R)", "translated": true},
+        "IDC_STATIC_2": {"text": "표시할 섹션(&V):", "translated": true},
+        "IDC_SELECTEDLB": {"text": "", "translated": false},
+        "IDC_UP": {"text": "위로 이동(&U)", "translated": true},
+        "IDC_DOWN": {"text": "아래로 이동(&D)", "translated": true},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true},
+        "IDC_RESET": {"text": "초기화(&S)", "translated": true}
+      }
+    }
+  }
+}

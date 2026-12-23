@@ -17,4 +17,4 @@ inline void AppendShellExtensionWindowTitle(std::wstring& reason, const std::wst
     reason.append(title);
 }
 
-} // namespace Sally::Unicode
+}

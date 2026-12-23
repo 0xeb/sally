@@ -49,7 +49,7 @@ bool DynamicActionPublisher::Synchronize(const SallyActionHostV1& host, std::uin
                 {
                     SnapshotGeneration = contentGeneration;
                     ProviderGeneration = before.ConnectionGeneration;
-                    return true; // a fresh connection has no additional rows
+                    return true;
                 }
             }
             same = SnapshotGeneration == contentGeneration && ProviderGeneration == before.ConnectionGeneration;
@@ -75,7 +75,7 @@ bool DynamicActionPublisher::Synchronize(const SallyActionHostV1& host, std::uin
                 PossibleIds = std::move(current);
                 return true;
             }
-            if (!retryRejected) return false; // pending/rejected; wait for delivery or explicit retry
+            if (!retryRejected) return false;
         }
         {
             std::lock_guard<std::mutex> lock(Mutex);

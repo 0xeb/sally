@@ -27,8 +27,8 @@ void GetFileDateAndTimeFromPanel(DWORD validFileData, CPluginDataInterfaceEncaps
     FILETIME ft;
     if (validFileData & (VALID_DATA_DATE | VALID_DATA_TIME)) // at least something is in LastWrite
     {
-        if (FileTimeToLocalFileTime(&f->LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, st))
+        if (SalFileTimeToLocalFileTime(&f->LastWrite, &ft) &&
+            SalFileTimeToSystemTime(&ft, st))
         {
             if (validFileData & VALID_DATA_DATE)
                 *validDate = TRUE;
@@ -66,7 +66,7 @@ void GetFileDateAndTimeFromPanel(DWORD validFileData, CPluginDataInterfaceEncaps
 
 int MyCompareFileTime(FILETIME* lf, FILETIME* rf, int* foundDSTShifts, int* compResNoDSTShiftIgn)
 {
-    int res = *compResNoDSTShiftIgn = CompareFileTime(lf, rf);
+    int res = *compResNoDSTShiftIgn = SalCompareFileTime(lf, rf);
     if (res != 0)
     {
         CQuadWord left(lf->dwLowDateTime, lf->dwHighDateTime);
@@ -111,14 +111,14 @@ int CompareFilesByTime(CFilesWindow* leftPanel, const CFileData* l, BOOL lFAT,
             stLeft.wMilliseconds = 0;
             stRight.wMilliseconds = 0;
             // convert time to numbers
-            if (!SystemTimeToFileTime(&stLeft, &lf))
+            if (!SalSystemTimeToFileTime(&stLeft, &lf))
             {
                 TRACE_E("CompareFilesByTime(): date&time of left file is invalid!");
                 *compResNoDSTShiftIgn = res = -1;
             }
             else
             {
-                if (!SystemTimeToFileTime(&stRight, &rf))
+                if (!SalSystemTimeToFileTime(&stRight, &rf))
                 {
                     TRACE_E("CompareFilesByTime(): date&time of right file is invalid!");
                     *compResNoDSTShiftIgn = res = 1;
@@ -154,14 +154,14 @@ int CompareFilesByTime(CFilesWindow* leftPanel, const CFileData* l, BOOL lFAT,
         }
         else
         {
-            if (!SystemTimeToFileTime(&stLeft, &lf))
+            if (!SalSystemTimeToFileTime(&stLeft, &lf))
             {
                 TRACE_E("CompareFilesByTime(): date&time of left file is invalid!");
                 *compResNoDSTShiftIgn = res = -1;
             }
             else
             {
-                if (!SystemTimeToFileTime(&stRight, &rf))
+                if (!SalSystemTimeToFileTime(&stRight, &rf))
                 {
                     TRACE_E("CompareFilesByTime(): date&time of right file is invalid!");
                     *compResNoDSTShiftIgn = res = 1;
@@ -176,14 +176,14 @@ int CompareFilesByTime(CFilesWindow* leftPanel, const CFileData* l, BOOL lFAT,
                         FILETIME t;
                         if (lFAT)
                         {
-                            FileTimeToDosDateTime(&rf, &date, &time);
-                            DosDateTimeToFileTime(date, time, &t);
+                            SalFileTimeToDosDateTime(&rf, &date, &time);
+                            SalDosDateTimeToFileTime(date, time, &t);
                             res = MyCompareFileTime(&lf, &t, foundDSTShifts, compResNoDSTShiftIgn);
                         }
                         else
                         {
-                            FileTimeToDosDateTime(&lf, &date, &time);
-                            DosDateTimeToFileTime(date, time, &t);
+                            SalFileTimeToDosDateTime(&lf, &date, &time);
+                            SalDosDateTimeToFileTime(date, time, &t);
                             res = MyCompareFileTime(&t, &rf, foundDSTShifts, compResNoDSTShiftIgn);
                         }
                     }
@@ -349,7 +349,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                     // load the next part from 'file1' into 'buffer1'
                     // read the entire buffer in 32KB blocks from one file (on W2K and XP this is fastest when both files are on one physical disk; on Vista it's only slightly slower than sequential reading)
                     read1 = 0;
-                    DWORD readBegTime = GetTickCount();
+                    DWORD readBegTime = SalGetTickCount();
                     for (int block = 0; block < blockCount;)
                     {
                         DWORD locRead;
@@ -379,7 +379,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                         read1 += locRead;
                         if (locRead != readBlockSize)
                             break; // EOF
-                        if (GetTickCount() - readBegTime > 200)
+                        if (SalGetTickCount() - readBegTime > 200)
                         { // slow reading (probably a slow network disk (VPN) or floppy) - reduce the buffer, at worst we'll compare block by block
                             blockCount = block + (canReadGroup ? COMPARE_BLOCK_GROUP : 1);
                             bufSize = blockCount * COMPARE_BLOCK_SIZE;
@@ -390,7 +390,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                     if (readErr || *canceled)
                         break;
                     readingIsFast1 = WindowsVistaAndLater &&                                                                                           // on W2K/XP this should not speed things up, so we will not tempt fate
-                                     GetTickCount() - readBegTime < (DWORD)(((unsigned __int64)read1 * COMPARE_BUF_TIME_LIMIT) / COMPARE_BUFFER_SIZE); // measure the speed so it is over 1 MB/s
+                                     SalGetTickCount() - readBegTime < (DWORD)(((unsigned __int64)read1 * COMPARE_BUF_TIME_LIMIT) / COMPARE_BUFFER_SIZE); // measure the speed so it is over 1 MB/s
                                                                                                                                                        /*
           // read the entire buffer at once from one file (on Vista, when both files are on the same physical disk and the buffer is large, this is slightly faster than reading in 32KB blocks)
           if (!ReadFile(hFile1, buffer1, bufSize, &read1, NULL))
@@ -410,7 +410,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                     // load the next part from 'file2' into 'buffer2'
                     // read the whole buffer in blocks from one file (on W2K and XP this is fastest when both files are on one physical disk; on Vista it's only slightly slower than sequential reading)
                     read2 = 0;
-                    readBegTime = GetTickCount();
+                    readBegTime = SalGetTickCount();
                     for (int block = 0; block < blockCount;)
                     {
                         DWORD locRead;
@@ -453,7 +453,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                         }
                         block += canReadGroup ? COMPARE_BLOCK_GROUP : 1;
                         if (readingIsFast2 &&
-                            GetTickCount() - readBegTime > (DWORD)(((unsigned __int64)read2 * COMPARE_BUF_TIME_LIMIT) / COMPARE_BUFFER_SIZE))
+                            SalGetTickCount() - readBegTime > (DWORD)(((unsigned __int64)read2 * COMPARE_BUF_TIME_LIMIT) / COMPARE_BUFFER_SIZE))
                         {
                             // detecting slowdown, continue block by block to keep progress smooth and allow canceling
                             readingIsFast2 = FALSE;
@@ -462,7 +462,7 @@ BOOL CompareFilesByContent(HWND hWindow, CCmpDirProgressDialog* progressDlg,
                     if (readErr || ret || *canceled)
                         break;
                     readingIsFast2 = WindowsVistaAndLater &&                                                                                           // on W2K/XP this should not speed things up, so we will not tempt fate
-                                     GetTickCount() - readBegTime < (DWORD)(((unsigned __int64)read2 * COMPARE_BUF_TIME_LIMIT) / COMPARE_BUFFER_SIZE); // measure the speed so it is over 1 MB/s
+                                     SalGetTickCount() - readBegTime < (DWORD)(((unsigned __int64)read2 * COMPARE_BUF_TIME_LIMIT) / COMPARE_BUFFER_SIZE); // measure the speed so it is over 1 MB/s
                                                                                                                                                        /*
           // read the entire buffer at once from one file (on Vista, when both files are on the same physical disk and the buffer is large, this is slightly faster than reading in 32KB blocks)
           if (!ReadFile(hFile2, buffer2, bufSize, &read2, NULL))
@@ -1168,7 +1168,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
     BeginStopRefresh(); // the snooper takes a break
 
     // lower the thread priority to "normal" (so the operation doesn't overburden the machine)
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     //--- open the progress dialog
     BOOL displayDialogBox = (flags & COMPARE_DIRECTORIES_BYCONTENT) != 0 || // for quick actions there's no point in showing the dialog
@@ -1756,7 +1756,7 @@ void CMainWindow::CompareDirectories(DWORD flags)
     }
 
     // raise the thread priority again, the operation is finished
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
     EndStopRefresh(); // now the snooper starts again
 }

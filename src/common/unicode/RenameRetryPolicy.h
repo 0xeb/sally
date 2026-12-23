@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "../SalWinTypes.h"
 
 namespace sally::unicode
 {
@@ -11,4 +11,4 @@ inline bool ShouldRetryUnicodeRenameAfterError(DWORD error)
 {
     return error != ERROR_SUCCESS;
 }
-} // namespace sally::unicode
+}

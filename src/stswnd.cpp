@@ -21,6 +21,15 @@
 #include "common/IFileSystem.h"
 #include "common/unicode/helpers.h"
 #include "salshlib.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/StatusLineLayout.h"
+#include "common/ui/StatusLinePalette.h"
+#include "common/PaneFocus.h"
+
+static COLORREF ToColorRef(SalRgb c)
+{
+    return RGB(c.R, c.G, c.B);
+}
 
 static COLORREF GetStatusBkColor(BOOL activeCaption, BOOL showPanelCaption)
 {
@@ -31,7 +40,7 @@ static COLORREF GetStatusBkColor(BOOL activeCaption, BOOL showPanelCaption)
         return GetSysColor(COLOR_BTNFACE);
     }
     if (showPanelCaption)
-        return activeCaption ? RGB(45, 45, 48) : RGB(37, 37, 38);
+        return ToColorRef(activeCaption ? StatusLineDarkCaption.ActiveBk : StatusLineDarkCaption.InactiveBk);
     return RGB(45, 45, 48);
 }
 
@@ -53,8 +62,8 @@ static COLORREF GetStatusTextColor(BOOL activeCaption, BOOL showPanelCaption, BO
     if (hot)
         return activeCaption ? RGB(170, 200, 255) : RGB(140, 170, 220);
     if (showPanelCaption)
-        return activeCaption ? RGB(235, 235, 235) : RGB(180, 180, 180);
-    return RGB(232, 232, 232);
+        return ToColorRef(activeCaption ? StatusLineDarkCaption.ActiveText : StatusLineDarkCaption.InactiveText);
+    return ToColorRef(StatusLineDarkInfoText);
 }
 
 static void FillRectSolid(HDC hDC, const RECT* rect, COLORREF color)
@@ -253,27 +262,15 @@ void CStatusWindow::BuildHotTrackItems()
                         chars--;
                 }
 
-                BOOL exit;
-                do
+                // the root, then each folder (common/ui/StatusLineLayout.h, shared with the Qt frontend)
+                for (int end : DirectoryLineDiskHotTrackItems(TextW, pathLen, chars))
                 {
                     item.Offset = 0;
                     item.PixelsOffset = 0;
-                    item.Chars = chars;
-                    item.Pixels = TextWidthBefore(chars);
+                    item.Chars = end;
+                    item.Pixels = TextWidthBefore(end);
                     HotTrackItems.Add(item);
-
-                    if (chars < pathLen && TextW[chars] == L'\\')
-                        chars++;
-
-                    exit = TRUE;
-                    while (chars < pathLen)
-                    {
-                        exit = FALSE;
-                        if (TextW[chars] == L'\\')
-                            break;
-                        chars++;
-                    }
-                } while (!exit);
+                }
             }
             else if (FilesWindow->Is(ptPluginFS))
             {
@@ -427,7 +424,7 @@ void CStatusWindow::SetThrobber(BOOL show, int delay, BOOL calledFromDestroyWind
             }
             else
             {
-                DelayedThrobberShowTime = GetTickCount() + delay;
+                DelayedThrobberShowTime = SalGetTickCount() + delay;
                 if (DelayedThrobberShowTime == 0)
                     DelayedThrobberShowTime++; // 0 is invalid value
             }
@@ -438,7 +435,7 @@ void CStatusWindow::SetThrobber(BOOL show, int delay, BOOL calledFromDestroyWind
             {
                 if (HWindow != NULL && SetTimer(HWindow, IDT_DELAYEDTHROBBER, delay, NULL))
                     DelayedThrobber = TRUE; // not shown + should be shown with delay + window is visible (if not, only DelayedThrobberShowTime is calculated)
-                DelayedThrobberShowTime = GetTickCount() + delay;
+                DelayedThrobberShowTime = SalGetTickCount() + delay;
                 if (DelayedThrobberShowTime == 0)
                     DelayedThrobberShowTime++; // 0 is invalid value
             }
@@ -542,18 +539,8 @@ void CStatusWindow::InvalidateIfNeeded()
 int CStatusWindow::GetNeededHeight()
 {
     CALL_STACK_MESSAGE_NONE
-    int height = 2 + EnvFontCharHeight + 2;
-    if (Border & blTop)
-    {
-        height += 2 + 2;
-        //    int needed = ToolBar->GetNeededHeight();
-        int needed = 3 + 16 + 3;
-        if (height < needed)
-            height = needed;
-    }
-    if (Border & blBottom)
-        height++;
-    return height;
+    // common/ui/StatusLineLayout.h, shared with the Qt frontend
+    return StatusLineNeededHeight(EnvFontCharHeight, (Border & blTop) != 0, (Border & blBottom) != 0);
 }
 
 void CStatusWindow::SetSize(const CQuadWord& size)
@@ -664,29 +651,24 @@ void CStatusWindow::GetHotTextW(std::wstring& buffer)
 BOOL CStatusWindow::FindHotTrackItem(int xPos, int& index)
 {
     CALL_STACK_MESSAGE_NONE
-    int i;
-    for (i = 0; i < HotTrackItems.Count; i++)
-    {
-        CHotTrackItem* item = &HotTrackItems[i];
-
-        // if there's an ellipsis after root folder, we must adjust xPos for it
-        if (i == 1 && EllipsedWidth != -1)
-            xPos += EllipsedWidth - TextEllipsisWidthEnv;
-
-        if (xPos >= item->PixelsOffset && xPos < item->PixelsOffset + item->Pixels)
-        {
-            index = i;
-            return TRUE;
-        }
-    }
-    return FALSE;
+    // the item under xPos, the ellipsis after the root folder counted (common/ui/StatusLineLayout.h,
+    // shared with the Qt frontend)
+    std::vector<StatusLineHotTrackItem> items;
+    items.reserve(HotTrackItems.Count);
+    for (int i = 0; i < HotTrackItems.Count; i++)
+        items.push_back({HotTrackItems[i].PixelsOffset, HotTrackItems[i].Pixels});
+    const int found = StatusLineHotTrackItemAt(items, xPos, EllipsedWidth, TextEllipsisWidthEnv);
+    if (found == -1)
+        return FALSE;
+    index = found;
+    return TRUE;
 }
 
 void CStatusWindow::FlashText(BOOL hotTrackOnly)
 {
     CALL_STACK_MESSAGE_NONE
     Repaint(TRUE, hotTrackOnly);
-    Sleep(100);
+    SalSleep(100);
     Repaint(FALSE, hotTrackOnly);
 }
 
@@ -701,8 +683,8 @@ void PaintSymbol(HDC hDC, HDC hMemDC, HBITMAP hBitmap, int xOffset, int srcWidth
     COLORREF bkColor = GetStatusBkColor(activeCaption, Configuration.ShowPanelCaption);
     int oldTextColor = SetTextColor(hDC, textColor);
     int oldBkColor = SetBkColor(hDC, bkColor);
-    int x = (rect->left + rect->right) / 2 - width / 2;
-    int y = (rect->top + rect->bottom) / 2 - height / 2;
+    int x, y;
+    StatusLineSymbolOrigin({rect->left, rect->top, rect->right, rect->bottom}, width, height, x, y);
     int oldStretchMode = SetStretchBltMode(hDC, COLORONCOLOR);
     StretchBlt(hDC, x, y, width, height, hMemDC, xOffset, 0, srcWidth, srcHeight, SRCCOPY);
     SetStretchBltMode(hDC, oldStretchMode);
@@ -715,7 +697,7 @@ void CStatusWindow::PaintThrobber(HDC hDC)
 {
     if ((Border & blTop) == 0)
         return;
-    BOOL activeCaption = (FilesWindow == MainWindow->GetActivePanel()) && MainWindow->CaptionIsActive;
+    BOOL activeCaption = PaneCaptionActive(FilesWindow == MainWindow->GetActivePanel(), MainWindow->CaptionIsActive != FALSE);
     RECT r = ThrobberRect;
     r.left += 2;
     r.right -= 2;
@@ -734,7 +716,7 @@ void CStatusWindow::PaintSecurity(HDC hDC)
 {
     if (Security == sisNone || (Border & blTop) == 0)
         return;
-    BOOL activeCaption = (FilesWindow == MainWindow->GetActivePanel()) && MainWindow->CaptionIsActive;
+    BOOL activeCaption = PaneCaptionActive(FilesWindow == MainWindow->GetActivePanel(), MainWindow->CaptionIsActive != FALSE);
     RECT r = SecurityRect;
     //  r.left += 2;
     //  r.right -= 2;
@@ -751,12 +733,12 @@ void CStatusWindow::PaintSecurity(HDC hDC)
 
 // size of the symbols in the bitmaps (100% DPI); the _WIDTH macros are the size on screen,
 // scaled with the system DPI, and are used for the layout of the line
-#define FILTER_SRC_WIDTH 9
-#define FILTER_SRC_HEIGHT 8
+#define FILTER_SRC_WIDTH StatusLineFilterWidth
+#define FILTER_SRC_HEIGHT StatusLineFilterHeight
 #define FILTER_WIDTH (FILTER_SRC_WIDTH * GetScaleForSystemDPI() / 100)
 
-#define ZOOM_SRC_WIDTH 9
-#define ZOOM_SRC_HEIGHT 8
+#define ZOOM_SRC_WIDTH StatusLineZoomWidth
+#define ZOOM_SRC_HEIGHT StatusLineZoomHeight
 #define ZOOM_WIDTH (ZOOM_SRC_WIDTH * GetScaleForSystemDPI() / 100)
 
 void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnly)
@@ -786,23 +768,18 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
     if (isDirectoryLine)
         r.left += ToolBarWidth + 1;
 
-    BOOL activeCaption = (FilesWindow == MainWindow->GetActivePanel()) && MainWindow->CaptionIsActive;
+    BOOL activeCaption = PaneCaptionActive(FilesWindow == MainWindow->GetActivePanel(), MainWindow->CaptionIsActive != FALSE);
     if (isDirectoryLine && Configuration.ShowPanelCaption)
     {
-        // frame around text
-        RECT textR = r;
-        textR.top += 2;
-        textR.bottom -= 2;
+        // frame around text, and the area under it (active/inactive; common/ui/StatusLineLayout.h)
+        const DirectoryLineCaption caption = ComputeDirectoryLineCaption({r.left, r.top, r.right, r.bottom});
+        RECT textR = {caption.frame.left, caption.frame.top, caption.frame.right, caption.frame.bottom};
         if (useDark)
             DarkMode_DrawSunkenFrame(dc, &textR, palette);
         else
             DrawEdge(dc, &textR, BDR_SUNKENOUTER, BF_RECT);
 
-        // fill area under text (active/inactive)
-        textR.left++;
-        textR.top++;
-        textR.right--;
-        textR.bottom--;
+        textR = {caption.fill.left, caption.fill.top, caption.fill.right, caption.fill.bottom};
         if (useDark)
             FillRectSolid(dc, &textR, GetStatusBkColor(activeCaption, TRUE));
         else
@@ -821,8 +798,6 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
     // the text is blank. TextAssigned carries the bit the pointer used to carry implicitly.
     if (TextAssigned)
     {
-        BOOL truncateEnd = TRUE; // truncating end (TRUE) or after root folder (FALSE)
-        int visibleChars = 0;
 
         SetBkMode(dc, TRANSPARENT);
         HFONT oldFont = (HFONT)SelectObject(dc, EnvFont);
@@ -833,177 +808,52 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
             ExtTextOutW(dc, x, y, 0, NULL, TextW.c_str() + start, count, NULL);
         };
 
-        SIZE s;
-        RECT tmpR;
-        tmpR.left = r.left + 2;
-        tmpR.right = r.right - 2;
-        tmpR.top = r.top + 3;
-        tmpR.bottom = r.bottom - 3;
-
-        WholeTextVisible = FALSE;
-        // set all rectangles to zero size
-        SecurityRect = tmpR;
-        SecurityRect.right = SecurityRect.left;
-
-        TextRect = tmpR;
-        TextRect.right = TextRect.left;
-
-        HiddenRect = tmpR;
-        HiddenRect.right = HiddenRect.left;
-
-        ThrobberRect = tmpR;
-        ThrobberRect.right = ThrobberRect.left;
-
-        SizeRect = tmpR;
-        SizeRect.left = SizeRect.right;
-
-        HistoryRect = tmpR;
-        HistoryRect.left = HistoryRect.right;
-
-        ZoomRect = tmpR;
-        ZoomRect.left = ZoomRect.right;
-
-        // determine which items (text/history/size/zoom) fit in available space
-        if (isDirectoryLine)
+        // what fits and where (common/ui/StatusLineLayout.h, shared with the Qt frontend)
+        StatusLineItemsInput in;
+        in.area = {r.left, r.top, r.right, r.bottom};
+        in.directoryLine = isDirectoryLine != FALSE;
+        in.captionShown = Configuration.ShowPanelCaption != FALSE;
+        in.fontHeight = EnvFontCharHeight;
+        in.zoom = Configuration.ShowPanelZoom != FALSE;
+        in.zoomWidth = ZOOM_WIDTH;
+        in.size = SizeAssigned != FALSE;
+        if (in.directoryLine && in.size)
         {
-            if (Configuration.ShowPanelZoom)
-            {
-                if (tmpR.right - tmpR.left < ZOOM_WIDTH + 4)
-                    goto SKIP_MEASURING; // zoom button doesn't fit - skip measuring
-
-                ZoomRect.left = tmpR.right - ZOOM_WIDTH - 6;
-                ZoomRect.right = tmpR.right;
-                tmpR.right -= 6 + ZOOM_WIDTH;
-            }
-
-            if (SizeAssigned)
-            {
-                GetTextExtentPoint32W(dc, Size.c_str(), (int)Size.size(), &s);
-                if (tmpR.right - tmpR.left < s.cx)
-                    goto SKIP_MEASURING; // even size doesn't fit - skip measuring
-
-                SizeRect.left = tmpR.right - s.cx;
-                SizeRect.right = tmpR.right;
-                tmpR.right -= 2 + s.cx;
-            }
-
-            if (History)
-            {
-                if (tmpR.right - tmpR.left < SVGArrowDropDown.GetWidth())
-                    goto SKIP_MEASURING; // drop arrow doesn't fit - skip measuring
-
-                HistoryRect.left = tmpR.right - SVGArrowDropDown.GetWidth() - 2;
-                HistoryRect.right = tmpR.right + 2;
-                tmpR.right -= 2 + SVGArrowDropDown.GetWidth();
-            }
-
-            if (Hidden)
-            {
-                if (tmpR.right - tmpR.left < FILTER_WIDTH)
-                    goto SKIP_MEASURING; // filter symbol doesn't fit - skip measuring
-                HiddenRect.left = tmpR.right - FILTER_WIDTH - 2;
-                HiddenRect.right = tmpR.right + 2;
-                tmpR.right -= 2 + FILTER_WIDTH;
-            }
-
-            if (Throbber)
-            {
-                if (tmpR.right - tmpR.left < THROBBER_WIDTH)
-                    goto SKIP_MEASURING; // throbber doesn't fit - skip measuring
-                ThrobberRect.left = tmpR.right - THROBBER_WIDTH - 2;
-                ThrobberRect.right = tmpR.right + 2;
-                tmpR.right -= 2 + THROBBER_WIDTH;
-            }
-
-            if (Security != sisNone)
-            {
-                if (tmpR.right - tmpR.left < LOCK_WIDTH + 5)
-                    goto SKIP_MEASURING; // lock doesn't fit - skip measuring
-                SecurityRect.left = tmpR.left;
-                SecurityRect.right = tmpR.left + 2 + LOCK_WIDTH + 3;
-                tmpR.left += 2 + LOCK_WIDTH + 3;
-            }
+            SIZE s;
+            GetTextExtentPoint32W(dc, Size.c_str(), (int)Size.size(), &s);
+            in.sizeWidth = s.cx;
         }
-
-        if (tmpR.right > tmpR.left + TextEllipsisWidthEnv)
+        in.history = History != FALSE;
+        in.historyWidth = SVGArrowDropDown.GetWidth();
+        in.hidden = Hidden != FALSE;
+        in.filterWidth = FILTER_WIDTH;
+        in.throbber = Throbber != FALSE;
+        in.throbberWidth = THROBBER_WIDTH;
+        in.security = Security != sisNone;
+        in.lockWidth = LOCK_WIDTH;
+        in.textAssigned = true;
+        in.textLength = TextLen;
+        in.textWidthBefore = [this](int chars) { return TextWidthBefore(chars); };
+        in.ellipsisWidth = TextEllipsisWidthEnv;
+        in.hotTrackItems = HotTrackItems.Count;
+        if (HotTrackItems.Count > 0)
         {
-            visibleChars = TextLen;
-            int textWidth = tmpR.right - tmpR.left;
-            if (textWidth < TextWidthBefore(TextLen))
-            {
-                // text doesn't fit in requested width completely -> we must truncate
-                if (isDirectoryLine && HotTrackItems.Count > 1 &&
-                    HotTrackItems[0].Pixels + TextEllipsisWidthEnv <= textWidth)
-                {
-                    // for upper directory line, truncate after root folder of path
-                    EllipsedChars = 0;
-                    EllipsedWidth = 0;
-
-                    int len = TextWidthBefore(TextLen);
-                    int iter = HotTrackItems[0].Chars;
-                    while (len > textWidth - TextEllipsisWidthEnv && iter < TextLen)
-                    {
-                        int charWidth = AlpDX[iter] - TextWidthBefore(iter);
-                        len -= charWidth;
-                        iter++;
-
-                        EllipsedChars++;
-                        EllipsedWidth += charWidth;
-                    }
-                    visibleChars = TextLen - iter;
-                    truncateEnd = FALSE; // truncating from inside
-                }
-                else
-                {
-                    // for bottom infoline, search backwards for character
-                    // after which we can insert "..."
-                    while (visibleChars > 0 &&
-                           TextWidthBefore(visibleChars) + TextEllipsisWidthEnv > textWidth)
-                        visibleChars--;
-                }
-            }
-            else
-                WholeTextVisible = TRUE;
-
-            // `TextLen > 1` here also zeroed the width of a legitimate single-character text,
-            // collapsing TextRect so nothing was drawn. TextWidthBefore handles 0 correctly.
-            int realWidth = TextWidthBefore(TextLen);
-            if (realWidth != 0 && EllipsedWidth != -1)
-                realWidth = realWidth - EllipsedWidth + TextEllipsisWidthEnv;
-            TextRect.left = tmpR.left;
-            TextRect.right = TextRect.left + realWidth;
-            if (TextRect.right > tmpR.right)
-                TextRect.right = tmpR.right;
-            else
-            {
-                int leftMax = TextRect.right;
-                if (Hidden)
-                {
-                    HiddenRect.left = TextRect.right + 2;
-                    HiddenRect.right = HiddenRect.left + FILTER_WIDTH + 2;
-                    leftMax = HiddenRect.right;
-                }
-                if (Throbber)
-                {
-                    ThrobberRect.left = Hidden ? HiddenRect.right : TextRect.right + 2;
-                    ThrobberRect.right = ThrobberRect.left + THROBBER_WIDTH + 2;
-                    leftMax = ThrobberRect.right;
-                }
-                if (History)
-                {
-                    int mid = (leftMax + SizeRect.left) / 2;
-                    HistoryRect.left = mid - SVGArrowDropDown.GetWidth() - 2;
-                    HistoryRect.right = mid + SVGArrowDropDown.GetWidth() + 2;
-                }
-            }
+            in.rootChars = HotTrackItems[0].Chars;
+            in.rootPixels = HotTrackItems[0].Pixels;
         }
-
-    SKIP_MEASURING:
-
-        int myYOffset = 0;
-        if (isDirectoryLine && !Configuration.ShowPanelCaption)
-            myYOffset = 1;
-        int textY = (tmpR.top + tmpR.bottom - EnvFontCharHeight + myYOffset) / 2;
+        const StatusLineItemsLayout items = ComputeStatusLineItems(in);
+        auto toRect = [](const StatusLineRect& s) { return RECT{s.left, s.top, s.right, s.bottom}; };
+        SecurityRect = toRect(items.security);
+        TextRect = toRect(items.text);
+        HiddenRect = toRect(items.hidden);
+        ThrobberRect = toRect(items.throbber);
+        SizeRect = toRect(items.size);
+        HistoryRect = toRect(items.history);
+        ZoomRect = toRect(items.zoom);
+        WholeTextVisible = items.wholeTextVisible;
+        EllipsedChars = items.ellipsedChars;
+        EllipsedWidth = items.ellipsedWidth;
+        const int textY = items.textY;
 
         // draw main text if we have any space for it
         if (TextRect.right > TextRect.left)
@@ -1031,124 +881,44 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
                                              : GetSysColor(COLOR_HIGHLIGHTTEXT));
             }
 
-            int firstClipChar = 2 * TextLen;
-            int lastClipChar = 2 * TextLen;
+            // the pieces before, after and of the hot item (common/ui/StatusLineLayout.h, shared
+            // with the Qt frontend), the hot ones last in the hot colour
+            StatusLineHotItem hot;
             if (hotItem != NULL)
+                hot = {hotItem->Offset, hotItem->Chars, hotItem->PixelsOffset};
+            const std::vector<StatusLineTextPiece> pieces = StatusLineTextPieces(
+                items, TextLen, HotTrackItems.Count > 0 ? HotTrackItems[0].Chars : 0, hotItem != NULL ? &hot : NULL,
+                [this](int chars) { return TextWidthBefore(chars); }, TextEllipsisWidthEnv);
+            COLORREF oldColor = 0;
+            HFONT hOldFont = NULL;
+            BOOL hotColorSet = FALSE;
+            for (const StatusLineTextPiece& piece : pieces)
             {
-                firstClipChar = hotItem->Offset;
-                lastClipChar = hotItem->Offset + hotItem->Chars;
+                if (piece.hot && !hotColorSet)
+                {
+                    // display hot track item
+                    hotColorSet = TRUE;
+                    if (isDirectoryLine && Configuration.ShowPanelCaption)
+                    {
+                        oldColor = SetTextColor(dc, GetStatusTextColor(activeCaption, TRUE, TRUE));
+                    }
+                    else
+                    {
+                        oldColor = SetTextColor(dc, GetStatusTextColor(activeCaption, FALSE, TRUE));
+                        if (showFlashText)
+                            SetTextColor(dc, useDark ? GetStatusTextColor(activeCaption, FALSE, TRUE)
+                                                     : GetSysColor(COLOR_HIGHLIGHTTEXT));
+                    }
+                    if (Configuration.SingleClick && HotItem != NULL)
+                        hOldFont = (HFONT)SelectObject(dc, EnvFontUL);
+                }
+                if (piece.ellipsis)
+                    ExtTextOutW(dc, TextRect.left + piece.x, textY, 0, NULL, L"...", 3, NULL);
+                else
+                    drawTextAt(TextRect.left + piece.x, textY, piece.from, piece.count);
             }
-
-            // draw first part of text (up to hotItem, if text starts with hotItem, we won't draw anything)
-            if (firstClipChar != 0)
+            if (hotColorSet)
             {
-                if (truncateEnd)
-                { // without truncation or truncated end
-                    drawTextAt(TextRect.left, textY, 0, min(visibleChars, firstClipChar));
-                    if (visibleChars < min(TextLen, firstClipChar)) // if end was truncated -> append "..."
-                    {
-                        int offset = TextWidthBefore(visibleChars);
-                        ExtTextOutW(dc, TextRect.left + offset, textY, 0, NULL, L"...", 3, NULL);
-                    }
-                }
-                else
-                { // truncated part after root folder
-                    // root part
-                    int rootChars = HotTrackItems[0].Chars;
-                    drawTextAt(TextRect.left, textY, 0, rootChars);
-                    // "..."
-                    ExtTextOutW(dc, TextRect.left + TextWidthBefore(rootChars), textY, 0, NULL, L"...", 3, NULL);
-                    // remainder
-                    drawTextAt(TextRect.left + TextWidthBefore(rootChars) + TextEllipsisWidthEnv,
-                               textY, TextLen - visibleChars, visibleChars);
-                }
-            }
-
-            // draw second part of text (after hotItem onwards) -- truncation at end
-            if (hotItem != NULL && truncateEnd && lastClipChar <= visibleChars)
-            {
-                // without truncation or truncated end
-                int visibleChars2 = visibleChars - lastClipChar;
-                drawTextAt(TextRect.left + TextWidthBefore(lastClipChar), textY, lastClipChar, visibleChars2);
-                if (visibleChars < TextLen) // if end was truncated -> append "..."
-                {
-                    int offset = TextWidthBefore(visibleChars);
-                    ExtTextOutW(dc, TextRect.left + offset, textY, 0, NULL, L"...", 3, NULL);
-                }
-            }
-            // draw second part of text (after hotItem onwards) -- truncation in middle
-            // only paths in directory line are truncated this way (!truncateEnd condition applies)
-            if (hotItem != NULL && !truncateEnd && lastClipChar <= TextLen)
-            { // truncated part after root folder
-                int rootChars = HotTrackItems[0].Chars;
-                int firstChar = hotItem->Chars;
-
-                if (lastClipChar <= rootChars)
-                {
-                    ExtTextOutW(dc, TextRect.left + TextWidthBefore(rootChars), textY, 0, NULL, L"...", 3, NULL); // "..."
-                    firstChar += EllipsedChars;                                                           // move forward over elided characters
-                }
-                else
-                {
-                    if (firstChar < rootChars + EllipsedChars) // need to skip possible backslash that would fall into ellipsis
-                        firstChar = rootChars + EllipsedChars;
-                }
-                drawTextAt(TextRect.left + TextWidthBefore(firstChar) - EllipsedWidth + TextEllipsisWidthEnv,
-                           textY, firstChar, TextLen - firstChar);
-            }
-
-            // display hot track item
-            if (hotItem != NULL)
-            {
-                COLORREF oldColor;
-                if (isDirectoryLine && Configuration.ShowPanelCaption)
-                {
-                    oldColor = SetTextColor(dc, GetStatusTextColor(activeCaption, TRUE, TRUE));
-                }
-                else
-                {
-                    oldColor = SetTextColor(dc, GetStatusTextColor(activeCaption, FALSE, TRUE));
-                    if (showFlashText)
-                        SetTextColor(dc, useDark ? GetStatusTextColor(activeCaption, FALSE, TRUE)
-                                                 : GetSysColor(COLOR_HIGHLIGHTTEXT));
-                }
-                HFONT hOldFont = NULL;
-                if (Configuration.SingleClick && HotItem != NULL)
-                    hOldFont = (HFONT)SelectObject(dc, EnvFontUL);
-
-                if (truncateEnd)
-                { // without truncation or truncated end
-                    int showChars = hotItem->Chars;
-                    if (hotItem->Offset + showChars > visibleChars)
-                    {
-                        showChars = visibleChars - hotItem->Offset;
-                        int offset = TextWidthBefore(visibleChars);
-                        ExtTextOutW(dc, TextRect.left + offset, textY, 0, NULL, L"...", 3, NULL);
-                    }
-                    if (showChars > 0)
-                    {
-                        drawTextAt(TextRect.left + hotItem->PixelsOffset, textY, hotItem->Offset, showChars);
-                    }
-                }
-                else
-                { // truncated part after root folder
-                    int showChars = hotItem->Chars;
-
-                    int rootChars = HotTrackItems[0].Chars;
-                    drawTextAt(TextRect.left, textY, 0, rootChars);
-                    if (showChars > rootChars)
-                    {
-                        // "..."
-                        ExtTextOutW(dc, TextRect.left + TextWidthBefore(rootChars), textY, 0, NULL, L"...", 3, NULL);
-                        if (showChars - rootChars - EllipsedChars > 0)
-                        {
-                            // remainder
-                            drawTextAt(TextRect.left + TextWidthBefore(rootChars) + TextEllipsisWidthEnv,
-                                       textY, rootChars + EllipsedChars, showChars - rootChars - EllipsedChars);
-                        }
-                    }
-                }
-
                 if (hOldFont != NULL)
                     SelectObject(dc, hOldFont);
                 SetTextColor(dc, oldColor);
@@ -1220,12 +990,10 @@ void CStatusWindow::Paint(HDC hdc, BOOL highlightText, BOOL highlightHotTrackOnl
         HANDLES(DeleteDC(hMemDC));
     }
 
-    int delta = 0;
-    if (Border & blBottom)
-        delta = 1;
-
-    BitBlt(hdc, delta + ToolBarWidth, 0, Width - ToolBarWidth - 2 * delta, Height - delta,
-           dc, ToolBarWidth, 0, SRCCOPY);
+    // common/ui/StatusLineLayout.h: the information line's content lands one pixel right
+    const StatusLineContentCopy copy =
+        ComputeStatusLineContentCopy(Width, Height, (Border & blBottom) != 0, ToolBarWidth);
+    BitBlt(hdc, copy.destinationX, 0, copy.width, copy.height, dc, copy.sourceX, 0, SRCCOPY);
 }
 
 void CStatusWindow::Repaint(BOOL flashText, BOOL hotTrackOnly)
@@ -1542,7 +1310,7 @@ public:
                     else
                     {
                         decoded = sally::clipboard::DecodeAnsiClipboardPayload(
-                                      payload, byteSize, GetACP(), path) == ERROR_SUCCESS;
+                                      payload, byteSize, SalGetACP(), path) == ERROR_SUCCESS;
                     }
                     if (decoded && !path.empty())
                         PostChangeDirectory(std::move(path), TRUE);
@@ -1592,10 +1360,75 @@ void CStatusWindow::RevokeDragDrop()
 
 #define BUTTON_OFFSET 0
 
+SalAccessibleNode CStatusWindow::AccessibleSelf() const
+{
+    // the directory line sits at the panel's top (its value is the path it shows),
+    // the information line at its bottom
+    if ((Border & blTop) != 0)
+        return AccessibleDirectoryLine(LoadStrW(IDS_ACC_DIRECTORYLINE), TextAssigned ? TextW : std::wstring(),
+                                       SalAccessibleClientRect(HWindow));
+    return AccessibleInformationLine(LoadStrW(IDS_ACC_INFORMATIONLINE), TextAssigned ? TextW : std::wstring(),
+                                     SalAccessibleClientRect(HWindow));
+}
+
+// The directory line's free space and zoom button, as the last paint placed them (in the
+// order they are shown): SizeRect and ZoomRect are in the window's client coordinates.
+static bool AccessibleShown(const RECT& r)
+{
+    return r.left < r.right;
+}
+
+int CStatusWindow::AccessibleChildCount() const
+{
+    if ((Border & blTop) == 0)
+        return 0;
+    return (AccessibleShown(SizeRect) ? 1 : 0) + (AccessibleShown(HistoryRect) ? 1 : 0) + (AccessibleShown(ZoomRect) ? 1 : 0);
+}
+
+SalAccessibleNode CStatusWindow::AccessibleChild(int index) const
+{
+    const bool size = AccessibleShown(SizeRect);
+    auto rect = [](const RECT& r) { return SalAccessibleRect{r.left, r.top, r.right, r.bottom}; };
+    if (index == 0 && size)
+        return AccessibleTooltipButton(LoadStrW(IDS_FREESPACE), Size, LoadStrW(IDS_ACC_PRESS), rect(SizeRect));
+    if (size)
+        --index;
+    if (index == 0 && AccessibleShown(HistoryRect))
+        return AccessibleTooltipButton(LoadStrW(IDS_DIRHISTORY), std::wstring(), LoadStrW(IDS_ACC_PRESS), rect(HistoryRect));
+    return AccessibleTooltipButton(LoadStrW(IDS_ZOOMPANEL), std::wstring(), LoadStrW(IDS_ACC_PRESS), rect(ZoomRect));
+}
+
+bool CStatusWindow::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: the drive information, or zooming the panel
+    if (index == 0 && AccessibleShown(SizeRect))
+        FilesWindow->DriveInfo();
+    else if (index - (AccessibleShown(SizeRect) ? 1 : 0) == 0 && AccessibleShown(HistoryRect))
+    {
+        if (MainWindow->GetActivePanel() != FilesWindow)
+            MainWindow->ChangePanel();
+        FilesWindow->OpenDirHistory();
+    }
+    else
+        PostMessage(MainWindow->HWindow, WM_COMMAND, MainWindow->LeftPanel == FilesWindow ? CM_LEFTZOOMPANEL : CM_RIGHTZOOMPANEL, 0);
+    return true;
+}
+
 LRESULT
 CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CStatusWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
     switch (uMsg)
     {
     case WM_CREATE:
@@ -1623,7 +1456,7 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (ShowThrobber)
         {
-            int ti = DelayedThrobberShowTime == 0 /* invalid value */ ? 0 : DelayedThrobberShowTime - GetTickCount();
+            int ti = DelayedThrobberShowTime == 0 /* invalid value */ ? 0 : DelayedThrobberShowTime - SalGetTickCount();
             if (ti < 0)
                 ti = 0;
             DelayedThrobberShowTime = 0; // we no longer need this value, if needed SetThrobber must set it again, assign invalid value
@@ -1681,7 +1514,7 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case 2:
         {
-            lstrcpyW(text, LoadStrW(IDS_PANELFILTER));
+            SalStrCopy(text, LoadStrW(IDS_PANELFILTER));
             break;
         }
 
@@ -1689,7 +1522,7 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             const std::wstring tooltip = ExpandPluralFilesDirsTextW(
                 HiddenFilesCount, HiddenDirsCount, epfdmHidden, FALSE);
-            lstrcpynW(text, tooltip.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(text, tooltip.c_str(), TOOLTIP_TEXT_MAX);
             break;
         }
 
@@ -1708,37 +1541,37 @@ CStatusWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (str == NULL)
                 text[0] = 0;
             else
-                lstrcpynW(text, str, TOOLTIP_TEXT_MAX);
+                SalStrCopyN(text, str, TOOLTIP_TEXT_MAX);
             break;
         }
 
         case 5:
         {
-            lstrcpyW(text, LoadStrW(IDS_DIRHISTORY));
+            SalStrCopy(text, LoadStrW(IDS_DIRHISTORY));
             break;
         }
 
         case 6:
         {
-            lstrcpyW(text, LoadStrW(IDS_FREESPACE));
+            SalStrCopy(text, LoadStrW(IDS_FREESPACE));
             break;
         }
 
         case 7:
         {
-            lstrcpyW(text, LoadStrW(IDS_ZOOMPANEL));
+            SalStrCopy(text, LoadStrW(IDS_ZOOMPANEL));
             break;
         }
 
         case 8:
         {
-            lstrcpynW(text, ThrobberTooltip.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(text, ThrobberTooltip.c_str(), TOOLTIP_TEXT_MAX);
             break;
         }
 
         case 9:
         {
-            lstrcpynW(text, SecurityTooltip.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(text, SecurityTooltip.c_str(), TOOLTIP_TEXT_MAX);
             break;
         }
 

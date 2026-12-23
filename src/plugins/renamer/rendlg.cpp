@@ -714,7 +714,7 @@ CRenamerDialog::CRenamerDialog(HWND parent)
         const std::string defMask = WideToRenamerText(defMaskW.c_str());
         gotMask = defMask.size() < MAX_GROUPMASK;
         if (gotMask)
-            lstrcpynA(DefMask, defMask.c_str(), MAX_GROUPMASK);
+            SalStrCopyN(DefMask, defMask.c_str(), MAX_GROUPMASK);
     }
     if (!gotMask)
         strcpy(DefMask, "*.*");
@@ -1210,7 +1210,7 @@ void CRenamerDialog::ReloadSourceFiles()
     }
 
     const std::string maskText = WideToRenamerText(maskW);
-    lstrcpynA(mask, maskText.c_str(), MAX_GROUPMASK);
+    SalStrCopyN(mask, maskText.c_str(), MAX_GROUPMASK);
     SalMaskGroup->SetMasksString(maskW, FALSE);
     int err;
     if (!SalMaskGroup->PrepareMasks(err))
@@ -1234,7 +1234,7 @@ void CRenamerDialog::ReloadSourceFiles()
     TRACE_I("start reading files");
     GetAsyncKeyState(VK_ESCAPE); // init GetAsyncKeyState
     int dirs = 0;
-    LastUpdateTime = GetTickCount();
+    LastUpdateTime = SalGetTickCount();
     int i, j;
     for (i = j = 0;
          ProcessRenamed && i < RenamedFiles.Count ||
@@ -1273,7 +1273,7 @@ void CRenamerDialog::ReloadSourceFiles()
             break;
         }
     }
-    LastUpdateTime = GetTickCount() - LastUpdateTime;
+    LastUpdateTime = SalGetTickCount() - LastUpdateTime;
     TRACE_I("finished reading files");
 
     if (success)
@@ -1344,7 +1344,7 @@ BOOL CRenamerDialog::LoadSubdir(std::wstring& path, const wchar_t* subdir)
     WIN32_FIND_DATAW fd;
     HANDLE hFind;
 
-    while ((hFind = FindFirstFileW(path.c_str(), &fd)) == INVALID_HANDLE_VALUE)
+    while ((hFind = gFileSystem->FindFirstFile(path.c_str(), &fd)) == INVALID_HANDLE_VALUE)
     {
         BOOL skip;
         if (!FileError(HWindow, path.c_str(), IDS_ERRREADDIR, TRUE,
@@ -1375,7 +1375,7 @@ BOOL CRenamerDialog::LoadSubdir(std::wstring& path, const wchar_t* subdir)
                 break;
             }
             while (GetAsyncKeyState(VK_ESCAPE) & 0x8001)
-                Sleep(1);
+                SalSleep(1);
         }
 
         MSG msg;
@@ -1394,7 +1394,7 @@ BOOL CRenamerDialog::LoadSubdir(std::wstring& path, const wchar_t* subdir)
             break;
         }
 
-        if (GetTickCount() - LastUpdateTime > 2000)
+        if (SalGetTickCount() - LastUpdateTime > 2000)
         {
             Preview->SetItemCount(0, 0, 3);
         }
@@ -1425,7 +1425,7 @@ BOOL CRenamerDialog::LoadSubdir(std::wstring& path, const wchar_t* subdir)
             }
         }
 
-        while (!FindNextFileW(hFind, &fd))
+        while (!gFileSystem->FindNextFile(hFind, &fd))
         {
             if (GetLastError() == ERROR_NO_MORE_FILES ||
                 !FileError(HWindow, path.c_str(), IDS_ERRREADDIR, TRUE,
@@ -1437,7 +1437,7 @@ BOOL CRenamerDialog::LoadSubdir(std::wstring& path, const wchar_t* subdir)
         }
     } while (more);
 
-    FindClose(hFind);
+    gFileSystem->CloseFind(hFind);
     path.resize(parentLength);
 
     return ret;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "viewer.h"
 #include "cfgdlg.h"
 #include "mainwnd.h"
@@ -31,9 +32,6 @@ std::uintptr_t ViewerCookie()
 }
 }
 
-// Owned by the viewer UI thread. The controller itself survives WM_DESTROY until
-// its message loop unwinds; callback cells additionally clear their target before
-// unregistering. All delayed work contains an opaque cookie and copied origin.
 struct ViewerActionFrame : std::enable_shared_from_this<ViewerActionFrame>
 {
     CViewerWindow* Owner;
@@ -233,7 +231,7 @@ struct ViewerActionFrame : std::enable_shared_from_this<ViewerActionFrame>
         if (!Service->BuiltinConnection(L"core.viewer", connection->Host, connection->Connection) ||
             !Endpoint.Initialize(connection, Window, L"core.viewer", this, Capture, Query, Execute)) return false;
         Bridge = connection;
-        Menu = LoadMenuW(HLanguage, MAKEINTRESOURCEW(IDM_VIEWERMENU));
+        Menu = SalLoadMenu(HLanguage, IDM_VIEWERMENU);
         if (!Menu) return false;
         const auto coding = CreatePopupMenu();
         const auto label = LoadStrOwned(IDS_VIEWERCODINGMENU);
@@ -251,7 +249,7 @@ struct ViewerActionFrame : std::enable_shared_from_this<ViewerActionFrame>
 
 bool CViewerWindow::InitializeNamedActions()
 {
-    if (!ActionService) return true; // a viewer host without the main action service
+    if (!ActionService) return true;
     if (!ViewerEncodings) return false;
     auto frame = std::make_shared<ViewerActionFrame>(*this);
     if (!frame->Initialize()) return false;
@@ -276,7 +274,6 @@ bool CViewerWindow::TranslateNamedAction(const MSG& message)
         if (!MouseDrag && !GetCapture() && IsWindowEnabled(HWindow)) SendMessageW(HWindow, WM_CLOSE, 0, 0);
         return !MouseDrag;
     }
-    // Scrolling, selection, system menus and composition keep native ownership.
     const bool navigation = message.wParam >= VK_PRIOR && message.wParam <= VK_DOWN;
     const bool protectedInput = navigation || MouseDrag || GetCapture() || message.wParam == VK_TAB ||
         message.wParam == VK_APPS || (message.wParam == VK_F4 && GetKeyState(VK_MENU) < 0) ||
@@ -292,8 +289,6 @@ bool CViewerWindow::RouteNamedAction(WPARAM command, LPARAM parameter)
     {
         frame->Forward = 0; frame->Invalidate(); return false;
     }
-    // Ordinal encoding IDs may execute only through the copied identity queue
-    // or the validated adapter forwarding branch above.
     if (LOWORD(command) >= CM_CODING_MIN && LOWORD(command) <= CM_CODING_MAX) return true;
     const auto id = frame->Action(LOWORD(command));
     if (!id) return false;
@@ -345,7 +340,7 @@ bool CViewerWindow::HandleNamedActionMessage(UINT message, WPARAM command, LPARA
         }
         const auto found = frame->Requests.find(static_cast<std::uintptr_t>(parameter));
         if (found == frame->Requests.end()) return true;
-        if (frame->MenuActive && found->second.MenuChoice) return true; // WM_EXITMENULOOP reposts this owned choice
+        if (frame->MenuActive && found->second.MenuChoice) return true;
         auto request = std::move(found->second); frame->Requests.erase(found);
         if (!frame->MenuActive)
         {
@@ -379,7 +374,6 @@ bool CViewerWindow::HandleNamedActionMessage(UINT message, WPARAM command, LPARA
         frame->MenuCaptured = false;
         return true;
     }
-    // Input mutations revoke even an ABA sequence before a queued menu action.
     if ((message == WM_KEYDOWN && command != VK_CONTROL && command != VK_SHIFT && command != VK_MENU && !frame->MenuActive) ||
         message == WM_LBUTTONDOWN || (message == WM_LBUTTONUP && MouseDrag) || (message == WM_MOUSEMOVE && MouseDrag) ||
         message == WM_MOUSEWHEEL || message == WM_HSCROLL || message == WM_VSCROLL || message == WM_DROPFILES)
@@ -409,7 +403,6 @@ void CViewerWindow::UpdateNamedActionMenu(HMENU menu)
         CheckMenuItem(menu, index, MF_BYPOSITION | (checked ? MF_CHECKED : MF_UNCHECKED));
     }
 }
-
 
 bool InitializeViewerDialogActions(HWND window, unsigned resource,
     std::shared_ptr<sally::plugin_actions::DialogActionWindow>& actions, unsigned& forward)
@@ -458,8 +451,6 @@ bool InitializeViewerDialogActions(HWND window, unsigned resource,
         const auto control = GetDlgItem(window, command);
         if (!control || !IsWindowEnabled(control)) return SALLY_ACTION_UNAVAILABLE;
         forward = command;
-        // Native auto-check/radio notifications already carry the changed state.
-        // Keyboard/palette choices must drive the actual control once instead.
         if (origin.Source != SALLY_ACTION_SOURCE_DIRECT && command != IDOK && command != IDHELP)
             SendMessageW(control, BM_CLICK, 0, 0);
         else
@@ -476,11 +467,10 @@ bool InitializeViewerDialogActions(HWND window, unsigned resource,
     return true;
 }
 
-
 std::function<bool()> ViewerEnumerationContinuation(HWND window)
 {
     const auto source = static_cast<ViewerActionFrame*>(GetPropW(window, ViewerActionProperty));
-    if (!source) return [] { return true; }; // unchanged legacy path
+    if (!source) return [] { return true; };
     const std::weak_ptr<ViewerActionFrame> weak = source->shared_from_this();
     const auto epoch = source->AdmittedEnumeration;
     const int uid = source->EnumerationSource();

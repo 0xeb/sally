@@ -70,9 +70,9 @@ STDAPI SHBindToIDListParent(LPCITEMIDLIST pidl, REFIID riid, void** ppv, LPCITEM
 
 BOOL OnExtListW(LPCWSTR pszExtList, LPCWSTR pszExt)
 {
-    for (; *pszExtList; pszExtList += lstrlenW(pszExtList) + 1)
+    for (; *pszExtList; pszExtList += SalStrLen(pszExtList) + 1)
     {
-        if (!lstrcmpiW(pszExt, pszExtList))
+        if (!SalStrCmpI(pszExt, pszExtList))
             return TRUE;
     }
     return FALSE;

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include "precomp.h"
+#include "UserMenuConditions.h"
 
-#include "common/UserMenuConditions.h"
+#include "text/MaskGroup.h"
 
-#include "masks.h"
+#include <utility>
 
 namespace Sally::UserMenuConditions
 {
@@ -27,14 +27,11 @@ bool IsBlank(const std::wstring& text)
     return true;
 }
 
-// Prepares one non-blank part of a rule; blank parts stay absent.
-bool PreparePart(const std::wstring& text, RuleField field, std::unique_ptr<CMaskGroup>& out, RuleError* error)
+bool PreparePart(const std::wstring& text, RuleField field, std::unique_ptr<MaskGroup>& out, RuleError* error)
 {
     out.reset();
     if (IsBlank(text))
         return true;
-    // Separators alone (";", " | ") prepare but name nothing: such a rule would hide its
-    // command for good, so it is reported like any other malformed mask.
     if (text.find_first_not_of(L" \t;|") == std::wstring::npos)
     {
         if (error != nullptr)
@@ -44,10 +41,9 @@ bool PreparePart(const std::wstring& text, RuleField field, std::unique_ptr<CMas
         }
         return false;
     }
-    auto group = std::make_unique<CMaskGroup>();
-    group->SetMasksString(text.c_str());
+    auto group = std::make_unique<MaskGroup>();
     int position = 0;
-    if (!group->PrepareMasks(position))
+    if (!group->Prepare(text, false, position))
     {
         if (error != nullptr)
         {
@@ -67,10 +63,6 @@ struct Unit
     bool Hidden;
 };
 
-// Separators split a level into groups. A group that had entries and lost all of them to rules
-// takes one separator with it: the one before it, or (first group) the one after it. A level
-// where nothing is hidden, and so a menu without rules, is left exactly as it was; once
-// something is hidden, separators left leading, trailing or next to each other also go.
 std::vector<size_t> KeptAfterHiding(const std::vector<Unit>& units)
 {
     bool anyHidden = false;
@@ -142,7 +134,7 @@ std::vector<size_t> KeptAfterHiding(const std::vector<Unit>& units)
     return kept;
 }
 
-} // namespace
+}
 
 bool IsActive(const Rule& rule)
 {
@@ -161,12 +153,12 @@ std::vector<std::wstring> FolderNames(const std::wstring& path)
     size_t i = 0;
     if (path.size() >= 2 && IsSeparator(path[0]) && IsSeparator(path[1]))
     {
-        i = 2; // UNC: the server is not a folder
+        i = 2;
         while (i < path.size() && !IsSeparator(path[i]))
             i++;
     }
     else if (path.size() >= 2 && path[1] == L':')
-        i = 2; // the drive is not a folder
+        i = 2;
     std::vector<std::wstring> names;
     while (i < path.size())
     {
@@ -226,11 +218,11 @@ bool PreparedRule::IsVisible(const Context& context) const
     if (!Active || context.Panel == PanelKind::Unknown)
         return true;
     if (context.Panel != PanelKind::Disk)
-        return false; // a rule describes disk folders and files
+        return false;
     if (File)
     {
         if (context.Focus != FocusKind::File || context.FocusName.empty() ||
-            !File->AgreeMasks(context.FocusName.c_str(), NULL))
+            !File->Agree(context.FocusName.c_str(), nullptr, HostMaskFolds()))
             return false;
     }
     if (Folder)
@@ -238,7 +230,7 @@ bool PreparedRule::IsVisible(const Context& context) const
         bool found = false;
         for (const std::wstring& name : FolderNames(context.Path))
         {
-            if (Folder->AgreeMasks(name.c_str(), NULL))
+            if (Folder->Agree(name.c_str(), nullptr, HostMaskFolds()))
             {
                 found = true;
                 break;
@@ -293,7 +285,7 @@ std::vector<bool> MenuEntriesShown(const std::vector<Entry>& entries)
                 level = 1;
                 break;
             case EntryKind::SubmenuEnd:
-                break; // an orphaned closing marker shows nothing either way
+                break;
             }
             continue;
         }
@@ -344,4 +336,4 @@ std::vector<size_t> ToolbarEntries(const std::vector<Entry>& entries)
     return KeptAfterHiding(units);
 }
 
-} // namespace Sally::UserMenuConditions
+}

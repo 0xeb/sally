@@ -9,9 +9,6 @@
 #include <cwctype>
 #include <limits>
 
-// regedt's byte regexp engine runs entirely in the ambient process code page.
-// That is ONE boundary, named here once, crossed in three directions: an exact
-// pattern projection, a lossy subject projection, and an error decode.
 static constexpr UINT RegedtSearchCodePage = CP_ACP;
 
 bool EncodeRegedtSearchPattern(std::wstring_view pattern, std::string& bytes) noexcept
@@ -21,12 +18,6 @@ bool EncodeRegedtSearchPattern(std::wstring_view pattern, std::string& bytes) no
 
 bool EncodeRegedtSearchSubject(std::wstring_view text, std::string& bytes) noexcept
 {
-    // The subject is only scanned by the byte regexp engine; it never names a key
-    // or a value. An unrepresentable character therefore has to degrade that one
-    // line, not remove the whole item from the search - which is what the strict
-    // pattern encoder above would do, and what pre-unicode's best-effort
-    // WStrToStr never did. The PATTERN stays exact: a substituted character there
-    // would silently search for something the user did not type.
     return Win32EncodeTextLossy(RegedtSearchCodePage, text.data(), text.size(), bytes).Succeeded();
 }
 
@@ -95,7 +86,7 @@ bool ReadYear(std::wstring_view text, size_t& offset, unsigned short& value)
     value = static_cast<unsigned short>(parsed);
     return true;
 }
-} // namespace
+}
 
 bool DecodeRegedtHexSearchPattern(std::wstring_view pattern, std::vector<char>& bytes) noexcept
 {

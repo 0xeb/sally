@@ -4,7 +4,11 @@
 #pragma once
 
 #include "common/commands/PluginActionMetadata.h"
+#include "common/SalStringSource.h"
 #include <windows.h>
+#include <filesystem>
+#include <map>
+#include <string>
 
 namespace sally::commands
 {
@@ -20,15 +24,17 @@ struct PluginResourceResult
     std::uint32_t SystemError = 0;
 };
 
-// Native resource adapter: maps a DLL as data/image resources only. Neither
-// DllMain, legacy connection nor optional bridge code runs during discovery.
-// The result owns metadata and localized UTF-16 before the mapping is released.
-// Failure leaves the caller's previous metadata intact. Missing is compatible
-// with SDK 109 plugins that have no optional resource.
-PluginResourceResult ReadPluginActionResources(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result);
+PluginResourceResult ReadPluginActionResources(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result,
+                                               SalLanguageCatalogProvider catalogs = nullptr);
 
-// The caller pins an already loaded module. Existing owned text wins; resolving
-// only newly added rows avoids duplicating the static declaration's aliases.
+PluginResourceResult ReadPluginActionResourcesCapturing(const std::wstring& path, std::uint16_t language, PluginActionMetadata& result,
+                                                        SalLanguageCatalogProvider catalogs, bool& declared, std::string& declaration,
+                                                        std::map<std::uint32_t, std::wstring>& texts);
+
+void PluginActionCatalogPaths(const std::wstring& path, std::uint16_t language, std::filesystem::path& english,
+                              std::filesystem::path& translated);
+
 PluginResourceStatus ResolvePluginActionResourceText(HMODULE module, std::uint16_t language,
-    PluginActionMetadata& metadata, std::size_t firstAction = 0);
+                                                     PluginActionMetadata& metadata, std::size_t firstAction = 0, const ISalStringSource* catalog = nullptr,
+                                                     std::map<std::uint32_t, std::wstring>* resolved = nullptr);
 }

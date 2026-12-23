@@ -108,7 +108,7 @@ BOOL EncodeBase64(std::string_view bytes, std::string& encoded) noexcept
         return FALSE;
     }
 }
-} // namespace
+}
 
 static void AppendServerTypeColumnField(std::string& record, const char* value, BOOL addComma)
 {
@@ -176,7 +176,7 @@ BOOL FtpDecodeLocalText(const char* bytes, std::wstring& text) noexcept
 
 UINT FtpLocalTextCodePage() noexcept
 {
-    return GetACP();
+    return SalGetACP();
 }
 
 CFtpTextCodec FtpLocalTextCodec() noexcept
@@ -265,7 +265,7 @@ BOOL FtpEncodeNetworkHost(const wchar_t* host, std::string& asciiHost) noexcept
         }
         if (asciiOnly)
         {
-            if (length > 255) // DNS wire-format maximum; refuse instead of truncating
+            if (length > 255)
                 return FALSE;
             std::string staged;
             staged.reserve(length);
@@ -546,7 +546,7 @@ CFtpTextCompareStatus FtpCompareWideText(std::wstring_view first,
     if (first.size() > static_cast<size_t>(INT_MAX) ||
         second.size() > static_cast<size_t>(INT_MAX))
         return CFtpTextCompareStatus::Failure;
-    const int result = CompareStringOrdinal(
+    const int result = SalCompareStringOrdinal(
         first.empty() ? L"" : first.data(), static_cast<int>(first.size()),
         second.empty() ? L"" : second.data(), static_cast<int>(second.size()),
         ignoreCase);
@@ -752,8 +752,8 @@ static BOOL FtpEncodedTextStartsWithCharacterClass(const CFtpTextCodec& codec,
     std::wstring decoded;
     if (!codec.Decode(bytes.data(), characterBytes, decoded) || decoded.empty())
         return FALSE;
-    matches = alphaNumeric ? IsCharAlphaNumericW(decoded.front())
-                           : IsCharAlphaW(decoded.front());
+    matches = alphaNumeric ? SalIsCharAlphaNumeric(decoded.front())
+                           : SalIsCharAlpha(decoded.front());
     return TRUE;
 }
 
@@ -929,7 +929,7 @@ UINT CFtpTextCodec::GetCodePage() const
 BOOL CFtpTextCodec::IsValid() const
 {
     const UINT codePage = GetCodePage();
-    return codePage != 0 && codePage != CP_UTF7 && IsValidCodePage(codePage);
+    return codePage != 0 && codePage != CP_UTF7 && SalIsValidCodePage(codePage);
 }
 
 BOOL CFtpTextCodec::Decode(const char* bytes, size_t length, std::wstring& text) const noexcept
@@ -939,9 +939,6 @@ BOOL CFtpTextCodec::Decode(const char* bytes, size_t length, std::wstring& text)
 
 void CFtpTextCodec::DecodeName(const char* bytes, size_t length, std::wstring& text) const noexcept
 {
-    // GetCodePage() unconditionally: if the codec is not valid the strict attempt inside
-    // Win32DecodeTextLenient simply fails and the ISO-8859-1 fallback takes over, so there is no
-    // need to name an ambient code page here.
     Win32DecodeTextLenient(GetCodePage(), bytes, length, text);
 }
 
@@ -983,8 +980,6 @@ BOOL CFtpTextCodec::EncodeUploadName(const wchar_t* text, size_t length,
         return FALSE;
     if (Win32EncodeText(GetCodePage(), text, length, bytes).Succeeded())
         return TRUE;
-    // Best-fit rather than refuse: the queue has no per-item channel for this decision,
-    // so failing here discarded every other file the user selected.
     return static_cast<bool>(Win32EncodeTextLossy(GetCodePage(), text, length, bytes)) ? TRUE : FALSE;
 }
 
@@ -1188,9 +1183,6 @@ BOOL FTPConvertHexEscapeSequencesW(std::wstring& text) noexcept
 
 BOOL FTPAddHexEscapeSequencesW(std::wstring& text) noexcept
 {
-    // Mirrors FTPAddHexEscapeSequences exactly: a '%' that introduces what would read as a
-    // hex escape is doubled into "%25", so the later decode gives the literal '%' back.
-    // Every character involved is ASCII, so this needs no code page and cannot refuse.
     try
     {
         std::wstring staged;
@@ -1231,7 +1223,7 @@ namespace
             return value - L'a' + 10;
         return -1;
     }
-} // namespace
+}
 
 BOOL FtpFormatWirePath(const CFtpTextCodec& codec, std::string_view bytes,
                        BOOL allowEscapes, std::wstring& text) noexcept

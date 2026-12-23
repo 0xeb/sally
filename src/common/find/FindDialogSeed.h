@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
-#include <windows.h>
+#include "common/SalWinTypes.h"
 
 namespace sally::find
 {
@@ -116,4 +116,52 @@ inline std::vector<std::wstring> SplitLookInPathsW(const std::wstring& text)
 
     return paths;
 }
-} // namespace sally::find
+
+struct LookInEdit
+{
+    std::wstring text;
+    size_t caret = 0;
+};
+
+inline LookInEdit InsertLookInPath(std::wstring text, size_t start, size_t end, const std::wstring& path)
+{
+    start = start > text.length() ? text.length() : start;
+    end = end > text.length() ? text.length() : end;
+    if (end < start)
+        end = start;
+
+    std::wstring insert;
+    for (const wchar_t c : path)
+        insert.append(c == L';' ? 2 : 1, c);
+    if (start > 0)
+    {
+        size_t semicolons = 0;
+        while (semicolons < start && text[start - 1 - semicolons] == L';')
+            semicolons++;
+        if ((semicolons & 1) == 0)
+            insert.insert(0, L"; ");
+    }
+    if (end < text.length() && (text[end] != L';' || (end + 1 < text.length() && text[end + 1] == L';')))
+        insert.append(L"; ");
+
+    text.replace(start, end - start, insert);
+    return {std::move(text), start + insert.length()};
+}
+
+template <class TypeOf>
+std::wstring LookInDrives(unsigned long drives, TypeOf typeOf, bool network)
+{
+    constexpr unsigned fixed = 3, remote = 4;
+    std::wstring text;
+    for (int i = 0; i < 26; i++)
+    {
+        if ((drives & (1ul << i)) == 0)
+            continue;
+        const std::wstring root{static_cast<wchar_t>(L'A' + i), L':', L'\\'};
+        const unsigned type = typeOf(root.c_str());
+        if (type == fixed || (network && type == remote))
+            text += (text.empty() ? L"" : L";") + root;
+    }
+    return text;
+}
+}

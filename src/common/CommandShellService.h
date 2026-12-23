@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "IEnvironment.h"
@@ -80,9 +81,6 @@ struct CommandShellResult
 struct CommandShellPolicyInfo
 {
     std::wstring quotedComspec;
-    // wide: CSystemPolicies::GetMyCanRun takes wchar_t*, so there is
-    // nothing to narrow for. This used to be narrowed with TryWideToAnsiRoundTripExact
-    // and CLEARED on failure, which fed the DisallowRun blocklist an empty name.
     std::wstring executableNameForPolicy;
 };
 

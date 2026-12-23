@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Webový prehliadač", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Nie je možné otvoriť Webový prehliadač.\nSkontrolujte prosím, či je nainštalované prostredie Microsoft Edge WebView2 Runtime.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Chyba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Jednoduchý prehliadač HTML, XML a Markdownu založený na Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "Webový prehliadač nemohol zobraziť tento súbor.", "translated": true},
+    "IDS_VIEW": {"text": "&Zobrazenie", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Pozadie", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "Š&achovnica", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Svetlé", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Tmavé", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Paleta príkazov", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "O&bnoviť", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "&Koniec", "translated": true}
+  }
+}

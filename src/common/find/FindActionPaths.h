@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <string>
@@ -79,15 +80,16 @@ inline std::wstring MakeRelativeSelectionName(const std::wstring& prefix,
 
 inline bool SplitFindLogFocusPath(std::wstring fullPath,
                                   std::wstring& directory,
-                                  std::wstring& name)
+                                  std::wstring& name,
+                                  wchar_t pathSeparator = L'\\')
 {
-    while (!fullPath.empty() && fullPath.back() == L'\\')
+    while (!fullPath.empty() && fullPath.back() == pathSeparator)
         fullPath.pop_back();
-    const size_t separator = fullPath.rfind(L'\\');
+    const size_t separator = fullPath.rfind(pathSeparator);
     if (separator == std::wstring::npos)
         return false;
     directory.assign(fullPath, 0, separator);
     name.assign(fullPath, separator + 1, std::wstring::npos);
     return !name.empty();
 }
-} // namespace sally::find
+}

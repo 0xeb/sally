@@ -38,7 +38,7 @@ bool ViewerEnumerationSources::Register(std::uintptr_t window, int source) noexc
             row = found->second;
             const auto old = Sources.find(row->Id);
             if (old != Sources.end() && old->second == row) Sources.erase(old);
-            row->Generation = Next(); // preserve in-progress scopes across a same-window source replacement
+            row->Generation = Next();
         }
         if (Sources.count(source) || NextGeneration == (std::numeric_limits<std::uint64_t>::max)())
         { RemoveLocked(window); return false; }
@@ -51,7 +51,7 @@ bool ViewerEnumerationSources::Register(std::uintptr_t window, int source) noexc
     }
     catch (...)
     {
-        Remove(window); // no old epoch may survive a partially failed registration
+        Remove(window);
         return false;
     }
 }

@@ -5,6 +5,36 @@ include_guard(GLOBAL)
 
 set(SAL_PACKAGES_DIR "${CMAKE_BINARY_DIR}/packages")
 
+# Non-Windows hosts (the clang-cl cross-build) cannot run nuget.exe. A .nupkg
+# is a zip, so fetch the exact versions from packages.config and extract them
+# into the same <id>.<version> layout that `nuget restore` produces.
+set(NUGET_CONFIG "${SAL_ROOT}/packages.config")
+if(NOT CMAKE_HOST_WIN32)
+  if(EXISTS "${NUGET_CONFIG}")
+    file(READ "${NUGET_CONFIG}" _sal_nuget_config)
+    string(REGEX MATCHALL "<package id=\"[^\"]+\" version=\"[^\"]+\"" _sal_nuget_packages "${_sal_nuget_config}")
+    foreach(_sal_nuget_package IN LISTS _sal_nuget_packages)
+      string(REGEX REPLACE "<package id=\"([^\"]+)\" version=\"([^\"]+)\"" "\\1;\\2" _sal_nuget_pair "${_sal_nuget_package}")
+      list(GET _sal_nuget_pair 0 _sal_nuget_id)
+      list(GET _sal_nuget_pair 1 _sal_nuget_version)
+      set(_sal_nuget_dir "${SAL_PACKAGES_DIR}/${_sal_nuget_id}.${_sal_nuget_version}")
+      if(NOT EXISTS "${_sal_nuget_dir}")
+        string(TOLOWER "${_sal_nuget_id}" _sal_nuget_lower)
+        set(_sal_nuget_file "${CMAKE_BINARY_DIR}/${_sal_nuget_id}.${_sal_nuget_version}.nupkg")
+        message(STATUS "Downloading ${_sal_nuget_id} ${_sal_nuget_version} (nupkg)...")
+        file(DOWNLOAD
+          "https://api.nuget.org/v3-flatcontainer/${_sal_nuget_lower}/${_sal_nuget_version}/${_sal_nuget_lower}.${_sal_nuget_version}.nupkg"
+          "${_sal_nuget_file}" STATUS _sal_nuget_status)
+        list(GET _sal_nuget_status 0 _sal_nuget_code)
+        if(_sal_nuget_code EQUAL 0)
+          file(ARCHIVE_EXTRACT INPUT "${_sal_nuget_file}" DESTINATION "${_sal_nuget_dir}")
+        else()
+          message(WARNING "Failed to download ${_sal_nuget_id}: ${_sal_nuget_status}")
+        endif()
+      endif()
+    endforeach()
+  endif()
+else()
 # Find nuget.exe on PATH or download it
 find_program(NUGET_EXE nuget)
 if(NOT NUGET_EXE)
@@ -24,7 +54,6 @@ if(NOT NUGET_EXE)
 endif()
 
 # Restore packages
-set(NUGET_CONFIG "${SAL_ROOT}/packages.config")
 if(EXISTS "${NUGET_CONFIG}")
   message(STATUS "Restoring NuGet packages...")
   execute_process(
@@ -39,6 +68,7 @@ if(EXISTS "${NUGET_CONFIG}")
     message(WARNING "NuGet restore failed (${NUGET_RESULT}): ${NUGET_ERROR}")
   endif()
 endif()
+endif() # CMAKE_HOST_WIN32
 
 # Find WebView2 SDK package
 file(GLOB WEBVIEW2_DIRS "${SAL_PACKAGES_DIR}/Microsoft.Web.WebView2.*")

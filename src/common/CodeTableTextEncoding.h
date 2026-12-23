@@ -14,13 +14,11 @@
 namespace sally::code_table
 {
 
-// convert.cfg is a historical process-ACP byte format. Decode it once at the parser boundary;
-// table payloads themselves remain opaque 256-byte substitution maps.
 inline bool DecodeLegacyText(const char* bytes, size_t length,
                              std::wstring& text) noexcept
 {
     return static_cast<bool>(
-        Win32DecodeTextPermissive(GetACP(), bytes, length, text));
+        Win32DecodeTextPermissive(SalGetACP(), bytes, length, text));
 }
 
 inline wchar_t* DuplicateLegacyText(const char* text) noexcept
@@ -45,4 +43,4 @@ inline wchar_t* DuplicateLegacyText(const char* text) noexcept
     return copy;
 }
 
-} // namespace sally::code_table
+}

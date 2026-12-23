@@ -163,7 +163,7 @@ public:
     void DeleteData()
     {
         if (Changes)
-            delete Changes;
+            delete[] Changes; // new int[]
     }
 
     int GetLine() const { return Line >> LineShift; }
@@ -298,6 +298,9 @@ struct CWorkerFileData
 // CFilecompWorker
 //
 
+template <class CChar>
+class CFilecompCoWorkerOptimized; // cwoptim.h, after this header
+
 class CFilecompWorker : public CThread
 {
 public:
@@ -316,19 +319,19 @@ public:
     class CAbortByUserException : public std::exception
     {
     public:
-        CAbortByUserException() : exception("") {}
+        CAbortByUserException() {}
     };
     // files are identical
     class CFilesDontDifferException : public std::exception
     {
     public:
-        CFilesDontDifferException() : exception("") {}
+        CFilesDontDifferException() {}
     };
     // files are identical
     class CAllDiffsIgnoredException : public std::exception
     {
     public:
-        CAllDiffsIgnoredException() : exception("") {}
+        CAllDiffsIgnoredException() {}
     };
 
     CFilecompWorker(HWND parent, HWND mainWindow, const wchar_t* name0,

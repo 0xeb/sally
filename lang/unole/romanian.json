@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Nu pot deschide fisierul compus %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Nu pot obtine alocatorul de memorie.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Nu pot scrie in fisier.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Nu pot crea fisierul %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Nu pot deschide stream-ul %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Nu pot citi din fisier.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "A aparut o eroare necunoscuta.", "translated": true},
+    "IDS_LIST": {"text": "Nu pot adauga intrarea arhivei in lista de fisiere.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Dezarhivez fisierul compus", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "dezarhivez...", "translated": true},
+    "IDS_EXTRACTING": {"text": "dezarhivez: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ne pare rau, plugin-ul a expirat. Va rugam verificati pe web site-ul nostru pentru o noua versiune.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage fisiere compuse OLE.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true}
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض صور أقراص FAT 12 و16 و32 واستخراج محتوياتها.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "خطأ في فتح الملف \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "خطأ في قراءة الملف \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "خطأ في تحليل الملف \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {"text": "قطاع الإقلاع تالف أو أن هذا الملف ليس صورة FAT 12 أو 16 أو 32.", "translated": true},
+    "IDS_ERROR_READING_DIR": {
+      "text": "خطأ في قراءة مجلد من الملف \"%s\".\n%s\nالقطاع: %d، الإزاحة: 0x%s\n\nالملف ليس صورة FAT 12 أو 16 أو 32 صالحة.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "خطأ في قراءة ملف من الملف \"%s\".\n%s\nالكتلة: %d\n\nالملف ليس صورة FAT 12 أو 16 أو 32 صالحة.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "خطأ في كتابة الملف", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "يبدو أن الملف \"%s\" صورة لقرص ثابت كامل.\nلا يدعم المكوّن الإضافي UnFAT مثل هذه الصور.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "استخراج صورة FAT - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "استخراج: %s", "translated": true}
+  }
+}

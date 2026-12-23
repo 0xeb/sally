@@ -200,9 +200,9 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
 
     CWaitWindow waitWnd(parent, TRUE);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     Logs.LogMessage(logUID, LangStr(IDS_LOGMSGDISCONNECT).c_str(), -1, TRUE);
 
@@ -218,10 +218,10 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
         if (Write(command.c_str(), cmdLen, &error, &allBytesWritten))
         {
             // Compose the wait-window message text
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             Logs.LogMessage(logUID, logCommand.c_str(), -1);
             const BOOL hostReady = FtpStoreWideText(Host.c_str(), hostForDisplay);
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             try
             {
@@ -242,7 +242,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
             }
             waitWnd.Create(GetWaitTime(showWaitWndTime));
 
-            DWORD start = GetTickCount();
+            DWORD start = SalGetTickCount();
             BOOL shutdownCalled = FALSE;
             BOOL run = TRUE;
             while (run)
@@ -250,7 +250,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
                 // Wait for either a socket event (server reply) or ESC
                 CControlConnectionSocketEvent event;
                 DWORD data1, data2;
-                DWORD now = GetTickCount();
+                DWORD now = SalGetTickCount();
                 if (now - start > (DWORD)serverTimeout)
                     now = start + (DWORD)serverTimeout;
                 WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -290,7 +290,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
                     char* reply;
                     int replySize;
 
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     while (ReadFTPReply(&reply, &replySize)) // process responses from the server as long as we have any
                     {
                         Logs.LogServerMessage(logUID, reply, replySize, TextPolicy);
@@ -302,7 +302,7 @@ void CControlConnectionSocket::CloseControlConnection(HWND parent)
                         }
                         SkipFTPReply(replySize);
                     }
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
 
                     if (event == ccsevClosed)
                     {
@@ -356,7 +356,7 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
 
     // The socket is definitely closed and nothing is actively using it (no event monitoring, etc.)
 
-    HANDLES(EnterCriticalSection(&EventCritSect));
+    EventCritSect.Enter();
     DWORD error = NO_ERROR;
     BOOL found = FALSE;
     int i;
@@ -371,7 +371,7 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
     }
     int logUID = LogUID;
     std::string auxConnectionLostMsg = ConnectionLostMsg;
-    HANDLES(LeaveCriticalSection(&EventCritSect));
+    EventCritSect.Leave();
 
     if (found ||                           // the ccsevClosed event is waiting for us�the user still does not know that the connection is closed
         !auxConnectionLostMsg.empty()) // we cached the message captured when the connection closed (at that moment it only went into the log)
@@ -385,7 +385,7 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
             int replyCode;
             BOOL haveErr = FALSE;
 
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             while (ReadFTPReply(&reply, &replySize, &replyCode)) // process responses from the server as long as we have any
             {
                 Logs.LogServerMessage(logUID, reply, replySize, TextPolicy, TRUE);
@@ -401,19 +401,19 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
                     CopyStr(errorText, reply, replySize); // if there is no error yet, take every message (the last one in the sequence)
                 SkipFTPReply(replySize);
             }
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             if (errorText.empty())
             {
                 if (!auxConnectionLostMsg.empty()) // we cached the message captured when the connection closed (at that moment it only went into the log)
                 {                                  // show it again in a message box
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     if (!ConnectionLostMsg.empty())
                         FtpStoreProtocolBytes(ConnectionLostMsg, errorText);
                     else
                         errorText.clear();
                     ConnectionLostMsg.clear(); // it is no longer needed
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                 }
                 else
                 {
@@ -432,20 +432,20 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
         }
         else // we cached the message captured when the connection closed (at that moment it only went into the log)
         {    // show it again in a message box
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             if (!ConnectionLostMsg.empty())
                 FtpStoreProtocolBytes(ConnectionLostMsg, errorText);
             else
                 errorText.clear();
             ConnectionLostMsg.clear(); // it is no longer needed
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
         }
 
         if (quiet)
         {
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             FtpStoreProtocolBytes(errorText, ConnectionLostMsg);
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
         }
         else
         {
@@ -483,27 +483,27 @@ void CControlConnectionSocket::CheckCtrlConClose(BOOL notInPanel, BOOL leftPanel
 int CControlConnectionSocket::GetLogUID()
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::GetLogUID()");
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return logUID;
 }
 
 BOOL CControlConnectionSocket::LogMessage(const char* str, int len, BOOL addTimeToLog)
 {
     CALL_STACK_MESSAGE4("CControlConnectionSocket::LogMessage(%s, %d, %d)", str, len, addTimeToLog);
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return Logs.LogMessage(logUID, str, len, addTimeToLog);
 }
 
 BOOL CControlConnectionSocket::LogMessage(const wchar_t* str, int len, BOOL addTimeToLog)
 {
     CALL_STACK_MESSAGE4("CControlConnectionSocket::LogMessage(%ls, %d, %d)", str, len, addTimeToLog);
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return Logs.LogMessage(logUID, str, len, addTimeToLog);
 }
 
@@ -531,7 +531,7 @@ BOOL CControlConnectionSocket::ReadFTPReply(char** reply, int* replySize, int* r
     CALL_STACK_MESSAGE1("CControlConnectionSocket::ReadFTPReply(, ,)");
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0 /* does not catch the situation when
+    if (SocketCritSect.RecursionCount() == 0 /* does not catch the situation when
       the section is used by another thread */
     )
         TRACE_E("Incorrect call to CControlConnectionSocket::ReadFTPReply: not from section SocketCritSect!");
@@ -545,7 +545,7 @@ void CControlConnectionSocket::SkipFTPReply(int replySize)
     CALL_STACK_MESSAGE2("CControlConnectionSocket::SkipFTPReply(%d)", replySize);
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0 /* does not catch the situation when
+    if (SocketCritSect.RecursionCount() == 0 /* does not catch the situation when
       the section is used by another thread */
     )
         TRACE_E("Incorrect call to CControlConnectionSocket::SkipFTPReply: not from section SocketCritSect!");
@@ -578,7 +578,7 @@ BOOL CControlConnectionSocket::Write(const char* buffer, int bytesToWrite, DWORD
         return TRUE;
     }
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     BOOL ret = FALSE;
     if (Socket != INVALID_SOCKET) // the socket is connected
@@ -607,7 +607,7 @@ BOOL CControlConnectionSocket::Write(const char* buffer, int bytesToWrite, DWORD
                     }
                     else
                     {
-                        DWORD err = WSAGetLastError();
+                        DWORD err = SalSocketLastError();
                         if (err == WSAEWOULDBLOCK) // nothing else can be sent (Windows no longer have buffer space)
                         {
                             ret = TRUE;
@@ -695,14 +695,14 @@ BOOL CControlConnectionSocket::Write(const char* buffer, int bytesToWrite, DWORD
     else
         TRACE_I("CControlConnectionSocket::Write(): Socket is already closed.");
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return ret;
 }
 
 void CControlConnectionSocket::ResetBuffersAndEvents()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     EventConnectSent = FALSE;
 
@@ -712,13 +712,13 @@ void CControlConnectionSocket::ResetBuffersAndEvents()
     ReadBytesCount = 0;
     ReadBytesOffset = 0;
 
-    HANDLES(EnterCriticalSection(&EventCritSect));
+    EventCritSect.Enter();
     EventsUsedCount = 0;
     RewritableEvent = FALSE;
-    ResetEvent(NewEvent);
-    HANDLES(LeaveCriticalSection(&EventCritSect));
+    SalResetEvent(NewEvent);
+    EventCritSect.Leave();
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CControlConnectionSocket::ReceiveHostByAddress(DWORD ip, int hostUID, int err)
@@ -737,9 +737,9 @@ BOOL CControlConnectionSocket::SendKeepAliveCmd(int logUID, const char* ftpCmd)
         Logs.LogMessage(logUID, ftpCmd, -1);
         if (!allBytesWritten) // rather unlikely, but still handled
         {
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             KeepAliveCmdAllBytesWritten = FALSE;
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
         }
         return TRUE;
     }
@@ -766,7 +766,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
     case FD_READ:
     {
         BOOL sendFDCloseAgain = FALSE; // TRUE = FD_CLOSE arrived and there was data to read (handled as FD_READ), so post FD_CLOSE again (the current FD_CLOSE was a false alarm)
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
 
         if (!EventConnectSent) // if FD_READ arrived before FD_CONNECT, send ccsevConnected before reading
         {
@@ -828,7 +828,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                         }
                         else
                         {
-                            err = WSAGetLastError();
+                            err = SalSocketLastError();
                             if (err != WSAEWOULDBLOCK)
                                 genEvent = TRUE; // we will generate an event with the error
                         }
@@ -901,7 +901,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     {
                         KeepAliveDataConState = kadcsWaitForListStart;
                         SkipFTPReply(replySize);
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         leave = FALSE;
 
                         kaDataConnection->SetPassive(ip, port, logUID);
@@ -912,7 +912,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     else // passive mode is not supported, abort...
                     {
                         SkipFTPReply(replySize);
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         leave = FALSE;
 
                         Logs.LogMessage(logUID, LangStr(IDS_LOGMSGKAPASVNOTSUPPORTED).c_str(), -1, TRUE);
@@ -936,16 +936,16 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     {
                         KeepAliveDataConState = kadcsDone;
                         SkipFTPReply(replySize);
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         leave = FALSE;
 
                         if (kaDataConnection->FinishDataTransfer(replyCode))
                         { // release the data connection via the SocketsThread method call
-                            HANDLES(EnterCriticalSection(&SocketCritSect));
+                            SocketCritSect.Enter();
                             kaDataConnection = KeepAliveDataCon; // prevent double destruction (if the main thread waits for destruction, it is already NULL)
                             KeepAliveDataCon = NULL;
                             KeepAliveDataConState = kadcsNone;
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                             if (kaDataConnection != NULL)
                                 DeleteSocket(kaDataConnection);
                         }
@@ -957,7 +957,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     {
                         setupNextKA = FALSE;
                         SkipFTPReply(replySize);
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         leave = FALSE;
 
                         kaDataConnection->EncryptPassiveDataCon();
@@ -968,7 +968,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                 if (leave)
                 {
                     SkipFTPReply(replySize);
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                 }
 
                 if (sendList) // send the "list" command ('listCmd' ('KeepAliveCommand') must be 2 or 3 to reach this point)
@@ -988,7 +988,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     SetupNextKeepAliveTimer();
 
                     // consume extra messages from the server (e.g. WarFTPD generates them when LISTing an inaccessible directory)
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     while (ReadFTPReply(&reply, &replySize, &replyCode)) // process responses from the server as long as we have any
                     {
                         Logs.LogServerMessage(LogUID, reply, replySize, TextPolicy);
@@ -996,15 +996,15 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     }
                     break; // abort...
                 }
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 if (!run)
                     break;
             }
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             genEvent = FALSE;
         }
         else
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
         if (genEvent) // generate the ccsevNewBytesRead event
         {
@@ -1029,7 +1029,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
 
     case FD_WRITE:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
 
         BOOL ret = FALSE;
         DWORD err = NO_ERROR;
@@ -1058,7 +1058,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                             }
                             else
                             {
-                                err = WSAGetLastError();
+                                err = SalSocketLastError();
                                 if (err == WSAEWOULDBLOCK) // nothing else can be sent (Windows no longer have buffer space)
                                 {
                                     ret = TRUE;
@@ -1140,7 +1140,7 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
             KeepAliveCmdAllBytesWritten = TRUE;
             genEvent = FALSE;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         if (genEvent) // generate the ccsevWriteDone event
         {
@@ -1151,13 +1151,13 @@ void CControlConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
 
     case FD_CONNECT:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         if (!EventConnectSent)
         {
             EventConnectSent = TRUE;
             AddEvent(ccsevConnected, eventError, 0); // post an event with the result of the connection attempt
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
     }
@@ -1174,9 +1174,9 @@ void CControlConnectionSocket::SocketWasClosed(DWORD error)
     // leading to disconnection from the FTP server)
     ClosedCtrlConChecker.Add(this);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID; // log UID of this connection
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     Logs.SetIsConnected(logUID, IsConnected());
     Logs.RefreshListOfLogsInLogsDlg(); // display the "connection inactive" notification
 
@@ -1191,19 +1191,17 @@ void CControlConnectionSocket::SocketWasClosed(DWORD error)
 
 CClosedCtrlConChecker::CClosedCtrlConChecker() : CtrlConSockets(2, 5, dtNoDelete)
 {
-    HANDLES(InitializeCriticalSection(&DataSect));
     CmdNotPost = TRUE;
 }
 
 CClosedCtrlConChecker::~CClosedCtrlConChecker()
 {
-    HANDLES(DeleteCriticalSection(&DataSect));
 }
 
 BOOL CClosedCtrlConChecker::Add(CControlConnectionSocket* sock)
 {
     CALL_STACK_MESSAGE1("CClosedCtrlConChecker::Add()");
-    HANDLES(EnterCriticalSection(&DataSect));
+    DataSect.Enter();
 
     BOOL ret = FALSE;
     CtrlConSockets.Add(sock);
@@ -1219,14 +1217,14 @@ BOOL CClosedCtrlConChecker::Add(CControlConnectionSocket* sock)
     else
         CtrlConSockets.ResetState();
 
-    HANDLES(LeaveCriticalSection(&DataSect));
+    DataSect.Leave();
     return ret;
 }
 
 void CClosedCtrlConChecker::Check(HWND parent)
 {
     CALL_STACK_MESSAGE1("CClosedCtrlConChecker::Check()");
-    HANDLES(EnterCriticalSection(&DataSect));
+    DataSect.Enter();
 
     CmdNotPost = TRUE;
 
@@ -1247,7 +1245,7 @@ void CClosedCtrlConChecker::Check(HWND parent)
     }
     CtrlConSockets.DestroyMembers();
 
-    HANDLES(LeaveCriticalSection(&DataSect));
+    DataSect.Leave();
 }
 
 //
@@ -1356,11 +1354,11 @@ void CLogs::AddLogsToCombo(HWND combo, int prevItemUID, int* focusIndex, BOOL* e
 
     SendMessage(combo, CB_RESETCONTENT, 0, 0);
 
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     *empty = (Data.Count <= 0);
     if (!*empty)
     {
-        HANDLES(EnterCriticalSection(&PanelCtrlConSect));
+        PanelCtrlConSect.Enter();
         int i;
         for (i = 0; i < Data.Count; i++)
         {
@@ -1431,14 +1429,14 @@ void CLogs::AddLogsToCombo(HWND combo, int prevItemUID, int* focusIndex, BOOL* e
             if (d->UID == prevItemUID)
                 *focusIndex = i;
         }
-        HANDLES(LeaveCriticalSection(&PanelCtrlConSect));
+        PanelCtrlConSect.Leave();
     }
     else
     {
         SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)LangStr(IDS_NOLOGS).c_str());
         SendMessage(combo, CB_SETITEMDATA, 0, -1);
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 BOOL CLogs::GetLogIndex(int uid, int* index)
@@ -1467,7 +1465,7 @@ BOOL CLogs::GetLogIndex(int uid, int* index)
 
 void CLogs::SetLogToEdit(HWND edit, int logUID, BOOL update)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     int index;
     if (logUID != -1 && GetLogIndex(logUID, &index))
     {
@@ -1527,12 +1525,12 @@ void CLogs::SetLogToEdit(HWND edit, int logUID, BOOL update)
     }
     else
         SetWindowTextW(edit, L""); // unknown log -> clear the edit
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 void CLogs::ConfigChanged()
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     if (!Config.EnableLogging) // tear down the data
     {
         Data.DestroyMembers();
@@ -1578,13 +1576,13 @@ void CLogs::ConfigChanged()
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 BOOL CLogs::CreateLog(int* uid, const wchar_t* host, unsigned short port, const wchar_t* user,
                       CControlConnectionSocket* ctrlCon, BOOL connected, BOOL isWorker)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL ok = FALSE;
     *uid = -1;
     CLogData* d = NULL;
@@ -1612,13 +1610,13 @@ BOOL CLogs::CreateLog(int* uid, const wchar_t* host, unsigned short port, const 
     }
     if (d != NULL)
         delete d;
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return ok;
 }
 
 BOOL CLogs::ChangeUser(int uid, const wchar_t* user)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL ret = FALSE;
     int i;
     for (i = 0; i < Data.Count; i++)
@@ -1632,7 +1630,7 @@ BOOL CLogs::ChangeUser(int uid, const wchar_t* user)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return ret;
 }
 
@@ -1666,7 +1664,7 @@ void CLogs::SetIsConnected(int uid, BOOL isConnected)
 {
     if (uid != -1)
     {
-        HANDLES(EnterCriticalSection(&LogCritSect));
+        LogCritSect.Enter();
         int index;
         if (GetLogIndex(uid, &index))
         {
@@ -1675,13 +1673,13 @@ void CLogs::SetIsConnected(int uid, BOOL isConnected)
         }
         else
             TRACE_I("CLogs::SetIsConnected(): uid (" << uid << ") not found");
-        HANDLES(LeaveCriticalSection(&LogCritSect));
+        LogCritSect.Leave();
     }
 }
 
 BOOL CLogs::ClosingConnection(int uid)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL ret = FALSE;
     int i;
     for (i = 0; i < Data.Count; i++)
@@ -1698,7 +1696,7 @@ BOOL CLogs::ClosingConnection(int uid)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return ret;
 }
 
@@ -1728,7 +1726,7 @@ BOOL CLogs::LogMessage(int uid, const wchar_t* str, int len, BOOL addTimeToLog)
     if (uid == -1)
         return TRUE; // "invalid UID" means there is nothing to log
 
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL ret = FALSE;
     int index;
     if (GetLogIndex(uid, &index))
@@ -1737,14 +1735,14 @@ BOOL CLogs::LogMessage(int uid, const wchar_t* str, int len, BOOL addTimeToLog)
         if (addTimeToLog)
         {
             SYSTEMTIME st;
-            GetLocalTime(&st); // use the standard time format to avoid slowing things down with GetTimeFormat
+            SalGetLocalTime(&st); // use the standard time format to avoid slowing things down with GetTimeFormat
             try
             {
                 timeText = SPLFormatStringOwned(L"(%u:%02u:%02u): ", st.wHour, st.wMinute, st.wSecond);
             }
             catch (...)
             {
-                HANDLES(LeaveCriticalSection(&LogCritSect));
+                LogCritSect.Leave();
                 return FALSE;
             }
         }
@@ -1774,13 +1772,13 @@ BOOL CLogs::LogMessage(int uid, const wchar_t* str, int len, BOOL addTimeToLog)
     }
     else
         TRACE_I("CLogs::LogMessage(): uid (" << uid << ") not found");
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return ret;
 }
 
 BOOL CLogs::HasLogWithUID(int uid)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL ret = FALSE;
     int i;
     for (i = 0; i < Data.Count; i++)
@@ -1791,13 +1789,13 @@ BOOL CLogs::HasLogWithUID(int uid)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return ret;
 }
 
 BOOL CLogs::CanRemoveLog(int uid)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL removable = FALSE;
     for (int i = 0; i < Data.Count; ++i)
     {
@@ -1808,28 +1806,28 @@ BOOL CLogs::CanRemoveLog(int uid)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return removable;
 }
 
 void CLogs::SetLogsDlg(CLogsDlg* logsDlg)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     LogsDlg = logsDlg;
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 void CLogs::ActivateLog(int showLogUID)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     if (LogsDlg != NULL && LogsDlg->HWindow != NULL)
         PostMessage(LogsDlg->HWindow, WM_APP_ACTIVATELOG, showLogUID, 0);
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 BOOL CLogs::ActivateLogsDlg(int showLogUID)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL ret = FALSE;
     if (LogsDlg != NULL)
     {
@@ -1869,13 +1867,13 @@ BOOL CLogs::ActivateLogsDlg(int showLogUID)
         else
             TRACE_E(LOW_MEMORY); // out of memory, error
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     return ret;
 }
 
 void CLogs::CloseLogsDlg()
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     if (LogsDlg != NULL)
     {
         LogsDlg->CloseDlg = TRUE; // access to CloseDlg is not synchronized, hopefully unnecessarily
@@ -1884,7 +1882,7 @@ void CLogs::CloseLogsDlg()
         LogsDlg = NULL; // deallocation is handled by the dialog thread
     }
     HANDLE t = LogsThread;
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     if (t != NULL)
     {
         CALL_STACK_MESSAGE1("CLogs::CloseLogsDlg(): AuxThreadQueue.WaitForExit()");
@@ -1894,30 +1892,30 @@ void CLogs::CloseLogsDlg()
 
 void CLogs::SaveLogsDlgPos()
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     if (LogsDlg != NULL && LogsDlg->HWindow != NULL)
     {
         Config.LogsDlgPlacement.length = sizeof(WINDOWPLACEMENT);
         GetWindowPlacement(LogsDlg->HWindow, &Config.LogsDlgPlacement);
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 void CLogs::RefreshListOfLogsInLogsDlg()
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     if (LogsDlg != NULL && LogsDlg->HWindow != NULL)
         PostMessage(LogsDlg->HWindow, WM_APP_UPDATELISTOFLOGS, 0, 0);
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 }
 
 std::vector<int> CLogs::GetActionLogUIDs()
 {
     struct Lock
     {
-        CRITICAL_SECTION& Section;
-        explicit Lock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
-        ~Lock() { LeaveCriticalSection(&Section); }
+        CSalLock& Section;
+        explicit Lock(CSalLock& section) : Section(section) { Section.Enter(); }
+        ~Lock() { Section.Leave(); }
     } lock(LogCritSect);
     std::vector<int> ids;
     ids.reserve(Data.Count);
@@ -1958,8 +1956,8 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
         FtpRememberSelectedDirectory(fileName, initDir);
 
         if (SalamanderGeneral->SalGetFileAttributes(fileName.c_str()) != 0xFFFFFFFF) // so that a read-only file can be overwritten
-            SetFileAttributesW(fileName.c_str(), FILE_ATTRIBUTE_ARCHIVE);
-        HANDLE file = HANDLES_Q(CreateFileW(fileName.c_str(), GENERIC_WRITE,
+            gFileSystem->SetFileAttributes(fileName.c_str(), FILE_ATTRIBUTE_ARCHIVE);
+        HANDLE file = HANDLES_Q(gFileSystem->CreateFile(fileName.c_str(), GENERIC_WRITE,
                                            FILE_SHARE_READ, NULL,
                                            CREATE_ALWAYS,
                                            FILE_FLAG_SEQUENTIAL_SCAN,
@@ -1968,7 +1966,7 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
         {
             int sepLen = (int)strlen(LogsSeparator);
 
-            HANDLES(EnterCriticalSection(&LogCritSect));
+            LogCritSect.Enter();
             DWORD err = NO_ERROR;
             int i;
             for (i = 0; i < Data.Count; i++)
@@ -1986,7 +1984,7 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
                         err = ERROR_NO_UNICODE_TRANSLATION;
                         break;
                     }
-                    if ((success = WriteFile(file, utf8.data(), (DWORD)utf8.size(), &written, NULL)) == 0 ||
+                    if ((success = gFileSystem->WriteToHandle(file, utf8.data(), (DWORD)utf8.size(), &written).success) == 0 ||
                         written != (DWORD)utf8.size())
                     {
                         if (!success)
@@ -2001,7 +1999,7 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
 
                     if (i + 1 < Data.Count) // write a separator
                     {
-                        if ((success = WriteFile(file, LogsSeparator, sepLen, &written, NULL)) == 0 ||
+                        if ((success = gFileSystem->WriteToHandle(file, LogsSeparator, sepLen, &written).success) == 0 ||
                             written != (DWORD)sepLen)
                         {
                             if (!success)
@@ -2013,14 +2011,14 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
                     }
                 }
             }
-            HANDLES(LeaveCriticalSection(&LogCritSect));
+            LogCritSect.Leave();
 
-            HANDLES(CloseHandle(file));
+            gFileSystem->CloseFileHandle(file);
             SetCursor(oldCur);
             if (err != NO_ERROR) // report the error
             {
                 FTPShowSystemError(parent, IDS_SAVELOGERROR, err);
-                DeleteFileW(fileName.c_str()); // delete the file when an error occurs
+                gFileSystem->DeleteFile(fileName.c_str()); // delete the file when an error occurs
             }
 
             // announce a change on the path (our file may have appeared)
@@ -2039,7 +2037,7 @@ void CLogs::SaveLog(HWND parent, const wchar_t* itemName, int uid)
 
 void CLogs::CopyLog(HWND parent, const wchar_t* itemName, int uid)
 {
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     BOOL err = FALSE, found = FALSE;
     int i;
     for (i = 0; i < Data.Count; i++)
@@ -2052,7 +2050,7 @@ void CLogs::CopyLog(HWND parent, const wchar_t* itemName, int uid)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
     if (found)
     {
         if (!err)
@@ -2084,7 +2082,7 @@ void CLogs::ClearLog(HWND parent, const wchar_t* itemName, int uid)
     params.Text = text.c_str();
     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Current())
     {
-        HANDLES(EnterCriticalSection(&LogCritSect));
+        LogCritSect.Enter();
         int i;
         for (i = 0; i < Data.Count; i++)
         {
@@ -2097,7 +2095,7 @@ void CLogs::ClearLog(HWND parent, const wchar_t* itemName, int uid)
                 break;
             }
         }
-        HANDLES(LeaveCriticalSection(&LogCritSect));
+        LogCritSect.Leave();
     }
 }
 
@@ -2117,7 +2115,7 @@ void CLogs::RemoveLog(HWND parent, const wchar_t* itemName, int uid)
     params.Text = text.c_str();
     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Current())
     {
-        HANDLES(EnterCriticalSection(&LogCritSect));
+        LogCritSect.Enter();
         int i;
         for (i = 0; i < Data.Count; i++)
         {
@@ -2132,7 +2130,7 @@ void CLogs::RemoveLog(HWND parent, const wchar_t* itemName, int uid)
                 break;
             }
         }
-        HANDLES(LeaveCriticalSection(&LogCritSect));
+        LogCritSect.Leave();
     }
 }
 
@@ -2145,7 +2143,7 @@ void CLogs::CopyAllLogs(HWND parent)
 {
     int sepLen = (int)wcslen(LogsSeparatorW);
 
-    HANDLES(EnterCriticalSection(&LogCritSect));
+    LogCritSect.Enter();
     int len = 0, i;
     for (i = 0; i < Data.Count; i++)
     {
@@ -2176,7 +2174,7 @@ void CLogs::CopyAllLogs(HWND parent)
     }
     else
         TRACE_E(LOW_MEMORY);
-    HANDLES(LeaveCriticalSection(&LogCritSect));
+    LogCritSect.Leave();
 
     if (!err)
     {
@@ -2207,7 +2205,7 @@ void CLogs::RemoveAllLogs(HWND parent)
     params.Text = text.c_str();
     if (SalamanderGeneral->SalMessageBoxEx(&params) == IDYES && continuation.Current())
     {
-        HANDLES(EnterCriticalSection(&LogCritSect));
+        LogCritSect.Enter();
         for (int i = Data.Count - 1; i >= 0; --i)
         {
             const CLogData* d = Data[i];
@@ -2220,6 +2218,6 @@ void CLogs::RemoveAllLogs(HWND parent)
         }
         if (LogsDlg != NULL && LogsDlg->HWindow != NULL)
             PostMessage(LogsDlg->HWindow, WM_APP_UPDATELISTOFLOGS, 0, 0);
-        HANDLES(LeaveCriticalSection(&LogCritSect));
+        LogCritSect.Leave();
     }
 }

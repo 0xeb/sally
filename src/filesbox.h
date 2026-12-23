@@ -4,6 +4,11 @@
 
 #pragma once
 
+#include "common/ui/AccessibleSpec.h"
+#include "common/ui/HeaderLineLayout.h"
+#include "common/PaneViewport.h"
+#include "common/PaneGrid.h"
+
 // ****************************************************************************
 
 class CFilesWindow;
@@ -58,8 +63,16 @@ enum CHeaderHitTestEnum
     hhtDivider, // divider of an item with adjustable width
 };
 
-class CHeaderLine : public CWindow
+class CHeaderLine : public CWindow, public SalAccessibleProvider
 {
+public:
+    // accessibility (common/ui/AccessibleSpec.h): one column header per column,
+    // "Ext" apart in the Name column; the sorted one says how it sorts
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
 protected:
     CFilesBox* Parent;
     TDirectArray<CColumn>* Columns; // pointer to the array held in CFilesWindow
@@ -106,8 +119,13 @@ protected:
 // CFilesBox
 //
 
-class CFilesBox : public CWindow
+class CFilesBox : public CWindow, public SalAccessibleProvider
 {
+public:
+    // accessibility: the file list, and its rows in the detailed view
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
 protected:
     CFilesWindow* Parent;
     HDC HPrivateDC; // each panel has its own DC
@@ -130,6 +148,24 @@ protected:
     int ItemsInColumn;       // total number of rows
     int EntireColumnsCount;  // number of fully visible columns - valid only in Brief mode
     int ColumnsCount;        // total number of columns
+
+    PaneBriefMetrics BriefMetrics() const
+    {
+        PaneBriefMetrics m;
+        m.entireItemsInColumn = EntireItemsInColumn;
+        m.columnsCount = ColumnsCount;
+        m.entireColumnsCount = EntireColumnsCount;
+        return m;
+    }
+
+    PaneGridMetrics GridMetrics() const
+    {
+        PaneGridMetrics m;
+        m.entireRows = EntireItemsInColumn;
+        m.columns = ColumnsCount;
+        m.rows = ItemsInColumn;
+        return m;
+    }
 
     SCROLLINFO OldVertSI; // to avoid setting the scrollbar unnecessarily
     SCROLLINFO OldHorzSI; // to avoid setting the scrollbar unnecessarily

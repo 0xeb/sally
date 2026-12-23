@@ -10,6 +10,8 @@
 #include <memory>
 #pragma pop_macro("new")
 
+#include "common/SalLock.h"
+
 // ****************************************************************************
 // CONSTANTS
 // ****************************************************************************
@@ -888,7 +890,7 @@ struct CFTPProxyServer
 class CFTPProxyServerList : protected TIndirectArray<CFTPProxyServer>
 {
 protected:
-    CRITICAL_SECTION ProxyServerListCS; // critical section for accessing all object data (writes are assumed only in the main thread, so reads from the main thread need not be synchronized; reads from other threads must be synchronized to avoid conflicts with writes, which occur only inside the critical section)
+    CSalLock ProxyServerListCS; // critical section for accessing all object data (writes are assumed only in the main thread, so reads from the main thread need not be synchronized; reads from other threads must be synchronized to avoid conflicts with writes, which occur only inside the critical section)
 
     int NextFreeProxyUID; // first free unique proxy server number (for CFTPProxyServer::ProxyUID)
 
@@ -896,7 +898,7 @@ public:
     CFTPProxyServerList();
     ~CFTPProxyServerList();
 
-    TIndirectArray<CFTPProxyServer>::DestroyMembers;
+    using TIndirectArray<CFTPProxyServer>::DestroyMembers;
 
     // returns TRUE if a proxy server with UID 'proxyServerUID' exists
     BOOL IsValidUID(int proxyServerUID);
@@ -1109,11 +1111,11 @@ public:
 
 protected:                             // data used from multiple threads, access is synchronized:
     CServerTypeList ServerTypeList;    // list of server types
-    CRITICAL_SECTION ServerTypeListCS; // critical section for accessing ServerTypeList
+    CSalLock ServerTypeListCS; // critical section for accessing ServerTypeList
 
     // critical section for accessing connection parameters; the following variables are
     // protected by this critical section
-    CRITICAL_SECTION ConParamsCS;
+    CSalLock ConParamsCS;
     std::wstring AnonymousPasswd;            // password for anonymous connection (user's e-mail)
     int ServerRepliesTimeout;                // how long to wait for a server response
     int DelayBetweenConRetries;              // delay before repeating a connect attempt
@@ -1137,11 +1139,11 @@ public:
     // UnlockServerTypeList()
     CServerTypeList* LockServerTypeList()
     {
-        HANDLES(EnterCriticalSection(&ServerTypeListCS));
+        ServerTypeListCS.Enter();
         return &ServerTypeList;
     }
     // unlocks access to ServerTypeList (must match a LockServerTypeList() call)
-    void UnlockServerTypeList() { HANDLES(LeaveCriticalSection(&ServerTypeListCS)); }
+    void UnlockServerTypeList() { ServerTypeListCS.Leave(); }
 
     // helper methods for accessing variables protected by the ConParamsCS section
     BOOL GetAnonymousPasswd(std::wstring& password) noexcept;

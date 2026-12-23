@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <string>
 #include <windows.h>
 
-// Thin native adapter; storage and selection decisions live in common/ConfigProfileStore.
 LONG InitializeConfigurationProfiles(const wchar_t* usualRoot);
 const std::wstring& ActiveConfigurationProfile();
 const std::wstring& UsualConfigurationRoot();

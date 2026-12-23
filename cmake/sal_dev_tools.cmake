@@ -22,54 +22,6 @@ function(sal_configure_dev_tool TARGET_NAME)
   endif()
 endfunction()
 
-# utfnames: utility for creating and inspecting non-well-formed UTF-16 filenames.
-set(SAL_UTFNAMES_MANIFEST_RC "${CMAKE_CURRENT_BINARY_DIR}/devtools/utfnames_manifest.rc")
-file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/devtools")
-file(WRITE "${SAL_UTFNAMES_MANIFEST_RC}"
-  "#include <winuser.h>\n"
-  "CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST \"${SAL_ROOT}/tools/utfnames/utfnames.manifest\"\n"
-)
-
-add_executable(utfnames EXCLUDE_FROM_ALL
-  "${SAL_ROOT}/tools/utfnames/utfnames.cpp"
-  "${SAL_UTFNAMES_MANIFEST_RC}"
-)
-target_compile_features(utfnames PRIVATE cxx_std_20)
-target_compile_definitions(utfnames PRIVATE
-  _CONSOLE
-  WIN32
-  WINVER=0x0601
-  _WIN32_WINNT=0x0601
-  $<$<CONFIG:Debug>:_DEBUG>
-  $<${SAL_IS_RELEASE}:NDEBUG>
-)
-target_link_libraries(utfnames PRIVATE ntdll)
-sal_configure_dev_tool(utfnames)
-
-# salbreak: hidden hotkey helper that asks running Sally instances to break.
-add_executable(salbreak WIN32 EXCLUDE_FROM_ALL
-  "${SAL_ROOT}/tools/salbreak/md5.cpp"
-  "${SAL_ROOT}/tools/salbreak/salbreak.cpp"
-  "${SAL_ROOT}/tools/salbreak/tasklist.cpp"
-  "${SAL_ROOT}/tools/salbreak/salbreak.rc"
-)
-target_include_directories(salbreak PRIVATE "${SAL_ROOT}/tools/salbreak")
-target_compile_definitions(salbreak PRIVATE
-  WIN32
-  _WINDOWS
-  WINVER=0x0601
-  _WIN32_WINNT=0x0601
-  $<$<CONFIG:Debug>:_DEBUG>
-  $<${SAL_IS_RELEASE}:NDEBUG>
-)
-target_link_libraries(salbreak PRIVATE advapi32)
-if(MSVC)
-  set_target_properties(salbreak PROPERTIES
-    MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
-  )
-endif()
-sal_configure_dev_tool(salbreak)
-
 # RegParser: standalone registry file parser/dumper built from reglib.
 add_executable(regparser EXCLUDE_FROM_ALL
   "${SAL_SRC}/reglib/src/tester.cpp"
@@ -83,5 +35,5 @@ target_compile_definitions(regparser PRIVATE
   $<$<CONFIG:Debug>:${SAL_DEBUG_DEFINES}>
   $<${SAL_IS_RELEASE}:${SAL_RELEASE_DEFINES}>
 )
-target_link_libraries(regparser PRIVATE reglib)
+target_link_libraries(regparser PRIVATE reglib sal_platform) # reglib reaches the registry through IRegistry
 sal_configure_dev_tool(regparser)

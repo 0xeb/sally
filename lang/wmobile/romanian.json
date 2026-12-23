@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobil", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Acceseaza fisierele pe dispozitivul dvs Windows Mobile.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Windows Mobil Plugin", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Eroare Windows Mobil Plugin", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Intrebare Windows Mobil Plugin", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Nu ma pot conecta la dispozitiv.\n\nVa rugam asigurati-va ca ati instalat transport underlying (ex., ActiveSync) si aveti un dispozitiv conectat.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Ma conectez la dispozitiv, va rugam asteptati...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Cale: %s\nEroare: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "Doriti sa anulati aceasta operatiune?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Am ramas fara memorie.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Nu pot termina operatiunea din cauza cale prea lunga.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Nu pot crea directorul \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "Directorul \"%s\" nu exista.\n\nDoriti sa-l creati?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "Numele \"%s\" a fost deja folosit pentru un fisier.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "Data are format invalid.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Nu pot termina operatiunea pentru ca nume prea lung.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "Calea specificata contine calea catre un fisier. Nu pot deschide fisierul.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "Nu ma pot conecta la dispozitiv.\r\n\r\nDoriti sa inchideti plugin?", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {
+      "text": "Ne pare rau, dar acest plugin nu e capabil sa creeze director pe disk sau cale arhiva.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR2": {
+      "text": "Ne pare rau, dar acest plugin nu e capabil sa creeze director pe fisierul sistem specificat.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR3": {
+      "text": "Ne pare rau, dar acest plugin nu poate crea director in afara drive-ului curent deschis.",
+      "translated": true
+    },
+    "IDS_ERR_INVALIDPATH": {"text": "Calea specificata e invalida.", "translated": true},
+    "IDS_READ": {"text": "Citesc", "translated": true},
+    "IDS_READING": {"text": "Citesc", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Citesc arborele director, va rugam asteptati...", "translated": true},
+    "IDS_DELETE": {"text": "Sterg", "translated": true},
+    "IDS_DELETING": {"text": "Sterg", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "Directorul \"%s\" nu e gol\nDoriti sa-l stergeti?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "Doriti sa stergeti fisierul cu atribute SISTEM sau ASCUNS?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "Doriti sa stergeti directorul cu atribute SISTEM sau ASCUNS?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {"text": "Calea tinta nu exista. Plugin Windows Mobil nu suporta crearea de cale tinta.", "translated": true},
+    "IDS_ERR_COPYTOOTHERFS": {"text": "Plugin Windows Mobil nu suporta copierea sau mutarea in alte plugin fisier sistem.", "translated": true},
+    "IDS_ERR_COPYTOARCHIVES": {"text": "Plugin Windows Mobil nu suporta copierea sau mutarea in arhive.", "translated": true},
+    "IDS_COPY": {"text": "Copie", "translated": true},
+    "IDS_COPYING": {"text": "Copie", "translated": true},
+    "IDS_MOVE": {"text": "Mut", "translated": true},
+    "IDS_MOVING": {"text": "Mut", "translated": true},
+    "IDS_TO": {"text": "in", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Nu pot copia un director peste el insusi.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Nu pot copia un fisier peste el insusi.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "Doriti sa suprascrieti fisierul cu atributele SISTEM sau ASCUNS?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Nu pot muta un director peste el insusi.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Nu pot muta un fisier peste el insusi.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Atribute", "translated": true},
+    "IDS_CHANGING": {"text": "Schimb", "translated": true},
+    "4000": {"text": "Setează data și ora curente", "translated": true},
+    "4090": {"text": "Paletă de comenzi", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Total:", "translated": true},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDT_OPERATION2": {"text": "", "translated": true},
+        "IDT_FILENAME2": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Fisier:", "translated": true, "rect": [16, 41, 24, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Total:", "translated": true},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Schimba Atributele",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [74, 12, 119, 1]},
+        "IDC_STATIC_2": {"text": "Seteaza Atributele", "translated": true, "rect": [9, 8, 63, 8]},
+        "IDC_ARCHIVE": {"text": "&Arhiva", "translated": true},
+        "IDC_HIDDEN": {"text": "A&scuns", "translated": true},
+        "IDC_READONLY": {"text": "&Citire-doar", "translated": true},
+        "IDC_SYSTEM": {"text": "S&istem", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [82, 58, 111, 1]},
+        "IDC_STATIC_4": {"text": "Schimba Data si Ora", "translated": true, "rect": [9, 54, 71, 8]},
+        "IDC_STATIC_5": {"text": "&Modificat", "translated": true},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "Crea&t", "translated": true},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Acc&esat", "translated": true},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "Seteaza C&urent", "translated": true, "rect": [124, 118, 67, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [37, 141, 156, 1]},
+        "IDC_STATIC_9": {"text": "Optiuni", "translated": true, "rect": [9, 137, 26, 8]},
+        "IDC_RECURSESUBDIRS": {"text": "Include su&bdirectoarele", "translated": true, "rect": [16, 147, 91, 12]},
+        "IDC_STATIC_10": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    }
+  }
+}

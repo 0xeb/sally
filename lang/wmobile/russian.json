@@ -1,0 +1,136 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Средство доступа к файлам на устройствах Windows Mobile.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Модуль Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Ошибка модуля Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Запрос модуля Windows Mobile", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Не удалось выполнить подключение к устройству.\n\nПожалуйста, убедитесь, что установлены средства синхронизации (например ActiveSync) и устройство правильно подключено.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Выполняется подключение к устройству. Пожалуйста, подождите...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Путь: %s\nОшибка: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "Вы действительно хотите отменить операцию?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Недостаточно памяти.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Невозможно завершить операцию, путь слишком длинный.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Не удалось создать папку \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "Папка \"%s\" не существует.\n\nСоздать папку?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "Имя \"%s\" уже используется файлом.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "Недопустимый формат даты.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Невозможно завершить операцию, путь слишком длинный.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "Путь указывает файл. Невозможно открыть файл.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {
+      "text": "Невозможно выполнить подключение к устройству.\r\n\r\nВы хотите завершить работу модуля?",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR1": {"text": "К сожалению, модуль не может создать папку на диске или в архиве.", "translated": true},
+    "IDS_SORRY_CREATEDIR2": {"text": "К сожалению, модуль не может создать папку в данной файловой системе.", "translated": true},
+    "IDS_SORRY_CREATEDIR3": {"text": "К сожалению, модуль не может создать папку вне текущего открытого диска.", "translated": true},
+    "IDS_ERR_INVALIDPATH": {"text": "Указан некорректный путь.", "translated": true},
+    "IDS_READ": {"text": "Чтение", "translated": true},
+    "IDS_READING": {"text": "Чтение", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Чтение структуры папок. Пожалуйста, подождите...", "translated": true},
+    "IDS_DELETE": {"text": "Удаление", "translated": true},
+    "IDS_DELETING": {"text": "Удаление", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "Папка \"%s\" не пуста.\nВы действительно хотите ее удалить?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "Вы действительно хотите удалить файл с атрибутом \"скрытый\" или \"системный\"?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "Вы действительно хотите удалить папку с атрибутом \"скрытый\" или \"системный\"?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {
+      "text": "Путь назначения не существует. Модуль Windows Mobile не поддерживает функцию создания пути назначения.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "Модуль Windows Mobile не поддерживает функцию копирования/перемещения файлов в виртуальные системы других модулей.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {
+      "text": "Модуль Windows Mobile не поддерживает функцию копирования/перемещения файлов в архивы.",
+      "translated": true
+    },
+    "IDS_COPY": {"text": "Копировать", "translated": true},
+    "IDS_COPYING": {"text": "Копирование", "translated": true},
+    "IDS_MOVE": {"text": "Переместить", "translated": true},
+    "IDS_MOVING": {"text": "Перемещение", "translated": true},
+    "IDS_TO": {"text": "в", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Невозможно скопировать папку саму в себя.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Невозможно скопировать файл сам в себя.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "Вы действительно хотите перезаписать файл с атрибутом \"скрытый\" или \"системный\"?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Невозможно переместить папку саму в себя.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Невозможно переместить папку саму в себя.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Атрибуты", "translated": true},
+    "IDS_CHANGING": {"text": "Изменение", "translated": true},
+    "4000": {"text": "Установить текущие дату и время", "translated": true},
+    "4090": {"text": "Палитра команд", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "size": [359, 77],
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true, "rect": [8, 11, 38, 8]},
+        "IDT_FILENAME": {"text": "", "translated": true, "rect": [49, 11, 305, 8]},
+        "IDC_STATIC_1": {"text": "Всего:", "translated": true, "rect": [17, 35, 24, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true, "rect": [45, 34, 301, 12]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [154, 57, 50, 14]}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "size": [365, 102],
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true, "rect": [3, 11, 49, 8]},
+        "IDT_FILENAME": {"text": "", "translated": true, "rect": [55, 11, 305, 8]},
+        "IDT_OPERATION2": {"text": "", "translated": true, "rect": [8, 23, 44, 8]},
+        "IDT_FILENAME2": {"text": "", "translated": true, "rect": [55, 23, 305, 8]},
+        "IDC_STATIC_1": {"text": "Файл:", "translated": true, "rect": [28, 41, 24, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true, "rect": [55, 40, 297, 12]},
+        "IDC_STATIC_2": {"text": "Всего:", "translated": true, "rect": [28, 56, 24, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true, "rect": [55, 55, 297, 12]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [157, 78, 50, 14]}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Изменение атрибутов",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [87, 12, 106, 1]},
+        "IDC_STATIC_2": {"text": "Установка атрибутов", "translated": true, "rect": [9, 8, 76, 8]},
+        "IDC_ARCHIVE": {"text": "&Архивный", "translated": true, "rect": [16, 18, 48, 12]},
+        "IDC_HIDDEN": {"text": "&Скрытый", "translated": true, "rect": [89, 18, 45, 12]},
+        "IDC_READONLY": {"text": "Только &чтение", "translated": true, "rect": [16, 30, 63, 12]},
+        "IDC_SYSTEM": {"text": "С&истемный", "translated": true, "rect": [89, 30, 53, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [111, 58, 82, 1]},
+        "IDC_STATIC_4": {"text": "Изменение даты и времени", "translated": true, "rect": [9, 54, 100, 8]},
+        "IDC_STATIC_5": {"text": "Из&менен", "translated": true},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "С&оздан", "translated": true},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "От&крыт", "translated": true},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "Установить т&екущие", "translated": true, "rect": [101, 118, 90, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [53, 141, 140, 1]},
+        "IDC_STATIC_9": {"text": "Параметры", "translated": true, "rect": [9, 137, 42, 8]},
+        "IDC_RECURSESUBDIRS": {"text": "Включая вложенные &папки", "translated": true, "rect": [16, 147, 107, 12]},
+        "IDC_STATIC_10": {"text": "", "translated": true},
+        "IDOK": {"text": "ОК", "translated": true},
+        "IDCANCEL": {"text": "Отмена", "translated": true},
+        "IDHELP": {"text": "Справка", "translated": true}
+      }
+    }
+  }
+}

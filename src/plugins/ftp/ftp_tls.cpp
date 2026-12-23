@@ -20,14 +20,12 @@ constexpr DWORD kRequest = ISC_REQ_SEQUENCE_DETECT | ISC_REQ_REPLAY_DETECT | ISC
                            ISC_REQ_MANUAL_CRED_VALIDATION;
 constexpr int kReadChunk = 16 * 1024 + 512;
 
-// Sets both socket timeouts; 0 restores "wait forever".
 void SetTimeouts(SOCKET socket, DWORD ms)
 {
     setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&ms), sizeof(ms));
     setsockopt(socket, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&ms), sizeof(ms));
 }
 
-// Waits up to 'ms' for the socket to become writable.
 bool WaitWritable(SOCKET socket, DWORD ms)
 {
     fd_set set;
@@ -37,14 +35,13 @@ bool WaitWritable(SOCKET socket, DWORD ms)
     return select(0, nullptr, &set, nullptr, &tv) == 1;
 }
 
-} // namespace
+}
 
 SECURITY_STATUS Credentials::Acquire()
 {
     if (Ready())
         return SEC_E_OK;
     TimeStamp expiry{};
-    // Windows 10 1809 and later: SCH_CREDENTIALS, which also enables TLS 1.3 where the system has it.
     SCH_CREDENTIALS modern{};
     modern.dwVersion = SCH_CREDENTIALS_VERSION;
     modern.dwFlags = SCH_CRED_MANUAL_CRED_VALIDATION | SCH_CRED_NO_DEFAULT_CREDS | SCH_USE_STRONG_CRYPTO;
@@ -52,7 +49,6 @@ SECURITY_STATUS Credentials::Acquire()
                                                        nullptr, &modern, nullptr, nullptr, &Handle, &expiry);
     if (status == SEC_E_OK)
         return status;
-    // Older Windows: the classic structure, with the protocols the system enables.
     SCHANNEL_CRED classic{};
     classic.dwVersion = SCHANNEL_CRED_VERSION;
     classic.dwFlags = SCH_CRED_MANUAL_CRED_VALIDATION | SCH_CRED_NO_DEFAULT_CREDS | SCH_USE_STRONG_CRYPTO;
@@ -99,7 +95,6 @@ bool Session::SendAll(const BYTE* data, size_t size, bool blocking)
             continue;
         }
         const int error = WSAGetLastError();
-        // a short TLS message (a ticket reply, close_notify) on a non-blocking socket waits briefly
         if (!blocking && error == WSAEWOULDBLOCK && WaitWritable(Socket, 5000))
             continue;
         Error = error;
@@ -140,8 +135,6 @@ SECURITY_STATUS Session::Handshake(SOCKET socket, const std::wstring& host, Cred
     LPWSTR target = Host.empty() ? nullptr : const_cast<LPWSTR>(Host.c_str());
     while (status == SEC_I_CONTINUE_NEEDED || status == SEC_E_INCOMPLETE_MESSAGE || status == SEC_I_INCOMPLETE_CREDENTIALS)
     {
-        // A request for a client certificate (FTP servers rarely ask): we have none, so answer once
-        // without one, on the same input.
         const bool retryWithoutData = status == SEC_I_INCOMPLETE_CREDENTIALS;
         if (retryWithoutData)
         {
@@ -187,7 +180,7 @@ SECURITY_STATUS Session::Handshake(SOCKET socket, const std::wstring& host, Cred
         }
         needData = false;
         if (status == SEC_I_INCOMPLETE_CREDENTIALS)
-            continue; // the retry uses the same input
+            continue;
         if (in[1].BufferType == SECBUFFER_EXTRA && in[1].cbBuffer != 0)
             Incoming.erase(Incoming.begin(), Incoming.end() - in[1].cbBuffer);
         else
@@ -212,7 +205,6 @@ SECURITY_STATUS Session::Handshake(SOCKET socket, const std::wstring& host, Cred
         Free();
         return status;
     }
-    // Bytes after the handshake (application data or TLS 1.3 tickets) stay in Incoming for Read.
     if (!Incoming.empty() && !DecryptAvailable())
     {
         status = Error;
@@ -226,14 +218,13 @@ bool Session::SendControl(const BYTE* data, size_t size)
 {
     if (!Outgoing.empty())
     {
-        // never inside a half-sent record: queue it behind; the caller's repeated write flushes both
         Outgoing.insert(Outgoing.end(), data, data + size);
         return true;
     }
     if (SendAll(data, size, false))
         return true;
     if (Error == WSAEWOULDBLOCK)
-        Error = WSAETIMEDOUT; // a lost TLS message is a failure, not "try again"
+        Error = WSAETIMEDOUT;
     return false;
 }
 
@@ -256,7 +247,7 @@ bool Session::PostHandshake()
     }
     if (status == SEC_E_INCOMPLETE_MESSAGE)
     {
-        InPostHandshake = true; // the rest of the message comes with the next read
+        InPostHandshake = true;
         return true;
     }
     if (in[1].BufferType == SECBUFFER_EXTRA && in[1].cbBuffer != 0)
@@ -268,12 +259,10 @@ bool Session::PostHandshake()
         Error = status;
         return false;
     }
-    // CONTINUE_NEEDED: a renegotiation goes on with the server's next handshake records
     InPostHandshake = status == SEC_I_CONTINUE_NEEDED;
     return true;
 }
 
-// Decrypts every complete record in Incoming into Plain. False on a TLS failure (Error).
 bool Session::DecryptAvailable()
 {
     while (!Incoming.empty() && !Closed)
@@ -284,7 +273,7 @@ bool Session::DecryptAvailable()
             if (!PostHandshake())
                 return false;
             if (InPostHandshake && Incoming.size() == before)
-                return true; // wait for more of the handshake message
+                return true;
             continue;
         }
         SecBuffer buffers[4] = {{static_cast<unsigned long>(Incoming.size()), SECBUFFER_DATA, Incoming.data()},
@@ -294,14 +283,12 @@ bool Session::DecryptAvailable()
         SecBufferDesc desc{SECBUFFER_VERSION, 4, buffers};
         const SECURITY_STATUS status = DecryptMessage(&Context, &desc, 0, nullptr);
         if (status == SEC_E_INCOMPLETE_MESSAGE)
-            return true; // wait for the rest of the record
+            return true;
         if (status != SEC_E_OK && status != SEC_I_RENEGOTIATE && status != SEC_I_CONTEXT_EXPIRED)
         {
             Error = status;
             return false;
         }
-        // Decrypted in place: take the plaintext, then keep only the bytes after this record. A
-        // close_notify carries no data (Windows leaves the alert bytes in the data buffer).
         size_t extra = 0;
         for (const SecBuffer& buffer : buffers)
         {
@@ -321,18 +308,18 @@ bool Session::DecryptAvailable()
         Incoming.erase(Incoming.begin(), Incoming.end() - extra);
         if (status == SEC_I_CONTEXT_EXPIRED)
         {
-            Closed = true; // close_notify
+            Closed = true;
             return true;
         }
         if (status == SEC_I_RENEGOTIATE)
         {
             if (extra == 0)
-                continue; // nothing for the handshake to read
+                continue;
             const size_t before = Incoming.size();
             if (!PostHandshake())
                 return false;
             if (Incoming.size() == before)
-                return true; // nothing consumed: wait for more data instead of spinning
+                return true;
         }
     }
     return true;
@@ -360,8 +347,6 @@ int Session::Read(void* buffer, int size)
                 Plain.clear();
                 PlainOffset = 0;
             }
-            // decrypt what already arrived, so Pending() tells the caller about it; a failure
-            // there is reported by the next call
             if (Pending() == 0 && !Incoming.empty() && !DecryptAvailable())
                 Failure = Error;
             Error = 0;
@@ -372,7 +357,7 @@ int Session::Read(void* buffer, int size)
         BYTE chunk[kReadChunk];
         const int n = recv(Socket, reinterpret_cast<char*>(chunk), sizeof(chunk), 0);
         if (n == 0)
-            return 0; // the connection closed without close_notify
+            return 0;
         if (n < 0)
         {
             Error = WSAGetLastError();
@@ -415,14 +400,12 @@ int Session::Write(const void* data, int size)
     }
     if (!Outgoing.empty())
     {
-        // the caller repeats the write that was half sent: finish that record first
         if (!Flush())
             return -1;
         const int done = OutgoingPlain;
         OutgoingPlain = 0;
         if (done > 0)
             return done;
-        // only TLS messages of our own were queued: go on with the caller's data
     }
     if (size <= 0)
         return 0;
@@ -446,7 +429,7 @@ int Session::Write(const void* data, int size)
         return take;
     if (Error == WSAEWOULDBLOCK)
     {
-        OutgoingPlain = take; // returned when the caller repeats this write
+        OutgoingPlain = take;
         return -1;
     }
     Outgoing.clear();
@@ -469,7 +452,7 @@ void Session::Shutdown()
                                                                       kRequest, 0, 0, nullptr, 0, nullptr, &outDesc, &attributes, nullptr);
             if (SUCCEEDED(status) && out[0].cbBuffer != 0 && out[0].pvBuffer != nullptr)
             {
-                SetTimeouts(Socket, 2000); // best effort, never a hang on a blocking socket
+                SetTimeouts(Socket, 2000);
                 send(Socket, static_cast<const char*>(out[0].pvBuffer), static_cast<int>(out[0].cbBuffer), 0);
                 SetTimeouts(Socket, 0);
             }
@@ -544,7 +527,7 @@ std::string Session::Cipher() const
         return std::string();
     std::string name;
     for (const wchar_t* c = info.szCipherSuite; *c != 0 && c < info.szCipherSuite + SZ_ALG_MAX_SIZE; ++c)
-        name += static_cast<char>(*c < 0x80 ? *c : '?'); // cipher suite names are ASCII
+        name += static_cast<char>(*c < 0x80 ? *c : '?');
     return name;
 }
 
@@ -574,4 +557,4 @@ std::wstring StatusText(long status)
     return result;
 }
 
-} // namespace ftp_tls
+}

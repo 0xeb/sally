@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "ActionConnection.h"
 namespace sally::plugin_actions
 {
-// Capture at the source interaction boundary, before a popup/palette pumps
-// messages. The host owns the actual main target and consumes its ticket once.
 class MainTargetOrigin
 {
 public:

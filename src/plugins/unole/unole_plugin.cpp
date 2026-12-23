@@ -10,7 +10,7 @@
 
 #include "unole2.rh"
 #include "unole2.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // ****************************************************************************
 
@@ -215,7 +215,7 @@ BOOL ParseStorage(CSalamanderDirectoryAbstract* Dir, LPSTORAGE CF, LPMALLOC pIMa
             fileData.Ext++; // ".cvspass" is an extension on Windows
         else
             fileData.Ext = fileData.Name + wcslen(fileData.Name);
-        fileData.Size = CQuadWord(element.cbSize.u.LowPart, element.cbSize.u.HighPart);
+        fileData.Size = CQuadWord(element.cbSize.LowPart, element.cbSize.HighPart);
         fileData.Attr = 0;
         if (element.type == STGTY_STORAGE)
         {

@@ -14,7 +14,9 @@
 #include "foldertree.h"
 #include "tabwnd.h"
 #include "common/PanelTabPairs.h"
-#include "common/PanelTypingSearch.h"
+#include "common/FolderTreeSearch.h"
+#include "common/ui/SynchronizationErrorLayout.h"
+#include "common/unicode/helpers.h"
 #include "masks.h"
 #include "panel_item_commands.h"
 #include "common/commands/CompositionNativeInput.h"
@@ -28,7 +30,7 @@
 #include "command_actions_native.h"
 #include "ui/IPrompter.h"
 #include "darkmode.h"
-#include "sort.h"
+#include "common/PanelSort.h"
 #include "menu.h"
 #include "icncache.h"
 #include "shellib.h"
@@ -103,8 +105,6 @@ LRESULT CALLBACK TreeWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM
     else if (message == WM_KILLFOCUS)
     {
         if (MainWindow->FolderTrees) MainWindow->FolderTrees->UpdateTypingCaret(panel, true);
-        // Button focus moves before BN_CLICKED opens the menu. Preserve the
-        // cursor across that handoff just as when the palette takes focus.
         const auto target = reinterpret_cast<HWND>(wParam);
         const auto sortFocus = panel->TabStrip && GetParent(target) == panel->TabStrip->HWindow && GetDlgCtrlID(target) == IDC_TREE_SORT;
         const auto hold = sortFocus && MainWindow->NamedActions ? MainWindow->NamedActions->HoldPaletteFocus() : std::shared_ptr<void>{};
@@ -152,14 +152,12 @@ LRESULT CALLBACK TreeWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM
             }
         }
         panel->SkipCharacter = FALSE;
-        // Remapped/unbound migrated keys never reach the TreeView's native fallback.
         if (wParam == VK_RETURN || wParam == VK_LEFT || wParam == VK_RIGHT || wParam == VK_APPS ||
             (control && !alt && wParam == VK_BACKSLASH))
             return 0;
     }
     else if ((message == WM_KEYUP || message == WM_SYSKEYUP) && wParam == VK_APPS)
     {
-        // The named command owns Menu key handling, including explicit unbinding.
         return 0;
     }
     else if (message == WM_CONTEXTMENU && MainWindow->FolderTrees)
@@ -238,8 +236,6 @@ void TreeDropEnd(BOOL, BOOL, void* data, BOOL, BOOL, int)
     if (MainWindow->FolderTrees)
         MainWindow->FolderTrees->EndDrop(panel);
 }
-// Protect incoming drags before the base calls any shell/data-object code. Its
-// EnterLeaveDrop(FALSE) happens at Drop entry, so it cannot delimit this interval.
 class TreeDropTarget final : public CImpDropTarget
 {
     HWND PanelWindow;
@@ -412,7 +408,7 @@ struct CFolderTreeHost::Implementation
                 text += L" tab=" + std::to_wstring(panel->Tabs.At(index).Id) + L" role=" + std::to_wstring(static_cast<int>(panel->Tabs.At(index).Role));
             sally::commands::TraceFocus(text);
         }
-        catch (...) {} // Optional diagnostics must not affect navigation or unwind.
+        catch (...) {}
     }
 
     Presenter Views[2];
@@ -450,7 +446,7 @@ struct CFolderTreeHost::Implementation
                     if (panel->Tabs.DestinationSession() == entry.first.first)
                         panel->Tabs.RecordSuccessfulDestination(entry.first.second, std::move(entry.second));
         }
-        catch (const std::bad_alloc&) {} // history is best effort; do not disrupt tree loading
+        catch (const std::bad_alloc&) {}
     }
 
     explicit Implementation(CMainWindow& main)
@@ -554,8 +550,6 @@ struct CFolderTreeHost::Implementation
         const auto* link = Synchronization.LinkFor(endpoint);
         tree::TreeSelectionValidation::Context context;
         context.Visible = value && value->Visible && session.Owner->Tabs.ActiveTab().Id == session.OwnerId;
-        // Desired also covers paused/failed navigation. Old accepted data must
-        // not become a newer reverse intent while that destination is unresolved.
         context.NewerDemand = value && value->Desired.has_value();
         if (value) context.Generation = value->Generation;
         if (link) { context.Link = link->Key; context.Lifetime = link->Lifetime; context.Sequence = link->Sequence; }
@@ -727,7 +721,6 @@ struct CFolderTreeHost::Implementation
         GUITHREADINFO info{sizeof(info)};
         if (!GetGUIThreadInfo(GetCurrentThreadId(), &info)) return;
         auto release = [&]() {
-            // A Files panel or another control may already own the thread caret.
             if (view.CaretOwned && info.hwndCaret == view.Tree) DestroyCaret();
             view.CaretOwned = false;
         };
@@ -744,8 +737,6 @@ struct CFolderTreeHost::Implementation
         const auto font = SelectObject(dc, reinterpret_cast<HFONT>(SendMessage(view.Tree, WM_GETFONT, 0, 0)));
         RECT prefix{}; TEXTMETRICW metrics{};
         const auto& matched = session->Search.Matched;
-        // Tree labels use formatted text, including linked fallback fonts. Raw
-        // character extents can undercount supplementary/complex glyphs.
         DrawTextW(dc, matched.c_str(), static_cast<int>(matched.size()), &prefix, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
         GetTextMetricsW(dc, &metrics);
         SelectObject(dc, font); ReleaseDC(view.Tree, dc);
@@ -834,7 +825,6 @@ struct CFolderTreeHost::Implementation
         if (!node || session.LoadingBranches.count(nodeId) ||
             ((node->Loaded || node->Error != ERROR_SUCCESS) && !node->Dirty)) return;
         const auto request = session.Model.Prepare(nodeId, session.Key, session.Lifetime);
-        // Allocate bookkeeping before admission. Queue refusal leaves demand intact.
         session.BranchEpochs[nodeId] = session.SelectionEpoch;
         const auto marker = session.LoadingBranches.emplace(nodeId, request.Generation);
         try
@@ -926,7 +916,6 @@ struct CFolderTreeHost::Implementation
             panel->SleepIconCacheThread();
             if (ApplyingSynchronization && SynchronizingPanel == panel && !Main.FolderTrees->NavigationCurrent(panel)) return false;
         } catch (const std::bad_alloc&) { return false; }
-        // Everything that needs the filesystem or allocation is now prepared.
         std::wstring preparedPath = panel->PathW;
         const BOOL loss = panel->PathIsLossy, suppress = panel->SuppressAutoRefresh, monitor = panel->MonitorChanges, automatic = panel->AutomaticRefresh;
         const UINT drive = panel->DriveType;
@@ -935,7 +924,7 @@ struct CFolderTreeHost::Implementation
         const int hiddenFiles = panel->HiddenFilesCount, hiddenDirs = panel->HiddenDirsCount;
         const auto hiddenReason = panel->HiddenDirsFilesReason;
         panel->Columns.Swap(newColumns); panel->ColumnsTemplate.Swap(newTemplateColumns);
-        restore(); // provider close/detach callbacks must see the outgoing backend
+        restore();
         BOOL detach = FALSE;
         ScopeExit retirement{[&]() noexcept { panel->PreparedDetachedFS.reset(); }};
         if (oldType != ptDisk) {
@@ -956,7 +945,6 @@ struct CFolderTreeHost::Implementation
                 { focus = i; break; }
         panel->SleepIconCacheThread();
         if (oldType != ptDisk) panel->CloseCurrentPath(panel->HWindow, FALSE, detach, FALSE, FALSE, TRUE);
-        // Irreversible transfer: owned values and prepared pointers only.
         panel->SetPanelType(ptDisk); panel->PluginData.Init(nullptr, nullptr, nullptr, nullptr, 0); panel->SetValidFileData(VALID_DATA_ALL);
         panel->Files = files.release(); panel->Dirs = dirs.release(); panel->IconCache = icons.release();
         panel->PathW.swap(preparedPath); panel->PathIsLossy = loss; panel->SuppressAutoRefresh = suppress;
@@ -1030,7 +1018,6 @@ struct CFolderTreeHost::Implementation
         BusyGuard busy(Busy), rendering(view.Rendering);
         const int horizontal = GetScrollPos(view.Tree, SB_HORZ);
         TreeView_EnsureVisible(view.Tree, found->second);
-        // Background insertion must not undo an intentional horizontal pan.
         if (!session.EnsureSelectionVisible)
             SendMessage(view.Tree, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, horizontal), 0);
         if (SelectionVisible(view.Tree))
@@ -1073,8 +1060,6 @@ struct CFolderTreeHost::Implementation
                 if (!node || (node->ParentId && parent == view.Items.end()) || TreeView_GetParent(view.Tree, item.second) != wantedParent)
                     retired.insert(item.second);
             }
-            // Deleting a reparented/retired native parent also destroys its native
-            // descendants. Forget all of those handles before rebuilding them.
             for (const auto& item : view.Items)
                 for (auto parent = TreeView_GetParent(view.Tree, item.second); parent; parent = TreeView_GetParent(view.Tree, parent))
                     if (retired.count(parent)) { retired.insert(item.second); break; }
@@ -1126,7 +1111,7 @@ struct CFolderTreeHost::Implementation
         {
             const auto displayed = session.Model.DisplayedNodes();
             if (session.Search.Active && std::find(displayed.begin(), displayed.end(), session.Search.Node) == displayed.end())
-                EndSearch(session); // retired/hidden preview never becomes accepted navigation
+                EndSearch(session);
             const auto selected = session.Search.Active ? session.Search.Node : session.Model.FindPath(session.Model.Selected());
             const auto found = view.Items.find(selected);
             const bool changed = found != view.Items.end() && TreeView_GetSelection(view.Tree) != found->second;
@@ -1139,8 +1124,6 @@ struct CFolderTreeHost::Implementation
                 if (saved != view.Items.end()) TreeView_SelectSetFirstVisible(view.Tree, saved->second);
             }
             SendMessage(view.Tree, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, horizontal), 0);
-            // Ancestor results can move an unchanged selected item below the
-            // viewport. Preserve its visibility, not merely its native identity.
             session.EnsureSelectionVisible = session.EnsureSelectionVisible || changed;
             session.PreserveSelectionVisible = session.PreserveSelectionVisible || selectionVisible;
         }
@@ -1186,7 +1169,6 @@ OperationDestination CFolderTreeHost::CaptureDestination(CFilesWindow* source, c
             const auto* peer = State->Pairs.Resolve(mate);
             const auto& current = source->Tabs.ActiveTab();
             if (!peer || current.Kind != peer->Kind) return 0;
-            // Exclude only this linked peer, never a fixed/history value or an unrelated tab.
             const auto equal = current.Kind == LocationKind::Disk ?
                 _wcsicmp(current.Primary.c_str(), peer->Primary.c_str()) == 0 :
                 current.Primary == peer->Primary && current.Secondary == peer->Secondary;
@@ -1207,7 +1189,7 @@ OperationDestination CFolderTreeHost::CaptureDestination(CFilesWindow* source, c
                 mailbox->Ready[key] = actual;
                 PostMessage(window, FolderTreeMessage(), 0, 0);
             }
-            catch (const std::bad_alloc&) {} // no history update on delivery failure
+            catch (const std::bad_alloc&) {}
     };
     return result;
 }
@@ -1218,8 +1200,6 @@ bool CFolderTreeHost::Busy() const { return State->Busy || CommittingBackend(); 
 void CFolderTreeHost::CaptureSaveSnapshot(std::vector<TabRecord> (&records)[2], std::size_t (&active)[2])
 {
     BusyGuard guard(State->Busy);
-    // No provider calls or nested message loop: take both physical containers in
-    // one UI-thread turn, with accepted paths separate from pending demand.
     State->RegisterSynchronization(); State->CaptureSynchronization();
     for (int side = 0; side != 2; ++side)
     {
@@ -1374,28 +1354,13 @@ bool CFolderTreeHost::TypeInput(CFilesWindow* panel, const std::wstring& text, s
     cursor.Start(session->Model.FindPath(session->Model.Selected()), Configuration.TreeTypingFollow);
     if (starting || !text.empty())
         session->SearchSequence = sequence ? *sequence : State->Synchronization.ReserveSequence().value_or(0);
-    const auto nodes = session->Model.DisplayedNodes();
-    if (nodes.empty())
+    const tree::FolderTreeSearch search(session->Model, cursor, sally::unicode::FoldCharW);
+    if (search.Empty())
     {
         State->EndSearch(*session);
         return true;
     }
-    const auto at = std::find(nodes.begin(), nodes.end(), cursor.Node);
-    const int current = at == nodes.end() ? 0 : static_cast<int>(at - nodes.begin());
-    int found = current;
-    auto find = [&](bool next, bool skip)
-    {
-        return sally::input::FindTypingMatch(nodes.size(), current, next, skip, false, text, cursor.Query, cursor.Matched, found, [&](std::size_t i)
-                                             {
-                const auto& path = session->Model.Find(nodes[i])->Path;
-                const auto offset = path.find_last_of(L'\\');
-                const wchar_t* name = nodes[i] == session->Model.RootId() ? path.c_str() : path.c_str() + offset + 1;
-                return sally::input::TypingSearchEntry{name, wcschr(name, L'.') != nullptr, false}; }, [](const std::wstring& mask)
-                                             { return PrepareQSMask(mask.c_str()); }, [](const wchar_t* name, bool extension, const std::wstring& mask, bool whole, int& offset)
-                                             { return AgreeQSMask(name, extension, mask.c_str(), whole, offset) != FALSE; });
-    };
-    find(true, false) || find(false, true);
-    cursor.Move(nodes[found]);
+    search.Type(text);
     if (before != cursor.Node)
         session->SearchSequence = sequence ? *sequence : State->Synchronization.ReserveSequence().value_or(0);
     panel->QuickSearchMode = TRUE;
@@ -1429,67 +1394,14 @@ bool CFolderTreeHost::TypingCommandInput(CFilesWindow* panel, unsigned command, 
         FinishTyping(panel);
         return true;
     }
-    if (command == CM_PANEL_SEARCH_ERASE)
-        sally::input::EraseTypingCharacter(cursor.Query);
-    else if (command == CM_PANEL_SEARCH_LEFT)
-    {
-        sally::input::ShortenTypingMatch(cursor.Query, cursor.Matched, IsQSWildChar);
-    }
-    else if (command == CM_PANEL_SEARCH_COMPLETE)
-    {
-        if (const auto* node = State->Cursor(*session))
-        {
-            const auto name = node->Id == session->Model.RootId() ? node->Path : node->Path.substr(node->Path.find_last_of(L'\\') + 1);
-            const auto added = sally::input::NextTypingCharacter(name, cursor.Matched.size());
-            cursor.Query += added;
-            cursor.Matched += added;
-        }
-    }
-    else if (command >= CM_PANEL_SEARCH_PREVIOUS && command <= CM_PANEL_SEARCH_PAGEDOWN)
-    {
-        const auto nodes = session->Model.DisplayedNodes();
-        if (nodes.empty())
-        {
-            FinishTyping(panel, false);
-            return true;
-        }
-        const auto at = std::find(nodes.begin(), nodes.end(), cursor.Node);
-        int index = at == nodes.end() ? 0 : static_cast<int>(at - nodes.begin());
-        bool next = command == CM_PANEL_SEARCH_NEXT || command == CM_PANEL_SEARCH_FIRST || command == CM_PANEL_SEARCH_PAGEDOWN;
-        bool skip = true;
-        if (command == CM_PANEL_SEARCH_FIRST)
-        {
-            index = 0;
-            skip = false;
-        }
-        if (command == CM_PANEL_SEARCH_LAST)
-        {
-            index = static_cast<int>(nodes.size()) - 1;
-            skip = false;
-        }
-        const bool page = command == CM_PANEL_SEARCH_PAGEUP || command == CM_PANEL_SEARCH_PAGEDOWN;
-        const int limit = index + (next ? 1 : -1) * (std::max)(1, static_cast<int>(TreeView_GetVisibleCount(State->Views[State->Side(panel)].Tree)) - 2);
-        int found = index;
-        for (;;)
-        {
-            const bool matched = sally::input::FindTypingMatch(nodes.size(), index, next, skip, false, L"", cursor.Query, cursor.Matched, found, [&](std::size_t i)
-                                                               {
-                    const auto& path = session->Model.Find(nodes[i])->Path;
-                    const auto* name = nodes[i] == session->Model.RootId() ? path.c_str() : path.c_str() + path.find_last_of(L'\\') + 1;
-                    return sally::input::TypingSearchEntry{name, wcschr(name, L'.') != nullptr, false}; }, [](const std::wstring& mask)
-                                                               { return PrepareQSMask(mask.c_str()); }, [](const wchar_t* name, bool extension, const std::wstring& mask, bool whole, int& offset)
-                                                               { return AgreeQSMask(name, extension, mask.c_str(), whole, offset) != FALSE; });
-            if (!matched)
-                break;
-            cursor.Move(nodes[found]);
-            index = found;
-            skip = true;
-            if (!page || (next ? index > limit : index < limit))
-                break;
-        }
-    }
-    else
+    const tree::FolderTreeSearch search(session->Model, cursor, sally::unicode::FoldCharW);
+    if (!search.Edit(command, static_cast<int>(TreeView_GetVisibleCount(State->Views[State->Side(panel)].Tree))))
         return false;
+    if (search.Empty())
+    {
+        FinishTyping(panel, false);
+        return true;
+    }
     if (cursor.Node != previousNode || cursor.Query != previousQuery || cursor.Matched != previousMatch)
         session->SearchSequence = sequence ? *sequence : State->Synchronization.ReserveSequence().value_or(0);
     return TypeInput(panel, L"", sequence);
@@ -1511,10 +1423,6 @@ bool CFolderTreeHost::NavigationCurrent(CFilesWindow* panel) const
     if (State->ApplyingSynchronization && State->SynchronizingPanel == panel && !panel->ExternalNavigationIntent)
         return (State->ApplyingManual || !State->ApplyingRequest ? State->ApplyingEpoch == State->IntentEpoch : State->Synchronization.Current(*State->ApplyingRequest)) && State->Endpoint(panel) == State->ApplyingEndpoint &&
             (!State->RequiredPartner || State->Endpoint(State->Panels[State->RequiredPartner.Container], State->RequiredPartner.Tab) == State->RequiredPartner);
-    // ChangePath retains its intent fields for the commit notification after
-    // leaving the navigation scope. They cannot veto later independent work
-    // (for example leaving a tree after switching tabs or selecting a folder).
-    // External modal navigation reserves an active intent even at depth zero.
     if ((!panel->PathNavigationDepth && !panel->ExternalNavigationIntent && !panel->ExternalIntentReserved) ||
         !panel->PathIntentSequence || panel->SwitchingTab) return true;
     const auto id = State->Endpoint(panel);
@@ -1573,7 +1481,7 @@ try
     if (sourceAt != panel->Tabs.Active())
     {
         if (!Switch(panel, sourceAt) || State->IntentEpoch != epoch + 1) return false;
-        ++epoch; // this successful activation is the one expected local mutation
+        ++epoch;
     }
     if (State->IntentEpoch != epoch || State->Endpoint(panel, source) != endpoint || State->Endpoint(opposite, chosen) != partner) return false;
     const auto chosenLocation = State->Location(opposite->Tabs.At(opposite->Tabs.IndexOf(chosen)));
@@ -1647,17 +1555,7 @@ unsigned CFolderTreeHost::SynchronizationMarker(CFilesWindow* panel, std::uint32
 
 SynchronizationState CFolderTreeHost::SynchronizationStatus(CFilesWindow* panel, std::uint32_t tab) const
 {
-    const auto id = State->Endpoint(panel, tab);
-    const auto* endpoint = State->Synchronization.Find(id);
-    if (!endpoint) return SynchronizationState::Unlinked;
-    const auto partner = State->Synchronization.Partner(id);
-    const auto* peer = partner ? State->Synchronization.Find(*partner) : nullptr;
-    // Both ends display the same relationship state. State enum order is severity.
-    const auto rank = [](SynchronizationState state) {
-        return state == SynchronizationState::Unavailable ? 4 : state == SynchronizationState::Paused ? 3 :
-            state == SynchronizationState::Following ? 2 : state == SynchronizationState::Ready ? 1 : 0;
-    };
-    return peer && rank(peer->State) > rank(endpoint->State) ? peer->State : endpoint->State;
+    return State->Synchronization.RelationshipState(State->Endpoint(panel, tab));
 }
 
 std::wstring CFolderTreeHost::SynchronizationDescription(CFilesWindow* panel, std::uint32_t tab) const
@@ -1777,11 +1675,8 @@ bool CFolderTreeHost::EnterBackend(CFilesWindow* panel, const TabRecord& record)
                 else if (demand) State->Synchronization.Acknowledge(*demand);
                 State->CaptureSynchronization(); return true;
             }
-            // Refusing to leave the outgoing backend keeps the outgoing tab active.
             if (panel->GetPanelType() != ptDisk) return false;
         }
-        // Restoring B's own provider is ordinary explicit activation. A pending C
-        // never inherits this consent; it remains quiet and paused below.
         if (accepted.Kind != LocationKind::Disk) {
             const BOOL strictBefore = panel->StrictPathNavigation; panel->StrictPathNavigation = TRUE;
             ScopeExit strict{[&]() noexcept { panel->StrictPathNavigation = strictBefore; }};
@@ -1828,7 +1723,7 @@ bool CFolderTreeHost::EnterBackend(CFilesWindow* panel, const TabRecord& record)
     panel->Tabs.At(panel->Tabs.IndexOf(record.Id)).SelectedNames.clear();
     panel->SetPath(record.Primary.c_str());
     panel->DirectoryLineSetText();
-    panel->DirectoryLine->SetSize(CQuadWord(-1, -1)); // no capacity value from the previous backend
+    panel->DirectoryLine->SetSize(CQuadWord(-1, -1));
     panel->SetValidFileData(VALID_DATA_ALL);
     panel->UseSystemIcons = panel->UseThumbnails = FALSE;
     panel->BuildColumnsTemplate();
@@ -1930,8 +1825,6 @@ void CFolderTreeHost::ApplyTreeFilesShowFolders(bool showFolders)
             State->Panels[side]->ShowFoldersInPanel = showFolders ? TRUE : FALSE;
             State->Panels[side]->RepaintTabStrip();
         }
-    // The configuration apply handler refreshes both visible panels after this
-    // policy update. Hidden tabs retain it and load only when activated.
 }
 
 bool CFolderTreeHost::ChangeSort(CFilesWindow* panel, int type, bool reverse, bool force)
@@ -1975,8 +1868,6 @@ try
     view.Sort = trigger;
     if (!trigger || !IsWindow(trigger)) return;
     const auto typingHold = State->Main.NamedActions ? State->Main.NamedActions->HoldPaletteFocus() : std::shared_ptr<void>{};
-    // The button already received focus before BN_CLICKED. Even a rejected
-    // command must restore the typing caret instead of stranding focus here.
     ScopeExit restoreFocus{[&]() {
         if (State->Endpoint(panel) == endpoint && panel->Tabs.ActiveTab().Role == TabRole::Tree &&
             GetForegroundWindow() == State->Main.HWindow && State->Main.GetActivePanel() == panel &&
@@ -2012,8 +1903,6 @@ try
     RECT rect{}; GetWindowRect(trigger, &rect);
     const auto command = menu.Track(MENU_TRACK_RETURNCMD | MENU_TRACK_RIGHTALIGN | MENU_TRACK_RIGHTBUTTON,
         rect.right, rect.bottom, panel->HWindow, &rect);
-    // Track pumps messages. Apply only to the same live Tree incarnation, and
-    // never restore focus into a replacement tab or another foreground window.
     if (State->Endpoint(panel) != endpoint || panel->Tabs.ActiveTab().Role != TabRole::Tree || State->Protected() || State->Busy) return;
     if (command == 1 || command == 2) ChangeSort(panel, command == 1 ? stName : stTime, false);
     else if (command == 3 || command == 4)
@@ -2128,8 +2017,6 @@ try
                 if (mayClose && at != PanelTabSet::npos)
                 {
                     const auto& now = opposite->Tabs.At(at);
-                    // Switching can pump backend callbacks. Revalidate the exact
-                    // tab and user settings before using its normal close path.
                     if (now.Lifetime == exit.Companion.Lifetime && now.Kind == LocationKind::Disk && now.Role == TabRole::Browser &&
                         !now.Locked && !now.PairKey && now.Primary == companion->Primary && now.Title == companion->Title &&
                         now.LightColor == companion->LightColor && now.DarkColor == companion->DarkColor &&
@@ -2140,9 +2027,6 @@ try
                 }
             }
         }
-        // Hiding the Tree control can clear keyboard focus before Activated()
-        // can recognize it. Restore only that initiating Files panel, while no
-        // different control/window has taken focus during callback-capable work.
         if (returnFocus && State->Main.GetActivePanel() == owner && owner->Tabs.ActiveTab().Id == exit.Tree.Id &&
             GetForegroundWindow() == State->Main.HWindow)
         {
@@ -2193,7 +2077,7 @@ bool CFolderTreeHost::Duplicate(CFilesWindow*, std::size_t) { return false; }
 bool CFolderTreeHost::Close(CFilesWindow* panel, std::size_t index)
 {
     if (State->Busy || State->Protected()) return true;
-    return false; // ordinary native close checks run before the coordinator prunes the endpoint
+    return false;
 }
 
 bool CFolderTreeHost::Reopen(CFilesWindow*) { return false; }
@@ -2254,8 +2138,6 @@ bool CFolderTreeHost::Navigate(CFilesWindow* panel, const std::wstring& input, b
     if (!SalGetFullNameW(path, &error, panel->GetPathW())) return false;
     path = tree::Normalize(path);
     if (path.empty() || !tree::IsLocalTreeLocation(path)) return false;
-    // Explicit navigation (including synchronous SDK callers) validates the
-    // requested folder before reporting success. Tree cursor following stays async.
     std::atomic<bool> cancel{false};
     tree::Request request{session->Key, session->Lifetime, 0, 0, path, true, false, false, true};
     auto listing = State->Reader->Read(request, cancel);
@@ -2266,8 +2148,6 @@ bool CFolderTreeHost::Navigate(CFilesWindow* panel, const std::wstring& input, b
         return false;
     }
     if (!NavigationCurrent(panel)) return false;
-    // Tree owns only its selected path. The validated listing never enters the
-    // hidden flat panel or its file selection/focus state.
     auto history = panel->PathHistory->PreparePath(0, path.c_str(), nullptr);
     const BOOL stagingBefore = panel->StagingPathChange;
     panel->StagingPathChange = TRUE;
@@ -2310,9 +2190,6 @@ bool CFolderTreeHost::Refresh(CFilesWindow* panel)
     auto* session = State->Find(panel);
     if (!session)
     {
-        // The synchronization coordinator owns this endpoint's next read. A
-        // passive refresh of the old folder (e.g. after rename HandsOff) must not
-        // recover to its parent and publish a newer reverse navigation intent.
         const auto* endpoint = State->Synchronization.Find(State->Endpoint(panel));
         return !panel->SwitchingTab && endpoint && (endpoint->HasActiveReadDemand() || endpoint->HasFailedListing());
     }
@@ -2333,8 +2210,6 @@ bool CFolderTreeHost::Refresh(CFilesWindow* panel)
 
 void CFolderTreeHost::PollSynchronization()
 {
-    // A lost completion invalidates every admitted/deferred transport attempt.
-    // Retire before Drain or Submit so late cancelled results cannot erase Retry.
     if (State->PanelService.TakeDeliveryFailure()) State->FailPanelReads();
     if (State->Busy || State->Protected() || State->ApplyingSynchronization) return;
     for (auto* panel : State->Panels) if (panel->PathNavigationDepth || panel->SwitchingTab) return;
@@ -2401,8 +2276,6 @@ void CFolderTreeHost::PollSynchronization()
                 { publish(deferred.Attempt, deferred.Listing); continue; }
             }
             if (State->SyncJobs.For(endpoint)) continue;
-            // Prepare owns the full token before queue admission. Every attempt,
-            // including Retry, gets a fresh dispatch even if its demand is equal.
             try
             {
                 const auto attempt = State->SyncJobs.Prepare(*request);
@@ -2445,13 +2318,11 @@ try
     for (auto* panel : State->Panels)
         if (Typing(panel) && panel->TabStrip && GetDlgItem(panel->TabStrip->HWindow, IDC_TREE_SORT) &&
             GetFocus() == GetDlgItem(panel->TabStrip->HWindow, IDC_TREE_SORT))
-            return; // includes the mouse-down/up interval before the sort menu opens
+            return;
     State->DrainDestinations();
     if ((State->Busy && !State->Protected()) || State->ApplyingSynchronization || State->Polling || StopRefresh || SnooperSuspended) return;
     BusyGuard poll(State->Polling);
     State->RegisterSynchronization();
-    // Native synchronous callbacks may deliver typing while the linked panel is
-    // publishing. Replay owned inputs in order once that transaction is complete.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> pendingTyping;
     if (!State->Busy && !State->Protected())
         for (const auto& entry : State->Sessions)
@@ -2472,7 +2343,7 @@ try
             if (link && link->Sequence > event.Sequence)
             {
                 State->EndSearch(session);
-                continue; // a newer committed navigation supersedes this input
+                continue;
             }
             session.SearchSequence = event.Sequence;
             if (event.Command) TypingCommandInput(session.Owner, event.Command, event.Sequence);
@@ -2630,8 +2501,6 @@ catch (const std::bad_alloc&)
 
 void CFolderTreeHost::Layout(CFilesWindow* panel)
 {
-    // A loading/error notice must not move a physical hovered row while OLE
-    // still uses the cursor position as its destination.
     if (State->Protected()) { State->DeferredLayout = true; return; }
     auto& view = State->Views[State->Side(panel)];
     const bool treeMode = panel->Tabs.ActiveTab().Role == TabRole::Tree;
@@ -2668,7 +2537,7 @@ void CFolderTreeHost::Layout(CFilesWindow* panel)
         view.SortDescription = FormatStrW(LoadStrW(IDS_TREE_SORT_HINT), criterion.c_str(), direction.c_str());
         auto label = std::wstring(LoadStrW(modified ? IDS_TREE_SORT_MODIFIED : IDS_COLUMN_NAME_NAME));
         label += order.Descending ? L" \u2193" : L" \u2191";
-        SetWindowTextW(view.Sort, label.c_str()); // accessible text; the badge draws A/calendar plus its arrow
+        SetWindowTextW(view.Sort, label.c_str());
         const auto badge = panel->TabStrip->TreeSortBounds();
         MoveWindow(view.Sort, badge.left, badge.top, (std::max)(0L, badge.right - badge.left), (std::max)(0L, badge.bottom - badge.top), TRUE);
         TOOLINFOW tip{}; tip.cbSize = sizeof(tip); tip.hwnd = panel->TabStrip->HWindow;
@@ -2752,31 +2621,24 @@ void CFolderTreeHost::Layout(CFilesWindow* panel)
         if (dc)
         {
             const auto font = SelectObject(dc,EnvFont);
-            const int gap = (std::max)(8,EnvFontCharHeight/2), margin = gap*2;
-            const int width = (std::max)(0,(std::min)(static_cast<int>(rect.right-rect.left)-2*margin,EnvFontCharHeight*32));
-            const int x = (static_cast<int>(rect.right-rect.left)-width)/2;
-            auto height = [&](const std::wstring& value) { RECT r{0,0,width,0}; DrawTextW(dc,value.c_str(),static_cast<int>(value.size()),&r,DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX); return static_cast<int>(r.bottom)+4; };
-            const int h1=height(heading),hp=EnvFontCharHeight+6,h2=height(reason);
-            SIZE retrySize{},backSize{}; GetTextExtentPoint32W(dc,LoadStrW(IDS_TREE_RETRY),static_cast<int>(wcslen(LoadStrW(IDS_TREE_RETRY))),&retrySize);
-            GetTextExtentPoint32W(dc,back.c_str(),static_cast<int>(back.size()),&backSize);
-            const int retryWidth=retrySize.cx+2*gap, backWidth=backSize.cx+2*gap;
-            const bool stacked=retryWidth+backWidth+gap>width;
-            const auto caption = stacked && backWidth > width ? std::wstring(LoadStrW(IDS_SYNC_RETURN)) : back;
-            if (caption != back)
+            const std::wstring shortBack = LoadStrW(IDS_SYNC_RETURN);
+            const auto layout = sally::ui::LayoutSyncError(rect.right - rect.left, rect.bottom - rect.top, EnvFontCharHeight,
+                heading, reason, LoadStrW(IDS_TREE_RETRY), back, shortBack,
+                [dc](const std::wstring& value) {
+                    SIZE size{}; GetTextExtentPoint32W(dc, value.c_str(), static_cast<int>(value.size()), &size);
+                    return static_cast<int>(size.cx);
+                }, [dc](const std::wstring& value, int width) {
+                    RECT r{0, 0, width, 0}; DrawTextW(dc, value.c_str(), static_cast<int>(value.size()), &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+                    return static_cast<int>(r.bottom);
+                });
+            if (layout.shortCaption)
             {
-                std::wstring escaped; for (auto ch : caption) { if (ch == L'&') escaped += L'&'; escaped += ch; }
+                std::wstring escaped; for (auto ch : shortBack) { if (ch == L'&') escaped += L'&'; escaped += ch; }
                 SetWindowTextW(view.ErrorReturn, escaped.c_str());
             }
-            RECT buttonText{0,0,(std::max)(1,width-2*gap),0};
-            DrawTextW(dc,caption.c_str(),static_cast<int>(caption.size()),&buttonText,DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-            const int hb = stacked ? (std::max)(EnvFontCharHeight+14,static_cast<int>(buttonText.bottom)+14) : EnvFontCharHeight+14;
-            const int total=h1+hp+h2+4*gap+(stacked?2*hb+gap:hb);
-            int y=(std::max)(0,(static_cast<int>(rect.bottom-rect.top)-total)/2);
-            MoveWindow(view.ErrorHeading,x,y,width,h1,TRUE); y+=h1+gap;
-            MoveWindow(view.ErrorPath,x,y,width,hp,TRUE); y+=hp+gap;
-            MoveWindow(view.ErrorReason,x,y,width,h2,TRUE); y+=h2+2*gap;
-            MoveWindow(view.ErrorRetry,x,y,stacked?width:retryWidth,hb,TRUE);
-            MoveWindow(view.ErrorReturn,stacked?x:x+retryWidth+gap,stacked?y+hb+gap:y,stacked?width:backWidth,hb,TRUE);
+            const auto place = [](HWND control, const sally::ui::SyncErrorRect& r) { MoveWindow(control, r.x, r.y, r.width, r.height, TRUE); };
+            place(view.ErrorHeading, layout.heading); place(view.ErrorPath, layout.path); place(view.ErrorReason, layout.reason);
+            place(view.ErrorRetry, layout.retry); place(view.ErrorReturn, layout.back);
             SelectObject(dc,font); ReleaseDC(view.ErrorPane,dc);
             view.ErrorReturnDescription = FormatStrW(LoadStrW(IDS_SYNC_RETURN_FOLDER), failed->Accepted.Primary.c_str());
             TOOLINFOW tip{}; tip.cbSize = sizeof(tip); tip.hwnd = view.ErrorPane;
@@ -2800,8 +2662,6 @@ void CFolderTreeHost::Layout(CFilesWindow* panel)
         if (State->Main.GetActivePanel() == panel && GetForegroundWindow() == State->Main.HWindow) State->Main.FocusPanel(panel);
     if (wasError != error || frameChanged) State->Main.SetWindowTitle();
     panel->RepaintTabStrip();
-    // Render always hands off to Layout. Consume reveal intent only after the
-    // final geometry is installed, including a reused control's changed size.
     if (treeMode)
         if (auto* session = State->Find(panel)) State->ApplySelectionVisibility(*session);
     State->Caret(panel);
@@ -2869,12 +2729,10 @@ bool CFolderTreeHost::Notify(CFilesWindow* panel, NMHDR* header, LRESULT& result
         const auto* node = session->Model.Find(static_cast<std::uint64_t>(change->itemNew.lParam));
         if (!node || node->Path == tree::Root(node->Path)) return true;
         const auto path = node->Path;
-        // Shell data-object creation may pump COM/window messages too. Preserve
-        // the native source item throughout setup, not only inside DoDragDrop.
         BusyGuard busy(State->Busy), drag(State->Dragging);
         State->UpdateDragGeometry();
         ScopeExit geometry{[&]() { State->Dragging = drag.Previous; State->UpdateDragGeometry(); }};
-        ReleaseCapture(); // hand the TreeView's mouse tracking over to OLE
+        ReleaseCapture();
         if (sally::commands::TraceFocusEnabled()) sally::commands::TraceFocus(L"tree drag source=" + path);
         IDataObject* object = nullptr;
         if (SUCCEEDED(sally::clipboard::CreateShellSelectionDataObject(tree::Parent(path), {path}, &object)))
@@ -2988,8 +2846,7 @@ const wchar_t* CFolderTreeHost::DropDirectory(CFilesWindow* panel, POINTL point,
     if (changedHover && sally::commands::TraceFocusEnabled())
         sally::commands::TraceFocus(L"tree drop target=" + (node ? node->Path : L"<retired>") +
             L" error=" + std::to_wstring(node ? node->Error : 0) + L" effect=" + std::to_wstring(*effect));
-    if (!node || node->Error || ((node->Attributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
-        !tree::IsPlaceholder(node->Attributes, node->ReparseTag) && !node->Loaded))
+    if (!node || !tree::AcceptsDrop(*node))
     { *effect = DROPEFFECT_NONE; return nullptr; }
     panel->DropPathW = node->Path;
     TreeView_SelectDropTarget(view.Tree, hit.hItem);
@@ -3023,7 +2880,7 @@ bool CFolderTreeHost::Command(CFilesWindow* panel, unsigned command)
     if (command == IDC_TREE_RETRY)
     {
         if (CanRetrySynchronization(panel, panel->Tabs.ActiveTab().Id, false) && State->Main.GetActivePanel() != panel)
-            State->Main.ChangePanel(); // an explicit click on this endpoint authorizes foreground Retry
+            State->Main.ChangePanel();
         if (RetrySynchronization(panel, panel->Tabs.ActiveTab().Id)) return true;
         auto* session = State->Find(panel);
         if (!session) return false;
@@ -3066,7 +2923,6 @@ bool CFolderTreeHost::Command(CFilesWindow* panel, unsigned command)
         Layout(panel);
         return true;
     }
-    // Sorting preserves the provisional typing cursor and never publishes it.
     switch (command)
     {
     case CM_ACTIVENAME:
@@ -3094,11 +2950,8 @@ bool CFolderTreeHost::Command(CFilesWindow* panel, unsigned command)
             gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_TREE_ROOTOP));
             return true;
         }
-        // Shared folder controllers are dispatched by the ordinary panel handler.
         return false;
     }
-    // A newer explicit navigation supersedes preview without publishing an
-    // intermediate matched folder to the linked panel or history.
     switch (command)
     {
     case CM_ACTIVEROOTDIR:
@@ -3127,7 +2980,6 @@ bool CFolderTreeHost::Command(CFilesWindow* panel, unsigned command)
         return true;
     }
     }
-    // Path/location/tab commands adopt the search cursor before the existing controller.
     if (command != CM_TAB_TREE && command != CM_COMMAND_PALETTE && command != CM_MENU && command != CM_ACTIVEREFRESH &&
         command != CM_LEFTREFRESH && command != CM_RIGHTREFRESH && command != CM_CONTEXTMENU)
         FinishTyping(panel);
@@ -3182,11 +3034,7 @@ void CFolderTreeHost::Reconcile(const std::wstring& oldPath, const std::wstring&
         const auto oldIdentity = changedNode ? changedNode->Path : oldPath;
         const auto map = [&](const std::wstring& path)
         {
-            if (!created && !newPath.empty() && path.size() >= oldIdentity.size() &&
-                path.compare(0, oldIdentity.size(), oldIdentity) == 0 &&
-                (path.size() == oldIdentity.size() || path[oldIdentity.size()] == L'\\'))
-                return newPath + path.substr(oldIdentity.size());
-            return path;
+            return created ? path : tree::RelocatedPath(path, oldIdentity, newPath);
         };
         auto expansion = session.Model.ExpandedPaths();
         for (auto& path : expansion)
@@ -3198,8 +3046,6 @@ void CFolderTreeHost::Reconcile(const std::wstring& oldPath, const std::wstring&
                                    selected == oldPath && Configuration.TreeSelectNewFolder;
         if (selectCreated)
             selected = newPath;
-        // Model refresh and filesystem rebasing must not replace a newer
-        // pending navigation. Selecting this Tree's own F7 result is explicit.
         const auto identity = State->Endpoint(session.Owner, session.OwnerId);
         const auto* endpoint = State->Synchronization.Find(identity);
         const bool pendingNavigation = endpoint && endpoint->Desired.has_value();
@@ -3207,15 +3053,13 @@ void CFolderTreeHost::Reconcile(const std::wstring& oldPath, const std::wstring&
         {
             const auto accepted = endpoint->Accepted;
             const auto selectedId = session.Model.FindPath(previousSelection);
-            // Enumeration may have corrected a saved spelling. Resolve both
-            // paths before Clear, under the provider's per-directory case policy.
             const auto acceptedId = session.Model.FindPath(accepted.Primary);
             if (accepted.Kind != LocationKind::Disk || !accepted.Secondary.empty() || !selectedId || acceptedId != selectedId ||
                 !State->Synchronization.RebaseAccepted(identity, accepted, {LocationKind::Disk, selected, {}}))
             {
                 session.Error = accepted.Primary + L": " + LoadStrW(IDS_TREE_UNAVAILABLE);
                 session.NeedsRender = true;
-                continue; // retain the accepted model and the valid pending read
+                continue;
             }
         }
         State->Service.Cancel(session.Key, session.Lifetime);

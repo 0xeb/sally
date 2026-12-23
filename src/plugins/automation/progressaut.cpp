@@ -13,6 +13,7 @@
 */
 
 #include "precomp.h"
+#include "common/IModuleLoader.h"
 #include "salamander_h.h"
 #include "progressaut.h"
 #include "lang\lang.rh"
@@ -37,7 +38,7 @@ CSalamanderProgressAutomation::CSalamanderProgressAutomation(CSalamanderForOpera
     m_nTotalPos.SetUI64(0);
 
     WCHAR szDefTitle[64];
-    LoadStringW(g_hLangInst, IDS_PROGRESSTITLE, szDefTitle, _countof(szDefTitle));
+    LoadStringResourceTo(g_hLangInst, IDS_PROGRESSTITLE, szDefTitle, _countof(szDefTitle));
     m_strTitle = szDefTitle;
 }
 

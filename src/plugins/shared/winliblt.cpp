@@ -11,7 +11,12 @@
 //****************************************************************************
 
 #include "precomp.h"
-#include "LocalizedPropertySheet.h"
+#include "common/SalTime.h"
+#include "common/SalLanguageUi.h"
+#include "common/IModuleLoader.h"
+#if defined(_WIN32) && defined(ENABLE_PROPERTYDIALOG)
+#include "LocalizedPropertySheet.h" // native comctl32 chrome; Qt owns property-sheet fonts on POSIX
+#endif
 //#include <windows.h>
 #ifdef _MSC_VER
 #include <crtdbg.h>
@@ -480,15 +485,13 @@ INT_PTR
 CDialog::Execute()
 {
     Modal = TRUE;
-    return DialogBoxParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
-                          (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    return SalDialogBoxParam(Modul, ResID, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 HWND CDialog::Create()
 {
     Modal = FALSE;
-    return CreateDialogParamW(Modul, MAKEINTRESOURCEW(ResID), Parent,
-                             (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
+    return SalCreateDialogParam(Modul, ResID, Parent, (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -733,9 +736,11 @@ CPropSheetPage::CreatePropSheetPage()
 {
     PROPSHEETPAGEW psp;
     psp.dwSize = sizeof(PROPSHEETPAGEW);
-    psp.dwFlags = Flags;
-    psp.hInstance = Modul;
-    psp.pszTemplate = MAKEINTRESOURCEW(ResID);
+    psp.dwFlags = Flags | PSP_DLGINDIRECT; // the template as the module loader serves it
+    psp.hInstance = gModuleLoader->ResourceInstance(Modul);
+    psp.pResource = SalDialogTemplate(Modul, ResID);
+    if (psp.pResource == NULL)
+        return NULL;
     psp.hIcon = Icon;
     psp.pszTitle = Title.has_value() ? Title->c_str() : NULL;
     psp.pfnDlgProc = CPropSheetPage::CPropSheetPageProc;
@@ -750,10 +755,12 @@ CPropSheetPage::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg)
     {
+#ifdef _WIN32
     case sally::ui::PropertySheetLanguageFontMessage:
         if (ParentDialog && ParentDialog->LanguageFont) ParentDialog->LanguageFont->Apply(Parent);
         PluginDarkMode_ApplyDialogTheme(Parent);
         return TRUE;
+#endif
     case WM_INITDIALOG:
     {
         ParentDialog->HWindow = Parent;
@@ -895,7 +902,9 @@ CPropSheetPage::CPropSheetPageProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
                 return TRUE;
             }
             PluginDarkMode_ApplyTitleBar(hwndDlg);
+#ifdef _WIN32
             PostMessageW(hwndDlg, sally::ui::PropertySheetLanguageFontMessage, 0, 0);
+#endif
             dlg->NotifDlgJustCreated(); // introduced as a place to adjust dialog layout
         }
         break;
@@ -981,13 +990,15 @@ CPropertyDialog::Execute()
             At(i)->ParentDialog = this;
         }
         psh.pfnCallback = Callback;
+#ifdef _WIN32
         sally::ui::PropertySheetLanguageFont font;
         const auto previous = LanguageFont;
         LanguageFont = (Flags & PSH_MODELESS) ? nullptr : &font;
         struct Restore { sally::ui::PropertySheetLanguageFont*& Target; sally::ui::PropertySheetLanguageFont* Previous;
             ~Restore() { Target = Previous; } } restore{LanguageFont, previous};
+#endif
         INT_PTR ret = PropertySheetW(&psh);
-        delete[] pages;
+        delete[] pages; // new HPROPSHEETPAGE[Count]
         return ret;
     }
     else
@@ -1130,20 +1141,31 @@ BOOL CWindowQueue::CloseAllWindows(BOOL force, int waitTime, int forceWaitTime)
     BroadcastMessage(WM_CLOSE, 0, 0);
 
     // wait until/if they close
-    DWORD ti = GetTickCount();
+    DWORD ti = SalGetTickCount();
     DWORD w = force ? forceWaitTime : waitTime;
     while ((w == INFINITE || w > 0) && !Empty())
     {
-        DWORD t = GetTickCount() - ti;
+        DWORD t = SalGetTickCount() - ti;
         if (w == INFINITE || t < w) // should we keep waiting
         {
+#ifdef SAL_POSIX_PLUGIN
+            // a portable plugin's windows run on the program's UI thread: waiting there lets them close
             if (w == INFINITE || 50 < w - t)
-                Sleep(50);
+                SalPluginSleep(50);
             else
             {
-                Sleep(w - t);
+                SalPluginSleep(w - t);
                 break;
             }
+#else
+            if (w == INFINITE || 50 < w - t)
+                SalSleep(50);
+            else
+            {
+                SalSleep(w - t);
+                break;
+            }
+#endif
         }
         else
             break;

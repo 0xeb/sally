@@ -17,7 +17,7 @@
 
 #include "tar.rh"
 #include "tar.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "../shared/plugin_local_path.h"
 
 //********************************************************
@@ -32,7 +32,7 @@ CDecompressFile::CreateInstance(const wchar_t* fileName, DWORD inputOffset, CQua
     // open the input file
     std::wstring ioPath;
     HANDLE file = PreparePluginLocalPathForIo(fileName, ioPath)
-                      ? CreateFileW(ioPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                      ? gFileSystem->CreateFile(ioPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                     FILE_FLAG_SEQUENTIAL_SCAN, NULL)
                       : INVALID_HANDLE_VALUE;
     if (file == INVALID_HANDLE_VALUE)
@@ -45,10 +45,11 @@ CDecompressFile::CreateInstance(const wchar_t* fileName, DWORD inputOffset, CQua
     }
     if (inputOffset != 0)
     {
-        if (SetFilePointer(file, inputOffset, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+        const FileResult seek = gFileSystem->SeekHandle(file, inputOffset, FILE_BEGIN, NULL);
+        if (!seek.success)
         {
-            int err = GetLastError();
-            CloseHandle(file);
+            int err = seek.errorCode;
+            gFileSystem->CloseFileHandle(file);
             std::wstring txtbuf = LangStr(IDS_GZERR_SEEK).c_str();
             txtbuf += SPLGetErrorTextOwned(SalamanderGeneral, err);
             SalamanderGeneral->ShowMessageBox(txtbuf.c_str(), LangStr(IDS_GZERR_TITLE).c_str(), MSGBOX_ERROR);
@@ -61,12 +62,12 @@ CDecompressFile::CreateInstance(const wchar_t* fileName, DWORD inputOffset, CQua
     {
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_ERR_MEMORY).c_str(), LangStr(IDS_GZERR_TITLE).c_str(),
                                           MSGBOX_ERROR);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return NULL;
     }
     // read the first block of data
     DWORD read;
-    if (!ReadFile(file, buffer, BUFSIZE, &read, NULL))
+    if (!gFileSystem->ReadFromHandle(file, buffer, BUFSIZE, &read).success)
     {
         // read error
         int err = GetLastError();
@@ -74,7 +75,7 @@ CDecompressFile::CreateInstance(const wchar_t* fileName, DWORD inputOffset, CQua
         txtbuf += SPLGetErrorTextOwned(SalamanderGeneral, err);
         SalamanderGeneral->ShowMessageBox(txtbuf.c_str(), LangStr(IDS_GZERR_TITLE).c_str(), MSGBOX_ERROR);
         free(buffer);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return NULL;
     }
     //
@@ -123,7 +124,7 @@ CDecompressFile::CreateInstance(const wchar_t* fileName, DWORD inputOffset, CQua
             SalamanderGeneral->ShowMessageBox(LoadErr(archive->GetErrorCode(), archive->GetLastErr()), LangStr(IDS_GZERR_TITLE).c_str(), MSGBOX_ERROR);
             delete archive;
         }
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         free(buffer);
         return NULL;
     }
@@ -139,9 +140,9 @@ CDecompressFile::CDecompressFile(const wchar_t* filename, HANDLE file, unsigned 
     if (CQuadWord(0, 0) == inputSize)
     {
         // determine the file size
-        DWORD SizeLow, SizeHigh;
-        SizeLow = GetFileSize(File, &SizeHigh);
-        InputSize.Set(SizeLow, SizeHigh);
+        uint64_t size = 0; // a failed query leaves 0 (GetFileSize gave INVALID_FILE_SIZE)
+        gFileSystem->GetHandleFileSize(File, &size);
+        InputSize.Set((DWORD)size, (DWORD)(size >> 32));
     }
     else
     {
@@ -155,7 +156,7 @@ CDecompressFile::~CDecompressFile()
     if (FreeBufAndFile)
     {
         if (File != INVALID_HANDLE_VALUE)
-            CloseHandle(File);
+            gFileSystem->CloseFileHandle(File);
         if (Buffer != NULL)
             free(Buffer);
     }
@@ -211,7 +212,7 @@ CDecompressFile::FReadBlock(unsigned int number)
             read = (DWORD)(InputSize.Value - StreamPos.Value);
         }
 
-        if (!ReadFile(File, DataEnd, read, &read, NULL))
+        if (!gFileSystem->ReadFromHandle(File, DataEnd, read, &read).success)
         {
             // read error
             Ok = FALSE;
@@ -256,7 +257,7 @@ CDecompressFile::FReadByte()
             ErrorCode = IDS_ERR_EOF;
             return 0;
         }
-        if (!ReadFile(File, DataStart, BUFSIZE, &read, NULL))
+        if (!gFileSystem->ReadFromHandle(File, DataStart, BUFSIZE, &read).success)
         {
             // read error
             Ok = FALSE;
@@ -461,11 +462,11 @@ void CZippedFile::GetFileInfo(FILETIME& lastWrite, CQuadWord& fileSize, DWORD& f
     // there is no way to determine the file size in the archive without decompression - return zero
     fileSize.Set(0, 0);
     // take the rest from the archive file
-    BY_HANDLE_FILE_INFORMATION fileinfo;
-    if (GetFileInformationByHandle(File, &fileinfo))
+    HandleInformation fileinfo;
+    if (gFileSystem->QueryHandleInformation(File, fileinfo).success)
     {
-        lastWrite = fileinfo.ftLastWriteTime;
-        fileAttr = fileinfo.dwFileAttributes;
+        lastWrite = SalToFileTime(fileinfo.lastWriteTime);
+        fileAttr = fileinfo.attributes;
     }
     else
     {

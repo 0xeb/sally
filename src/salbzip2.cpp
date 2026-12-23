@@ -2,10 +2,22 @@
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#if defined(SALLY_PLUGIN_COMPRESSION_STANDALONE)
+#include "qt/platform/plugins/QtPluginSdk.h"
+#include "plugins/shared/spl_bzip2.h"
+#else
 #include "precomp.h"
 
 #include "plugins.h"
+#endif
 #include "bzip2/bzlib.h"
+
+#if defined(SALLY_PLUGIN_COMPRESSION_STANDALONE)
+#include <cstdlib>
+
+// BZ_NO_STDIO: a broken invariant inside the library, not bad data; it must not return
+extern "C" void bz_internal_error(int) { abort(); }
+#endif
 
 //
 // ****************************************************************************
@@ -111,9 +123,13 @@ int CSalamanderBZIP2::DecompressEnd(CSalBZIP2* bzip2Info)
 // CSalamanderGeneral
 //
 
+#if defined(SALLY_PLUGIN_COMPRESSION_STANDALONE)
+CSalamanderBZIP2Abstract* SallyPluginBZIP2() { return &SalamanderBZIP2; }
+#else
 CSalamanderBZIP2Abstract*
 CSalamanderGeneral::GetSalamanderBZIP2()
 {
     CALL_STACK_MESSAGE_NONE
     return &SalamanderBZIP2;
 }
+#endif

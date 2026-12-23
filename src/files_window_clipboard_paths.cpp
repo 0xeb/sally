@@ -3,9 +3,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PaneQuickRename.h"
+
+#include "common/IEnvironment.h"
+
+#include "common/IPathService.h"
 
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
+#include "common/ChangeDirectoryPath.h"
 #include "common/IClipboard.h"
 #include "common/fsutil.h"
 #include "common/Win32ClipboardFileDropSource.h"
@@ -37,6 +43,7 @@ extern "C"
 #include "shexreg.h"
 }
 #include "salshlib.h"
+#include "common/ui/PanelLayout.h"
 
 static void TrimSpacesFromBothSidesW(std::wstring& path)
 {
@@ -60,15 +67,7 @@ static void CutDoubleQuotesFromBothSidesW(std::wstring& path)
 
 static BOOL IsFileURLPathW(const std::wstring& path)
 {
-    const wchar_t* s = path.c_str();
-    while (*s != 0 && *s <= L' ')
-        s++;
-
-    const wchar_t* name = s;
-    while (*s != 0 && *s != L':' && s - name < 4)
-        s++;
-
-    return *s == L':' && s - name == 4 && _wcsnicmp(name, L"file", 4) == 0;
+    return ChangeDirIsFileUrl(path) ? TRUE : FALSE;
 }
 
 BOOL PostProcessPathFromUserW(HWND parent, std::wstring& path)
@@ -81,28 +80,19 @@ BOOL PostProcessPathFromUserW(HWND parent, std::wstring& path)
 
     if (IsFileURLPathW(path))
     {
-        PWSTR urlPath = NULL;
-        if (PathCreateFromUrlAlloc(path.c_str(), &urlPath, 0) != S_OK || urlPath == NULL)
+        std::wstring localPath;
+        if (!gPathService->QueryPathFromFileUrl(path.c_str(), localPath).success)
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORCHANGINGDIR), LoadStrW(IDS_THEPATHISINVALID));
             return FALSE;
         }
-        path.assign(urlPath);
-        LocalFree(urlPath);
+        path.swap(localPath);
     }
     else if (IsPluginFSPath(path.c_str()))
         return TRUE;
 
-    DWORD expandedLen = ExpandEnvironmentStringsW(path.c_str(), NULL, 0);
-    if (expandedLen == 0)
-    {
-        TRACE_E("ExpandEnvironmentStringsW failed.");
-        return FALSE;
-    }
-
-    std::wstring expandedPath(expandedLen, L'\0');
-    DWORD auxRes = ExpandEnvironmentStringsW(path.c_str(), &expandedPath[0], expandedLen);
-    if (auxRes == 0 || auxRes > expandedLen)
+    std::wstring expandedPath;
+    if (!gEnvironment->ExpandEnvironmentStrings(path.c_str(), expandedPath).success)
     {
         TRACE_E("ExpandEnvironmentStringsW failed.");
         return FALSE;
@@ -173,21 +163,20 @@ BOOL SafeInvokeCommand(IContextMenu2* menu, CMINVOKECOMMANDINFO& ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower thread's priority to prevent a confused shell extension from hogging the CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     BOOL ret = FALSE;
-    __try
+    SAL_TRY
     {
         ret = menu->InvokeCommand(&ici) == S_OK;
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 6))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 6))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
     return ret;
 }
 
@@ -257,16 +246,16 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const wchar_t* 
         if (!onlyLinks && !onlyTest && IsFakeDataObject(dataObj, NULL, NULL) && SalShExtSharedMemView != NULL)
         { // Salamander "fake" data object on the clipboard -> paste files/directories from the archive
             BOOL pasteFromOurData = FALSE;
-            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+            SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
             if ((SalShExtSharedMemView->StateFlags & SALSHEXT_STATE_PASTE_ACTIVE) != 0 &&
-                SalShExtSharedMemView->SalamanderMainWndPID == GetCurrentProcessId() &&
-                SalShExtSharedMemView->SalamanderMainWndTID == GetCurrentThreadId() &&
+                SalShExtSharedMemView->SalamanderMainWndPID == gProcess->GetCurrentProcessId() &&
+                SalShExtSharedMemView->SalamanderMainWndTID == SalGetCurrentThreadId() &&
                 SalShExtSharedMemView->PastedDataID == SalShExtPastedData.GetDataID())
             {
                 pasteFromOurData = TRUE;
-                SalShExtSharedMemView->ClipDataObjLastGetDataTime = GetTickCount() - 60000; // probably no longer needed on W2K+: set last GetData() time one minute back to ensure smooth Release of the data object
+                SalShExtSharedMemView->ClipDataObjLastGetDataTime = SalGetTickCount() - 60000; // probably no longer needed on W2K+: set last GetData() time one minute back to ensure smooth Release of the data object
             }
-            ReleaseMutex(SalShExtSharedMemMutex);
+            SalReleaseMutex(SalShExtSharedMemMutex);
 
             if (pasteFromOurData)
             {
@@ -329,8 +318,8 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const wchar_t* 
 
         BOOL ownRutine = FALSE; // are we able to do it ourselves?
         IEnumFORMATETC* enumFormat;
-        UINT cfIdList = RegisterClipboardFormat(CFSTR_SHELLIDLIST);
-        UINT cfFileContent = RegisterClipboardFormat(CFSTR_FILECONTENTS);
+        UINT cfIdList = gClipboard->RegisterFormat(CFSTR_SHELLIDLIST);
+        UINT cfFileContent = gClipboard->RegisterFormat(CFSTR_FILECONTENTS);
         if (dataObj->EnumFormatEtc(DATADIR_GET, &enumFormat) == S_OK)
         {
             FORMATETC formatEtc;
@@ -479,7 +468,7 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const wchar_t* 
                 // because the operation runs in another thread there's no chance to ensure proper refresh,
                 // so we post at least one, maybe it will help...;
                 // 1/10 of a second to execute the operation or at least part of it
-                Sleep(100);
+                SalSleep(100);
                 // announce a change in the target directory and its subdirectories
                 MainWindow->PostChangeOnPathNotificationW(GetPathW(), TRUE);
                 // post refreshes to both panels (unless they auto-refresh - it won't reach FS panels)
@@ -487,12 +476,12 @@ BOOL CFilesWindow::ClipboardPaste(BOOL onlyLinks, BOOL onlyTest, const wchar_t* 
                 {
                     // another 1/3 second for the operation or at least part of it; at least one panel
                     // is not refreshed - "worth" spending user's time
-                    Sleep(300);
+                    SalSleep(300);
 
-                    HANDLES(EnterCriticalSection(&TimeCounterSection));
+                    TimeCounterSection.Enter();
                     int t1 = MyTimeCounter++;
                     int t2 = MyTimeCounter++;
-                    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                    TimeCounterSection.Leave();
                     if (!MainWindow->LeftPanel->AutomaticRefresh)
                     {
                         PostMessage(MainWindow->LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
@@ -680,9 +669,9 @@ void CFilesWindow::ChangeFilter(BOOL disable)
         {
             FilterEnabled = FALSE;
         }
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
         UpdateFilterSymbol();
         DirectoryLineSetText();
@@ -698,7 +687,7 @@ BOOL CFilesWindow::OnLButtonDown(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
     KillQuickRenameTimer(); // prevent possible opening of QuickRenameWindow
     LButtonDown.x = LOWORD(lParam);
     LButtonDown.y = HIWORD(lParam);
-    LButtonDownTime = GetTickCount();
+    LButtonDownTime = SalGetTickCount();
     DragBoxLeft = 1;
     FocusedSinceClick = FALSE;
 
@@ -841,14 +830,17 @@ BOOL CFilesWindow::OnLButtonUp(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
         int y = HIWORD(lParam);
         RECT labelRect;
         int index = GetIndex(x, y, FALSE, &labelRect);
-        if (index >= 0 && index < Dirs->Count + Files->Count && index == FocusedIndex &&
-            x >= labelRect.left && x < labelRect.right &&
-            y >= labelRect.top && y < labelRect.bottom)
+        const bool onCaretLabel = index >= 0 && index < Dirs->Count + Files->Count && index == FocusedIndex &&
+                                  x >= labelRect.left && x < labelRect.right &&
+                                  y >= labelRect.top && y < labelRect.bottom;
+        // the slow second click's rule and delay (common/PaneQuickRename.h, shared with the Qt panes)
+        if (PaneQuickRenameArms(BeginDragDrop != FALSE, FocusedSinceClick != FALSE, Configuration.ClickQuickRename != FALSE,
+                                Configuration.SingleClick != FALSE, onCaretLabel))
         {
             QuickRenameIndex = index;
             QuickRenameRect = labelRect;
             QuickRenameTimer = SetTimer(GetListBoxHWND(), IDT_QUICKRENAMEBEGIN,
-                                        GetDoubleClickTime() + 10, NULL);
+                                        PaneQuickRenameDelay(GetDoubleClickTime()), NULL);
         }
     }
 
@@ -925,7 +917,7 @@ BOOL CFilesWindow::OnRButtonDown(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
 
     LButtonDown.x = LOWORD(lParam);
     LButtonDown.y = HIWORD(lParam);
-    LButtonDownTime = GetTickCount();
+    LButtonDownTime = SalGetTickCount();
     DragBoxLeft = 0;
     MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
     if (Dirs->Count + Files->Count == 0)
@@ -1063,7 +1055,7 @@ BOOL CFilesWindow::OnRButtonUp(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                 }
             }
 
-            UserWorkedOnThisPath = TRUE;
+            UserWorkedOnThisPath.Mark();
             ShellAction(this, saContextMenu);
         }
         else
@@ -1075,7 +1067,7 @@ BOOL CFilesWindow::OnRButtonUp(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                 UpdateWindow(MainWindow->HWindow);
             }
 
-            UserWorkedOnThisPath = TRUE;
+            UserWorkedOnThisPath.Mark();
             ShellAction(this, saContextMenu, FALSE, TRUE, TRUE); // menu only for the panel (click was outside any listed items)
         }
         *lResult = 0;
@@ -1101,7 +1093,7 @@ BOOL CFilesWindow::IsDragDropSafe(int x, int y)
         return TRUE;
 
     // enough time has passed since the start of dragging
-    if ((int)(GetTickCount() - LButtonDownTime) > Configuration.DragDropMinTime)
+    if ((int)(SalGetTickCount() - LButtonDownTime) > Configuration.DragDropMinTime)
         return TRUE;
 
     return FALSE;
@@ -1122,9 +1114,9 @@ void CFilesWindow::OfferArchiveUpdateIfNeededAux(HWND parent, int textID, BOOL* 
         // package the changed files, prepare them for further use
         BOOL someFilesChanged;
         UnpackedAssocFiles.CheckAndPackAndClear(parent, &someFilesChanged, archMaybeUpdated);
-        SetEvent(ExecuteAssocEvent); // trigger file cleanup
+        SalSetEvent(ExecuteAssocEvent); // trigger file cleanup
         DiskCache.WaitForIdle();
-        ResetEvent(ExecuteAssocEvent); // end file cleanup
+        SalResetEvent(ExecuteAssocEvent); // end file cleanup
 
         // if edited files might be in the disk cache, drop them to ensure they are re-extracted when accessed again
         if (someFilesChanged)
@@ -1161,10 +1153,10 @@ void CFilesWindow::OfferArchiveUpdateIfNeeded(HWND parent, int textID, BOOL* arc
         // refresh ... so they have to press F5 again (this could be handled via PostMessage(uMsg,
         // wParam, lParam), but it's better if the user checks the selection in the panel first and then presses F5 again)
         // this is a very marginal case, so this should be sufficient
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
         int t2 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
 
         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
         if (otherPanelArchMaybeUpdated)
@@ -1226,7 +1218,7 @@ BOOL CFilesWindow::OnMouseMove(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                         ImageList_BeginDrag(hDragIL, 0, dxHotspot, dyHotspot);
                         ImageDragBegin(imgWidth, imgHeight, dxHotspot, dyHotspot);
 
-                        UserWorkedOnThisPath = TRUE;
+                        UserWorkedOnThisPath.Mark();
                         ShellAction(this, DragDropLeftMouseBtn ? saLeftDragFiles : saRightDragFiles);
 
                         ImageDragEnd();
@@ -1240,7 +1232,7 @@ BOOL CFilesWindow::OnMouseMove(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
                     {
                         if (Configuration.UseDragDropMinTime)
                         {
-                            SetTimer(GetListBoxHWND(), IDT_DRAGDROPTESTAGAIN, Configuration.DragDropMinTime - (GetTickCount() - LButtonDownTime) + 10, NULL);
+                            SetTimer(GetListBoxHWND(), IDT_DRAGDROPTESTAGAIN, Configuration.DragDropMinTime - (SalGetTickCount() - LButtonDownTime) + 10, NULL);
                         }
                     }
                 }
@@ -1354,7 +1346,7 @@ BOOL CFilesWindow::CanBeFocused()
     if (MainWindow && MainWindow->FolderTrees)
         if (const HWND tree = MainWindow->FolderTrees->FocusWindow(this))
             GetClientRect(MainWindow->FolderTrees->HasErrorView(this) ? GetParent(tree) : tree, &r);
-    return (r.right - r.left >= MIN_PANELWIDTH);
+    return PanelCanBeFocused(r.right - r.left); // common/ui/PanelLayout.h, shared with the Qt frontend
 }
 
 BOOL CFilesWindow::OnTimer(WPARAM wParam, LPARAM lParam, LRESULT* lResult)
@@ -1823,18 +1815,9 @@ BOOL CopyUNCPathToClipboardW(const wchar_t* path, const wchar_t* name, BOOL isDi
     if (buff.length() >= 2 && buff[1] == L':')
     {
         wchar_t localRoot[3] = {buff[0], L':', 0};
-        std::vector<wchar_t> remote(1024);
-        DWORD remoteSize = (DWORD)remote.size();
-        DWORD err = WNetGetConnectionW(localRoot, remote.data(), &remoteSize);
-        if (err == ERROR_MORE_DATA && remoteSize > remote.size())
+        std::wstring mapped;
+        if (gNetworkResources->GetConnection(localRoot, mapped) == NO_ERROR)
         {
-            remote.resize(remoteSize);
-            remoteSize = (DWORD)remote.size();
-            err = WNetGetConnectionW(localRoot, remote.data(), &remoteSize);
-        }
-        if (err == NO_ERROR)
-        {
-            std::wstring mapped(remote.data());
             SalPathAddBackslashW(mapped);
             if (buff.length() > 3)
             {
@@ -2053,9 +2036,9 @@ BOOL BuildPanelColumnsTemplate(TDirectArray<CColumn>& ColumnsTemplate, CViewTemp
         // so that tests like CFilesWindow::IsExtensionInSeparateColumn work correctly
         CColumn column;
         column.CustomData = 0;
-        lstrcpyW(column.Name, LoadStrW(IDS_COLUMN_NAME_NAME));
+        SalStrCopy(column.Name, LoadStrW(IDS_COLUMN_NAME_NAME));
         column.Name[wcslen(column.Name) + 1] = 0; // two nulls at the end (the text "Ext" is after the name, avoid trouble if searched there)
-        lstrcpyW(column.Description, LoadStrW(IDS_COLUMN_DESC_NAME));
+        SalStrCopy(column.Description, LoadStrW(IDS_COLUMN_DESC_NAME));
         column.Description[wcslen(column.Description) + 1] = 0; // two nulls at the end (the description "Ext" is after the name, avoid trouble if searched there)
         column.GetText = NULL;
         column.SupportSorting = 1;
@@ -2090,8 +2073,8 @@ BOOL BuildPanelColumnsTemplate(TDirectArray<CColumn>& ColumnsTemplate, CViewTemp
         // the Name column (i==0) is always visible
         if (i == 0 || ViewTemplate->Flags & item->Flag)
         {
-            lstrcpyW(column.Name, LoadStrW(item->NameResID));
-            lstrcpyW(column.Description, LoadStrW(item->DescResID));
+            SalStrCopy(column.Name, LoadStrW(item->NameResID));
+            SalStrCopy(column.Description, LoadStrW(item->DescResID));
             if (i == 0) // column "Name"
             {
                 if ((ViewTemplate->Flags & VIEW_SHOW_EXTENSION) == 0) // "Ext" is part of the "Name" column, the name and description of the "Ext" column are after the terminating null of the name and description

@@ -1,0 +1,80 @@
+{
+  "format": "sally-lang/1",
+  "module": "pak",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\pak.atp", "textVersion": "1.71", "version": "1,7,1,180"},
+  "strings": {
+    "IDS_PAK_ERROPEN": {"text": "Nie je možné otvoriť súbor: %s", "translated": true},
+    "IDS_PAK_ERRINIT": {"text": "Nie je možné inicializovať paklib rozhranie. Jeden súbor je už otvorený.", "translated": true},
+    "IDS_PAK_ERROPEN2": {"text": "Nie je možné otvoriť súbor. Jeden súbor je už otvorený.", "translated": true},
+    "IDS_PAK_ERRGETFILESIZE": {"text": "Nie je možné zistiť veľkosť súboru: %s", "translated": true},
+    "IDS_PAK_INVLAIDDATA": {"text": "Neplatný formát dát.", "translated": true},
+    "IDS_PAK_LOWMEMORY": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_PAK_CENTRDIR": {"text": "aktuálny hlavný PAK adresár", "translated": true},
+    "IDS_PAK_ERRSETFILEPTR": {"text": "Nie je možné nastaviť ukazovateľ súboru: %s", "translated": true},
+    "IDS_PAK_ERRREADFILE": {"text": "Nie je možné čítať zo súboru: %s", "translated": true},
+    "IDS_PAK_ERRGETFILEPTR": {"text": "Nie je možné získať ukazovateľ súboru: %s", "translated": true},
+    "IDS_PAK_ERRWRITEFILE": {"text": "Nie je možné zapisovať do súboru: %s", "translated": true},
+    "IDS_PAK_TOOLONGNAME": {"text": "Nie je možné pridať súbor, kvôli príliš dlhému názvu.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "PAK", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_ERRLIST": {"text": "Nie je možné pridať súbor do výpisu.", "translated": true},
+    "IDS_ERRLOADPAKLIB": {"text": "Nie je možné načítať paklib.dll alebo získať procesnú adresu: ", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahovanie PAK archívu - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pripravujem dáta...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahujem...", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahujem: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nie je možné dokončiť operáciu, kvôli príliš dlhému názvu cesty.", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Nie je možné nastaviť ukazovateľ súboru: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Nie je možné získať ukazovateľ súboru: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Nie je možné zapisovať do súboru:", "translated": true},
+    "IDS_ERROPEN": {"text": "Nie je možné otvoriť súbor: ", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nie je možné dokončiť operáciu, kvôli príliš dlhej maske.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Odstraňujem z PAK archívu - %s", "translated": true},
+    "IDS_DELFILES": {"text": "odstraňujem...", "translated": true},
+    "IDS_DELETING": {"text": "odstraňujem: ", "translated": true},
+    "IDS_CANCELING": {"text": "rušenie operácie, čakajte prosím...", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Komprimácia PAK archívu - %s", "translated": true},
+    "IDS_TOOLARGE": {"text": "Nie je možné pridať súbor: Súbor je príliš veľký.", "translated": true},
+    "IDS_ADDFILES": {"text": "Komprimujem...", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Nie je možné pridať súbor, kvôli príliš dlhému názvu.", "translated": true},
+    "IDS_PACKING": {"text": "komprimujem: ", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Nie je možné čítať zo súboru: ", "translated": true},
+    "IDS_ERRCONNECT": {"text": "Nie je možné pripojiť plugin k Sally.", "translated": true},
+    "IDS_OPTIMIZING": {"text": "optimalizácia, čakajte prosím...", "translated": true},
+    "IDS_OPTPROGTITLE": {"text": "Optimalizácia PAK archívu - %s", "translated": true},
+    "IDS_NEEDOPT": {
+      "text": "Odstránenie súborov bolo úspešne dokončené. Môže byť potrebné spustiť PAK optimalizáciu z ponuky PAK pluginu, aby nedošlo k plytvaniu miestom na disku.",
+      "translated": true
+    },
+    "IDS_MENUOPTIMIZE": {"text": "&Optimalizovať PAK", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ľutujeme, plugin vypršal. Prosím skontrolujte našu webovú stránku kvôli novšej verzii.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prehliada a extrahuje Quake PAK archívy.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true}
+  },
+  "dialogs": {
+    "IDD_OPTIMIZE": {
+      "caption": "Optimalizácia PAK archívu",
+      "translated": true,
+      "size": [223, 73],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Veľkosť platných dát:", "translated": true, "rect": [8, 9, 75, 8]},
+        "IDC_VALIDSIZE": {"text": "", "translated": true, "rect": [93, 9, 118, 8]},
+        "IDC_STATIC_2": {"text": "Celková veľkosť súboru:", "translated": true, "rect": [8, 20, 84, 8]},
+        "IDC_TOTALSIZE": {"text": "", "translated": true, "rect": [93, 20, 118, 8]},
+        "IDC_STATIC_3": {"text": "Prebytočné miesto:", "translated": true, "rect": [8, 31, 66, 8]},
+        "IDC_WASTEDSPACE": {"text": "", "translated": true, "rect": [93, 31, 118, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 44, 207, 1]},
+        "IDOK": {"text": "Optimalizovať", "translated": true, "rect": [48, 53, 60, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [114, 53, 60, 14]}
+      }
+    }
+  }
+}

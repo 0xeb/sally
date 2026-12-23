@@ -1,0 +1,137 @@
+{
+  "format": "sally-lang/1",
+  "module": "uniso",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\uniso.atp", "textVersion": "1.37", "version": "1,3,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnISO", "translated": true},
+    "IDS_CANT_OPEN": {"text": "A fájl nem nyitható meg.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Nem meghatározható hiba.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "ISO archívum kibontása", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Hiba az archívum kibontásakor.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "A fájl nem kezelhető.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Kevés memória.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "CD/DVD ISO képfájlok böngészése és kibontása.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Az ideiglenes mappa nem hozható létre.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Az ideiglenes fájl nem törölhető.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Ismeretlen fájl formátum vagy nem érvényes ISO kép.\n\nHa biztos benne, hogy ez érvényes ISO kép, nyisson egy hibajegyet itt: https://github.com/0xeb/sally/issues és segítsen támogatni ezt a formátumot.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "A fájl nem nyitható meg: '%s'.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Ideiglenes fájl létrehozása sikertelen.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "A fájl attribútum nem állítható be.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "A(z) '%s' mappa nem hozható létre.", "translated": true},
+    "IDS_YES": {"text": "Igen", "translated": true},
+    "IDS_NO": {"text": "Nem", "translated": true},
+    "IDS_ERROR": {"text": "Hiba", "translated": true},
+    "IDS_WARNING": {"text": "Figyelem", "translated": true},
+    "IDS_ERROR_OPENING_MULTISESSION": {
+      "text": "Hiba lépett fel a többmenetes kép olvasásakor.\n\nCsak a helyesen olvasott menetek jelennek meg.",
+      "translated": true
+    },
+    "IDS_UNKNOWN_TRACK_TYPE": {"text": "Ismeretlen sáv típus.", "translated": true},
+    "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": {
+      "text": "Ismeretlen kiosztási stratégia (%d).\n\nNyisson egy hibajegyet itt: https://github.com/0xeb/sally/issues és segítsen kijavítani ezt a problémát.",
+      "translated": true
+    },
+    "IDS_CCD_BAD_FORMAT": {"text": "Rossz formátumú .CCD fájl.\n\nA megjelenített kép hiányos.", "translated": true},
+    "IDS_CCD_MISSING": {"text": "Hiányzó .CCD fájl.\n\nA megjelenített kép hiányos.", "translated": true},
+    "IDS_ERROR_READING_SECTOR": {"text": "A szektor nem olvasható: #%08X.", "translated": true},
+    "IDS_UDF_INVALID_TAG_ID": {"text": "Érvénytelen UDF Tag ID.", "translated": true},
+    "IDS_ERROR_LISTING_IMAGE": {"text": "Mappa szerkezet olvasási hiba a szektorban: #%08X.\n\nHiányos tartalmú ISO kép.", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Belső plugin hiba.", "translated": true},
+    "IDS_UDF_ERROR_READING_VAT": {"text": "Virtuális kiosztási tábla olvasási hiba a szektorban: #%08X.", "translated": true},
+    "IDS_UDF_MISSING_VAT": {"text": "Hiányzó virtuális kiosztási tábla.", "translated": true},
+    "IDS_UDF_BAD_ROOT_ICB": {"text": "Rossz ICB gyökér.\n\nA mappa szerkezet nem olvasható.", "translated": true},
+    "IDS_UDF_ICB_AND_FILESIZE_MISMATCH": {
+      "text": "A(z) \"%s\" fájl nem bontható ki.\n\nEltérés van a fájlméret és az ICB blokkok között.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_TRACK": {"text": "A sáv nem nyitható meg: #%d.", "translated": true},
+    "IDS_BOOT_OR_MBR": {
+      "text": "A fájl floppy lemez, merevlemez vagy merevlemez partíció képnek tűnik.\nPróbálja .ima kiterjesztésre átnevezni, hogy az UnFAT plugin bekapcsoljon.",
+      "translated": true
+    },
+    "IDS_UNSUPPORTED_APFS": {
+      "text": "Ez a lemezkép az APFS fájlrendszert tartalmazza.\nEz a fájlrendszer még nem támogatott.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_READ": {"text": "Nem olvasható a partíciós fejléc. Túl kicsi a fájl.", "translated": true},
+    "IDS_ERR_HFS_INVALID_PARTITION": {"text": "Sérült partíciókezelő szerkezetek.", "translated": true},
+    "IDS_ERR_HFS_UNRECOGNIZED": {"text": "A lemezkép nem tartalmaz HFS Plus partíciót.", "translated": true},
+    "IDS_ERR_HFS_ORIGINAL_HFS": {"text": "A lemezkép HFS és nem HFS Plus fájlrendszert tartalmaz.\nHFS nem támogatott.", "translated": true},
+    "IDS_ERR_HFS_SEEK_BLOCK_EXTR": {"text": "Nem kereshető a blokk: #%08X.\n%s fájl nem bontható ki.", "translated": true},
+    "IDS_ERR_HFS_SEEK": {"text": "Nem kereshető a blokk: #%08X.", "translated": true},
+    "IDS_ERR_HFS_BTREE_NODETYPE": {"text": "Nem támogatott BTree root node típus a katalógus fájlban.", "translated": true},
+    "IDS_ERR_HFS_BTREE_FRAGMENTED": {"text": "A katalógus fájl több, mint 8 darabba van töredezve, ami nem támogatott.", "translated": true},
+    "IDS_ERR_HFS_FILE_FRAGMENTED": {
+      "text": "A(z) '%s' fájl több, mint 8 darabba van töredezve, ami nem támogatott.\nA fájlt nem lehet kibontani.",
+      "translated": true
+    },
+    "IDS_ERR_TOO_LONG_PATH": {"text": "A lemezkép túl hosszú elérési utat tartalmaz, melyet az Sally nem tud kezelni.", "translated": true},
+    "IDS_ERR_TOO_LONG_NAME": {"text": "A művelet nem fejezhető be, mert a fájlnév túl hosszú.", "translated": true},
+    "IDS_ERR_DMG_READ_HDR": {"text": "Nem olvasható a csomag fejléce. A fájl túl kicsi.", "translated": true},
+    "IDS_ERR_DMG_ENCRYPTED": {"text": "A csomag titkosítva van.\nA titkosított csomagok nem támogatottak.", "translated": true},
+    "IDS_ERR_DMG_NO_FOOTER": {"text": "A fájl nem tűnik DMG csomagnak vagy hiányos.\nNem tartalmaz érvényes DMG láblécet.", "translated": true},
+    "IDS_ERR_DMG_PLIST": {
+      "text": "A fájl nem tűnik DMG csomagnak vagy hiányos.\nNem tartalmaz érvényes Tulajdonság listát.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_BLOCK_UNDEFINED": {
+      "text": "A csomag nem tartalmaz egy HFS Plus partíciós adatblokkot, mely itt kezdődne: %I64u.\nA blokk szükséges a csomag helyes kezeléséhez.",
+      "translated": true
+    },
+    "IDS_ERR_BF_READ": {"text": "Nem olvasható adat a lemezképből a következő pozíciónál: %I64u.", "translated": true},
+    "IDS_ERR_BF_SEEK": {"text": "Nem kereshető a lemezkép a következő pozíciónál: %I64u.", "translated": true},
+    "IDS_ERR_BF_UNSUPPORTED_SEEK_METHOD": {"text": "Belső hiba: Nem támogatott keresési mód.", "translated": true},
+    "IDS_ERR_BF_BLOCK_UNK_TYPE": {
+      "text": "A lemezkép ismeretlen tömörítésű blokkot tartalmaz.\nAz ilyen képek nem támogatottak.",
+      "translated": true
+    },
+    "IDS_ERR_BF_ZLIB": {"text": "A ZLIB tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik.", "translated": true},
+    "IDS_ERR_BF_BZIP2": {"text": "A BZIP2 tömörítésű blokk kibontása sikertelen. A lemezkép sérültnek tűnik.", "translated": true},
+    "IDS_ERR_ISZ_NO_HEADER": {
+      "text": "A fájl nem tűnik ISZ tömörítésű csomagnak vagy hiányos.\nNem tartalmaz érvényes ISZ fejlécet.",
+      "translated": true
+    },
+    "IDS_ERR_ISZ_READ_HDR": {"text": "Nem olvasható a tömörített kép fejléce. Túl kicsi a fájl.", "translated": true},
+    "IDS_ERR_ISZ_SEGMENTED": {"text": "A kép fel van darabolva.\nA darabolt képek nem támogatottak.", "translated": true},
+    "IDS_ERR_ISZ_ENCRYPTED": {"text": "A kép titkosítva van.\nA titkosított képek nem támogatottak.", "translated": true},
+    "IDS_READERROR": {"text": "Olvasási hiba", "translated": true},
+    "IDS_WRITEERROR": {"text": "Írási hiba", "translated": true},
+    "IDS_AUDIO_NOT_EXTRACTABLE": {"text": "Audio-sáv nem bontható ki.", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Művelet megszakítása, kérem várjon...", "translated": true},
+    "IDS_INFO_LABEL": {"text": "Kép információi\n\n", "translated": true},
+    "IDS_INFO_LABEL_LABEL": {"text": "\"%s\" kép információi\n\n", "translated": true},
+    "IDS_INFO_CNT_SESSIONS": {"text": "Menetek száma: %d", "translated": true},
+    "IDS_INFO_SESSION_NUM": {"text": "\n%d.menet\n", "translated": true},
+    "IDS_INFO_CNT_TRACKS": {"text": "  Sávok száma: %d\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE": {"text": "  Sáv: %d, %s, Méret: %d Kbájt\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE_LABEL": {"text": "  Sáv: %d, %s, Méret: %d Kbájt - \"%s\"\n", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "UnISO beállítás",
+      "translated": true,
+      "size": [230, 83],
+      "controls": {
+        "IDC_CFG_READONLY": {"text": "Í&rásvédett attribútum törlése archívumból másoláskor", "translated": true, "rect": [8, 11, 190, 10]},
+        "IDC_CFG_SESSIONASDIR": {
+          "text": "Menetek mutatá&sa mappaként (minden menet hozzáférhető)",
+          "translated": true,
+          "rect": [8, 23, 216, 10]
+        },
+        "IDC_CFG_BOOTIMAGEASFILE": {"text": "&Boot lemez mutatása fájlként", "translated": true, "rect": [8, 35, 110, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [2, 58, 226, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [118, 64, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [173, 64, 50, 14]}
+      }
+    }
+  }
+}

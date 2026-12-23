@@ -11,7 +11,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #define SECTOR_SIZE 0x0800
 
@@ -179,12 +179,12 @@ int CRawFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const std::
             // because it was created with the read-only attribute, we must clear
             // the R attribute so the file can be deleted
             attrs &= ~FILE_ATTRIBUTE_READONLY;
-            if (!SetFileAttributesW(name.c_str(), attrs))
+            if (!gFileSystem->SetFileAttributes(name.c_str(), attrs).success)
                 Error(LangStr(IDS_CANT_SET_ATTRS).c_str(), GetLastError());
 
             // the user cancelled the operation
             // delete the incomplete file afterwards
-            if (!DeleteFileW(name.c_str()))
+            if (!gFileSystem->DeleteFile(name.c_str()).success)
                 Error(LangStr(IDS_CANT_DELETE_TEMP_FILE).c_str(), GetLastError());
         }
         else

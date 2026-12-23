@@ -1,0 +1,667 @@
+{
+  "format": "sally-lang/1",
+  "module": "filecomp",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\filecomp.atp", "textVersion": "1.19", "version": "1,1,9,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Comparator de Fisiere", "translated": true},
+    "IDS_LOWMEM": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_COMPAREFILES": {"text": "Compară fișierele...", "translated": true},
+    "IDS_READFILE": {"text": "Nu pot citi din fisier '%s'. ", "translated": true},
+    "IDS_ACCESFILE": {"text": "Nu pot accesa fisierul '%s'. ", "translated": true},
+    "IDS_INTERNALERROR": {"text": "Eroare interna in algoritmul de comparare.", "translated": true},
+    "IDS_LARGEFILE": {
+      "text": "Nu pot deschide fisierul '%s' pentru comparare tip text, fisierul e prea mare.\nFolositi compararea binara.",
+      "translated": true
+    },
+    "IDS_OPEN": {"text": "Nu pot deschide fisierul: '%s'. ", "translated": true},
+    "IDS_NODIFFERRENCE": {"text": "Fisierele sunt identice.", "translated": true},
+    "IDS_BINARYDIFFER": {"text": "Fisierele binare difera.", "translated": true},
+    "IDS_MAXLINES": {"text": "Numararea liniilor maxime a fost atinsa", "translated": true},
+    "IDS_DIFFERENCES": {"text": "&Diferenta", "translated": true},
+    "IDS_MISSINGPATH": {"text": "Lipseste numele fisierului.", "translated": true},
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_SELECTALL": {"text": "Selecteaza &Tot", "translated": true},
+    "IDS_RECOMPARE": {"text": "Recompara (Ctrl+R)", "translated": true},
+    "IDS_COPY": {"text": "&Copie", "translated": true},
+    "IDS_COPYCLIP": {"text": "Copie in Clipboard (Ctr+C)", "translated": true},
+    "IDS_FIRSTDIFF": {"text": "Mergi la prima diferenta (Alt+Home)", "translated": true},
+    "IDS_PREVDIFF": {"text": "Mergi la diferenta anterioara (Alt+Up Arrow)", "translated": true},
+    "IDS_NEXTDIFF": {"text": "Mergi la diferenta urmatoare (Alt+Down Arrow)", "translated": true},
+    "IDS_LASTDIFF": {"text": "Mergi la ultima diferenta (Alt+End)", "translated": true},
+    "IDS_CANCELED": {"text": "Operatiune anulata.", "translated": true},
+    "IDS_CLOSEDIFF": {"text": "Doriti sa inchideti Comparatorul de Fisiere?", "translated": true},
+    "IDS_COMMONTEXT": {"text": "Text neschimbat", "translated": true},
+    "IDS_SELECTEDTEXT": {"text": "Text selectat", "translated": true},
+    "IDS_CHANGEDTEXT": {"text": "Text schimbat", "translated": true},
+    "IDS_FOCUSEDCHANGE": {"text": "Text modificat în diferența activă", "translated": true},
+    "IDS_FOCUSEDFRAME": {"text": "Cadru în jurul diferenței active", "translated": true},
+    "IDS_COMMONCOLORS": {"text": "Culori comune", "translated": true},
+    "IDS_LEFTCOLORS": {"text": "Culorile panoului stâng", "translated": true},
+    "IDS_RIGHTCOLORS": {"text": "Culorile panoului drept", "translated": true},
+    "IDS_MAINWNDHEADER": {"text": "{!}%s %s: %s %s- Comparatorul de Fisiere - %d Diferenta{|1|s}", "translated": true},
+    "IDS_MAINWNDHEADER_NODIF": {"text": "%s %s: %s %s- Comparatorul de Fisere - Fara Diferente", "translated": true},
+    "IDS_POSITIVEVALUE": {"text": "Va rugam introduceti o valoare pozitiva", "translated": true},
+    "IDS_SELECTFIRST": {"text": "Selectati primul fisier", "translated": true},
+    "IDS_SELECTSECOND": {"text": "Selectați al doilea fișier", "translated": true},
+    "IDS_FILEDOESNOTEXIST": {"text": "Fisierul %s nu exista.\nVa rugam specificat un nume valid de fiser.", "translated": true},
+    "IDS_ALLFILES": {"text": "Toate fisierele (*.*)", "translated": true},
+    "IDS_CONFIGURATION": {"text": "Configureaza...", "translated": true},
+    "IDS_FONTDESCRIPTION": {"text": "%d pt. %s", "translated": true},
+    "IDS_ACCESFILE2": {"text": "Nu pot accesa fiserul. ", "translated": true},
+    "IDS_BINREPORT1": {"text": "{!}%d: %s byte{|1|s} schimbat la offset %s", "translated": true},
+    "IDS_BINREPORT2": {"text": "{!}%s byte{|1|s} schimbat la offset %s", "translated": true},
+    "IDS_ADD1": {
+      "text": "%d: Insereaza o linie %d din fisierul din dreapta (%s) dupa linia %d in fisierul din stanga (%s)",
+      "translated": true
+    },
+    "IDS_ADD2": {
+      "text": "%d: Insereaza linii %d-%d din fisierul din dreapta (%s) dupa linia %d in fisierul din stanga (%s)",
+      "translated": true
+    },
+    "IDS_DELETE1": {"text": "%d: Sterge rand %d din fisierul din stanga (%s)", "translated": true},
+    "IDS_DELETE2": {"text": "%d: Sterge liniile %d-%d din fisierul din stanga (%s)", "translated": true},
+    "IDS_CHANGEFROM1": {"text": "%d: Schimba linia %d in fisierul din stanga (%s) to", "translated": true},
+    "IDS_CHANGEFROM2": {"text": "%d: Schimba liniile %d-%d in fisierul din stanga (%s) la", "translated": true},
+    "IDS_CHANGETO1": {"text": "%s linia %d din fisierul din dreapta (%s)", "translated": true},
+    "IDS_CHANGETO2": {"text": "%s linii %d-%d din fisierul din dreapta (%s)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING": {"text": "%s : %s - Comparator de fisiere - Diferente de Computing (apasa ESC pentru anulare)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING2": {"text": "%s %s: %s %s - Comparator de Fisiere - Diferente de Computing", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS": {"text": "%s : %s - Comparator de Fisiere - Diferente de Computing (%d%% Done)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS_FOUND": {"text": "{!}%s : %s - Comparator de Fisiere - Diferente de Computing (%d%% Done, %d Gasit{})", "translated": true},
+    "IDS_MAINWNDHEADERTOOMANY": {"text": "%s : %s - Comparator de Fisiere - Mai mult de 32 768 diferente", "translated": true},
+    "IDS_OK": {"text": "OK", "translated": true},
+    "IDS_CANCEL": {"text": "Anuleaza", "translated": true},
+    "IDS_OPTIONSCHANGED": {
+      "text": "Optiunile de comparare default s-au schimbat.\nCompari din nou fisierele cu noile optiuni?",
+      "translated": true
+    },
+    "IDS_FOCUSEDCHANGE2": {"text": "Diferenta evidentiata", "translated": true},
+    "IDS_COMMONFOCUSED": {"text": "Text nemodificat în diferența activă", "translated": true},
+    "IDS_COMMONFOCUSED2": {"text": "Neschimbat + evidentiat", "translated": true},
+    "IDS_DETAILCANCEL": {
+      "text": "Ati anulat operatiunea in timp ce se prelucrau datele diferentelor detaliate. Analiza diferentelor detaliate poate lua ceva timp, mai ales pentru fisierele mari cu blocuri diferite mari.\n\nAti dori sa inchideti detaliile diferite si sa rulati comparatia din nou?",
+      "translated": true
+    },
+    "IDS_INVALIDNUMBER": {"text": "Numar invalid!", "translated": true},
+    "IDS_NOTVALIDFILE": {"text": "Nu pot deschide '%s'.", "translated": true},
+    "IDS_SPLERROR": {"text": "Eroare - Comparator de fisiere", "translated": true},
+    "IDS_INVALIDARGS": {
+      "text": "Argumente invalide. Folosire:\n\tfilecomp.exe [optiune] prima a doua\nOptiunile sunt:\n\t-w\tAsteapta pana ce Comparatorul de fisiere se inchide.\n\t--asteapta\tAsteapta pana ce Comparatorul de fisere se inchide.",
+      "translated": true
+    },
+    "IDS_MSGERR": {"text": "Nu pot trimite mesaj la plugin Comparator de fisiere.", "translated": true},
+    "IDS_LAUNCHSAL": {"text": "Nu pot lansa Sally.", "translated": true},
+    "IDS_MSGERR2": {
+      "text": "Nu pot trimite mesaj la plugin Comparator de fisiere. Asigurati-va ca optiunea 'Lansare la pornirea Sally' e setata in configurarea Comparatorului de fisiere.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Compararea vizuala a doua fisere text sau fisiere binare.", "translated": true},
+    "IDS_CONFIGURATIONTITLE": {"text": "Configurarea Comparatorului de fisiere", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_ERRORUNICODE": {"text": "A esuat conversia la Unicode.", "translated": true},
+    "IDS_ENCMENU_AUTO": {"text": "Automat", "translated": true},
+    "IDS_ENCMENU_ASCII8": {"text": "ASCII-8", "translated": true},
+    "IDS_ENCMENU_ASCII8NOINPUTENC": {"text": "Fără conversie la intrare", "translated": true},
+    "IDS_ENCMENU_ASCII8AUTOINPUTENC": {"text": "Conversie automată la intrare", "translated": true},
+    "IDS_ENCMENU_UNICODE": {"text": "Unicode", "translated": true},
+    "IDS_ENCMENU_UTF8": {"text": "UTF-8", "translated": true},
+    "IDS_ENCMENU_UTF16LE": {"text": "UTF-16", "translated": true},
+    "IDS_ENCMENU_UTF16BE": {"text": "UTF-16 (Big Endian)", "translated": true},
+    "IDS_ENCMENU_UTF32LE": {"text": "UTF-32", "translated": true},
+    "IDS_ENCMENU_UTF32BE": {"text": "UTF-32 (Big Endian)", "translated": true},
+    "IDS_AUTOINPUTENC": {"text": ", conversie automata de input", "translated": true},
+    "IDS_NOINPUTENC": {"text": ", fara conversie de input", "translated": true},
+    "IDS_MAXLEFTVIEW": {"text": "Maximizeaza &Vizualizarea fisierului din stanga\tCtrl+,", "translated": true},
+    "IDS_MAXTOPVIEW": {"text": "MaximizeazaVizualizarea fisierului de S&us\tCtrl+,", "translated": true},
+    "IDS_MAXRIGHTVIEW": {"text": "Maximizeaza Vizualizarea fisierului din Dr&eapta\tCtrl+.", "translated": true},
+    "IDS_MAXBOTTOMVIEW": {"text": "Maximizeaza Vizualizarea fisierului de Jo&s\tCtrl+.", "translated": true},
+    "IDS_ERROR_COPY_LARGE_SELECTION": {"text": "Selectia facuta e prea mare pentru a fi copiata in clipboard.", "translated": true},
+    "IDS_ERROR_COPY_OOM": {"text": "Nu exista memorie suficienta pentru copierea textului selectat in clipboard.", "translated": true},
+    "IDS_ERROR_COPY_FAILED": {"text": "Nu pot copia textul selectat in clipboard.", "translated": true},
+    "IDS_LOWMEM_TRY_BINARY": {
+      "text": "Compararea in mod text a esuat pentru ca nu e suficienta memorie disponibila sau fisierele sunt prea mari. Puteti incerca compararea binara.",
+      "translated": true
+    },
+    "IDS_ALLDIFFSIGNORED": {"text": "Fisierele par egale. Diferentele dintre ele au fost ignorate conform setarilor.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paletă de comenzi", "translated": true},
+    "IDS_ACTION_CM_EXIT": {"text": "Ieșire", "translated": true},
+    "IDS_ACTION_CM_MAXIMIZE": {"text": "Maximizează sau restabilește fereastra", "translated": true},
+    "IDS_ACTION_CM_VIEW_HORIZONTAL": {"text": "Vizualizare Orizontala", "translated": true},
+    "IDS_ACTION_CM_COPY": {"text": "Copiază", "translated": true},
+    "IDS_ACTION_CM_FIRSTDIFF": {"text": "Prima Diferenta", "translated": true},
+    "IDS_ACTION_CM_PREVDIFF": {"text": "Diferenta Anterioara", "translated": true},
+    "IDS_ACTION_CM_NEXTDIFF": {"text": "Urmatoarea Diferenta", "translated": true},
+    "IDS_ACTION_CM_LASTDIFF": {"text": "Ultima Diferenta", "translated": true},
+    "IDS_ACTION_CM_SELECTALL": {"text": "Selecteaza Tot", "translated": true},
+    "IDS_ACTION_CM_COMPARE": {"text": "Compara...", "translated": true},
+    "IDS_ACTION_CM_RECOMPARE": {"text": "Recompara", "translated": true},
+    "IDS_ACTION_CM_ONLYDIFFERENCES": {"text": "Arata Doar Diferentele", "translated": true},
+    "IDS_ACTION_CM_OPTIONS": {"text": "Configurare...", "translated": true},
+    "IDS_ACTION_CM_SHOWWHITESPACE": {"text": "Arata Spatiu Alb", "translated": true},
+    "IDS_ACTION_CM_SHOWCARET": {"text": "Afișează cursorul de text", "translated": true},
+    "IDS_ACTION_CM_CBACTIVATE": {"text": "Focalizare listă de diferențe", "translated": true},
+    "IDS_ACTION_CM_SWITCHWINDOW": {"text": "Comutare panou de fișier", "translated": true},
+    "IDS_ACTION_CM_HELP": {"text": "Continut", "translated": true},
+    "IDS_ACTION_CM_ABOUT": {"text": "Despre", "translated": true},
+    "IDS_ACTION_CM_DETAILDIFF": {"text": "Diferentele Detaliate", "translated": true},
+    "IDS_ACTION_CM_MAXLEFTVIEW": {"text": "Maximizează panoul primului fișier", "translated": true},
+    "IDS_ACTION_CM_MAXRIGHTVIEW": {"text": "Maximizează panoul celui de-al doilea fișier", "translated": true},
+    "IDS_ACTION_CM_SAMESIZEVIEW": {"text": "Egalizează dimensiunile panourilor", "translated": true},
+    "IDS_ACTION_CM_CYCLEVIEW": {"text": "Parcurgere înainte a vizualizărilor fișierelor", "translated": true},
+    "IDS_ACTION_CM_ANTICYCLEVIEW": {"text": "Parcurgere înapoi a vizualizărilor fișierelor", "translated": true},
+    "IDS_ACTION_CM_HELPKEYBOARD": {"text": "Scurtaturi pe Tastatura", "translated": true},
+    "IDS_ACTION_CM_AUTOCOPY": {"text": "Auto-Copiere Selectie in Clipboard", "translated": true},
+    "IDS_ACTION_CM_WORDWRAP": {"text": "Încadrare rânduri", "translated": true},
+    "13100": {"text": "Paletă de comenzi", "translated": true},
+    "13101": {"text": "Paletă de comenzi", "translated": true},
+    "13102": {"text": "Paletă de comenzi", "translated": true},
+    "13103": {"text": "Paletă de comenzi", "translated": true},
+    "13104": {"text": "Paletă de comenzi", "translated": true},
+    "13105": {"text": "Selectati primul fisier", "translated": true},
+    "13106": {"text": "Selectați al doilea fișier", "translated": true},
+    "13107": {"text": "&Avansat...", "translated": true},
+    "13108": {"text": "Font personalizat...", "translated": true},
+    "13109": {"text": "Font automat", "translated": true},
+    "13110": {"text": "&Restabilește valorile implicite", "translated": true},
+    "13111": {
+      "text": "Culori comune / Text neschimbat / Numere de linie: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13112": {"text": "Culori comune / Text neschimbat / Numere de linie: / Culoare automată a textului", "translated": true},
+    "13113": {
+      "text": "Culori comune / Text neschimbat / Numere de linie: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13114": {"text": "Culori comune / Text neschimbat / Numere de linie: / Culoare automată de fundal", "translated": true},
+    "13115": {"text": "Culori comune / Text neschimbat / Text: / Culoare de text personalizată...", "translated": true},
+    "13116": {"text": "Culori comune / Text neschimbat / Text: / Culoare automată a textului", "translated": true},
+    "13117": {"text": "Culori comune / Text neschimbat / Text: / Culoare de fundal personalizată...", "translated": true},
+    "13118": {"text": "Culori comune / Text neschimbat / Text: / Culoare automată de fundal", "translated": true},
+    "13119": {"text": "Culori comune / Text selectat / Text: / Culoare de text personalizată...", "translated": true},
+    "13120": {"text": "Culori comune / Text selectat / Text: / Culoare automată a textului", "translated": true},
+    "13121": {"text": "Culori comune / Text selectat / Text: / Culoare de fundal personalizată...", "translated": true},
+    "13122": {"text": "Culori comune / Text selectat / Text: / Culoare automată de fundal", "translated": true},
+    "13123": {
+      "text": "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13124": {
+      "text": "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare automată a textului",
+      "translated": true
+    },
+    "13125": {
+      "text": "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13126": {
+      "text": "Culorile panoului stâng / Text schimbat / Numere de linie: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13127": {"text": "Culorile panoului stâng / Text schimbat / Text: / Culoare de text personalizată...", "translated": true},
+    "13128": {"text": "Culorile panoului stâng / Text schimbat / Text: / Culoare automată a textului", "translated": true},
+    "13129": {"text": "Culorile panoului stâng / Text schimbat / Text: / Culoare de fundal personalizată...", "translated": true},
+    "13130": {"text": "Culorile panoului stâng / Text schimbat / Text: / Culoare automată de fundal", "translated": true},
+    "13131": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13132": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare automată a textului",
+      "translated": true
+    },
+    "13133": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13134": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Numere de linie: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13135": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13136": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare automată a textului",
+      "translated": true
+    },
+    "13137": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13138": {
+      "text": "Culorile panoului stâng / Text modificat în diferența activă / Text: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13139": {
+      "text": "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13140": {
+      "text": "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare automată a textului",
+      "translated": true
+    },
+    "13141": {
+      "text": "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13142": {
+      "text": "Culorile panoului stâng / Text nemodificat în diferența activă / Text: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13143": {
+      "text": "Culorile panoului stâng / Cadru în jurul diferenței active / Numere de linie: / Culoare personalizată...",
+      "translated": true
+    },
+    "13144": {
+      "text": "Culorile panoului stâng / Cadru în jurul diferenței active / Numere de linie: / Culoare automată",
+      "translated": true
+    },
+    "13145": {
+      "text": "Culorile panoului stâng / Cadru în jurul diferenței active / Text: / Culoare personalizată...",
+      "translated": true
+    },
+    "13146": {
+      "text": "Culorile panoului stâng / Cadru în jurul diferenței active / Text: / Culoare automată",
+      "translated": true
+    },
+    "13147": {
+      "text": "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13148": {
+      "text": "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare automată a textului",
+      "translated": true
+    },
+    "13149": {
+      "text": "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13150": {
+      "text": "Culorile panoului drept / Text schimbat / Numere de linie: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13151": {"text": "Culorile panoului drept / Text schimbat / Text: / Culoare de text personalizată...", "translated": true},
+    "13152": {"text": "Culorile panoului drept / Text schimbat / Text: / Culoare automată a textului", "translated": true},
+    "13153": {"text": "Culorile panoului drept / Text schimbat / Text: / Culoare de fundal personalizată...", "translated": true},
+    "13154": {"text": "Culorile panoului drept / Text schimbat / Text: / Culoare automată de fundal", "translated": true},
+    "13155": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13156": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare automată a textului",
+      "translated": true
+    },
+    "13157": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13158": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Numere de linie: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13159": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13160": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare automată a textului",
+      "translated": true
+    },
+    "13161": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13162": {
+      "text": "Culorile panoului drept / Text modificat în diferența activă / Text: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13163": {
+      "text": "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare de text personalizată...",
+      "translated": true
+    },
+    "13164": {
+      "text": "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare automată a textului",
+      "translated": true
+    },
+    "13165": {
+      "text": "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare de fundal personalizată...",
+      "translated": true
+    },
+    "13166": {
+      "text": "Culorile panoului drept / Text nemodificat în diferența activă / Text: / Culoare automată de fundal",
+      "translated": true
+    },
+    "13167": {
+      "text": "Culorile panoului drept / Cadru în jurul diferenței active / Numere de linie: / Culoare personalizată...",
+      "translated": true
+    },
+    "13168": {
+      "text": "Culorile panoului drept / Cadru în jurul diferenței active / Numere de linie: / Culoare automată",
+      "translated": true
+    },
+    "13169": {
+      "text": "Culorile panoului drept / Cadru în jurul diferenței active / Text: / Culoare personalizată...",
+      "translated": true
+    },
+    "13170": {
+      "text": "Culorile panoului drept / Cadru în jurul diferenței active / Text: / Culoare automată",
+      "translated": true
+    },
+    "13171": {"text": "Codificarea primului fișier / Automat", "translated": true},
+    "13172": {"text": "Codificarea primului fișier / Fără conversie la intrare", "translated": true},
+    "13173": {"text": "Codificarea primului fișier / Conversie automată la intrare", "translated": true},
+    "13174": {"text": "Codificarea primului fișier / UTF-8", "translated": true},
+    "13175": {"text": "Codificarea primului fișier / UTF-16", "translated": true},
+    "13176": {"text": "Codificarea primului fișier / UTF-16 (Big Endian)", "translated": true},
+    "13177": {"text": "Codificarea primului fișier / UTF-32", "translated": true},
+    "13178": {"text": "Codificarea primului fișier / UTF-32 (Big Endian)", "translated": true},
+    "13179": {"text": "Codificarea celui de-al doilea fișier / Automat", "translated": true},
+    "13180": {"text": "Codificarea celui de-al doilea fișier / Fără conversie la intrare", "translated": true},
+    "13181": {"text": "Codificarea celui de-al doilea fișier / Conversie automată la intrare", "translated": true},
+    "13182": {"text": "Codificarea celui de-al doilea fișier / UTF-8", "translated": true},
+    "13183": {"text": "Codificarea celui de-al doilea fișier / UTF-16", "translated": true},
+    "13184": {"text": "Codificarea celui de-al doilea fișier / UTF-16 (Big Endian)", "translated": true},
+    "13185": {"text": "Codificarea celui de-al doilea fișier / UTF-32", "translated": true},
+    "13186": {"text": "Codificarea celui de-al doilea fișier / UTF-32 (Big Endian)", "translated": true},
+    "13187": {"text": "Codificarea primului fișier / Automat", "translated": true},
+    "13188": {"text": "Codificarea primului fișier / Fără conversie la intrare", "translated": true},
+    "13189": {"text": "Codificarea primului fișier / Conversie automată la intrare", "translated": true},
+    "13190": {"text": "Codificarea primului fișier / UTF-8", "translated": true},
+    "13191": {"text": "Codificarea primului fișier / UTF-16", "translated": true},
+    "13192": {"text": "Codificarea primului fișier / UTF-16 (Big Endian)", "translated": true},
+    "13193": {"text": "Codificarea primului fișier / UTF-32", "translated": true},
+    "13194": {"text": "Codificarea primului fișier / UTF-32 (Big Endian)", "translated": true},
+    "13195": {"text": "Codificarea celui de-al doilea fișier / Automat", "translated": true},
+    "13196": {"text": "Codificarea celui de-al doilea fișier / Fără conversie la intrare", "translated": true},
+    "13197": {"text": "Codificarea celui de-al doilea fișier / Conversie automată la intrare", "translated": true},
+    "13198": {"text": "Codificarea celui de-al doilea fișier / UTF-8", "translated": true},
+    "13199": {"text": "Codificarea celui de-al doilea fișier / UTF-16", "translated": true},
+    "13200": {"text": "Codificarea celui de-al doilea fișier / UTF-16 (Big Endian)", "translated": true},
+    "13201": {"text": "Codificarea celui de-al doilea fișier / UTF-32", "translated": true},
+    "13202": {"text": "Codificarea celui de-al doilea fișier / UTF-32 (Big Endian)", "translated": true},
+    "IDS_ACTION_ENCODING_FIRST": {"text": "Codificarea primului fișier", "translated": true},
+    "IDS_ACTION_ENCODING_SECOND": {"text": "Codificarea celui de-al doilea fișier", "translated": true}
+  },
+  "dialogs": {
+    "IDD_COMPAREFILES": {
+      "caption": "Compara Fisierele",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Compara fisierul:", "translated": true},
+        "IDE_PATH1": {"text": "", "translated": true},
+        "IDB_BROWSE1": {"text": "...", "translated": true},
+        "IDC_STATIC_2": {"text": "C&u fisierul:", "translated": true},
+        "IDE_PATH2": {"text": "", "translated": true},
+        "IDB_BROWSE2": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDADVANCED": {"text": "&Avansat...", "translated": true}
+      }
+    },
+    "IDD_CFGCOLORS": {
+      "caption": "Culori",
+      "translated": true,
+      "size": [266, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Obiect", "translated": true, "rect": [6, 6, 23, 8]},
+        "IDC_ITEMS": {"text": "", "translated": true, "rect": [6, 16, 159, 82]},
+        "IDC_STATIC_2": {"text": "Numere de linie:", "translated": true, "rect": [173, 38, 51, 8]},
+        "IDC_STATIC_3": {"text": "Text:", "translated": true, "rect": [228, 38, 24, 8]},
+        "IDS_DESCRIPTION1": {"text": "", "translated": true, "rect": [11, 51, 154, 8]},
+        "IDS_DESCRIPTION2": {"text": "", "translated": true, "rect": [11, 67, 154, 8]},
+        "IDS_DESCRIPTION3": {"text": "", "translated": true, "rect": [11, 83, 154, 8]},
+        "IDS_DESCRIPTION4": {"text": "", "translated": true, "rect": [11, 99, 154, 8]},
+        "IDB_LINENUM1": {"text": "text", "translated": true, "rect": [173, 48, 30, 14]},
+        "IDB_TEXT1": {"text": "text", "translated": true, "rect": [228, 48, 30, 14]},
+        "IDB_LINENUM2": {"text": "text", "translated": true, "rect": [173, 64, 30, 14]},
+        "IDB_TEXT2": {"text": "text", "translated": true, "rect": [228, 64, 30, 14]},
+        "IDB_LINENUM3": {"text": "text", "translated": true, "rect": [173, 80, 30, 14]},
+        "IDB_TEXT3": {"text": "text", "translated": true, "rect": [228, 80, 30, 14]},
+        "IDB_LINENUM4": {"text": "text", "translated": true, "rect": [173, 96, 30, 14]},
+        "IDB_TEXT4": {"text": "text", "translated": true, "rect": [228, 96, 30, 14]},
+        "IDB_DEFAULT": {"text": "&Restabilește valorile implicite", "translated": true, "rect": [188, 202, 70, 14]},
+        "IDS_PREVIEW2": {"text": "", "translated": true, "rect": [133, 129, 125, 68]},
+        "IDS_PREVIEW1": {"text": "", "translated": true, "rect": [6, 129, 126, 68]},
+        "IDC_STATIC_4": {"text": "Previzualizare", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDOPTIONS": {
+      "caption": "Optiuni Avansate",
+      "translated": true,
+      "size": [227, 286],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ignorari", "translated": true, "rect": [5, 6, 29, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [36, 10, 187, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "T&ot spatiul alb", "translated": true},
+        "IDC_IGNORESPACECHANGE": {"text": "Sc&himbari in totalul de spatiu alb", "translated": true},
+        "IDC_IGNORECASE": {"text": "Ca&z", "translated": true},
+        "IDC_STATIC_3": {"text": "Tipuri de fisiere", "translated": true, "rect": [5, 60, 54, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [61, 64, 162, 1]},
+        "IDR_AUTO": {"text": "A&utodetect", "translated": true},
+        "IDR_ALWAYSBINARY": {"text": "&Binar", "translated": true},
+        "IDR_ALWAYSTEXT": {"text": "&Text", "translated": true},
+        "IDC_STATIC_15": {"text": "Codarea fisierelor text:", "translated": true, "rect": [11, 111, 77, 8]},
+        "IDC_STATIC_5": {"text": "Primul fisier:", "translated": true, "rect": [11, 126, 44, 8]},
+        "IDC_STATIC_6": {"text": "Al doilea fisier:", "translated": true, "rect": [11, 143, 52, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [64, 124, 139, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [64, 141, 139, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [206, 124, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [206, 141, 14, 12]},
+        "IDC_STATIC_7": {"text": "Linia se termina", "translated": true, "rect": [5, 163, 55, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [62, 167, 161, 1]},
+        "IDC_STATIC_9": {"text": "&Primul fisier:", "translated": true, "rect": [11, 175, 44, 8]},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [64, 173, 35, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [104, 173, 35, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [144, 173, 35, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [184, 173, 33, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [64, 185, 35, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [104, 185, 35, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [144, 185, 35, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [184, 185, 33, 12]},
+        "IDC_STATIC_10": {"text": "Al doilea fisier:", "translated": true, "rect": [11, 187, 52, 8]},
+        "IDC_STATIC_11": {"text": "Optiuni Unicode", "translated": true, "rect": [5, 205, 56, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [63, 209, 160, 1]},
+        "IDC_NORMALIZATION_FORM": {"text": "Combina semnele &diacritice la literele precompuse", "translated": true, "rect": [11, 215, 180, 12]},
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [4, 237, 219, 1]},
+        "IDC_USEINFUTURE": {"text": "&Foloseste aceste setari in compararile viitoare", "translated": true, "rect": [11, 242, 166, 12]},
+        "IDC_STATIC_14": {"text": "", "translated": true, "rect": [4, 257, 219, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [58, 266, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [114, 266, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [170, 266, 50, 14]}
+      }
+    },
+    "IDD_CFGGENERAL": {
+      "caption": "General",
+      "translated": true,
+      "size": [266, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Selectarea fisierelor", "translated": true, "rect": [6, 7, 68, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [76, 11, 184, 1]},
+        "IDC_CONFIRM": {
+          "text": "Confirm &selectarea fisierelor inainte de a lansa Comparatorul de Fisiere",
+          "translated": true,
+          "rect": [12, 17, 248, 12]
+        },
+        "IDC_STATIC_3": {"text": "Optiuni de vizualizare a fisierului", "translated": true, "rect": [6, 36, 110, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [118, 40, 142, 1]},
+        "IDC_STATIC_5": {
+          "text": "&Nr. linii context de vizualizat daca diferentele sunt vizualizate:",
+          "translated": true,
+          "rect": [12, 48, 208, 8]
+        },
+        "IDE_CONTEXT": {"text": "", "translated": true, "rect": [221, 46, 16, 12]},
+        "IDC_STATIC_6": {"text": "Marimea &Tab:", "translated": true, "rect": [12, 62, 49, 8]},
+        "IDE_TABSIZE": {"text": "", "translated": true, "rect": [93, 60, 16, 12]},
+        "IDC_STATIC_7": {"text": "&White space character:", "translated": true, "rect": [12, 76, 80, 8]},
+        "IDC_WHITESPACE": {"text": "", "translated": true, "rect": [93, 74, 55, 98]},
+        "IDC_DETAILDIFFS": {"text": "Arata diferentele &detaliat prin default", "translated": true},
+        "IDC_VIEW_HORIZONTAL": {"text": "Imparte vizualizarea fisierului in mod &orizontal", "translated": true},
+        "IDC_STATIC_8": {"text": "Vizualizarea fontului fisierului", "translated": true, "rect": [6, 121, 99, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [107, 125, 153, 1]},
+        "IDB_FONT": {"text": "&Font", "translated": true},
+        "IDE_FONT": {"text": "", "translated": true, "rect": [65, 134, 177, 14]},
+        "IDC_STATIC_10": {"text": "Altul", "translated": true, "rect": [6, 156, 18, 8]},
+        "IDC_STATIC_11": {"text": "", "translated": true, "rect": [26, 160, 234, 1]},
+        "IDC_LOADONSTART": {"text": "&Incarca plugin la pornirea Sally", "translated": true}
+      }
+    },
+    "IDD_CFGDEFOPTIONS": {
+      "caption": "Optiuni de Comparare Default",
+      "translated": true,
+      "size": [266, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ignorari", "translated": true, "rect": [6, 7, 29, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [37, 11, 223, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "T&ot spatiul alb", "translated": true},
+        "IDC_IGNORESPACECHANGE": {"text": "&Schimbari in cantitatea de spatiu alb", "translated": true},
+        "IDC_IGNORECASE": {"text": "Ca&z", "translated": true},
+        "IDC_STATIC_3": {"text": "Tipuri de fisiere", "translated": true, "rect": [6, 59, 54, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [62, 63, 198, 1]},
+        "IDR_AUTO": {"text": "A&utodetect", "translated": true},
+        "IDR_ALWAYSBINARY": {"text": "&Binar", "translated": true},
+        "IDR_ALWAYSTEXT": {"text": "&Text", "translated": true},
+        "IDC_STATIC_13": {"text": "Codarea fisierelor text:", "translated": true, "rect": [13, 110, 77, 8]},
+        "IDC_STATIC_5": {"text": "Primul fisier:", "translated": true},
+        "IDC_STATIC_6": {"text": "Al doilea fisier:", "translated": true, "rect": [13, 142, 52, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [66, 123, 171, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [66, 140, 171, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [240, 123, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [240, 140, 14, 12]},
+        "IDC_STATIC_7": {"text": "Linia se termina", "translated": true, "rect": [6, 158, 55, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [63, 162, 197, 1]},
+        "IDC_STATIC_9": {"text": "Primul fisier:", "translated": true},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [66, 168, 39, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [109, 168, 39, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [152, 168, 39, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [195, 168, 39, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [66, 180, 39, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [109, 180, 39, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [152, 180, 39, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [195, 180, 39, 12]},
+        "IDC_STATIC_10": {"text": "Al doilea fisier:", "translated": true, "rect": [13, 182, 52, 8]},
+        "IDC_STATIC_11": {"text": "Optiuni Unicode", "translated": true, "rect": [6, 197, 56, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [64, 201, 196, 1]},
+        "IDC_NORMALIZATION_FORM": {"text": "Combina semnele &diacritice la literele precompuse", "translated": true, "rect": [13, 207, 180, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_MENU": {
+      "items": [
+        {
+          "text": "&Fisier",
+          "translated": true,
+          "items": [
+            {"name": "CM_COMPARE", "text": "Compara...\tCtrl+O", "translated": true},
+            {"name": "CM_RECOMPARE", "text": "Recompara\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "CM_EXIT", "text": "Ieșire (&X)\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Editeaza",
+          "translated": true,
+          "items": [
+            {"name": "CM_COPY", "text": "Copiază\tCtrl+C", "translated": true}
+          ]
+        },
+        {
+          "text": "&Vizualizeaza",
+          "translated": true,
+          "items": [
+            {"name": "CM_SHOWWHITESPACE", "text": "Arata &Spatiu Alb\tCtrl+W", "translated": true},
+            {"name": "CM_WORDWRAP", "text": "În&cadrare rânduri", "translated": true},
+            {"name": "CM_ONLYDIFFERENCES", "text": "Arata Doar &Diferentele\tCtrl+D", "translated": true},
+            {"name": "CM_DETAILDIFF", "text": "Difere&ntele Detaliate\tF4", "translated": true},
+            {"separator": true},
+            {"name": "CM_FIRSTDIFF", "text": "&Prima Diferenta\tAlt+Home", "translated": true},
+            {"name": "CM_PREVDIFF", "text": "Dif&erenta Anterioara\tAlt+Up Arrow", "translated": true},
+            {"name": "CM_NEXTDIFF", "text": "&Urmatoarea Diferenta\tAlt+Down Arrow", "translated": true},
+            {"name": "CM_LASTDIFF", "text": "U&ltima Diferenta\tAlt+End", "translated": true},
+            {"separator": true},
+            {"name": "CM_SHOWCARET", "text": "A&fișează cursorul de text\tF2", "translated": true},
+            {"separator": true},
+            {"name": "CM_MAXLEFTVIEW", "text": "Maximizează panoul primului fișier (&V)\tCtrl+,", "translated": true},
+            {
+              "name": "CM_MAXRIGHTVIEW",
+              "text": "&Maximizează panoul celui de-al doilea fișier\tCtrl+.",
+              "translated": true
+            },
+            {"name": "CM_SAMESIZEVIEW", "text": "Egalizează dimensiunile panourilo&r\tCtrl+E", "translated": true},
+            {"name": "CM_MAXIMIZE", "text": "&Toggle Full Screen\tF11", "translated": false},
+            {"name": "CM_VIEW_HORIZONTAL", "text": "Vizualizare &Orizontala\tCtrl+H", "translated": true}
+          ]
+        },
+        {
+          "text": "&Optiuni",
+          "translated": true,
+          "items": [
+            {"name": "CM_AUTOCOPY", "text": "&Auto-Copiere Selectie in Clipboard", "translated": true},
+            {"separator": true},
+            {"name": "CM_OPTIONS", "text": "&Configurare...", "translated": true}
+          ]
+        },
+        {
+          "text": "&Help",
+          "translated": true,
+          "items": [
+            {"name": "CM_HELP", "text": "&Continut\tF1", "translated": true},
+            {"name": "CM_HELPKEYBOARD", "text": "Scurtaturi pe &Tastatura", "translated": true},
+            {"separator": true},
+            {"name": "CM_ABOUT", "text": "&Despre", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_SELECTALL", "text": "Selecteaza &Tot", "translated": true},
+            {"name": "CM_COPY", "text": "&Copiază", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_1COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Culoare personalizată...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Culoare automată", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_2COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMTEXT", "text": "Culoare de text personalizată...", "translated": true},
+            {"name": "CM_AUTOTEXT", "text": "Culoare automată a textului", "translated": true},
+            {"separator": true},
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Culoare de fundal personalizată...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Culoare automată de fundal", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_FONT_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMFONT", "text": "Font personalizat...", "translated": true},
+            {"name": "CM_AUTOFONT", "text": "Font automat", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

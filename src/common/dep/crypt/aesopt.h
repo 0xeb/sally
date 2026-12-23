@@ -186,7 +186,9 @@ extern "C"
   #include "aes.h"
 #endif
 
-#if defined(__GNUC__) || defined(__GNU_LIBRARY__)
+#if defined(__APPLE__)
+#  include <machine/endian.h>
+#elif defined(__GNUC__) || defined(__GNU_LIBRARY__)
 #  include <endian.h>
 #  include <byteswap.h>
 #elif defined(__CRYPTLIB__)

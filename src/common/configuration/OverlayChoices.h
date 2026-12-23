@@ -8,6 +8,8 @@
 #include <string_view>
 #include <vector>
 
+#include "common/configuration/DisabledOverlays.h" // OverlayNamesEqual
+
 namespace sally::configuration
 {
     struct OverlayChoice
@@ -46,7 +48,7 @@ namespace sally::configuration
             if (choice.Name.empty())
                 continue;
             const auto matches = [&](const std::wstring& name)
-            { return _wcsicmp(name.c_str(), choice.Name.c_str()) == 0; };
+            { return OverlayNamesEqual(name, choice.Name); };
             const bool exists = std::any_of(names.begin(), names.end(), matches);
             if (choice.Disabled && !exists)
             {

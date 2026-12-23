@@ -265,7 +265,7 @@ public:
         SHELLEXECUTEINFOW sei;
         memset(&sei, 0, sizeof(sei));
         sei.cbSize = sizeof(sei);
-        sei.fMask = SEE_MASK_FLAG_DDEWAIT | SEE_MASK_NOCLOSEPROCESS;
+        sei.fMask = SEE_MASK_FLAG_DDEWAIT | SEE_MASK_NOCLOSEPROCESS | (info.noErrorUi ? SEE_MASK_FLAG_NO_UI : 0);
         sei.hwnd = info.hwnd;
         sei.lpVerb = info.verb;
         sei.lpFile = info.file;
@@ -610,6 +610,90 @@ public:
                                  FOF_SILENT | FOF_NOCONFIRMMKDIR,
                              parentWnd);
     }
+
+    void NotifyDirectoryChanged(const wchar_t* path) override
+    {
+        if (path != NULL)
+            SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW, path, NULL);
+    }
+
+    ShellResult ReadShortcut(const wchar_t* shortcutPath, ShortcutInfo& info) override
+    {
+        return LoadShortcut(shortcutPath, NULL, false, info);
+    }
+
+    ShellResult ResolveShortcut(const wchar_t* shortcutPath, HWND owner, ShortcutInfo& info) override
+    {
+        return LoadShortcut(shortcutPath, owner, true, info);
+    }
+
+private:
+    static bool GetLinkPath(IShellLinkW* link, DWORD flags, std::wstring& path)
+    {
+        path.clear();
+        std::vector<wchar_t> buffer(256, L'\0');
+        for (;;)
+        {
+            std::fill(buffer.begin(), buffer.end(), L'\0');
+            WIN32_FIND_DATAW data;
+            if (link->GetPath(buffer.data(), static_cast<int>(buffer.size()), &data, flags) != S_OK)
+                return false;
+            const size_t length = wcsnlen_s(buffer.data(), buffer.size());
+            if (length + 1 < buffer.size())
+            {
+                path.assign(buffer.data(), length);
+                return true;
+            }
+            if (buffer.size() > static_cast<size_t>(INT_MAX) / 2)
+                return false;
+            buffer.resize(buffer.size() * 2, L'\0');
+        }
+    }
+
+    static ShellResult LoadShortcut(const wchar_t* shortcutPath, HWND owner, bool resolve, ShortcutInfo& info)
+    {
+        info = ShortcutInfo();
+        IShellLinkW* link = NULL;
+        HRESULT hr = CoCreateInstance(CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, IID_IShellLinkW, (void**)&link);
+        if (hr != S_OK)
+            return ShellResult::Error(static_cast<DWORD>(hr));
+        IPersistFile* file = NULL;
+        hr = link->QueryInterface(IID_IPersistFile, (void**)&file);
+        if (hr == S_OK)
+        {
+            hr = file->Load(shortcutPath, STGM_READ);
+            if (hr == S_OK && resolve)
+            {
+                // NOERROR: found; S_FALSE: the user cancelled the search dialog
+                hr = link->Resolve(owner, SLR_ANY_MATCH | SLR_UPDATE);
+                if (hr == S_FALSE)
+                    hr = HRESULT_FROM_WIN32(ERROR_CANCELLED);
+            }
+            if (hr == S_OK)
+            {
+                GetLinkPath(link, SLGP_UNCPRIORITY, info.target);
+                GetLinkPath(link, SLGP_RAWPATH, info.rawTarget);
+                PIDLIST_ABSOLUTE item = NULL;
+                if (info.rawTarget.empty() && link->GetIDList(&item) == S_OK && item != NULL)
+                {
+                    wchar_t* name = NULL;
+                    if (SUCCEEDED(SHGetNameFromIDList(item, SIGDN_DESKTOPABSOLUTEEDITING, &name)) && name != NULL)
+                    {
+                        info.itemName = name;
+                        CoTaskMemFree(name);
+                    }
+                    CoTaskMemFree(item);
+                }
+            }
+            file->Release();
+        }
+        link->Release();
+        if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED))
+            return ShellResult::Error(ERROR_CANCELLED);
+        return hr == S_OK ? ShellResult::Ok() : ShellResult::Error(static_cast<DWORD>(hr));
+    }
+
+public:
 };
 
 // Global instance

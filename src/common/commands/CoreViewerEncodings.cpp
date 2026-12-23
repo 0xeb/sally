@@ -32,14 +32,12 @@ std::shared_ptr<const ViewerEncodingSnapshot> MakeViewerEncodingSnapshot(const s
         action.Id = input.Ordinal ? L"core.viewer.encoding.table." : L"core.viewer.encoding.none";
         if (input.Ordinal)
         {
-            // Reversible ASCII identity: no hash collision, locale fold, or
-            // menu-position dependence. Length bounds come from the profile codec.
             for (const auto unit : action.Label)
                 for (int shift = 12; shift >= 0; shift -= 4) action.Id += hex[(static_cast<unsigned>(unit) >> shift) & 15];
             action.Id += L'.';
             for (const auto byte : input.Table) { action.Id += hex[byte >> 4]; action.Id += hex[byte & 15]; }
         }
-        if (!identities.insert(action.Id).second) return {}; // ambiguous aliases must not select an arbitrary ordinal
+        if (!identities.insert(action.Id).second) return {};
         result->Actions.push_back(std::move(action));
     }
     return result;

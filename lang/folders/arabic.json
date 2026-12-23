@@ -1,0 +1,17 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "المجلدات", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض مجلدات مثل سطح المكتب ولوحة التحكم وسلة المحذوفات وغيرها.", "translated": true},
+    "IDS_LISTFOLDERERROR": {"text": "تعذّر سرد محتويات المجلد.\n\nالخطأ: 0x%08X\n%s", "translated": true}
+  }
+}

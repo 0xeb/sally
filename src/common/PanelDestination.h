@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <string>
@@ -8,7 +9,6 @@
 
 namespace sally::tabs
 {
-// Saved values: append policies without renumbering existing profiles.
 enum class DestinationPolicy : int
 {
     RememberOrdinary = 0,
@@ -23,15 +23,18 @@ inline int NormalizeDestinationPolicy(int value)
     return value >= 0 && value <= 4 ? value : 0;
 }
 
-// Syntax only; configuration must not connect to/probe a remote folder.
 inline bool IsAbsoluteDestinationFolder(const std::wstring& path)
 {
+#ifndef _WIN32
+    return !path.empty() && path.front() == L'/' && (path.size() == 1 || path[1] != L'/');
+#else
     const auto slash = [](wchar_t ch) { return ch == L'\\' || ch == L'/'; };
     if (path.size() >= 3 && ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')) &&
         path[1] == L':' && slash(path[2])) return true;
     if (path.size() < 5 || !slash(path[0]) || !slash(path[1])) return false;
     const auto server = path.find_first_of(L"\\/", 2);
     return server != std::wstring::npos && server > 2 && server + 1 < path.size() && !slash(path[server + 1]);
+#endif
 }
 
 inline constexpr unsigned DestinationKind(LocationKind kind) { return 1u << static_cast<unsigned>(kind); }
@@ -40,10 +43,9 @@ inline constexpr unsigned AllDestinationKinds = 7;
 struct DestinationChoice
 {
     std::optional<PanelLocation> Location;
-    std::uint32_t TabId = 0; // Zero for history/fixed; callers own the copied location, never a record pointer.
+    std::uint32_t TabId = 0;
 };
 
-// The native adapter chooses the opposite panel BEFORE calling. No I/O or activation.
 inline DestinationChoice ResolveDestination(const PanelTabSet& opposite, DestinationPolicy policy,
     const std::wstring& fixed, const std::wstring& family, unsigned supported = AllDestinationKinds,
     const std::function<bool(const PanelLocation&)>& eligible = {}, std::uint32_t excludedTab = 0,

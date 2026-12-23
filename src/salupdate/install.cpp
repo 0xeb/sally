@@ -1,10 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Installing a release: --prepare checks and unpacks a downloaded package, --apply replaces the
-// files of the Sally folder (common/update/UpdateFiles.h), and an update started by hand with a
-// downloaded zip does both after asking.
-
 #include <windows.h>
 #include <shellapi.h>
 
@@ -31,8 +27,6 @@ namespace salupdate
 namespace
 {
 
-// How long Sally gets to close (it may still be saving its configuration), then how long
-// other programs started from its folder get after that.
 const DWORD kSallyExitTimeoutMs = 60 * 1000;
 const DWORD kFolderIdleTimeoutMs = 30 * 1000;
 
@@ -46,7 +40,7 @@ bool Finish(const std::wstring& resultFile, const UpdateResult& result)
     return result.Status == UpdateStatus::Prepared || result.Status == UpdateStatus::Updated;
 }
 
-} // namespace
+}
 
 bool PrepareRelease(const UpdaterCommand& command, UpdateResult& result)
 {
@@ -110,8 +104,6 @@ bool PrepareRelease(const UpdaterCommand& command, UpdateResult& result)
         return false;
     }
 
-    // The install step runs from this copy, so that the installed salupdate.exe can be
-    // replaced like every other file.
     const std::wstring copy = command.Staging + L"\\salupdate.exe";
     if (!CopyFileW(Sally::ToExtendedLengthPath(ModulePath()).c_str(), Sally::ToExtendedLengthPath(copy).c_str(), FALSE))
     {
@@ -124,7 +116,6 @@ bool PrepareRelease(const UpdaterCommand& command, UpdateResult& result)
     return true;
 }
 
-// --prepare: verify, extract and check the release, and put a copy of this program next to it.
 int Prepare(const UpdaterCommand& command)
 {
     UpdateResult result;
@@ -169,8 +160,6 @@ void Relaunch(const std::wstring& installRoot)
     }
 }
 
-// Runs the install step again with administrator rights, for a Sally folder that this
-// user cannot change (Program Files), and waits for it.
 bool RunElevated(const UpdaterCommand& command, DWORD& error)
 {
     UpdaterCommand elevated = command;
@@ -219,7 +208,6 @@ void ShowOutcome(const UpdateResult& result)
     }
 }
 
-// The outcome of an update started by hand is shown here, not reported by the next Sally.
 void Conclude(const UpdaterCommand& command, const UpdateResult* result)
 {
     if (command.Relaunch && !command.Elevated)
@@ -234,9 +222,8 @@ void Conclude(const UpdaterCommand& command, const UpdateResult* result)
     DeleteFileW(Sally::ToExtendedLengthPath(command.ResultFile).c_str());
 }
 
-} // namespace
+}
 
-// --apply: wait for Sally to close, replace the files, start Sally again.
 int Apply(const UpdaterCommand& command)
 {
     UpdateResult result;
@@ -249,7 +236,6 @@ int Apply(const UpdaterCommand& command)
     {
         if (!WaitForProcessesToExit(command.WaitPids, kSallyExitTimeoutMs))
         {
-            // Sally is still running: the user cancelled closing it. Nothing is changed.
             result.Status = UpdateStatus::Aborted;
             result.Message = L"Sally did not close.";
             Finish(command.ResultFile, result);
@@ -292,7 +278,7 @@ int Apply(const UpdaterCommand& command)
                 Conclude(command, &result);
                 return 1;
             }
-            Conclude(command, NULL); // the elevated run wrote the result
+            Conclude(command, NULL);
             return 0;
         }
     }
@@ -318,8 +304,6 @@ int Apply(const UpdaterCommand& command)
         result.RolledBack = outcome.RolledBack;
         result.RollbackComplete = outcome.RollbackComplete;
         result.Leftovers = outcome.Leftovers;
-        // A file still in use (the shell extension Explorer holds) stays renamed aside and listed;
-        // Sally deletes it at a later start. Nothing is scheduled in the machine's registry.
         for (const std::wstring& leftover : outcome.Leftovers)
             Log(L"still in use, left for later: " + leftover);
     }
@@ -350,10 +334,8 @@ BOOL CALLBACK CollectSallyWindow(HWND window, LPARAM param)
     return TRUE;
 }
 
-} // namespace
+}
 
-// Every program started from the folder must end; Sally is asked to close, the bug reporter
-// beside each Sally ends with it, anything else must be closed by the user.
 ProgramsInFolder FindProgramsInFolder(const std::wstring& installRoot)
 {
     ProgramsInFolder found;
@@ -396,7 +378,6 @@ bool StartApply(const UpdaterCommand& apply, const std::wstring& updaterCopy, DW
     return true;
 }
 
-// salupdate [<zip>] [--yes] [--install <folder>]: an update started by hand, offline.
 int Manual(const UpdaterCommand& command)
 {
     std::wstring install = command.InstallRoot.empty() ? InstallRootOfUpdater(ModulePath()) : command.InstallRoot;
@@ -413,7 +394,6 @@ int Manual(const UpdaterCommand& command)
         LogPath = work + L"\\salupdate.log";
     Log(L"manual " + (command.Package.empty() ? std::wstring(L"(no package)") : command.Package) + L" -> " + install);
 
-    // An update that was cut off (a power failure) is undone first.
     Win32UpdateFileOps ops;
     if (ops.Query(install + L"\\" + kJournalFileName) == PathKind::File)
     {
@@ -443,7 +423,6 @@ int Manual(const UpdaterCommand& command)
         package = command.Package;
     const std::wstring packageName = FileNameOf(package);
 
-    // The checksum the release publishes, when its SHA256SUMS file lies beside the package.
     std::string published;
     std::wstring sumsPath;
     if (FindChecksumNextTo(package, published, sumsPath))
@@ -462,7 +441,6 @@ int Manual(const UpdaterCommand& command)
         return 1;
     }
 
-    // Unpack and look at what the package holds.
     if (work.empty())
     {
         Tell(Text(IDS_UPDATER_BAD_PACKAGE, packageName.c_str(), L"%LOCALAPPDATA%"), MB_ICONERROR);
@@ -529,7 +507,6 @@ int Manual(const UpdaterCommand& command)
     if (!command.Yes && !Ask(question))
         return 1;
 
-    // The install step runs from a copy outside the folder, which it replaces.
     const std::wstring copy = staging + L"\\salupdate.exe";
     if (!CopyFileW(Sally::ToExtendedLengthPath(ModulePath()).c_str(), Sally::ToExtendedLengthPath(copy).c_str(), FALSE))
     {
@@ -546,7 +523,7 @@ int Manual(const UpdaterCommand& command)
     apply.ToVersion = to;
     apply.ResultFile = UpdateResultPath(work);
     apply.Relaunch = !sallyPids.empty();
-    apply.Notify = !command.Yes; // --yes runs unattended: the outcome stays in the result file and log
+    apply.Notify = !command.Yes;
     DWORD startError = 0;
     if (!StartApply(apply, copy, startError))
     {
@@ -558,4 +535,4 @@ int Manual(const UpdaterCommand& command)
     return 0;
 }
 
-} // namespace salupdate
+}

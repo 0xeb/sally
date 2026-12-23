@@ -20,3 +20,5 @@ IDC_WARNINGICON ICON "warning.ico"
 IDC_FTPICONBMP BITMAP "ftp.bmp"
 
 IDC_DRAGCURSOR CURSOR "drag.cur"
+
+#include "stock_icons.rc2" // bundled stock icons (StockIconTable.h)

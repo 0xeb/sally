@@ -13,6 +13,7 @@
 #include "logo.h"
 #include "darkmode.h"
 #include "common/unicode/helpers.h"
+#include "common/ui/SallyMessageBoxLayout.h"
 #include "common/DialogFont.h"
 
 static void FillRectWithColor(HDC hDC, const RECT* rect, COLORREF color)
@@ -377,7 +378,7 @@ BOOL CMessageBox::CopyToClipboard()
         return FALSE;
     }
 
-    DWORD written = wsprintfW(buff, L"%s%s\r\n%s", separator, Title.c_str(), separator);
+    DWORD written = swprintf(buff, (size_t)buffSize, L"%ls%ls\r\n%ls", separator, Title.c_str(), separator);
     wchar_t* ptr = buff + written;
 
     // convert '\n' -> "\r\n"
@@ -390,13 +391,13 @@ BOOL CMessageBox::CopyToClipboard()
 
     if (!URL.empty())
     {
-        ptr += wsprintfW(ptr, L"\r\n");
+        ptr += swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"\r\n");
         if (!URLText.empty())
-            ptr += wsprintfW(ptr, L"%s ", URLText.c_str());
-        ptr += wsprintfW(ptr, L"%s", URL.c_str());
+            ptr += swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"%ls ", URLText.c_str());
+        ptr += swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"%ls", URL.c_str());
     }
 
-    written = wsprintfW(ptr, L"\r\n%s", separator);
+    written = swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"\r\n%ls", separator);
     ptr += written;
 
     // append list of buttons, remove '&'
@@ -410,7 +411,7 @@ BOOL CMessageBox::CopyToClipboard()
             btnText[99] = 0;
             RemoveAmpersands(btnText);
 
-            written = wsprintfW(ptr, L"[%s]", btnText);
+            written = swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"[%ls]", btnText);
             ptr += written;
             if (i < MESSAGEBOX_MAXBUTTONS - 1 && ButtonsID[i + 1] != 0)
             {
@@ -421,7 +422,7 @@ BOOL CMessageBox::CopyToClipboard()
         }
     }
 
-    written = wsprintfW(ptr, L"\r\n%s", separator);
+    written = swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"\r\n%ls", separator);
     ptr += written;
 
     // if a checkbox exists, append its text (strip the '&')
@@ -431,7 +432,7 @@ BOOL CMessageBox::CopyToClipboard()
         GetDlgItemTextW(HWindow, IDS_MSGBOX_CHECK, chkText, 300);
         chkText[299] = 0;
         RemoveAmpersands(chkText);
-        written = wsprintfW(ptr, L"[ ] %s\r\n%s", chkText, separator);
+        written = swprintf(ptr, (size_t)(buffSize - (ptr - buff)), L"[ ] %ls\r\n%ls", chkText, separator);
         BOOL checked = IsDlgButtonChecked(HWindow, IDS_MSGBOX_CHECK) == BST_CHECKED;
         if (checked)
             ptr[1] = L'x';
@@ -489,15 +490,31 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         else
             DestroyWindow(GetDlgItem(HWindow, IDS_MSGBOX_URL));
 
-        // space between the buttons and the horizontal line / bottom of the dialog
-        RECT lineR;
-        GetWindowRect(GetDlgItem(HWindow, IDC_MSGBOX_LINE), &lineR);
-        RECT btnR;
-        GetWindowRect(GetDlgItem(HWindow, IDC_MSGBOX_1), &btnR);
-        int btnBottomMargin = lineR.top - btnR.bottom;
+        // the template's controls in client pixels, before any is removed: the layout starts from
+        // them (common/ui/SallyMessageBoxLayout.h, shared with the Qt frontend)
+        SallyMessageBoxInput layoutIn;
+        auto childRect = [this](int id) {
+            RECT r;
+            GetWindowRect(GetDlgItem(HWindow, id), &r);
+            POINT p = {r.left, r.top};
+            ScreenToClient(HWindow, &p);
+            return SallyBoxRect{p.x, p.y, r.right - r.left, r.bottom - r.top};
+        };
+        layoutIn.icon = childRect(IDI_MSGBOX_ICON);
+        layoutIn.text = childRect(IDS_MSGBOX_TEXT);
+        layoutIn.button1 = childRect(IDC_MSGBOX_1);
+        layoutIn.button2 = childRect(IDC_MSGBOX_2);
+        layoutIn.line = childRect(IDC_MSGBOX_LINE);
+        layoutIn.check = childRect(IDS_MSGBOX_CHECK);
+        layoutIn.hint = childRect(IDS_MSGBOX_HINT);
+        {
+            RECT clientR;
+            GetClientRect(HWindow, &clientR);
+            layoutIn.clientWidth = clientR.right;
+            layoutIn.clientHeight = clientR.bottom;
+        }
 
         // text for the checkbox
-        int checkLineH = 0;
         BOOL hintVisible = FALSE;
         wchar_t* hintLabel = NULL;
         if (!CheckText.empty())
@@ -557,13 +574,6 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             if (flagsEx & MSGBOXEX_HINT)
                 TRACE_E("CMessageBox: MSGBOXEX_HINT has sense only if CheckText is specified");
-
-            RECT r1;
-            GetWindowRect(GetDlgItem(HWindow, IDC_MSGBOX_LINE), &r1);
-            ScreenToClient(HWindow, (LPPOINT)&r1);
-            RECT r2;
-            GetClientRect(HWindow, &r2);
-            checkLineH = r2.bottom - r1.top + 1;
 
             DestroyWindow(GetDlgItem(HWindow, IDC_MSGBOX_LINE));
             DestroyWindow(GetDlgItem(HWindow, IDS_MSGBOX_CHECK));
@@ -628,34 +638,11 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 hIcon = SalLoadIcon(NULL, iconID, ICONSIZE_32);
         }
 
-        int iconWidth = 0;
-        int topMargin = 0;
-        int iconHeight = 0;
+        layoutIn.hasIcon = hIcon != NULL;
         if (hIcon != NULL)
-        {
-            RECT r;
-            GetWindowRect(GetDlgItem(HWindow, IDI_MSGBOX_ICON), &r);
-            POINT p;
-            p.x = r.left;
-            p.y = r.top;
-            ScreenToClient(HWindow, &p);
-            topMargin = p.y;
-            iconHeight = r.bottom - r.top;
             SendDlgItemMessage(HWindow, IDI_MSGBOX_ICON, STM_SETICON, (WPARAM)hIcon, 0);
-        }
         else
-        {
-            RECT r1, r2;
-            GetWindowRect(GetDlgItem(HWindow, IDS_MSGBOX_TEXT), &r1);
-            POINT p;
-            p.x = r1.left;
-            p.y = r1.top;
-            ScreenToClient(HWindow, &p);
-            topMargin = p.y;
-            GetWindowRect(GetDlgItem(HWindow, IDI_MSGBOX_ICON), &r2);
-            iconWidth = r1.left - r2.left;
             DestroyWindow(GetDlgItem(HWindow, IDI_MSGBOX_ICON));
-        }
 
         // get the desktop rectangle where we will be positioned
         RECT clipRect;
@@ -663,222 +650,54 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (hParent != NULL)
             hParent = GetTopVisibleParent(hParent);
         MultiMonGetClipRectByWindow(Parent, &clipRect, NULL);
+        layoutIn.desktopWidth = clipRect.right - clipRect.left;
 
-        // measure the text size
+        // the texts measured in the dialog's font
         HDC hDC = HANDLES(GetDC(HWindow));
         HFONT hOldFont = (HFONT)SelectObject(hDC, (HFONT)SendMessage(HWindow, WM_GETFONT, 0, 0));
-        RECT tR;
-        GetClientRect(GetDlgItem(HWindow, IDS_MSGBOX_TEXT), &tR);
-        RECT textR = tR;
-        RECT tRCheck = tR;
-        RECT tRHint = tR;
-
-        // test the average character width of the font
-        const wchar_t* FONT_TEST_TEXT = L"ABCDEabcde12345";
-        RECT fontR = {0};
-        DrawTextW(hDC, FONT_TEST_TEXT, -1, &fontR, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
-        int fontCharWidth = (fontR.right - fontR.left) / (int)wcslen(FONT_TEST_TEXT);
-        int fontCharHeight = fontR.bottom - fontR.top;
-
-        // maximum width relative to the desktop where the dialog will appear
-        int maxTextWidth = (int)((clipRect.right - clipRect.left) / 1.8);
-        if (maxTextWidth > fontCharWidth * 90) // since Windows Vista dialogs are narrower again - wrap at 90 average characters
-            maxTextWidth = fontCharWidth * 90;
-
-        tR.right = maxTextWidth;
-        DrawTextW(hDC, Text.GetW(), -1, &tR, DT_CALCRECT | DT_LEFT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX);
-
-        if (tR.right > maxTextWidth)
-        {
-            // text width exceeds maxTextWidth limit, so we create a new one
-            // text into which we will insert hard line breaks
-            const wchar_t* newText = DuplicateStrAndInsertEOLsW(Text.GetW(), hDC, maxTextWidth);
-            if (newText != NULL)
-            {
-                tR.right = maxTextWidth;
-                DrawTextW(hDC, newText, -1, &tR, DT_CALCRECT | DT_LEFT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX);
-                SetDlgItemTextW(HWindow, IDS_MSGBOX_TEXT, newText);
-                free((void*)newText);
-            }
-        }
-        else
-        {
-            // decrease the text width until the lines are optimally filled
-            // a bit time-consuming, but there's no need to rush
-            RECT iterRect = tR;
-            int goodRight;
-            do
-            {
-                goodRight = iterRect.right;
-                iterRect.right -= 5; // step by five pixels
-                DrawTextW(hDC, Text.GetW(), -1, &iterRect, DT_CALCRECT | DT_LEFT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX);
-                //        TRACE_I("Iter: right="<<iterRect.right);
-            } while (iterRect.bottom == tR.bottom && iterRect.right < goodRight && iterRect.right >= 0);
-            tR.right = goodRight;
-        }
-
-        // if there's a URL below the text, we add it to the text height for simplicity
-        RECT urlR = {0};
+        auto calcRect = [hDC](const wchar_t* text, int width, UINT format) {
+            RECT r = {0, 0, width, 0};
+            DrawTextW(hDC, text, -1, &r, DT_CALCRECT | format);
+            return SallyBoxSize{r.right, r.bottom};
+        };
+        // the average character width of the font
+        layoutIn.fontTest = calcRect(L"ABCDEabcde12345", 0, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+        layoutIn.message = Text.GetW();
+        layoutIn.measure = [&calcRect](const std::wstring& text, int width) {
+            return calcRect(text.c_str(), width, DT_LEFT | DT_WORDBREAK | DT_EXPANDTABS | DT_NOPREFIX);
+        };
+        layoutIn.extents = [hDC](const std::wstring& text) {
+            std::vector<int> widths(text.size());
+            SIZE sz;
+            if (text.empty() || !GetTextExtentExPointW(hDC, text.c_str(), (int)text.size(), 0, NULL, widths.data(), &sz))
+                widths.clear();
+            return widths;
+        };
         if (!URL.empty())
         {
-            const wchar_t* urlTextW = !URLText.empty() ? URLText.c_str() : URL.c_str();
-            DrawTextW(hDC, urlTextW, -1, &urlR, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
-            tR.bottom += urlR.bottom; // URL height
+            layoutIn.url = !URLText.empty() ? URLText : URL;
+            layoutIn.urlSize = calcRect(layoutIn.url.c_str(), 0, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
         }
-
-        BOOL multiline = tR.bottom > textR.bottom;
-        if (!CheckText.empty())
-        {
-            DrawTextW(hDC, CheckText.c_str(), -1, &tRCheck, DT_SINGLELINE | DT_CALCRECT | DT_LEFT | DT_EXPANDTABS);
-            //tRCheck.right -= (3 * tRCheck.bottom) / 2;
-        }
-        else
-            memset(&tRCheck, 0, sizeof(tRCheck));
+        layoutIn.hasCheck = !CheckText.empty();
+        if (layoutIn.hasCheck)
+            layoutIn.checkWidth = calcRect(CheckText.c_str(), layoutIn.text.w, DT_SINGLELINE | DT_LEFT | DT_EXPANDTABS).right;
+        layoutIn.hasHint = hintVisible != FALSE;
         if (hintVisible)
-            DrawTextW(hDC, hintLabel, -1, &tRHint, DT_SINGLELINE | DT_CALCRECT | DT_LEFT);
-        else
-            memset(&tRHint, 0, sizeof(tRHint));
-        int hintWidth = tRHint.right - tRHint.left;
-        SelectObject(hDC, hOldFont);
-        HANDLES(ReleaseDC(HWindow, hDC));
+            layoutIn.hintWidth = calcRect(hintLabel, layoutIn.text.w, DT_SINGLELINE | DT_LEFT).right;
 
-        int deltaY = 0;
-        if (tR.bottom > iconHeight)
-            deltaY = tR.bottom - iconHeight;
-        if (hIcon == NULL)
-            deltaY -= 2 * topMargin;
-        deltaY += fontCharHeight;
-
-        // assign the buttons
-        int btnText[MESSAGEBOX_MAXBUTTONS];
+        // assign the buttons (their order, commands and captions: SallyMessageBoxButtons)
+        if ((flagsMisc & MSGBOXEX_HELP) && flagsType == MSGBOXEX_YESNOOKCANCEL)
+            TRACE_E("Invalid flags combination, message box can have only 4 buttons.");
+        else if (flagsType > MSGBOXEX_YESNOOKCANCEL)
+            TRACE_E("CMessageBox: unknown flags: " << Flags);
+        const std::vector<SallyBoxButton> buttons = SallyMessageBoxButtons((int)flagsType, (flagsMisc & MSGBOXEX_HELP) != 0);
         int btnID[MESSAGEBOX_MAXBUTTONS];
-        int btnCount = 0;
-        switch (flagsType)
-        {
-        case MSGBOXEX_OKCANCEL:
-        {
-            btnText[btnCount] = IDS_BUTTON_OK;
-            btnID[btnCount++] = DIALOG_OK;
-            btnText[btnCount] = IDS_BUTTON_CANCEL;
-            btnID[btnCount++] = DIALOG_CANCEL;
-            break;
-        }
+        int btnCount = (int)buttons.size();
 
-        case MSGBOXEX_ABORTRETRYIGNORE:
-        {
-            btnText[btnCount] = IDS_BUTTON_ABORT;
-            btnID[btnCount++] = DIALOG_ABORT;
-            btnText[btnCount] = IDS_BUTTON_RETRY;
-            btnID[btnCount++] = DIALOG_RETRY;
-            btnText[btnCount] = IDS_BUTTON_IGNORE;
-            btnID[btnCount++] = DIALOG_IGNORE;
-            break;
-        }
-
-        case MSGBOXEX_YESNOCANCEL:
-        {
-            btnText[btnCount] = IDS_BUTTON_YES;
-            btnID[btnCount++] = DIALOG_YES;
-            btnText[btnCount] = IDS_BUTTON_NO;
-            btnID[btnCount++] = DIALOG_NO;
-            btnText[btnCount] = IDS_BUTTON_CANCEL;
-            btnID[btnCount++] = DIALOG_CANCEL;
-            break;
-        }
-
-        case MSGBOXEX_YESNO:
-        {
-            btnText[btnCount] = IDS_BUTTON_YES;
-            btnID[btnCount++] = DIALOG_YES;
-            btnText[btnCount] = IDS_BUTTON_NO;
-            btnID[btnCount++] = DIALOG_NO;
-            break;
-        }
-
-        case MSGBOXEX_RETRYCANCEL:
-        {
-            btnText[btnCount] = IDS_BUTTON_RETRY;
-            btnID[btnCount++] = DIALOG_RETRY;
-            btnText[btnCount] = IDS_BUTTON_CANCEL;
-            btnID[btnCount++] = DIALOG_CANCEL;
-            break;
-        }
-
-        case MSGBOXEX_CANCELTRYCONTINUE:
-        {
-            btnText[btnCount] = IDS_BUTTON_CANCEL;
-            btnID[btnCount++] = DIALOG_CANCEL;
-            btnText[btnCount] = IDS_BUTTON_TRY;
-            btnID[btnCount++] = DIALOG_TRYAGAIN;
-            btnText[btnCount] = IDS_BUTTON_CONTINUE;
-            btnID[btnCount++] = DIALOG_CONTINUE;
-            break;
-        }
-
-        case MSGBOXEX_CONTINUEABORT:
-        {
-            btnText[btnCount] = IDS_BUTTON_CONTINUE;
-            btnID[btnCount++] = DIALOG_CONTINUE;
-            btnText[btnCount] = IDS_BUTTON_ABORT;
-            btnID[btnCount++] = DIALOG_ABORT;
-            break;
-        }
-
-        case MSGBOXEX_YESNOOKCANCEL:
-        {
-            btnText[btnCount] = IDS_BUTTON_YES;
-            btnID[btnCount++] = DIALOG_YES;
-            btnText[btnCount] = IDS_BUTTON_NO;
-            btnID[btnCount++] = DIALOG_NO;
-            btnText[btnCount] = IDS_BUTTON_OK;
-            btnID[btnCount++] = DIALOG_OK;
-            btnText[btnCount] = IDS_BUTTON_CANCEL;
-            btnID[btnCount++] = DIALOG_CANCEL;
-            break;
-        }
-
-        default: //case MSGBOXEX_OK:
-        {
-            // if an unknown flag falls through, we will behave like the MSGBOXEX_OK variant
-            if (flagsType != MSGBOXEX_OK)
-                TRACE_E("CMessageBox: unknown flags: " << Flags);
-
-            btnText[btnCount] = IDS_BUTTON_OK;
-            btnID[btnCount++] = DIALOG_OK;
-            break;
-        }
-        }
-        if (flagsMisc & MSGBOXEX_HELP)
-        {
-            if (flagsType == MSGBOXEX_YESNOOKCANCEL)
-            {
-                TRACE_E("Invalid flags combination, message box can have only 4 buttons.");
-            }
-            else
-            {
-                btnText[btnCount] = IDS_BUTTON_HELP;
-                btnID[btnCount++] = IDHELP;
-            }
-        }
-
-        // detection of the button dimensions and the spacing between buttons
-        RECT buttonR1;
-        GetWindowRect(GetDlgItem(HWindow, IDC_MSGBOX_1), &buttonR1);
-        RECT buttonR2;
-        GetWindowRect(GetDlgItem(HWindow, IDC_MSGBOX_2), &buttonR2);
-        int btnWidth = buttonR1.right - buttonR1.left;
-        int btnHeight = buttonR1.bottom - buttonR1.top;
-        int btnMargin = buttonR2.left - buttonR1.right;
-        POINT p;
-        p.x = buttonR1.left;
-        p.y = buttonR1.top;
-        ScreenToClient(HWindow, &p);
-        int btnY = p.y + deltaY;
-
-        // configure buttons (IDs, text, visibility)
+        // configure buttons (IDs, text, visibility); an alias's caption may widen its button
         int origBtnID[MESSAGEBOX_MAXBUTTONS] = {IDC_MSGBOX_1, IDC_MSGBOX_2, IDC_MSGBOX_3, IDC_MSGBOX_4};
         HWND origBtnWnd[MESSAGEBOX_MAXBUTTONS];
-        int btnAddedWidth = 0;
+        const int btnWidth = layoutIn.button1.w;
         int i;
         for (i = 0; i < MESSAGEBOX_MAXBUTTONS; i++)
         {
@@ -886,58 +705,34 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             origBtnWnd[i] = hButton;
             if (i < btnCount)
             {
+                btnID[i] = buttons[i].id;
+                int width = btnWidth;
                 // assign ID
                 ButtonsID[i] = btnID[i];
                 SetWindowLongPtr(hButton, GWLP_ID, btnID[i]);
 
-                // assign text
+                // assign text: an alias's caption (common/ui/SallyMessageBoxLayout.h), its button
+                // widened to fit it
                 BOOL btnTextWasSet = FALSE;
-                if (!AliasBtnNames.empty()) // alias button names
+                std::wstring aliasName;
+                if (SallyMessageBoxAlias(AliasBtnNames, btnID[i], aliasName))
                 {
-                    wchar_t tmpBuff[1000];
-                    const wchar_t* seps = L"\t";
-                    if (i == 0 && AliasBtnNames.size() > 999)
-                        TRACE_E("AliasBtnNames is too long");
-                    lstrcpynW(tmpBuff, AliasBtnNames.c_str(), 1000);
+                    btnTextWasSet = TRUE;
+                    SetWindowTextW(hButton, aliasName.c_str());
 
-                    wchar_t* nextTok = NULL;
-                    wchar_t* aliasID = wcstok_s(tmpBuff, seps, &nextTok);
-                    wchar_t* aliasName = wcstok_s(NULL, seps, &nextTok);
-                    while (aliasID != NULL && aliasName != NULL)
-                    {
-                        int id = _wtoi(aliasID);
-                        if (btnID[i] == id)
-                        {
-                            btnTextWasSet = TRUE;
-                            SetWindowTextW(hButton, aliasName);
-
-                            // measure whether the button needs to be expanded
-                            wchar_t btnText2[300];
-                            lstrcpynW(btnText2, aliasName, 300);
-                            RemoveAmpersands(btnText2);
-                            HFONT hFont = (HFONT)SendMessage(hButton, WM_GETFONT, 0, 0);
-                            SIZE sz;
-                            HDC hDC2 = HANDLES(GetDC(HWindow));
-                            HFONT hOldFont2 = (HFONT)SelectObject(hDC2, hFont);
-                            GetTextExtentPoint32W(hDC2, btnText2, (int)wcslen(btnText2), &sz);
-                            SelectObject(hDC2, hOldFont2);
-                            HANDLES(ReleaseDC(HWindow, hDC2));
-
-                            int neededBtnWidth = sz.cx + btnWidth / 2;
-                            if (neededBtnWidth > btnWidth)
-                            {
-                                btnAddedWidth += neededBtnWidth - btnWidth;
-                                SetWindowPos(hButton, NULL, 0, 0, neededBtnWidth, btnHeight,
-                                             SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
-                            }
-                            break;
-                        }
-                        aliasID = wcstok_s(NULL, seps, &nextTok);
-                        aliasName = wcstok_s(NULL, seps, &nextTok);
-                    }
+                    const std::wstring btnText2 = SallyMessageBoxAliasMeasured(aliasName);
+                    HFONT hFont = (HFONT)SendMessage(hButton, WM_GETFONT, 0, 0);
+                    SIZE sz;
+                    HDC hDC2 = HANDLES(GetDC(HWindow));
+                    HFONT hOldFont2 = (HFONT)SelectObject(hDC2, hFont);
+                    GetTextExtentPoint32W(hDC2, btnText2.c_str(), (int)btnText2.size(), &sz);
+                    SelectObject(hDC2, hOldFont2);
+                    HANDLES(ReleaseDC(HWindow, hDC2));
+                    width = SallyMessageBoxAliasWidth(sz.cx, btnWidth);
                 }
                 if (!btnTextWasSet)
-                    SetWindowTextW(hButton, LoadStrW(btnText[i]));
+                    SetWindowTextW(hButton, LoadStrW(buttons[i].textId));
+                layoutIn.buttonWidths.push_back(width);
 
                 // request to receive Ctrl+C in the form of WM_COPY
                 CKeyForwarderWindow* wnd = new CKeyForwarderWindow(HWindow, btnID[i]);
@@ -952,66 +747,34 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
         }
 
-        // total width of buttons and gaps between them
-        int totalBtnWidth = btnWidth * btnCount + btnMargin * (btnCount - 1) + btnAddedWidth;
+        const SallyMessageBoxLayout box = LayoutSallyMessageBox(layoutIn);
+        SelectObject(hDC, hOldFont);
+        HANDLES(ReleaseDC(HWindow, hDC));
+        if (box.message != layoutIn.message) // hard line breaks inserted
+            SetDlgItemTextW(HWindow, IDS_MSGBOX_TEXT, box.message.c_str());
 
-        // adjust dialog dimensions
+        // the text, the URL below it, the dialog grown around them
+        SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_TEXT), NULL, box.text.x, box.text.y, box.text.w, box.text.h,
+                     SWP_NOZORDER);
+        if (!URL.empty())
+            SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_URL), NULL, box.url.x, box.url.y, box.url.w, box.url.h,
+                         SWP_NOZORDER);
         RECT windowR;
         GetWindowRect(HWindow, &windowR);
-        int width = windowR.right - windowR.left;
-        int height = windowR.bottom - windowR.top - checkLineH;
+        SetWindowPos(HWindow, NULL, 0, 0, windowR.right - windowR.left + box.clientWidth - layoutIn.clientWidth,
+                     windowR.bottom - windowR.top + box.clientHeight - layoutIn.clientHeight, SWP_NOZORDER | SWP_NOMOVE);
 
+        // the system may give the dialog another width: the buttons, the line and the hint follow
+        // its real client
         RECT clientR;
         GetClientRect(HWindow, &clientR);
-
-        // adjust the dialog width: the text, checkbox and buttons must fit with margins
-        int checkAndHint = tRCheck.right;
-        if (hintVisible)
-            checkAndHint += hintWidth;
-        int deltaX = max(tR.right, checkAndHint) - textR.right - iconWidth;
-
-        if (clientR.right + deltaX < totalBtnWidth + 2 * btnBottomMargin)
-            deltaX = totalBtnWidth + 2 * btnBottomMargin - clientR.right;
-
-        // reduce the text height
-        GetWindowRect(GetDlgItem(HWindow, IDS_MSGBOX_TEXT), &textR);
-        p.x = textR.left;
-        ScreenToClient(HWindow, &p);
-        // text is vertically centered relative to the icon
-        p.y = topMargin + (iconHeight - tR.bottom - tR.top) / 2;
-        // but it must not extend above it
-        if (p.y < topMargin)
-            p.y = topMargin;
-        SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_TEXT), NULL, p.x - iconWidth, p.y,
-                     tR.right - tR.left, tR.bottom - tR.top,
-                     SWP_NOZORDER);
-
-        if (!URL.empty())
-        {
-            SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_URL), NULL, p.x - iconWidth, p.y + tR.bottom - tR.top - (urlR.bottom - urlR.top),
-                         tR.right - tR.left, urlR.bottom - urlR.top, SWP_NOZORDER);
-        }
-
-        // the actual dialog
-        SetWindowPos(HWindow, NULL, 0, 0, width + deltaX, height + deltaY,
-                     SWP_NOZORDER | SWP_NOMOVE);
-
-        GetClientRect(HWindow, &clientR);
+        const int widthError = clientR.right - box.clientWidth;
 
         // arrange the buttons
-        int x = (clientR.right - totalBtnWidth) / 2;
-        if (WindowsVistaAndLater)
-            x = clientR.right - totalBtnWidth - btnBottomMargin;
-        BackgroundSeparator = btnY - btnBottomMargin + 1;
+        BackgroundSeparator = box.separator;
         for (i = 0; i < btnCount; i++)
-        {
-            SetWindowPos(origBtnWnd[i], NULL, x, btnY, 0, 0,
-                         SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE);
-
-            RECT buttonRect;
-            GetWindowRect(origBtnWnd[i], &buttonRect);
-            x += (buttonRect.right - buttonRect.left) + btnMargin;
-        }
+            SetWindowPos(origBtnWnd[i], NULL, box.buttons[i].x + widthError, box.buttons[i].y, box.buttons[i].w,
+                         box.buttons[i].h, SWP_NOACTIVATE | SWP_NOZORDER);
 
         int defIndex = 0;
         switch (flagsDef)
@@ -1047,24 +810,10 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // move the checkbox and line
         if (!CheckText.empty())
         {
-            OffsetChildWindow(HWindow, IDC_MSGBOX_LINE, 0, deltaY);
-            OffsetChildWindow(HWindow, IDS_MSGBOX_CHECK, 0, deltaY);
-
-            RECT r;
-            GetWindowRect(GetDlgItem(HWindow, IDC_MSGBOX_LINE), &r);
-            p.x = r.left;
-            p.y = r.top;
-            ScreenToClient(HWindow, &p);
-            SetWindowPos(GetDlgItem(HWindow, IDC_MSGBOX_LINE), NULL, p.x, p.y,
-                         clientR.right - 2 * p.x, r.bottom - r.top, SWP_NOZORDER);
-
-            GetWindowRect(GetDlgItem(HWindow, IDS_MSGBOX_CHECK), &r);
-            p.x = r.left;
-            p.y = r.top;
-            ScreenToClient(HWindow, &p);
-            int checkBoxHeight = r.bottom - r.top;
-            SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_CHECK), NULL, p.x, p.y,
-                         tRCheck.right + 3 * p.x, r.bottom - r.top, SWP_NOZORDER);
+            SetWindowPos(GetDlgItem(HWindow, IDC_MSGBOX_LINE), NULL, box.line.x, box.line.y, box.line.w + widthError,
+                         box.line.h, SWP_NOZORDER);
+            SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_CHECK), NULL, box.check.x, box.check.y, box.check.w,
+                         box.check.h, SWP_NOZORDER);
 
             // forward Ctrl+C as a WM_COPY message
             CKeyForwarderWindow* wnd = new CKeyForwarderWindow(HWindow, IDS_MSGBOX_CHECK);
@@ -1072,15 +821,9 @@ CMessageBox::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 delete wnd; // attaching failed - manually delete
 
             if (hintVisible)
-            {
-                GetWindowRect(GetDlgItem(HWindow, IDS_MSGBOX_HINT), &r);
-                int hintHeight = r.bottom - r.top;
-                SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_HINT), NULL,
-                             clientR.right - hintWidth - p.x, p.y + (checkBoxHeight - hintHeight) / 2,
-                             hintWidth, hintHeight, SWP_NOZORDER);
-            }
+                SetWindowPos(GetDlgItem(HWindow, IDS_MSGBOX_HINT), NULL, box.hint.x + widthError, box.hint.y,
+                             box.hint.w, box.hint.h, SWP_NOZORDER);
         }
-
         //      MessageBox(Parent, Text.Get(), Title, Flags);  // experimental
 
         // beep - like a proper message box

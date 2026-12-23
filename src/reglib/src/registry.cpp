@@ -9,6 +9,11 @@
 
 #include "regparse.h"
 
+// The system registry is reached through IRegistry (sal_platform / sally.exe),
+// like the rest of Sally.
+#include "common/IRegistry.h"
+#include "common/LegacyRegistryApi.h"
+
 BOOL StrEndsWith(const wchar_t* txt, const wchar_t* pattern, size_t patternLen);
 
 namespace RegLib
@@ -61,170 +66,62 @@ namespace RegLib
         // ANSI string handed to a width-mapped API. NULL says the same thing (no
         // class) and says it in both builds; the buffer only ever existed because
         // the parameter is non-const in the SDK signature.
-        return ERROR_SUCCESS == RegCreateKeyExW(key, name, 0, NULL, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, NULL, &createdKey, NULL);
+        // Read/write access covers every operation of this interface (deleting a
+        // subkey needs rights on the subkey, not on this key).
+        return gRegistry->CreateKey(key, name, createdKey).success;
     }
 
     BOOL CSystemRegistry::OpenKey(HKEY key, const wchar_t* name, HKEY& openedKey)
     {
-        return ERROR_SUCCESS == RegOpenKeyExW(key, name, 0, KEY_ALL_ACCESS, &openedKey);
+        return gRegistry->OpenKeyReadWrite(key, name, openedKey).success;
     }
 
     void CSystemRegistry::CloseKey(HKEY key)
     {
-        RegCloseKey(key);
+        gRegistry->CloseKey(key);
     }
 
     BOOL CSystemRegistry::DeleteKey(HKEY key, const wchar_t* name)
     {
-        return ERROR_SUCCESS == RegDeleteKeyW(key, name);
+        return gRegistry->DeleteKey(key, name).success;
     }
 
-#ifndef INSIDE_SALAMANDER
+    // String reads are terminated and size queries leave room for the terminators
+    // (SalRegQueryValueExCompat), as this interface has always promised.
 
-    // our variant of the RegQueryValueEx function; unlike the API version it
-    // ensures adding a null terminator for REG_SZ, REG_MULTI_SZ, and
-    // REG_EXPAND_SZ
-    // WARNING: when determining the required buffer size it returns one or two
-    //          characters more (two only for REG_MULTI_SZ) in case the string
-    //          needs to be terminated with null character(s)
-    LONG SalRegQueryValueExW(HKEY hKey, const wchar_t* lpValueName, LPDWORD lpReserved,
-                            LPDWORD lpType, LPBYTE lpData, LPDWORD lpcbData)
-    {
-        DWORD dataBufSize = lpData == NULL ? 0 : *lpcbData;
-        DWORD type = REG_NONE;
-        LONG ret = RegQueryValueExW(hKey, lpValueName, lpReserved, &type, lpData, lpcbData);
-        if (lpType != NULL)
-            *lpType = type;
-        if (type == REG_SZ || type == REG_MULTI_SZ || type == REG_EXPAND_SZ)
-        {
-            if (hKey != HKEY_PERFORMANCE_DATA &&
-                lpcbData != NULL &&
-                (ret == ERROR_MORE_DATA || lpData == NULL && ret == ERROR_SUCCESS))
-            {
-                (*lpcbData) += (type == REG_MULTI_SZ ? 2 : 1) * (DWORD)sizeof(wchar_t);
-                return ret;
-            }
-            if (ret == ERROR_SUCCESS && lpData != NULL)
-            {
-                wchar_t* data = (wchar_t*)lpData;
-                DWORD units = *lpcbData / (DWORD)sizeof(wchar_t);
-                if (units < 1 || data[units - 1] != 0)
-                {
-                    if (*lpcbData + sizeof(wchar_t) <= dataBufSize)
-                    {
-                        data[units++] = 0;
-                        *lpcbData += (DWORD)sizeof(wchar_t);
-                    }
-                    else // not enough space for a null terminator in the buffer
-                    {
-                        (*lpcbData) += (type == REG_MULTI_SZ ? 2 : 1) * (DWORD)sizeof(wchar_t);
-                        return ERROR_MORE_DATA;
-                    }
-                }
-                if (type == REG_MULTI_SZ && (units < 2 || data[units - 2] != 0))
-                {
-                    if (*lpcbData + sizeof(wchar_t) <= dataBufSize)
-                    {
-                        data[units++] = 0;
-                        *lpcbData += (DWORD)sizeof(wchar_t);
-                    }
-                    else // not enough space for the second null terminator in the buffer
-                    {
-                        *lpcbData += (DWORD)sizeof(wchar_t);
-                        return ERROR_MORE_DATA;
-                    }
-                }
-            }
-        }
-        return ret;
-    }
-
-#endif // INSIDE_SALAMANDER
 
     BOOL CSystemRegistry::GetValue(HKEY key, const wchar_t* name, DWORD type, LPVOID data, DWORD dataSize)
     {
         DWORD realType;
 
-        return (ERROR_SUCCESS == SalRegQueryValueExW(key, name, NULL, &realType, (BYTE*)data, &dataSize)) && (realType == type);
+        return (ERROR_SUCCESS == SalRegQueryValueExCompat(key, name, &realType, (BYTE*)data, &dataSize)) && (realType == type);
     }
 
     BOOL CSystemRegistry::SetValue(HKEY key, const wchar_t* name, DWORD type, LPCVOID data, DWORD dataSize)
     {
-        return ERROR_SUCCESS == RegSetValueExW(key, name, NULL, type, (BYTE*)data, dataSize);
+        return gRegistry->WriteValue(key, name, static_cast<RegValueType>(type), data, dataSize).success;
     }
 
     BOOL CSystemRegistry::DeleteValue(HKEY key, const wchar_t* name)
     {
-        return ERROR_SUCCESS == RegDeleteValueW(key, name);
+        return gRegistry->DeleteValue(key, name).success;
     }
 
     BOOL CSystemRegistry::GetSize(HKEY key, const wchar_t* name, DWORD type, DWORD& dataSize)
     {
         DWORD realType;
 
-        return (ERROR_SUCCESS == SalRegQueryValueExW(key, name, NULL, &realType, NULL, &dataSize)) && (realType == type);
+        return (ERROR_SUCCESS == SalRegQueryValueExCompat(key, name, &realType, NULL, &dataSize)) && (realType == type);
     }
 
     BOOL CSystemRegistry::EnumKey(HKEY key, DWORD subKeyIndex, std::wstring& name)
     {
-        try
-        {
-            for (;;)
-            {
-                DWORD maximumLength = 0;
-                if (RegQueryInfoKeyW(key, NULL, NULL, NULL, NULL, &maximumLength, NULL,
-                                     NULL, NULL, NULL, NULL, NULL) != ERROR_SUCCESS ||
-                    maximumLength == MAXDWORD)
-                    return FALSE;
-                std::vector<wchar_t> buffer(static_cast<size_t>(maximumLength) + 1, L'\0');
-                DWORD length = static_cast<DWORD>(buffer.size());
-                LONG error = RegEnumKeyExW(key, subKeyIndex, buffer.data(), &length,
-                                           NULL, NULL, NULL, NULL);
-                if (error == ERROR_MORE_DATA)
-                    continue;
-                if (error != ERROR_SUCCESS)
-                    return FALSE;
-                std::wstring result(buffer.data(), length);
-                name.swap(result);
-                return TRUE;
-            }
-        }
-        catch (...)
-        {
-            return FALSE;
-        }
-        return FALSE;
+        return gRegistry->EnumSubKeyAt(key, subKeyIndex, name).success;
     }
 
     BOOL CSystemRegistry::EnumValue(HKEY key, DWORD valIndex, std::wstring& name, LPDWORD valType, LPBYTE data, LPDWORD dataSize)
     {
-        try
-        {
-            for (;;)
-            {
-                DWORD maximumLength = 0;
-                if (RegQueryInfoKeyW(key, NULL, NULL, NULL, NULL, NULL, NULL,
-                                     NULL, &maximumLength, NULL, NULL, NULL) != ERROR_SUCCESS ||
-                    maximumLength == MAXDWORD)
-                    return FALSE;
-                std::vector<wchar_t> buffer(static_cast<size_t>(maximumLength) + 1, L'\0');
-                DWORD length = static_cast<DWORD>(buffer.size());
-                LONG error = RegEnumValueW(key, valIndex, buffer.data(), &length, NULL,
-                                           valType, data, dataSize);
-                if (error == ERROR_MORE_DATA && data == NULL)
-                    continue;
-                if (error != ERROR_SUCCESS)
-                    return FALSE;
-                std::wstring result(buffer.data(), length);
-                name.swap(result);
-                return TRUE;
-            }
-        }
-        catch (...)
-        {
-            return FALSE;
-        }
-        return FALSE;
+        return gRegistry->EnumValueAt(key, valIndex, name, valType, data, dataSize).success;
     }
 
     BOOL CSystemRegistry::ClearKeyAux(HKEY key, BOOL doNotDeleteHiddenKeysAndValues, BOOL* keyIsNotEmpty)
@@ -238,15 +135,15 @@ namespace RegLib
             if (!doNotDeleteHiddenKeysAndValues ||
                 !::StrEndsWith(name.c_str(), L".hidden", SizeOf(L".hidden") - 1))
             {
-                if (RegOpenKeyExW(key, name.c_str(), 0, KEY_READ | KEY_WRITE, &subKey) == ERROR_SUCCESS)
+                if (gRegistry->OpenKeyReadWrite(key, name.c_str(), subKey).success)
                 {
                     BOOL subkeyIsNotEmpty = FALSE;
                     BOOL ret = ClearKeyAux(subKey, doNotDeleteHiddenKeysAndValues, &subkeyIsNotEmpty);
                     if (subkeyIsNotEmpty && keyIsNotEmpty != NULL)
                         *keyIsNotEmpty = TRUE;
 
-                    RegCloseKey(subKey);
-                    if (!ret || !subkeyIsNotEmpty && RegDeleteKeyW(key, name.c_str()) != ERROR_SUCCESS)
+                    gRegistry->CloseKey(subKey);
+                    if (!ret || !subkeyIsNotEmpty && !gRegistry->DeleteKey(key, name.c_str()).success)
                         return FALSE;
                     if (subkeyIsNotEmpty)
                         index++;
@@ -270,7 +167,7 @@ namespace RegLib
             if (!doNotDeleteHiddenKeysAndValues ||
                 !::StrEndsWith(name.c_str(), L".hidden", SizeOf(L".hidden") - 1))
             {
-                if (RegDeleteValueW(key, name.c_str()) != ERROR_SUCCESS)
+                if (!gRegistry->DeleteValue(key, name.c_str()).success)
                 { // Unable to delete values in specified key (in registry)
                     break;
                 }

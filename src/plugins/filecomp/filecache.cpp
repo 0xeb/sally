@@ -24,7 +24,7 @@ void CCachedFile::Destroy()
     CALL_STACK_MESSAGE1("CCachedFile::Destroy()");
     if (File != INVALID_HANDLE_VALUE)
     {
-        CloseHandle(File);
+        gFileSystem->CloseFileHandle(File);
         File = INVALID_HANDLE_VALUE;
     }
     if (Buffer)
@@ -42,11 +42,11 @@ DWORD CCachedFile::GetMinViewSize()
 
 int CCachedFile::SetFile(HANDLE file)
 {
-    BY_HANDLE_FILE_INFORMATION fi;
+    HandleInformation fi;
 
     CALL_STACK_MESSAGE1("CCachedFile::SetFile(, )");
     Destroy();
-    if (!GetFileInformationByHandle(file, &fi))
+    if (!gFileSystem->QueryHandleInformation(file, fi).success)
     {
         return 1;
     }
@@ -57,8 +57,8 @@ int CCachedFile::SetFile(HANDLE file)
         return 2;
     }
     BufferSize = BUFFER_SIZE;
-    FileSize = MAKEQWORD(fi.nFileSizeLow, fi.nFileSizeHigh);
-    if (!DuplicateHandle(GetCurrentProcess(), file, GetCurrentProcess(), &File, 0, FALSE, DUPLICATE_SAME_ACCESS))
+    FileSize = fi.size;
+    if (!gProcess->DuplicateHandle(file, File, false).success)
     {
         return 1;
     }
@@ -83,7 +83,7 @@ LPBYTE CCachedFile::ReadBuffer(QWORD offset, DWORD size, const int& CancelFlag)
         BufferOffset = offset / SECTOR_SIZE * SECTOR_SIZE; // Align to "cluster" size
         li.QuadPart = BufferOffset;
         DataInBufSize = 0;
-        err = SetFilePointer(File, li.LowPart, &li.HighPart, FILE_BEGIN);
+        err = SalSetFilePointerCompat(File, li.LowPart, &li.HighPart, FILE_BEGIN);
         if ((0xFFFFFFFF == err) && (GetLastError() != NO_ERROR))
         {
             return NULL;
@@ -91,7 +91,7 @@ LPBYTE CCachedFile::ReadBuffer(QWORD offset, DWORD size, const int& CancelFlag)
 
         size_t nOfs = 0;
         DWORD nTotalToRead = (DWORD)__max(size + (offset - BufferOffset), (DWORD)__min(BufferSize, FileSize - BufferOffset));
-        DWORD initialTicks = GetTickCount();
+        DWORD initialTicks = SalGetTickCount();
 
         // Reading 32KB chunks bases on code for File Compare in Salamand.exe
         // Reading 2MB in 32KB blocks is reportedly the fastest approach on W2K & WXP,
@@ -101,8 +101,8 @@ LPBYTE CCachedFile::ReadBuffer(QWORD offset, DWORD size, const int& CancelFlag)
         while (nTotalToRead > 0)
         {
             DWORD nBytesRead, nBytesToRead = __min(nTotalToRead, BLOCK_READ_SIZE);
-            DWORD ticks = GetTickCount();
-            if (!ReadFile(File, Buffer + nOfs, nBytesToRead, &nBytesRead, NULL) || (nBytesRead != nBytesToRead))
+            DWORD ticks = SalGetTickCount();
+            if (!gFileSystem->ReadFromHandle(File, Buffer + nOfs, nBytesToRead, &nBytesRead).success || (nBytesRead != nBytesToRead))
             {
                 return NULL;
             }
@@ -113,7 +113,7 @@ LPBYTE CCachedFile::ReadBuffer(QWORD offset, DWORD size, const int& CancelFlag)
             {
                 return NULL;
             }
-            if ((GetTickCount() - ticks > 200) || (GetTickCount() - initialTicks > 2000))
+            if ((SalGetTickCount() - ticks > 200) || (SalGetTickCount() - initialTicks > 2000))
             {
                 // Too slow network (or FDD or ...)
                 // We have read enough -> break

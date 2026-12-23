@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "update/BootUpdateCourtesy.h"
 
 #ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
@@ -30,7 +31,6 @@ BootCourtesy EvaluateBootCourtesy(IBootCourtesyStorage& storage, ISecureRandom& 
     if (storage.Acquire(abandoned) != ERROR_SUCCESS)
         return BootCourtesy::Unavailable;
     struct Unlock { IBootCourtesyStorage& Storage; ~Unlock() { Storage.Release(); } } unlock{storage};
-    // Resume can happen while a process is alive. Never retain its old boot counter.
     if (storage.ReadBootId(boot) != ERROR_SUCCESS)
         return BootCourtesy::Unavailable;
     std::vector<unsigned char> record;
@@ -58,5 +58,5 @@ BootCourtesy EvaluateBootCourtesy(IBootCourtesyStorage& storage, ISecureRandom& 
         return BootCourtesy::Unavailable;
     return bit & 1 ? BootCourtesy::Granted : BootCourtesy::Denied;
 }
-} // namespace Sally::Update
+}
 #endif

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "configuration_profiles.h"
 #include "common/ConfigProfileStore.h"
@@ -35,9 +36,7 @@ HANDLE SharedMutex(const std::wstring& name)
 
 std::wstring UsageName(const std::wstring& name)
 {
-    std::wstring result = ObjectPrefix + L".Usage.";
-    for (wchar_t ch : name) result += ch >= L'a' && ch <= L'z' ? ch - L'a' + L'A' : ch;
-    return result;
+    return sally::profile::ProfileUsageName(ObjectPrefix, name);
 }
 struct CatalogLock
 {
@@ -58,7 +57,6 @@ bool InUse(const std::wstring& name)
 {
     Handle usage;
     usage.value = OpenMutexW(SYNCHRONIZE, FALSE, UsageName(name).c_str());
-    // Access denied also means the object exists: do not delete an elevated instance's profile.
     return usage.value != nullptr || GetLastError() != ERROR_FILE_NOT_FOUND;
 }
 IRegistry& Registry() { return *(gRegistry ? gRegistry : GetWin32Registry()); }
@@ -173,22 +171,14 @@ public:
 LONG InitializeConfigurationProfiles(const wchar_t* usualRoot)
 {
     UsualRoot = usualRoot;
-    LPWSTR sid = nullptr;
-    if (!GetStringSid(&sid)) return ERROR_ACCESS_DENIED;
-    ObjectPrefix = L"Global\\Sally.Profiles." + std::wstring(sid) + L".";
-    LocalFree(sid);
-    // Reversible hex, rather than a lossy path conversion or a colliding hash.
-    for (wchar_t ch : UsualRoot)
-    {
-        if (ch >= L'a' && ch <= L'z') ch -= L'a' - L'A';
-        const wchar_t* digits = L"0123456789ABCDEF";
-        for (int shift = 12; shift >= 0; shift -= 4) ObjectPrefix += digits[(ch >> shift) & 15];
-    }
+    std::wstring sid;
+    if (!GetStringSid(sid)) return ERROR_ACCESS_DENIED;
+    ObjectPrefix = sally::profile::ProfileObjectPrefix(sid, UsualRoot);
     {
         CatalogLock lock;
         if (!lock.held) return ERROR_BUSY;
         const auto request = sally::cmdline::ParseRawCommandLine(GetCommandLineW());
-        if (!request.ok()) return ERROR_SUCCESS; // existing command-line error handling owns the diagnostic
+        if (!request.ok()) return ERROR_SUCCESS;
         sally::profile::Store store(Registry(), UsualRoot);
         std::wstring remembered;
         if (!request.profileSpecified)
@@ -203,9 +193,6 @@ LONG InitializeConfigurationProfiles(const wchar_t* usualRoot)
         RootAtom = GlobalAddAtomW(store.Root(ActiveProfile).c_str());
         if (!Usage.value || !RootAtom) return ERROR_NOT_ENOUGH_MEMORY;
     }
-    // Register one same-profile startup at a time. Otherwise two -o launches can
-    // each wait for a STARTING peer blocked on the activation-dispatch mutex.
-    // Do not hold the catalog lock while waiting for another process to finish.
     StartupGate.value = SharedMutex(UsageName(ActiveProfile) + L".Startup");
     if (!StartupGate.value) return ERROR_ACCESS_DENIED;
     const DWORD wait = WaitForSingleObject(StartupGate.value, 30000);

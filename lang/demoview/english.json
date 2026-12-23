@@ -1,0 +1,101 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoview",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 46, "text": "DemoView"},
+    "IDS_ABOUT": {"id": 47, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 48, "text": "This plugin should help you to make your own viewer plugin."},
+    "IDS_PLUGIN_HOME": {"id": 49, "text": "https://get-sally.app/"},
+    "IDS_PLUGIN_BUGREP": {
+      "id": 50,
+      "text": "An exception in DemoView has occured, please inform authors!\nIf you have worked with some .DMV file when exception has occured,\nplease try to reproduce the bug with this .DMV file and if exception\noccurs again, send us this .DMV file (we will reproduce and fix the bug).\nThanks!"
+    },
+    "IDS_PLUGIN_EMAIL": {"id": 51, "text": "https://github.com/0xeb/sally/issues"},
+    "IDS_CFG_ALREADY_OPENED": {"id": 52, "text": "The configuration is already opened."},
+    "IDS_VIEWER_OPENWNDS": {"id": 53, "text": "Some DemoView viewer windows are opened. Do you want to close them?"},
+    "IDS_CFG_TITLE": {"id": 54, "text": "DemoView Configuration"},
+    "IDS_INVALID_NUM": {"id": 55, "text": "Invalid number!"},
+    "IDS_DMV_FILES_FILTER": {"id": 56, "text": "DemoView Files (*.dmv)|*.dmv|All Files (*.*)|*.*|"},
+    "IDS_MENU_FILES": {"id": 2000, "text": "&Files"},
+    "IDS_MENU_FILES_OPEN": {"id": 2001, "text": "&Open\tCtrl+O"},
+    "IDS_MENU_FILES_EXIT": {"id": 2002, "text": "E&xit"},
+    "IDS_MENU_EDIT": {"id": 2010, "text": "&Edit"},
+    "IDS_MENU_EDIT_CUT": {"id": 2011, "text": "&Cut\tCtrl+X"},
+    "IDS_MENU_EDIT_COPY": {"id": 2012, "text": "&Copy\tCtrl+C"},
+    "IDS_MENU_EDIT_PASTE": {"id": 2013, "text": "&Paste\tCtrl+V"},
+    "IDS_MENU_VIEW": {"id": 2020, "text": "&View"},
+    "IDS_MENU_FILTER": {"id": 2021, "text": "&Filter"},
+    "IDS_FILTER": {"id": 2022, "text": "Filter"},
+    "IDS_MENU_OPTIONS": {"id": 2025, "text": "&Options"},
+    "IDS_MENU_OPTIONS_CFG": {"id": 2026, "text": "&Configuration..."},
+    "IDS_MENU_HELP": {"id": 2032, "text": "&Help"},
+    "IDS_MENU_HELP_ABOUT": {"id": 2033, "text": "&About"},
+    "IDS_TBTT_CUT": {"id": 2500, "text": "Cut\tCtrl+X"},
+    "IDS_TBTT_COPY": {"id": 2501, "text": "Copy\tCtrl+C"},
+    "IDS_TBTT_PASTE": {"id": 2502, "text": "Paste\tCtrl+V"},
+    "IDS_TBTT_FILTER": {"id": 2503, "text": "Filter\tCtrl+U"},
+    "4000": {"id": 4000, "text": "Next file"},
+    "4001": {"id": 4001, "text": "Previous file"},
+    "4010": {"id": 4010, "text": "Demonstration: Filter 1"},
+    "4011": {"id": 4011, "text": "Demonstration: Filter 2"},
+    "4012": {"id": 4012, "text": "Demonstration: Filter 3"},
+    "4013": {"id": 4013, "text": "Demonstration: Filter 4"},
+    "4014": {"id": 4014, "text": "Demonstration: Filter 5"},
+    "4015": {"id": 4015, "text": "Demonstration: Filter 6"},
+    "4016": {"id": 4016, "text": "Demonstration: Filter 7"},
+    "4017": {"id": 4017, "text": "Demonstration: Filter 8"},
+    "4018": {"id": 4018, "text": "Demonstration: Filter 9"},
+    "4019": {"id": 4019, "text": "Demonstration: Filter 10"},
+    "4020": {"id": 4020, "text": "Open..."},
+    "4021": {"id": 4021, "text": "Close"},
+    "4022": {"id": 4022, "text": "Demonstration: Cut"},
+    "4023": {"id": 4023, "text": "Demonstration: Copy"},
+    "4024": {"id": 4024, "text": "Demonstration: Paste"},
+    "4025": {"id": 4025, "text": "Configuration..."},
+    "4026": {"id": 4026, "text": "About"},
+    "4090": {"id": 4090, "text": "Command palette"},
+    "4200": {"id": 4200, "text": "Demonstration: View bitmap from Clipboard"}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "id": 490,
+      "rect": [66, 53, 205, 61],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Viewer",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Button",
+          "text": "Window position",
+          "rect": [4, 6, 199, 41],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CFG_SAVEPOSONCLOSE",
+          "id": 491,
+          "class": "Button",
+          "text": "&Save on close",
+          "rect": [11, 17, 63, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SETBYMAINWINDOW",
+          "id": 492,
+          "class": "Button",
+          "text": "S&et to position of Sally's window",
+          "rect": [11, 29, 156, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        }
+      ]
+    }
+  }
+}

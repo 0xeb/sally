@@ -1,22 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// CPluginInterfaceForArchiver::ReadHeader (unrar.cpp) fills CFileHeader's
-// legacy narrow FileName mirror from the archive entry's genuine wide name via
-// WideCharToMultiByte(CP_ACP, WC_COMPOSITECHECK, ...) - WC_COMPOSITECHECK does not prevent
-// best-fit substitution (unlike WC_NO_BEST_FIT_CHARS), so an entry name outside CP_ACP (any
-// non-Latin script, e.g. Cyrillic or Japanese) is silently mapped to a different, plausible-
-// looking Latin character instead of failing. FileNameW (the genuine wide field) is populated
-// correctly and is what the real extraction path prefers; FileName only reaches user-facing
-// dialog text (skip/overwrite/password/too-long-name prompts) and one defensive re-widening
-// fallback for the case FileNameW is empty. Even for display-only text, a silently-substituted
-// character claims false precision about what the archive entry is actually named - this helper
-// refuses instead, leaving the mirror an honest "?" so a viewer knows a character was lost
-// rather than trusting a look-alike.
-//
-// Zero dependency on precomp.h/the Salamander SDK, so unlike the plugin code itself this is
-// directly unit-testable (same shape as renamer_name_narrow.h/net_resource_narrow.h).
+#pragma once
 
 #include <windows.h>
 

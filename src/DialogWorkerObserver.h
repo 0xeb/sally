@@ -68,7 +68,7 @@ public:
 
     void WaitIfSuspended() override
     {
-        WaitForSingleObject(m_workerNotSuspended, INFINITE);
+        SalWaitForSingleObject(m_workerNotSuspended, INFINITE);
     }
 
     bool IsCancelled() const override

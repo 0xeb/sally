@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLock.h"
 
 static wchar_t* DupQueueWideText(const wchar_t* text)
 {
@@ -32,17 +33,17 @@ static char* DupQueueByteText(const char* text, size_t length)
 
 CFTPOperationsList FTPOperationsList; // all FTP operations
 
-CRITICAL_SECTION CFTPQueueItem::NextItemUIDCritSect; // critical section for accessing CFTPQueueItem::NextItemUID
+CSalLock CFTPQueueItem::NextItemUIDCritSect; // critical section for accessing CFTPQueueItem::NextItemUID
 int CFTPQueueItem::NextItemUID = 0;                  // global counter for item UIDs
 
 int CFTPOperation::NextOrdinalNumber = 0;            // global counter for an operation's OrdinalNumber (access only within the NextOrdinalNumberCS section!)
-CRITICAL_SECTION CFTPOperation::NextOrdinalNumberCS; // critical section for NextOrdinalNumber
+CSalLock CFTPOperation::NextOrdinalNumberCS; // critical section for NextOrdinalNumber
 
 CUIDArray CanceledOperations(5, 5); // array of operation UIDs that should be canceled (after receiving the FTPCMD_CANCELOPERATION command)
 
 HANDLE WorkerMayBeClosedEvent = NULL;      // generates a pulse when a worker socket is closed
 int WorkerMayBeClosedState = 0;            // increases with every worker socket closure
-CRITICAL_SECTION WorkerMayBeClosedStateCS; // critical section for accessing WorkerMayBeClosedState
+CSalLock WorkerMayBeClosedStateCS; // critical section for accessing WorkerMayBeClosedState
 
 CReturningConnections ReturningConnections(5, 5); // array with returned connections (from workers back to the panel)
 
@@ -59,23 +60,21 @@ CFTPOpenedFiles FTPOpenedFiles; // list of files currently opened from this Sala
 
 CFTPOperationsList::CFTPOperationsList() : Operations(10, 10)
 {
-    HANDLES(InitializeCriticalSection(&OpListCritSect));
     FirstFreeIndexInOperations = -1;
     CallOK = FALSE;
 }
 
 CFTPOperationsList::~CFTPOperationsList()
 {
-    HANDLES(DeleteCriticalSection(&OpListCritSect));
 }
 
 BOOL CFTPOperationsList::IsEmpty()
 {
     CALL_STACK_MESSAGE1("CFTPOperationsList::IsEmpty()");
 
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     BOOL ret = Operations.Count == 0;
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
     return ret;
 }
 
@@ -84,7 +83,7 @@ BOOL CFTPOperationsList::AddOperation(CFTPOperation* newOper, int* newuid)
     CALL_STACK_MESSAGE1("CFTPOperationsList::AddOperation(,)");
 
     BOOL ret = TRUE;
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     if (FirstFreeIndexInOperations != -1) // do we have a place to insert the new object?
     {
         // insert 'newOper' into the array
@@ -123,7 +122,7 @@ BOOL CFTPOperationsList::AddOperation(CFTPOperation* newOper, int* newuid)
             ret = FALSE;
         }
     }
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
     return ret;
 }
 
@@ -140,7 +139,7 @@ void CFTPOperationsList::DeleteOperation(int uid, BOOL doNotPostChangeOnPathNoti
     const wchar_t* uploadHostView = NULL;
     unsigned short uploadPort;
 
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     if (uid >= 0 && uid < Operations.Count && Operations[uid] != NULL)
     {
         CFTPOperation* oper = Operations[uid];
@@ -179,7 +178,7 @@ void CFTPOperationsList::DeleteOperation(int uid, BOOL doNotPostChangeOnPathNoti
     }
     else
         TRACE_E("CFTPOperationsList::DeleteOperation(): Pokus o vymaz neplatneho prvku pole!");
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
 
     // if an upload operation was canceled and no other upload operation is working with
     // the server used by the canceled operation, we can release this server from the upload
@@ -192,7 +191,7 @@ void CFTPOperationsList::CloseAllOperationDlgs()
 {
     CALL_STACK_MESSAGE1("CFTPOperationsList::CloseAllOperationDlgs()");
 
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     int i;
     for (i = 0; i < Operations.Count; i++)
     {
@@ -203,14 +202,14 @@ void CFTPOperationsList::CloseAllOperationDlgs()
             oper->CloseOperationDlg(&t);
             if (t != NULL)
             {
-                HANDLES(LeaveCriticalSection(&OpListCritSect)); // we must leave the section; the dialog thread calls CFTPOperationsList::SetOperationDlg()
+                OpListCritSect.Leave(); // we must leave the section; the dialog thread calls CFTPOperationsList::SetOperationDlg()
                 CALL_STACK_MESSAGE1("AuxThreadQueue.WaitForExit()");
                 AuxThreadQueue.WaitForExit(t, INFINITE);
-                HANDLES(EnterCriticalSection(&OpListCritSect));
+                OpListCritSect.Enter();
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
 }
 
 void CFTPOperationsList::WaitForFinishOrESC(HWND parent, int milliseconds, CWaitWindow* waitWnd,
@@ -220,16 +219,16 @@ void CFTPOperationsList::WaitForFinishOrESC(HWND parent, int milliseconds, CWait
     CALL_STACK_MESSAGE2("CFTPOperationsList::WaitForFinishOrESC(, %d,)", milliseconds);
 
     const DWORD cycleTime = 200; // period for checking the ESC key in ms (200 = 5 times per second) - NOTE: also a safeguard against unintended races (PulseEvent(WorkerMayBeClosedEvent) may happen before entering the wait function)
-    DWORD timeStart = GetTickCount();
+    DWORD timeStart = SalGetTickCount();
     DWORD restOfWaitTime = milliseconds; // remaining waiting time
 
     GetAsyncKeyState(VK_ESCAPE); // init GetAsyncKeyState - see help
     while (1)
     {
-        HANDLES(EnterCriticalSection(&WorkerMayBeClosedStateCS));
+        WorkerMayBeClosedStateCS.Enter();
         BOOL socketClosure = lastWorkerMayBeClosedState != WorkerMayBeClosedState;
         lastWorkerMayBeClosedState = WorkerMayBeClosedState;
-        HANDLES(LeaveCriticalSection(&WorkerMayBeClosedStateCS));
+        WorkerMayBeClosedStateCS.Leave();
         if (socketClosure) // the worker socket was closed (or this is the first call to this method and 'lastWorkerMayBeClosedState' was -1)
         {
             reason = wwsrWorkerSocketClosure;
@@ -285,7 +284,7 @@ void CFTPOperationsList::WaitForFinishOrESC(HWND parent, int milliseconds, CWait
         }
         if (milliseconds != INFINITE) // recalculate the remaining wait time (according to real time)
         {
-            DWORD t = GetTickCount() - timeStart; // works even when the tick counter overflows
+            DWORD t = SalGetTickCount() - timeStart; // works even when the tick counter overflows
             if (t < (DWORD)milliseconds)
                 restOfWaitTime = (DWORD)milliseconds - t;
             else
@@ -324,7 +323,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
     {
         BOOL done = TRUE;
         int count = 0;
-        HANDLES(EnterCriticalSection(&OpListCritSect));
+        OpListCritSect.Enter();
         if (operUID != -1) // applies only to a single operation
         {
             if (operUID >= 0 && operUID < Operations.Count)
@@ -346,7 +345,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
             }
             done &= (i >= Operations.Count);
         }
-        HANDLES(LeaveCriticalSection(&OpListCritSect));
+        OpListCritSect.Leave();
 
         int i;
         for (i = 0; i < count; i++)
@@ -356,7 +355,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
     }
 
     // ensure that the "elapsed time" stops in the operation dialogs of the halted operations
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     if (operUID != -1) // applies only to a single operation
     {
         if (operUID >= 0 && operUID < Operations.Count)
@@ -376,7 +375,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
                 oper->OperationStatusMaybeChanged();
         }
     }
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
 
     // open the wait window + wait for ESC + timeout + completion of worker shutdown + Windows messages
     // (process WM_CLOSE later + call SetForegroundWindow on 'parent' when received)
@@ -391,11 +390,11 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
     if (serverTimeout < 1000)
         serverTimeout = 1000; // at least one second
 
-    DWORD start = GetTickCount();
+    DWORD start = SalGetTickCount();
     while (1)
     {
         // wait for a worker socket to close or for ESC
-        DWORD now = GetTickCount();
+        DWORD now = SalGetTickCount();
         if (now - start > (DWORD)serverTimeout)
             now = start + (DWORD)serverTimeout;
 
@@ -439,7 +438,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
             {
                 BOOL done = TRUE;
                 int count = 0;
-                HANDLES(EnterCriticalSection(&OpListCritSect));
+                OpListCritSect.Enter();
                 if (operUID != -1) // applies only to a single operation
                 {
                     if (operUID >= 0 && operUID < Operations.Count)
@@ -461,7 +460,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
                     }
                     done &= (i >= Operations.Count);
                 }
-                HANDLES(LeaveCriticalSection(&OpListCritSect));
+                OpListCritSect.Leave();
 
                 int i;
                 for (i = 0; i < count; i++)
@@ -473,7 +472,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
 
         // check whether we can already close all workers
         BOOL finished = TRUE;
-        HANDLES(EnterCriticalSection(&OpListCritSect));
+        OpListCritSect.Enter();
         if (operUID != -1) // applies only to a single operation
         {
             if (operUID >= 0 && operUID < Operations.Count)
@@ -493,9 +492,9 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
                     finished &= oper->CanCloseWorkers(-1);
             }
         }
-        HANDLES(LeaveCriticalSection(&OpListCritSect));
+        OpListCritSect.Leave();
         if (!finished)
-            Sleep(100); // if the worker sockets were tested, wait a moment before the next possible test (prevents unnecessary machine load)
+            SalSleep(100); // if the worker sockets were tested, wait a moment before the next possible test (prevents unnecessary machine load)
         else
             break; // worker sockets are closed, we can finish
     }
@@ -508,7 +507,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
     {
         BOOL done = TRUE;
         int count = 0;
-        HANDLES(EnterCriticalSection(&OpListCritSect));
+        OpListCritSect.Enter();
         if (operUID != -1) // applies only to a single operation
         {
             if (operUID >= 0 && operUID < Operations.Count)
@@ -530,7 +529,7 @@ void CFTPOperationsList::StopWorkers(HWND parent, int operUID, int workerInd)
             }
             done &= (i >= Operations.Count);
         }
-        HANDLES(LeaveCriticalSection(&OpListCritSect));
+        OpListCritSect.Leave();
 
         // upload operation: inform workers waiting for listings obtained by the terminating workers
         while (uploadFirstWaitingWorker != NULL)
@@ -591,7 +590,7 @@ void CFTPOperationsList::PauseWorkers(HWND parent, int operUID, int workerInd, B
     {
         BOOL done = TRUE;
         int count = 0;
-        HANDLES(EnterCriticalSection(&OpListCritSect));
+        OpListCritSect.Enter();
         if (operUID != -1) // applies only to a single operation
         {
             if (operUID >= 0 && operUID < Operations.Count)
@@ -613,7 +612,7 @@ void CFTPOperationsList::PauseWorkers(HWND parent, int operUID, int workerInd, B
             }
             done &= (i >= Operations.Count);
         }
-        HANDLES(LeaveCriticalSection(&OpListCritSect));
+        OpListCritSect.Leave();
 
         int i;
         for (i = 0; i < count; i++)
@@ -624,7 +623,7 @@ void CFTPOperationsList::PauseWorkers(HWND parent, int operUID, int workerInd, B
 
     // let every operation check whether a full pause/resume happened
     // (stop/start the timer + reset meters immediately after resuming)
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     if (operUID != -1) // applies only to a single operation
     {
         if (operUID >= 0 && operUID < Operations.Count)
@@ -644,12 +643,12 @@ void CFTPOperationsList::PauseWorkers(HWND parent, int operUID, int workerInd, B
                 oper->OperationStatusMaybeChanged();
         }
     }
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
 }
 
 BOOL CFTPOperationsList::StartCall(int operUID)
 {
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     CallOK = TRUE;
     if (operUID >= 0 && operUID < Operations.Count && Operations[operUID] != NULL)
         return TRUE;
@@ -662,7 +661,7 @@ BOOL CFTPOperationsList::StartCall(int operUID)
 
 BOOL CFTPOperationsList::EndCall()
 {
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
     return CallOK;
 }
 
@@ -690,7 +689,7 @@ BOOL CFTPOperationsList::CanMakeChangesOnPath(const wchar_t* user, const wchar_t
 {
     CALL_STACK_MESSAGE1("CFTPOperationsList::CanMakeChangesOnPath()");
 
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     BOOL ret = FALSE;
     int i;
     for (i = 0; i < Operations.Count; i++)
@@ -703,7 +702,7 @@ BOOL CFTPOperationsList::CanMakeChangesOnPath(const wchar_t* user, const wchar_t
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
     return ret;
 }
 
@@ -711,7 +710,7 @@ BOOL CFTPOperationsList::IsUploadingToServer(const wchar_t* user, const wchar_t*
 {
     CALL_STACK_MESSAGE1("CFTPOperationsList::IsUploadingToServer()");
 
-    HANDLES(EnterCriticalSection(&OpListCritSect));
+    OpListCritSect.Enter();
     BOOL ret = FALSE;
     int i;
     for (i = 0; i < Operations.Count; i++)
@@ -723,7 +722,7 @@ BOOL CFTPOperationsList::IsUploadingToServer(const wchar_t* user, const wchar_t*
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&OpListCritSect));
+    OpListCritSect.Leave();
     return ret;
 }
 
@@ -734,7 +733,6 @@ BOOL CFTPOperationsList::IsUploadingToServer(const wchar_t* user, const wchar_t*
 
 CFTPQueue::CFTPQueue(const CFtpTextCodec& textCodec, CFtpRetryClock retryClock) : Items(100, 500), TextCodec(textCodec), RetryClock(retryClock)
 {
-    HANDLES(InitializeCriticalSection(&QueueCritSect));
     LastFoundUID = -1;
     LastFoundIndex = 0;
     FirstWaitingItemIndex = 0;
@@ -756,7 +754,6 @@ CFTPQueue::CFTPQueue(const CFtpTextCodec& textCodec, CFtpRetryClock retryClock) 
 
 CFTPQueue::~CFTPQueue()
 {
-    HANDLES(DeleteCriticalSection(&QueueCritSect));
 }
 
 void CFTPQueue::UpdateCounters(CFTPQueueItem* item, BOOL add)
@@ -912,7 +909,7 @@ BOOL CFTPQueue::AddItem(CFTPQueueItem* newItem)
     CALL_STACK_MESSAGE_NONE
     // CALL_STACK_MESSAGE1("CFTPQueue::AddItem()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     BOOL ret = TRUE;
     Items.Add(newItem);
     if (Items.IsGood())
@@ -926,7 +923,7 @@ BOOL CFTPQueue::AddItem(CFTPQueueItem* newItem)
         Items.ResetState();
         ret = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -934,7 +931,7 @@ BOOL CFTPQueue::ReplaceItemWithListOfItems(int itemUID, CFTPQueueItem** items, i
 {
     CALL_STACK_MESSAGE3("CFTPQueue::ReplaceItemWithListOfItems(%d, , %d)", itemUID, itemsCount);
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     BOOL ret = FALSE;
     if (FindItemWithUID(itemUID) != NULL) // item found
     {
@@ -991,7 +988,7 @@ BOOL CFTPQueue::ReplaceItemWithListOfItems(int itemUID, CFTPQueueItem** items, i
     }
     else
         TRACE_E("Unexpected situation in CFTPQueue::ReplaceItemWithListOfItems(): item not found: UID=" << itemUID);
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -1001,7 +998,7 @@ void CFTPQueue::AddToNotDoneSkippedFailed(int itemDirUID, int notDone, int skipp
     CALL_STACK_MESSAGE6("CFTPQueue::AddToNotDoneSkippedFailed(%d, %d, %d, %d, %d)",
                         itemDirUID, notDone, skipped, uiNeeded, failed);
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     CFTPQueueItem* found = FindItemWithUID(itemDirUID);
     if (found != NULL)
     {
@@ -1040,28 +1037,28 @@ void CFTPQueue::AddToNotDoneSkippedFailed(int itemDirUID, int notDone, int skipp
     }
     else
         TRACE_E("Unexpected situation in CFTPQueue::AddToNotDoneSkippedFailed(): unknown parent item, UID=" << itemDirUID);
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 int CFTPQueue::GetCount()
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetCount()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int ret = Items.Count;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
 void CFTPQueue::LockForMoreOperations()
 {
     CALL_STACK_MESSAGE1("CFTPQueue::LockForMoreOperations()");
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
 }
 
 void CFTPQueue::UnlockForMoreOperations()
 {
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 int CFTPQueue::GetUserInputNeededCount(BOOL onlyUINeeded, TDirectArray<DWORD>* UINeededArr,
@@ -1072,7 +1069,7 @@ int CFTPQueue::GetUserInputNeededCount(BOOL onlyUINeeded, TDirectArray<DWORD>* U
     *indexInAll = -1;
     *indexInUIN = -1;
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int c = 0;
     int i;
     for (i = 0; i < Items.Count; i++)
@@ -1091,7 +1088,7 @@ int CFTPQueue::GetUserInputNeededCount(BOOL onlyUINeeded, TDirectArray<DWORD>* U
             c++;
         }
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     if (!UINeededArr->IsGood())
         UINeededArr->ResetState();
     return c;
@@ -1101,13 +1098,13 @@ int CFTPQueue::GetItemUID(int index)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetItemUID()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int uid;
     if (index >= 0 && index < Items.Count)
         uid = Items[index]->UID;
     else
         uid = -1;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return uid;
 }
 
@@ -1115,20 +1112,20 @@ int CFTPQueue::GetItemIndex(int itemUID)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetItemIndex()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int index;
     if (FindItemWithUID(itemUID) != NULL)
         index = LastFoundIndex;
     else
         index = -1;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return index;
 }
 
 void CFTPQueue::GetListViewDataForW(int index, NMLVDISPINFO* lvdi, std::wstring& text) noexcept
 {
     LVITEM* itemData = &lvdi->item;
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     try
     {
         text.clear();
@@ -1330,7 +1327,7 @@ void CFTPQueue::GetListViewDataForW(int index, NMLVDISPINFO* lvdi, std::wstring&
         if (itemData->mask & LVIF_TEXT)
             itemData->pszText = const_cast<LPWSTR>(text.c_str());
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 std::wstring CFTPQueue::DecodeRemoteText(const char* bytes) const
@@ -1351,13 +1348,13 @@ BOOL CFTPQueue::IsItemWithErrorToSolve(int index, BOOL* canSkip, BOOL* canRetry)
         *canSkip = FALSE;
     if (canRetry != NULL)
         *canRetry = FALSE;
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (index >= 0 && index < Items.Count) // index is valid
     {
         CFTPQueueItem* item = Items[index];
         ret = item->HasErrorToSolve(canSkip, canRetry);
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -1408,7 +1405,7 @@ int CFTPQueue::SkipItem(int UID, CFTPOperation* oper)
     CALL_STACK_MESSAGE1("CFTPQueue::SkipItem()");
 
     int ret = -1;
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     CFTPQueueItem* found = FindItemWithUID(UID);
     if (found != NULL)
     {
@@ -1427,7 +1424,7 @@ int CFTPQueue::SkipItem(int UID, CFTPOperation* oper)
     }
     else
         TRACE_I("CFTPQueue::SkipItem(): cannot skip item because it's not found!");
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -1469,7 +1466,7 @@ int CFTPQueue::RetryItem(int UID, CFTPOperation* oper)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::RetryItem()");
     int ret = -1;
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     CFTPQueueItem* found = FindItemWithUID(UID);
     BOOL canRetry = FALSE;
     if (found != NULL)
@@ -1482,7 +1479,7 @@ int CFTPQueue::RetryItem(int UID, CFTPOperation* oper)
             HandleFirstWaitingItemIndex(found->IsExploreOrResolveItem(), ret);
         found->ChangeStateAndCounters(state, oper, this);
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -1525,7 +1522,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
     const wchar_t* userBuf = NULL;
     unsigned short portBuf;
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     CFTPQueueItem* found = FindItemWithUID(UID);
     if (found != NULL)
     {
@@ -1972,7 +1969,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
         TRACE_I("CFTPQueue::SolveErrorOnItem(): cannot solve error on item because it's not found!");
         openDlgWithID = -1;
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 
     std::wstring ftpPathW;
     std::wstring ftpNameW;
@@ -2257,7 +2254,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
 
         if (dlgResult != IDCANCEL) // store the values entered by the user in the item
         {
-            HANDLES(EnterCriticalSection(&QueueCritSect));
+            QueueCritSect.Enter();
             found = FindItemWithUID(UID);
             if (found != NULL)
             {
@@ -2819,7 +2816,7 @@ int CFTPQueue::SolveErrorOnItem(HWND parent, int UID, CFTPOperation* oper)
                     }
                 }
             }
-            HANDLES(LeaveCriticalSection(&QueueCritSect));
+            QueueCritSect.Leave();
         }
     }
     else
@@ -2841,7 +2838,7 @@ void CFTPQueue::UpdateItemState(CFTPQueueItem* item, CFTPQueueItemState state, D
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateItemState()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item != NULL)
     {
         // Decide the final state before publishing counters. A transient failed
@@ -2873,20 +2870,20 @@ void CFTPQueue::UpdateItemState(CFTPQueueItem* item, CFTPQueueItemState state, D
         if (errAllocDescr != NULL)
             free(errAllocDescr); // there is nowhere to store the value, so at least free it
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 DWORD CFTPQueue::GetRememberedRetryDelay(int UID)
 {
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     const DWORD delay = RetryPolicy.RemainingDelay(UID, RetryNow());
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return delay;
 }
 
 void CFTPQueue::SuspendRememberedRetry(CFTPQueueItem* item, CFTPOperation* oper)
 {
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item != NULL)
     {
         // Timer allocation failed: return control to the user without recursively
@@ -2895,34 +2892,34 @@ void CFTPQueue::SuspendRememberedRetry(CFTPQueueItem* item, CFTPOperation* oper)
         item->WinError = ERROR_NOT_ENOUGH_MEMORY;
         item->ChangeStateAndCounters(sqisUserInputNeeded, oper, this);
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateRenamedName(CFTPQueueItemCopyOrMoveUpload* item, char* renamedName)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateRenamedName()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item->RenamedName != NULL)
         free(item->RenamedName);
     item->RenamedName = renamedName;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateAutorenamePhase(CFTPQueueItemCopyOrMoveUpload* item, int autorenamePhase)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateAutorenamePhase()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->AutorenamePhase = autorenamePhase;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::ChangeTgtNameToRenamedName(CFTPQueueItemCopyOrMoveUpload* item)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::ChangeTgtNameToRenamedName()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item->RenamedName != NULL)
     {
         SalamanderGeneral->Free(item->TgtName);
@@ -2931,7 +2928,7 @@ void CFTPQueue::ChangeTgtNameToRenamedName(CFTPQueueItemCopyOrMoveUpload* item)
     }
     else
         TRACE_E("Unexpected situation in CFTPQueue::ChangeTgtNameToRenamedName(): item->RenamedName == NULL");
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 BOOL CFTPQueue::UpdateLocalTgtName(CFTPQueueItemCopyMoveExplore* item, const wchar_t* tgtName)
@@ -2939,11 +2936,11 @@ BOOL CFTPQueue::UpdateLocalTgtName(CFTPQueueItemCopyMoveExplore* item, const wch
     wchar_t* copy = DupQueueWideText(tgtName);
     if (copy == NULL)
         return FALSE;
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item->LocalTgtName != NULL)
         SalamanderGeneral->Free(item->LocalTgtName);
     item->LocalTgtName = copy;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return TRUE;
 }
 
@@ -2951,11 +2948,11 @@ void CFTPQueue::UpdateTgtName(CFTPQueueItemCopyMoveUploadExplore* item, char* tg
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateTgtName2()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item->TgtName != NULL)
         SalamanderGeneral->Free(item->TgtName);
     item->TgtName = tgtName;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 BOOL CFTPQueue::UpdateLocalTgtName(CFTPQueueItemCopyOrMove* item, const wchar_t* tgtName)
@@ -2963,11 +2960,11 @@ BOOL CFTPQueue::UpdateLocalTgtName(CFTPQueueItemCopyOrMove* item, const wchar_t*
     wchar_t* copy = DupQueueWideText(tgtName);
     if (copy == NULL)
         return FALSE;
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item->LocalTgtName != NULL)
         SalamanderGeneral->Free(item->LocalTgtName);
     item->LocalTgtName = copy;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return TRUE;
 }
 
@@ -2975,36 +2972,36 @@ void CFTPQueue::UpdateTgtDirState(CFTPQueueItemCopyMoveExplore* item, unsigned t
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateTgtDirState()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->TgtDirState = tgtDirState;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateUploadTgtDirState(CFTPQueueItemCopyMoveUploadExplore* item, unsigned tgtDirState)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateUploadTgtDirState()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->TgtDirState = tgtDirState;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateForceAction(CFTPQueueItem* item, CFTPQueueItemAction forceAction)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateForceAction()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->ForceAction = forceAction;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateTgtFileState(CFTPQueueItemCopyOrMove* item, unsigned tgtFileState)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateTgtFileState()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->TgtFileState = tgtFileState;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateFileSize(CFTPQueueItemCopyOrMove* item, CQuadWord const& size,
@@ -3014,7 +3011,7 @@ void CFTPQueue::UpdateFileSize(CFTPQueueItemCopyOrMove* item, CQuadWord const& s
 
     if (size == CQuadWord(-1, -1))
         TRACE_E("CFTPQueue::UpdateFileSize(): unexpected value of 'size' (-1)!");
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item->Size != CQuadWord(-1, -1))
     {
         oper->SubFromTotalSize(item->Size, item->SizeInBytes);
@@ -3087,7 +3084,7 @@ void CFTPQueue::UpdateFileSize(CFTPQueueItemCopyOrMove* item, CQuadWord const& s
         if (item->GetItemState() != sqisDone && item->GetItemState() != sqisSkipped)
             CopyUnknownSizeCount++;
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateTextFileSizes(CFTPQueueItemCopyOrMoveUpload* item, CQuadWord const& sizeWithCRLF_EOLs,
@@ -3095,19 +3092,19 @@ void CFTPQueue::UpdateTextFileSizes(CFTPQueueItemCopyOrMoveUpload* item, CQuadWo
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateTextFileSizes()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->SizeWithCRLF_EOLs = sizeWithCRLF_EOLs;
     item->NumberOfEOLs = numberOfEOLs;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateAsciiTransferMode(CFTPQueueItemCopyOrMove* item, BOOL asciiTransferMode)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateAsciiTransferMode()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->AsciiTransferMode = asciiTransferMode;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateIgnoreAsciiTrModeForBinFile(CFTPQueueItemCopyOrMove* item,
@@ -3115,18 +3112,18 @@ void CFTPQueue::UpdateIgnoreAsciiTrModeForBinFile(CFTPQueueItemCopyOrMove* item,
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateIgnoreAsciiTrModeForBinFile()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->IgnoreAsciiTrModeForBinFile = ignoreAsciiTrModeForBinFile;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateAsciiTransferMode(CFTPQueueItemCopyOrMoveUpload* item, BOOL asciiTransferMode)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateAsciiTransferMode2()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->AsciiTransferMode = asciiTransferMode;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateIgnoreAsciiTrModeForBinFile(CFTPQueueItemCopyOrMoveUpload* item,
@@ -3134,18 +3131,18 @@ void CFTPQueue::UpdateIgnoreAsciiTrModeForBinFile(CFTPQueueItemCopyOrMoveUpload*
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateIgnoreAsciiTrModeForBinFile2()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->IgnoreAsciiTrModeForBinFile = ignoreAsciiTrModeForBinFile;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateTgtFileState(CFTPQueueItemCopyOrMoveUpload* item, unsigned tgtFileState)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateTgtFileState2()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->TgtFileState = tgtFileState;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateFileSize(CFTPQueueItemCopyOrMoveUpload* item, CQuadWord const& size,
@@ -3153,7 +3150,7 @@ void CFTPQueue::UpdateFileSize(CFTPQueueItemCopyOrMoveUpload* item, CQuadWord co
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateFileSize2()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     oper->SubFromTotalSize(item->Size, TRUE);
     if (item->GetItemState() == sqisDone || item->GetItemState() == sqisSkipped)
         DoneOrSkippedUploadSize -= item->Size;
@@ -3177,43 +3174,43 @@ void CFTPQueue::UpdateFileSize(CFTPQueueItemCopyOrMoveUpload* item, CQuadWord co
             WaitingOrProcessingOrDelayedUploadSize += item->Size;
         }
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateAttrErr(CFTPQueueItemChAttrDir* item, BYTE attrErr)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateAttrErr()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->AttrErr = attrErr;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateAttrErr(CFTPQueueItemChAttr* item, BYTE attrErr)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateAttrErr()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->AttrErr = attrErr;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateIsHiddenDir(CFTPQueueItemDelExplore* item, BOOL isHiddenDir)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateIsHiddenDir()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->IsHiddenDir = isHiddenDir;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::UpdateIsHiddenFile(CFTPQueueItemDel* item, BOOL isHiddenFile)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::UpdateIsHiddenFile()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     item->IsHiddenFile = isHiddenFile;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 int CFTPQueue::GetSimpleProgress(int* doneOrSkippedCount, int* totalCount, int* unknownSizeCount,
@@ -3221,7 +3218,7 @@ int CFTPQueue::GetSimpleProgress(int* doneOrSkippedCount, int* totalCount, int* 
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetSimpleProgress()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int progress = 0;
     if (Items.Count > 0)
         progress = (1000 * DoneOrSkippedItemsCount) / Items.Count;
@@ -3233,7 +3230,7 @@ int CFTPQueue::GetSimpleProgress(int* doneOrSkippedCount, int* totalCount, int* 
         *unknownSizeCount = ExploreAndResolveItemsCount;
     if (waitingCount != NULL)
         *waitingCount = WaitingOrProcessingOrDelayedItemsCount;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return progress;
 }
 
@@ -3244,7 +3241,7 @@ void CFTPQueue::GetCopyProgressInfo(CQuadWord* downloaded, int* unknownSizeCount
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetCopyProgressInfo()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     *downloaded = DoneOrSkippedByteSize;
     *unknownSizeCount = CopyUnknownSizeCount;
     CQuadWord size;
@@ -3259,7 +3256,7 @@ void CFTPQueue::GetCopyProgressInfo(CQuadWord* downloaded, int* unknownSizeCount
     *errorsCount = Items.Count - DoneOrSkippedItemsCount - WaitingOrProcessingOrDelayedItemsCount;
     *doneOrSkippedCount = DoneOrSkippedItemsCount;
     *totalCount = Items.Count;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 void CFTPQueue::GetCopyUploadProgressInfo(CQuadWord* uploaded, int* unknownSizeCount,
@@ -3269,7 +3266,7 @@ void CFTPQueue::GetCopyUploadProgressInfo(CQuadWord* uploaded, int* unknownSizeC
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetCopyUploadProgressInfo()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     *uploaded = DoneOrSkippedUploadSize;
     *unknownSizeCount = CopyUnknownSizeCount;
     *totalWithoutErrors = WaitingOrProcessingOrDelayedUploadSize;
@@ -3277,28 +3274,28 @@ void CFTPQueue::GetCopyUploadProgressInfo(CQuadWord* uploaded, int* unknownSizeC
     *errorsCount = Items.Count - DoneOrSkippedItemsCount - WaitingOrProcessingOrDelayedItemsCount;
     *doneOrSkippedCount = DoneOrSkippedItemsCount;
     *totalCount = Items.Count;
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 BOOL CFTPQueue::AllItemsDone()
 {
     CALL_STACK_MESSAGE1("CFTPQueue::AllItemsDone()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int i;
     for (i = 0; i < Items.Count; i++)
     {
         if (Items[i]->GetItemState() != sqisDone)
             break;
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return i == Items.Count;
 }
 
 BOOL CFTPQueue::SearchItemWithNewError(int* itemUID, int* itemIndex)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::SearchItemWithNewError()");
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     BOOL res = FALSE;
     if (LastFoundErrorOccurenceTime + 1 < LastErrorOccurenceTime + 1) // +1 is here because -1 is used as the initial value
     {                                                                 // it makes sense to search
@@ -3331,7 +3328,7 @@ BOOL CFTPQueue::SearchItemWithNewError(int* itemUID, int* itemIndex)
             res = TRUE;
         }
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return res;
 }
 
@@ -3340,7 +3337,7 @@ void CFTPQueue::DebugCheckCounters(CFTPOperation* oper)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::DebugCheckCounters()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     int dirItems = 0;
     int exploreAndResolveItemsCount = 0;
     int doneOrSkippedItemsCount = 0;
@@ -3539,7 +3536,7 @@ void CFTPQueue::DebugCheckCounters(CFTPOperation* oper)
     }
 
     //  TRACE_I("CFTPQueue::DebugCheckCounters(): items=" << Items.Count << ", dir-items=" << dirItems);
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 #endif
 
@@ -3548,7 +3545,7 @@ CFTPQueue::GetNextWaitingItem(CFTPOperation* oper)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::GetNextWaitingItem()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     BOOL getOnlyExploreAndResolveItems = GetOnlyExploreAndResolveItems;
     CFTPQueueItem* ret = NULL;
     while (1)
@@ -3575,7 +3572,7 @@ CFTPQueue::GetNextWaitingItem(CFTPOperation* oper)
             FirstWaitingItemIndex = 0;
         }
     }
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
     return ret;
 }
 
@@ -3583,7 +3580,7 @@ void CFTPQueue::ReturnToWaitingItems(CFTPQueueItem* item, CFTPOperation* oper)
 {
     CALL_STACK_MESSAGE1("CFTPQueue::ReturnToWaitingItems()");
 
-    HANDLES(EnterCriticalSection(&QueueCritSect));
+    QueueCritSect.Enter();
     if (item != NULL)
     {
         CFTPQueueItemState newState = sqisWaiting;
@@ -3607,7 +3604,7 @@ void CFTPQueue::ReturnToWaitingItems(CFTPQueueItem* item, CFTPOperation* oper)
     }
     else
         TRACE_E("Invalid call to CFTPQueue::ReturnToWaitingItems(): 'item' may not be NULL!");
-    HANDLES(LeaveCriticalSection(&QueueCritSect));
+    QueueCritSect.Leave();
 }
 
 //
@@ -3617,11 +3614,10 @@ void CFTPQueue::ReturnToWaitingItems(CFTPQueueItem* item, CFTPOperation* oper)
 
 CFTPOperation::CFTPOperation() : IdentityCodec(FtpLocalTextCodec())
 {
-    HANDLES(InitializeCriticalSection(&OperCritSect));
     UID = -1;
-    HANDLES(EnterCriticalSection(&NextOrdinalNumberCS));
+    NextOrdinalNumberCS.Enter();
     OrdinalNumber = NextOrdinalNumber++;
-    HANDLES(LeaveCriticalSection(&NextOrdinalNumberCS));
+    NextOrdinalNumberCS.Leave();
     Queue = NULL;
     OperationDlg = NULL;
     OperationDlgThread = NULL;
@@ -3718,9 +3714,9 @@ CFTPOperation::CFTPOperation() : IdentityCodec(FtpLocalTextCodec())
     CompressData = 0;
 
     GlobalTransferSpeedMeter.JustConnected();   // measure the global transfer speed from the start of the operation
-    GlobalLastActivityTime.Set(GetTickCount()); // the first activity is the start of the operation
+    GlobalLastActivityTime.Set(SalGetTickCount()); // the first activity is the start of the operation
 
-    OperationEnd = OperationStart = GetTickCount();
+    OperationEnd = OperationStart = SalGetTickCount();
     if (OperationEnd == -1)
         OperationEnd++;
 }
@@ -3751,16 +3747,15 @@ CFTPOperation::~CFTPOperation()
     if (pCertificate != NULL)
         pCertificate->Release();
 
-    HANDLES(DeleteCriticalSection(&OperCritSect));
 }
 
 int CFTPOperation::GetUID()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUID()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int uid = UID;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return uid;
 }
 
@@ -3768,7 +3763,7 @@ void CFTPOperation::SetUID(int uid)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::SetUID(%d)", uid);
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UID = uid;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }

@@ -176,8 +176,8 @@ void FTPExecuteCreateAndWriteFileDiskWork(CFTPDiskWork& localWork, BOOL& needCop
     HANDLE file = NULL;
     if (localWork.WorkFile == NULL) // the file has not been created yet
     {
-        SetFileAttributesW(localWork.DirectFileName.c_str(), FILE_ATTRIBUTE_NORMAL); // to allow overwriting a read-only file as well
-        HANDLE f = CreateFileW(localWork.DirectFileName.c_str(), GENERIC_WRITE,
+        gFileSystem->SetFileAttributes(localWork.DirectFileName.c_str(), FILE_ATTRIBUTE_NORMAL); // to allow overwriting a read-only file as well
+        HANDLE f = gFileSystem->CreateFile(localWork.DirectFileName.c_str(), GENERIC_WRITE,
                               FILE_SHARE_READ, NULL,
                               CREATE_ALWAYS,
                               FILE_FLAG_SEQUENTIAL_SCAN,
@@ -202,8 +202,8 @@ void FTPExecuteCreateAndWriteFileDiskWork(CFTPDiskWork& localWork, BOOL& needCop
     if (file != NULL && localWork.ValidBytesInFlushDataBuffer > 0) // write to the file
     {
         DWORD writtenBytes;
-        if (!WriteFile(file, localWork.FlushDataBuffer, localWork.ValidBytesInFlushDataBuffer,
-                       &writtenBytes, NULL) ||
+        if (!gFileSystem->WriteToHandle(file, localWork.FlushDataBuffer, localWork.ValidBytesInFlushDataBuffer,
+                       &writtenBytes).success ||
             writtenBytes != (DWORD)localWork.ValidBytesInFlushDataBuffer)
         {
             localWork.State = sqisFailed;

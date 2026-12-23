@@ -1,0 +1,19 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\folders.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Dossiers", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {
+      "text": "Parcourt des dossiers tels que le Bureau, le Panneau de configuration, la Corbeille, etc.",
+      "translated": true
+    },
+    "IDS_DRIVEMENUTEXT": {"text": "'\tBureau", "translated": true}
+  }
+}

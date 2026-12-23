@@ -1,0 +1,193 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_UNDELETE": {"text": "استرجاع المحذوفات", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_DESCRIPTION": {"text": "استرداد الملفات المحذوفة من أقسام FAT أو NTFS.", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_ERRORREADINGMFT": {"text": "خطأ في قراءة كتل MFT.", "translated": true},
+    "IDS_MFTRECORDDAMAGED": {"text": "خطأ في قراءة MFT: السجل الأول تالف.", "translated": true},
+    "IDS_ROOTNOTFOUND": {"text": "تعذر العثور على المجلد الجذر.", "translated": true},
+    "IDS_VDIRECTORY": {"text": "مجلد%06d", "translated": true},
+    "IDS_ERRORNOTNTFS": {"text": "خطأ داخلي: وحدة التخزين ليست NTFS.", "translated": true},
+    "IDS_ERRORNOTOPEN": {"text": "خطأ داخلي: وحدة التخزين غير مفتوحة.", "translated": true},
+    "IDS_ERROROPENINGVOLUME": {"text": "خطأ في فتح وحدة التخزين.", "translated": true},
+    "IDS_ERRORREADINGBOOT": {"text": "خطأ في قراءة قطاع الإقلاع.", "translated": true},
+    "IDS_ALLDELETEDFILES": {"text": "{كل الملفات المحذوفة}", "translated": true},
+    "IDS_PATHDISK": {"text": "يجب أن يحتوي المسار على قرص.", "translated": true},
+    "IDS_PATHNOTFOUND": {"text": "لم يُعثر على المسار.", "translated": true},
+    "IDS_PATHFILE": {"text": "يؤدي المسار إلى ملف. تعذر فتح الملف.", "translated": true},
+    "IDS_READINGMFT": {"text": "جارٍ قراءة MFT...", "translated": true},
+    "IDS_ERROROPENINGPROGRESS": {"text": "خطأ في فتح مربع حوار التقدم.", "translated": true},
+    "IDS_OPENINGVOLUME": {"text": "جارٍ فتح وحدة التخزين...", "translated": true},
+    "IDS_ERRORVOLUMETYPE": {"text": "نوع وحدة تخزين غير معروف، وحدات التخزين المدعومة هي FAT 12 و16 و32 وNTFS فقط.", "translated": true},
+    "IDS_ERRORREADINGFAT": {"text": "خطأ في قراءة FAT.", "translated": true},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"text": "خطأ في قراءة كتل المجلدات.", "translated": true},
+    "IDS_ERRORNOTFAT": {"text": "خطأ داخلي: وحدة التخزين ليست FAT.", "translated": true},
+    "IDS_READINGEXISTINGDIRS": {"text": "جارٍ قراءة المجلدات الموجودة...", "translated": true},
+    "IDS_LOADINGFAT": {"text": "جارٍ قراءة FAT...", "translated": true},
+    "IDS_READINGDELETEDDIRS": {"text": "جارٍ قراءة المجلدات المحذوفة...", "translated": true},
+    "IDS_SCANNINGVACANTCLUSTERS": {"text": "جارٍ فحص الكتل الشاغرة...", "translated": true},
+    "IDS_SCANNINGFOUND": {
+      "text": "{!}جارٍ فحص الكتل الشاغرة... (تم العثور على %d {كتلة مجلدات|0|كتلة مجلد|1|كتلتي مجلد|2|كتل مجلدات|10|كتلة مجلد})",
+      "translated": true
+    },
+    "IDS_REUSESCANNEDINFO": {"text": "هل تريد إعادة استخدام المعلومات من فحص الكتل السابق؟", "translated": true},
+    "IDS_ALWAYSCHOOSEYES": {"text": "اختيار نعم دائمًا (يمكنك إعادة تعيين ذلك من مربع حوار التكوين عند الحاجة)", "translated": true},
+    "IDS_RELOADINGCLUSTERS": {"text": "جارٍ إعادة تحميل الكتل التي عُثر عليها سابقًا...", "translated": true},
+    "IDS_FLOPPY350": {"text": "قرص مرن 3.5", "translated": true},
+    "IDS_FLOPPY525": {"text": "قرص مرن 5.25", "translated": true},
+    "IDS_FLOPPY800": {"text": "قرص مرن 8.0", "translated": true},
+    "IDS_COMPACT_DISK": {"text": "قرص مضغوط", "translated": true},
+    "IDS_LOCAL_DISK": {"text": "قرص محلي", "translated": true},
+    "IDS_REMOVABLE_DISK": {"text": "قرص قابل للإزالة", "translated": true},
+    "IDS_PATHTOOLONG": {"text": "المسار الهدف طويل جدًا", "translated": true},
+    "IDS_QUESTION": {"text": "سؤال", "translated": true},
+    "IDS_WANTCANCEL": {"text": "هل تريد إلغاء هذه العملية؟", "translated": true},
+    "IDS_BADPATH": {"text": "الاسترجاع إلى الأرشيفات أو أنظمة ملفات المكونات الإضافية غير مدعوم.", "translated": true},
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_VIEW": {"text": "عرض", "translated": true},
+    "IDS_TEMPDIR": {"text": "لعرض الملفات على %c: يجب تحديد مجلد مؤقت بديل على قرص منطقي مختلف عن %c:", "translated": true},
+    "IDS_VOLENUMERATE": {"text": "خطأ في تعداد وحدات تخزين النظام.", "translated": true},
+    "IDS_IMAGENOTFOUND": {"text": "لم يُعثر على الملف المحدد.", "translated": true},
+    "IDS_WAIT": {"text": "جارٍ استرجاع الملف إلى مجلد مؤقت، يرجى الانتظار", "translated": true},
+    "IDS_ENCRYPTEDWARNING": {
+      "text": "لا تدعم وحدة التخزين الهدف نظام تشفير الملفات (EFS).\n\nسيتم استرجاع الملفات المشفرة بتنسيق النسخ الاحتياطي، الذي يمكن استخدامه لاحقًا لاستعادة الملفات إلى قسم NTFS باستخدام الأمر \"الإضافات/استرجاع المحذوفات/استعادة الملفات المشفرة من النسخة الاحتياطية\".",
+      "translated": true
+    },
+    "IDS_DONTSHOWAGAIN": {"text": "عدم إظهار هذا مرة أخرى", "translated": true},
+    "IDS_CHOOSETEMPDIR": {"text": "اختر مجلدًا مؤقتًا بديلًا:", "translated": true},
+    "IDS_SAMEPARTITION": {
+      "text": "يبدو أنك تسترجع الملفات إلى القرص المنطقي نفسه الذي توجد عليه الملفات المحذوفة. يجب دائمًا الاسترجاع إلى قسم مختلف، وإلا فقد تُستبدل الملفات التي تسترجعها بنفسها أو قد تفقد ملفات محذوفة أخرى.\n\nتلميح: إذا لم يكن لديك عدة أقسام، يمكنك أيضًا الاسترجاع إلى قرص مرن أو قرص USB.",
+      "translated": true
+    },
+    "IDS_ANALYZINGDIRS": {"text": "جارٍ تحليل المجلدات...", "translated": true},
+    "IDS_UNDELETECMD": {"text": "استرداد الملفات والمجلدات المحذوفة(&R)...", "translated": true},
+    "IDS_ERRORENCRYPTED": {"text": "تعذر استرجاع الملف المشفر: ", "translated": true},
+    "IDS_RESTORECMD": {"text": "استعادة الملفات المشفرة من النسخة الاحتياطية(&E)...", "translated": true},
+    "IDS_CANNOTVIEW": {"text": "تعذر عرض الملف - لا يدعم المجلد المؤقت نظام تشفير الملفات (EFS)", "translated": true},
+    "IDS_CHOOSETARGET": {"text": "اختيار المجلد الهدف", "translated": true},
+    "IDS_READINGTREE": {"text": "جارٍ قراءة شجرة المجلدات...", "translated": true},
+    "IDS_RESTORE": {"text": "استعادة", "translated": true},
+    "IDS_RESTORING": {"text": "جارٍ الاستعادة", "translated": true},
+    "IDS_NOEFS": {"text": "لا تدعم وحدة التخزين الهدف نظام تشفير الملفات (EFS).", "translated": true},
+    "IDS_READINGDIRS": {"text": "جارٍ قراءة المجلدات...", "translated": true},
+    "IDS_METAFILES": {"text": "{الملفات الوصفية}", "translated": true},
+    "IDS_INCOMPLETEMFT": {
+      "text": "تعذر على استرجاع المحذوفات فحص MFT (جدول الملفات الرئيسي) بالكامل. هل تريد عرض النتائج الجزئية؟",
+      "translated": true
+    },
+    "IDS_VOLUME_MOUNT": {"text": "نقطة التحميل", "translated": true},
+    "IDS_VOLUME_NAME": {"text": "الاسم", "translated": true},
+    "IDS_VOLUME_FORMAT": {"text": "التنسيق", "translated": true},
+    "IDS_VOLUME_SIZE": {"text": "الحجم", "translated": true},
+    "IDS_VOLUME_FREE": {"text": "الحرة", "translated": true},
+    "IDS_VOLUME_FREEPROC": {"text": "% الحرة", "translated": true},
+    "IDS_VOLUME_VOLID": {"text": "مسار GUID", "translated": true},
+    "IDS_BITMAPISEMPTY": {"text": "حجم $Bitmap صفر. تم إيقاف تقدير تلف الملفات.", "translated": true},
+    "IDS_BITMAPNOTFOUND": {"text": "تعذر تحديد موقع $Bitmap على وحدة التخزين هذه. تم إيقاف تقدير تلف الملفات.", "translated": true},
+    "IDS_BITMAPNOSTREAM": {"text": "تعذر تحديد موقع التدفق الافتراضي للملف $Bitmap. تم إيقاف تقدير تلف الملفات.", "translated": true},
+    "IDS_LOWMEMBITMAP": {"text": "الذاكرة غير كافية لتحميل ملف خريطة بت الكتل. سيتم إيقاف تقدير تلف الملفات.", "translated": true},
+    "IDS_ERRORREADINGBMP": {"text": "خطأ في قراءة الملف $Bitmap. تم إيقاف تقدير تلف الملفات.", "translated": true},
+    "IDS_CONDITION": {"text": "الحالة", "translated": true},
+    "IDS_CONDITIONDESC": {"text": "تقدير تلف الملف", "translated": true},
+    "IDS_CONDITION_GOOD": {"text": "جيدة", "translated": true},
+    "IDS_CONDITION_FAIR": {"text": "مقبولة", "translated": true},
+    "IDS_CONDITION_POOR": {"text": "سيئة", "translated": true},
+    "IDS_CONDITION_LOST": {"text": "مفقودة", "translated": true},
+    "IDS_CONDITION_UNKNOWN": {"text": "غير معروفة", "translated": true},
+    "IDS_PARTIALRECOVER": {"text": "تعذر استرداد الملف التالي بالكامل: %s\n\nهل تريد استرداد جزء من الملف فقط؟", "translated": true},
+    "IDS_PARTIALRECOVER_DONTASK": {"text": "اختيار الإجابة نفسها في المرة القادمة", "translated": true},
+    "IDS_ERRORRECOVER": {"text": "خطأ في استرداد الملف %s", "translated": true},
+    "4000": {"text": "صورة القرص: استعراض...", "translated": true},
+    "4001": {"text": "اختيار مجلد مؤقت بديل", "translated": true},
+    "4002": {"text": "اختيار المجلد الهدف", "translated": true},
+    "4003": {"text": "قبول اسم الملف التالف (الكل)", "translated": true},
+    "4090": {"text": "لوحة الأوامر", "translated": true},
+    "IDS_SELECTVOLUME": {"text": "حدّد وحدة تخزين أو اختر صورة قرص.", "translated": true}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "caption": "استرجاع المحذوفات",
+      "translated": true,
+      "controls": {
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_STATIC_1": {"text": "الإجمالي:", "translated": true}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "استرجاع المحذوفات",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "تحديد القرص المراد تحليله(&D)", "translated": true},
+        "IDC_CHECK_IMAGE": {"text": "صورة قرص(&I)", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "استعراض(&B)...", "translated": true},
+        "IDC_CHECK_SCANVACANT": {"text": "فحص الكتل الشاغرة على أقسام FAT(&V)", "translated": true},
+        "IDC_CHECK_SHOWEXISTING": {"text": "إظهار الملفات والمجلدات الموجودة(&X)", "translated": true},
+        "IDC_CHECK_SHOWZEROFILES": {"text": "إظهار الملفات ذات الحجم صفر(&Z)", "translated": true},
+        "IDC_CHECK_SHOWEMPTYDIRS": {"text": "إظهار المجلدات الفارغة(&E)", "translated": true},
+        "IDC_CHECK_SHOWMETAFILES": {"text": "إظهار الملفات الوصفية(&M)", "translated": true},
+        "IDC_CHECK_ESTIMATEDAMAGE": {"text": "تقدير تلف الملفات(&F)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "caption": "استرجاع المحذوفات",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_UNDELETING": {"text": "جارٍ استرجاع", "translated": true},
+        "IDC_STATIC_1": {"text": "إلى", "translated": true},
+        "IDC_STATIC_2": {"text": "الملف:", "translated": true},
+        "IDC_STATIC_3": {"text": "الإجمالي:", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_FILENAME": {
+      "caption": "اسم ملف تالف",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "تعذر استرداد الحرف الأول من اسم الملف التالي. يرجى إدخال الحرف الأصلي.", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDC_BUTTON_ALL": {"text": "الكل(&A)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "تكوين استرجاع المحذوفات",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "مجلد مؤقت بديل لعرض الملفات(&T):", "translated": true},
+        "IDC_CHECK_ALWAYSREUSE": {"text": "إعادة استخدام معلومات فحص الكتل السابق على FAT دائمًا(&R)", "translated": true},
+        "IDC_CHECK_SAMEPARTITION": {"text": "عدم التحذير عند الاسترجاع إلى القرص المنطقي نفسه(&S)", "translated": true},
+        "IDC_CHECK_EFS": {"text": "عدم التحذير قبل استرجاع الملفات المشفرة إلى FAT أو exFAT(&E)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_RESTORE": {
+      "caption": "استعادة الملفات المشفرة من النسخة الاحتياطية",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "ستستعيد هذه الوظيفة الملفات المشفرة التي سبق استرجاعها إلى قسم لا يدعم نظام تشفير الملفات (EFS)، مثل FAT. سيتم نسخ الملفات العادية (غير *.bak) دون تعديل.",
+          "translated": true
+        },
+        "IDC_LABEL_SOURCE": {"text": "استعادة %s إلى(&R):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    }
+  }
+}

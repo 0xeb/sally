@@ -1,0 +1,27 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "عارض الويب", "translated": true},
+    "IDS_UNABLETOOPENIE": {"text": "تعذر فتح عارض الويب.\nيرجى التأكد من تثبيت Microsoft Edge WebView2 Runtime.", "translated": true},
+    "IDS_ERRORTITLE": {"text": "خطأ", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "عارض خفيف لملفات HTML وXML وMarkdown يعتمد على Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "تعذّر على عارض الويب عرض هذا الملف.", "translated": true},
+    "IDS_VIEW": {"text": "عرض(&V)", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "الخلفية(&B)", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "رقعة شطرنج(&C)", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "فاتح(&L)", "translated": true},
+    "IDS_SVG_DARK": {"text": "داكن(&D)", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "خروج(&X)", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "لوحة الأوامر", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "تحديث(&R)", "translated": true}
+  }
+}

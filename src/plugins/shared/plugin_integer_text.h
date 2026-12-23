@@ -39,4 +39,4 @@ namespace sally::plugin_text
             value = static_cast<int>(magnitude);
         return true;
     }
-} // namespace sally::plugin_text
+}

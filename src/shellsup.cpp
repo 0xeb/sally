@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "common/ShellVerbPolicy.h"
+#include "common/Win32ShellContextMenu.h"
 #include "foldertree.h"
 
 #include "menu.h"
@@ -531,36 +532,19 @@ const wchar_t* GetCurrentDir(POINTL& pt, void* param, DWORD* effect, BOOL rButto
             std::wstring linkTarget;
             if (StrICmpW(file->Ext, L"lnk") == 0) // is it a directory shortcut?
             {
-                // wide: request the wide COM interface directly - link->GetPath()
-                // otherwise narrows the shortcut's resolved TARGET path via its own internal
-                // CP_ACP conversion (this codebase's core code never defines UNICODE, so the
-                // unqualified names resolved to the ANSI interface). Same defect and fix already
-                // landed in the sibling Execute()/FocusShortcutTarget() shortcut-resolution
-                // blocks.
-                IShellLinkW* link;
-                if (CoCreateInstance(CLSID_ShellLink, NULL,
-                                     CLSCTX_INPROC_SERVER, IID_IShellLinkW,
-                                     (LPVOID*)&link) == S_OK)
+                ShortcutInfo shortcut;
+                if (gShell->ReadShortcut(fullName.c_str(), shortcut).success)
                 {
-                    IPersistFile* fileInt;
-                    if (link->QueryInterface(IID_IPersistFile, (LPVOID*)&fileInt) == S_OK)
+                    linkTarget = shortcut.target;
+                    if (!linkTarget.empty())
                     {
-                        if (fileInt->Load(fullName.c_str(), STGM_READ) == S_OK)
-                        {
-                            GetShellLinkPathOwned(link, SLGP_UNCPRIORITY, linkTarget);
-                            if (!linkTarget.empty())
-                            {
-                                IFileSystem* fs = gFileSystem != NULL ? gFileSystem : GetWin32FileSystem();
-                                DWORD attr = fs->GetFileAttributes(linkTarget.c_str());
-                                if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
-                                    linkIsDir = TRUE;
-                                else
-                                    linkIsFile = TRUE;
-                            }
-                        }
-                        fileInt->Release();
+                        IFileSystem* fs = gFileSystem != NULL ? gFileSystem : GetWin32FileSystem();
+                        DWORD attr = fs->GetFileAttributes(linkTarget.c_str());
+                        if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+                            linkIsDir = TRUE;
+                        else
+                            linkIsFile = TRUE;
                     }
-                    link->Release();
                 }
             }
             if (linkIsDir) // link leads to directory, path is o.k., switch to it
@@ -668,7 +652,7 @@ void DropEnd(BOOL drop, BOOL shortcuts, void* param, BOOL ownRutine, BOOL isFake
         while (again)
         {
             again = FALSE;
-            Sleep(shortcuts ? 333 : 1000); // they work in another thread, give them time
+            SalSleep(shortcuts ? 333 : 1000); // they work in another thread, give them time
 
             if ((!MainWindow->LeftPanel->AutomaticRefresh || MainWindow->LeftPanel->GetNetworkDrive()) &&
                 MainWindow->LeftPanel->Is(ptDisk))
@@ -687,10 +671,10 @@ void DropEnd(BOOL drop, BOOL shortcuts, void* param, BOOL ownRutine, BOOL isFake
         }
 
         // let panels refresh
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
         int t2 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         if (!MainWindow->LeftPanel->AutomaticRefresh || MainWindow->LeftPanel->GetNetworkDrive())
             PostMessage(MainWindow->LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
         if (!MainWindow->RightPanel->AutomaticRefresh || MainWindow->RightPanel->GetNetworkDrive())
@@ -884,21 +868,20 @@ HRESULT AuxInvokeCommand2(CFilesWindow* panel, CMINVOKECOMMANDINFO* ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower thread priority, so some confused shell extension doesn't eat CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     HRESULT ret = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         ret = panel->ContextSubmenuNew->GetMenu2()->InvokeCommand(ici);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 17))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 17))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
     return ret;
 }
 
@@ -907,21 +890,20 @@ HRESULT AuxInvokeCommand(CFilesWindow* panel, CMINVOKECOMMANDINFO* ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower thread priority, so some confused shell extension doesn't eat CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     HRESULT ret = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         ret = panel->ContextMenu->InvokeCommand(ici);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 18))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 18))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
     return ret;
 }
 
@@ -930,27 +912,26 @@ HRESULT AuxInvokeAndRelease(IContextMenu2* menu, CMINVOKECOMMANDINFO* ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower thread priority, so some confused shell extension doesn't eat CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     HRESULT ret = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         ret = menu->InvokeCommand(ici);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 19))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 19))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 
-    __try
+    SAL_TRY
     {
         menu->Release();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         RelExceptionHasOccured++;
     }
@@ -962,7 +943,7 @@ static HRESULT AuxGetCommandStringBuffer(IContextMenu2* menu, UINT_PTR idCmd, UI
 {
     CALL_STACK_MESSAGE_NONE
     HRESULT ret = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         // for years we've been getting crashes when calling IContextMenu2::GetCommandString()
         // this call is not essential for program operation, so we wrap it in try/except block
@@ -972,28 +953,26 @@ static HRESULT AuxGetCommandStringBuffer(IContextMenu2* menu, UINT_PTR idCmd, UI
         // documented Win32 shell convention, not a real narrow buffer.
         ret = menu->GetCommandString(idCmd, uType, pReserved, (LPSTR)pszName, cchMax);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 19))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 19))
     {
         ICExceptionHasOccured++;
     }
     return ret;
 }
 
+static HRESULT AuxGetVerbBuffer(IContextMenu2* menu, UINT_PTR idCmd, wchar_t* buffer, UINT capacity)
+{
+    return AuxGetCommandStringBuffer(menu, idCmd, GCS_VERBW, NULL, buffer, capacity);
+}
+
+// Every caller asks for the verb (GCS_VERBW): the shared query (common/Win32ShellContextMenu.h), the call itself
+// under Sally's crash handling
 HRESULT AuxGetCommandString(IContextMenu2* menu, UINT_PTR idCmd, UINT uType,
                             UINT* pReserved, std::wstring& name)
 {
-    // The contract advertises 200 characters. A few historic shell extensions treated
-    // that count as bytes and wrote twice as much; keep the padding inside this adapter
-    // instead of making every semantic owner a 2,000-WCHAR array.
-    constexpr UINT declaredCapacity = 200;
-    std::vector<wchar_t> buffer(declaredCapacity * 2, L'\0');
-    const HRESULT result = AuxGetCommandStringBuffer(menu, idCmd, uType, pReserved,
-                                                     buffer.data(), declaredCapacity);
-    if (result == NOERROR)
-        name.assign(buffer.data(), wcsnlen(buffer.data(), buffer.size()));
-    else
-        name.clear();
-    return result;
+    (void)uType;
+    (void)pReserved;
+    return sally::shell::ContextMenuVerb(menu, idCmd, name, AuxGetVerbBuffer);
 }
 
 static HRESULT QuerySharingVerb(IContextMenu2* context, UINT offset, std::wstring& verb)
@@ -1040,21 +1019,20 @@ HRESULT ShellActionAux5(UINT flags, CFilesWindow* panel, HMENU h)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower thread priority, so some confused shell extension doesn't eat CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     HRESULT ret = E_UNEXPECTED;
-    __try
+    SAL_TRY
     {
         ret = panel->ContextMenu->QueryContextMenu(h, 0, 0, 4999, flags);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 20))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 20))
     {
         QCMExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 
     // On success HRESULT_CODE(ret) is the number of ids the extension claimed. Recording it
     // is what makes the 0..4999 / 5000..6000 range split verifiable instead of assumed - an
@@ -1070,7 +1048,7 @@ HRESULT ShellActionAux5(UINT flags, CFilesWindow* panel, HMENU h)
 
 void ShellActionAux6(CFilesWindow* panel)
 { // POZOR: pouziva se i z CSalamanderGeneral::OpenNetworkContextMenu()
-    __try
+    SAL_TRY
     {
         if (panel->ContextMenu != NULL)
             panel->ContextMenu->Release();
@@ -1078,7 +1056,7 @@ void ShellActionAux6(CFilesWindow* panel)
         if (panel->ContextSubmenuNew->MenuIsAssigned())
             panel->ContextSubmenuNew->Release();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         RelExceptionHasOccured++;
     }
@@ -1086,14 +1064,14 @@ void ShellActionAux6(CFilesWindow* panel)
 
 void ShellActionAux7(IDataObject* dataObject, CImpIDropSource* dropSource)
 {
-    __try
+    SAL_TRY
     {
         if (dropSource != NULL)
             dropSource->Release(); // it's ours, hopefully it won't crash ;-)
         if (dataObject != NULL)
             dataObject->Release();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         RelExceptionHasOccured++;
     }
@@ -1159,7 +1137,7 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, std::wstring& ta
                         if (fakeDataObject != NULL)
                         {
                             // shared memory initialization
-                            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                            SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                             // Exact match, not >=: a LARGER block from a newer peer
                             // is equally unsafe here (this build would read fields at offsets
                             // the newer layout may have moved) - see SharedMemCompat.h's own
@@ -1173,7 +1151,7 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, std::wstring& ta
                                 fakeRootDir[fakeNamePos] = L'\\';
                                 sharedMemOK = SalShExtBeginDragRequestLocked(fakeRootDir);
                             }
-                            ReleaseMutex(SalShExtSharedMemMutex);
+                            SalReleaseMutex(SalShExtSharedMemMutex);
 
                             if (sharedMemOK)
                             {
@@ -1192,7 +1170,7 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, std::wstring& ta
                                 //            operation result DROPEFFECT_NONE or DROPEFFECT_COPY)
                                 if (hr == DRAGDROP_S_DROP && dropSource->LastEffect != DROPEFFECT_NONE)
                                 {
-                                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                                    SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                                     dropDone = (SalShExtSharedMemView->StateFlags & SALSHEXT_STATE_DROP_DONE) != 0;
                                     if (dropDone)
                                     {
@@ -1204,7 +1182,7 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, std::wstring& ta
                                             operation = SalShExtSharedMemView->Operation;
                                     }
                                     SalShExtEndRequestLocked(SALSHEXT_STATE_DRAG_ACTIVE);
-                                    ReleaseMutex(SalShExtSharedMemMutex);
+                                    SalReleaseMutex(SalShExtSharedMemMutex);
 
                                     if (!dropDone &&                 // copy-hook doesn't respond or user chose Cancel in drop-menu (shown during D&D with right button)
                                         dwEffect != DROPEFFECT_NONE) // Cancel detection: since copy-hook didn't trigger, returned drop-effect is valid, so we compare it to Cancel
@@ -1218,9 +1196,9 @@ void DoDragFromArchiveOrFS(CFilesWindow* panel, BOOL& dropDone, std::wstring& ta
                                 }
                                 else
                                 {
-                                    WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                                    SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                                     SalShExtEndRequestLocked(SALSHEXT_STATE_DRAG_ACTIVE);
-                                    ReleaseMutex(SalShExtSharedMemMutex);
+                                    SalReleaseMutex(SalShExtSharedMemMutex);
                                 }
                             }
                             else
@@ -1271,22 +1249,7 @@ void GetLeftTopCornert(POINT* pt, BOOL posByMouse, BOOL useSelection, CFilesWind
 
 void RemoveUselessSeparatorsFromMenu(HMENU h)
 {
-    int miCount = GetMenuItemCount(h);
-    MENUITEMINFO mi;
-    int lastSep = -1;
-    int i;
-    for (i = miCount - 1; i >= 0; i--)
-    {
-        memset(&mi, 0, sizeof(mi));
-        mi.cbSize = sizeof(mi);
-        mi.fMask = MIIM_TYPE;
-        if (GetMenuItemInfo(h, i, TRUE, &mi) && (mi.fType & MFT_SEPARATOR))
-        {
-            if (lastSep != -1 && lastSep == i + 1) // two consecutive separators, delete one, it's redundant
-                DeleteMenu(h, i, MF_BYPOSITION);
-            lastSep = i;
-        }
-    }
+    sally::shell::RemoveUselessSeparators(h);
 }
 
 #define GET_WORD(ptr) (*(WORD*)(ptr))
@@ -1389,20 +1352,20 @@ BOOL GetACLUISecurityPageName(std::wstring& pageName)
 {
     BOOL ret = FALSE;
 
-    HINSTANCE hModule = LoadLibraryExW(L"aclui.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE hModule = gModuleLoader->Load(L"aclui.dll", LOAD_LIBRARY_AS_DATAFILE);
 
     if (hModule != NULL)
     {
-        HRSRC hrsrc = FindResource(hModule, MAKEINTRESOURCE(103), RT_DIALOG); // 103 - security zalozka
-        if (hrsrc != NULL)
+        const void* resourceData = NULL;
+        DWORD resourceSize = 0;
+        if (gModuleLoader->GetResourceData(hModule, MAKEINTRESOURCE(103), RT_DIALOG, resourceData, resourceSize)) // 103 - security tab
         {
-            int size = SizeofResource(hModule, hrsrc);
+            int size = (int)resourceSize;
             if (size > 0)
             {
-                HGLOBAL hglb = LoadResource(hModule, hrsrc);
-                if (hglb != NULL)
+                if (resourceData != NULL)
                 {
-                    LPVOID data = LockResource(hglb);
+                    LPVOID data = (LPVOID)resourceData;
                     if (data != NULL)
                         ret = ResourceGetDialogName((WCHAR*)data, size, pageName);
                 }
@@ -1412,7 +1375,7 @@ BOOL GetACLUISecurityPageName(std::wstring& pageName)
         }
         else
             TRACE_E("GetACLUISecurityPageName() cannot find Security dialog box.");
-        FreeLibrary(hModule);
+        gModuleLoader->Free(hModule);
     }
     else
         TRACE_E("GetACLUISecurityPageName() cannot load aclui.dll");
@@ -1714,15 +1677,10 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                     CFakeCopyPasteDataObject* fakeDataObject = new CFakeCopyPasteDataObject(dataObject, fakeRootDir.c_str());
                                     if (fakeDataObject != NULL)
                                     {
-                                        UINT cfPrefDrop = RegisterClipboardFormat(CFSTR_PREFERREDDROPEFFECT);
-                                        HANDLE effect = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, sizeof(DWORD)));
-                                        if (effect != NULL)
+                                        const uint32_t cfPrefDrop = gClipboard->RegisterFormat(CFSTR_PREFERREDDROPEFFECT);
+                                        const DWORD effect = prefferedDropEffect;
                                         {
-                                            DWORD* ef = (DWORD*)HANDLES(GlobalLock(effect));
-                                            if (ef != NULL)
                                             {
-                                                *ef = prefferedDropEffect;
-                                                HANDLES(GlobalUnlock(effect));
 
                                                 if (SalShExtPastedData.SetData(panel->GetZIPArchive(), panel->GetZIPPath(),
                                                                                panel->Files, panel->Dirs,
@@ -1734,20 +1692,14 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                     if (gClipboard->SetDataObject(fakeDataObject).success)
                                                     { // pri uspesnem ulozeni system vola fakeDataObject->AddRef() +
                                                         // ulozime default drop-effect
-                                                        if (OpenClipboard(MainWindow->HWindow))
-                                                        {
-                                                            if (SetClipboardData(cfPrefDrop, effect) != NULL)
-                                                                effect = NULL;
-                                                            CloseClipboard();
-                                                        }
-                                                        else
-                                                            TRACE_E("OpenClipboard() has failed!");
+                                                        if (!gClipboard->SetRawData(cfPrefDrop, &effect, sizeof(effect)).success)
+                                                            TRACE_E("Unable to add the preferred drop effect to the clipboard!");
 
                                                         // our data is already on clipboard (we must clear it on Salamander exit)
                                                         OurDataOnClipboard = TRUE;
 
                                                         // shared memory initialization
-                                                        WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                                                        SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                                                         // Exact match, not >=: see the sibling
                                                         // check above (drag&drop) for the full reasoning.
                                                         BOOL sharedMemOK = SALSHEXT_IsCompatibleControl(SalShExtSharedMemView);
@@ -1759,9 +1711,9 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                                 LoadStrW(IDS_ARCUNABLETOPASTE2));
                                                             if (sharedMemOK)
                                                             {
-                                                                SalShExtSharedMemView->ClipDataObjLastGetDataTime = GetTickCount() - 60000; // initialize to 1 minute before creating the data object
-                                                                SalShExtSharedMemView->SalamanderMainWndPID = GetCurrentProcessId();
-                                                                SalShExtSharedMemView->SalamanderMainWndTID = GetCurrentThreadId();
+                                                                SalShExtSharedMemView->ClipDataObjLastGetDataTime = SalGetTickCount() - 60000; // initialize to 1 minute before creating the data object
+                                                                SalShExtSharedMemView->SalamanderMainWndPID = gProcess->GetCurrentProcessId();
+                                                                SalShExtSharedMemView->SalamanderMainWndTID = SalGetCurrentThreadId();
                                                                 SalShExtSharedMemView->SalamanderMainWnd = (UINT64)(DWORD_PTR)MainWindow->HWindow;
                                                                 SalShExtSharedMemView->PastedDataID++;
                                                                 SalShExtPastedData.SetDataID(SalShExtSharedMemView->PastedDataID);
@@ -1772,7 +1724,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                         }
                                                         else
                                                             TRACE_E("Shared memory is too small!");
-                                                        ReleaseMutex(SalShExtSharedMemMutex);
+                                                        SalReleaseMutex(SalShExtSharedMemMutex);
 
                                                         if (!sharedMemOK) // if shell-extension communication is unavailable, it makes no sense to leave the data object on the clipboard
                                                         {
@@ -1797,11 +1749,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
                                                         SalShExtPastedData.Clear();
                                                 }
                                             }
-                                            if (effect != NULL)
-                                                NOHANDLES(GlobalFree(effect));
                                         }
-                                        else
-                                            TRACE_E(LOW_MEMORY);
                                         fakeDataObject->Release(); // if fakeDataObject is on clipboard, it will be released at application end or when removed from clipboard
                                     }
                                     else
@@ -1827,7 +1775,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
     if (panel->Is(ptPluginFS))
     {
         // lower thread priority to "normal" (so operations don't overload the machine)
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
         int panelID = MainWindow->LeftPanel == panel ? PANEL_LEFT : PANEL_RIGHT;
 
@@ -1974,7 +1922,7 @@ void ShellAction(CFilesWindow* panel, CShellAction action, BOOL useSelection,
         }
 
         // raise thread priority again, operation finished
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         // RAII: indexes auto-deleted when scope exits
         EndStopRefresh();
         return;
@@ -2527,19 +2475,16 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                         {
                             pastePath = panel->GetPathW();
                         }
-                        if (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"paste") == 0 &&
-                            (subjectContext ? contextSubject.Selection.Items.size() <= 1 : count <= 1))
+                        // the shell's own command (not New's, not our Paste rows) and what Sally runs of it itself
+                        const bool shellCommand = cmd < 5000;
+                        const size_t subjectCount = subjectContext ? contextSubject.Selection.Items.size() : (count == 0 ? 1 : static_cast<size_t>(count));
+                        std::wstring pasteFolder; // Paste's folder: the one folder item, the root, or the panel's folder
+                        if (shellCommand && ShellVerbIs(cmdName, L"paste") && subjectCount <= 1)
                         {
                             if (subjectContext && contextSubject.Selection.Items.size() == 1 && contextSubject.Selection.Items.front().IsDir)
-                            {
-                                pastePath = BuildPathW(contextSubject.Selection.SourcePathW.c_str(), contextSubject.Selection.Items.front().NameW.c_str());
-                                cmd = 10000;
-                            }
+                                pasteFolder = BuildPathW(contextSubject.Selection.SourcePathW.c_str(), contextSubject.Selection.Items.front().NameW.c_str());
                             else if (subjectContext && contextSubject.Root)
-                            {
-                                pastePath = contextSubject.AbsoluteFolder;
-                                cmd = 10000;
-                            }
+                                pasteFolder = contextSubject.AbsoluteFolder;
                             else if (useSelection) // paste into subdirectory of panel->GetPathW()
                             {
                                 int specialIndex;
@@ -2552,31 +2497,27 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 else
                                     specialIndex = panel->GetCaretIndex(); // focus
                                 if (specialIndex >= 0 && specialIndex < panel->Dirs->Count)
-                                {
-                                    const CFileData& subdirData = panel->Dirs->At(specialIndex);
-                                    std::wstring targetPath =
-                                        sally::unicode::BuildPanelChildPathW(panel->GetPathW(), subdirData.Name);
-                                    pastePath = std::move(targetPath);
-                                    cmd = 10000; // command will be executed elsewhere
-                                }
+                                    pasteFolder = sally::unicode::BuildPanelChildPathW(panel->GetPathW(), panel->Dirs->At(specialIndex).Name);
                             }
                             else // paste into panel->GetPathW()
-                            {
-                                pastePath = panel->GetPathW();
-                                cmd = 10000; // command will be executed elsewhere
-                            }
+                                pasteFolder = panel->GetPathW();
                         }
-                        clipCopy = (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"copy") == 0);
-                        clipCut = (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"cut") == 0);
-                        cmdDelete = useSelection && (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"delete") == 0);
-
-                        // Map Network Drive command is 40 under XP, 43 under W2K, and only under Vista it has defined cmdName
-                        cmdMapNetDrv = uncRootPath && (_wcsicmp(cmdName.c_str(), L"connectNetworkDrive") == 0 ||
-                                                       !WindowsVistaAndLater && cmd == 40);
+                        // rule/context-menus/own-verbs (common/ShellVerbPolicy.h, the Qt build's as well)
+                        const ShellMenuOwnCommand own = OwnShellMenuCommand(shellCommand, cmdName, useSelection != FALSE, subjectCount,
+                                                                            !pasteFolder.empty(), uncRootPath != FALSE);
+                        if (own == ShellMenuOwnCommand::Paste)
+                        {
+                            pastePath = std::move(pasteFolder);
+                            cmd = 10000; // command will be executed elsewhere
+                        }
+                        clipCopy = own == ShellMenuOwnCommand::Copy;
+                        clipCut = own == ShellMenuOwnCommand::Cut;
+                        cmdDelete = own == ShellMenuOwnCommand::Delete;
+                        cmdMapNetDrv = own == ShellMenuOwnCommand::MapNetworkDrive;
 
                         if (contextCurrent() && cmd != 10000 && cmd != 10001 && !clipCopy && !clipCut && !cmdDelete && !cmdMapNetDrv)
                         {
-                            if (cmd < 5000 && _wcsicmp(cmdName.c_str(), L"rename") == 0)
+                            if (own == ShellMenuOwnCommand::Rename)
                             {
                                 int specialIndex;
                                 if (subjectContext && !contextSubject.Tree && contextSubject.SourceIndexes.size() == 1)
@@ -2591,14 +2532,14 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                             }
                             else
                             {
-                                BOOL releaseLeft = FALSE;                  // disconnect left panel from disk?
-                                BOOL releaseRight = FALSE;                 // disconnect right panel from disk?
-                                if (!useSelection && cmd < 5000 &&         // it's a context menu for directory
-                                    _wcsicmp(cmdName.c_str(), L"properties") != 0 && // not necessary for properties
-                                    _wcsicmp(cmdName.c_str(), L"find") != 0 &&       // not necessary for find
-                                    _wcsicmp(cmdName.c_str(), L"open") != 0 &&       // not necessary for open
-                                    _wcsicmp(cmdName.c_str(), L"explore") != 0 &&    // not necessary for explore
-                                    _wcsicmp(cmdName.c_str(), L"link") != 0)         // not necessary for create-short-cut
+                                BOOL releaseLeft = FALSE;  // disconnect left panel from disk?
+                                BOOL releaseRight = FALSE; // disconnect right panel from disk?
+                                const wchar_t* releasePathW = panel->GetPathW();
+                                const std::wstring releaseRootW = GetRootPath(releasePathW);
+                                // rule/context-menus/shell-verbs: a verb on a drive root's own menu (common/ShellVerbPolicy.h)
+                                const ShellMenuPanelRelease release =
+                                    ShellMenuReleaseFor(shellCommand, cmdName, useSelection != FALSE, releaseRootW.length() >= wcslen(releasePathW));
+                                if (release != ShellMenuPanelRelease::None)
                                 {
                                     // This decides whether the OTHER panel must let go of
                                     // the medium before the verb runs - HandsOff(), or for "format..."
@@ -2608,22 +2549,15 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     // '?'-strings and compare EQUAL, and a panel on an unrelated volume
                                     // is thrown off its path. The length test is character-based here
                                     // rather than byte-based, which is what it always meant to ask.
-                                    const wchar_t* panelPathW = panel->GetPathW();
-                                    std::wstring rootW = GetRootPath(panelPathW);
-                                    if (rootW.length() >= wcslen(panelPathW)) // menu for entire disk - due to commands like
-                                    {                                             // for "format..." we must "hands off" the media
-                                        CFilesWindow* win;
-                                        int i;
-                                        for (i = 0; i < 2; i++)
+                                    for (int i = 0; i < 2; i++) // menu for entire disk: "format..." needs the media let go
+                                    {
+                                        CFilesWindow* win = i == 0 ? MainWindow->LeftPanel : MainWindow->RightPanel;
+                                        if (HasTheSameRootPath(win->GetPathW(), releaseRootW.c_str())) // the same disk (UNC and normal)
                                         {
-                                            win = i == 0 ? MainWindow->LeftPanel : MainWindow->RightPanel;
-                                            if (HasTheSameRootPath(win->GetPathW(), rootW.c_str())) // stejny disk (UNC i normal)
-                                            {
-                                                if (i == 0)
-                                                    releaseLeft = TRUE;
-                                                else
-                                                    releaseRight = TRUE;
-                                            }
+                                            if (i == 0)
+                                                releaseLeft = TRUE;
+                                            else
+                                                releaseRight = TRUE;
                                         }
                                     }
                                 }
@@ -2639,7 +2573,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     gEnvironment->SetCurrentDirectory(panel->GetPathW()); // for files with spaces in name: so Open With works for Microsoft Paint too (failed under W2K - wrote "d:\documents.bmp was not found" for file "D:\Documents and Settings\petr\My Documents\example.bmp")
                                 }
 
-                                DWORD disks = GetLogicalDrives();
+                                DWORD disks = gFileSystem->QueryLogicalDrives();
 
                                 CKeptShellExecuteWnd shellExecuteWnd; // outlives the invoke: Send To and others keep using it
                                 CMINVOKECOMMANDINFOEX ici;
@@ -2674,7 +2608,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                 panel->FocusFirstNewItem = TRUE; // both for WinZip and its archives, and for New menu (works well only with panel autorefresh)
                                 if (cmd < 5000)
                                 {
-                                    BOOL changeToFixedDrv = ShellVerbRequiresPermanentPanelRelease(cmdName);
+                                    BOOL changeToFixedDrv = release == ShellMenuPanelRelease::ToFixedDrive;
                                     if (releaseLeft)
                                     {
                                         if (changeToFixedDrv)
@@ -2757,7 +2691,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
                                     }
                                 }
 
-                                if (GetLogicalDrives() < disks) // odmapovani
+                                if (gFileSystem->QueryLogicalDrives() < disks) // odmapovani
                                 {
                                     if (MainWindow->LeftPanel->CheckPath(FALSE) != ERROR_SUCCESS)
                                         MainWindow->LeftPanel->ChangeToRescuePathOrFixedDrive(MainWindow->LeftPanel->HWindow);
@@ -2841,7 +2775,7 @@ MENU_TEMPLATE_ITEM PanelBkgndMenu[] =
     EndStopRefresh();
 }
 
-extern DWORD ExecuteAssociationTlsIndex; // allows only one call at a time (prevents recursion) in each thread
+extern thread_local bool ExecuteAssociationActive; // allows only one call at a time (prevents recursion) in each thread
 
 // QueryContextMenu gets its own function because a body containing __try/__except cannot
 // also hold objects that need unwinding. Exception ID 22 is the one the deleted narrow
@@ -2851,31 +2785,30 @@ static void ExecuteAssociationQueryMenu(IContextMenu2* menu, HMENU h, DWORD flag
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower thread priority, so some confused shell extension doesn't eat CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
-    __try
+    SAL_TRY
     {
         menu->QueryContextMenu(h, 0, 0, -1, flags);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 22))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 22))
     {
         QCMExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 }
 
 // AuxInvokeAndRelease() covers the release on the path that invokes; this covers the one
 // that does not (menu built, but no popup to read the default item out of).
 static void ExecuteAssociationReleaseMenu(IContextMenu2* menu)
 {
-    __try
+    SAL_TRY
     {
         menu->Release();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         RelExceptionHasOccured++;
     }
@@ -2894,11 +2827,9 @@ void ExecuteAssociationW(HWND hWindow, const wchar_t* pathW, const wchar_t* name
     if (pathW == NULL || nameW == NULL)
         return;
 
-    if (ExecuteAssociationTlsIndex == TLS_OUT_OF_INDEXES ||
-        TlsGetValue(ExecuteAssociationTlsIndex) == 0)
+    if (!ExecuteAssociationActive)
     {
-        if (ExecuteAssociationTlsIndex != TLS_OUT_OF_INDEXES)
-            TlsSetValue(ExecuteAssociationTlsIndex, (void*)1);
+        ExecuteAssociationActive = true;
 
         // Invoke the default verb through IContextMenu2 with a throwaway CShellExecuteWnd as
         // the parent, so a shell extension that answers a double-click by destroying the
@@ -2909,8 +2840,18 @@ void ExecuteAssociationW(HWND hWindow, const wchar_t* pathW, const wchar_t* name
         // real panel HWND as sei.hwnd. That was the normal path for every ANSI-representable
         // name, so the shield was lost for everyone, not only for the users who had ticked
         // the (separately orphaned, now retired) salopen.exe option.
-        IContextMenu2* menu = CreateIContextMenu2(hWindow, pathW, 1,
-                                                  ExecuteAssociationSingleName, (void*)nameW);
+        std::wstring fullPathW(pathW);
+        SalPathAppendW(fullPathW, nameW);
+        // For a file that is gone the shell now and then still gives a menu, whose command then does nothing and
+        // says nothing. Such a file goes straight to the branch below, which reports it.
+        IFileSystem* files = gFileSystem != NULL ? gFileSystem : GetWin32FileSystem();
+        bool gone = false;
+        if (files->GetFileAttributes(fullPathW.c_str()) == INVALID_FILE_ATTRIBUTES)
+        {
+            const DWORD error = GetLastError();
+            gone = error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+        }
+        IContextMenu2* menu = gone ? NULL : CreateIContextMenu2(hWindow, pathW, 1, ExecuteAssociationSingleName, (void*)nameW);
         if (menu != NULL)
         {
             CALL_STACK_MESSAGE1("ExecuteAssociationW::1");
@@ -2983,28 +2924,18 @@ void ExecuteAssociationW(HWND hWindow, const wchar_t* pathW, const wchar_t* name
             // re-widened here with CP_ACP, which meant a folder outside the code page reached
             // the shell as "D:\???\" - so nothing opened, silently, no matter how the file
             // itself was named.
-            std::wstring fullPathW(pathW);
-            SalPathAppendW(fullPathW, nameW);
-
-            SHELLEXECUTEINFOW sei = {0};
-            sei.cbSize = sizeof(sei);
-            sei.fMask = SEE_MASK_FLAG_NO_UI;
-            sei.hwnd = hWindow;
-            sei.lpVerb = NULL; // default verb (open)
-            sei.lpFile = fullPathW.c_str();
-            sei.lpDirectory = pathW;
-            sei.nShow = SW_SHOWNORMAL;
-            if (!ShellExecuteExW(&sei))
+            const ShellExecResult res = SalShellExecute(hWindow, NULL /* default verb (open) */, fullPathW.c_str(), NULL, pathW,
+                                                        SW_SHOWNORMAL, true /* no error UI */);
+            if (!res.success)
             {
-                const DWORD error = GetLastError();
+                const DWORD error = res.errorCode;
                 const std::wstring errorText = GetErrorTextOwned(error != ERROR_SUCCESS ? error : ERROR_GEN_FAILURE);
                 const std::wstring message = FormatStrW(LoadStrW(IDS_FILEERRORFORMAT), fullPathW.c_str(), errorText.c_str());
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), message.c_str());
             }
         }
 
-        if (ExecuteAssociationTlsIndex != TLS_OUT_OF_INDEXES)
-            TlsSetValue(ExecuteAssociationTlsIndex, (void*)0);
+        ExecuteAssociationActive = false;
     }
     else
     {
@@ -3016,10 +2947,10 @@ void ExecuteAssociationW(HWND hWindow, const wchar_t* pathW, const wchar_t* name
                            MSGBOXEX_CONTINUEABORT | MB_ICONINFORMATION | MSGBOXEX_SETFOREGROUND) == IDABORT)
         { // we break
             SetBugReportReasonBreak(L"Attempt to call ExecuteAssociation() recursively.");
-            TaskList.FireEvent(TASKLIST_TODO_BREAK, GetCurrentProcessId());
+            TaskList.FireEvent(TASKLIST_TODO_BREAK, gProcess->GetCurrentProcessId());
             // freeze this thread
             while (1)
-                Sleep(1000);
+                SalSleep(1000);
         }
     }
 }

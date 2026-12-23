@@ -2,10 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#if defined(SALLY_PLUGIN_COMPRESSION_STANDALONE)
+#include "qt/platform/plugins/QtPluginSdk.h"
+#include "plugins/shared/spl_zlib.h"
+#else
 #include "precomp.h"
 //#include <wtypes.h>
 
 #include "plugins.h"
+#endif
 #include "zlib\zlib.h"
 
 //
@@ -128,9 +133,13 @@ int CSalamanderZLIB::InflateInit2(CSalZLIB* zlibInfo, int windowBits)
 // CSalamanderGeneral
 //
 
+#if defined(SALLY_PLUGIN_COMPRESSION_STANDALONE)
+CSalamanderZLIBAbstract* SallyPluginZLIB() { return &SalamanderZLIB; }
+#else
 CSalamanderZLIBAbstract*
 CSalamanderGeneral::GetSalamanderZLIB()
 {
     CALL_STACK_MESSAGE_NONE
     return &SalamanderZLIB;
 }
+#endif

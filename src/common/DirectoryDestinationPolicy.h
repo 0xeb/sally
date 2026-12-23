@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <algorithm>
 #include <cwchar>
@@ -80,4 +81,4 @@ namespace sally::operation_planner
             return false;
         return target.size() == source.size() || source.back() == L'\\' || target[source.size()] == L'\\';
     }
-} // namespace sally::operation_planner
+}

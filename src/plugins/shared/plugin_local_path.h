@@ -8,9 +8,8 @@
 #include <string>
 #include <vector>
 
-// Plugin-owned local paths are live UTF-16 identities. Decorate them only at the
-// Win32 file-I/O boundary, after dynamically resolving ordinary relative spellings.
-// Archive member names and protocol payloads must not pass through this adapter.
+#include "../../common/IPathService.h"
+
 inline bool PreparePluginLocalPathForIo(const wchar_t* fileName, std::wstring& ioPath)
 {
     if (fileName == NULL || fileName[0] == L'\0')
@@ -30,32 +29,24 @@ inline bool PreparePluginLocalPathForIo(const wchar_t* fileName, std::wstring& i
         }
         else
         {
-            DWORD capacity = GetFullPathNameW(source.c_str(), 0, NULL, NULL);
-            if (capacity == 0)
-                return false;
-
-            std::vector<wchar_t> buffer(capacity);
             std::wstring absolute;
-            for (;;)
+            const PathResult resolved = gPathService->GetFullPathName(source.c_str(), absolute);
+            if (!resolved.success)
             {
-                const DWORD written = GetFullPathNameW(
-                    source.c_str(), static_cast<DWORD>(buffer.size()), buffer.data(), NULL);
-                if (written == 0)
-                    return false;
-                if (written < buffer.size())
-                {
-                    absolute.assign(buffer.data(), written);
-                    break;
-                }
-                buffer.resize(static_cast<size_t>(written) + 1);
+                SetLastError(resolved.errorCode);
+                return false;
             }
 
+#ifdef _WIN32
             for (wchar_t& ch : absolute)
                 if (ch == L'/')
                     ch = L'\\';
             prepared = absolute.compare(0, 2, L"\\\\") == 0
                            ? L"\\\\?\\UNC\\" + absolute.substr(2)
                            : L"\\\\?\\" + absolute;
+#else
+            prepared = absolute;
+#endif
         }
         ioPath.swap(prepared);
         return true;

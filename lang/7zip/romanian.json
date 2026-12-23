@@ -1,0 +1,216 @@
+{
+  "format": "sally-lang/1",
+  "module": "7zip",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\7zip.atp", "textVersion": "1.31", "version": "1,3,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "7-Zip", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Creaza, cauta calea, si extrage arhivele 7-Zip.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_CANT_LOAD_LIBRARY": {"text": "Nu pot incarca libraria %ls.", "translated": true},
+    "IDS_CANT_GET_CRATEOBJECT": {"text": "Nu pot folosi metoda CreateObject.", "translated": true},
+    "IDS_CANT_GET_CLASS_OBJECT": {"text": "Nu pot obtine clasa obiectului.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE": {"text": "Nu pot deschide arhiva '%s'.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE_PWD": {"text": "Nu pot deschide arhiva '%s'.\nPoate ati introdus din greseala parola in mod eronat.", "translated": true},
+    "IDS_ERROR": {"text": "Eroare interna.", "translated": true},
+    "IDS_PACKING_ARCHIVE": {"text": "Arhivarea arhivei 7-Zip", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Dezarhivarea arhivei 7-Zip", "translated": true},
+    "IDS_READING_DIRTREE": {"text": "Citirea arborelui directoarelor...", "translated": true},
+    "IDS_CANT_CREATE_ARCHIVE": {"text": "Nu pot crea arhiva.", "translated": true},
+    "IDS_REMOVING": {"text": "Eliminarea...", "translated": true},
+    "IDS_TESTARCHIVE": {"text": "Testează arhiva", "translated": true},
+    "IDS_TESTARCHIVECORRUPTED": {"text": "Arhiva '%s' e corupta.", "translated": true},
+    "IDS_TESTARCHIVEOK": {"text": "Arhiva '%s' e OK.", "translated": true},
+    "IDS_TESTING_ARCHIVE": {"text": "Testarea arhivei 7-Zip", "translated": true},
+    "IDS_INCORRECTPASSWORD": {"text": "Parola incorecta", "translated": true},
+    "IDS_INCORRECTPASSWORDBODY": {
+      "text": "Parola e incorecta. Va rog retastati parola. Literele din parola trebuie\nsa fie tastate folosind exact aceleasi caractere. Asigurati-va ca CapsLock nu e aprins (ON) din greseala.",
+      "translated": true
+    },
+    "IDS_PASSWORDSNOTMATCH": {"text": "Parola care ati introdus-o nu se potriveste.", "translated": true},
+    "IDS_EMPTYPASSWORD": {"text": "Parola trebuie sa fie de cel putin un caracter.", "translated": true},
+    "IDS_UPDATE_NOT_SUPPORTED": {"text": "Operatiunile de actualizare pentru aceasta arhiva nu sunt suportate.", "translated": true},
+    "IDS_CANT_MOVE_TMPARCHIVE": {"text": "Nu pot muta arhiva '%s' temporara.", "translated": true},
+    "IDS_CANT_DELETE_TMPARCHIVE": {"text": "Nu pot sterge arhiva '%s' temporara.", "translated": true},
+    "IDS_7Z_UPDATE_ERROR": {
+      "text": "A avut loc o eroare cand s-a actualizat arhiva.\n\nAceasta nu e din cauza plugin 7zip lui Sally. Problema este in 7za.dll,\ndeci NU NE raportati bug-uri, pentru ca stim de aceasta problema.",
+      "translated": true
+    },
+    "IDS_7Z_SOLID_DELETE_UNSUP": {"text": "Stergerea fisierelor din arhive solide nu este suportata.", "translated": true},
+    "IDS_CANT_UPDATE_ARCHIVE": {"text": "Nu pot actualiza arhiva '%s'.", "translated": true},
+    "IDS_CANT_CREATE_TMPFILE": {"text": "Nu pot crea fisierul temporar.", "translated": true},
+    "IDS_ARCHIVE_CHANGED": {"text": "Fisierul '%s' arhiva s-a modificat. Arhiva va fi redeschisa in panou.", "translated": true},
+    "IDS_DELETE_ERROR": {"text": "Sterge Eroare", "translated": true},
+    "IDS_ADD_FILES_TO_ARCHIVE": {"text": "Adauga Fisiere la Arhiva", "translated": true},
+    "IDS_CREATE_NEW_ARCHIVE": {"text": "Creaza o Noua Arhiva", "translated": true},
+    "IDS_REMOVING_FILES": {"text": "Eliminarea fisierelor...", "translated": true},
+    "IDS_READING_ARCHIVEITEMS": {"text": "Citirea obiectelor arhivei...", "translated": true},
+    "IDS_UNPACKING": {"text": "Dezarhivarea...", "translated": true},
+    "IDS_PACKING": {"text": "Arhivarea...", "translated": true},
+    "IDS_UPDATING_ARCHIVE": {"text": "Actualizarea Arhivei 7-Zip", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Anularea operatiunei, va rugam asteptati...", "translated": true},
+    "IDS_UNSUPPORTED_METHOD": {"text": "Metoda nesuportata.", "translated": true},
+    "IDS_CRC_FAILED": {"text": "CRC a esuat.", "translated": true},
+    "IDS_UNKNOWN_ERROR": {"text": "Eroare necunoscuta.", "translated": true},
+    "IDS_DATA_ERROR": {"text": "O eroare a datelor a avut loc cand dezarhivam fisierul '%s'.", "translated": true},
+    "IDS_DATA_ERROR_PWD": {
+      "text": "O eroare a datelor a avut loc cand dezarhivam fisierul '%s'.\nPoate s-a introdus parola gresit.",
+      "translated": true
+    },
+    "IDS_BTN_DELETE": {"text": "&Sterge", "translated": true},
+    "IDS_BTN_DELETE_ALL": {"text": "St&erge tot", "translated": true},
+    "IDS_BTN_KEEP": {"text": "&Pastreaza", "translated": true},
+    "IDS_BTN_KEEP_ALL": {"text": "P&astreaza tot", "translated": true},
+    "IDS_ERROR_PROCESSING_FILE": {
+      "text": "Eroare in procesarea fisierului '%s'.\n\nVrei sa stergi sau sa pastrezi acest fisier?",
+      "translated": true
+    },
+    "IDS_ERROR_PROCESSING_FILE_PWD": {
+      "text": "Eroare in procesarea fisierului '%s'.\nPoate s-a introdus parola gresit.\n\nVrei sa stergi sau sa pastrezi acest fisier?",
+      "translated": true
+    },
+    "IDS_OVERWRITE_FILE": {"text": "Suprascrierea Fisierului", "translated": true},
+    "IDS_UPDATING": {"text": "Actualizare...", "translated": true},
+    "IDS_READONLY_ARCHIVE": {
+      "text": "Fisierul arhiva este in mod \"doar citire\".Va rog scoateti mai intai atributul \"doar citire\".",
+      "translated": true
+    },
+    "IDS_CANT_REMOVE_DIRECTORY": {"text": "Nu pot elimina directorul '%s'", "translated": true},
+    "IDS_CANT_READ": {"text": "Eroare in citirea fisierului sursa.", "translated": true},
+    "IDS_CANT_READ_ARCHIVE": {"text": "Eroare in citirea din fisierul arhiva.", "translated": true},
+    "IDS_CANT_WRITE": {"text": "{!}Nu pot scrie %d byte{|1|s}.", "translated": true},
+    "IDS_STORE": {"text": "Stocheaza", "translated": true},
+    "IDS_FASTEST": {"text": "Cea mai rapida", "translated": true},
+    "IDS_FAST": {"text": "Rapida", "translated": true},
+    "IDS_NORMAL": {"text": "Normala", "translated": true},
+    "IDS_MAXIMUM": {"text": "Maxim", "translated": true},
+    "IDS_ULTRA": {"text": "Ultra", "translated": true},
+    "IDS_METHOD_LZMA2": {"text": "LZMA2", "translated": true},
+    "IDS_METHOD_LZMA": {"text": "LZMA", "translated": true},
+    "IDS_METHOD_PPMD": {"text": "PPMd", "translated": true},
+    "IDS_PACK_UPDATE_ERROR": {"text": "O eroare a avut loc in timp ce arhivam/dezarhivam arhiva.", "translated": true},
+    "IDS_UNPACK_ERROR": {"text": "O eroare a avut loc in timp ce dezarhivam arhiva.", "translated": true},
+    "IDS_TEST_ERROR": {"text": "O eroare a avut loc in timp ce testam arhiva.", "translated": true},
+    "IDS_UNSUPPORTED_ARCHIVE": {
+      "text": "Tip arhiva nerecunoscuta sau nesuportata.\nFisierul arhiva poate ca este serios corupt.",
+      "translated": true
+    },
+    "IDS_7Z_FATAL_ERROR": {"text": "Arhiva nu a fost creata datorita unei erori fatale.", "translated": true},
+    "IDS_7Z_UPDATE_UNKNOWN_ERROR": {"text": "Arhiva nu a fost actualizata datorita unei erori necunoscute %x.", "translated": true},
+    "IDS_7Z_CREATE_UNKNOWN_ERROR": {"text": "Arhiva nu a fost creata datorita unei erori necunoscute %x.", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Arhivat", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Marimea fisierului arhivat", "translated": true},
+    "IDS_LISTINFO_METHOD": {"text": "Metoda", "translated": true},
+    "IDS_LISTINFO_METHOD_DESC": {"text": "Metoda de comprimare", "translated": true},
+    "IDS_TESTING_ARCHIVE_NAME": {"text": "Testez arhiva '%s'...", "translated": true},
+    "IDS_BTN_RETRY": {"text": "Mai Incearca", "translated": true},
+    "IDS_BTN_ABORT": {"text": "Renunt", "translated": true},
+    "IDS_ARCLOCK_ERROR": {"text": "Eroare de Blocare a Arhivei", "translated": true},
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Nu pot adauga 1 sau mai multe fisiere la lista. Calea finala e prea lunga.\nCateva directoare sau fisiere pot lipsi in listarea arhivei.",
+      "translated": true
+    },
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Nu pot adauga 1 sau mai multe fisiere la lista. Calea finala e prea lunga.\nCateva directoare sau fisiere pot lipsi in listarea arhivei.",
+      "translated": true
+    },
+    "IDS_NAMEISTOOLONG": {"text": "Nume \"%s\" cu calea intreaga e prea lunga.\n\nCale: %s", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paletă de comenzi", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "C&onfigurare...", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "Configurare 7-Zip",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Setari panou", "translated": true, "rect": [5, 6, 45, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [52, 10, 165, 1]},
+        "IDC_CFG_SHOWEXTENDEDOPTIONS": {
+          "text": "Afisare dialog cu &optiuni extinse inainte de arhivare",
+          "translated": true,
+          "rect": [10, 19, 196, 10]
+        },
+        "IDC_CFG_EXTENDEDLISTINFO": {
+          "text": "Afiseaza &informatie suplimentara cand listezi o arhiva",
+          "translated": true,
+          "rect": [10, 31, 190, 10]
+        },
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "Arhivat", "translated": true},
+        "IDC_CFG_LISTINFOMETHOD": {"text": "Metoda", "translated": true},
+        "IDC_STATIC_3": {"text": "Parametri default de compresie", "translated": true, "rect": [5, 70, 107, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [114, 74, 103, 1]},
+        "IDC_STATIC_5": {"text": "&Nivelul de compresie:", "translated": true, "rect": [10, 85, 74, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "&Metoda comprimare:", "translated": true, "rect": [10, 103, 72, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Marimea &dictionarului:", "translated": true, "rect": [10, 121, 77, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Marimea &cuvantului:", "translated": true},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "Creaza arhiva &solida", "translated": true, "rect": [10, 155, 80, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    },
+    "IDD_NEWARCHIVE": {
+      "caption": "Creaza o Noua Arhiva",
+      "translated": true,
+      "size": [291, 224],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Arhiva:", "translated": true, "rect": [16, 7, 28, 8]},
+        "IDC_NA_ARCHIVE": {"text": "", "translated": true, "rect": [47, 7, 235, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 21, 275, 1]},
+        "IDC_NA_ENCRYPTFILES": {"text": "Crip&teaza fisiere", "translated": true, "rect": [16, 28, 67, 10]},
+        "IDC_NA_PASSWORD_TXT": {"text": "&Parola:", "translated": true, "rect": [105, 29, 25, 8]},
+        "IDC_NA_PASSWORD": {"text": "", "translated": true, "rect": [165, 27, 78, 12]},
+        "IDC_NA_CONFIRMPASSWORD_TXT": {"text": "Confirma p&arola:", "translated": true, "rect": [105, 46, 58, 8]},
+        "IDC_NA_CONFIRMPASSWORD": {"text": "", "translated": true, "rect": [165, 44, 78, 12]},
+        "IDC_STATIC_3": {"text": "Parametri comprimare", "translated": true, "rect": [8, 67, 77, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [87, 71, 196, 1]},
+        "IDC_STATIC_5": {"text": "&Nivel comprimare:", "translated": true, "rect": [16, 85, 64, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true, "rect": [96, 83, 95, 85]},
+        "IDC_STATIC_6": {"text": "&Metoda comprimare:", "translated": true, "rect": [16, 103, 72, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true, "rect": [96, 101, 95, 41]},
+        "IDC_STATIC_7": {"text": "Marimea d&ictionarului:", "translated": true, "rect": [16, 121, 77, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true, "rect": [96, 119, 95, 114]},
+        "IDC_STATIC_8": {"text": "Marimea c&uvantului:", "translated": true, "rect": [16, 139, 71, 8]},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true, "rect": [96, 137, 95, 104]},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "Creaza arhiva &solida", "translated": true, "rect": [16, 159, 80, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 181, 275, 1]},
+        "IDC_NA_NOTAGAIN": {
+          "text": "Nu a&rata acest dialog din nou (poti schimba apoi in dialogul de confirmare)",
+          "translated": true,
+          "rect": [16, 187, 264, 12]
+        },
+        "IDC_SHOW_CONFIG": {"text": "C&onfigurare...", "translated": true, "rect": [10, 204, 60, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [121, 204, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [176, 204, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [231, 204, 50, 14]}
+      }
+    },
+    "IDD_ENTERPASSWORD": {
+      "caption": "Introdu parola pentru 7-Zip",
+      "translated": true,
+      "size": [277, 87],
+      "controls": {
+        "IDC_LOCK_ICON": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Acest fisier este criptat. Te rog introdu parola pentru decriptare.",
+          "translated": true,
+          "rect": [48, 12, 218, 8]
+        },
+        "IDC_STATIC_3": {"text": "Parola:", "translated": true, "rect": [48, 40, 25, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [77, 38, 181, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [152, 63, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [212, 63, 50, 14]}
+      }
+    }
+  }
+}

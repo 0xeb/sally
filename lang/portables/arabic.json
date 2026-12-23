@@ -1,0 +1,17 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}%d {أجهزة محددة|0|جهاز محدد|1|جهازان محددان|2|أجهزة محددة|10|جهازًا محددًا}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "لا توجد أجهزة", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "الأجهزة المحمولة", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "إدارة الأجهزة المحمولة.", "translated": true}
+  }
+}

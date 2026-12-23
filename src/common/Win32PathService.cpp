@@ -3,6 +3,9 @@
 
 #include "IPathService.h"
 
+#include <shlwapi.h>
+#pragma comment(lib, "shlwapi.lib")
+
 #include <algorithm>
 #include <cwctype>
 #include <limits>
@@ -43,10 +46,6 @@ static void NormalizeSeparators(std::wstring& path)
 
 static bool HasRedundantSeparator(const std::wstring& path)
 {
-    // Keep the leading UNC pair intact, but do not pass redundant separators through to the
-    // extended-length namespace: unlike ordinary Win32 paths, \\?\ paths are not normalized by
-    // the system and a harmless-looking C:\\dir spelling otherwise fails with
-    // ERROR_INVALID_NAME.
     const size_t begin = IsUNCPath(path.c_str()) ? 2 : 1;
     for (size_t i = begin; i < path.size(); ++i)
     {
@@ -362,6 +361,58 @@ public:
                 return PathResult::Error(ERROR_FILENAME_EXCED_RANGE);
             capacity = next;
         }
+    }
+
+    PathResult QueryShortPath(const wchar_t* path, std::wstring& outPath) override
+    {
+        if (path == NULL || path[0] == L'\0')
+            return PathResult::Error(ERROR_INVALID_PARAMETER);
+        DWORD capacity = ::GetShortPathNameW(path, NULL, 0);
+        for (;;)
+        {
+            if (capacity == 0)
+                return PathResult::Error(GetLastError());
+            std::wstring buffer;
+            if (!ResizeBuffer(buffer, capacity))
+                return PathResult::Error(ERROR_NOT_ENOUGH_MEMORY);
+            const DWORD written = ::GetShortPathNameW(path, &buffer[0], capacity);
+            if (written == 0)
+                return PathResult::Error(GetLastError());
+            if (written < capacity)
+            {
+                buffer.resize(written);
+                outPath.swap(buffer);
+                return PathResult::Ok();
+            }
+            capacity = written;
+        }
+    }
+
+    PathResult QueryPathFromFileUrl(const wchar_t* url, std::wstring& outPath) override
+    {
+        PWSTR local = NULL;
+        const HRESULT hr = ::PathCreateFromUrlAlloc(url, &local, 0);
+        if (hr != S_OK || local == NULL)
+        {
+            if (local != NULL)
+                ::LocalFree(local);
+            return PathResult::Error(HRESULT_FACILITY(hr) == FACILITY_WIN32 ? HRESULT_CODE(hr) : ERROR_BAD_PATHNAME);
+        }
+        outPath.assign(local);
+        ::LocalFree(local);
+        return PathResult::Ok();
+    }
+
+    PathResult ParseIconLocation(std::wstring& location, int* iconIndex) override
+    {
+        if (iconIndex == NULL)
+            return PathResult::Error(ERROR_INVALID_PARAMETER);
+        std::wstring buffer(location);
+        buffer.push_back(L'\0');
+        *iconIndex = ::PathParseIconLocationW(&buffer[0]);
+        buffer.resize(wcslen(buffer.c_str()));
+        location.swap(buffer);
+        return PathResult::Ok();
     }
 
     PathResult GetFullPathName(const wchar_t* inputPath, std::wstring& outPath) override

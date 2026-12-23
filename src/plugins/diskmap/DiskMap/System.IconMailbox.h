@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <windows.h>
 #include <atomic>
@@ -12,11 +13,9 @@ namespace diskmap
 struct IconTarget
 {
     std::atomic<HWND> Window{nullptr};
-    bool Alive = true; // Mailbox mutex protects every access after publication.
+    bool Alive = true;
 };
 
-// Only never-reused tickets cross the window queue. The mailbox owns HICONs
-// until the exact target takes them; destroying a target also retires its icons.
 class IconMailbox
 {
     struct Slot { std::weak_ptr<IconTarget> Target; HICON Icon = nullptr; };

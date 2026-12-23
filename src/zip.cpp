@@ -17,6 +17,7 @@
 #include "common/SalPathWide.h"
 #include "common/IFileSystem.h"
 #include "common/PluginStringBuffer.h"
+#include "common/PluginSearchData.h"
 #include "menu.h"
 #include "cfgdlg.h"
 #include "dialogs.h"
@@ -246,7 +247,7 @@ int CZIPUnpackProgress::AddSize(int size, BOOL delayedPaint)
     }
 
     // every 100 ms redraw the changed data (text + progress bars)
-    DWORD ticks = GetTickCount();
+    DWORD ticks = SalGetTickCount();
     if (ticks - LastTickCount > 100)
     {
         LastTickCount = ticks;
@@ -313,7 +314,7 @@ void CZIPUnpackProgress::NewLine(const wchar_t* txt, BOOL delayedPaint)
     }
 
     // every 100 ms redraw the changed data (text + progress bars)
-    DWORD ticks = GetTickCount();
+    DWORD ticks = SalGetTickCount();
     if (ticks - LastTickCount > 100)
     {
         LastTickCount = ticks;
@@ -479,7 +480,7 @@ void CSalamanderGeneral::Clear()
 // SalMessageBoxW - the wide message box - rather than a port.
 int CSalamanderGeneral::ShowMessageBox(const wchar_t* text, const wchar_t* title, int type)
 {
-    if (MainThreadID != GetCurrentThreadId()) // Petr: just close; I do not have the energy to track down every wrong call
+    if (MainThreadID != SalGetCurrentThreadId()) // Petr: just close; I do not have the energy to track down every wrong call
         TRACE_E("You can call CSalamanderGeneral::ShowMessageBox() only from main thread!");
     HWND parent = GetMsgBoxParent();
     switch (type)
@@ -539,7 +540,7 @@ int CSalamanderGeneral::SalMessageBoxEx(const MSGBOXEX_PARAMS* params)
 
 HWND CSalamanderGeneral::GetMsgBoxParent()
 {
-    if (MainThreadID != GetCurrentThreadId()) // Petr: just close; I do not have the energy to track down every wrong call
+    if (MainThreadID != SalGetCurrentThreadId()) // Petr: just close; I do not have the energy to track down every wrong call
         TRACE_E("You can call CSalamanderGeneral::GetMsgBoxParent() only from main thread!");
     // if the following code should change, it must also be updated in EnterPlugin - so the check keeps working
     return PluginProgressDialog != NULL ? PluginProgressDialog : PluginMsgBoxParent;
@@ -1088,7 +1089,7 @@ BOOL CSalamanderGeneral::GetPanelPath(int panel, CSalamanderStringBuffer* pathBu
         *type = 0; // unknown
     if (archiveOrFSOffset != NULL)
         *archiveOrFSOffset = SAL_STRING_BUFFER_NPOS;
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelPath() only from main thread!");
         if (type != NULL)
@@ -1186,7 +1187,7 @@ BOOL CSalamanderGeneral::GetLastWindowsPanelPath(
     int panel, CSalamanderStringBuffer* pathBuffer)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetLastWindowsPanelPath(%d, )", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetLastWindowsPanelPath() only from main thread!");
         return FALSE;
@@ -1206,7 +1207,7 @@ CPluginDataInterfaceAbstract*
 CSalamanderGeneral::GetPanelPluginData(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelPluginData(%d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelPluginData() only from main thread!");
         return NULL;
@@ -1226,7 +1227,7 @@ CPluginFSInterfaceAbstract*
 CSalamanderGeneral::GetPanelPluginFS(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelPluginFS(%d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelPluginFS() only from main thread!");
         return NULL;
@@ -1246,7 +1247,7 @@ const CFileData*
 CSalamanderGeneral::GetPanelFocusedItem(int panel, BOOL* isDir)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelFocusedItem(%d,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelFocusedItem() only from main thread!");
         return NULL;
@@ -1274,7 +1275,7 @@ const CFileData*
 CSalamanderGeneral::GetPanelItem(int panel, int* index, BOOL* isDir)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelItem(%d,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelItem() only from main thread!");
         return NULL;
@@ -1311,7 +1312,7 @@ CSalamanderGeneral::GetPanelItem(int panel, int* index, BOOL* isDir)
 BOOL CSalamanderGeneral::GetPanelSelection(int panel, int* selectedFiles, int* selectedDirs)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelSelection(%d, ,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelSelection() only from main thread!");
         return FALSE;
@@ -1362,7 +1363,7 @@ const CFileData*
 CSalamanderGeneral::GetPanelSelectedItem(int panel, int* index, BOOL* isDir)
 {
     SLOW_CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelSelectedItem(%d, ,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelSelectedItem() only from main thread!");
         return NULL;
@@ -1406,7 +1407,7 @@ CSalamanderGeneral::GetPanelSelectedItem(int panel, int* index, BOOL* isDir)
 void CSalamanderGeneral::SelectPanelItem(int panel, const CFileData* file, BOOL select)
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::SelectPanelItem(%d, , %d)", panel, select);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SelectPanelItem() only from main thread!");
         return;
@@ -1445,7 +1446,7 @@ void CSalamanderGeneral::SelectPanelItem(int panel, const CFileData* file, BOOL 
 void CSalamanderGeneral::RepaintChangedItems(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::RepaintChangedItems(%d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::RepaintChangedItems() only from main thread!");
         return;
@@ -1462,7 +1463,7 @@ void CSalamanderGeneral::RepaintChangedItems(int panel)
 void CSalamanderGeneral::SelectAllPanelItems(int panel, BOOL select, BOOL repaint)
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::SelectAllPanelItems(%d, %d, %d)", panel, select, repaint);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SelectAllPanelItems() only from main thread!");
         return;
@@ -1485,7 +1486,7 @@ void CSalamanderGeneral::SelectAllPanelItems(int panel, BOOL select, BOOL repain
 void CSalamanderGeneral::SetPanelFocusedItem(int panel, const CFileData* file, BOOL partVis)
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::SetPanelFocusedItem(%d, , %d)", panel, partVis);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SetPanelFocusedItem() only from main thread!");
         return;
@@ -1525,7 +1526,7 @@ BOOL CSalamanderGeneral::GetFilterFromPanel(int panel,
                                             CSalamanderStringBuffer* masks)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetFilterFromPanel(%d, )", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetFilterFromPanel() only from main thread!");
         return FALSE;
@@ -1543,7 +1544,7 @@ BOOL CSalamanderGeneral::GetFilterFromPanel(int panel,
 // returns the position of the source panel (is it on the left or on the right?), returns PANEL_LEFT or PANEL_RIGHT
 int CSalamanderGeneral::GetSourcePanel()
 {
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetSourcePanel() only from main thread!");
         return PANEL_LEFT;
@@ -1560,7 +1561,7 @@ int CSalamanderGeneral::GetSourcePanel()
 // swap naturally as a result
 void CSalamanderGeneral::ChangePanel()
 {
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanel() only from main thread!");
         return;
@@ -1780,7 +1781,7 @@ BOOL CSalamanderGeneral::SalGetFullName(CSalamanderStringBuffer* name,
                                         int* errTextID, const wchar_t* curDir,
                                         CSalamanderStringBuffer* nextFocus)
 {
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SalGetFullName() only from main thread!");
         if (errTextID != NULL)
@@ -1855,7 +1856,7 @@ BOOL CSalamanderGeneral::SalGetFullName(CSalamanderStringBuffer* name,
 
 void CSalamanderGeneral::SalUpdateDefaultDir(BOOL activePrefered)
 {
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SalUpdateDefaultDir() only from main thread!");
         return;
@@ -2057,7 +2058,7 @@ BOOL CSalamanderGeneral::GetPluginFSName(CSalamanderStringBuffer* name,
                                          int fsNameIndex)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPluginFSName(, %d)", fsNameIndex);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPluginFSName() only from main thread!");
         return FALSE;
@@ -2076,7 +2077,7 @@ BOOL CSalamanderGeneral::GetPluginFSName(CSalamanderStringBuffer* name,
 BOOL CSalamanderGeneral::SetFlagLoadOnSalamanderStart(BOOL start)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::SetFlagLoadOnSalamanderStart(%d)", start);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SetFlagLoadOnSalamanderStart() only from main thread!");
         return FALSE;
@@ -2156,7 +2157,7 @@ void CSalamanderGeneral::CallLoadOrSaveConfiguration(BOOL load,
                                                      void* param)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::CallLoadOrSaveConfiguration(%d, ,)", load);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::CallLoadOrSaveConfiguration() only from main thread!");
         return;
@@ -2176,7 +2177,7 @@ void CSalamanderGeneral::CallLoadOrSaveConfiguration(BOOL load,
 void CSalamanderGeneral::SetPluginBugReportInfo(const wchar_t* message, const wchar_t* email)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::SetPluginBugReportInfo(%S)", message);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SetPluginBugReportInfo() only from main thread!");
         return;
@@ -2208,7 +2209,7 @@ void CSalamanderGeneral::SetPluginBugReportInfo(const wchar_t* message, const wc
 void CSalamanderGeneral::FocusNameInPanel(int panel, const wchar_t* path, const wchar_t* name)
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::FocusNameInPanel(%d, %ls, %ls)", panel, path, name);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::FocusNameInPanel() only from main thread!");
         return;
@@ -2232,7 +2233,7 @@ BOOL CSalamanderGeneral::ChangePanelPath(int panel, const wchar_t* path, int* fa
 {
     CALL_STACK_MESSAGE6("CSalamanderGeneral::ChangePanelPath(%d, %ls, , %d, %ls, %d)",
                         panel, path, suggestedTopIndex, suggestedFocusName, convertFSPathToInternal);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPath() only from main thread!");
         if (failReason != NULL)
@@ -2260,7 +2261,7 @@ BOOL CSalamanderGeneral::ChangePanelPathToDisk(int panel, const wchar_t* path, i
 {
     CALL_STACK_MESSAGE5("CSalamanderGeneral::ChangePanelPathToDisk(%d, %ls, , %d, %ls)",
                         panel, path, suggestedTopIndex, suggestedFocusName);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPathToDisk() only from main thread!");
         if (failReason != NULL)
@@ -2293,7 +2294,7 @@ BOOL CSalamanderGeneral::ChangePanelPathToArchive(int panel, const wchar_t* arch
 {
     CALL_STACK_MESSAGE7("CSalamanderGeneral::ChangePanelPathToArchive(%d, %ls, %ls, , %d, %ls, %d)",
                         panel, archive, archivePath, suggestedTopIndex, suggestedFocusName, forceUpdate);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPathToArchive() only from main thread!");
         if (failReason != NULL)
@@ -2321,7 +2322,7 @@ BOOL CSalamanderGeneral::ChangePanelPathToPluginFS(int panel, const wchar_t* fsN
     CALL_STACK_MESSAGE8("CSalamanderGeneral::ChangePanelPathToPluginFS(%d, %ls, %ls, , %d, %ls, %d, %d)",
                         panel, fsName, fsUserPart, suggestedTopIndex, suggestedFocusName, forceUpdate,
                         convertPathToInternal);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPathToPluginFS() only from main thread!");
         if (failReason != NULL)
@@ -2348,7 +2349,7 @@ BOOL CSalamanderGeneral::ChangePanelPathToDetachedFS(int panel, CPluginFSInterfa
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::ChangePanelPathToDetachedFS(%d, , , %d, %ls)",
                         panel, suggestedTopIndex, suggestedFocusName);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPathToDetachedFS() only from main thread!");
         if (failReason != NULL)
@@ -2389,7 +2390,7 @@ BOOL CSalamanderGeneral::ChangePanelPathToDetachedFS(int panel, CPluginFSInterfa
 BOOL CSalamanderGeneral::ChangePanelPathToFixedDrive(int panel, int* failReason)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::ChangePanelPathToFixedDrive(%d,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPathToFixedDrive() only from main thread!");
         if (failReason != NULL)
@@ -2409,7 +2410,7 @@ BOOL CSalamanderGeneral::ChangePanelPathToFixedDrive(int panel, int* failReason)
 BOOL CSalamanderGeneral::ChangePanelPathToRescuePathOrFixedDrive(int panel, int* failReason)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::ChangePanelPathToRescuePathOrFixedDrive(%d,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ChangePanelPathToRescuePathOrFixedDrive() only from main thread!");
         if (failReason != NULL)
@@ -2430,7 +2431,7 @@ void CSalamanderGeneral::RefreshPanelPath(int panel, BOOL forceRefresh, BOOL foc
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::RefreshPanelPath(%d, %d, %d)",
                         panel, forceRefresh, focusFirstNewItem);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::RefreshPanelPath() only from main thread!");
         return;
@@ -2454,9 +2455,9 @@ void CSalamanderGeneral::PostRefreshPanelPath(int panel, BOOL focusFirstNewItem)
     if (p != NULL)
     {
         // post a hard refresh
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         p->FocusFirstNewItem = focusFirstNewItem; // not synchronized (may be called outside the main thread) but should not matter
         PostMessage(p->HWindow, WM_USER_REFRESH_DIR, 0, t1);
     }
@@ -2491,9 +2492,9 @@ BOOL CSalamanderGeneral::PostRefreshPanelFS2(CPluginFSInterfaceAbstract* modifie
     if (p != NULL)
     {
         // post a hard refresh
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         p->FocusFirstNewItem = focusFirstNewItem; // not synchronized (may be called outside the main thread) but should not matter
         PostMessage(p->HWindow, WM_USER_REFRESH_DIR, 0, t1);
         return TRUE;
@@ -2505,7 +2506,7 @@ BOOL CSalamanderGeneral::PostRefreshPanelFS2(CPluginFSInterfaceAbstract* modifie
 BOOL CSalamanderGeneral::CloseDetachedFS(HWND parent, CPluginFSInterfaceAbstract* detachedFS)
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::CloseDetachedFS(,)");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::CloseDetachedFS() only from main thread!");
         return FALSE;
@@ -2622,7 +2623,7 @@ BOOL CSalamanderGeneral::EnumInstalledModules(
     CSalamanderStringBuffer* version)
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::EnumInstalledModules(, ,)");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::EnumInstalledModules() only from main thread!");
         return FALSE;
@@ -2655,7 +2656,7 @@ BOOL CSalamanderGeneral::CopyTextToClipboard(const wchar_t* text, int textLen, B
 BOOL CSalamanderGeneral::IsPluginInstalled(const wchar_t* pluginSPL)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::IsPluginInstalled(%ls)", pluginSPL);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::IsPluginInstalled() only from main thread!");
         return FALSE;
@@ -2715,13 +2716,13 @@ BOOL ViewFileInPluginViewerW(const wchar_t* sourceFileName, const wchar_t* plugi
         // insert the file 'pluginData->FileName' into the disk cache under the name 'fileNameInCache'
         while (1)
         {
-            swprintf_s(viewUniqueName, _countof(viewUniqueName), L"ViewFile %X", GetTickCount());
+            swprintf_s(viewUniqueName, _countof(viewUniqueName), L"ViewFile %X", SalGetTickCount());
             BOOL exists;
             fileName = DiskCache.GetName(viewUniqueName, fileNameInCache, &exists, TRUE, rootTmpPath, FALSE, NULL, NULL);
             if (fileName == NULL) // error (if 'exists' is TRUE -> fatal, otherwise "file already exists")
             {
                 if (!exists)
-                    Sleep(100); // the file exists -> almost impossible, still handle it
+                    SalSleep(100); // the file exists -> almost impossible, still handle it
                 else            // fatal error
                 {
                     error = 3;
@@ -2874,9 +2875,9 @@ BOOL CSalamanderGeneral::ViewFileInPluginViewer(const wchar_t* pluginSPL,
     error = -1; // unknown
 
     // guard against calls from outside the main thread and from the entry point
-    if (MainThreadID != GetCurrentThreadId() || (INT_PTR)Plugin == -1)
+    if (MainThreadID != SalGetCurrentThreadId() || (INT_PTR)Plugin == -1)
     {
-        if (MainThreadID == GetCurrentThreadId()) // if both errors occur (different thread + unfinished entry point), the entry point takes priority
+        if (MainThreadID == SalGetCurrentThreadId()) // if both errors occur (different thread + unfinished entry point), the entry point takes priority
             TRACE_E("You may not call CSalamanderGeneral::ViewFileInPluginViewer from entry-point!");
         else
             TRACE_E("You can call CSalamanderGeneral::ViewFileInPluginViewer only from main thread!");
@@ -2895,7 +2896,7 @@ BOOL CSalamanderGeneral::ViewFileInPluginViewer(const wchar_t* pluginSPL,
 void CSalamanderGeneral::ExecuteAssociation(HWND parent, const wchar_t* path, const wchar_t* name)
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::ExecuteAssociation(0x%p, %S, %S)", parent, path, name);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ExecuteAssociation() only from main thread!");
         return;
@@ -2907,7 +2908,7 @@ void CSalamanderGeneral::ExecuteAssociation(HWND parent, const wchar_t* path, co
 int CSalamanderGeneral::GetPanelTopIndex(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetPanelTopIndex(%d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelTopIndex() only from main thread!");
         return 0;
@@ -2931,7 +2932,7 @@ void CSalamanderGeneral::GetPanelEnumFilesParams(int panel, int* enumFilesSource
         TRACE_E("CSalamanderGeneral::GetPanelEnumFilesParams(): 'enumFilesSourceUID' cannot be NULL!");
         return;
     }
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelEnumFilesParams() only from main thread!");
         return;
@@ -2955,7 +2956,7 @@ void CSalamanderGeneral::GetPanelEnumFilesParams(int panel, int* enumFilesSource
 BOOL CSalamanderGeneral::GetPanelWithPluginFS(CPluginFSInterfaceAbstract* pluginFS, int& panel)
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::GetPanelWithPluginFS(, )");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetPanelWithPluginFS() only from main thread!");
         return FALSE;
@@ -2991,7 +2992,7 @@ CSalamanderGeneral::SalCheckPath(BOOL echo, const wchar_t* path, DWORD err, HWND
 {
     // %S is a WIDE string in a narrow format string under MSVC.
     CALL_STACK_MESSAGE4("CSalamanderGeneral::SalCheckPath(%d, %S, %u,)", echo, path, err);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SalCheckPath() only from main thread!");
         return ERROR_SUCCESS;
@@ -3002,7 +3003,7 @@ CSalamanderGeneral::SalCheckPath(BOOL echo, const wchar_t* path, DWORD err, HWND
 BOOL CSalamanderGeneral::SalCheckAndRestorePath(HWND parent, const wchar_t* path, BOOL tryNet)
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::SalCheckAndRestorePath(, %S, %d)", path, tryNet);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SalCheckAndRestorePath() only from main thread!");
         return FALSE;
@@ -3016,7 +3017,7 @@ BOOL CSalamanderGeneral::SalCheckAndRestorePathWithCut(HWND parent, std::wstring
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::SalCheckAndRestorePathWithCut(, , %d, , , , , %d)",
                         tryNet, donotReconnect);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SalCheckAndRestorePathWithCut() only from main thread!");
         lastErr = err = ERROR_SUCCESS;
@@ -3037,7 +3038,7 @@ BOOL CSalamanderGeneral::SalParsePath(HWND parent, CSalamanderStringBuffer* path
     CALL_STACK_MESSAGE2("CSalamanderGeneral::SalParsePath(, , , , , , , %d, , , ,)",
                         curPathIsDiskOrArchive);
     secondPartOffset = SAL_STRING_BUFFER_NPOS;
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SalParsePath() only from main thread!");
         if (error != NULL)
@@ -3220,7 +3221,7 @@ BOOL CSalamanderGeneral::SalRemovePointsFromPath(
 BOOL CSalamanderGeneral::GetConfigParameter(int paramID, void* buffer, int bufferSize, int* type)
 {
     SLOW_CALL_STACK_MESSAGE3("CSalamanderGeneral::GetConfigParameter(%d, , %d,)", paramID, bufferSize);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetConfigParameter() only from main thread!");
         if (type != NULL)
@@ -3457,7 +3458,7 @@ BOOL CSalamanderGeneral::GetConfigParameter(int paramID, void* buffer, int buffe
 BOOL CSalamanderGeneral::GetConfigParameterString(int paramID,
                                                   CSalamanderStringBuffer* value)
 {
-    if (value == NULL || MainThreadID != GetCurrentThreadId())
+    if (value == NULL || MainThreadID != SalGetCurrentThreadId())
     {
         SetLastError(value == NULL ? ERROR_INVALID_PARAMETER : ERROR_INVALID_THREAD_ID);
         return FALSE;
@@ -3586,9 +3587,9 @@ void CSalamanderGeneral::UnlockFileInCache(HANDLE fileLock)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::UnlockFileInCache(0x%p)", fileLock);
 
-    SetEvent(fileLock); // start cleaning up the file
+    SalSetEvent(fileLock); // start cleaning up the file
     DiskCache.WaitForIdle();
-    ResetEvent(fileLock); // finish cleaning up the file
+    SalResetEvent(fileLock); // finish cleaning up the file
 }
 
 BOOL CSalamanderGeneral::MoveFileToCache(const wchar_t* uniqueFileName, const wchar_t* nameInCache,
@@ -3781,7 +3782,7 @@ void CSalamanderGeneral::CallPluginOperationFromDisk(int panel, SalPluginOperati
                                                      void* param)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::CallPluginOperationFromDisk(%d, ,)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::CallPluginOperationFromDisk() only from main thread!");
         return;
@@ -3827,24 +3828,6 @@ BYTE CSalamanderGeneral::GetUserDefaultCharset()
     return (BYTE)UserCharset;
 }
 
-class CSalamanderBMSearchDataImp : public CSalamanderBMSearchData
-{
-protected:
-    CSearchData Moore;
-
-public:
-    CSalamanderBMSearchDataImp() : Moore() {}
-
-    virtual void WINAPI Set(const char* pattern, WORD flags) { Moore.Set(pattern, flags); }
-    virtual void WINAPI Set(const char* pattern, const int length, WORD flags) { Moore.Set(pattern, length, flags); }
-    virtual void WINAPI SetFlags(WORD flags) { Moore.SetFlags(flags); }
-    virtual int WINAPI GetLength() const { return Moore.GetLength(); }
-    virtual const char* WINAPI GetPattern() const { return Moore.GetPattern(); }
-    virtual BOOL WINAPI IsGood() const { return Moore.IsGood(); }
-    virtual int WINAPI SearchForward(const char* text, int length, int start) { return Moore.SearchForward(text, length, start); }
-    virtual int WINAPI SearchBackward(const char* text, int length) { return Moore.SearchBackward(text, length); }
-};
-
 CSalamanderBMSearchData*
 CSalamanderGeneral::AllocSalamanderBMSearchData()
 {
@@ -3861,44 +3844,6 @@ void CSalamanderGeneral::FreeSalamanderBMSearchData(CSalamanderBMSearchData* dat
     if (data != NULL)
         delete ((CSalamanderBMSearchDataImp*)data);
 }
-
-class CSalamanderREGEXPSearchDataImp : public CSalamanderREGEXPSearchData
-{
-protected:
-    CRegularExpression REGEXP;
-
-    // Both Set and SetFlags rebuild the folded pattern, so the encoding has to be chosen
-    // before either of them runs - not once at construction, since a plugin may call
-    // SetFlags again with a different encoding on the same object.
-    void ApplyFoldEncoding(WORD flags)
-    {
-        REGEXP.SetFoldEncoding((flags & SASF_UTF8) != 0 ? CRegularExpression::FoldEncoding::Utf8
-                                                        : CRegularExpression::FoldEncoding::Acp);
-    }
-
-public:
-    CSalamanderREGEXPSearchDataImp() : REGEXP() {}
-
-    virtual BOOL WINAPI Set(const char* pattern, WORD flags)
-    {
-        ApplyFoldEncoding(flags);
-        return REGEXP.Set(pattern, flags);
-    }
-    virtual BOOL WINAPI SetFlags(WORD flags)
-    {
-        ApplyFoldEncoding(flags);
-        return REGEXP.SetFlags(flags);
-    }
-    virtual const char* WINAPI GetLastErrorText() const { return REGEXP.GetLastErrorText(); }
-    virtual const char* WINAPI GetPattern() const { return REGEXP.GetPattern(); }
-    virtual BOOL WINAPI SetLine(const char* start, const char* end)
-    {
-        REGEXP.SetLine(start, end);
-        return TRUE;
-    }
-    virtual int WINAPI SearchForward(int start, int& foundLen) { return REGEXP.SearchForward(start, foundLen); }
-    virtual int WINAPI SearchBackward(int length, int& foundLen) { return REGEXP.SearchBackward(length, foundLen); }
-};
 
 CSalamanderREGEXPSearchData*
 CSalamanderGeneral::AllocSalamanderREGEXPSearchData()
@@ -4057,7 +4002,7 @@ void CSalamanderGeneral::PostSalamanderCommand(int salCmd)
         // no raw WM_COMMAND route is allowed to recapture a different target.
         const auto origin = CaptureSdkCommandOrigin(ServiceTargets);
         if (!origin) return;
-        if (GetCurrentThreadId() == MainThreadID)
+        if (SalGetCurrentThreadId() == MainThreadID)
         {
             if (ServiceOwner) ServiceOwner->QueueServiceRequest(2 + salCmd, origin);
         }
@@ -4070,20 +4015,20 @@ void CSalamanderGeneral::PostSalamanderCommand(int salCmd)
 void CSalamanderGeneral::SetUserWorkedOnPanelPath(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::SetUserWorkedOnPanelPath(%d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SetUserWorkedOnPanelPath() only from main thread!");
         return;
     }
     CFilesWindow* p = GetPanel(panel);
     if (p != NULL)
-        p->UserWorkedOnThisPath = TRUE;
+        p->UserWorkedOnThisPath.Mark();
 }
 
 void CSalamanderGeneral::StoreSelectionOnPanelPath(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::StoreSelectionOnPanelPath(%d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::StoreSelectionOnPanelPath() only from main thread!");
         return;
@@ -4319,7 +4264,7 @@ BOOL CSalamanderGeneral::GetCommonFSOperSourceDescr(
 {
     CALL_STACK_MESSAGE6("CSalamanderGeneral::GetCommonFSOperSourceDescr(%d, %d, %d, , %d, %d,)",
                         panel, selectedFiles, selectedDirs, isDir, forDlgCaption);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetCommonFSOperSourceDescr() only from main thread!");
         return FALSE;
@@ -4560,7 +4505,7 @@ BOOL CSalamanderGeneral::SetSelectionOnFileNameForViewer(int srcUID, int lastFil
 BOOL CSalamanderGeneral::GetStdHistoryValues(int historyID, wchar_t*** historyArr, int* historyItemsCount)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetStdHistoryValues(%d, ,)", historyID);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetStdHistoryValues() only from main thread!");
         if (historyArr != NULL)
@@ -4632,7 +4577,7 @@ void CSalamanderGeneral::AddValueToStdHistoryValues(wchar_t** historyArr, int hi
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::AddValueToStdHistoryValues(, %d, %ls, %d)",
                         historyItemsCount, value, caseSensitiveValue);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::AddValueToStdHistoryValues() only from main thread!");
         return;
@@ -4649,7 +4594,7 @@ void CSalamanderGeneral::LoadComboFromStdHistoryValues(HWND combo, wchar_t** his
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::LoadComboFromStdHistoryValues(, , %d)",
                         historyItemsCount);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::LoadComboFromStdHistoryValues() only from main thread!");
         return;
@@ -4700,7 +4645,7 @@ void CSalamanderGeneral::ActivateDropTarget(HWND dropTarget, HWND progressWnd)
 void CSalamanderGeneral::PostOpenPackDlgForThisPlugin(int delFilesAfterPacking)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::PostOpenPackDlgForThisPlugin(%d)", delFilesAfterPacking);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::PostOpenPackDlgForThisPlugin() only from main thread!");
         return;
@@ -4722,7 +4667,7 @@ void CSalamanderGeneral::PostOpenPackDlgForThisPlugin(int delFilesAfterPacking)
 void CSalamanderGeneral::PostOpenUnpackDlgForThisPlugin(const wchar_t* unpackMask)
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::PostOpenUnpackDlgForThisPlugin()");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::PostOpenUnpackDlgForThisPlugin() only from main thread!");
         return;
@@ -4765,7 +4710,7 @@ BOOL CSalamanderGeneral::SalCreateDirectoryEx(const wchar_t* name, DWORD* err)
 void CSalamanderGeneral::PanelStopMonitoring(int panel, BOOL stopMonitoring)
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::PanelStopMonitoring(%d, %d)", panel, stopMonitoring);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::PanelStopMonitoring() only from main thread!");
         return;
@@ -4798,7 +4743,7 @@ BOOL CSalamanderGeneral::AddPluginFSTimer(int timeout, CPluginFSInterfaceAbstrac
                                           DWORD timerParam) // FIXME_X64 - review the Salamander interface to ensure we do not pass parameters that should hold x64 pointers; for example here 'timerParam'
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::AddPluginFSTimer(%d, , 0x%X)", timeout, timerParam);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::AddPluginFSTimer() only from main thread!");
         return FALSE;
@@ -4820,7 +4765,7 @@ int CSalamanderGeneral::KillPluginFSTimer(CPluginFSInterfaceAbstract* timerOwner
                                           DWORD timerParam)
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::KillPluginFSTimer(, %d, 0x%X)", allTimers, timerParam);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::KillPluginFSTimer() only from main thread!");
         return 0;
@@ -4836,7 +4781,7 @@ int CSalamanderGeneral::KillPluginFSTimer(CPluginFSInterfaceAbstract* timerOwner
 BOOL CSalamanderGeneral::GetChangeDriveMenuItemVisibility()
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::GetChangeDriveMenuItemVisibility()");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetChangeDriveMenuItemVisibility() only from main thread!");
         return FALSE;
@@ -4852,7 +4797,7 @@ BOOL CSalamanderGeneral::GetChangeDriveMenuItemVisibility()
 void CSalamanderGeneral::SetChangeDriveMenuItemVisibility(BOOL visible)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::SetChangeDriveMenuItemVisibility(%d)", visible);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::SetChangeDriveMenuItemVisibility() only from main thread!");
         return;
@@ -4875,7 +4820,7 @@ CSalamanderGeneral::GetSalamanderIcon(int icon, int iconSize)
 {
     CALL_STACK_MESSAGE3("CSalamanderGeneral::GetSalamanderIcon(%d, %d)", icon, iconSize);
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetSalamanderIcon() only from main thread!");
         return NULL;
@@ -5014,7 +4959,7 @@ CSalamanderPasswordManagerAbstract*
 CSalamanderGeneral::GetSalamanderPasswordManager()
 {
     CALL_STACK_MESSAGE1("CSalamanderGeneral::GetSalamanderPasswordManager()");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetSalamanderPasswordManager() only from main thread!");
         return NULL;
@@ -5110,7 +5055,7 @@ BOOL CSalamanderGeneral::FileExists(const wchar_t* fileName)
 void CSalamanderGeneral::DisconnectFSFromPanel(HWND parent, int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::DisconnectFSFromPanel(, %d)", panel);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::DisconnectFSFromPanel() only from main thread!");
         return;
@@ -5267,7 +5212,7 @@ BOOL CSalamanderGeneral::SafeGetSaveFileName(LPOPENFILENAME lpofn)
 void CSalamanderGeneral::SetPluginIsNethood()
 {
     CALL_STACK_MESSAGE_NONE
-    if (MainThreadID != GetCurrentThreadId() || (INT_PTR)Plugin != -1)
+    if (MainThreadID != SalGetCurrentThreadId() || (INT_PTR)Plugin != -1)
     {
         TRACE_E("You can call CSalamanderGeneral::SetPluginIsNethood() only from entry-point!");
         return;
@@ -5282,7 +5227,7 @@ void CSalamanderGeneral::SetPluginIsNethood()
 void CSalamanderGeneral::SetPluginUsesPasswordManager()
 {
     CALL_STACK_MESSAGE_NONE
-    if (MainThreadID != GetCurrentThreadId() || (INT_PTR)Plugin != -1)
+    if (MainThreadID != SalGetCurrentThreadId() || (INT_PTR)Plugin != -1)
     {
         TRACE_E("You can call CSalamanderGeneral::SetPluginUsesPasswordManager() only from entry-point!");
         return;
@@ -5307,7 +5252,7 @@ void CSalamanderGeneral::OpenNetworkContextMenu(HWND parent, int panel, BOOL for
     // namespace forms cannot bind through SHParseDisplayName, so the network-root helper owns
     // the one necessary ACP fallback when it walks that namespace.
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::OpenNetworkContextMenu() only from main thread!");
         return;
@@ -5473,7 +5418,7 @@ int CSalamanderGeneral::StartThrobber(int panel, const wchar_t* tooltip, int del
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::StartThrobber(%d, %ls, %d)", panel, tooltip, delay);
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::StartThrobber() only from main thread!");
         return -1;
@@ -5493,7 +5438,7 @@ BOOL CSalamanderGeneral::StopThrobber(int id)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::StopThrobber(%d)", id);
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::StopThrobber() only from main thread!");
         return FALSE;
@@ -5520,7 +5465,7 @@ void CSalamanderGeneral::ShowSecurityIcon(int panel, BOOL showIcon, BOOL isLocke
     CALL_STACK_MESSAGE5("CSalamanderGeneral::ShowSecurityIcon(%d, %d, %d, %ls)",
                         panel, showIcon, isLocked, tooltip);
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::ShowSecurityIcon() only from main thread!");
         return;
@@ -5538,7 +5483,7 @@ void CSalamanderGeneral::RemoveCurrentPathFromHistory(int panel)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::RemoveCurrentPathFromHistory(%d)", panel);
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::RemoveCurrentPathFromHistory() only from main thread!");
         return;
@@ -5550,7 +5495,7 @@ void CSalamanderGeneral::RemoveCurrentPathFromHistory(int panel)
         p->RemoveCurrentPathFromHistory();
         if (MainWindow != NULL)
             MainWindow->DirHistoryRemoveActualPath(p);
-        p->UserWorkedOnThisPath = FALSE;
+        p->UserWorkedOnThisPath.Forget();
     }
 }
 
@@ -5588,7 +5533,7 @@ void CSalamanderGeneral::GetFocusedItemMenuPos(POINT* pos)
     pos->x = 0;
     pos->y = 0;
 
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetFocusedItemMenuPos() only from main thread!");
         return;
@@ -5612,7 +5557,7 @@ void CSalamanderGeneral::LockMainWindow(BOOL lock, HWND hToolWnd,
                                         const wchar_t* lockReason)
 {
     CALL_STACK_MESSAGE4("CSalamanderGeneral::LockMainWindow(%d, 0x%p, %ls)", lock, hToolWnd, lockReason);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::LockMainWindow() only from main thread!");
         return;
@@ -5625,7 +5570,7 @@ BOOL CSalamanderGeneral::GetMenuItemHotKey(int id, WORD* hotKey,
                                            CSalamanderStringBuffer* hotKeyText)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::GetMenuItemHotKey(%d, , , )", id);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetMenuItemHotKey() only from main thread!");
         return FALSE;
@@ -5764,7 +5709,7 @@ BOOL CSalamanderGeneral::PointToLocalDecimalSeparator(CSalamanderStringBuffer* t
 void CSalamanderGeneral::SetPluginIconOverlays(int iconOverlaysCount, HICON* iconOverlays)
 {
     CALL_STACK_MESSAGE2("CSalamanderGeneral::SetPluginIconOverlays(%d,)", iconOverlaysCount);
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     { // this is a call error; we do not release the icons, not interested...
         TRACE_E("You can call CSalamanderGeneral::SetPluginIconOverlays() only from main thread!");
         return;
@@ -5851,7 +5796,7 @@ void CSalamanderGeneral::CloseAllOwnedEnabledDialogs(HWND parent, DWORD tid)
 BOOL CSalamanderGeneral::GetThemeInfo(CSalamanderThemeInfo* info)
 {
     SLOW_CALL_STACK_MESSAGE1("CSalamanderGeneral::GetThemeInfo()");
-    if (MainThreadID != GetCurrentThreadId())
+    if (MainThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderGeneral::GetThemeInfo() only from main thread!");
         return FALSE;
@@ -5887,7 +5832,7 @@ CSalamanderForOperations::CSalamanderForOperations(CFilesWindow* panel)
 {
     Panel = panel;
     FocusWnd = NULL;
-    ThreadID = GetCurrentThreadId();
+    ThreadID = SalGetCurrentThreadId();
     Destroyed = FALSE;
 }
 
@@ -5904,7 +5849,7 @@ CSalamanderForOperations::~CSalamanderForOperations()
 void CSalamanderForOperations::OpenProgressDialog(const wchar_t* title, BOOL twoProgressBars, HWND parent,
                                                   BOOL fileProgress)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::OpenProgressDialog() only from thread ID:" << ThreadID);
         return;
@@ -5938,7 +5883,7 @@ void CSalamanderForOperations::OpenProgressDialog(const wchar_t* title, BOOL two
 
 void CSalamanderForOperations::CloseProgressDialog()
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::CloseProgressDialog() only from thread ID:" << ThreadID);
         return;
@@ -5963,7 +5908,7 @@ void CSalamanderForOperations::CloseProgressDialog()
 
 void CSalamanderForOperations::ProgressSetTotalSize(const CQuadWord& totalSize1, const CQuadWord& totalSize2)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::ProgressSetTotalSize() only from thread ID:" << ThreadID);
         return;
@@ -5984,7 +5929,7 @@ void CSalamanderForOperations::ProgressSetTotalSize(const CQuadWord& totalSize1,
 
 void CSalamanderForOperations::ProgressDialogAddText(const wchar_t* txt, BOOL delayedPaint)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::ProgressDialogAddText() only from thread ID:" << ThreadID);
         return;
@@ -6000,7 +5945,7 @@ void CSalamanderForOperations::ProgressDialogAddText(const wchar_t* txt, BOOL de
 
 BOOL CSalamanderForOperations::ProgressAddSize(int size, BOOL delayedPaint)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::ProgressAddSize() only from thread ID:" << ThreadID);
         return FALSE;
@@ -6017,7 +5962,7 @@ BOOL CSalamanderForOperations::ProgressAddSize(int size, BOOL delayedPaint)
 
 BOOL CSalamanderForOperations::ProgressSetSize(const CQuadWord& size1, const CQuadWord& size2, BOOL delayedPaint)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::ProgressSetSize() only from thread ID:" << ThreadID);
         return FALSE;
@@ -6039,7 +5984,7 @@ BOOL CSalamanderForOperations::ProgressSetSize(const CQuadWord& size1, const CQu
 
 void CSalamanderForOperations::ProgressEnableCancel(BOOL enable)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::ProgressEnableCancel() only from thread ID:" << ThreadID);
         return;
@@ -6058,7 +6003,7 @@ void CSalamanderForOperations::ProgressEnableCancel(BOOL enable)
 BOOL CSalamanderForOperations::MoveFiles(const wchar_t* source, const wchar_t* target, const wchar_t* remapNameFrom,
                                          const wchar_t* remapNameTo)
 {
-    if (ThreadID != GetCurrentThreadId())
+    if (ThreadID != SalGetCurrentThreadId())
     {
         TRACE_E("You can call CSalamanderForOperations::MoveFiles() only from thread ID:" << ThreadID);
         return FALSE;
@@ -6458,8 +6403,8 @@ BOOL CSalamanderDirectory::AddFile(const wchar_t* path, CFileData& file, CPlugin
         SYSTEMTIME st;
         FILETIME ft;
         if ((ValidData & (VALID_DATA_DATE | VALID_DATA_TIME)) == 0 ||
-            FileTimeToLocalFileTime(&file.LastWrite, &ft) &&
-                FileTimeToSystemTime(&ft, &st))
+            SalFileTimeToLocalFileTime(&file.LastWrite, &ft) &&
+                SalFileTimeToSystemTime(&ft, &st))
         {
             if ((ValidData & VALID_DATA_DATE) == 0) // missing date
             {
@@ -6475,8 +6420,8 @@ BOOL CSalamanderDirectory::AddFile(const wchar_t* path, CFileData& file, CPlugin
                 st.wSecond = 0;
                 st.wMilliseconds = 0;
             }
-            SystemTimeToFileTime(&st, &ft);
-            LocalFileTimeToFileTime(&ft, &file.LastWrite);
+            SalSystemTimeToFileTime(&st, &ft);
+            SalLocalFileTimeToFileTime(&ft, &file.LastWrite);
         }
         else // invalid file.LastWrite
         {
@@ -6549,8 +6494,8 @@ BOOL CSalamanderDirectory::AddDir(const wchar_t* path, CFileData& dir, CPluginDa
         SYSTEMTIME st;
         FILETIME ft;
         if ((ValidData & (VALID_DATA_DATE | VALID_DATA_TIME)) == 0 ||
-            FileTimeToLocalFileTime(&dir.LastWrite, &ft) &&
-                FileTimeToSystemTime(&ft, &st))
+            SalFileTimeToLocalFileTime(&dir.LastWrite, &ft) &&
+                SalFileTimeToSystemTime(&ft, &st))
         {
             if ((ValidData & VALID_DATA_DATE) == 0) // missing date
             {
@@ -6566,8 +6511,8 @@ BOOL CSalamanderDirectory::AddDir(const wchar_t* path, CFileData& dir, CPluginDa
                 st.wSecond = 0;
                 st.wMilliseconds = 0;
             }
-            SystemTimeToFileTime(&st, &ft);
-            LocalFileTimeToFileTime(&ft, &dir.LastWrite);
+            SalSystemTimeToFileTime(&st, &ft);
+            SalLocalFileTimeToFileTime(&ft, &dir.LastWrite);
         }
         else // invalid dir.LastWrite
         {

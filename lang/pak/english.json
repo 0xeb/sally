@@ -1,0 +1,142 @@
+{
+  "format": "sally-lang/1",
+  "module": "pak",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PAK_ERROPEN": {"id": 500, "text": "Can't open file: %s"},
+    "IDS_PAK_ERRINIT": {"id": 501, "text": "Can't init paklib interface. Already one file opened."},
+    "IDS_PAK_ERROPEN2": {"id": 502, "text": "Can't open file. Already one file opened."},
+    "IDS_PAK_ERRGETFILESIZE": {"id": 503, "text": "Can't not get file size: %s"},
+    "IDS_PAK_INVLAIDDATA": {"id": 504, "text": "Invalid data format."},
+    "IDS_PAK_LOWMEMORY": {"id": 505, "text": "Insufficient memory."},
+    "IDS_PAK_CENTRDIR": {"id": 506, "text": "current PAK central directory"},
+    "IDS_PAK_ERRSETFILEPTR": {"id": 507, "text": "Unable to set file pointer: %s"},
+    "IDS_PAK_ERRREADFILE": {"id": 508, "text": "Unable read from file: %s"},
+    "IDS_PAK_ERRGETFILEPTR": {"id": 509, "text": "Unable to get file pointer: %s"},
+    "IDS_PAK_ERRWRITEFILE": {"id": 510, "text": "Unable write to file: %s"},
+    "IDS_PAK_TOOLONGNAME": {"id": 511, "text": "Can't add file because of too long name."},
+    "IDS_PLUGINNAME": {"id": 1000, "text": "PAK"},
+    "IDS_LOWMEM": {"id": 1001, "text": "Insufficient memory."},
+    "IDS_ERRLIST": {"id": 1002, "text": "Unable to add file to list."},
+    "IDS_ERRLOADPAKLIB": {"id": 1003, "text": "Unable to load paklib.dll or get procedure address: "},
+    "IDS_EXTRPROGTITLE": {"id": 1004, "text": "Unpacking PAK Archive - %s"},
+    "IDS_PREPAREDATA": {"id": 1005, "text": "preparing data..."},
+    "IDS_EXTRACTFILES": {"id": 1006, "text": "unpacking..."},
+    "IDS_EXTRACTING": {"id": 1007, "text": "unpacking: "},
+    "IDS_TOOLONGNAME": {"id": 1008, "text": "Can't finish operation because of too long path name."},
+    "IDS_UNABLESEEK": {"id": 1009, "text": "Unable to set file pointer: "},
+    "IDS_UNABLEGETFIELPOS": {"id": 1010, "text": "Unable to get file pointer: "},
+    "IDS_UNABLEWRITE": {"id": 1011, "text": "Unable to write to file:"},
+    "IDS_ERROPEN": {"id": 1013, "text": "Unable to open file: "},
+    "IDS_TOOLONGMASK": {"id": 1014, "text": "Can't finish operation because of too long mask."},
+    "IDS_DELPROGTITLE": {"id": 1015, "text": "Deleting From PAK Archive - %s"},
+    "IDS_DELFILES": {"id": 1016, "text": "deleting..."},
+    "IDS_DELETING": {"id": 1017, "text": "deleting: "},
+    "IDS_CANCELING": {"id": 1018, "text": "cancelling operation, please wait..."},
+    "IDS_ADDPROGTITLE": {"id": 1019, "text": "Packing to PAK Archive - %s"},
+    "IDS_TOOLARGE": {"id": 1020, "text": "Can't add file: File is too large."},
+    "IDS_ADDFILES": {"id": 1021, "text": "packing..."},
+    "IDS_TOOLONGNAME2": {"id": 1022, "text": "Can't add file because of too long name."},
+    "IDS_PACKING": {"id": 1023, "text": "packing: "},
+    "IDS_UNABLEREAD": {"id": 1024, "text": "Unable to read from file: "},
+    "IDS_ERRCONNECT": {"id": 1025, "text": "Unable to connect plugin to Sally."},
+    "IDS_OPTIMIZING": {"id": 1026, "text": "optimizing, please wait..."},
+    "IDS_OPTPROGTITLE": {"id": 1027, "text": "Optimizing PAK Archive - %s"},
+    "IDS_NEEDOPT": {
+      "id": 1028,
+      "text": "Files deleting was not finished successfully. You may need to run PAK optimalization from the PAK Plugin menu to preserve wasting of disk space."
+    },
+    "IDS_MENUOPTIMIZE": {"id": 1029, "text": "&Optimize PAK"},
+    "IDS_EXPIRE": {"id": 1030, "text": "Sorry, the plugin has expired. Please check our web site for newer version."},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1031, "text": "Browse and extract Quake PAK archives."},
+    "IDS_ABOUT": {"id": 1032, "text": "About Plugin"}
+  },
+  "dialogs": {
+    "IDD_OPTIMIZE": {
+      "id": 100,
+      "rect": [15, 27, 194, 73],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Optimize PAK Archive",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Static",
+          "text": "Valid data size:",
+          "rect": [8, 9, 53, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_VALIDSIZE",
+          "id": 101,
+          "class": "Static",
+          "text": "",
+          "rect": [64, 9, 118, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 301,
+          "class": "Static",
+          "text": "Total file size:",
+          "rect": [8, 20, 49, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TOTALSIZE",
+          "id": 102,
+          "class": "Static",
+          "text": "",
+          "rect": [64, 20, 118, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 302,
+          "class": "Static",
+          "text": "Wasted space:",
+          "rect": [8, 31, 52, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WASTEDSPACE",
+          "id": 103,
+          "class": "Static",
+          "text": "",
+          "rect": [64, 31, 118, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 303,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 44, 178, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Optimize",
+          "rect": [41, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [101, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

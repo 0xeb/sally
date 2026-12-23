@@ -1,0 +1,150 @@
+{
+  "format": "sally-lang/1",
+  "module": "uniso",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\uniso.atp", "textVersion": "1.37", "version": "1,3,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnISO", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Невозможно открыть файл.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Неизвестная ошибка.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Распаковка архива ISO", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Ошибка распаковки архива.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Невозможно обработать файл.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Недостаточно памяти.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Просмотр и извлечение образов CD/DVD в формате ISO.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Невозможно создать временную папку.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Невозможно создать временный файл.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Неизвестный формат файла или некорректный образ ISO.\n\nЕсли Вы уверены, что образ ISO корректен, пожалуйста, создайте issue на https://github.com/0xeb/sally/issues для содействия в части поддержки данного формата.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Невозможно открыть файл \"%s\".", "translated": true},
+    "IDS_ERR_TMP": {"text": "Не удалось создать временный файл.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Невозможно установить атрибуты файла.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Невозможно создать папку \"%s\".", "translated": true},
+    "IDS_YES": {"text": "Да", "translated": true},
+    "IDS_NO": {"text": "Нет", "translated": true},
+    "IDS_ERROR": {"text": "Ошибка", "translated": true},
+    "IDS_WARNING": {"text": "Предупреждение", "translated": true},
+    "IDS_ERROR_OPENING_MULTISESSION": {
+      "text": "Произошли ошибки при чтении мультисессионного образа.\n\nОтображаются только корректные сессии.",
+      "translated": true
+    },
+    "IDS_UNKNOWN_TRACK_TYPE": {"text": "Неизвестный тип дорожки.", "translated": true},
+    "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": {
+      "text": "Неизвестный способ размещения (%d).\n\nПожалуйста, создайте issue на https://github.com/0xeb/sally/issues и помогите устранить эту проблему.",
+      "translated": true
+    },
+    "IDS_CCD_BAD_FORMAT": {"text": "Некорректный формат файла .CCD.\n\nОтображаемый образ может быть неполным.", "translated": true},
+    "IDS_CCD_MISSING": {"text": "Отсутствует файл .CCD.\n\nОтображаемый образ может быть неполным.", "translated": true},
+    "IDS_ERROR_READING_SECTOR": {"text": "Невозможно прочитать сектор #%08X.", "translated": true},
+    "IDS_UDF_INVALID_TAG_ID": {"text": "Недопустимый идентификатор атрибута UDF.", "translated": true},
+    "IDS_ERROR_LISTING_IMAGE": {"text": "Ошибка чтения структуры папок в секторе #%08X.\n\nНеполный образ ISO.", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Внутренняя ошибка модуля.", "translated": true},
+    "IDS_UDF_ERROR_READING_VAT": {"text": "Ошибка чтения виртуальной таблицы размещения в секторе #%08X.", "translated": true},
+    "IDS_UDF_MISSING_VAT": {"text": "Отсутствует виртуальная таблица размещения.", "translated": true},
+    "IDS_UDF_BAD_ROOT_ICB": {"text": "Некорректный корневой ICB.\n\nНевозможно прочитать структуру папок.", "translated": true},
+    "IDS_UDF_ICB_AND_FILESIZE_MISMATCH": {"text": "Файл \"%s\" не может быть извлечен.\n\nНесоответствие размера и блоков ICB.", "translated": true},
+    "IDS_CANT_OPEN_TRACK": {"text": "Невозможно открыть дорожку #%d.", "translated": true},
+    "IDS_BOOT_OR_MBR": {
+      "text": "Файл является образом дискеты или раздела жесткого диска.\nПопытайтесь изменить расширение имени файла на \".ima\", чтобы открыть этот образ при помощи модуля UnFAT.",
+      "translated": true
+    },
+    "IDS_UNSUPPORTED_APFS": {
+      "text": "Данный образ диска содержит файловую систему APFS.\nЭта файловая система пока не поддерживается.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_READ": {"text": "Невозможно прочитать заголовок раздела. Файл слишком мал.", "translated": true},
+    "IDS_ERR_HFS_INVALID_PARTITION": {"text": "Повреждены структуры менеджера разделов.", "translated": true},
+    "IDS_ERR_HFS_UNRECOGNIZED": {"text": "Этот образ диска не содержит раздел HFS Plus.", "translated": true},
+    "IDS_ERR_HFS_ORIGINAL_HFS": {
+      "text": "Этот образ диска содержит файловую систему HFS и не содержит HFS Plus.\nФайловая система HFS не поддерживается.",
+      "translated": true
+    },
+    "IDS_ERR_HFS_SEEK_BLOCK_EXTR": {"text": "Невозможно найти блок #%08X.\nФайл %s не будет извлечен.", "translated": true},
+    "IDS_ERR_HFS_SEEK": {"text": "Невозможно найти блок #%08X.", "translated": true},
+    "IDS_ERR_HFS_BTREE_NODETYPE": {"text": "Неподдерживаемый тип корневого элемента в файле каталога.", "translated": true},
+    "IDS_ERR_HFS_BTREE_FRAGMENTED": {"text": "Файл каталога разделен на 8 или более фрагментов. Это не поддерживается модулем.", "translated": true},
+    "IDS_ERR_HFS_FILE_FRAGMENTED": {
+      "text": "Файл \"%s\" разделен на 8 или более фрагментов. Это не поддерживается модулем.\nФайл не будет извлечен.",
+      "translated": true
+    },
+    "IDS_ERR_TOO_LONG_PATH": {"text": "Образ диска содержит слишком длинный путь, который не может быть обработан Sally.", "translated": true},
+    "IDS_ERR_TOO_LONG_NAME": {"text": "Невозможно завершить операцию. Слишком длинное имя файла.", "translated": true},
+    "IDS_ERR_DMG_READ_HDR": {"text": "Невозможно прочитать заголовок пакета. Файл слишком мал.", "translated": true},
+    "IDS_ERR_DMG_ENCRYPTED": {"text": "Пакет зашифрован.\nЗашифрованные пакеты не поддерживаются.", "translated": true},
+    "IDS_ERR_DMG_NO_FOOTER": {
+      "text": "Этот файл не является пакетом DMG либо файл неполный.\nОтсутствует завершающий блок DMG.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_PLIST": {
+      "text": "Этот файл не является пакетом DMG либо файл неполный.\nОтсутствует корректный список свойств.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_BLOCK_UNDEFINED": {
+      "text": "Этот пакет не содержит блок данных раздела HFS Plus в позиции %I64u.\nЭтот блок данных необходим для корректной обработки пакета.",
+      "translated": true
+    },
+    "IDS_ERR_BF_READ": {"text": "Невозможно прочитать данные из образа диска в позиции %I64u.", "translated": true},
+    "IDS_ERR_BF_SEEK": {"text": "Невозможно найти позицию %I64u в образе диска.", "translated": true},
+    "IDS_ERR_BF_UNSUPPORTED_SEEK_METHOD": {"text": "Внутренняя ошибка: Неподдерживаемый метод поиска.", "translated": true},
+    "IDS_ERR_BF_BLOCK_UNK_TYPE": {
+      "text": "Этот образ диска содержит блок, сжатый неизвестным методом.\nТакие образы дисков не поддерживаются.",
+      "translated": true
+    },
+    "IDS_ERR_BF_ZLIB": {
+      "text": "Произошла ошибка при распаковке блока сжатых даных методом ZLIB. Возможно, образ диска поврежден.",
+      "translated": true
+    },
+    "IDS_ERR_BF_BZIP2": {
+      "text": "Произошла ошибка при распаковке блока сжатых даных методом BZIP2. Возможно, образ диска поврежден.",
+      "translated": true
+    },
+    "IDS_ERR_ISZ_NO_HEADER": {
+      "text": "Файл не является сжатым образом ISZ либо файл неполный.\nОтсутствует корректный заголовок ISZ.",
+      "translated": true
+    },
+    "IDS_ERR_ISZ_READ_HDR": {"text": "Невозможно прочитать заголовок сжатого образа. Файл слишком мал.", "translated": true},
+    "IDS_ERR_ISZ_SEGMENTED": {"text": "Этот образ сегментирован.\nСегментированные образы не поддерживаются.", "translated": true},
+    "IDS_ERR_ISZ_ENCRYPTED": {"text": "Этот образ зашифрован.\nЗашифрованные образы не поддерживаются.", "translated": true},
+    "IDS_READERROR": {"text": "Ошибка чтения", "translated": true},
+    "IDS_WRITEERROR": {"text": "Ошибка записи", "translated": true},
+    "IDS_AUDIO_NOT_EXTRACTABLE": {"text": "Звуковые дорожки не могут быть извлечены.", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Выполняется отмена операции. Пожалуйста, подождите...", "translated": true},
+    "IDS_INFO_LABEL": {"text": "Информация об образе\n\n", "translated": true},
+    "IDS_INFO_LABEL_LABEL": {"text": "Информация об образе \"%s\"\n\n", "translated": true},
+    "IDS_INFO_CNT_SESSIONS": {"text": "Количество сессий: %d", "translated": true},
+    "IDS_INFO_SESSION_NUM": {"text": "\nСессия %d\n", "translated": true},
+    "IDS_INFO_CNT_TRACKS": {"text": "  Количество дорожек: %d\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE": {"text": "  Дорожка: %d, %s, Размер: %d КБайт\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE_LABEL": {"text": "  Дорожка: %d, %s, Размер: %d КБайт - \"%s\"\n", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "Настройка UnISO",
+      "translated": true,
+      "size": [270, 83],
+      "controls": {
+        "IDC_CFG_READONLY": {
+          "text": "&Снимать атрибут \"только чтение\" при копировании из архива",
+          "translated": true,
+          "rect": [8, 11, 232, 10]
+        },
+        "IDC_CFG_SESSIONASDIR": {
+          "text": "&Отображать сессию как папку (разрешить доступ ко всем сессиям)",
+          "translated": true,
+          "rect": [8, 23, 250, 10]
+        },
+        "IDC_CFG_BOOTIMAGEASFILE": {"text": "О&тображать образ загрузчика диска как файл", "translated": true, "rect": [8, 35, 175, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [2, 58, 266, 1]},
+        "IDOK": {"text": "ОК", "translated": true, "rect": [158, 64, 50, 14]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [213, 64, 50, 14]}
+      }
+    }
+  }
+}

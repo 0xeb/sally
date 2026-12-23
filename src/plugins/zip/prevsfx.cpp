@@ -18,8 +18,8 @@
 
 #include "array2.h"
 
-#include "selfextr\\comdefs.h"
-#include "selfextr\\resource.h"
+#include "selfextr/comdefs.h"
+#include "selfextr/resource.h"
 #include "config.h"
 #include "typecons.h"
 #include "chicon.h"
@@ -118,11 +118,9 @@ try
         if (data->LargeIcon)
             SendMessage(GetDlgItem(dlg, IDC_ANIMATION), STM_SETICON, (WPARAM)data->LargeIcon, 0);
         SetWindowTextW(dlg, ZipTextToWide(data->Settings->Title).c_str());
-        DWORD needed = GetCurrentDirectoryW(0, NULL);
-        std::vector<wchar_t> path(needed ? (size_t)needed : 1);
-        if (needed)
-            GetCurrentDirectoryW(needed, path.data());
-        SetDlgItemTextW(dlg, IDC_PATH, path.data());
+        std::wstring path;
+        gPathService->GetCurrentDirectory(path); // empty on failure, as before
+        SetDlgItemTextW(dlg, IDC_PATH, path.c_str());
         SetDlgItemTextW(dlg, IDOK, ZipTextToWide(data->Settings->ExtractBtnText).c_str());
         SetDlgItemTextW(dlg, IDC_ABOUT, data->AboutButton1);
         SetDlgItemTextW(dlg, IDC_VENDOR, ZipTextToWide(data->Settings->Vendor).c_str());

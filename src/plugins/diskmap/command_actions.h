@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "../shared/actions/DialogActionWindow.h"
 #include "../shared/actions/ActionCallGate.h"
@@ -35,10 +36,23 @@ struct RequestSource
 struct PanelRequest { std::wstring Path; bool Directory = false; };
 inline constexpr unsigned PanelRequestFirst = 700000, PanelRequestLast = 799999;
 void SetThreadSource(const std::shared_ptr<RequestSource>&);
+#ifdef SAL_POSIX_PLUGIN
+void SetWindowSource(HWND window, const std::shared_ptr<RequestSource>&);
+class WindowSourceScope
+{
+public:
+    explicit WindowSourceScope(HWND window);
+    ~WindowSourceScope();
+    WindowSourceScope(const WindowSourceScope&) = delete;
+    WindowSourceScope& operator=(const WindowSourceScope&) = delete;
+
+private:
+    std::weak_ptr<RequestSource> Previous;
+};
+#endif
 unsigned QueuePanelRequest(std::wstring path, bool directory);
 std::optional<PanelRequest> TakePanelRequest(unsigned);
 bool PostPanelRequest(unsigned);
 void ClosePanelRequests();
-
 
 }

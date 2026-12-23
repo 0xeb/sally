@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #ifndef SALLY_SFX_PROGRESS_H
 #define SALLY_SFX_PROGRESS_H
 
@@ -19,8 +20,6 @@ static unsigned SfxProgressPosition(unsigned long long total, unsigned long long
         {
             unsigned i;
             unsigned long long remainder = 0;
-            // Compute floor(current * 100 / total) without overflowing either
-            // multiplication or addition, even at the 64-bit limit.
             for (i = 0; i < 100; ++i)
             {
                 if (remainder >= total - current)

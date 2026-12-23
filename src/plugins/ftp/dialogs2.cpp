@@ -333,8 +333,8 @@ void CWelcomeMsgDlg::OnSaveTextAs()
         FtpRememberSelectedDirectory(fileName, initDir);
 
         if (SalamanderGeneral->SalGetFileAttributes(fileName.c_str()) != 0xFFFFFFFF) // allow overwriting even a read-only file
-            SetFileAttributesW(fileName.c_str(), FILE_ATTRIBUTE_ARCHIVE);
-        HANDLE file = HANDLES_Q(CreateFileW(fileName.c_str(), GENERIC_WRITE,
+            gFileSystem->SetFileAttributes(fileName.c_str(), FILE_ATTRIBUTE_ARCHIVE);
+        HANDLE file = HANDLES_Q(gFileSystem->CreateFile(fileName.c_str(), GENERIC_WRITE,
                                            FILE_SHARE_READ, NULL,
                                            CREATE_ALWAYS,
                                            FILE_FLAG_SEQUENTIAL_SCAN,
@@ -346,7 +346,7 @@ void CWelcomeMsgDlg::OnSaveTextAs()
             BOOL success;
             DWORD err = NO_ERROR;
             DWORD size = (DWORD)RawText.size();
-            if ((success = WriteFile(file, RawText.data(), size, &written, NULL)) == 0 || written != size)
+            if ((success = gFileSystem->WriteToHandle(file, RawText.data(), size, &written).success) == 0 || written != size)
             {
                 if (!success)
                     err = GetLastError();
@@ -354,12 +354,12 @@ void CWelcomeMsgDlg::OnSaveTextAs()
                     err = ERROR_DISK_FULL;
             }
 
-            HANDLES(CloseHandle(file));
+            gFileSystem->CloseFileHandle(file);
             SetCursor(oldCur);
             if (err != NO_ERROR) // show the error
             {
                 FTPShowSystemError(HWindow, IDS_RAWLISTSAVEERROR, err);
-                DeleteFileW(fileName.c_str()); // delete the file if an error occurred
+                gFileSystem->DeleteFile(fileName.c_str()); // delete the file if an error occurred
             }
         }
         else
@@ -1347,7 +1347,7 @@ HWND CListWaitWindow::Create(DWORD showTime)
     HasRefreshStatusTimer = FALSE;
 
     ElapsedTime = 0;
-    LastTickCountForElapsedTime = GetTickCount();
+    LastTickCountForElapsedTime = SalGetTickCount();
 
     const std::wstring captionT = Caption.empty() ? LangStr(IDS_FTPPLUGINTITLE) : Caption;
     CreateEx(WS_EX_DLGMODALFRAME /*| WS_EX_TOOLWINDOW*/,
@@ -1546,7 +1546,7 @@ void CListWaitWindow::RefreshTimeAndStatusAndProgress(BOOL fromTimer)
             OperStatusText->SetText(Status.c_str());
         }
 
-        DWORD ti = GetTickCount();
+        DWORD ti = SalGetTickCount();
         if (ti - LastTickCountForElapsedTime >= 1000)
         {
             ti = (ti - LastTickCountForElapsedTime) / 1000;

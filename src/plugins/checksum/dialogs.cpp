@@ -129,7 +129,6 @@ bool CVerifyDialog::NamedAvailable(unsigned command)
 CSFVMD5Dialog::CSFVMD5Dialog(int id, HWND parent, BOOL alwaysOnTop) : CDialog(HLanguage, id, NULL), hParent(parent), FileList(1000, 1000)
 {
     ActionContext = id == IDD_CALCULATE ? L"calculate" : L"verify";
-    HANDLES(InitializeCriticalSection(&DataCS));
     hThread = NULL;
     iThreadID = 0;
     bThreadRunning = FALSE;
@@ -149,7 +148,6 @@ CSFVMD5Dialog::~CSFVMD5Dialog()
 {
     FocusSource->Alive = false;
     NamedActions.Close();
-    HANDLES(DeleteCriticalSection(&DataCS));
 }
 
 void CSFVMD5Dialog::InitList(int columns[], int widths[], int numcols, SHashInfo* pHashInfo)
@@ -185,7 +183,7 @@ void CSFVMD5Dialog::InitList(int columns[], int widths[], int numcols, SHashInfo
             SPLLoadStrOwned(SalamanderGeneral, HLanguage, columns[j]);
         lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
         lvc.pszText = const_cast<wchar_t*>(columnText.c_str());
-        lvc.cchTextMax = lstrlenW(lvc.pszText);
+        lvc.cchTextMax = SalStrLen(lvc.pszText);
         lvc.cx = widths[j];
         lvc.fmt = (j == 1) ? LVCFMT_RIGHT : 0;
         SendMessageW(hList, LVM_INSERTCOLUMNW, j, (LPARAM)&lvc);
@@ -201,7 +199,7 @@ void CSFVMD5Dialog::InitList(int columns[], int widths[], int numcols, SHashInfo
                     SalamanderGeneral, HLanguage, pHashInfo[k].idColumnHeader);
                 lvc.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_FMT;
                 lvc.pszText = const_cast<wchar_t*>(columnText.c_str());
-                lvc.cchTextMax = lstrlenW(lvc.pszText);
+                lvc.cchTextMax = SalStrLen(lvc.pszText);
                 lvc.cx = widths[numcols + k];
                 lvc.fmt = 0;
                 SendMessageW(hList, LVM_INSERTCOLUMNW, numcols + l, (LPARAM)&lvc);
@@ -624,7 +622,7 @@ BOOL CCalculateDialog::AddDir(const std::wstring& path, size_t root, BOOL* ignor
     do
     {
         again = FALSE;
-        if ((hFind = HANDLES_Q(FindFirstFileW(searchMask.c_str(), &fd))) != INVALID_HANDLE_VALUE)
+        if ((hFind = HANDLES_Q(gFileSystem->FindFirstFile(searchMask.c_str(), &fd))) != INVALID_HANDLE_VALUE)
         {
             do
             {
@@ -661,8 +659,8 @@ BOOL CCalculateDialog::AddDir(const std::wstring& path, size_t root, BOOL* ignor
                         RefreshCounter = 0;
                     }
                 }
-            } while (!StopReadingDirectories && ret && FindNextFileW(hFind, &fd));
-            HANDLES(FindClose(hFind));
+            } while (!StopReadingDirectories && ret && gFileSystem->FindNextFile(hFind, &fd));
+            HANDLES(gFileSystem->CloseFind(hFind).success);
             if (StopReadingDirectories)
                 return FALSE;
         }
@@ -813,10 +811,10 @@ unsigned CCalculateThread::Body()
             // advance progress by the size of the skipped file
             WIN32_FIND_DATAW fd;
             memset(&fd, 0, sizeof(fd));
-            HANDLE find = HANDLES_Q(FindFirstFileW(path.c_str(), &fd));
+            HANDLE find = HANDLES_Q(gFileSystem->FindFirstFile(path.c_str(), &fd));
             if (find != INVALID_HANDLE_VALUE)
             {
-                HANDLES(FindClose(find));
+                HANDLES(gFileSystem->CloseFind(find).success);
                 CQuadWord size(fd.nFileSizeLow, fd.nFileSizeHigh);
                 if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
                     (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
@@ -853,10 +851,10 @@ unsigned CCalculateThread::Body()
                     // advance progress by the size of the skipped file
                     WIN32_FIND_DATAW fd;
                     memset(&fd, 0, sizeof(fd));
-                    HANDLE find = HANDLES_Q(FindFirstFileW(path.c_str(), &fd));
+                    HANDLE find = HANDLES_Q(gFileSystem->FindFirstFile(path.c_str(), &fd));
                     if (find != INVALID_HANDLE_VALUE)
                     {
-                        HANDLES(FindClose(find));
+                        HANDLES(gFileSystem->CloseFind(find).success);
                         CQuadWord size(fd.nFileSizeLow, fd.nFileSizeHigh);
                         if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
                             (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
@@ -1763,7 +1761,7 @@ BOOL CVerifyDialog::LoadSourceFile()
                     path += L'\\';
                 path += displayNameW;
                 WIN32_FIND_DATAW fd;
-                HANDLE hFind = HANDLES_Q(FindFirstFileW(path.c_str(), &fd));
+                HANDLE hFind = HANDLES_Q(gFileSystem->FindFirstFile(path.c_str(), &fd));
                 info->bFileExist = (hFind != INVALID_HANDLE_VALUE);
                 if (info->bFileExist)
                 {
@@ -1783,7 +1781,7 @@ BOOL CVerifyDialog::LoadSourceFile()
                 AddFileListItem(displayNameW.c_str(), info->size, info->bFileExist);
                 if (info->bFileExist)
                 {
-                    HANDLES(FindClose(hFind));
+                    HANDLES(gFileSystem->CloseFind(hFind).success);
                     totalSize += info->size + CQuadWord(FILE_SIZE_FIX, 0);
                 }
 

@@ -20,85 +20,6 @@
 // ****************************************************************************
 //
 
-// Table of archive definitions and how to handle them - modifying operations
-// !!! WARNING: when changing the order of external archivers, the order in the
-// externalArchivers array in the CPlugins::FindViewEdit method must be changed
-// as well
-const SPackModifyTable PackModifyTable[] =
-    {
-        // JAR 1.02 Win32
-        {
-            (TPackErrorTable*)&JARErrors, TRUE,
-            L"$(SourcePath)", L"$(Jar32bitExecutable) a -hl \"$(ArchiveFullName)\" -o\"$(TargetPath)\" !\"$(ListFullName)\"", TRUE,
-            L"$(ArchivePath)", L"$(Jar32bitExecutable) d -r- \"$(ArchiveFileName)\" !\"$(ListFullName)\"", PMT_EMPDIRS_DELETE,
-            L"$(SourcePath)", L"$(Jar32bitExecutable) m -hl \"$(ArchiveFullName)\" -o\"$(TargetPath)\" !\"$(ListFullName)\"", FALSE},
-        // RAR 4.20 & 5.0 Win x86/x64
-        {
-            (TPackErrorTable*)&RARErrors, TRUE,
-            L"$(SourcePath)", L"$(Rar32bitExecutable) a -scol \"$(ArchiveFullName)\" -ap\"$(TargetPath)\" @\"$(ListFullName)\"", TRUE, // since version 5.0 we must enforce the -scol switch, version 4.20 is fine; it appears elsewhere and in the registry
-            L"$(ArchivePath)", L"$(Rar32bitExecutable) d -scol \"$(ArchiveFileName)\" @\"$(ListFullName)\"", PMT_EMPDIRS_DELETE,
-            L"$(SourcePath)", L"$(Rar32bitExecutable) m -scol \"$(ArchiveFullName)\" -ap\"$(TargetPath)\" @\"$(ListFullName)\"", FALSE},
-        // ARJ 2.60 MS-DOS
-        {
-            (TPackErrorTable*)&ARJErrors, FALSE,
-            L"$(SourcePath)", L"$(Arj16bitExecutable) a -p -va -hl -a $(ArchiveDOSFullName) !$(ListDOSFullName)", FALSE,
-            L".", L"$(Arj16bitExecutable) d -p -va -hl $(ArchiveDOSFullName) !$(ListDOSFullName)", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(Arj16bitExecutable) m -p -va -hl -a $(ArchiveDOSFullName) !$(ListDOSFullName)", FALSE},
-        // LHA 2.55 MS-DOS
-        {
-            (TPackErrorTable*)&LHAErrors, FALSE,
-            L"$(SourcePath)", L"$(Lha16bitExecutable) a -m -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE,
-            L".", L"$(Lha16bitExecutable) d -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)", PMT_EMPDIRS_DELETEWITHASTERISK,
-            L"$(SourcePath)", L"$(Lha16bitExecutable) m -m -p -a -l1 -x1 -c $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE},
-        // UC2 2r3 PRO MS-DOS
-        {
-            (TPackErrorTable*)&UC2Errors, FALSE,
-            L"$(SourcePath)", L"$(UC216bitExecutable) A !SYSHID=ON $(ArchiveDOSFullName) ##$(TargetPath) @$(ListDOSFullName)", TRUE,
-            L".", L"$(UC216bitExecutable) D $(ArchiveDOSFullName) @$(ListDOSFullName) & $$RED $(ArchiveDOSFullName)", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(UC216bitExecutable) AM !SYSHID=ON $(ArchiveDOSFullName) ##$(TargetPath) @$(ListDOSFullName)", FALSE},
-        // JAR 1.02 MS-DOS
-        {
-            (TPackErrorTable*)&JARErrors, FALSE,
-            L"$(SourcePath)", L"$(Jar16bitExecutable) a -hl $(ArchiveDOSFullName) -o\"$(TargetPath)\" !$(ListDOSFullName)", TRUE,
-            L"$(ArchivePath)", L"$(Jar16bitExecutable) d -r- $(ArchiveDOSFileName) !$(ListDOSFullName)", PMT_EMPDIRS_DELETE,
-            L"$(SourcePath)", L"$(Jar16bitExecutable) m -hl $(ArchiveDOSFullName) -o\"$(TargetPath)\" !$(ListDOSFullName)", FALSE},
-        // RAR 2.50 MS-DOS
-        {
-            (TPackErrorTable*)&RARErrors, FALSE,
-            L"$(SourcePath)", L"$(Rar16bitExecutable) a $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE, // P.S. ability to pack into subdirectories removed
-            L"$(ArchivePath)", L"$(Rar16bitExecutable) d $(ArchiveDOSFileName) @$(ListDOSFullName)", PMT_EMPDIRS_DELETE,
-            L"$(SourcePath)", L"$(Rar16bitExecutable) m $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE // P.S. ability to pack into subdirectories removed
-        },
-        // PKZIP 2.50 Win32
-        {
-            NULL, TRUE,
-            L"$(SourcePath)", L"$(Zip32bitExecutable) -add -nozipextension -attr -path \"$(ArchiveFullName)\" @\"$(ListFullName)\"", FALSE,
-            L"$(ArchivePath)", L"$(Zip32bitExecutable) -del -nozipextension \"$(ArchiveFileName)\" @\"$(ListFullName)\"", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(Zip32bitExecutable) -add -nozipextension -attr -path -move \"$(ArchiveFullName)\" @\"$(ListFullName)\"", TRUE},
-        // PKZIP 2.04g MS-DOS
-        {
-            (TPackErrorTable*)&ZIP204Errors, FALSE,
-            L"$(SourcePath)", L"$(Zip16bitExecutable) -a -P -whs $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE,
-            L".", L"$(Zip16bitExecutable) -d $(ArchiveDOSFullName) @$(ListDOSFullName)", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(Zip16bitExecutable) -m -P -whs $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE},
-        // ARJ 3.00c Win32
-        {
-            (TPackErrorTable*)&ARJErrors, TRUE,
-            L"$(SourcePath)", L"$(Arj32bitExecutable) a -p -va -hl -a \"$(ArchiveFullName)\" !\"$(ListFullName)\"", FALSE,
-            L"$(ArchivePath)", L"$(Arj32bitExecutable) d -p -va -hl \"$(ArchiveFileName)\" !\"$(ListFullName)\"", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(Arj32bitExecutable) m -p -va -hl -a \"$(ArchiveFullName)\" !\"$(ListFullName)\"", FALSE},
-        // ACE 1.2b Win32
-        {
-            (TPackErrorTable*)&ACEErrors, TRUE,
-            L"$(SourcePath)", L"$(Ace32bitExecutable) a -o -f \"$(ArchiveFullName)\" @\"$(ListFullName)\"", FALSE,
-            L"$(ArchivePath)", L"$(Ace32bitExecutable) d -f \"$(ArchiveFileName)\" @\"$(ListFullName)\"", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(Ace32bitExecutable) m -o -f \"$(ArchiveFullName)\" @\"$(ListFullName)\"", TRUE},
-        // ACE 1.2b MS-DOS
-        {
-            (TPackErrorTable*)&ACEErrors, FALSE,
-            L"$(SourcePath)", L"$(Ace16bitExecutable) a -o -f $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE,
-            L".", L"$(Ace16bitExecutable) d -f $(ArchiveDOSFullName) @$(ListDOSFullName)", PMT_EMPDIRS_DONOTDELETE,
-            L"$(SourcePath)", L"$(Ace16bitExecutable) m -o -f $(ArchiveDOSFullName) @$(ListDOSFullName)", FALSE}};
 
 //
 // ****************************************************************************
@@ -256,7 +177,7 @@ static BOOL GetPackTempListName(std::wstring& tmpListName)
 
 //
 // ****************************************************************************
-// BOOL PackUniversalCompress(HWND parent, const wchar_t *command, TPackErrorTable *const errorTable,
+// BOOL PackUniversalCompress(HWND parent, const wchar_t *command, const TPackReturnCode *errorTable,
 //                            const wchar_t *initDir, BOOL expandInitDir, const BOOL supportLongNames,
 //                            const wchar_t *archiveFileName, const wchar_t *sourceDir,
 //                            const wchar_t *archiveRoot, SalEnumSelection2 nextName,
@@ -281,7 +202,7 @@ static BOOL GetPackTempListName(std::wstring& tmpListName)
 //        needANSIListFile is TRUE if the file list should be in ANSI (not OEM)
 //   OUT:
 
-BOOL PackUniversalCompress(HWND parent, const wchar_t* command, TPackErrorTable* const errorTable,
+BOOL PackUniversalCompress(HWND parent, const wchar_t* command, const TPackReturnCode* errorTable,
                            const wchar_t* initDir, BOOL expandInitDir, const BOOL supportLongNames,
                            const wchar_t* archiveFileName, const wchar_t* sourceDir,
                            const wchar_t* archiveRoot, SalEnumSelection2 nextName,

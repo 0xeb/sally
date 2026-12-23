@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// CommandLineParser — see CommandLineParser.h.
-
 #ifdef SALLY_COMMAND_LINE_PARSER_STANDALONE
+#ifndef NOMINMAX
 #define NOMINMAX
-#include <windows.h>
+#endif
+#include "SalWinTypes.h"
 #else
 #include "precomp.h"
 #endif
 
 #include "common/CommandLineParser.h"
+#include "common/SalCommandLine.h"
 #include "common/ConfigProfile.h"
 #include "common/StartupActions.h"
 
@@ -21,8 +22,6 @@ namespace sally::cmdline
 namespace
 {
 
-// The recognised set as a table rather than a switch ladder: one place to read,
-// and the tests can walk it.
 struct OptionSpec
 {
     const wchar_t* letter;
@@ -48,14 +47,14 @@ const OptionSpec kOptions[] = {
 
 bool IsSwitchPrefix(wchar_t c) { return c == L'-'; }
 
-} // namespace
+}
 
 Option ClassifyToken(const std::wstring& token)
 {
     if (token.size() < 2 || !IsSwitchPrefix(token[0]))
-        return Option::Unknown; // not a switch at all
+        return Option::Unknown;
     for (const OptionSpec& spec : kOptions)
-        if (_wcsicmp(token.c_str() + 1, spec.letter) == 0)
+        if (sally::actions::EqualsIgnoringAsciiCase(token.c_str() + 1, spec.letter))
             return spec.option;
     return Option::Unknown;
 }
@@ -72,7 +71,6 @@ CommandLineRequest Parse(const std::vector<std::wstring>& tokens)
 {
     CommandLineRequest result;
 
-    // Index 0 is the program path by argv convention.
     for (std::size_t i = 1; i < tokens.size(); i++)
     {
         const std::wstring& token = tokens[i];
@@ -90,7 +88,7 @@ CommandLineRequest Parse(const std::vector<std::wstring>& tokens)
         if (option == Option::Unknown)
         {
             result.errors.push_back(L"unknown option: " + token);
-            continue; // keep parsing: one typo must not discard the rest
+            continue;
         }
 
         if (!OptionTakesValue(option))
@@ -105,9 +103,6 @@ CommandLineRequest Parse(const std::vector<std::wstring>& tokens)
             continue;
         }
 
-        // Value-taking options: the next token is the value, whatever it looks
-        // like. A path may legitimately begin with '-', so it is NOT re-examined
-        // as a switch - only its absence is an error.
         if (i + 1 >= tokens.size())
         {
             if (option == Option::Profile) result.profileSpecified = true;
@@ -168,8 +163,6 @@ CommandLineRequest Parse(const std::vector<std::wstring>& tokens)
         }
         case Option::Profile:
             result.profileSpecified = true;
-            // Applied before anything reads the configuration (see common/ConfigProfile.h);
-            // here only checked, so that a bad name is reported like any other bad argument.
             if (!sally::profile::IsValidProfileName(value))
                 result.errors.push_back(L"invalid profile name: " + value);
             result.profile = value;
@@ -179,7 +172,6 @@ CommandLineRequest Parse(const std::vector<std::wstring>& tokens)
         }
     }
 
-    // A profile's window says so, unless -t names a title of its own.
     if (!result.profile.empty() && !result.titlePrefixSpecified)
     {
         result.setTitlePrefix = true;
@@ -193,28 +185,11 @@ CommandLineRequest ParseRawCommandLine(const wchar_t* commandLine)
     try
     {
         std::vector<std::wstring> tokens;
-        if (commandLine != nullptr && commandLine[0] != L'\0')
+        if (!SalSplitCommandLine(commandLine, tokens))
         {
-            int count = 0;
-            wchar_t** argv = CommandLineToArgvW(commandLine, &count);
-            if (argv == nullptr)
-            {
-                CommandLineRequest failed;
-                failed.errors.push_back(L"unable to tokenize command line");
-                return failed;
-            }
-            try
-            {
-                tokens.reserve((std::size_t)count);
-                for (int i = 0; i < count; i++)
-                    tokens.emplace_back(argv[i]);
-            }
-            catch (...)
-            {
-                LocalFree(argv);
-                throw;
-            }
-            LocalFree(argv);
+            CommandLineRequest failed;
+            failed.errors.push_back(L"unable to tokenize command line");
+            return failed;
         }
         return Parse(tokens);
     }
@@ -232,4 +207,4 @@ CommandLineRequest ParseRawCommandLine(const wchar_t* commandLine)
     }
 }
 
-} // namespace sally::cmdline
+}

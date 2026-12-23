@@ -1,0 +1,34 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "FAT 12, 16, és 32 lemezképek böngészése és kibontása.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Fájl megnyitási hiba: \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Fájl olvasási hiba: \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Fájl elemzési hiba: \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {"text": "A boot szektor sérült vagy ez nem FAT 12, 16, vagy 32 kép.", "translated": true},
+    "IDS_ERROR_READING_DIR": {
+      "text": "Mappa olvasása sikertelen a fájlból: \"%s\".\n%s\nSzektor: %d, Ofszet: 0x%s\n\nA fájl nem érvényes FAT 12, 16, vagy 32 kép.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "A fájl olvasása sikertelen a fájlból: \"%s\".\n%s\nKlaszter: %d\n\nA fájl nem érvényes FAT 12, 16, vagy 32 kép.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Fájl írási hiba", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "A(z) \"%s\" fájl úgy tűnik egy egész merevlemez képe.\nAz ilyen képeket nem támogatja az UnFAT plugin.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "FAT kép kibontása - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "kibontás: %s", "translated": true}
+  }
+}

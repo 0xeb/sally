@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/IModuleLoader.h"
+#include "common/lang/LanguageCatalog.h"
 #include "SallyUrls.h"
 
 #include <shlobj.h>
@@ -18,7 +20,6 @@
 
 #include "common/unicode/helpers.h"
 #include "common/DiagnosticTextEncoding.h"
-#include "common/BuiltinLanguages.h"
 #include "salmon_unicode.h"
 
 HINSTANCE HLanguage = NULL;
@@ -42,12 +43,10 @@ std::wstring LoadStr(int resID, HINSTANCE hInstance)
         TRACE_E("LoadStr: hInstance == NULL");
 #endif // _DEBUG
 
-    const wchar_t* resource = NULL;
-    const int size = LoadStringW(hInstance, resID, reinterpret_cast<LPWSTR>(&resource), 0);
-    if (size != 0 && resource != NULL) // error is NO_ERROR even when the string does not exist - unusable
-    {
-        return std::wstring(resource, static_cast<size_t>(size));
-    }
+    // the language catalog's string, through the module loader
+    std::wstring text;
+    if (gModuleLoader->LoadStringResource(hInstance, resID, text))
+        return text;
     TRACE_E("Error in LoadStr(" << resID << ").");
     return L"ERROR LOADING STRING";
 }
@@ -276,56 +275,38 @@ BOOL ParseCommandLine(const wchar_t* cmdLine, wchar_t* fileMappingName, size_t f
 // LoadSalmonLanguage
 //
 
-// Salmon's texts and dialogs are among the language resources built into sally.exe. 'languageTag' is
-// the BCP-47 tag of Sally's UI language (e.g. "cs-CZ", see common/BuiltinLanguages.h);
-// empty or unknown = the language closest to the user's Windows display languages. Makes the
-// resource loader pick that language in this process and returns sally.exe loaded as a resource
-// module (FreeLibrary it), or NULL.
+// Salmon's texts and dialogs are in Sally's language catalogs. 'languageTag' is the persisted name or
+// BCP-47 tag of Sally's UI language (e.g. "czech.slg" or "cs-CZ", see common/BuiltinLanguages.h):
+// its catalog lang/<language>.json; when it has none, English or another catalog. Returns the
+// language module (gModuleLoader->Free it), or NULL.
 HINSTANCE LoadSalmonLanguage(const wchar_t* languageTag)
 {
-    LANGID langID = sally::languages::LangIdFromTag(languageTag);
-    if (langID == 0)
+    // the language's catalog (lang/<language>.json)
+    std::wstring path = JoinPath(L"lang", SalLanguageFileName(L"lang", languageTag).c_str());
+    HINSTANCE hSLG = gModuleLoader->Load(path.c_str());
+    if (hSLG == NULL)
     {
-        std::vector<LANGID> available;
-        for (const sally::languages::BuiltinLanguage& language : sally::languages::kBuiltinLanguages)
-            available.push_back(language.LangId);
-        std::vector<std::wstring> userLanguages;
-        ULONG count = 0;
-        ULONG size = 0;
-        if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, NULL, &size) && size > 0)
+        // if loading the language failed, it might not exist or we were not given a valid name
+        // try to find another suitable one based on priority
+        const wchar_t* masks[] = {L"english.json", L"czech.json", L"german.json", L"spanish.json", L"*.json", L""};
+        for (int i = 0; *masks[i] != 0 && (hSLG == NULL); i++)
         {
-            std::vector<wchar_t> buffer(size, L'\0');
-            if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, buffer.data(), &size))
-                userLanguages = sally::languages::SplitMultiString(buffer.data(), buffer.size());
-        }
-        langID = sally::languages::ChooseDefault(available, userLanguages, NULL);
-    }
-    ULONG count = 0;
-    const std::wstring preferred = sally::languages::PreferredUILanguagesList(langID, &count);
-    SetProcessPreferredUILanguages(MUI_LANGUAGE_NAME, preferred.c_str(), &count);
-
-    // salmon.exe is in <Sally>\utils
-    HINSTANCE module = NULL;
-    std::wstring modulePath;
-    if (GetCurrentModulePath(modulePath))
-    {
-        const size_t utilitySeparator = modulePath.rfind(L'\\');
-        if (utilitySeparator != std::wstring::npos)
-        {
-            modulePath.resize(utilitySeparator); // strip salmon.exe
-            const size_t rootSeparator = modulePath.rfind(L'\\');
-            if (rootSeparator != std::wstring::npos)
+            const std::wstring findPath = JoinPath(L"lang", masks[i]);
+            WIN32_FIND_DATAW find;
+            HANDLE hFind = HANDLES_Q(FindFirstFileW(findPath.c_str(), &find));
+            if (hFind != INVALID_HANDLE_VALUE)
             {
-                const std::wstring sallyExe = JoinPath(modulePath.substr(0, rootSeparator), L"sally.exe");
-                module = LoadLibraryExW(sallyExe.c_str(), NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+                path = JoinPath(L"lang", find.cFileName);
+                hSLG = gModuleLoader->Load(path.c_str());
+                HANDLES(FindClose(hFind));
             }
         }
     }
-    if (module == NULL)
+    if (hSLG == NULL)
         // wide: English-only diagnostic, no LoadStr involved - same shape as
         // salmoncl.cpp's fix (194) in this same module family.
-        MessageBoxW(NULL, (std::wstring(L"Internal error: cannot load the language resources from sally.exe. Please report at ") + (Sally::Urls::Issues + 8) + L".").c_str(), L"Sally Bug Reporter", MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND);
-    return module;
+        MessageBoxW(NULL, (std::wstring(L"Internal error: cannot load any language file. Please report at ") + (Sally::Urls::Issues + 8) + L".").c_str(), L"Sally Bug Reporter", MB_OK | MB_ICONEXCLAMATION | MB_SETFOREGROUND);
+    return hSLG;
 }
 
 //------------------------------------------------------------------------------------------------
@@ -646,7 +627,7 @@ BOOL LoadHLanguageVerbose(const wchar_t* languageTag)
         return FALSE;
     }
     if (HLanguage != NULL)
-        FreeLibrary(HLanguage);
+        gModuleLoader->Free(HLanguage);
     HLanguage = hLanguage;
     return TRUE;
 }
@@ -1186,7 +1167,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR cmdLine, int cmdSh
 
     if (HLanguage != NULL)
     {
-        FreeLibrary(HLanguage);
+        gModuleLoader->Free(HLanguage);
         HLanguage = NULL;
     }
 

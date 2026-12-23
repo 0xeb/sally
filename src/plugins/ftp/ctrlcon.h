@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include "ftp_command_builder.h"
 
 // ***************************************************************************
@@ -196,7 +198,7 @@ class CLogsDlg;
 class CLogs
 {
 protected:
-    CRITICAL_SECTION LogCritSect; // critical section of the object (WARNING: entering other sections inside this one is forbidden)
+    CSalLock LogCritSect; // critical section of the object (WARNING: entering other sections inside this one is forbidden)
 
     TIndirectArray<CLogData> Data; // array of all logs
     int LastUID;                   // single-entry lookup cache - if LastUID==UID, it tries to use LastIndex
@@ -208,14 +210,13 @@ protected:
 public:
     CLogs() : Data(5, 5)
     {
-        HANDLES(InitializeCriticalSection(&LogCritSect));
         LastUID = -1;
         LastIndex = -1;
         LogsDlg = NULL;
         LogsThread = NULL;
     }
 
-    ~CLogs() { HANDLES(DeleteCriticalSection(&LogCritSect)); }
+    ~CLogs() {  }
 
     // creates a new log; returns TRUE on success and writes the new log's UID into 'uid' (must not be NULL);
     // WARNING: does not take Config.EnableLogging into account
@@ -365,7 +366,7 @@ enum class CListingCacheLookupStatus
 class CListingCache
 {
 protected:
-    CRITICAL_SECTION CacheCritSect;          // critical section of the object
+    CSalLock CacheCritSect;          // critical section of the object
     TIndirectArray<CListingCacheItem> Cache; // array of cached path listings
     CQuadWord TotalCacheSize;                // total size of items in the cache (will later be stored on disk, hence a quad word)
 
@@ -611,7 +612,7 @@ private:
     // critical section for handling events
     // WARNING: inside this section, do not nest into CSocket::SocketCritSect or
     // SocketsThread->CritSect (do not call SocketsThread methods)
-    CRITICAL_SECTION EventCritSect;
+    CSalLock EventCritSect;
     TIndirectArray<CControlConnectionSocketEventData> Events; // event queue
     int EventsUsedCount;                                      // number of array elements actually used in Events (elements are reused)
     HANDLE NewEvent;                                          // system event: signaled if Events contains an event
@@ -714,7 +715,7 @@ public:
     // WARNING: not synchronized - use from one thread or apply other synchronization
     //
     // sets the start time of the operation (time step approx. 10 ms - uses GetTickCount)
-    void SetStartTime(BOOL setOldTime = FALSE) { StartTime = GetTickCount() - (setOldTime ? 60000 : 0); }
+    void SetStartTime(BOOL setOldTime = FALSE) { StartTime = SalGetTickCount() - (setOldTime ? 60000 : 0); }
     // returns the number of ms since the operation started (maximum duration is roughly 50 days)
     DWORD GetTimeFromStart();
     // subtracts the time since the operation started from 'showTime', returns at least 0 ms (no negative numbers)
@@ -1249,7 +1250,7 @@ protected:
 class CClosedCtrlConChecker
 {
 protected:
-    CRITICAL_SECTION DataSect; // critical section for accessing the object's data
+    CSalLock DataSect; // critical section for accessing the object's data
 
     // array of closed sockets that we check (whenever FTPCMD_CLOSECONNOTIF is received)
     TIndirectArray<CControlConnectionSocket> CtrlConSockets;
@@ -1275,6 +1276,6 @@ extern CListingCache ListingCache;                 // cache of path listings on 
 // WARNING: do not touch the "control connection" object - only used to determine the FS position in the panel (left/right/disconnected)
 extern CControlConnectionSocket* LeftPanelCtrlCon;
 extern CControlConnectionSocket* RightPanelCtrlCon;
-extern CRITICAL_SECTION PanelCtrlConSect; // critical section for accessing LeftPanelCtrlCon and RightPanelCtrlCon
+extern CSalLock PanelCtrlConSect; // critical section for accessing LeftPanelCtrlCon and RightPanelCtrlCon
 
 void RefreshValuesOfPanelCtrlCon(); // refreshes LeftPanelCtrlCon and RightPanelCtrlCon values according to the current state

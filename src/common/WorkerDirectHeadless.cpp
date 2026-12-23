@@ -97,4 +97,4 @@ BOOL RunWorkerDirectHeadless(COperations* script,
     return result.success ? TRUE : FALSE;
 }
 
-} // namespace sally::worker
+}

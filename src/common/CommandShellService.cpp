@@ -42,7 +42,7 @@ std::wstring ExtractExecutableName(const std::wstring& path)
         return path;
     return path.substr(slash + 1);
 }
-} // namespace
+}
 
 CCommandShellService::CCommandShellService(IProcess* process, IEnvironment* environment, IShell* shell)
     : Process(process)
@@ -98,8 +98,6 @@ CommandShellResult CCommandShellService::LaunchBuiltCommand(const CommandShellRe
         IShell* shell = Shell != nullptr ? Shell : gShell;
         if (shell == nullptr)
             return CommandShellResult::Error(ERROR_INVALID_PARAMETER);
-        // COMSPEC may carry surrounding quotes. ShellExecute takes a filename,
-        // while its separate parameter string must not contain that filename.
         const std::wstring executable = comspec.size() >= 2 && comspec.front() == L'"' && comspec.back() == L'"'
                                             ? comspec.substr(1, comspec.size() - 2) : comspec;
         if (executable.empty())

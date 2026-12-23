@@ -11,6 +11,8 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 
 #define DEMOPLUG_WIDEN_IMPL(value) L##value
 #define DEMOPLUG_WIDEN(value) DEMOPLUG_WIDEN_IMPL(value)
@@ -153,8 +155,6 @@ void InitIconOverlays()
     // clear the currently registered icon overlays so we stay clean even if an error occurs
     SalamanderGeneral->SetPluginIconOverlays(0, NULL);
 
-    HINSTANCE imageResDLL = HANDLES(LoadLibraryExW(L"imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
-    // Salamander does not run without imageres.dll, so loading it here cannot fail
 
     // 48x48 only from XP onward (soon obsolete, we will run only on XP+, then drop it)
     // in reality large icons have been supported for a long time and can be enabled via
@@ -165,31 +165,24 @@ void InitIconOverlays()
     if (!SalIsWindowsVersionOrGreater(5, 1, 0)) // not WindowsXPAndLater: not XP or later
         iconSizes[2] = 32;
 
-    HINSTANCE iconDLL = imageResDLL;
+    // the bundled overlays (StockIconTable.h)
     int iconOverlaysCount = 0;
     HICON iconOverlays[6];
-    int iconIndex = 164; // shared icon-overlay
+    StockIcon icon = StockIcon::OverlayShared; // shared icon-overlay
     for (int i = 0; i < 3; i++)
     {
-        iconOverlays[iconOverlaysCount++] = (HICON)LoadImage(iconDLL, MAKEINTRESOURCE(iconIndex),
-                                                             IMAGE_ICON, iconSizes[i], iconSizes[i],
-                                                             SalamanderGeneral->GetIconLRFlags());
+        iconOverlays[iconOverlaysCount++] = LoadStockIconFromModule(DLLInstance, StockIconTable, icon, iconSizes[i]);
     }
 
-    iconIndex = 97; // slow file icon-overlay
+    icon = StockIcon::OverlaySlowFile; // slow file icon-overlay
     for (int i = 0; i < 3; i++)
     {
-        iconOverlays[iconOverlaysCount++] = (HICON)LoadImage(iconDLL, MAKEINTRESOURCE(iconIndex),
-                                                             IMAGE_ICON, iconSizes[i], iconSizes[i],
-                                                             SalamanderGeneral->GetIconLRFlags());
+        iconOverlays[iconOverlaysCount++] = LoadStockIconFromModule(DLLInstance, StockIconTable, icon, iconSizes[i]);
     }
 
     // register two overlays: shared + slow file
     // NOTE: if icon loading fails, SetPluginIconOverlays() fails but releases the valid icons in iconOverlays[]
     SalamanderGeneral->SetPluginIconOverlays(iconOverlaysCount / 3, iconOverlays);
-
-    if (imageResDLL != NULL)
-        HANDLES(FreeLibrary(imageResDLL));
 }
 
 //

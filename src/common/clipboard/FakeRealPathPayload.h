@@ -9,8 +9,6 @@
 
 namespace sally::clipboard
 {
-// SALCF_FAKE_REALPATH is a bounded UTF-16 payload whose first code unit is the
-// item kind ('D' or 'F'). The marker is transport metadata, not part of the path.
 inline bool TryParseFakeRealPath(const wchar_t* payload, std::size_t capacity,
                                  std::wstring& path, wchar_t* itemKind = nullptr)
 {
@@ -33,4 +31,4 @@ inline bool TryParseFakeRealPath(const wchar_t* payload, std::size_t capacity,
         *itemKind = payload[0];
     return true;
 }
-} // namespace sally::clipboard
+}

@@ -17,7 +17,7 @@
 
 #include "array2.h"
 
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "config.h"
 #include "typecons.h"
 //#include "resource.h"
@@ -27,7 +27,7 @@
 #include "common.h"
 #include "add_del.h"
 #include "dialogs.h"
-#include "sfxmake\\sfxmake.h"
+#include "sfxmake/sfxmake.h"
 
 int CZipCommon::ChangeDisk()
 {
@@ -49,7 +49,7 @@ int CZipCommon::ChangeDisk()
                                               DiskNum == EOCentrDir.DiskNum,
                                               (CHDiskFlags & CHD_WINZIP) == 0);
             if (SalamanderGeneral->SalGetFileAttributes(candidate.c_str()) != 0xFFFFFFFF &&
-                CompareStringOrdinal(ZipName.c_str(), -1, candidate.c_str(), -1, TRUE) != CSTR_EQUAL)
+                SalCompareStringOrdinal(ZipName.c_str(), -1, candidate.c_str(), -1, TRUE) != CSTR_EQUAL)
                 CHDiskFlags ^= CHD_WINZIP;
         }
     }
@@ -107,7 +107,7 @@ int CZipCommon::ChangeDisk()
 std::wstring CZipCommon::FindLastFile()
 {
     CALL_STACK_MESSAGE1("CZipCommon::FindLastFile()");
-    const size_t slash = ZipName.find_last_of(L'\\');
+    const size_t slash = ZipName.find_last_of(L"\\/"); // the platform's separator too (the archive's own path)
     const size_t nameStart = slash == std::wstring::npos ? 0 : slash + 1;
     const std::wstring directory = ZipName.substr(0, nameStart);
     const size_t dot = ZipName.find_last_of(L'.');
@@ -125,7 +125,7 @@ std::wstring CZipCommon::FindLastFile()
 
     const std::wstring mask = directory + name.substr(0, digitStart) + L"*" + extension;
     WIN32_FIND_DATAW data;
-    HANDLE search = FindFirstFileW(mask.c_str(), &data);
+    HANDLE search = gFileSystem->FindFirstFile(mask.c_str(), &data);
     if (search == INVALID_HANDLE_VALUE)
         return {};
 
@@ -149,9 +149,9 @@ std::wstring CZipCommon::FindLastFile()
                 result = directory + foundName;
             }
         }
-    } while (FindNextFileW(search, &data));
+    } while (gFileSystem->FindNextFile(search, &data));
     if (GetLastError() != ERROR_NO_MORE_FILES)
         result.clear();
-    FindClose(search);
+    gFileSystem->CloseFind(search);
     return result;
 }

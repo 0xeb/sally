@@ -591,7 +591,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 }
                                 //---  custom packing
                                 gEnvironment->SetCurrentDirectory(sourcePath);
-                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                                 sally::operations::OutcomeScope outcome;
                                 const auto packed = ActionSubjectCurrent(subject) && PackCompress(HWindow, this, archivePath.c_str(), pathInArchive.c_str(),
                                                                                                   type == atMove, sourcePath, PanelEnumDiskSelection, &data);
@@ -644,7 +644,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                         }
                                     }
                                 }
-                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                                 SetCurrentDirectoryToSystem();
 
                                 UpdateWindow(MainWindow->HWindow);
@@ -723,7 +723,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 const std::wstring fsName(pathW.data(), fsNameLen);
 
                                 // lower the thread priority to "normal" so the operation does not overload the machine
-                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                                 // choose the FS that will perform the operation (order: active, detached, new)
                                 BOOL invalidPath = FALSE;
@@ -857,7 +857,7 @@ void CFilesWindow::FilesAction(CActionType type, CFilesWindow* target, int count
                                 }
 
                                 // raise the thread's priority again, the operation has finished
-                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                                 SetCurrentDirectoryToSystem(); // in any case restore the current directory as well
 
                                 if (invalidPath)

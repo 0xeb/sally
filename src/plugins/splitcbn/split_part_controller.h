@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "split_plan.h"
 #include <windows.h>
@@ -37,4 +38,4 @@ namespace sally::split
         uint64_t Bytes = 0;
     };
     PartResult RunParts(const Plan& plan, size_t bufferBytes, bool checksum, IPartIo& io);
-} // namespace sally::split
+}

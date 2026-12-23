@@ -48,7 +48,6 @@ std::string_view TrimSpaces(std::string_view text)
     return text;
 }
 
-// Keeps the letters, digits and the given punctuation; anything else becomes '?'.
 std::string Restrict(std::string_view text, std::string_view punctuation, size_t maxLength)
 {
     std::string out;
@@ -79,7 +78,6 @@ std::vector<std::string_view> SplitLines(std::string_view text)
     return lines;
 }
 
-// "... execution address = 0x00007FF6 (sally.exe: 0x1A2B3)" -> "sally.exe+0x1A2B3"
 std::string ParseLocation(std::string_view origin)
 {
     if (origin.empty() || origin.back() != ')')
@@ -109,9 +107,6 @@ std::string ParseLocation(std::string_view origin)
     return name + "+" + std::string(offset);
 }
 
-// The function name a call-stack message starts with: "CFilesWindow::ChangeDir(<path>, 1)" gives
-// "CFilesWindow::ChangeDir". Every message format starts with literal code text, so the name never
-// holds an argument; whatever follows it is dropped.
 std::string FrameName(std::string_view line)
 {
     size_t length = 0;
@@ -131,8 +126,6 @@ std::string FrameName(std::string_view line)
     return std::string(name);
 }
 
-// Structured plugin-entry metadata is read only from the faulting thread. Revalidate at this
-// public boundary even though Sally's producer already removes paths and control characters.
 bool ReadLoadingPluginField(std::string_view line, CrashSummary& summary)
 {
     if (StartsWith(line, "Loading plugin DLL: "))
@@ -188,7 +181,6 @@ std::string_view ExceptionKind(const CrashSummary& summary)
     return kind.substr(0, kind.find(':'));
 }
 
-// Cuts UTF-8 text to at most 'bytes' bytes without splitting a character.
 std::string_view CutUtf8(std::string_view text, size_t bytes)
 {
     if (text.size() <= bytes)
@@ -198,10 +190,8 @@ std::string_view CutUtf8(std::string_view text, size_t bytes)
     return text.substr(0, bytes);
 }
 
-} // namespace
+}
 
-// The report is a list of sections: a heading line ("Call Stacks:") followed by its own lines, which
-// are indented. Only the sections and lines named here are read.
 CrashSummary SummarizeBugReport(std::string_view report)
 {
     CrashSummary summary;
@@ -215,11 +205,15 @@ CrashSummary SummarizeBugReport(std::string_view report)
             continue;
         if (lines[i][0] != ' ')
         {
-            // The title is followed by the version; "Break was used." is followed by its reason.
             if (versionLine && EndsWith(line, "Bug Report File"))
                 continue;
             if (versionLine)
                 summary.Version = Restrict(line, " .()+-_", 80);
+            else if (i == 2 && lines[0] == "Sally Bug Report File" && line == "Manual report requested.")
+            {
+                summary.Manual = true;
+                return summary;
+            }
             else if (line == "Break was used.")
                 summary.Break = true;
             versionLine = false;
@@ -263,7 +257,6 @@ CrashSummary SummarizeBugReport(std::string_view report)
                 if (!ReadLoadingPluginField(frame, summary))
                     frames.push_back(FrameName(frame));
             }
-            // The report lists the outermost call first.
             std::reverse(frames.begin(), frames.end());
             if (frames.size() > kMaxFrames)
                 frames.resize(kMaxFrames);
@@ -276,7 +269,7 @@ CrashSummary SummarizeBugReport(std::string_view report)
 std::string ComposeCrashIssueTitle(const CrashSummary& summary)
 {
     std::string title;
-    if (summary.Break)
+    if (summary.Break || summary.Manual)
         title = "Bug report";
     else if (!summary.Exception.empty())
         title = "Crash: " + std::string(ExceptionKind(summary));
@@ -293,7 +286,7 @@ std::string ComposeCrashIssueBody(const CrashSummary& summary, std::string_view 
                                   int otherReports, size_t frameCount)
 {
     std::string body;
-    AppendLine(body, "### What were you doing when Sally stopped?");
+    AppendLine(body, summary.Manual ? "### What happened?" : "### What were you doing when Sally stopped?");
     AppendLine(body, "");
     std::string action;
     for (char c : TrimSpaces(lastAction))
@@ -304,9 +297,14 @@ std::string ComposeCrashIssueBody(const CrashSummary& summary, std::string_view 
     AppendLine(body, action.empty() ? "(please describe it here)" : action);
     AppendLine(body, "");
 
-    AppendLine(body, "### Crash summary");
+    AppendLine(body, summary.Manual ? "### Bug report" : "### Crash summary");
     AppendLine(body, "");
     AppendLine(body, "- Sally: " + (summary.Version.empty() ? std::string("unknown") : summary.Version));
+    if (summary.Manual)
+    {
+        AppendLine(body, "- The manual diagnostic report stays on my computer. It is not attached.");
+        return body;
+    }
     std::string windows = summary.Windows.empty() ? std::string("unknown") : summary.Windows;
     if (!summary.Architecture.empty())
         windows += ", " + summary.Architecture;
@@ -386,7 +384,6 @@ std::string BuildCrashIssueAddress(const CrashSummary& summary, std::string_view
         return prefix + EncodeQueryValue(ComposeCrashIssueBody(summary, action, otherReports, frames));
     };
 
-    // Fewer frames first, down to the innermost few.
     const size_t minFrames = (std::min)(summary.Frames.size(), static_cast<size_t>(5));
     for (size_t frames = summary.Frames.size();; frames--)
     {
@@ -397,7 +394,6 @@ std::string BuildCrashIssueAddress(const CrashSummary& summary, std::string_view
             break;
     }
 
-    // Then the end of the user's text, marked as cut.
     for (size_t frames = minFrames;; frames--)
     {
         size_t low = 0;
@@ -426,8 +422,7 @@ std::string BuildCrashIssueAddress(const CrashSummary& summary, std::string_view
             break;
     }
 
-    // Even the bare summary is too long for the limit: open the empty form.
     return std::string(kNewIssueAddress);
 }
 
-} // namespace sally::salmon
+}

@@ -81,7 +81,7 @@ void AppendUtf8(std::uint32_t scalar, std::vector<std::uint8_t>& bytes)
         bytes.push_back(static_cast<std::uint8_t>(0x80 | (scalar & 0x3F)));
     }
 }
-} // namespace
+}
 
 bool ParseHexPattern(std::wstring_view text, std::vector<std::uint8_t>& bytes)
 {

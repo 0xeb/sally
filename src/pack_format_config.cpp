@@ -121,168 +121,6 @@ const wchar_t* SALAMANDER_PPC_UNPACKEXE = L"Unpacker Executable";
 CPackerFormatConfig PackerFormatConfig /*(FALSE)*/;
 CArchiverConfig ArchiverConfig /*(FALSE)*/;
 
-//
-// Return code tables for individual supported packers
-// error code 0 always means success
-//
-
-// JAR
-const TPackErrorTable JARErrors =
-    {
-        {1, IDS_PACKRET_WARNING},
-        {2, IDS_PACKRET_FATAL},
-        {3, IDS_PACKRET_CRC},
-        {5, IDS_PACKRET_DISK},
-        {6, IDS_PACKRET_FOPEN},
-        {7, IDS_PACKRET_PARAMS},
-        {8, IDS_PACKRET_MEMORY},
-        {9, IDS_PACKRET_NOTARC},
-        {10, IDS_PACKRET_INTERN},
-        {11, IDS_PACKRET_BREAK},
-        {-1, -1}};
-// RAR
-const TPackErrorTable RARErrors =
-    {
-        {1, IDS_PACKRET_WARNING},
-        {2, IDS_PACKRET_FATAL},
-        {3, IDS_PACKRET_CRC},
-        {4, IDS_PACKRET_SECURITY},
-        {5, IDS_PACKRET_DISK},
-        {6, IDS_PACKRET_FOPEN},
-        {7, IDS_PACKRET_PARAMS},
-        {8, IDS_PACKRET_MEMORY},
-        {255, IDS_PACKRET_BREAK},
-        {-1, -1}};
-// ARJ
-const TPackErrorTable ARJErrors =
-    {
-        {1, IDS_PACKRET_WARNING},
-        {2, IDS_PACKRET_FATAL},
-        {3, IDS_PACKRET_CRC},
-        {4, IDS_PACKRET_SECURITY},
-        {5, IDS_PACKRET_DISK},
-        {6, IDS_PACKRET_FOPEN},
-        {7, IDS_PACKRET_PARAMS},
-        {8, IDS_PACKRET_MEMORY},
-        {9, IDS_PACKRET_NOTARC},
-        {10, IDS_PACKRET_XMSMEM},
-        {11, IDS_PACKRET_BREAK},
-        {12, IDS_PACKRET_CHAPTERS},
-        {-1, -1}};
-// LHA
-const TPackErrorTable LHAErrors =
-    {
-        {1, IDS_PACKRET_EXTRACT_LHA},
-        {2, IDS_PACKRET_FATAL},
-        {3, IDS_PACKRET_TEMP},
-        {-1, -1}};
-// UC2
-const TPackErrorTable UC2Errors =
-    {
-        {5, IDS_PACKRET_INTERN},
-        {7, IDS_PACKRET_SECURITY},
-        {10, IDS_PACKRET_FOPEN},
-        {15, IDS_PACKRET_WARNING},
-        {20, IDS_PACKRET_FOPEN},
-        {25, IDS_PACKRET_SKIPPED},
-        {30, IDS_PACKRET_SKIPPED},
-        {35, IDS_PACKRET_SKIPPED},
-        {50, IDS_PACKRET_INTERN},
-        {55, IDS_PACKRET_DISK},
-        {60, IDS_PACKRET_DISK},
-        {65, IDS_PACKRET_FATAL},
-        {70, IDS_PACKRET_DISK},
-        {75, IDS_PACKRET_WARNING},
-        {80, IDS_PACKRET_SKIPPED},
-        {85, IDS_PACKRET_DISK},
-        {90, IDS_PACKRET_DAMAGED},
-        {95, IDS_PACKRET_VIRUS},
-        {100, IDS_PACKRET_BREAK},
-        {105, IDS_PACKRET_INTERN},
-        {110, IDS_PACKRET_PARAMS},
-        {115, IDS_PACKRET_PARAMS},
-        {120, IDS_PACKRET_NOTARC},
-        {123, IDS_PACKRET_PARAMS},
-        {125, IDS_PACKRET_SECURITY},
-        {130, IDS_PACKRET_NOTARC},
-        {135, IDS_PACKRET_FOPEN},
-        {140, IDS_PACKRET_PARAMS},
-        {145, IDS_PACKRET_EXTRACT},
-        {150, IDS_PACKRET_FOPEN},
-        {155, IDS_PACKRET_WARNING},
-        {157, IDS_PACKRET_WARNING},
-        {160, IDS_PACKRET_MEMORY},
-        {163, IDS_PACKRET_MEMORY},
-        {165, IDS_PACKRET_MEMORY},
-        {170, IDS_PACKRET_FATAL},
-        {175, IDS_PACKRET_TEMP},
-        {180, IDS_PACKRET_DISK},
-        {185, IDS_PACKRET_FOPEN},
-        {190, IDS_PACKRET_VIRUS},
-        {195, IDS_PACKRET_DAMAGED},
-        {200, IDS_PACKRET_DAMAGED},
-        {205, IDS_PACKRET_FATAL},
-        {210, IDS_PACKRET_FATAL},
-        {250, IDS_PACKRET_FOPEN},
-        {255, IDS_PACKRET_INTERN},
-        {-1, -1}};
-// PKZIP 2.04g
-const TPackErrorTable ZIP204Errors =
-    {
-        {1, IDS_PACKRET_FOPEN},
-        {2, IDS_PACKRET_CRC},
-        {3, IDS_PACKRET_CRC},
-        {4, IDS_PACKRET_MEMORY},
-        {5, IDS_PACKRET_MEMORY},
-        {6, IDS_PACKRET_MEMORY},
-        {7, IDS_PACKRET_MEMORY},
-        {8, IDS_PACKRET_MEMORY},
-        {9, IDS_PACKRET_MEMORY},
-        {10, IDS_PACKRET_MEMORY},
-        {11, IDS_PACKRET_MEMORY},
-        {12, IDS_PACKRET_PARAMS},
-        {13, IDS_PACKRET_FOPEN},
-        {14, IDS_PACKRET_DISK},
-        {15, IDS_PACKRET_DISK},
-        {16, IDS_PACKRET_PARAMS},
-        {17, IDS_PACKRET_PARAMS},
-        {18, IDS_PACKRET_FOPEN},
-        {255, IDS_PACKRET_BREAK},
-        {-1, -1}};
-// PKUNZIP 2.04g
-const TPackErrorTable UNZIP204Errors =
-    {
-        {1, IDS_PACKRET_WARNING},
-        {2, IDS_PACKRET_CRC},
-        {3, IDS_PACKRET_CRC},
-        {4, IDS_PACKRET_MEMORY},
-        {5, IDS_PACKRET_MEMORY},
-        {6, IDS_PACKRET_MEMORY},
-        {7, IDS_PACKRET_MEMORY},
-        {8, IDS_PACKRET_MEMORY},
-        {9, IDS_PACKRET_FOPEN},
-        {10, IDS_PACKRET_PARAMS},
-        {11, IDS_PACKRET_FOPEN},
-        {50, IDS_PACKRET_DISK},
-        {51, IDS_PACKRET_CRC},
-        {255, IDS_PACKRET_BREAK},
-        {-1, -1}};
-// ACE
-const TPackErrorTable ACEErrors =
-    {
-        {1, IDS_PACKRET_MEMORY},
-        {2, IDS_PACKRET_FOPEN},
-        {3, IDS_PACKRET_FOPEN},
-        {4, IDS_PACKRET_DISK},
-        {5, IDS_PACKRET_FOPEN},
-        {6, IDS_PACKRET_FOPEN},
-        {7, IDS_PACKRET_DISK},
-        {8, IDS_PACKRET_PARAMS},
-        {9, IDS_PACKRET_CRC},
-        {10, IDS_PACKRET_FATAL},
-        {11, IDS_PACKRET_FOPEN},
-        {255, IDS_PACKRET_BREAK2},
-        {-1, -1}};
 
 // Variables distinguished in the command line and the current directory when
 // launching an external program
@@ -298,19 +136,20 @@ const wchar_t* PACK_ARC_DOSNAME = L"ArchiveDOSFullName";
 const wchar_t* PACK_TGT_DOSPATH = L"TargetDOSPath";
 const wchar_t* PACK_LST_DOSNAME = L"ListDOSFullName";
 
-const wchar_t* PACK_EXE_JAR32 = L"Jar32bitExecutable";
-const wchar_t* PACK_EXE_JAR16 = L"Jar16bitExecutable";
-const wchar_t* PACK_EXE_RAR32 = L"Rar32bitExecutable";
-const wchar_t* PACK_EXE_RAR16 = L"Rar16bitExecutable";
-const wchar_t* PACK_EXE_ARJ32 = L"Arj32bitExecutable";
-const wchar_t* PACK_EXE_ARJ16 = L"Arj16bitExecutable";
-const wchar_t* PACK_EXE_ACE32 = L"Ace32bitExecutable";
-const wchar_t* PACK_EXE_ACE16 = L"Ace16bitExecutable";
-const wchar_t* PACK_EXE_LHA16 = L"Lha16bitExecutable";
-const wchar_t* PACK_EXE_UC216 = L"UC216bitExecutable";
-const wchar_t* PACK_EXE_ZIP32 = L"Zip32bitExecutable";
-const wchar_t* PACK_EXE_ZIP16 = L"Zip16bitExecutable";
-const wchar_t* PACK_EXE_UZP16 = L"Unzip16bitExecutable";
+// the archivers' program variables: common/PackerConfig.h's PackerPrograms (shared with the Qt frontend's menu)
+const wchar_t* PACK_EXE_JAR32 = sally::packers::PackerPrograms[0].variable;
+const wchar_t* PACK_EXE_JAR16 = sally::packers::PackerPrograms[1].variable;
+const wchar_t* PACK_EXE_RAR32 = sally::packers::PackerPrograms[2].variable;
+const wchar_t* PACK_EXE_RAR16 = sally::packers::PackerPrograms[3].variable;
+const wchar_t* PACK_EXE_ARJ32 = sally::packers::PackerPrograms[4].variable;
+const wchar_t* PACK_EXE_ARJ16 = sally::packers::PackerPrograms[5].variable;
+const wchar_t* PACK_EXE_ACE32 = sally::packers::PackerPrograms[6].variable;
+const wchar_t* PACK_EXE_ACE16 = sally::packers::PackerPrograms[7].variable;
+const wchar_t* PACK_EXE_LHA16 = sally::packers::PackerPrograms[8].variable;
+const wchar_t* PACK_EXE_UC216 = sally::packers::PackerPrograms[9].variable;
+const wchar_t* PACK_EXE_ZIP32 = sally::packers::PackerPrograms[10].variable;
+const wchar_t* PACK_EXE_ZIP16 = sally::packers::PackerPrograms[11].variable;
+const wchar_t* PACK_EXE_UZP16 = sally::packers::PackerPrograms[12].variable;
 
 // Menu in configuration
 
@@ -340,23 +179,25 @@ MENU_TEMPLATE_ITEM CmdCustomPackers[] =
 // Command
 CExecuteItem CmdCustomPackers[] =
     {
-        {PACK_EXE_JAR32, IDS_PACK_EXE_JAR32, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_JAR16, IDS_PACK_EXE_JAR16, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_RAR32, IDS_PACK_EXE_RAR32, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_RAR16, IDS_PACK_EXE_RAR16, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_ARJ32, IDS_PACK_EXE_ARJ32, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_ARJ16, IDS_PACK_EXE_ARJ16, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_ACE32, IDS_PACK_EXE_ACE32, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_ACE16, IDS_PACK_EXE_ACE16, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_LHA16, IDS_PACK_EXE_LHA16, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_UC216, IDS_PACK_EXE_UC216, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_ZIP32, IDS_PACK_EXE_ZIP32, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_ZIP16, IDS_PACK_EXE_ZIP16, EIF_VARIABLE | EIF_REPLACE_ALL},
-        {PACK_EXE_UZP16, IDS_PACK_EXE_UZP16, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[0].variable, sally::packers::PackerPrograms[0].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[1].variable, sally::packers::PackerPrograms[1].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[2].variable, sally::packers::PackerPrograms[2].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[3].variable, sally::packers::PackerPrograms[3].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[4].variable, sally::packers::PackerPrograms[4].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[5].variable, sally::packers::PackerPrograms[5].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[6].variable, sally::packers::PackerPrograms[6].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[7].variable, sally::packers::PackerPrograms[7].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[8].variable, sally::packers::PackerPrograms[8].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[9].variable, sally::packers::PackerPrograms[9].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[10].variable, sally::packers::PackerPrograms[10].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[11].variable, sally::packers::PackerPrograms[11].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
+        {sally::packers::PackerPrograms[12].variable, sally::packers::PackerPrograms[12].textId, EIF_VARIABLE | EIF_REPLACE_ALL},
         {EXECUTE_SEPARATOR, 0, 0},
         {EXECUTE_BROWSE, IDS_PACK_EXE_BROWSE, EIF_REPLACE_ALL | EIF_BROWSE_TEMPLATE | EIF_BROWSE_QUOTED},
         {EXECUTE_TERMINATOR, 0, 0},
 };
+static_assert(std::size(CmdCustomPackers) == std::size(sally::packers::PackerPrograms) + 3,
+              "every shared program variable has its row, then the separator, Browse and the terminator");
 
 /* used by the export_mnu.py script that generates salmenu.mnu for the
    Translator; keep synchronized with the array below...
@@ -378,16 +219,18 @@ MENU_TEMPLATE_ITEM ArgsCustomPackers[] =
 // Custom packers/unpackers
 CExecuteItem ArgsCustomPackers[] =
     {
-        {PACK_ARC_NAME, IDS_PACK_ARC_NAME, EIF_VARIABLE},
-        {PACK_ARC_FILE, IDS_PACK_ARC_FILE, EIF_VARIABLE},
-        {PACK_ARC_PATH, IDS_PACK_ARC_PATH, EIF_VARIABLE},
-        {PACK_LST_NAME, IDS_PACK_LST_NAME, EIF_VARIABLE},
+        {sally::packers::PackerArguments[0].variable, sally::packers::PackerArguments[0].textId, EIF_VARIABLE},
+        {sally::packers::PackerArguments[1].variable, sally::packers::PackerArguments[1].textId, EIF_VARIABLE},
+        {sally::packers::PackerArguments[2].variable, sally::packers::PackerArguments[2].textId, EIF_VARIABLE},
+        {sally::packers::PackerArguments[3].variable, sally::packers::PackerArguments[3].textId, EIF_VARIABLE},
         {EXECUTE_SEPARATOR, 0, 0},
-        {PACK_ARC_DOSNAME, IDS_PACK_ARC_DOSNAME, EIF_VARIABLE},
-        {PACK_ARC_DOSFILE, IDS_PACK_ARC_DOSFILE, EIF_VARIABLE},
-        {PACK_LST_DOSNAME, IDS_PACK_LST_DOSNAME, EIF_VARIABLE},
+        {sally::packers::PackerArguments[5].variable, sally::packers::PackerArguments[5].textId, EIF_VARIABLE},
+        {sally::packers::PackerArguments[6].variable, sally::packers::PackerArguments[6].textId, EIF_VARIABLE},
+        {sally::packers::PackerArguments[7].variable, sally::packers::PackerArguments[7].textId, EIF_VARIABLE},
         {EXECUTE_TERMINATOR, 0, 0},
 };
+static_assert(std::size(ArgsCustomPackers) == std::size(sally::packers::PackerArguments) + 1,
+              "every shared argument variable and separator has its row, then the terminator");
 
 //
 // ****************************************************************************
@@ -984,28 +827,9 @@ void CArchiverConfig::SetUnpackerExeFile(int index, const wchar_t* filename)
 // saves the configuration of a single entry into the registry
 BOOL CArchiverConfig::Save(int index, HKEY hKey)
 {
-    DWORD d;
-    BOOL ret = TRUE;
-    // save UID
-    d = GetArchiverUID(index);
-    if (ret)
-        ret &= SetValueW(hKey, SALAMANDER_PPC_UID, REG_DWORD, &d, sizeof(d));
-    // (saves the title) - because it is translated it can no longer be used for identification
-    //   of the archiver (UID is now used instead), there is no point in storing it
-    //  if (ret) ret &= SetValueW(hKey, SALAMANDER_PPC_TITLE, REG_SZ, GetArchiverTitle(index), -1);
-    // save the executable path
-    if (ret)
-        ret &= SetValueW(hKey, SALAMANDER_PPC_PACKEXE, REG_SZ, GetPackerExeFile(index), -1);
-    // save whether packer and unpacker are the same
-    d = ArchiverExesAreSame(index);
-    if (ret)
-        ret &= SetValueW(hKey, SALAMANDER_PPC_EXESAME, REG_DWORD, &d, sizeof(d));
-
-    // and if not, also store the path to the unpacker
-    if (!ArchiverExesAreSame(index))
-        if (ret)
-            ret &= SetValueW(hKey, SALAMANDER_PPC_UNPACKEXE, REG_SZ, GetUnpackerExeFile(index), -1);
-    return ret;
+    return sally::packers::SaveArchiverExecutable(*gRegistry, hKey, GetArchiverUID(index), GetPackerExeFile(index),
+                                                  ArchiverExesAreSame(index) ? nullptr : GetUnpackerExeFile(index))
+        .success;
 }
 
 // loads configuration of a single entry from the registry
@@ -1285,7 +1109,7 @@ std::wstring PackExpArcDosName(void* param)
                 SalPathAddBackslashW(directory);
                 const std::wstring baseName = directory + L"PACK";
                 std::wstring path;
-                DWORD randNum = (GetTickCount() & 0xFFF);
+                DWORD randNum = (SalGetTickCount() & 0xFFF);
                 while (1)
                 {
                     const std::wstring suffix = FormatStrW(L"%X", randNum);
@@ -1733,7 +1557,7 @@ void PackSetErrorHandler(BOOL (*handler)(HWND parent, const WORD errNum, ...))
 //
 // ****************************************************************************
 // BOOL PackExecute(HWND parent, const std::wstring &cmdLine, const std::wstring &currentDir,
-//                  TPackErrorTable *const errorTable)
+//                  const TPackReturnCode *errorTable)
 //
 //   Runs the external program given (including parameters) in cmdLine string
 //
@@ -1745,7 +1569,7 @@ void PackSetErrorHandler(BOOL (*handler)(HWND parent, const WORD errNum, ...))
 //        errorTable is a pointer to the return code table (if NULL, no table)
 
 BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& currentDir,
-                 TPackErrorTable* const errorTable)
+                 const TPackReturnCode* errorTable)
 {
     CALL_STACK_MESSAGE3("PackExecute(, %ls, %ls, ,)", cmdLine.c_str(), currentDir.c_str());
 
@@ -1851,7 +1675,7 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
     HCURSOR prevCrsr = SetCursor(LoadCursorW(NULL, (LPCWSTR)IDC_WAIT));
     // Wait for the external program to finish
     HANDLE objects[] = {processHandle};
-    DWORD start = GetTickCount();
+    DWORD start = SalGetTickCount();
     DWORD elapsed = 0;
 
     DWORD ret;
@@ -1884,7 +1708,7 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
                 DispatchMessageW(&msg);
             }
             // if the timeout has expired, stop
-            elapsed = GetTickCount() - start;
+            elapsed = SalGetTickCount() - start;
             if (PackWinTimeout > 0 && (int)elapsed >= PackWinTimeout)
             {
                 ret = WAIT_TIMEOUT;
@@ -1947,21 +1771,21 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
     if (ret == WAIT_FAILED)
     {
         const std::string message = "WaitForSingleObject: " + PackSystemErrorPresentation(GetLastError());
-        HANDLES(CloseHandle(processHandle));
+        SalCloseWaitable(processHandle);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, message.c_str());
     }
 
     // and find out how it ended - hopefully they all return 0 as success
     DWORD exitCode;
-    if (!GetExitCodeProcess(processHandle, &exitCode))
+    if (!gProcess->GetHandleExitCode(processHandle, exitCode).success)
     {
         const std::string message = "GetExitCodeProcess: " + PackSystemErrorPresentation(GetLastError());
-        HANDLES(CloseHandle(processHandle));
+        SalCloseWaitable(processHandle);
         return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_GENERAL, message.c_str());
     }
 
     // release handles of the process
-    HANDLES(CloseHandle(processHandle));
+    SalCloseWaitable(processHandle);
 
     SpawnResultRecord record{};
     if (!spawnResult.Read(record) || record.Outcome == SpawnOutcome::InvalidArguments)
@@ -1990,17 +1814,17 @@ BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& c
         }
         // find the corresponding text in the table
         int errorIndex;
-        for (errorIndex = 0; (*errorTable)[errorIndex][0] != -1 &&
-                             (*errorTable)[errorIndex][0] != (int)exitCode;
+        for (errorIndex = 0; errorTable[errorIndex].Code != -1 &&
+                             errorTable[errorIndex].Code != (int)exitCode;
              errorIndex++)
             ;
         // was it found?
-        if ((*errorTable)[errorIndex][0] == -1)
+        if (errorTable[errorIndex].Code == -1)
             return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN,
                                           PackErrorPresentation(command.c_str()).c_str(), PackErrorPresentation(LoadStrOwned(IDS_PACKRET_UNKNOWN).c_str()).c_str());
         else
             return (*PackErrorHandlerPtr)(parent, IDS_PACKERR_RETURN,
-                                          PackErrorPresentation(command.c_str()).c_str(), PackErrorPresentation(LoadStrOwned((*errorTable)[errorIndex][1]).c_str()).c_str());
+                                          PackErrorPresentation(command.c_str()).c_str(), PackErrorPresentation(LoadStrOwned(errorTable[errorIndex].Text).c_str()).c_str());
     }
     return TRUE;
 }

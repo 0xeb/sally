@@ -35,8 +35,6 @@ protected:
                     CSalamanderDirectoryAbstract* dir, CPluginDataInterfaceAbstract*& pluginData);
 };
 
-struct CISOImage::Track;
-
 struct CAudioTrack : CISOImage::Track
 {
 public:

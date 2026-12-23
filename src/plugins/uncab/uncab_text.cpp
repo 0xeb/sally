@@ -34,7 +34,7 @@ bool ProjectWideToCabBytes(const wchar_t* source, std::string& target)
 bool EqualCabBytesIgnoringCase(const char* left, const char* right)
 {
     return left != nullptr && right != nullptr &&
-           CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, left, -1, right, -1) ==
+           SalCompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, left, -1, right, -1) ==
                CSTR_EQUAL;
 }
 
@@ -43,7 +43,7 @@ bool EqualCabMemberNames(const std::wstring& left, const std::wstring& right) no
     if (left.size() > static_cast<size_t>((std::numeric_limits<int>::max)()) ||
         right.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
         return false;
-    return CompareStringOrdinal(left.c_str(), static_cast<int>(left.size()),
+    return SalCompareStringOrdinal(left.c_str(), static_cast<int>(left.size()),
                                 right.c_str(), static_cast<int>(right.size()), TRUE) == CSTR_EQUAL;
 }
 

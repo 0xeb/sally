@@ -248,7 +248,7 @@ void CFilesMap::SetAnchor(int x, int y)
     }
 
     BOOL updateNeeded = FALSE;
-    if (!(GetKeyState(VK_SHIFT) & 0x8000) && !(GetKeyState(VK_CONTROL) & 0x8000))
+    if (PaneBoxStartClears((GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_CONTROL) & 0x8000) != 0))
     {
         updateNeeded = (Panel->GetSelCount() != 0);
         int count = Panel->Dirs->Count + Panel->Files->Count;
@@ -423,123 +423,32 @@ void CFilesMap::SetPoint(int x, int y)
             if (item == NULL) // there were several crashes in CFilesMap::SetPoint; cause unknown
                 continue;     // this avoids a crash; at worst, selection will not work
 
-            BOOL inOld = PointInRect(col, row, oldRect);
-            if (inOld)
-            {
-                if (panelMode == vmBrief || panelMode == vmDetailed)
-                {
-                    int mx = col * Panel->ListBox->ItemWidth;
-                    int mw = item->Width;
-                    if (oldRectLeft > mx + mw)
-                        inOld = FALSE;
-                }
-                else if (panelMode == vmIcons || panelMode == vmThumbnails)
-                {
-                    int mw;
-                    int mh;
-                    if (panelMode == vmThumbnails)
-                    {
-                        mw = Panel->ListBox->ThumbnailWidth + 2;
-                        mh = Panel->ListBox->ThumbnailHeight + 2;
-                    }
-                    else
-                    {
-                        mw = GetIconSizePx(ICONSIZE_32);
-                        mh = GetIconSizePx(ICONSIZE_32);
-                    }
-                    int mx = col * Panel->ListBox->ItemWidth;
-                    mx += (Panel->ListBox->ItemWidth - mw) / 2;
-                    int my = row * Panel->ListBox->ItemHeight + 2;
-                    if (oldRectRight < mx || oldRectLeft > mx + mw ||
-                        oldRectBottom < my || oldRectTop > my + mh)
-                        inOld = FALSE;
-                }
-                else
-                {
-                    int mw = GetIconSizePx(ICONSIZE_48);
-                    int mh = GetIconSizePx(ICONSIZE_48);
-                    int mx = col * Panel->ListBox->ItemWidth + TILE_LEFT_MARGIN;
-                    int my = row * Panel->ListBox->ItemHeight + TileIconOffsetY(Panel->ListBox->ItemHeight, mh);
-                    if (oldRectRight < mx || oldRectLeft > mx + mw ||
-                        oldRectBottom < my || oldRectTop > my + mh)
-                        inOld = FALSE;
-                }
-            }
-            BOOL inNew = PointInRect(col, row, newRect);
-            if (inNew)
-            {
-                if (panelMode == vmBrief || panelMode == vmDetailed)
-                {
-                    int mx = col * Panel->ListBox->ItemWidth;
-                    int mw = item->Width;
-                    if (newRectLeft > mx + mw)
-                        inNew = FALSE;
-                }
-                else if (panelMode == vmIcons || panelMode == vmThumbnails)
-                {
-                    int mw;
-                    int mh;
-                    if (panelMode == vmThumbnails)
-                    {
-                        mw = Panel->ListBox->ThumbnailWidth + 2;
-                        mh = Panel->ListBox->ThumbnailHeight + 2;
-                    }
-                    else
-                    {
-                        mw = GetIconSizePx(ICONSIZE_32);
-                        mh = GetIconSizePx(ICONSIZE_32);
-                    }
-                    int mx = col * Panel->ListBox->ItemWidth;
-                    mx += (Panel->ListBox->ItemWidth - mw) / 2;
-                    int my = row * Panel->ListBox->ItemHeight + 2;
-                    if (newRectRight < mx || newRectLeft > mx + mw ||
-                        newRectBottom < my || newRectTop > my + mh)
-                        inNew = FALSE;
-                }
-                else
-                {
-                    int mw = GetIconSizePx(ICONSIZE_48);
-                    int mh = GetIconSizePx(ICONSIZE_48);
-                    int mx = col * Panel->ListBox->ItemWidth + TILE_LEFT_MARGIN;
-                    int my = row * Panel->ListBox->ItemHeight + TileIconOffsetY(Panel->ListBox->ItemHeight, mh);
-                    if (newRectRight < mx || newRectLeft > mx + mw ||
-                        newRectBottom < my || newRectTop > my + mh)
-                        inNew = FALSE;
-                }
-            }
+            // the box over the item, before and after the move (common/PaneSelection.h, shared with the Qt frontend)
+            const PaneBoxView view = panelMode == vmBrief        ? PaneBoxView::Brief
+                                     : panelMode == vmDetailed   ? PaneBoxView::Detailed
+                                     : panelMode == vmIcons      ? PaneBoxView::Icons
+                                     : panelMode == vmThumbnails ? PaneBoxView::Thumbnails
+                                                                 : PaneBoxView::Tiles;
+            const int squareWidth = panelMode == vmThumbnails ? Panel->ListBox->ThumbnailWidth + 2
+                                    : panelMode == vmIcons    ? GetIconSizePx(ICONSIZE_32)
+                                                              : GetIconSizePx(ICONSIZE_48);
+            const int squareHeight = panelMode == vmThumbnails ? Panel->ListBox->ThumbnailHeight + 2
+                                     : panelMode == vmIcons    ? GetIconSizePx(ICONSIZE_32)
+                                                               : GetIconSizePx(ICONSIZE_48);
+            const int filesTop = Panel->ListBox->FilesRect.top;
+            const BOOL inOld = PaneBoxCovers(view, {oldRectLeft, oldRectTop, oldRectRight, oldRectBottom}, filesTop, col, row,
+                                             Panel->ListBox->ItemWidth, Panel->ListBox->ItemHeight, item->Width,
+                                             squareWidth, squareHeight);
+            const BOOL inNew = PaneBoxCovers(view, {newRectLeft, newRectTop, newRectRight, newRectBottom}, filesTop, col, row,
+                                             Panel->ListBox->ItemWidth, Panel->ListBox->ItemHeight, item->Width,
+                                             squareWidth, squareHeight);
 
-            if (ctrl)
+            // entering selects, leaving unselects; with Ctrl both flip (common/PaneSelection.h)
+            const bool selected = PaneBoxStep(ctrl != FALSE, item->Selected != 0, inOld != FALSE, inNew != FALSE);
+            if (selected != (item->Selected != 0))
             {
-                if (!inOld && inNew)
-                {
-                    item->Selected = 1 - item->Selected;
-                    changed = TRUE;
-                }
-            }
-            else
-            {
-                if (item->Selected == 0 && !inOld && inNew)
-                {
-                    item->Selected = 1;
-                    changed = TRUE;
-                }
-            }
-
-            if (ctrl)
-            {
-                if (inOld && !inNew)
-                {
-                    item->Selected = 1 - item->Selected;
-                    changed = TRUE;
-                }
-            }
-            else
-            {
-                if (item->Selected == 1 && inOld && !inNew)
-                {
-                    item->Selected = 0;
-                    changed = TRUE;
-                }
+                item->Selected = selected ? 1 : 0;
+                changed = TRUE;
             }
         }
     }
@@ -693,6 +602,16 @@ void CFilesMap::DrawDragBox(POINT p)
 // CScrollPanel
 //
 
+// the view's family for the scroll's rules (common/PaneAutoScroll.h)
+static PaneAutoScrollView AutoScrollView(CViewModeEnum mode)
+{
+    if (mode == vmBrief)
+        return PaneAutoScrollView::Brief;
+    if (mode == vmDetailed)
+        return PaneAutoScrollView::Detailed;
+    return PaneAutoScrollView::Icons;
+}
+
 CScrollPanel::CScrollPanel()
 {
     Panel = NULL;
@@ -714,11 +633,13 @@ BOOL CScrollPanel::BeginScroll(BOOL scrollInside)
     }
 
     ScrollInside = scrollInside;
-    BeginScrollCounter = 0;
+    POINT cursor = {0, 0};
     if (ScrollInside)
-        GetCursorPos(&LastMousePoint);
-    ExistTimer = SetTimer(Panel->ListBox->HWindow, IDT_PANELSCROLL,
-                          Panel->GetViewMode() == vmBrief ? 200 : 100, NULL) != 0;
+        GetCursorPos(&cursor);
+    Ticks.Begin(ScrollInside != FALSE, cursor.x, cursor.y);
+    // the rules the Qt frontends share (common/PaneAutoScroll.h)
+    ExistTimer = SetTimer(Panel->ListBox->HWindow, IDT_PANELSCROLL, PaneAutoScrollInterval(AutoScrollView(Panel->GetViewMode())),
+                          NULL) != 0;
     if (ExistTimer)
         OnWMTimer();
     return ExistTimer;
@@ -738,67 +659,20 @@ void CScrollPanel::OnWMTimer()
 {
     POINT p;
     GetCursorPos(&p);
-
-    if (ScrollInside && LastMousePoint.x != p.x && LastMousePoint.y != p.y)
-    {
-        LastMousePoint = p;
-        BeginScrollCounter = 0;
+    if (!Ticks.Tick(p.x, p.y))
         return;
-    }
-    if (BeginScrollCounter < 1)
-    {
-        BeginScrollCounter++;
-        return;
-    }
 
     ScreenToClient(Panel->ListBox->HWindow, &p);
     int x = p.x;
     int y = p.y;
 
-    int xDelta = 0;
-    int yDelta = 0;
-
-    RECT filesRect = Panel->ListBox->FilesRect;
-    if (ScrollInside)
-    {
-        if (x >= filesRect.left && x < filesRect.right &&
-            y >= filesRect.top && y < filesRect.bottom)
-        {
-            int border = 35;
-
-            if (x < filesRect.left + border)
-                xDelta = -1;
-            else if (x > filesRect.right - border)
-                xDelta = 1;
-
-            if (Panel->GetViewMode() == vmDetailed)
-                xDelta *= (border / 2);
-
-            if (y < filesRect.top + border)
-                yDelta = -1;
-            else if (y > filesRect.bottom - border)
-                yDelta = 1;
-
-            if (Panel->GetViewMode() == vmIcons ||
-                Panel->GetViewMode() == vmThumbnails ||
-                Panel->GetViewMode() == vmTiles)
-                yDelta *= Panel->ListBox->ItemHeight / 4;
-        }
-    }
-    else
-    {
-        if (x < filesRect.left)
-            xDelta = x - filesRect.left;
-        else if (x > filesRect.right)
-            xDelta = x - filesRect.right;
-
-        if (y < filesRect.top)
-            yDelta = y - filesRect.top;
-        else if (y > filesRect.bottom)
-            yDelta = y - filesRect.bottom;
-    }
-
-    if (xDelta == 0 && yDelta == 0)
+    // the pointer's distance from the file area, then the bars' positions (common/PaneAutoScroll.h)
+    const RECT filesRect = Panel->ListBox->FilesRect;
+    const PaneAutoScrollView view = AutoScrollView(Panel->GetViewMode());
+    const PaneAutoScrollDelta delta = PaneAutoScrollDeltaAt(ScrollInside != FALSE, x, y,
+                                                            {filesRect.left, filesRect.top, filesRect.right, filesRect.bottom},
+                                                            view, Panel->ListBox->ItemHeight);
+    if (delta.x == 0 && delta.y == 0)
         return;
 
     BOOL showDragBox = FALSE;
@@ -810,67 +684,12 @@ void CScrollPanel::OnWMTimer()
 
     BOOL oldScrolling = Panel->ScrollingWindow;
     Panel->ScrollingWindow = TRUE;
-    switch (Panel->GetViewMode())
-    {
-    case vmBrief:
-    {
-        // Brief
-        if (xDelta != 0)
-        {
-            int leftColumn = Panel->ListBox->TopIndex / Panel->ListBox->EntireItemsInColumn;
-            int myDelta = 1;
-            if (abs(xDelta) > 20)
-                myDelta = 2;
-            if (abs(xDelta) > 50)
-                myDelta = 3;
-            int nPos = leftColumn + (xDelta < 0 ? -myDelta : myDelta);
-            Panel->ListBox->OnHScroll(SB_THUMBPOSITION, nPos);
-        }
-        break;
-    }
-
-    case vmDetailed:
-    {
-        // Detailed
-        if (xDelta != 0)
-        {
-            int mX;
-            mX = xDelta;
-            int nPos = Panel->ListBox->XOffset + mX;
-            Panel->ListBox->OnHScroll(SB_THUMBPOSITION, nPos);
-        }
-
-        if (yDelta != 0)
-        {
-            int mY;
-            mY = yDelta / 10;
-            if (mY == 0)
-                mY = yDelta < 0 ? -1 : 1;
-
-            int nPos = Panel->ListBox->TopIndex + mY;
-            Panel->ListBox->OnVScroll(SB_THUMBPOSITION, nPos);
-        }
-        break;
-    }
-
-    case vmIcons:
-    case vmThumbnails:
-    case vmTiles:
-    {
-        // Icons || Thumbnails
-        if (yDelta != 0)
-        {
-            int mY;
-            mY = yDelta * 2;
-            if (mY == 0)
-                mY = yDelta < 0 ? -1 : 1;
-
-            int nPos = Panel->ListBox->TopIndex + mY;
-            Panel->ListBox->OnVScroll(SB_THUMBPOSITION, nPos);
-        }
-        break;
-    }
-    }
+    const PaneAutoScrollStep step = PaneAutoScrollStepFor(view, delta, Panel->ListBox->TopIndex, Panel->ListBox->XOffset,
+                                                          Panel->ListBox->EntireItemsInColumn);
+    if (step.horizontal)
+        Panel->ListBox->OnHScroll(SB_THUMBPOSITION, step.hPos);
+    if (step.vertical)
+        Panel->ListBox->OnVScroll(SB_THUMBPOSITION, step.vPos);
     Panel->ScrollingWindow = oldScrolling;
     if (showDragBox)
         Panel->DrawDragBox(Panel->OldBoxPoint); // show the drag box again

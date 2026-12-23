@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ui/DetailedColumnWidths.h"
+#include "common/PaneSort.h" // PaneChangeSort
 #include "common/Win32TextCodec.h"
 #include "common/IChangeNotifier.h"
 #include "common/IFileSystem.h"
@@ -39,6 +41,8 @@ extern "C"
 #include "common/unicode/helpers.h"
 #include "common/unicode/NameRenderPolicy.h"
 #include "common/unicode/PanelPathPolicy.h"
+#include "common/ui/FileListLayout.h"
+#include "common/PaneRefresh.h"
 
 //
 // ****************************************************************************
@@ -60,9 +64,9 @@ void CFilesWindow::HandsOff(BOOL off)
             // flag now asks the wide path too instead of the CP_ACP mirror.
             gChangeNotifier->ChangeWatch(this, GetPathW(),
                                          MyGetDriveTypeW(GetPathW()) == DRIVE_REMOVABLE);
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
             RefreshDiskFreeSpace(TRUE, TRUE);
         }
@@ -123,90 +127,60 @@ void CFilesWindow::Execute(int index)
                 const std::wstring oleName = fullName;
 
                 HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-                // wide: request the wide COM interface directly - link->GetPath()
-                // otherwise narrows the shortcut's resolved TARGET path via its own internal
-                // CP_ACP conversion, independent of the oleName fix above (audit A7, which only
-                // covers the shortcut FILE's own path). A target path with characters outside the
-                // current ANSI code page collapsed to a best-fit '?' string, breaking navigation
-                // and archive-opening for it.
-                IShellLinkW* link;
-                if (CoCreateInstance(CLSID_ShellLink, NULL,
-                                     CLSCTX_INPROC_SERVER, IID_IShellLinkW,
-                                     (LPVOID*)&link) == S_OK)
+                ShortcutInfo shortcut;
+                if (gShell->ReadShortcut(oleName.c_str(), shortcut).success)
                 {
-                    IPersistFile* fileInt;
-                    if (link->QueryInterface(IID_IPersistFile, (LPVOID*)&fileInt) == S_OK)
-                    {
-                        if (fileInt->Load(oleName.c_str(), STGM_READ) == S_OK)
+                    if (!shortcut.target.empty())
+                    {                                     // the obtained path will be used for accessibility test, after Resolve it may change
+                        fullName = shortcut.target;
+                        err = CheckPath(FALSE, fullName.c_str()); // shortcut targets are full paths
+                        if (err != ERROR_USER_TERMINATED)   // if user didn't press ESC, ignore the error
                         {
-                            WIN32_FIND_DATAW data;
-                            if (GetShellLinkPathOwned(link, SLGP_UNCPRIORITY, fullName, &data))
-                            {                                     // the obtained path will be used for accessibility test, after Resolve it may change
-                                err = CheckPath(FALSE, fullName.c_str()); // shortcut targets are full paths
-                                if (err != ERROR_USER_TERMINATED)   // if user didn't press ESC, ignore the error
+                            err = ERROR_SUCCESS; // Resolve may change the path, then we check again
+                        }
+                    }
+                    if (err == ERROR_SUCCESS)
+                    {
+                        if (gShell->ResolveShortcut(oleName.c_str(), HWindow, shortcut).success)
+                        {
+                            if (!shortcut.target.empty())
+                            {
+                                // final form of fullName - verify that full path
+                                fullName = shortcut.target;
+                                err = CheckPath(TRUE, fullName.c_str());
+                                if (err == ERROR_SUCCESS)
                                 {
-                                    err = ERROR_SUCCESS; // Resolve may change the path, then we check again
+                                    DWORD attr = gFileSystem->GetFileAttributes(fullName.c_str());
+                                    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+                                    {
+                                        linkIsDir = TRUE; // OK we try change-path-to-disk
+                                    }
+                                    else
+                                    {
+                                        linkIsFile = TRUE; // OK we check if it's an archive
+                                    }
                                 }
                             }
-                            if (err == ERROR_SUCCESS)
+                            else // links directly to servers, we can try to open them in Network plugin (Nethood)
                             {
-                                if (link->Resolve(HWindow, SLR_ANY_MATCH | SLR_UPDATE) == NOERROR)
+                                if (Plugins.GetFirstNethoodPluginFSName(&netFSName))
                                 {
-                                    if (GetShellLinkPathOwned(link, SLGP_UNCPRIORITY, fullName, &data))
-                                    {
-                                        // final form of fullName - verify that full path
-                                        err = CheckPath(TRUE, fullName.c_str());
-                                        if (err == ERROR_SUCCESS)
-                                        {
-                                            DWORD attr = gFileSystem->GetFileAttributes(fullName.c_str()); // data.dwFileAttributes is not filled here
-                                            if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
-                                            {
-                                                linkIsDir = TRUE; // OK we try change-path-to-disk
-                                            }
-                                            else
-                                            {
-                                                linkIsFile = TRUE; // OK we check if it's an archive
-                                            }
-                                        }
-                                    }
-                                    else // links directly to servers, we can try to open them in Network plugin (Nethood)
-                                    {
-                                        if (Plugins.GetFirstNethoodPluginFSName(&netFSName))
-                                        {
-                                            if (!GetShellLinkPathOwned(link, SLGP_RAWPATH, fullName))
-                                            { // path is not stored in the link as text, only as an ID list
-                                                fullName.clear();
-                                                ITEMIDLIST* pidl;
-                                                if (link->GetIDList(&pidl) == S_OK && pidl != NULL)
-                                                { // get the ID list and ask for the name of its last item, expect "\\\\server"
-                                                    IMalloc* alloc;
-                                                    if (SUCCEEDED(CoGetMalloc(1, &alloc)))
-                                                    {
-                                                        if (!GetSHObjectNameOwned(pidl, SHGDN_FORPARSING | SHGDN_FORADDRESSBAR, fullName))
-                                                            fullName.clear();
-                                                        if (alloc->DidAlloc(pidl) == 1)
-                                                            alloc->Free(pidl);
-                                                        alloc->Release();
-                                                    }
-                                                }
-                                            }
-                                            if (fullName.size() >= 2 && fullName[0] == L'\\' && fullName[1] == L'\\' &&
-                                                (fullName.size() == 2 || fullName[2] != L'\\'))
-                                            { // we check if it's a link to a server (path contains "\\\\server")
-                                                const size_t backslash = fullName.find(L'\\', 2);
-                                                if (backslash == std::wstring::npos || backslash + 1 == fullName.size())
-                                                    linkIsNet = TRUE; // OK let's try change-path-to-FS
-                                            }
-                                        }
+                                    // the path may be stored in the link only as an ID list: then its
+                                    // shell item name is expected to be "\\server"
+                                    fullName = !shortcut.rawTarget.empty() ? shortcut.rawTarget : shortcut.itemName;
+                                    if (fullName.size() >= 2 && fullName[0] == L'\\' && fullName[1] == L'\\' &&
+                                        (fullName.size() == 2 || fullName[2] != L'\\'))
+                                    { // we check if it's a link to a server (path contains "\\\\server")
+                                        const size_t backslash = fullName.find(L'\\', 2);
+                                        if (backslash == std::wstring::npos || backslash + 1 == fullName.size())
+                                            linkIsNet = TRUE; // OK let's try change-path-to-FS
                                     }
                                 }
-                                else
-                                    err = ERROR_USER_TERMINATED; // in Windows "Missing Shortcut"
                             }
                         }
-                        fileInt->Release();
+                        else
+                            err = ERROR_USER_TERMINATED; // in Windows "Missing Shortcut"
                     }
-                    link->Release();
                 }
                 SetCursor(oldCur);
             }
@@ -260,7 +234,7 @@ void CFilesWindow::Execute(int index)
                 return;
             }
 
-            UserWorkedOnThisPath = TRUE;
+            UserWorkedOnThisPath.Mark();
 
             // the ExecuteAssociation below can change the panel path during recursive
             // calls (it contains a message loop), so we store the full file name here
@@ -290,8 +264,9 @@ void CFilesWindow::Execute(int index)
             CFileData* dir = &Dirs->At(index);
             if (index == 0 && wcscmp(dir->Name, L"..") == 0) // ".. <Up>"
             {
-                std::wstring prevDir;
-                if (!CutDirectoryW(path, &prevDir))
+                // common/PaneNavigation.h: the parent and the directory left (the caret goes on it)
+                const std::optional<PaneUpTarget> up = PathUpTarget(PathFlavor::Windows, path);
+                if (!up)
                 {
                     if (path.size() >= 2 && path[0] == L'\\' && path[1] == L'\\')
                     {
@@ -317,10 +292,11 @@ void CFilesWindow::Execute(int index)
                     EndStopRefresh();
                     return; // nothing to shorten or we're already on Nethood path
                 }
+                path = up->parent;
                 int topIndex; // next top index, -1 -> invalid
                 if (!TopIndexMem.FindAndPop(path.c_str(), topIndex))
                     topIndex = -1;
-                if (!ChangePathToDisk(HWindow, path.c_str(), topIndex, prevDir.c_str()))
+                if (!ChangePathToDisk(HWindow, path.c_str(), topIndex, up->focusName.c_str()))
                 { // failed to shorten the path - long jump
                     TopIndexMem.Clear();
                 }
@@ -398,7 +374,7 @@ void CFilesWindow::Execute(int index)
         {
             if (index >= Dirs->Count)
             {
-                UserWorkedOnThisPath = TRUE;
+                UserWorkedOnThisPath.Mark();
                 ExecuteFromArchive(index); // file
             }
             else // directory
@@ -517,24 +493,14 @@ void CFilesWindow::ChangeSortType(CSortType newType, BOOL reverse, BOOL force)
 {
     CALL_STACK_MESSAGE3("CFilesWindow::ChangeSortType(%d, %d)", newType, reverse);
     if (MainWindow && MainWindow->FolderTrees && MainWindow->FolderTrees->ChangeSort(this, newType, reverse != FALSE, force != FALSE)) return;
-    if (!force && SortType == newType && !reverse)
+    // the new order (common/PaneSort.h, shared with the Qt frontend)
+    PaneSortOptions order;
+    order.type = SortType;
+    order.reverse = ReverseSort != FALSE;
+    if (!PaneChangeSort(order, newType, reverse != FALSE, force != FALSE))
         return;
-    if (SortType != newType)
-    {
-        SortType = newType;
-        ReverseSort = FALSE;
-
-        //    EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);    // only when sorting changes  // commented out, not sure why it's here: Petr
-    }
-    else
-    {
-        if (reverse)
-        {
-            ReverseSort = !ReverseSort;
-
-            //      EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);  // only when sorting changes  // commented out, not sure why it's here: Petr
-        }
-    }
+    SortType = order.type;
+    ReverseSort = order.reverse ? TRUE : FALSE;
 
     CancelUI(); // sorting this listing must not end the opposite Tree's search
 
@@ -704,14 +670,14 @@ BOOL CFilesWindow::ChangeToFixedDrive(HWND parent, BOOL* noChange, BOOL refreshL
         sysDirW.length() >= 2 && sysDirW[1] == L':')
     {
         root[0] = sysDirW[0];
-        if (GetDriveTypeW(root) == DRIVE_FIXED)
+        if (gFileSystem->QueryDriveType(root) == DRIVE_FIXED)
         {
             TopIndexMem.Clear(); // long jump
             return ChangePathToDisk(parent, root, -1, NULL, noChange, refreshListBox, canForce,
                                     FALSE, failReason, TRUE, tryCloseReason);
         }
     }
-    DWORD disks = GetLogicalDrives();
+    DWORD disks = gFileSystem->QueryLogicalDrives();
     disks >>= 2; // skip A: and B:, during floppy formatting they sometimes become DRIVE_FIXED
     wchar_t d = 'C';
     while (d <= 'Z')
@@ -719,7 +685,7 @@ BOOL CFilesWindow::ChangeToFixedDrive(HWND parent, BOOL* noChange, BOOL refreshL
         if (disks & 1)
         {
             root[0] = d;
-            if (GetDriveTypeW(root) == DRIVE_FIXED)
+            if (gFileSystem->QueryDriveType(root) == DRIVE_FIXED)
             {
                 TopIndexMem.Clear(); // long jump
                 return ChangePathToDisk(parent, root, -1, NULL, noChange, refreshListBox, canForce,
@@ -751,31 +717,22 @@ void CFilesWindow::ConnectNet(BOOL readOnlyUNC, const wchar_t* netRootPath, BOOL
 
     BeginStopRefresh(); // snooper takes a break
 
-    DWORD disks = changeToNewDrive || newlyMappedDrive != NULL ? GetLogicalDrives() : 0;
+    DWORD disks = changeToNewDrive || newlyMappedDrive != NULL ? gFileSystem->QueryLogicalDrives() : 0;
 
     BOOL success;
     const wchar_t* netPath = netRootPath == NULL ? GetPathW() : netRootPath;
     if (netPath[0] == L'\\' && netPath[1] == L'\\') // UNC path
     {
-        CONNECTDLGSTRUCTW cs;
-        cs.cbStructure = sizeof(cs);
-        cs.hwndOwner = HWindow;
-        NETRESOURCEW nr;
-        memset(&nr, 0, sizeof(nr));
         std::wstring root = GetRootPath(netPath);
         root.resize(root.length() - 1);
-        nr.lpRemoteName = const_cast<wchar_t*>(root.c_str());
-        nr.dwType = RESOURCETYPE_DISK;
-        cs.lpConnRes = &nr;
-        cs.dwFlags = readOnlyUNC ? CONNDLG_RO_PATH : CONNDLG_USE_MRU;
-        success = WNetConnectionDialog1W(&cs) == WN_SUCCESS;
+        success = gNetworkResources->ShowConnectDialog(HWindow, root.c_str(), readOnlyUNC != FALSE);
     }
     else
-        success = WNetConnectionDialog(HWindow, RESOURCETYPE_DISK) == NO_ERROR;
+        success = gNetworkResources->ShowConnectDialog(HWindow, NULL, false);
 
     if ((changeToNewDrive || newlyMappedDrive != NULL) && success)
     {
-        disks = (GetLogicalDrives() ^ disks);
+        disks = (gFileSystem->QueryLogicalDrives() ^ disks);
         if (disks != 0)
         {
             wchar_t d = L'A';
@@ -1083,9 +1040,9 @@ BOOL CFilesWindow::SelectViewTemplate(int templateIndex, BOOL canRefreshPath,
             RefreshListBox(0, -1, FocusedIndex, FALSE, FALSE);
 
             // perform a hard refresh
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
         }
         else
@@ -1224,9 +1181,9 @@ BOOL CFilesWindow::PrepareCloseCurrentPath(HWND parent, BOOL canForce, BOOL canD
                 // critical shutdown (it's fast and not confusing for the user with unnecessary questions)
                 if (!someFilesChanged || !CriticalShutdown)
                 {
-                    SetEvent(ExecuteAssocEvent); // start file cleanup
+                    SalSetEvent(ExecuteAssocEvent); // start file cleanup
                     DiskCache.WaitForIdle();
-                    ResetEvent(ExecuteAssocEvent); // finish file cleanup
+                    SalResetEvent(ExecuteAssocEvent); // finish file cleanup
                 }
             }
             AssocUsed = FALSE;
@@ -1376,12 +1333,10 @@ void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOO
     {
         if (!cancel)
         {
-            if (UserWorkedOnThisPath)
+            if (UserWorkedOnThisPath.Leave(newPathIsTheSame != FALSE))
             {
                 // HICON hIcon = GetFileOrPathIconAuxW(path, FALSE, TRUE); // we retrieve the icon
                 MainWindow->DirHistoryAddPathUnique(0, GetPathW(), NULL, NULL /*hIcon*/, NULL, NULL);
-                if (!newPathIsTheSame)
-                    UserWorkedOnThisPath = FALSE;
             }
 
             if (!newPathIsTheSame)
@@ -1404,12 +1359,8 @@ void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOO
         {
             if (!cancel)
             {
-                if (UserWorkedOnThisPath)
-                {
+                if (UserWorkedOnThisPath.Leave(newPathIsTheSame != FALSE))
                     MainWindow->DirHistoryAddPathUnique(1, GetZIPArchive(), GetZIPPath(), NULL, NULL, NULL);
-                    if (!newPathIsTheSame)
-                        UserWorkedOnThisPath = FALSE;
-                }
 
                 if (!newPathIsTheSame)
                 {
@@ -1454,12 +1405,10 @@ void CFilesWindow::CloseCurrentPath(HWND parent, BOOL cancel, BOOL detachFS, BOO
                     std::wstring buf;
                     if (GetPluginFS()->GetCurrentPathW(buf))
                     {
-                        if (UserWorkedOnThisPath)
+                        if (UserWorkedOnThisPath.Leave(newPathIsTheSame != FALSE))
                         {
                             MainWindow->DirHistoryAddPathUnique(2, GetPluginFS()->GetPluginFSName(), buf.c_str(), NULL,
                                                                 GetPluginFS()->GetInterface(), GetPluginFS());
-                            if (!newPathIsTheSame)
-                                UserWorkedOnThisPath = FALSE;
                         }
                         if (!newPathIsTheSame)
                         {
@@ -1613,10 +1562,10 @@ void CFilesWindow::InvalidateChangesInPanelWeHaveNewListing()
 {
     NeedRefreshAfterEndOfSM = FALSE;
     NeedRefreshAfterIconsReading = FALSE;
-    HANDLES(EnterCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Enter();
     RefreshAfterEndOfSMTime = MyTimeCounter++;
     RefreshAfterIconsReadingTime = MyTimeCounter++;
-    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Leave();
     PluginFSNeedRefreshAfterEndOfSM = FALSE;
     NeedIconOvrRefreshAfterIconsReading = FALSE;
     if (IconOvrRefreshTimerSet)
@@ -1624,11 +1573,10 @@ void CFilesWindow::InvalidateChangesInPanelWeHaveNewListing()
         KillTimer(HWindow, IDT_ICONOVRREFRESH);
         IconOvrRefreshTimerSet = FALSE;
     }
-    if (InactiveRefreshTimerSet)
+    if (InactiveRefresh.CancelTimer())
     {
         //    TRACE_I("Have new listing, so killing INACTIVEREFRESH timer");
         KillTimer(HWindow, IDT_INACTIVEREFRESH);
-        InactiveRefreshTimerSet = FALSE;
     }
 }
 
@@ -1893,21 +1841,13 @@ BOOL CFilesWindow::ChangePathToDiskImpl(HWND parent, const wchar_t* path, int su
             if (!closeCalled)
             { // executed only during the first pass, so we can use "Is(ptDisk)" and "GetPathW()"
                 BOOL samePath = (Is(ptDisk) && IsTheSamePath(GetPathW(), changedPath.c_str()));
-                BOOL oldCanAddToDirHistory;
-                if (samePath)
-                {
-                    // we won't record the closed path (to avoid adding it just because of a change-dir to the same path)
-                    oldCanAddToDirHistory = MainWindow->CanAddToDirHistory;
-                    MainWindow->CanAddToDirHistory = FALSE;
-                }
+                // we won't record the closed path (to avoid adding it just because of a change-dir to the same path)
+                WorkedPathRecording::Pause samePathPause(MainWindow->CanAddToDirHistory, samePath != FALSE);
 
                 CloseCurrentPath(parent, FALSE, detachFS, samePath, isRefresh, !samePath); // success, we switch to the new path
 
-                if (samePath)
-                {
-                    // return to the original path-history mode
-                    MainWindow->CanAddToDirHistory = oldCanAddToDirHistory;
-                }
+                // return to the original path-history mode
+                samePathPause.End();
 
                 // we hide the throbber and security icon; we don't need them on a disk
                 if (DirectoryLine != NULL)
@@ -1932,7 +1872,7 @@ BOOL CFilesWindow::ChangePathToDiskImpl(HWND parent, const wchar_t* path, int su
             cannotList = !CommonRefresh(parent, suggestedTopIndex, suggestedFocusName, refreshListBox, TRUE, isRefresh);
             if (isRefresh && !cannotList && GetMonitorChanges() && !AutomaticRefresh)
             {                                                                                                                // auto-refresh failure; we verify whether the directory displayed in the panel is being deleted (happened to me while deleting through the network from another machine) ... If ignored, the panel will never refresh (because auto-refresh is broken)
-                Sleep(400);                                                                                                  // we take a break, so the deletion can proceed (so the directory becomes deleted enough to become unlistable)
+                SalSleep(400);                                                                                                  // we take a break, so the deletion can proceed (so the directory becomes deleted enough to become unlistable)
                                                                                                                              //        TRACE_I("Calling CommonRefresh again... (unable to receive change notifications, first listing was OK, but maybe current directory is being deleted)");
                 cannotList = !CommonRefresh(parent, suggestedTopIndex, suggestedFocusName, refreshListBox, TRUE, isRefresh); // repeat the listing; this one should fail
             }
@@ -1965,12 +1905,12 @@ BOOL CFilesWindow::ChangePathToDiskImpl(HWND parent, const wchar_t* path, int su
                         if (gEnvironment->GetWindowsDirectory(sysDir).success && sysDir.length() >= 2 && sysDir[1] == L':')
                         {
                             root[0] = sysDir[0];
-                            if (GetDriveTypeW(root) == DRIVE_FIXED)
+                            if (gFileSystem->QueryDriveType(root) == DRIVE_FIXED)
                                 done = TRUE;
                         }
                         if (!done)
                         {
-                            DWORD disks = GetLogicalDrives();
+                            DWORD disks = gFileSystem->QueryLogicalDrives();
                             disks >>= 2; // skip A: and B:, during floppy formatting they sometimes become DRIVE_FIXED
                             wchar_t d = 'C';
                             while (d <= 'Z')
@@ -1978,7 +1918,7 @@ BOOL CFilesWindow::ChangePathToDiskImpl(HWND parent, const wchar_t* path, int su
                                 if (disks & 1)
                                 {
                                     root[0] = d;
-                                    if (GetDriveTypeW(root) == DRIVE_FIXED)
+                                    if (gFileSystem->QueryDriveType(root) == DRIVE_FIXED)
                                         break; // we have our "escape drive"
                                 }
                                 disks >>= 1;
@@ -2006,7 +1946,7 @@ BOOL CFilesWindow::ChangePathToDiskImpl(HWND parent, const wchar_t* path, int su
                     suggestedTopIndex = -1;
                     suggestedFocusName = NULL;
                     // the "new" path is changing (UserWorkedOnThisPath==TRUE may have survived in CloseCurrentPath)
-                    UserWorkedOnThisPath = FALSE;
+                    UserWorkedOnThisPath.Forget();
                     // we try listing the adjusted path
                     goto _TRY_AGAIN;
                 }
@@ -2335,7 +2275,7 @@ BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t
                 // apply optimized adding to 'newArchiveDir'
                 newArchiveDir->AllocAddCache();
 
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                 CPluginDataInterfaceAbstract* pluginData = NULL;
                 CPluginData* plugin = NULL;
                 if (!nullFile)
@@ -2351,7 +2291,7 @@ BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t
 
                     if (!nullFile)
                         DestroySafeWaitWindow();
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
                     if (UseSystemIcons || UseThumbnails)
                         SleepIconCacheThread();
@@ -2449,7 +2389,7 @@ BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t
                 else
                 {
                     DestroySafeWaitWindow(); // nullFile must be FALSE, so the check is omitted...
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                     TRACE_IW(L"Unable to open file " << archive << L".");
                     archiveOwner.reset();
                     if (failReason != NULL)
@@ -2499,7 +2439,7 @@ BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t
                     const FileResult timeResult = gFileSystem->GetHandleFileTime(file, NULL, NULL, &currentArchiveDate);
                     BOOL change = (err != NO_ERROR ||                                     // unable to retrieve size
                                    !timeResult.success ||                                  // unable to get date & time
-                                   CompareFileTime(&currentArchiveDate, &zipArchiveDate) != 0 || // date & time differ
+                                   SalCompareFileTime(&currentArchiveDate, &zipArchiveDate) != 0 || // date & time differ
                                    !IsSameZIPArchiveSize(archiveSize));                   // file size differs
                     archiveDate = currentArchiveDate;
                     HANDLES_REMOVE(file, __htFile, "IFileSystem::CloseHandle");
@@ -2596,7 +2536,7 @@ BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t
         if (!sameArch)
         {
             // the "new" path is changing (UserWorkedOnThisPath==TRUE may have survived in CloseCurrentPath)
-            UserWorkedOnThisPath = FALSE;
+            UserWorkedOnThisPath.Forget();
         }
     }
 
@@ -2638,11 +2578,8 @@ BOOL CFilesWindow::ChangePathToArchiveImpl(const wchar_t* archive, const wchar_t
     // path (happens only when focusing a file)
     if (sameArch && GetArchiveDir()->SalDirStrCmp(currentPath.c_str(), GetZIPPath()) != 0)
     {
-        if (UserWorkedOnThisPath)
-        {
+        if (UserWorkedOnThisPath.Leave())
             MainWindow->DirHistoryAddPathUnique(1, GetZIPArchive(), currentPath.c_str(), NULL, NULL, NULL);
-            UserWorkedOnThisPath = FALSE;
-        }
 
         // we're leaving the path
         HiddenNames.Clear();  // release hidden names
@@ -3069,7 +3006,7 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
                         // create a new object for the contents of the current file system path
                         auto fsOwner = std::make_unique<CSalamanderDirectory>(TRUE);
                         CSalamanderDirectory* newFSDir = fsOwner.get();
-                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                         CPluginDataInterfaceAbstract* pluginData;
                         int pluginIconsType;
                         std::wstring* cutFileName = canFocusFileName && suggestedFocusName == NULL ? &cutFileNameValue : NULL; // focus the file only if no other focus is proposed
@@ -3198,8 +3135,7 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
 
                             ok = TRUE;
                         }
-                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
-
+                        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                     }
                     else
                         TRACE_I("Plugin has refused to open FS (maybe it even does not start).");
@@ -3278,7 +3214,7 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
         }
 
         // attempt to change the path on the current FS
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
         CPluginDataInterfaceAbstract* pluginData;
         int pluginIconsType;
@@ -3308,11 +3244,10 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
                 // so DirHistoryAddPathUnique hasn't been called yet)
                 if (currentPathOK && (!samePath || samePath && shorterPath)) // the path has changed
                 {
-                    if (UserWorkedOnThisPath)
+                    if (UserWorkedOnThisPath.Leave())
                     {
                         MainWindow->DirHistoryAddPathUnique(2, currentPathFSName.c_str(), currentPath.c_str(), NULL,
                                                             GetPluginFS()->GetInterface(), GetPluginFS());
-                        UserWorkedOnThisPath = FALSE;
                     }
                     // leaving the path
                     HiddenNames.Clear();  // release hidden names
@@ -3443,11 +3378,10 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
                 // so DirHistoryAddPathUnique hasn't been called yet)
                 if (currentPathOK && shorterPath) // if shorterPath is FALSE, the path didn't change...
                 {
-                    if (UserWorkedOnThisPath)
+                    if (UserWorkedOnThisPath.Leave())
                     {
                         MainWindow->DirHistoryAddPathUnique(2, currentPathFSName.c_str(), currentPath.c_str(), NULL,
                                                             GetPluginFS()->GetInterface(), GetPluginFS());
-                        UserWorkedOnThisPath = FALSE;
                     }
                     // leaving the path
                     HiddenNames.Clear();  // release hidden names
@@ -3522,7 +3456,7 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
                 // SetValidFileData(VALID_DATA_ALL_FS_ARC);   // keep the current value, no reason to change it
                 CommonRefresh(HWindow, -1, NULL, TRUE, TRUE, isRefresh);
 
-                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
                 ChangeToRescuePathOrFixedDrive(HWindow, NULL, refreshListBox, FALSE, FSTRYCLOSE_CHANGEPATHFAILURE);
 
@@ -3535,7 +3469,7 @@ BOOL CFilesWindow::ChangePathToPluginFSImpl(const wchar_t* fsName, const wchar_t
             }
         }
 
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
         EndStopRefresh();
         if (setWait)
@@ -3713,7 +3647,7 @@ BOOL CFilesWindow::ChangePathToDetachedFSImpl(int fsIndex, int suggestedTopIndex
         // create a new object for the file system contents of the current path
         CSalamanderDirectory* newFSDir = new CSalamanderDirectory(TRUE);
         BOOL closeDetachedFS = FALSE;
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
         CPluginDataInterfaceAbstract* pluginData;
         int pluginIconsType;
         std::wstring* cutFileName = canFocusFileName && suggestedFocusName == NULL ? &cutFileNameValue : NULL; // focus the file only if no other focus is proposed
@@ -3784,7 +3718,7 @@ BOOL CFilesWindow::ChangePathToDetachedFSImpl(int fsIndex, int suggestedTopIndex
                 *failReason = CHPPFR_INVALIDPATH;
             closeDetachedFS = TRUE;
         }
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         if (!ok)
         {
             delete newFSDir;
@@ -3920,7 +3854,7 @@ void GetCommonFileTypeStr(wchar_t* buf, int* resLen, const wchar_t* ext)
     if (ext[0] != L'\0' && wcschr(ext, L' ') == NULL)
     {
         std::wstring uppercaseExt = ext;
-        CharUpperBuffW(uppercaseExt.data(), static_cast<DWORD>(uppercaseExt.length()));
+        SalCharUpperBuff(uppercaseExt.data(), static_cast<DWORD>(uppercaseExt.length()));
         // 'buf' is wchar_t* (see this function's signature) and the format is
         // now wide, so this is the wide printf.
         *resLen = _snwprintf_s(buf, TRANSFER_BUFFER_MAX, _TRUNCATE, CommonFileTypeName2.c_str(), uppercaseExt.c_str());
@@ -3999,24 +3933,21 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
         max.cy = act.cy;
         CaretHeight = (short)act.cy;
 
-        max.cx += 2 * GetIconSizePx(ICONSIZE_16);
-        // minimal width (e.g., for an empty panel) so the user can hit UpDir
-        if (max.cx < 4 * GetIconSizePx(ICONSIZE_16))
-            max.cx = 4 * GetIconSizePx(ICONSIZE_16);
+        // the widest name and two icons, at least four (an empty panel's ".." stays clickable);
+        // the text and four, at least an icon and one (common/PaneViewport.h)
+        int width, height;
+        PaneBriefItemSize(max.cx, max.cy, GetIconSizePx(ICONSIZE_16), width, height);
+        max.cx = width;
+        max.cy = height;
         Columns[0].Width = max.cx; // width of the 'Name' column
-        max.cy += 4;
-        if (max.cy < GetIconSizePx(ICONSIZE_16) + 1)
-            max.cy = GetIconSizePx(ICONSIZE_16) + 1;
         ListBox->SetItemWidthHeight(max.cx, max.cy);
         break;
     }
 
     case vmIcons:
     {
-        int w = GetIconSizePx(ICONSIZE_32);
-        int h = GetIconSizePx(ICONSIZE_32);
-        w += Configuration.IconSpacingHorz;
-        h += Configuration.IconSpacingVert;
+        int w, h; // the icon and the spacings (common/PaneGrid.h)
+        PaneIconsItemSize(GetIconSizePx(ICONSIZE_32), Configuration.IconSpacingHorz, Configuration.IconSpacingVert, w, h);
         ListBox->SetItemWidthHeight(w, h);
         break;
     }
@@ -4033,14 +3964,9 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
 
     case vmTiles:
     {
-        int w = GetIconSizePx(ICONSIZE_48);
-        int h = GetIconSizePx(ICONSIZE_48);
-        if (w < 48)
-            w = 48; // for 32x32 the width was insufficient
-        w += (int)(2.5 * (double)w);
-        h += Configuration.TileSpacingVert;
-        int textH = 3 * FontCharHeight + 4;
-        ListBox->SetItemWidthHeight(w, max(textH, h));
+        int w, h; // common/PaneGrid.h, shared with the Qt frontend
+        PaneTilesItemSize(GetIconSizePx(ICONSIZE_48), Configuration.TileSpacingVert, FontCharHeight, w, h);
+        ListBox->SetItemWidthHeight(w, h);
         break;
     }
 
@@ -4125,7 +4051,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
         if (computeDate && (totalCount > 20))
         {
             // determine whether we can estimate the widths
-            if (GetLocaleInfoW(LOCALE_USER_DEFAULT, LOCALE_SSHORTDATE, text, 50) != 0)
+            if (SalGetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_SSHORTDATE, text, 50) != 0)
             {
                 // check if the date format contains words (dddd || MMMM),
                 // which would be rendered as text: (Monday || May)
@@ -4140,7 +4066,7 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     st.wMonth = 12;
                     st.wDay = 24;
                     st.wDayOfWeek = 0; // Sunday
-                    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 50) == 0)
+                    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 50) == 0)
                         swprintf_s(text, _countof(text), L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                     GetTextExtentPoint32W(dc, text, (int)wcslen(text), &act);
                     act.cx += SPACE_WIDTH;
@@ -4220,14 +4146,14 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                 SYSTEMTIME st;
                 FILETIME ft;
                 int len;
-                if (!FileTimeToLocalFileTime(&f->LastWrite, &ft) ||
-                    !FileTimeToSystemTime(&ft, &st))
+                if (!SalFileTimeToLocalFileTime(&f->LastWrite, &ft) ||
+                    !SalFileTimeToSystemTime(&ft, &st))
                 {
                     len = swprintf_s(text, _countof(text), L"%s", LoadStrW(IDS_INVALID_DATEORTIME));
                 }
                 else
                 {
-                    len = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 50) - 1;
+                    len = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 50) - 1;
                     if (len < 0)
                         len = swprintf_s(text, _countof(text), L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
                 }
@@ -4397,14 +4323,14 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
             st.wMinute = 59;
             st.wSecond = 59;
             st.wHour = 10; // morning (AM)
-            if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 50) == 0)
+            if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 50) == 0)
                 swprintf_s(text, _countof(text), L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
             GetTextExtentPoint32W(dc, text, (int)wcslen(text), &act);
             act.cx += SPACE_WIDTH;
             if (columnWidthTime < act.cx)
                 columnWidthTime = act.cx;
             st.wHour = 23; // afternoon (PM)
-            if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 50) == 0)
+            if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 50) == 0)
                 swprintf_s(text, _countof(text), L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
             GetTextExtentPoint32W(dc, text, (int)wcslen(text), &act);
             act.cx += SPACE_WIDTH;
@@ -4418,11 +4344,10 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
 
         if (nameColWidths != NULL && Columns[0].FixedWidth == 0 && totalCount > 0)
         {
-            if (totalCount > 1)
-                IntSort(nameColWidths, 0, totalCount - 1);
-            WidthOfMostOfNames = (DWORD)(1.2 * nameColWidths[(DWORD)(totalCount * 0.85)]); // add 20% extra width so very long names are more visible and names near the threshold show fully
-            if (WidthOfMostOfNames * 1.2 >= FullWidthOfNameCol)
-                WidthOfMostOfNames = FullWidthOfNameCol; // if expanding by 44% (1.2*1.2) is enough to show all names, do it
+            // common/ui/DetailedColumnWidths.h: the 85th percentile's width, 20 % more so very long
+            // names are more visible; the full width when 44 % more shows every name
+            WidthOfMostOfNames = (DWORD)NameColumnMostWidth(std::vector<int>(nameColWidths, nameColWidths + totalCount),
+                                                            FullWidthOfNameCol);
         }
         if (nameColWidths != NULL)
             free(nameColWidths);
@@ -4504,40 +4429,30 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
                     break;
                 }
             }
-            // keep boundaries so the width never drops below header-line minimum
-            if (column->Width < column->MinWidth)
-                column->Width = column->MinWidth;
-
-            totalWidth += column->Width;
         }
 
-        // handle Smart Mode for the Name column
-        BOOL leftPanel = (MainWindow->LeftPanel == this);
-        if (Columns[0].FixedWidth == 0 &&
-            (leftPanel && ViewTemplate->LeftSmartMode || !leftPanel && ViewTemplate->RightSmartMode) &&
-            ListBox->FilesRect.right - ListBox->FilesRect.left > 0) // only if the files-box has already been initialized
+        // common/ui/DetailedColumnWidths.h: never below the header-line minimum; Smart Mode narrows
+        // the Name column to the panel (only once the files-box has been initialized)
         {
-            CColumn* column = &Columns[0];
-            int narrow = totalWidth - (ListBox->FilesRect.right - ListBox->FilesRect.left);
-            if (narrow > 0)
-            {
-                DWORD minWidth = WidthOfMostOfNames;
-                if (minWidth > (DWORD)(0.75 * (ListBox->FilesRect.right - ListBox->FilesRect.left)))
-                    minWidth = (DWORD)(0.75 * (ListBox->FilesRect.right - ListBox->FilesRect.left));
-                if (minWidth < column->MinWidth)
-                    minWidth = column->MinWidth;
-                DWORD newWidth = max((int)(column->Width - narrow), (int)minWidth);
-                NarrowedNameColumn = column->Width > newWidth;
-                totalWidth -= column->Width - newWidth;
-                column->Width = newWidth;
-            }
+            BOOL leftPanel = (MainWindow->LeftPanel == this);
+            std::vector<DetailedColumn> widthColumns;
+            for (i = 0; i < Columns.Count; i++)
+                widthColumns.push_back({(int)Columns[i].Width, (int)Columns[i].MinWidth, Columns[i].FixedWidth != 0});
+            const DetailedColumnWidthsResult widths = DetailedColumnWidths(
+                widthColumns, (int)WidthOfMostOfNames,
+                (leftPanel && ViewTemplate->LeftSmartMode || !leftPanel && ViewTemplate->RightSmartMode) != FALSE,
+                ListBox->FilesRect.right - ListBox->FilesRect.left);
+            for (i = 0; i < Columns.Count; i++)
+                Columns[i].Width = (WORD)widths.widths[(size_t)i];
+            totalWidth = widths.total;
+            if (widths.nameNarrowed)
+                NarrowedNameColumn = TRUE;
         }
 
         CaretHeight = (short)FontCharHeight;
 
-        int cy = FontCharHeight + 4;
-        if (cy < GetIconSizePx(ICONSIZE_16) + 1)
-            cy = GetIconSizePx(ICONSIZE_16) + 1;
+        // common/ui/FileListLayout.h, shared with the Qt frontend
+        int cy = FileListItemHeight(FontCharHeight, GetIconSizePx(ICONSIZE_16));
         ListBox->SetItemWidthHeight(totalWidth, cy);
         break;
     }
@@ -4598,28 +4513,11 @@ void CFilesWindow::RefreshListBox(int suggestedXOffset,
 
                 case vmDetailed:
                 {
-                    if (suggestedFocusIndex < suggestedTopIndex)
-                        break; // focus lies above the panel, we must find a better TopIndex
-
-                    int rows = (ListBox->FilesRect.bottom - ListBox->FilesRect.top +
-                                ListBox->ItemHeight - 1) /
-                               ListBox->ItemHeight;
-                    if (rows < 1)
-                        rows = 1;
-
-                    if (wholeItemVisible)
-                    {
-                        if (suggestedTopIndex + rows <= suggestedFocusIndex + 1) // avoid partial visibility, hence the +1
-                            break;                                               // focus lies below the panel, we must find a better TopIndex
-                    }
-                    else
-                    {
-                        if (suggestedTopIndex + rows <= suggestedFocusIndex)
-                            break; // focus lies below the panel, we must find a better TopIndex
-                    }
-
-                    // focus is fully visible, skip TopIndex search
-                    findTopIndex = FALSE;
+                    // the focus above or below the rows the area reaches (a partly shown row counts
+                    // as out when it must show whole): a better TopIndex is needed (common/PaneRefresh.h)
+                    if (PaneRefreshKeepsTop(suggestedTopIndex, suggestedFocusIndex, wholeItemVisible != FALSE,
+                                            ListBox->ItemHeight, ListBox->FilesRect.bottom - ListBox->FilesRect.top))
+                        findTopIndex = FALSE;
                     break;
                 }
 

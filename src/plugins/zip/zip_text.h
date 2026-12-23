@@ -298,7 +298,7 @@ inline int CompareZipText(const char* left, int leftLength, const char* right, i
             return CSTR_EQUAL;
         return leftWide.empty() ? CSTR_LESS_THAN : CSTR_GREATER_THAN;
     }
-    return CompareStringW(LOCALE_USER_DEFAULT, flags,
+    return SalCompareString(LOCALE_USER_DEFAULT, flags,
                           leftWide.c_str(), (int)leftWide.size(),
                           rightWide.c_str(), (int)rightWide.size());
 }

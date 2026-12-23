@@ -58,7 +58,7 @@ extern HINSTANCE DLLInstance; // handle to SPL - language-independent resources
 extern HINSTANCE HLanguage;   // handle to the module with language-dependent resources (this DLL)
 std::wstring LangStr(int resID);
 void CenterWindow(HWND hWnd);
-std::wstring GetInfo(CQuadWord& size);
+std::wstring GetInfo(const CQuadWord& size);
 void StripExtension(wchar_t* fileName);
 void StripExtension(std::wstring& fileName);
 BOOL Error(int title, int error, ...);

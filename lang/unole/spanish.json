@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Memoria insuficiente.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Imposible abrir el fichero compuesto %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Imposible obtener el asignador de memoria.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Imposible escribir en el fichero.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Imposible crear el fichero %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Imposible abrir el flujo %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Imposible leer del fichero.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Ocurrió un error desconocido.", "translated": true},
+    "IDS_LIST": {"text": "Imposible añadir entrada de archivo a la lista de ficheros.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Desempaquetando fichero compuesto", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "desempaquetando...", "translated": true},
+    "IDS_EXTRACTING": {"text": "desempaquetando: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Lo siento, el plugin ha expirado. Compruebe nuestra página web para una versión más reciente.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Error", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Explorar y extraer ficheros compuestos OLE.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true}
+  }
+}

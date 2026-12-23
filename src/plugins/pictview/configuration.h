@@ -21,12 +21,8 @@ inline constexpr int MaxThumbnailMegapixels = 100000;
 inline bool IsValidSelectionRatio(int value) { return value >= 1 && value <= MaxSelectionRatio; }
 inline bool IsValidThumbnailMegapixels(int value) { return value >= 0 && value <= MaxThumbnailMegapixels; }
 
-// The configuration version found by the last load (0 for a new installation); the plugin's
-// Connect uses it to adjust registered extensions on upgrades.
 DWORD LoadedConfigurationVersion();
 
-// The codec-added extensions PictView has already put on Sally's viewer list. Each is added
-// once, so an extension the user takes off the list stays off.
 std::vector<std::wstring> GetOfferedCodecExtensions();
 void SetOfferedCodecExtensions(const std::vector<std::wstring>& extensions);
 
@@ -41,4 +37,4 @@ void SaveHistogramConfiguration(HKEY regKey, CSalamanderRegistryAbstract* regist
 void LoadMetadataDetailsConfiguration(HKEY regKey, CSalamanderRegistryAbstract* registry);
 void SaveMetadataDetailsConfiguration(HKEY regKey, CSalamanderRegistryAbstract* registry);
 
-} // namespace pictview
+}

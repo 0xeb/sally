@@ -40,8 +40,6 @@ struct RecentActionSnapshot
     const RecentAction* Find(RecentActionKind kind, const std::wstring& path) const;
 };
 
-// Identity is the action kind plus SHA-256 of the exact stored UTF-16LE path.
-// It never depends on a menu position, locale, filesystem lookup or std::hash.
 bool HashRecentPath(const std::wstring& path, std::wstring& digest);
 std::wstring DisplayRecentPath(const std::wstring& path);
 
@@ -50,8 +48,6 @@ class RecentActionCatalog
 public:
     using Hasher = std::function<bool(const std::wstring&, std::wstring&)>;
     explicit RecentActionCatalog(Hasher hasher = HashRecentPath);
-    // Null means the replacement failed atomically; the previous snapshot and
-    // known adapters remain intact. Reordering never redirects an old adapter.
     std::shared_ptr<const RecentActionSnapshot> Replace(const std::vector<RecentActionInput>& input);
     std::shared_ptr<const RecentActionSnapshot> Read() const;
 
@@ -66,11 +62,9 @@ private:
         std::uint64_t Adapter;
     };
     std::map<std::wstring, KnownAction> KnownAdapters;
-    std::uint64_t NextAdapter = 70000; // disjoint from static PictView commands
+    std::uint64_t NextAdapter = 70000;
 };
 
-// Owns every descriptor and its string lifetime through the host's copying call.
-// Nonmovable because descriptor Contexts pointers refer to our Context member.
 class RecentActionDescriptors
 {
 public:
@@ -93,10 +87,6 @@ private:
 class RecentActionPublisher
 {
 public:
-    // Owner-thread call. QUEUED is not an acknowledgement: after quiesce/
-    // restore, the captured provider generation changes and forces resubmission.
-    // Explicit menu/palette entry can retry a rejected publication; background
-    // binding notifications never create an endless rejection/retry loop.
     bool Synchronize(const SallyActionHostV1& host, std::uint64_t connection,
         std::uint64_t endpoint, std::shared_ptr<const RecentActionSnapshot> snapshot,
         bool retryRejected = false, const std::wstring& fileAlias = {}, const std::wstring& directoryAlias = {}) noexcept;

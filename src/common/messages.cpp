@@ -3,6 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalSync.h"
+#include "common/SalThread.h"
+
+#include "common/IEnvironment.h"
+#include "common/IModuleLoader.h"
 
 #include <windows.h>
 #include <crtdbg.h>
@@ -103,7 +108,7 @@ const WCHAR* __MessagesLowMemoryW = L"Insufficient memory.";
 void EnterMessagesModul()
 {
     EnterCriticalSection(&__MessagesCriticalSection);
-    __MessagesOwnerThreadID = GetCurrentThreadId();
+    __MessagesOwnerThreadID = SalGetCurrentThreadId();
     __MessagesModulBlockCount++;
 }
 
@@ -115,7 +120,7 @@ void EnterMessagesModul()
 void LeaveMessagesModul()
 {
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
         if (--__MessagesModulBlockCount == 0)
             __MessagesOwnerThreadID = 0;
@@ -201,7 +206,10 @@ bool __MessagesIsNonInteractive()
 #if defined(SALLY_E2E_HOST) || defined(SALLY_NO_INTERACTIVE_DIALOGS)
     return true;
 #else
-    static const bool suppressed = (::GetEnvironmentVariableA("SALLY_NONINTERACTIVE", NULL, 0) != 0);
+    static const bool suppressed = [] {
+        std::wstring value; // set at all (even empty) = non-interactive
+        return gEnvironment->GetVariable(L"SALLY_NONINTERACTIVE", value).success;
+    }();
     return suppressed;
 #endif
 }
@@ -342,7 +350,7 @@ int C__Messages::MessageBoxT(const char* lpCaption, UINT uType)
     HANDLE thread = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)__MessagesMessageBoxThreadF, &data, 0, &threadID);
     if (thread != NULL)
     {
-        WaitForSingleObject(thread, INFINITE); // we wait until the user releases it
+        SalWaitForSingleObject(thread, INFINITE); // we wait until the user releases it
         CloseHandle(thread);
     }
     else
@@ -458,7 +466,7 @@ int C__MessagesW::MessageBoxT(const WCHAR* lpCaption, UINT uType)
     HANDLE thread = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)__MessagesWMessageBoxThreadF, &data, 0, &threadID);
     if (thread != NULL)
     {
-        WaitForSingleObject(thread, INFINITE); // we wait until the user releases it
+        SalWaitForSingleObject(thread, INFINITE); // we wait until the user releases it
         CloseHandle(thread);
     }
     else
@@ -572,16 +580,7 @@ const typename Text::value_type* StoreDiagnosticText(Text& buffer, const Source&
 
 bool LoadResourceStringOwned(int resID, std::wstring& value)
 {
-    const WCHAR* resource = NULL;
-    const int length = LoadStringW(HInstance, resID,
-                                   reinterpret_cast<LPWSTR>(&resource), 0);
-    if (length <= 0 || resource == NULL)
-    {
-        value.clear();
-        return false;
-    }
-    value.assign(resource, static_cast<size_t>(length));
-    return true;
+    return gModuleLoader->LoadStringResource(HInstance, resID, value); // empty on failure
 }
 
 bool VFormatOwned(const char* format, va_list params, std::string& value)
@@ -700,7 +699,7 @@ const char* rsc(int resID)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -733,7 +732,7 @@ const WCHAR* rscW(int resID)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -771,7 +770,7 @@ const char* spf(const char* formatString, ...)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -803,7 +802,7 @@ const WCHAR* spfW(const WCHAR* formatString, ...)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -840,7 +839,7 @@ const char* spf(int formatStringResID, ...)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -873,7 +872,7 @@ const WCHAR* spfW(int formatStringResID, ...)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -911,7 +910,7 @@ const char* err(DWORD error)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try
@@ -943,7 +942,7 @@ const WCHAR* errW(DWORD error)
 {
 #ifdef MULTITHREADED_MESSAGES_ENABLE
     if (__MessagesModulBlockCount > 0 &&
-        __MessagesOwnerThreadID == GetCurrentThreadId())
+        __MessagesOwnerThreadID == SalGetCurrentThreadId())
     {
 #endif // MULTITHREADED_MESSAGES_ENABLE
         try

@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ui/ProgressDialogText.h"
+#include "common/ui/StaticTextFit.h"
 
 #include "svg.h"
 #include "ui/IPrompter.h"
+#include "common/ui/ArrangeDialogLines.h"
 #include "gui.h"
 #include "toolbar.h"
 #include "menu.h"
@@ -223,22 +226,12 @@ void CProgressBar::Paint(HDC hDC)
     }
     else
     {
-        // prepare and measure the string
-        wchar_t buff[50];
-
-        const wchar_t* progress;
-        int progressLen;
-
-        if (!Text.empty())
-        {
-            progress = Text.c_str();
-            progressLen = (int)Text.length();
-        }
-        else
-        {
-            progress = buff;
-            progressLen = swprintf(buff, 50, L"%d %%", (int)((Progress /*+ 5*/) / 10)); // we do not round the progress, beacause otherwise 100% is visible from 99.5%-100%, which annoys some users (notable with FTP, where it can last half a minute)
-        }
+        // prepare and measure the string: the given text, else the whole percent
+        // (common/ui/ProgressDialogText.h: never rounded up, otherwise 100% is visible from 99.5%-100%,
+        // which annoys some users - notably with FTP, where it can last half a minute)
+        const std::wstring percent = Text.empty() ? ProgressBarText(Progress) : std::wstring();
+        const wchar_t* progress = Text.empty() ? percent.c_str() : Text.c_str();
+        int progressLen = Text.empty() ? (int)percent.size() : (int)Text.length();
 
         SIZE sz;
         GetTextExtentPoint32W(hMemDC, progress, progressLen, &sz);
@@ -329,7 +322,7 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (wParam == IDT_PROGRESSSELFMOVE)
         {
-            if ((SelfMoveTime != 0xFFFFFFFF) && (GetTickCount() - SelfMoveTicks > SelfMoveTime))
+            if ((SelfMoveTime != 0xFFFFFFFF) && (SalGetTickCount() - SelfMoveTicks > SelfMoveTime))
             {
                 KillTimer(HWindow, IDT_PROGRESSSELFMOVE);
                 TimerIsRunning = FALSE;
@@ -366,7 +359,7 @@ CProgressBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             if (SelfMoveTime > 0)
             {
-                SelfMoveTicks = GetTickCount();
+                SelfMoveTicks = SalGetTickCount();
                 if (!TimerIsRunning)
                 {
                     SetTimer(HWindow, IDT_PROGRESSSELFMOVE, SelfMoveSpeed, NULL);
@@ -605,109 +598,30 @@ void CStaticText::PrepareForPaint()
     { // was 'if (UseWideText)'; there is only one arm now
         if (Flags & (STF_PATH_ELLIPSIS | STF_END_ELLIPSIS))
         {
+            // the extents through each character, then the cut (common/ui/StaticTextFit.h, shared
+            // with the Qt dialogs)
+            int fitChars = 0;
             if (Flags & STF_END_ELLIPSIS)
-            {
-                int fitChars;
                 GetTextExtentExPointW(hDC, TextW.c_str(), TextLen, Width, &fitChars, AlpDX, &sz);
-
-                if (fitChars < TextLen)
-                {
-                    SIZE ellipsisSZ;
-                    GetTextExtentPoint32W(hDC, L"...", 3, &ellipsisSZ);
-                    int ellipsisWidth = ellipsisSZ.cx;
-
-                    while (fitChars > 0 && AlpDX[fitChars - 1] + ellipsisWidth > Width)
-                        fitChars--;
-                    if (fitChars > 0)
-                    {
-                        Text2W.assign(TextW.c_str(), TextW.c_str() + fitChars);
-                        TextWidth = AlpDX[fitChars - 1];
-                        Text2Len = fitChars;
-                    }
-                    else
-                    {
-                        Text2W.clear();
-                        TextWidth = 0;
-                        Text2Len = 0;
-                    }
-                    Text2W += L"...";
-                    TextWidth += ellipsisWidth;
-                    Text2Len += 3;
-
-                    Text2Draw = TRUE;
-                }
-                else
-                {
-                    TextWidth = sz.cx;
-                    Text2W.clear();
-                }
+            else
+                GetTextExtentExPointW(hDC, TextW.c_str(), TextLen, 0, NULL, AlpDX, &sz);
+            SIZE ellipsisSZ = {0, 0};
+            if ((Flags & STF_END_ELLIPSIS) ? fitChars < TextLen : sz.cx > Width)
+                GetTextExtentPoint32W(hDC, L"...", 3, &ellipsisSZ);
+            const std::vector<int> widths(AlpDX, AlpDX + ((Flags & STF_END_ELLIPSIS) ? fitChars : TextLen));
+            const StaticTextFit fit =
+                (Flags & STF_END_ELLIPSIS)
+                    ? StaticTextEndEllipsis(TextW, widths, sz.cx, fitChars, Width, ellipsisSZ.cx)
+                    : StaticTextPathEllipsis(TextW, widths, sz.cx, Width, ellipsisSZ.cx, (wchar_t)(unsigned char)PathSeparator);
+            TextWidth = fit.width;
+            if (fit.cut)
+            {
+                Text2W = fit.text;
+                Text2Len = (int)fit.text.size();
+                Text2Draw = TRUE;
             }
             else
-            {
-                GetTextExtentExPointW(hDC, TextW.c_str(), TextLen, 0, NULL, AlpDX, &sz);
-
-                if (sz.cx > Width)
-                {
-                    SIZE ellipsisSZ;
-                    GetTextExtentPoint32W(hDC, L"...", 3, &ellipsisSZ);
-                    int ellipsisWidth = ellipsisSZ.cx;
-
-                    const wchar_t separator = (wchar_t)(unsigned char)PathSeparator;
-                    const wchar_t* p = TextW.c_str() + TextLen - 1;
-                    while (*p != separator && p > TextW.c_str())
-                        p--;
-                    const wchar_t* p2 = p;
-                    if (p > TextW.c_str())
-                        p--;
-                    int pIndex = (int)(p - TextW.c_str());
-
-                    if (ellipsisWidth + sz.cx - AlpDX[pIndex] > Width)
-                    {
-                        while (pIndex < TextLen && (ellipsisWidth + sz.cx - AlpDX[pIndex] > Width))
-                            pIndex++;
-
-                        pIndex++;
-                        Text2W = L"...";
-                        Text2Len = 3;
-                        TextWidth = ellipsisWidth;
-                        if (pIndex < TextLen)
-                        {
-                            Text2W.append(TextW.c_str() + pIndex);
-                            Text2Len += TextLen - pIndex;
-                            TextWidth += sz.cx - AlpDX[pIndex - 1];
-                        }
-                    }
-                    else
-                    {
-                        int rightPartWidth = sz.cx - AlpDX[pIndex];
-                        while (pIndex >= 0 && (AlpDX[pIndex] + ellipsisWidth + rightPartWidth) > Width)
-                            pIndex--;
-
-                        Text2Len = 0;
-                        TextWidth = 0;
-                        Text2W.clear();
-                        if (pIndex >= 0)
-                        {
-                            Text2W.assign(TextW.c_str(), TextW.c_str() + pIndex + 1);
-                            Text2Len += pIndex + 1;
-                            TextWidth += AlpDX[pIndex];
-                        }
-                        Text2W += L"...";
-                        Text2Len += 3;
-                        TextWidth += ellipsisWidth;
-                        Text2W.append(p2);
-                        Text2Len += TextLen - (int)(p2 - TextW.c_str());
-                        TextWidth += rightPartWidth;
-                    }
-
-                    Text2Draw = TRUE;
-                }
-                else
-                {
-                    TextWidth = sz.cx;
-                    Text2W.clear();
-                }
-            }
+                Text2W.clear();
             TextHeight = sz.cy;
         }
         else
@@ -968,7 +882,7 @@ CStaticText::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TTGETTEXTW:
     {
         if (!ToolTipText.empty())
-            lstrcpynW((wchar_t*)lParam, ToolTipText.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN((wchar_t*)lParam, ToolTipText.c_str(), TOOLTIP_TEXT_MAX);
         return 0;
     }
 
@@ -1245,11 +1159,11 @@ BOOL CHyperLink::ExecuteIt()
     if (!File.empty())
     {
         // do not switch to shellExecuteWnd, we use BugReport
-        int err = (int)(INT_PTR)ShellExecuteW(HWindow, L"open", File.c_str(), NULL, NULL, SW_SHOWNORMAL);
-        if (err <= 32)
+        const ShellExecResult opened = SalShellExecute(HWindow, L"open", File.c_str());
+        if (!opened.success)
         {
             ret = FALSE;
-            gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(err).c_str());
+            gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), GetErrorTextOwned(opened.errorCode).c_str());
         }
     }
     if (Command != 0)
@@ -1626,7 +1540,7 @@ CButton::CButton(HWND hDlg, int ctrlID, DWORD flags, CObjectOrigin origin)
     ToolTipID = 0;
     Hot = FALSE;
     GetClientRect(HWindow, &ClientRect);
-    DropDownUpTime = GetTickCount();
+    DropDownUpTime = SalGetTickCount();
     UIState = (WORD)SendMessage(HWindow, WM_QUERYUISTATE, 0, 0);
 }
 
@@ -2323,7 +2237,7 @@ CButton::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         // if the click arrived within 25ms of releasing the drop-down, ignore it
         // to prevent an unnecessary new press
-        if (GetTickCount() - DropDownUpTime <= 25)
+        if (SalGetTickCount() - DropDownUpTime <= 25)
             return 0;
 
         if (ToolTipAssigned())
@@ -2361,7 +2275,7 @@ CButton::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 Captured = FALSE;
                 ReleaseCapture();
                 RePaint();
-                DropDownUpTime = GetTickCount();
+                DropDownUpTime = SalGetTickCount();
             }
             else
             {
@@ -2472,7 +2386,7 @@ CButton::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_TTGETTEXTW:
     {
         if (!ToolTipText.empty())
-            lstrcpynW((wchar_t*)lParam, ToolTipText.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN((wchar_t*)lParam, ToolTipText.c_str(), TOOLTIP_TEXT_MAX);
         return 0;
     }
 
@@ -3474,313 +3388,9 @@ void CondenseStaticTexts(HWND hWindow, int* staticsArr)
 // ArrangeHorizontalLines
 //
 
-BOOL CALLBACK FindHorizLines(HWND hwnd, LPARAM lParam)
-{
-    RECT r;
-    GetClientRect(hwnd, &r);
-    if (r.bottom == 0) // horizontal line 0 points high
-    {
-        LONG style = GetWindowLong(hwnd, GWL_STYLE);
-        if ((style & SS_TYPEMASK) == SS_ETCHEDHORZ)
-        {
-            wchar_t className[300];
-            if (GetClassNameW(hwnd, className, _countof(className)) && _wcsicmp(className, L"Static") == 0)
-                ((TDirectArray<HWND>*)lParam)->Add(hwnd);
-        }
-    }
-    return TRUE;
-}
-
-BOOL CALLBACK FindGroupBoxes(HWND hwnd, LPARAM lParam)
-{
-    LONG style = GetWindowLong(hwnd, GWL_STYLE);
-    if ((style & BS_TYPEMASK) == BS_GROUPBOX)
-    {
-        wchar_t className[300];
-        if (GetClassNameW(hwnd, className, _countof(className)) && _wcsicmp(className, L"Button") == 0)
-            ((TDirectArray<HWND>*)lParam)->Add(hwnd);
-    }
-    return TRUE;
-}
-
-struct CDataForFindHorizLineLabel
-{
-    HWND Line;
-    RECT LineRect;
-    HWND Label;
-    BOOL IsCheckOrRadioBox;
-    BOOL NoPrefix;
-    BOOL MoreLabels;
-};
-
-BOOL CALLBACK FindHorizLineLabel(HWND hwnd, LPARAM lParam)
-{
-    CDataForFindHorizLineLabel* data = (CDataForFindHorizLineLabel*)lParam;
-    if (data->Line != hwnd) // skip the line for which we search a label
-    {
-        RECT r;
-        GetWindowRect(hwnd, &r);
-        if (r.top <= data->LineRect.top && r.bottom >= data->LineRect.bottom) // label vertically overlaps the line
-        {
-            if (r.left < data->LineRect.left && r.right < data->LineRect.right) // label starts before the line + line ends after the label
-            {
-                wchar_t className[300];
-                if (GetClassNameW(hwnd, className, _countof(className)))
-                {
-                    LONG style = GetWindowLong(hwnd, GWL_STYLE);
-                    if (_wcsicmp(className, L"Static") == 0) // it's a left-aligned static text
-                    {
-                        if ((style & SS_TYPEMASK) == SS_LEFT ||
-                            (style & SS_TYPEMASK) == SS_SIMPLE ||
-                            (style & SS_TYPEMASK) == SS_LEFTNOWORDWRAP)
-                        {
-                            data->IsCheckOrRadioBox = FALSE;
-                            data->NoPrefix = (style & SS_NOPREFIX) != 0;
-                            if (data->Label != NULL)
-                                data->MoreLabels = TRUE;
-                            else
-                                data->Label = hwnd;
-                        }
-                    }
-                    else
-                    {
-                        if (_wcsicmp(className, L"Button") == 0) // it's a button (check box, radio button, or push button)
-                        {
-                            if (((style & BS_TYPEMASK) == BS_CHECKBOX ||
-                                 (style & BS_TYPEMASK) == BS_AUTOCHECKBOX ||
-                                 (style & BS_TYPEMASK) == BS_AUTO3STATE ||
-                                 (style & BS_TYPEMASK) == BS_3STATE ||
-                                 (style & BS_TYPEMASK) == BS_RADIOBUTTON ||
-                                 (style & BS_TYPEMASK) == BS_AUTORADIOBUTTON) &&
-                                (style & BS_PUSHLIKE) == 0)
-                            {
-                                data->IsCheckOrRadioBox = TRUE;
-                                data->NoPrefix = FALSE;
-                                if (data->Label != NULL)
-                                    data->MoreLabels = TRUE;
-                                else
-                                    data->Label = hwnd;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return TRUE;
-}
-
-struct CDataForFindGroupBoxLabel
-{
-    HWND GroupBox;
-    RECT GroupBoxRect;
-    HWND Label;
-    BOOL MoreLabels;
-};
-
-BOOL CALLBACK FindGroupBoxLabel(HWND hwnd, LPARAM lParam)
-{
-    CDataForFindGroupBoxLabel* data = (CDataForFindGroupBoxLabel*)lParam;
-    if (data->GroupBox != hwnd) // skip the group box for which we search a label
-    {
-        RECT r;
-        GetWindowRect(hwnd, &r);
-        if (r.top <= data->GroupBoxRect.top && r.bottom >= data->GroupBoxRect.top &&  // label vertically overlaps the top line of the group box
-            r.left >= data->GroupBoxRect.left && r.right <= data->GroupBoxRect.right) // label horizontally lies on the group box
-        {
-            wchar_t className[300];
-            if (GetClassNameW(hwnd, className, _countof(className)) &&
-                _wcsicmp(className, L"Button") == 0) // it's a button (check box, radio button, or push button)
-            {
-                LONG style = GetWindowLong(hwnd, GWL_STYLE);
-                if (((style & BS_TYPEMASK) == BS_CHECKBOX ||
-                     (style & BS_TYPEMASK) == BS_AUTOCHECKBOX ||
-                     (style & BS_TYPEMASK) == BS_AUTO3STATE ||
-                     (style & BS_TYPEMASK) == BS_3STATE ||
-                     (style & BS_TYPEMASK) == BS_RADIOBUTTON ||
-                     (style & BS_TYPEMASK) == BS_AUTORADIOBUTTON) &&
-                    (style & BS_PUSHLIKE) == 0)
-                {
-                    if (data->Label != NULL)
-                        data->MoreLabels = TRUE;
-                    else
-                        data->Label = hwnd;
-                }
-            }
-        }
-    }
-    return TRUE;
-}
-
 void ArrangeHorizontalLines(HWND hWindow)
 {
-    TDirectArray<HWND> horizLines(10, 5);
-    EnumChildWindows(hWindow, FindHorizLines, (LPARAM)&horizLines);
-
-    HDC hDC = HANDLES(GetDC(hWindow));
-    int spaceWidth = -1;
-    RECT windowRect;
-    GetWindowRect(hWindow, &windowRect);
-    for (int i = 0; i < horizLines.Count; i++)
-    {
-        CDataForFindHorizLineLabel data;
-        data.Line = horizLines[i];
-        data.Label = NULL;
-        data.MoreLabels = FALSE;
-        data.IsCheckOrRadioBox = FALSE;
-        data.NoPrefix = FALSE;
-        GetWindowRect(data.Line, &data.LineRect);
-        EnumChildWindows(hWindow, FindHorizLineLabel, (LPARAM)&data);
-        if (data.Label != NULL)
-        {
-            if (data.MoreLabels)
-                TRACE_E("ArrangeHorizontalLines(): unexpected situation: more labels for one horizontal line!");
-            else
-            {
-                HFONT hFont = (HFONT)SendMessage(data.Label, WM_GETFONT, 0, 0);
-                HFONT hOldFont = (HFONT)SelectObject(hDC, hFont);
-                if (spaceWidth == -1)
-                {
-                    SIZE sz;
-                    GetTextExtentPoint32W(hDC, L" ", 1, &sz);
-                    spaceWidth = sz.cx;
-                }
-                RECT labelRect;
-                GetWindowRect(data.Label, &labelRect);
-                WCHAR text[1000];
-                GetWindowTextW(data.Label, text, _countof(text));
-                int textLen = (int)wcslen(text);
-                if (textLen > 0 && text[textLen - 1] == ' ')
-                    text[--textLen] = 0;
-                DWORD dtFlags = DT_CALCRECT | DT_LEFT | DT_SINGLELINE | (data.NoPrefix ? DT_NOPREFIX : 0);
-                RECT txtR = labelRect;
-                txtR.right -= txtR.left;
-                txtR.bottom -= txtR.top;
-                txtR.left = txtR.top = 0;
-                DrawTextW(hDC, text, textLen, &txtR, dtFlags);
-                SelectObject(hDC, hOldFont);
-
-                POINT p;
-                p.x = labelRect.left;
-                p.y = labelRect.top;
-                ScreenToClient(hWindow, &p);
-                POINT p2;
-                p2.x = data.LineRect.left;
-                p2.y = data.LineRect.top;
-                ScreenToClient(hWindow, &p2);
-
-                if (labelRect.right + 5 * spaceWidth < data.LineRect.left)
-                    TRACE_E("ArrangeHorizontalLines(): unexpected situation: horizontal line begins more than five spaces behind label, ignoring label...");
-                else // we shorten the label so it does not cover the line and we extend the line to the label
-                {
-                    if (data.IsCheckOrRadioBox)
-                    {
-                        LOGFONT lf;
-                        GetObject(hFont, sizeof(LOGFONT), &lf);
-                        // on Win7 I found that symbol sizes (e.g. radio/check boxes) change
-                        // only for 100%, 125%, 150% and 200% DPI, intermediate DPIs always use symbols
-                        // from the lower "whole" DPI; we therefore measure all intermediate font sizes
-                        // to cover all possible DPIs
-                        int boxSize = -lf.lfHeight < 13 ? 16 : // < 125% DPI
-                                          -lf.lfHeight < 16 ? 20
-                                                            : // < 150% DPI
-                                          -lf.lfHeight < 21 ? 25
-                                                            : 27; // < 200% DPI : == 200% DPI
-                        if (p2.x + (data.LineRect.right - data.LineRect.left) > p.x + boxSize + txtR.right + 2 * spaceWidth)
-                        {
-                            MoveWindow(data.Label, p.x, p.y, boxSize + txtR.right + spaceWidth, labelRect.bottom - labelRect.top, TRUE);
-                            MoveWindow(data.Line, p.x + boxSize + txtR.right + 2 * spaceWidth, p2.y,
-                                       p2.x + (data.LineRect.right - data.LineRect.left) - (p.x + boxSize + txtR.right + 2 * spaceWidth),
-                                       data.LineRect.bottom - data.LineRect.top, TRUE);
-                        }
-                    }
-                    else
-                    {
-                        if (p2.x + (data.LineRect.right - data.LineRect.left) > p.x + txtR.right + 2 * spaceWidth)
-                        {
-                            MoveWindow(data.Label, p.x, p.y, txtR.right + spaceWidth, labelRect.bottom - labelRect.top, TRUE);
-                            MoveWindow(data.Line, p.x + txtR.right + 2 * spaceWidth, p2.y,
-                                       p2.x + (data.LineRect.right - data.LineRect.left) - (p.x + txtR.right + 2 * spaceWidth),
-                                       data.LineRect.bottom - data.LineRect.top, TRUE);
-                        }
-                    }
-                }
-            }
-        }
-        else
-        {
-            POINT p;
-            p.x = data.LineRect.left;
-            p.y = data.LineRect.top;
-            ScreenToClient(hWindow, &p);
-            RECT rect = {0, 0, 20, 1};
-            MapDialogRect(hWindow, &rect);
-            if (p.x > rect.right)
-                TRACE_E("ArrangeHorizontalLines(): label not found, but line begins more than 20 dlg-units from left side of dialog!");
-        }
-    }
-
-    // alignment of check boxes and radio buttons used as labels on group boxes
-    horizLines.DestroyMembers();
-    EnumChildWindows(hWindow, FindGroupBoxes, (LPARAM)&horizLines);
-    for (int i = 0; i < horizLines.Count; i++)
-    {
-        CDataForFindGroupBoxLabel data;
-        data.GroupBox = horizLines[i];
-        data.Label = NULL;
-        data.MoreLabels = FALSE;
-        GetWindowRect(data.GroupBox, &data.GroupBoxRect);
-        EnumChildWindows(hWindow, FindGroupBoxLabel, (LPARAM)&data);
-        if (data.Label != NULL)
-        {
-            if (data.MoreLabels)
-                TRACE_E("ArrangeHorizontalLines(): unexpected situation: more labels for one group box!");
-            else
-            {
-                HFONT hFont = (HFONT)SendMessage(data.Label, WM_GETFONT, 0, 0);
-                HFONT hOldFont = (HFONT)SelectObject(hDC, hFont);
-                if (spaceWidth == -1)
-                {
-                    SIZE sz;
-                    GetTextExtentPoint32W(hDC, L" ", 1, &sz);
-                    spaceWidth = sz.cx;
-                }
-                RECT labelRect;
-                GetWindowRect(data.Label, &labelRect);
-                WCHAR text[1000];
-                GetWindowTextW(data.Label, text, _countof(text));
-                int textLen = (int)wcslen(text);
-                if (textLen > 0 && text[textLen - 1] == ' ')
-                    text[--textLen] = 0;
-                DWORD dtFlags = DT_CALCRECT | DT_LEFT | DT_SINGLELINE;
-                RECT txtR = labelRect;
-                txtR.right -= txtR.left;
-                txtR.bottom -= txtR.top;
-                txtR.left = txtR.top = 0;
-                DrawTextW(hDC, text, textLen, &txtR, dtFlags);
-                SelectObject(hDC, hOldFont);
-
-                POINT p;
-                p.x = labelRect.left;
-                p.y = labelRect.top;
-                ScreenToClient(hWindow, &p);
-                // shorten the check box or radio button according to the content and current font
-                LOGFONT lf;
-                GetObject(hFont, sizeof(LOGFONT), &lf);
-                // on Win7 I found that symbol sizes (e.g. radio/check boxes) change
-                // only for 100%, 125%, 150% and 200% DPI; intermediate DPIs always use symbols
-                // from the lower "whole" DPI, so we measure all intermediate font sizes
-                // this should cover all possible DPIs
-                int boxSize = -lf.lfHeight < 13 ? 16 : // < 125% DPI
-                                  -lf.lfHeight < 16 ? 20
-                                                    : // < 150% DPI
-                                  -lf.lfHeight < 21 ? 25
-                                                    : 27; // < 200% DPI : == 200% DPI
-                MoveWindow(data.Label, p.x, p.y, boxSize + txtR.right + 2 * spaceWidth, labelRect.bottom - labelRect.top, TRUE);
-            }
-        }
-    }
-    HANDLES(ReleaseDC(hWindow, hDC));
+    sally::ui::ArrangeDialogLines(hWindow, [](const char* unexpected) { TRACE_E("ArrangeHorizontalLines(): " << unexpected); });
 }
 
 //

@@ -1,52 +1,49 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h"
+#include <cstdint>
 #include <string>
 
-// Result of path-related operations.
 struct PathResult
 {
     bool success;
-    DWORD errorCode;
+    std::uint32_t errorCode;
 
     static PathResult Ok() { return {true, ERROR_SUCCESS}; }
-    static PathResult Error(DWORD err) { return {false, err}; }
+    static PathResult Error(std::uint32_t err) { return {false, err}; }
 };
 
-// Abstract interface for Win32 path operations.
-// Centralizes dynamic buffer growth/retry and long-path normalization.
 class IPathService
 {
 public:
     virtual ~IPathService() {}
 
-    // Converts a logical filesystem path to its literal Win32 I/O form. Relative/dot paths are
-    // resolved before adding \\?\ or \\?\UNC\; device and existing extended paths are preserved.
     virtual PathResult PrepareForIo(const wchar_t* path, std::wstring& outPath) = 0;
 
-    // Builds and prepares a FindFirstFile pattern. Wildcards are kept outside full-path
-    // resolution so a '?' in the extended prefix is never mistaken for a search wildcard.
     virtual PathResult PrepareEnumerationPattern(const wchar_t* path, const wchar_t* pattern,
                                                  std::wstring& outPath) = 0;
 
-    // Retrieves process current directory.
     virtual PathResult GetCurrentDirectory(std::wstring& outPath) = 0;
 
-    // Retrieves module file name.
     virtual PathResult GetModuleFileName(HMODULE module, std::wstring& outPath) = 0;
 
-    // Retrieves temp directory path.
     virtual PathResult GetTempPath(std::wstring& outPath) = 0;
 
-    // Expands a possibly relative path to full absolute path.
     virtual PathResult GetFullPathName(const wchar_t* inputPath, std::wstring& outPath) = 0;
+
+    virtual PathResult QueryShortPath(const wchar_t* path, std::wstring& outPath)
+    { (void)path; (void)outPath; return PathResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
+
+    virtual PathResult QueryPathFromFileUrl(const wchar_t* url, std::wstring& outPath)
+    { (void)url; (void)outPath; return PathResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
+
+    virtual PathResult ParseIconLocation(std::wstring& location, int* iconIndex)
+    { (void)location; if (iconIndex) *iconIndex = 0; return PathResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 };
 
-// Global path service instance - default is Win32 implementation.
 extern IPathService* gPathService;
 
-// Returns the default Win32 implementation.
 IPathService* GetWin32PathService();
-

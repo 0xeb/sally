@@ -1,8 +1,15 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "supporter/SupporterState.h"
+#include "SalFileTime.h"
+#include "SalTimeConvert.h"
 #include "registry_names.h"
+#include <cstdlib>
+#include <cstring>
 #include <ctime>
+#include <cwchar>
+#include <iterator>
 
 namespace Sally::Supporter
 {
@@ -19,9 +26,24 @@ namespace Sally::Supporter
             }
             return result;
         }
-    } // namespace
+    }
     std::wstring ResolveProfileRoot()
     {
+#if !defined(_WIN32)
+        const std::wstring wideName = SAL_ENV_CONFIG_ROOT_W;
+        const std::string name(wideName.begin(), wideName.end());
+        if (const char* value = std::getenv(name.c_str()); value != nullptr && *value != 0)
+        {
+            std::wstring out(std::strlen(value) + 1, L'\0');
+            const size_t length = std::mbstowcs(out.data(), value, out.size());
+            if (length != static_cast<size_t>(-1))
+            {
+                out.resize(length);
+                return out;
+            }
+        }
+        return SAL_REG_ROOT_SALLY_CURRENT_W;
+#else
         DWORD needed = GetEnvironmentVariableW(SAL_ENV_CONFIG_ROOT_W, nullptr, 0);
         while (needed)
         {
@@ -37,6 +59,7 @@ namespace Sally::Supporter
             needed = actual;
         }
         return SAL_REG_ROOT_SALLY_CURRENT_W;
+#endif
     }
     Preferences ReadSupporterState(const std::wstring& profile, IRegistry& registry)
     {
@@ -90,16 +113,19 @@ namespace Sally::Supporter
         return result;
     }
     std::wstring SupporterUtcDate(uint64_t seconds)
-        {
-            ULARGE_INTEGER value;
-            value.QuadPart = (seconds + 11644473600ULL) * 10000000ULL;
-            FILETIME file = {value.LowPart, value.HighPart};
-            SYSTEMTIME utc{};
-            if (!FileTimeToSystemTime(&file, &utc))
-                return {};
-            wchar_t text[32]{};
-            swprintf_s(text, L"%04u-%02u-%02u %02u:%02u:%02u UTC", utc.wYear, utc.wMonth, utc.wDay, utc.wHour, utc.wMinute, utc.wSecond);
-            return text;
-        }
+    {
+        constexpr uint64_t epochOffset = 11644473600ULL, ticksPerSecond = 10000000ULL;
+        if (seconds > INT64_MAX / ticksPerSecond - epochOffset)
+            return {};
+        const FILETIME file = SalToFileTime((seconds + epochOffset) * ticksPerSecond);
+        SYSTEMTIME utc{};
+        if (!SalFileTimeToSystemTime(&file, &utc))
+            return {};
+        wchar_t text[32]{};
+        std::swprintf(text, std::size(text), L"%04u-%02u-%02u %02u:%02u:%02u UTC",
+                      unsigned(utc.wYear), unsigned(utc.wMonth), unsigned(utc.wDay),
+                      unsigned(utc.wHour), unsigned(utc.wMinute), unsigned(utc.wSecond));
+        return text;
+    }
     uint64_t NowUtc() { return static_cast<uint64_t>(std::time(nullptr)); }
-} // namespace Sally::Supporter
+}

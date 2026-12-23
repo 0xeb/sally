@@ -100,7 +100,7 @@ bool ParseSemverParts(const std::string& normalizedTag, std::vector<int>& parts)
     return !parts.empty();
 }
 
-} // namespace
+}
 
 bool ParseGitHubLatestReleaseJson(const char* json, size_t size, GitHubReleaseInfo& release,
                                   std::string& error)
@@ -390,4 +390,4 @@ bool BuildReleaseCheckResult(const char* payload, size_t payloadSize,
     return true;
 }
 
-} // namespace Sally::Update
+}

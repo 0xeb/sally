@@ -723,7 +723,7 @@ static BOOL WriteEncodedFileBytes(HANDLE file, std::string_view bytes, DWORD* er
         const DWORD requested = static_cast<DWORD>((std::min)(bytes.size(),
                                                               static_cast<size_t>(MAXDWORD)));
         DWORD written = 0;
-        if (!WriteFile(file, bytes.data(), requested, &written, NULL))
+        if (!gFileSystem->WriteToHandle(file, bytes.data(), requested, &written).success)
         {
             *err = GetLastError();
             return FALSE;
@@ -1064,7 +1064,7 @@ BOOL CServerType::ImportFromFile(HANDLE file, DWORD* err, int* errResID)
         DWORD read;
         const DWORD available = (DWORD)(std::min)(buffer.size() - readBytes,
                                                   static_cast<size_t>(MAXDWORD));
-        if (!ReadFile(file, buffer.data() + readBytes, available, &read, NULL))
+        if (!gFileSystem->ReadFromHandle(file, buffer.data() + readBytes, available, &read).success)
         {
             *err = GetLastError();
             ret = FALSE;
@@ -2792,18 +2792,16 @@ void CFTPProxyServer::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbstract
 
 CFTPProxyServerList::CFTPProxyServerList() : TIndirectArray<CFTPProxyServer>(5, 10)
 {
-    HANDLES(InitializeCriticalSection(&ProxyServerListCS));
     NextFreeProxyUID = 1;
 }
 
 CFTPProxyServerList::~CFTPProxyServerList()
 {
-    HANDLES(DeleteCriticalSection(&ProxyServerListCS));
 }
 
 BOOL CFTPProxyServerList::CopyMembersToList(CFTPProxyServerList& dstList)
 {
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     dstList.DestroyMembers();
     dstList.NextFreeProxyUID = NextFreeProxyUID;
     BOOL ret = TRUE;
@@ -2828,13 +2826,13 @@ BOOL CFTPProxyServerList::CopyMembersToList(CFTPProxyServerList& dstList)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
     return ret;
 }
 
 void CFTPProxyServerList::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     HKEY actKey;
     if (registry->OpenKey(regKey, CONFIG_FTPPROXYLIST, actKey))
     {
@@ -2898,12 +2896,12 @@ void CFTPProxyServerList::Load(HWND parent, HKEY regKey, CSalamanderRegistryAbst
         }
         registry->CloseKey(actKey);
     }
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
 }
 
 void CFTPProxyServerList::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbstract* registry)
 {
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     std::vector<std::string> persistedProxyScripts;
     try
     {
@@ -2912,7 +2910,7 @@ void CFTPProxyServerList::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbst
     catch (...)
     {
         TRACE_E(LOW_MEMORY);
-        HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+        ProxyServerListCS.Leave();
         return;
     }
     for (int i = 0; i < Count; i++)
@@ -2921,7 +2919,7 @@ void CFTPProxyServerList::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbst
             !FtpEncodePersistedText(At(i)->ProxyScript.c_str(), persistedProxyScripts[i]))
         {
             TRACE_E(LOW_MEMORY);
-            HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+            ProxyServerListCS.Leave();
             return;
         }
     }
@@ -2945,7 +2943,7 @@ void CFTPProxyServerList::Save(HWND parent, HKEY regKey, CSalamanderRegistryAbst
         }
         registry->CloseKey(actKey);
     }
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
 }
 
 void CFTPProxyServerList::InitCombo(HWND combo, int focusProxyUID, BOOL addDefault)
@@ -2963,7 +2961,7 @@ void CFTPProxyServerList::InitCombo(HWND combo, int focusProxyUID, BOOL addDefau
         TRACE_E(LOW_MEMORY);
         return;
     }
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     SendMessageW(combo, CB_RESETCONTENT, 0, 0);
     SendMessageW(combo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(notUsed.c_str()));
     if (addDefault)
@@ -2980,12 +2978,12 @@ void CFTPProxyServerList::InitCombo(HWND combo, int focusProxyUID, BOOL addDefau
             focusIndex = i + (addDefault ? 2 : 1);
     }
     SendMessageW(combo, CB_SETCURSEL, focusIndex, 0);
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
 }
 
 void CFTPProxyServerList::GetProxyUIDFromCombo(HWND combo, int& focusedProxyUID, BOOL addDefault)
 {
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     int sel = (int)SendMessage(combo, CB_GETCURSEL, 0, 0);
     focusedProxyUID = addDefault ? -2 : -1;
     if (sel != CB_ERR)
@@ -2999,12 +2997,12 @@ void CFTPProxyServerList::GetProxyUIDFromCombo(HWND combo, int& focusedProxyUID,
                 focusedProxyUID = -1;
         }
     }
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
 }
 
 BOOL CFTPProxyServerList::IsValidUID(int proxyServerUID)
 {
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     int i;
     for (i = 0; i < Count; i++) // fill the combo-box list
     {
@@ -3012,7 +3010,7 @@ BOOL CFTPProxyServerList::IsValidUID(int proxyServerUID)
             break;
     }
     BOOL found = i < Count;
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
     return found;
 }
 
@@ -3021,7 +3019,7 @@ BOOL CFTPProxyServerList::IsProxyNameOK(CFTPProxyServer* proxyServer, const wcha
     BOOL ok = FALSE;
     if (proxyName[0] != 0)
     {
-        HANDLES(EnterCriticalSection(&ProxyServerListCS));
+        ProxyServerListCS.Enter();
         int i;
         for (i = 0; i < Count; i++) // check whether the name has already been used elsewhere
         {
@@ -3030,7 +3028,7 @@ BOOL CFTPProxyServerList::IsProxyNameOK(CFTPProxyServer* proxyServer, const wcha
                 break;
         }
         ok = (i == Count);
-        HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+        ProxyServerListCS.Leave();
     }
     return ok;
 }
@@ -3047,7 +3045,7 @@ BOOL CFTPProxyServerList::SetProxyServer(CFTPProxyServer* proxyServer,
                                          int saveProxyPassword,
                                          const char* proxyScript) noexcept
 {
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     BOOL ret = proxyServer->Set(proxyUID,
                                 proxyName,
                                 proxyType,
@@ -3058,7 +3056,7 @@ BOOL CFTPProxyServerList::SetProxyServer(CFTPProxyServer* proxyServer,
                                 proxyEncryptedPasswordSize,
                                 saveProxyPassword,
                                 proxyScript);
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
     return ret;
 }
 
@@ -3067,7 +3065,7 @@ CFTPProxyServerList::MakeCopyOfProxyServer(int proxyServerUID, BOOL* lowMem) noe
 {
     if (lowMem != NULL)
         *lowMem = FALSE;
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     CFTPProxyServer* ret = NULL;
     int i;
     for (i = 0; i < Count; i++)
@@ -3080,7 +3078,7 @@ CFTPProxyServerList::MakeCopyOfProxyServer(int proxyServerUID, BOOL* lowMem) noe
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
     return ret;
 }
 
@@ -3092,7 +3090,7 @@ void CFTPProxyServerList::AddProxyServer(HWND parent, HWND combo)
         // the value change happens in CProxyServerDlg::Transfer(), which calls SetProxyServer() on this object
         if (CProxyServerDlg(parent, this, n, FALSE).Execute() == IDOK)
         {
-            HANDLES(EnterCriticalSection(&ProxyServerListCS));
+            ProxyServerListCS.Enter();
             Add(n);
             if (IsGood())
             {
@@ -3108,7 +3106,7 @@ void CFTPProxyServerList::AddProxyServer(HWND parent, HWND combo)
                 ResetState();
                 delete n;
             }
-            HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+            ProxyServerListCS.Leave();
         }
         else
             delete n;
@@ -3175,9 +3173,9 @@ void CFTPProxyServerList::DeleteProxyServer(HWND parent, HWND combo, BOOL addDef
                     else
                         SendMessage(combo, CB_SETCURSEL, count - 1, 0);
                 }
-                HANDLES(EnterCriticalSection(&ProxyServerListCS));
+                ProxyServerListCS.Enter();
                 Delete(index);
-                HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+                ProxyServerListCS.Leave();
             }
         }
     }
@@ -3195,11 +3193,11 @@ void CFTPProxyServerList::MoveUpProxyServer(HWND combo, BOOL addDefault)
             {
                 SendMessage(combo, CB_DELETESTRING, sel + 1, 0);
                 SendMessage(combo, CB_SETCURSEL, sel - 1, 0);
-                HANDLES(EnterCriticalSection(&ProxyServerListCS));
+                ProxyServerListCS.Enter();
                 CFTPProxyServer* swap = At(index - 1);
                 At(index - 1) = At(index);
                 At(index) = swap;
-                HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+                ProxyServerListCS.Leave();
             }
         }
     }
@@ -3218,11 +3216,11 @@ void CFTPProxyServerList::MoveDownProxyServer(HWND combo, BOOL addDefault)
             {
                 SendMessage(combo, CB_DELETESTRING, sel + 2, 0);
                 SendMessage(combo, CB_SETCURSEL, sel + 1, 0);
-                HANDLES(EnterCriticalSection(&ProxyServerListCS));
+                ProxyServerListCS.Enter();
                 CFTPProxyServer* swap = At(index);
                 At(index) = At(index + 1);
                 At(index + 1) = swap;
-                HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+                ProxyServerListCS.Leave();
             }
         }
     }
@@ -3293,7 +3291,7 @@ BOOL CFTPProxyServerList::ContainsUnsecuredPassword()
 BOOL CFTPProxyServerList::EncryptPasswords(HWND hParent, BOOL encrypt)
 {
     // NOTE, the same method exists for CFTPServerList
-    HANDLES(EnterCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Enter();
     BOOL ret = TRUE;
     int i;
     for (i = 0; i < Count; i++)
@@ -3301,7 +3299,7 @@ BOOL CFTPProxyServerList::EncryptPasswords(HWND hParent, BOOL encrypt)
         CFTPProxyServer* s = At(i);
         ret &= EncryptPasswordAux(&s->ProxyEncryptedPassword, &s->ProxyEncryptedPasswordSize, s->SaveProxyPassword, encrypt);
     }
-    HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+    ProxyServerListCS.Leave();
     return ret;
 }
 
@@ -3347,11 +3345,11 @@ BOOL CFTPProxyServerList::EnsurePasswordCanBeDecrypted(HWND hParent, int proxySe
                 return FALSE; // failed to decrypt the password
 
             // the user wanted to delete the password
-            HANDLES(EnterCriticalSection(&ProxyServerListCS));
+            ProxyServerListCS.Enter();
             UpdateEncryptedPassword(&s->ProxyEncryptedPassword, &s->ProxyEncryptedPasswordSize, NULL, 0);
             // clear the save password checkbox
             s->SaveProxyPassword = FALSE;
-            HANDLES(LeaveCriticalSection(&ProxyServerListCS));
+            ProxyServerListCS.Leave();
         }
     }
     return TRUE;

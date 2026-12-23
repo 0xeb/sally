@@ -13,6 +13,7 @@
 */
 
 #include "precomp.h"
+#include "common/IModuleLoader.h"
 #include "aututils.h"
 #include "lang\lang.rh"
 #include "knownengines.h"
@@ -241,7 +242,7 @@ void FormatErrorText(
         }
         else
         {
-            LoadStringW(g_hLangInst, IDS_UNKERROR, end, (int)remaining);
+            LoadStringResourceTo(g_hLangInst, IDS_UNKERROR, end, (int)remaining);
         }
     }
 }

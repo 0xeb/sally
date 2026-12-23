@@ -1,0 +1,135 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\diskmap.atp",
+    "textVersion": "1.12",
+    "version": "1,1,2,180"
+  },
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "磁盘映像", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "用树形图显示你的磁盘上的文件。", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "关于 Sally 磁盘映像插件", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "显示 DiskMap(&D)", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "你要关闭磁盘映像吗？", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "不要再次显示此消息并关闭磁盘映像不再询问", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "磁盘映像", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "磁盘映像 - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "正在搜索文件...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...按 ESC 键来中止", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "大小:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "文件:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "文件夹:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "文件搜索被取消...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...按 Ctrl+R 来刷新视图", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "日志", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "类型", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "文本", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "文件或目录", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "信息", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "警告", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "错误", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "在面板中获得焦点(&F)", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "放大(&I)", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "缩小(&O)", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "在面板中打开(&O)", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "更改目录(&D)", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "创建:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "修改:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "访问:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "数据大小:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "实际大小:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "磁盘大小:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "文件:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "文件夹:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "字节", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "字节", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "字节", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "无内容可显示...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...此文件夹不包含可映射的文件", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "打开(&E)", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "在文件管理器中显示(&M)", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "在访达中显示(&R)", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "复制路径(&P)", "translated": true},
+    "4000": {"text": "打开文件", "translated": true},
+    "4001": {"text": "在面板中获得焦点", "translated": true},
+    "4002": {"text": "中止", "translated": true},
+    "4003": {"text": "刷新", "translated": true},
+    "4004": {"text": "关闭", "translated": true},
+    "4005": {"text": "放大", "translated": true},
+    "4006": {"text": "缩小", "translated": true},
+    "4007": {"text": "取消缩放", "translated": true},
+    "4008": {"text": "日志窗口...", "translated": true},
+    "4009": {"text": "关于...", "translated": true},
+    "4010": {"text": "按 ESC 时确认退出", "translated": true},
+    "4011": {"text": "高亮文件夹", "translated": true},
+    "4012": {"text": "显示工具提示", "translated": true},
+    "4013": {"text": "工具提示路径格式：绝对的", "translated": true},
+    "4014": {"text": "工具提示路径格式：相对的", "translated": true},
+    "4015": {"text": "工具提示路径格式：文件名", "translated": true},
+    "4016": {"text": "在面板中打开", "translated": true},
+    "4017": {"text": "更改目录", "translated": true},
+    "4090": {"text": "命令面板", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "文件(&F)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "打开文件(&O)", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "在面板中获得焦点(&F)\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "中止(&A)\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "刷新(&R)\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "关闭(&C)\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "查看(&V)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "放大(&I)\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "缩小(&O)\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "取消缩放(&U)\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "日志窗口(&L)...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "选项(&O)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "高亮文件夹(&H)", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "显示工具提示(&D)\tCtrl+D", "translated": true},
+            {
+              "text": "工具提示路径格式(&F)",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "文件名(&F)", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "相对的(&R)", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "绝对的(&A)", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "按 ESC 时确认退出(&C)", "translated": true}
+          ]
+        },
+        {
+          "text": "帮助(&H)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "关于(&A)...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

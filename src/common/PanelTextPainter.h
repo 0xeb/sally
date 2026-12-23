@@ -30,4 +30,4 @@ void SetPanelTextPainterForTests(IPanelTextPainter* painter);
 
 BOOL DrawPanelTextW(HDC hdc, int x, int y, UINT options, const RECT* rect,
                     const wchar_t* text, UINT count, const INT* dx);
-} // namespace sally::ui
+}

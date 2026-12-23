@@ -13,6 +13,7 @@
 // CreateWindowExW on a RegisterClassW class reports IsWindowUnicode == TRUE.
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 #include "cfgdlg.h"
 #include "viewer.h"
@@ -23,6 +24,7 @@
 #include "codetbl.h"
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
+#include "common/ViewerSearch.h"
 #include "common/unicode/helpers.h"
 #include "common/text/DecodedRegexLine.h"
 #include "common/text/RegexWordBoundary.h"
@@ -747,7 +749,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     if (Lock != NULL)
                     {
-                        SetEvent(Lock);
+                        SalSetEvent(Lock);
                         Lock = NULL; // from now on it relies on the disk cache only
                     }
                     OpenFile(pathW.c_str(), NULL, FALSE);
@@ -1042,7 +1044,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 {
                     if (Lock != NULL)
                     {
-                        SetEvent(Lock);
+                        SalSetEvent(Lock);
                         Lock = NULL; // from now on it relies on the disk cache only
                     }
                     OpenFile(file.c_str(), NULL, FALSE);
@@ -1110,7 +1112,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 if (Lock != NULL)
                 {
-                    SetEvent(Lock);
+                    SalSetEvent(Lock);
                     Lock = NULL; // from now on it relies on the disk cache only
                 }
                 OpenFile(fileNameW.c_str(), NULL, FALSE);
@@ -1274,7 +1276,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                     if (Prepare(&hFile, lineBegin + found - 1, 1, fatalErr) == 1 && !fatalErr)
                                                     {
                                                         char c = *(Buffer + (lineBegin + found - 1 - Seek));
-                                                        fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                                        fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                                     }
                                                     if (fatalErr)
                                                         break;
@@ -1283,7 +1285,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                     Prepare(&hFile, lineBegin + found + foundLen, 1, fatalErr) == 1 && !fatalErr)
                                                 {
                                                     char c = *(Buffer + (lineBegin + found + foundLen - Seek));
-                                                    fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                                    fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                                 }
                                                 if (fatalErr)
                                                     break;
@@ -1385,7 +1387,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                     if (Prepare(&hFile, lineBegin + found - 1, 1, fatalErr) == 1 && !fatalErr)
                                                     {
                                                         char c = *(Buffer + (lineBegin + found - 1 - Seek));
-                                                        fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                                        fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                                     }
                                                     if (fatalErr)
                                                         break;
@@ -1394,7 +1396,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                                     Prepare(&hFile, lineBegin + found + foundLen, 1, fatalErr) == 1 && !fatalErr)
                                                 {
                                                     char c = *(Buffer + (lineBegin + found + foundLen - Seek));
-                                                    fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                                    fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                                 }
                                                 if (fatalErr)
                                                     break;
@@ -1486,7 +1488,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         if (Prepare(&hFile, FindOffset + found - 1, 1, fatalErr) == 1 && !fatalErr)
                                         {
                                             char c = *(Buffer + (FindOffset + found - 1 - Seek));
-                                            fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                            fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                         }
                                         if (fatalErr)
                                             break;
@@ -1494,7 +1496,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                     if (Prepare(&hFile, FindOffset + found + SearchData.GetLength(), 1, fatalErr) == 1 && !fatalErr)
                                     {
                                         char c = *(Buffer + (FindOffset + found + SearchData.GetLength() - Seek));
-                                        fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                        fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                     }
                                     if (fatalErr)
                                         break;
@@ -1559,7 +1561,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                         if (Prepare(&hFile, off + found - 1, 1, fatalErr) == 1 && !fatalErr)
                                         {
                                             char c = *(Buffer + (off + found - 1 - Seek));
-                                            fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                            fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                         }
                                         if (fatalErr)
                                             break;
@@ -1567,7 +1569,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                                     if (Prepare(&hFile, off + found + SearchData.GetLength(), 1, fatalErr) == 1 && !fatalErr)
                                     {
                                         char c = *(Buffer + (off + found + SearchData.GetLength() - Seek));
-                                        fail |= (c == '_' || IsCharAlpha(c) || IsCharAlphaNumeric(c));
+                                        fail |= (c == '_' || SalIsCharAlpha(c) || SalIsCharAlphaNumeric(c));
                                     }
                                     if (fatalErr)
                                         break;
@@ -1607,7 +1609,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             // if the file was successfully opened, closing it is our responsibility
             if (hFile != NULL)
-                HANDLES(CloseHandle(hFile));
+                SalCloseFileH(hFile);
 
             DestroySafeWaitWindow();
             if (setWait)
@@ -1690,23 +1692,15 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 BOOL fatalErr = FALSE;
                 if (HasDecodedTextMode())
                 {
-                    int textLen = 0;
-                    HGLOBAL h = GetSelectedTextW(fatalErr, &textLen);
-                    if (h != NULL && (fatalErr || !CopyHTextToClipboardW(h, textLen)))
-                        NOHANDLES(GlobalFree(h));
+                    std::wstring text;
+                    if (GetSelectedDecodedText(fatalErr, text) && !fatalErr)
+                        CopyTextToClipboardW(text.c_str(), (int)text.size(), FALSE, NULL);
                 }
                 else
                 {
-                    HGLOBAL h = GetSelectedText(fatalErr);
-                    if (h != NULL)
-                    {
-                        __int64 startSel = min(StartSelection, EndSelection);
-                        // if (startSel == -1) startSel = 0; // cannot happen (-1 can only be both at once and we do not get here)
-                        __int64 endSel = max(StartSelection, EndSelection);
-                        // if (endSel == -1) endSel = 0; // cannot happen (-1 can only be both at once and we do not get here)
-                        if (fatalErr || !CopyAcpHTextToClipboard(h, (int)(endSel - startSel)))
-                            NOHANDLES(GlobalFree(h));
-                    }
+                    std::string bytes;
+                    if (GetSelectedBytes(fatalErr, bytes) && !fatalErr)
+                        CopyAcpBytesToClipboard(bytes);
                 }
                 if (fatalErr)
                     FatalFileErrorOccured();
@@ -2727,11 +2721,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (HasDecodedTextMode() && !wholeLine)
             {
                 Sally::Viewer::TextEngine engine(DecodedSource, DecodedLayoutConfig(0, FALSE));
-                const auto word = [](std::uint32_t scalar) -> bool
-                {
-                    return scalar == L'_' || scalar > 0xFFFF || IsCharAlphaNumericW(static_cast<wchar_t>(scalar));
-                };
-                if (engine.FindWordRange(off, word, StartSelection, EndSelection) != Sally::Viewer::TextStatus::Ok)
+                if (engine.FindWordRange(off, sally::viewer::DecodedWordCharacter, StartSelection, EndSelection) != Sally::Viewer::TextStatus::Ok)
                 {
                     FatalFileErrorOccured();
                     return 0;
@@ -2761,7 +2751,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                 if (!wholeLine) // looking for the beginning of a word
                 {
-                    while (s > end && (IsCharAlphaNumeric(*s) || *s == '_'))
+                    while (s > end && (SalIsCharAlphaNumeric(*s) || *s == '_'))
                         s--;
                 }
                 else // looking for the beginning of a line
@@ -2822,7 +2812,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
                 if (!wholeLine) // looking for the end of a word
                 {
-                    while (s < end && (IsCharAlphaNumeric(*s) || *s == '_'))
+                    while (s < end && (SalIsCharAlphaNumeric(*s) || *s == '_'))
                         s++;
                 }
                 else // looking for the end of a line
@@ -3026,7 +3016,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         ResetMouseWheelAccumulator();
         SetToolTipOffset(-1);
-        HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_VIEWERCONTEXTMENU));
+        HMENU main = SalLoadMenu(HLanguage, IDM_VIEWERCONTEXTMENU);
         if (main == NULL)
             TRACE_E("Unable to load context menu for viewer.");
         else
@@ -3256,19 +3246,12 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (ToolTipOffset != -1)
             {
                 LPTOOLTIPTEXT ptr = (LPTOOLTIPTEXT)lParam;
-                wchar_t hexOffset[20];
-                int dummy;
-                const auto word = [](unsigned __int64 value) { return static_cast<unsigned>(value & 0xffff); };
-                switch (GetHexOffsetMode(FileSize, dummy))
-                {
-                case 1: swprintf_s(hexOffset, L"%04X", word(ToolTipOffset)); break;
-                case 2: swprintf_s(hexOffset, L"%04X %04X", word(ToolTipOffset >> 16), word(ToolTipOffset)); break;
-                case 3: swprintf_s(hexOffset, L"%04X %04X %04X", word(ToolTipOffset >> 32), word(ToolTipOffset >> 16), word(ToolTipOffset)); break;
-                default: swprintf_s(hexOffset, L"%04X %04X %04X %04X", word(ToolTipOffset >> 48), word(ToolTipOffset >> 32), word(ToolTipOffset >> 16), word(ToolTipOffset)); break;
-                }
-                const std::wstring offsetText = std::wstring(hexOffset) + L" (" + NumberToStr(CQuadWord().SetUI64(ToolTipOffset)) + L")";
-                _snwprintf_s(ptr->szText, _countof(ptr->szText), _TRUNCATE,
-                             LoadStrW(IDS_VIEWEROFFSETTIP), offsetText.c_str());
+                const std::wstring tip = sally::viewer::HexTipText(
+                    LoadStrW(IDS_VIEWEROFFSETTIP),
+                    ToolTipOffset,
+                    static_cast<std::int64_t>(FileSize),
+                    ThousandsSeparator);
+                wcsncpy_s(ptr->szText, _countof(ptr->szText), tip.c_str(), _TRUNCATE);
             }
             else
                 ((LPTOOLTIPTEXT)lParam)->szText[0] = 0;

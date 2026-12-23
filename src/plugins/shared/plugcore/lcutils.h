@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
+#include "common/IFileSystem.h"
+
 // menu item skill level ALL (includes beginner, intermediate and advanced)
 #define MNTS_ALL (MNTS_B | MNTS_I | MNTS_A)
 
@@ -53,13 +57,13 @@ extern CSalamanderGUIAbstract* SalGUI;
 
 struct CCS
 {
-    CRITICAL_SECTION cs;
+    CSalLock cs;
 
-    CCS() { InitializeCriticalSection(&cs); }
-    ~CCS() { DeleteCriticalSection(&cs); }
+    CCS() {  }
+    ~CCS() {  }
 
-    void Enter() { EnterCriticalSection(&cs); }
-    void Leave() { LeaveCriticalSection(&cs); }
+    void Enter() { cs.Enter(); }
+    void Leave() { cs.Leave(); }
 };
 
 // ****************************************************************************
@@ -186,3 +190,23 @@ protected:
 
 char* DupStr(const char* begin, const char* end);
 int RemoveCharacters(char* dest, const char* source, const char* charSet);
+// ****************************************************************************
+//
+// Wide string file utilities for Unicode and long path support
+//
+
+// FileExistsW - Check if a file exists using wide string path (supports Unicode and long paths)
+// Returns TRUE if the file exists, FALSE if it doesn't exist or is a directory
+inline BOOL FileExistsW(const wchar_t* path)
+{
+    DWORD attr = gFileSystem->GetFileAttributes(path);
+    if (attr == INVALID_FILE_ATTRIBUTES)
+    {
+        // File doesn't exist or path is invalid
+        DWORD err = GetLastError();
+        // Return TRUE for access-denied errors (file exists but we can't access it)
+        return (err != ERROR_FILE_NOT_FOUND) && (err != ERROR_PATH_NOT_FOUND);
+    }
+    // Return TRUE only if it's not a directory
+    return (attr & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}

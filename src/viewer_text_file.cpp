@@ -3,6 +3,8 @@
 
 #include "viewer_text_file.h"
 
+#include "common/IFileSystem.h"
+
 #include <algorithm>
 
 namespace Sally::Viewer
@@ -30,8 +32,8 @@ bool Win32HandleReader::Open()
     HANDLE handle = m_opener();
     if (handle == INVALID_HANDLE_VALUE || handle == NULL)
         return false;
-    LARGE_INTEGER size = {};
-    if (!GetFileSizeEx(handle, &size) || size.QuadPart != m_expectedSize)
+    uint64_t size = 0;
+    if (!gFileSystem->GetHandleFileSize(handle, &size).success || (std::int64_t)size != m_expectedSize)
     {
         if (m_closer)
             m_closer(handle);
@@ -55,17 +57,15 @@ bool Win32HandleReader::ReadAt(std::int64_t offset, void* buffer, std::size_t si
     read = 0;
     if (m_handle == INVALID_HANDLE_VALUE || offset < 0)
         return false;
+    if (!gFileSystem->SeekHandle(m_handle, offset, FILE_BEGIN, nullptr).success)
+        return false;
     std::uint8_t* out = static_cast<std::uint8_t*>(buffer);
     while (read < size)
     {
         const DWORD want = (DWORD)std::min<std::size_t>(size - read, 0x40000000u);
-        OVERLAPPED at = {};
-        const std::uint64_t position = (std::uint64_t)offset + read;
-        at.Offset = (DWORD)position;
-        at.OffsetHigh = (DWORD)(position >> 32);
         DWORD got = 0;
-        if (!ReadFile(m_handle, out + read, want, &got, &at))
-            return GetLastError() == ERROR_HANDLE_EOF;
+        if (!gFileSystem->ReadFromHandle(m_handle, out + read, want, &got).success)
+            return false;
         if (got == 0)
             break;
         read += got;
@@ -73,4 +73,4 @@ bool Win32HandleReader::ReadAt(std::int64_t offset, void* buffer, std::size_t si
     return true;
 }
 
-} // namespace Sally::Viewer
+}

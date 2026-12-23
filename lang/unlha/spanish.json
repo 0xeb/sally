@@ -1,0 +1,36 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Fichero LZH incorrecto o formato desconocido de fichero.", "translated": true},
+    "IDS_CHECKSUMERROR": {
+      "text": "Error en suma de comprobación de cabecera.\nArchivo corrupto - no todos los ficheros pueden listarse.",
+      "translated": true
+    },
+    "IDS_LOWMEM": {"text": "Fuera de memoria.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Error de escritura", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Error abriendo el archivo.", "translated": true},
+    "IDS_LIST": {"text": "Imposible añadir entrada de archivo a la lista de ficheros.", "translated": true},
+    "IDS_SYMLINK": {"text": "El archivo contiene uno o más enlaces simbólicos UNIX, que no serán mostrados.", "translated": true},
+    "IDS_UNPACKERROR": {"text": "Imposible desempaquetar el fichero.", "translated": true},
+    "IDS_CRCERROR": {"text": "Error en datos comprimidos. EL CRC no concuerda.", "translated": true},
+    "IDS_READERROR": {"text": "Error leyendo el archivo.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Desempaquetando archivo LHA - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "preparando datos y creando directorios...", "translated": true},
+    "IDS_UNPACKING": {"text": "desempaquetando: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "desempaquetando...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "No es posible terminar la operación por nombre de ruta muy largo.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "No es posible terminar la operación por plantilla muy larga.", "translated": true},
+    "IDS_METHOD": {"text": "Método de compresión desconocido. El fichero no puede ser desempaquetado.", "translated": true},
+    "IDS_METHOD2": {"text": "método desconocido saltado...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Hojear y extraer archivos LHA.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true}
+  }
+}

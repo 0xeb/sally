@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include "common/widepath.h"
 
 // disk cache initialization, returns success
@@ -333,8 +335,8 @@ protected:
 class CDiskCache // assigns names for tmp-files
 {                // object is synchronized - monitor
 protected:
-    CRITICAL_SECTION Monitor;          // section used for synchronization of this object (behavior - monitor)
-    CRITICAL_SECTION WaitForIdleCS;    // section used for synchronization of calling WaitForIdle()
+    CSalLock Monitor;          // section used for synchronization of this object (behavior - monitor)
+    CSalLock WaitForIdleCS;    // section used for synchronization of calling WaitForIdle()
     TDirectArray<CCacheDirData*> Dirs; // list of tmp-directories, type of item (CCacheDirData *)
     CCacheHandles Handles;             // object, which watches the 'lock' objects
 
@@ -431,9 +433,9 @@ public:
     // deleted)
     void WaitForIdle()
     {
-        HANDLES(EnterCriticalSection(&WaitForIdleCS));
+        WaitForIdleCS.Enter();
         Handles.WaitForIdle();
-        HANDLES(LeaveCriticalSection(&WaitForIdleCS));
+        WaitForIdleCS.Leave();
     }
 
     // when we change our mind about deleting the tmp-file on disk (e.g. it was not possible to pack it,
@@ -461,8 +463,8 @@ public:
     void ClearTEMPIfNeeded(HWND parent, HWND hActivePanel);
 
 protected:
-    void Enter() { HANDLES(EnterCriticalSection(&Monitor)); } // called after entering methods
-    void Leave() { HANDLES(LeaveCriticalSection(&Monitor)); } // called before leaving methods
+    void Enter() { Monitor.Enter(); } // called after entering methods
+    void Leave() { Monitor.Leave(); } // called before leaving methods
 
     // checks conditions on disk, if necessary, releases some free cached tmp-files
     void CheckCachedFiles();
@@ -546,7 +548,7 @@ struct CDeleteManagerItem
 class CDeleteManager
 {
 protected:
-    CRITICAL_SECTION CS; // section used for synchronization of this object
+    CSalLock CS; // section used for synchronization of this object
 
     // data about the files that are to be deleted (in the main thread by calling the method
     // CPluginInterfaceForArchiverAbstract::DeleteTmpCopy of the plugin)

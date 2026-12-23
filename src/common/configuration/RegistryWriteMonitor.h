@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "common/IRegistry.h"
 
 namespace sally::configuration
 {
-    // Observe a configuration-save operation without replacing the shared registry
-    // implementation. Worker results are recorded again on the requesting thread,
-    // preserving their exact error rather than relying on thread-local GetLastError.
     class RegistryWriteMonitor
     {
     public:
@@ -41,8 +39,6 @@ namespace sally::configuration
                     if (monitor->Error == ERROR_SUCCESS)
                         monitor->Error = result.errorCode != ERROR_SUCCESS ? result.errorCode : ERROR_WRITE_FAULT;
             }
-            // Keep the existing registry facade's return contract, including FALSE
-            // for an absent value whose deletion is harmless to this save.
             return result.success;
         }
 
@@ -52,4 +48,4 @@ namespace sally::configuration
         bool SuppressWriteErrors;
         LONG Error = ERROR_SUCCESS;
     };
-} // namespace sally::configuration
+}

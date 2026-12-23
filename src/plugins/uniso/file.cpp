@@ -10,7 +10,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #ifndef INVALID_SET_FILE_POINTER
 #define INVALID_SET_FILE_POINTER 0xFFFFFFFF
@@ -22,7 +22,7 @@ __int64 FileSeek(HANDLE hf, __int64 distance, DWORD moveMethod)
 
     li.QuadPart = distance;
 
-    li.LowPart = ::SetFilePointer(hf, li.LowPart, &li.HighPart, moveMethod);
+    li.LowPart = SalSetFilePointerCompat(hf, li.LowPart, &li.HighPart, moveMethod);
 
     if (li.LowPart == INVALID_SET_FILE_POINTER && GetLastError() != NO_ERROR)
     {
@@ -34,7 +34,7 @@ __int64 FileSeek(HANDLE hf, __int64 distance, DWORD moveMethod)
 
 BOOL SafeReadFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToRead, DWORD* pnBytesRead, const wchar_t* fileName, HWND parent)
 {
-    while (!ReadFile(hFile, lpBuffer, nBytesToRead, pnBytesRead, NULL))
+    while (!gFileSystem->ReadFromHandle(hFile, lpBuffer, nBytesToRead, pnBytesRead).success)
     {
         int lastErr = GetLastError();
         if (SalamanderGeneral->DialogError(parent == NULL ? SalamanderGeneral->GetMsgBoxParent() : parent, BUTTONS_RETRYCANCEL,
@@ -46,7 +46,7 @@ BOOL SafeReadFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToRead, DWORD* pnBy
 
 BOOL SafeWriteFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToWrite, DWORD* pnBytesWritten, const wchar_t* fileName, HWND parent)
 {
-    while (!WriteFile(hFile, lpBuffer, nBytesToWrite, pnBytesWritten, NULL))
+    while (!gFileSystem->WriteToHandle(hFile, lpBuffer, nBytesToWrite, pnBytesWritten).success)
     {
         int lastErr = GetLastError();
         if (SalamanderGeneral->DialogError(parent == NULL ? SalamanderGeneral->GetMsgBoxParent() : parent, BUTTONS_RETRYCANCEL,
@@ -105,7 +105,7 @@ void CBufferedFile::Unlock() {
 
 BOOL CBufferedFile::Create(const wchar_t* lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, DWORD dwCreationDispostion, DWORD dwFlagsAndAttributes)
 {
-    File = CreateFileW(lpFileName, dwDesiredAccess, dwShareMode, NULL, dwCreationDispostion, dwFlagsAndAttributes, NULL);
+    File = gFileSystem->CreateFile(lpFileName, dwDesiredAccess, dwShareMode, NULL, dwCreationDispostion, dwFlagsAndAttributes, NULL);
     if (File == INVALID_HANDLE_VALUE)
     {
         File = NULL;
@@ -181,7 +181,7 @@ BOOL CBufferedFile::Read(LPVOID lpBuffer, DWORD nBytesToRead, DWORD* pnBytesRead
             {
                 DWORD read;
                 LONG offsetHigh = 0;
-                BufferStart = ::SetFilePointer(File, 0, &offsetHigh, FILE_CURRENT);
+                BufferStart = SalSetFilePointerCompat(File, 0, &offsetHigh, FILE_CURRENT);
                 BufferStart += ((__int64)(DWORD)offsetHigh) << 32;
                 ret = SafeReadFile(File, Buffer, BufferSize, &read, fileName, parent);
                 BufferFilled = read;
@@ -234,7 +234,7 @@ BOOL CBufferedFile::Write(LPCVOID lpBuffer, DWORD nBytesToWrite, DWORD* pnBytesW
             *pnBytesWritten += nToWrite;
 
             LONG offsetHigh = 0;
-            BufferStart = ::SetFilePointer(File, 0, &offsetHigh, FILE_CURRENT);
+            BufferStart = SalSetFilePointerCompat(File, 0, &offsetHigh, FILE_CURRENT);
             BufferStart += ((__int64)(DWORD)offsetHigh) << 32;
             DWORD nWritten;
             if (!SafeWriteFile(File, Buffer, BufferSize, &nWritten, fileName, parent))
@@ -258,7 +258,7 @@ BOOL CBufferedFile::Close(const wchar_t* fileName, HWND parent)
         BufferPos = 0;
     }
 
-    BOOL ret = CloseHandle(File);
+    BOOL ret = gFileSystem->CloseFileHandle(File).success;
     File = NULL;
 
     return ret;
@@ -266,15 +266,15 @@ BOOL CBufferedFile::Close(const wchar_t* fileName, HWND parent)
 
 BOOL CFile::SetFileTime(const FILETIME* lpCreationTime, const FILETIME* lpLastAccessTime, const FILETIME* lpLastWriteTime)
 {
-    return ::SetFileTime(File, lpCreationTime, lpLastAccessTime, lpLastWriteTime);
+    return gFileSystem->SetHandleFileTime(File, lpCreationTime, lpLastAccessTime, lpLastWriteTime).success;
 }
 
 BOOL CFile::GetFileTime(LPFILETIME lpCreationTime, LPFILETIME lpLastAccessTime, LPFILETIME lpLastWriteTime)
 {
-    return ::GetFileTime(File, lpCreationTime, lpLastAccessTime, lpLastWriteTime);
+    return gFileSystem->GetHandleFileTime(File, lpCreationTime, lpLastAccessTime, lpLastWriteTime).success;
 }
 
 DWORD CBufferedFile::GetFileSize(LPDWORD lpFileSizeHigh)
 {
-    return ::GetFileSize(File, lpFileSizeHigh);
+    return SalGetFileSizeCompat(File, lpFileSizeHigh);
 }

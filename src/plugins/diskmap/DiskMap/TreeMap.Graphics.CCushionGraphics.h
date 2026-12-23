@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "../../../common/IFileSystem.h"
+#include "../../../common/IModuleLoader.h"
+
 // precaution against runtime check failure in the debug version: the original macro casted RGB to WORD,
 // so it reported data loss (RED component)
 #undef GetGValue
@@ -52,7 +55,7 @@ public:
         BYTE* tbs;
         BOOL val;
 
-        fa = CreateFileW(filename, FILE_READ_DATA, FILE_READ_DATA, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        fa = gFileSystem->CreateFile(filename, FILE_READ_DATA, FILE_READ_DATA, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (fa == INVALID_HANDLE_VALUE)
         {
             err = GetLastError();
@@ -62,15 +65,15 @@ public:
         lo = GetFileSize(fa, &hi);
         if ((hi > 0) || (lo > 1024 * 1024))
         {
-            CloseHandle(fa);
+            gFileSystem->CloseFileHandle(fa);
             //_tcscpy(errbuff, TEXT("Internal error: Too big data"));
             //errlen = _tcslen(errbuff);
             return FALSE;
         }
         tbs = (BYTE*)malloc(lo);
 
-        ReadFile(fa, tbs, lo, &read, NULL);
-        CloseHandle(fa);
+        gFileSystem->ReadFromHandle(fa, tbs, lo, &read);
+        gFileSystem->CloseFileHandle(fa);
         if (read != lo)
         {
             //_tcscpy(errbuff, TEXT("Internal error: Read error"));
@@ -87,30 +90,14 @@ public:
 
     BOOL LoadFromResource(HINSTANCE hInst, wchar_t const* name /*, TCHAR *type*/)
     {
-        HRSRC hRsrc;
-        HGLOBAL hresm;
-        DWORD len;
-        DWORD err;
+        const void* resourceData = NULL;
+        DWORD len = 0;
         BYTE* tbs;
         BOOL val;
 
-        //hRsrc = FindResourceW(hInst, MAKEINTRESOURCE(IDR_CUSHIONDATA_ALPHA), L"CUSHIONDATA");
-        hRsrc = FindResourceW(hInst, name, L"CUSHIONDATA");
-        if (hRsrc == NULL)
-        {
-            err = GetLastError();
-            //errlen = FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, err, 0, errbuff, 400, NULL);
+        if (!gModuleLoader->GetResourceData(hInst, name, L"CUSHIONDATA", resourceData, len))
             return FALSE;
-        }
-        len = SizeofResource(hInst, hRsrc);
-        hresm = LoadResource(hInst, hRsrc);
-        if (hresm == NULL)
-        {
-            err = GetLastError();
-            //errlen = FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, err, 0, errbuff, 400, NULL);
-            return FALSE;
-        }
-        tbs = (BYTE*)LockResource(hresm);
+        tbs = (BYTE*)resourceData;
         if (tbs == NULL)
         {
             //_tcscpy(errbuff, TEXT("Internal error: Lock failed"));

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLock.h"
 
 #include <utility>
 
@@ -30,12 +31,12 @@ WSADATA WinSocketsData; // information about the Windows Sockets implementation
 CThreadQueue SocketsThreadQueue("FTP Sockets"); // queue of all threads used in connection with sockets
 
 CSocketsThread* SocketsThread = NULL;   // handler thread for all sockets
-CRITICAL_SECTION SocketsThreadCritSect; // for synchronizing the termination of the SocketsThread thread
+CSalLock SocketsThreadCritSect; // for synchronizing the termination of the SocketsThread thread
 
 LPCWSTR SOCKETSWINDOW_CLASSNAME = L"SocketsHiddenWindowClass";
 
 int CSocket::NextSocketUID = 0;                  // global counter for socket objects
-CRITICAL_SECTION CSocket::NextSocketUIDCritSect; // critical section of the counter (sockets are created in different threads)
+CSalLock CSocket::NextSocketUIDCritSect; // critical section of the counter (sockets are created in different threads)
 
 #ifdef _DEBUG
 BOOL InDeleteSocket = FALSE; // TRUE if we are inside DeleteSocket (for testing direct calls to "delete socket")
@@ -49,7 +50,7 @@ BOOL InitSockets(HWND parent)
 {
     // initialize Windows Sockets library
     int err;
-    if ((err = WSAStartup(MAKEWORD(1, 1), &WinSocketsData)) != 0) // error
+    if ((err = SalSocketStartup(MAKEWORD(1, 1), &WinSocketsData)) != 0) // error
     {
         try
         {
@@ -79,8 +80,6 @@ BOOL InitSockets(HWND parent)
         return FALSE;
     }
 
-    HANDLES(InitializeCriticalSection(&SocketsThreadCritSect));
-    HANDLES(InitializeCriticalSection(&CSocket::NextSocketUIDCritSect));
 
     // start Sockets thread
     SocketsThread = new CSocketsThread;
@@ -102,7 +101,7 @@ BOOL InitSockets(HWND parent)
         TRACE_E(LOW_MEMORY);
     if (SocketsThread == NULL)
     {
-        WSACleanup();
+        SalSocketCleanup();
         return FALSE;
     }
 
@@ -116,9 +115,9 @@ void ReleaseSockets()
         // we have to null out SocketsThread so other threads know there is no one left to receive
         // their result (unless SocketsThreadQueue.KillAll removes them earlier)
         CSocketsThread* s = SocketsThread;
-        HANDLES(EnterCriticalSection(&SocketsThreadCritSect));
+        SocketsThreadCritSect.Enter();
         SocketsThread = NULL;
-        HANDLES(LeaveCriticalSection(&SocketsThreadCritSect));
+        SocketsThreadCritSect.Leave();
         HANDLE thread = s->GetHandle();
         s->Terminate();
         // object deallocation is automatic (if the thread terminates normally) - 's' must not be used
@@ -130,12 +129,10 @@ void ReleaseSockets()
     // if they did not finish "legally", we will kill them
     SocketsThreadQueue.KillAll(TRUE, 0, 0);
 
-    HANDLES(DeleteCriticalSection(&CSocket::NextSocketUIDCritSect));
-    HANDLES(DeleteCriticalSection(&SocketsThreadCritSect)); // all threads are dead, no one will use the section anymore
 
-    if (WSACleanup() == SOCKET_ERROR)
+    if (SalSocketCleanup() == SOCKET_ERROR)
     {
-        int err = WSAGetLastError();
+        int err = SalSocketLastError();
 #ifdef _DEBUG
         std::string errorText;
         FTPGetErrorText(err, errorText);
@@ -168,10 +165,9 @@ void DeleteSocket(class CSocket* socket)
 
 CSocket::CSocket()
 {
-    HANDLES(InitializeCriticalSection(&SocketCritSect));
-    HANDLES(EnterCriticalSection(&NextSocketUIDCritSect));
+    NextSocketUIDCritSect.Enter();
     UID = NextSocketUID++;
-    HANDLES(LeaveCriticalSection(&NextSocketUIDCritSect));
+    NextSocketUIDCritSect.Leave();
     Msg = -1;
     Socket = INVALID_SOCKET;
     SSLConn = NULL;
@@ -198,7 +194,6 @@ CSocket::CSocket()
 
 CSocket::~CSocket()
 {
-    HANDLES(DeleteCriticalSection(&SocketCritSect));
     if (Socket != INVALID_SOCKET)
         TRACE_E("CSocket::~CSocket(): Associated Windows socket object was not closed!");
     if (SSLConn != NULL)
@@ -218,7 +213,7 @@ BOOL CSocket::Shutdown(DWORD* error)
     if (error != NULL)
         *error = NO_ERROR;
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     BOOL ret = FALSE;
     if (Socket != INVALID_SOCKET) // the socket is connected (otherwise it cannot be closed)
@@ -237,13 +232,13 @@ BOOL CSocket::Shutdown(DWORD* error)
         else // an error occurred, find out which one
         {
             if (error != NULL)
-                *error = WSAGetLastError();
+                *error = SalSocketLastError();
         }
     }
     else
         TRACE_I("CSocket::Shutdown(): socket is already closed.");
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return ret;
 }
@@ -254,7 +249,7 @@ BOOL CSocket::CloseSocket(DWORD* error)
     if (error != NULL)
         *error = NO_ERROR;
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     BOOL ret = FALSE;
     if (Socket != INVALID_SOCKET) // the socket is connected (otherwise it cannot be closed)
@@ -265,7 +260,7 @@ BOOL CSocket::CloseSocket(DWORD* error)
             delete SSLConn;
             SSLConn = NULL;
         }
-        if (closesocket(Socket) != SOCKET_ERROR)
+        if (SalCloseSocket(Socket) != SOCKET_ERROR)
         {
             ret = TRUE; // success
             Socket = INVALID_SOCKET;
@@ -277,13 +272,13 @@ BOOL CSocket::CloseSocket(DWORD* error)
         else // an error occurred, find out which one
         {
             if (error != NULL)
-                *error = WSAGetLastError();
+                *error = SalSocketLastError();
         }
     }
     else
         TRACE_I("CSocket::CloseSocket(): socket is already closed.");
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return ret;
 }
@@ -291,9 +286,9 @@ BOOL CSocket::CloseSocket(DWORD* error)
 BOOL CSocket::IsConnected()
 {
     CALL_STACK_MESSAGE1("CSocket::IsConnected()");
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = Socket != INVALID_SOCKET;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -311,7 +306,7 @@ BOOL CSocket::ConnectWithProxy(DWORD serverIP, unsigned short serverPort, CFTPPr
     case fpstHTTP1_1:
     {
         SocketsThread->LockSocketsThread();
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         if (err != NULL)
             *err = NO_ERROR;
         BOOL ret = FALSE;
@@ -343,7 +338,7 @@ BOOL CSocket::ConnectWithProxy(DWORD serverIP, unsigned short serverPort, CFTPPr
             else
                 SocketState = ssNotOpened;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         SocketsThread->UnlockSocketsThread();
         return ret;
     }
@@ -419,14 +414,14 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
     if (!calledFromConnect)
     {
         SocketsThread->LockSocketsThread();
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
     }
 
     HWND socketsWindow = SocketsThread->GetHiddenWindow();
 
     /*  // commented out: if we are already inside CSocketsThread::CritSect, entering SocketCritSect is not a problem
 #ifdef _DEBUG
-  if (SocketCritSect.RecursionCount > 1) TRACE_E("Incorrect call to CSocket::Connect: from section SocketCritSect!");
+  if (SocketCritSect.RecursionCount() > 1) TRACE_E("Incorrect call to CSocket::Connect: from section SocketCritSect!");
 #endif
 */
     if (error != NULL)
@@ -440,7 +435,7 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
             TRACE_E("Socket is already opened!");
         if (!calledFromConnect)
         {
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             SocketsThread->UnlockSocketsThread();
         }
         return FALSE;
@@ -459,7 +454,7 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
             if (!calledFromConnect)
             {
                 SocketState = ssNotOpened;
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
                 SocketsThread->UnlockSocketsThread();
             }
             return FALSE;
@@ -490,7 +485,7 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
             addr.sin_addr.s_addr = ip;
             if (connect(Socket, (SOCKADDR*)&addr, sizeof(addr)) == SOCKET_ERROR)
             {
-                DWORD err = WSAGetLastError();
+                DWORD err = SalSocketLastError();
                 if (err == WSAEWOULDBLOCK) // normal reaction to connecting a non-blocking socket
                 {
                     ret = TRUE;
@@ -498,7 +493,7 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
                 else // a different connect error
                 {
                     if (error != NULL)
-                        *error = WSAGetLastError();
+                        *error = SalSocketLastError();
                 }
             }
             else // returned NO_ERROR, behaves like the blocking variant of "connect", should never happen
@@ -509,12 +504,12 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
         else
         {
             if (error != NULL)
-                *error = WSAGetLastError();
+                *error = SalSocketLastError();
         }
 
         if (!ret)
         {
-            closesocket(Socket);
+            SalCloseSocket(Socket);
             Socket = INVALID_SOCKET;
             OurShutdown = FALSE;
         }
@@ -522,7 +517,7 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
     else
     {
         if (error != NULL)
-            *error = WSAGetLastError();
+            *error = SalSocketLastError();
     }
     if (!calledFromConnect && !ret)
         SocketState = ssNotOpened;
@@ -530,7 +525,7 @@ BOOL CSocket::Connect(DWORD ip, unsigned short port, DWORD* error, BOOL calledFr
         SocketsThread->DeleteSocket(this, TRUE); // detach the object from SocketsThread; we are inside CSocketsThread::CritSect, so this call is possible even from CSocket::SocketCritSect
     if (!calledFromConnect)
     {
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         SocketsThread->UnlockSocketsThread();
     }
     return ret;
@@ -592,18 +587,18 @@ BOOL CSocket::GetLocalIP(DWORD* ip, DWORD* error)
     if (error != NULL)
         *error = NO_ERROR;
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     if (getsockname(Socket, (SOCKADDR*)&addr, &len) != SOCKET_ERROR)
         *ip = addr.sin_addr.s_addr;
     else
     {
         if (error != NULL)
-            *error = WSAGetLastError();
+            *error = SalSocketLastError();
         *ip = INADDR_ANY;
     }
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return *ip != INADDR_ANY; // INADDR_ANY is not a valid IP
 }
@@ -613,12 +608,12 @@ BOOL CSocket::OpenForListening(DWORD* listenOnIP, unsigned short* listenOnPort, 
     CALL_STACK_MESSAGE3("CSocket::OpenForListening(0x%X, %u,)", *listenOnIP, *listenOnPort);
 
     SocketsThread->LockSocketsThread();
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     HWND socketsWindow = SocketsThread->GetHiddenWindow();
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount > 1)
+    if (SocketCritSect.RecursionCount() > 1)
         TRACE_E("Incorrect call to CSocket::OpenForListening: from section SocketCritSect!");
 #endif
 
@@ -631,7 +626,7 @@ BOOL CSocket::OpenForListening(DWORD* listenOnIP, unsigned short* listenOnPort, 
             TRACE_E("CSocket::OpenForListening(): SocketState != ssNotOpened!");
         else
             TRACE_E("Socket is already opened!");
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         SocketsThread->UnlockSocketsThread();
         return FALSE;
     }
@@ -645,7 +640,7 @@ BOOL CSocket::OpenForListening(DWORD* listenOnIP, unsigned short* listenOnPort, 
         if (!SocketsThread->AddSocket(this)) // we are inside CSocketsThread::CritSect, so this call is possible even from CSocket::SocketCritSect
         {
             SocketState = ssNotOpened;
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             SocketsThread->UnlockSocketsThread();
             return FALSE;
         }
@@ -685,9 +680,9 @@ BOOL CSocket::OpenForListening(DWORD* listenOnIP, unsigned short* listenOnPort, 
         if (!ret)
         {
             if (error != NULL)
-                *error = WSAGetLastError(); // determine the error of the last WSA call (select, bind, get, listen)
+                *error = SalSocketLastError(); // determine the error of the last WSA call (select, bind, get, listen)
 
-            closesocket(Socket);
+            SalCloseSocket(Socket);
             Socket = INVALID_SOCKET;
             OurShutdown = FALSE;
         }
@@ -695,13 +690,13 @@ BOOL CSocket::OpenForListening(DWORD* listenOnIP, unsigned short* listenOnPort, 
     else
     {
         if (error != NULL)
-            *error = WSAGetLastError();
+            *error = SalSocketLastError();
     }
     if (!ret)
         SocketState = ssNotOpened;
     if (!ret && addCalled)
         SocketsThread->DeleteSocket(this, TRUE); // detach the object from SocketsThread; we are inside CSocketsThread::CritSect, so this call is possible even from CSocket::SocketCritSect
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     SocketsThread->UnlockSocketsThread();
     return ret;
 }
@@ -726,7 +721,7 @@ BOOL CSocket::OpenForListeningWithProxy(DWORD listenOnIP, unsigned short listenO
         if (listenError != NULL)
             *listenError = FALSE;
         SocketsThread->LockSocketsThread();
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         if (err != NULL)
             *err = NO_ERROR;
         BOOL ret = FALSE;
@@ -758,7 +753,7 @@ BOOL CSocket::OpenForListeningWithProxy(DWORD listenOnIP, unsigned short listenO
             else
                 SocketState = ssNotOpened;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         SocketsThread->UnlockSocketsThread();
         return ret;
     }
@@ -807,21 +802,21 @@ public:
             hints.ai_family = AF_INET;
             hints.ai_socktype = SOCK_STREAM;
             ADDRINFOW* result = NULL;
-            const int lookupResult = GetAddrInfoW(Address.c_str(), NULL, &hints, &result);
+            const int lookupResult = SalGetAddrInfo(Address.c_str(), NULL, &hints, &result);
             if (lookupResult != 0)
                 err = lookupResult;
             else if (result != NULL && result->ai_addrlen >= sizeof(SOCKADDR_IN))
                 ip = reinterpret_cast<SOCKADDR_IN*>(result->ai_addr)->sin_addr.s_addr;
             if (result != NULL)
-                FreeAddrInfoW(result);
+                SalFreeAddrInfo(result);
         }
         // send the result to the "sockets" thread
-        HANDLES(EnterCriticalSection(&SocketsThreadCritSect));
+        SocketsThreadCritSect.Enter();
         if (SocketsThread != NULL)
         {
             SocketsThread->PostHostByAddressResult(SocketMsg, SocketUID, ip, HostUID, err); // post result
         }
-        HANDLES(LeaveCriticalSection(&SocketsThreadCritSect));
+        SocketsThreadCritSect.Leave();
         return 0;
     }
 };
@@ -831,10 +826,10 @@ BOOL CSocket::GetHostByAddress(const wchar_t* address, int hostUID)
     CALL_STACK_MESSAGE3("CSocket::GetHostByAddress(%ls, %d)", address, hostUID);
 
     SocketsThread->LockSocketsThread();
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     /*  // commented out: if we are already inside CSocketsThread::CritSect, entering SocketCritSect is not a problem
 #ifdef _DEBUG
-  if (SocketCritSect.RecursionCount > 1) TRACE_E("Incorrect call to CSocket::GetHostByAddress: from section SocketCritSect!");
+  if (SocketCritSect.RecursionCount() > 1) TRACE_E("Incorrect call to CSocket::GetHostByAddress: from section SocketCritSect!");
 #endif
 */
     BOOL addCalled = FALSE;
@@ -842,7 +837,7 @@ BOOL CSocket::GetHostByAddress(const wchar_t* address, int hostUID)
     {
         if (!SocketsThread->AddSocket(this))
         {
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             SocketsThread->UnlockSocketsThread();
             return FALSE;
         }
@@ -858,7 +853,7 @@ BOOL CSocket::GetHostByAddress(const wchar_t* address, int hostUID)
 
     BOOL maybeOK = FALSE;
     IN_ADDR numericAddress = {};
-    const int numericResult = InetPtonW(AF_INET, address, &numericAddress);
+    const int numericResult = SalInetPton(AF_INET, address, &numericAddress);
     DWORD ip = numericResult == 1 ? numericAddress.s_addr : INADDR_NONE;
     if (numericResult != 1) // not an IPv4 string, resolve the Unicode DNS name
     {
@@ -898,7 +893,7 @@ BOOL CSocket::GetHostByAddress(const wchar_t* address, int hostUID)
     if (!maybeOK && addCalled)
         SocketsThread->DeleteSocket(this, TRUE); // detach the object from SocketsThread
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     SocketsThread->UnlockSocketsThread();
 
     if (postMsg) // to keep it outside the SocketCritSect critical section
@@ -931,7 +926,7 @@ void CSocket::ReceiveHostByAddressInt(DWORD ip, int hostUID, int err, int index)
 {
     CALL_STACK_MESSAGE5("CSocket::ReceiveHostByAddressInt(0x%X, %d, %d, %d)", ip, hostUID, err, index);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (SocketState == ssSocks4_WaitForIP)
     {
         if (ip != INADDR_NONE) // we have the FTP server's IP address, send a connect request to the proxy server
@@ -941,20 +936,20 @@ void CSocket::ReceiveHostByAddressInt(DWORD ip, int hostUID, int err, int index)
             BOOL csLeft;
             Socks4SendRequest(1 /* connect request */, index, &csLeft, TRUE /* connect */, FALSE /* Socks 4 */);
             if (!csLeft)
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
         }
         else // error while obtaining the FTP server's IP address
         {
             ProxyErrorCode = pecGettingHostIP;
             ProxyWinError = err;
             SocketState = ssConnectFailed;
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
         }
     }
     else
     {
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         ReceiveHostByAddress(ip, hostUID, err);
     }
 }
@@ -964,7 +959,7 @@ BOOL CSocket::GetProxyError(std::string& errorText, std::string* formatText,
 {
     CALL_STACK_MESSAGE1("CSocket::GetProxyError(dynamic)");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = FALSE;
     if (ProxyErrorCode != pecNoError)
     {
@@ -1061,7 +1056,7 @@ BOOL CSocket::GetProxyError(std::string& errorText, std::string* formatText,
             ret = TRUE;
         }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -1069,7 +1064,7 @@ BOOL CSocket::GetProxyTimeoutDescr(std::string& text) noexcept
 {
     CALL_STACK_MESSAGE1("CSocket::GetProxyTimeoutDescr(dynamic)");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = FALSE;
     switch (SocketState)
     {
@@ -1091,7 +1086,7 @@ BOOL CSocket::GetProxyTimeoutDescr(std::string& text) noexcept
         ret = FTPFormatString(text, "%s", LoadStr(IDS_GETIPTIMEOUT));
         break;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -1118,9 +1113,9 @@ void CSocket::ProxySendBytes(const char* buf, int bufLen, int index, BOOL* csLef
                 {
                     ProxyErrorCode = pecSendingBytes;
                     // if WSAEWOULDBLOCK -> nothing else can be sent (Windows no longer has buffer space), send the rest after FD_WRITE (not implemented yet, hopefully unnecessary)
-                    ProxyWinError = WSAGetLastError();
+                    ProxyWinError = SalSocketLastError();
                     SocketState = isConnect ? ssConnectFailed : ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     if (isConnect)
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                     else
@@ -1147,7 +1142,7 @@ void CSocket::ProxySendBytes(const char* buf, int bufLen, int index, BOOL* csLef
                     // if WSAEWOULDBLOCK -> nothing else can be sent (Windows no longer has buffer space), send the rest after FD_WRITE (not implemented yet, hopefully unnecessary)
                     ProxyWinError = SSLConn->LastError();
                     SocketState = isConnect ? ssConnectFailed : ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     if (isConnect)
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                     else
@@ -1165,7 +1160,7 @@ void CSocket::ProxyRequestBuildFailed(int index, BOOL* csLeft, BOOL isConnect, D
     ProxyErrorCode = pecSendingBytes;
     ProxyWinError = error;
     SocketState = isConnect ? ssConnectFailed : ssListenFailed;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (isConnect)
         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION), index);
     else
@@ -1279,7 +1274,7 @@ BOOL CSocket::ProxyReceiveBytes(LPARAM lParam, char* buf, int* read, int index, 
                         }
                         else
                         {
-                            if (i > 0 && WSAGetLastError() == WSAEWOULDBLOCK)
+                            if (i > 0 && SalSocketLastError() == WSAEWOULDBLOCK)
                                 len = i; // there is simply nothing more to read
                             else
                                 len = SOCKET_ERROR; // some error occurred or we did not read anything at all
@@ -1309,7 +1304,7 @@ BOOL CSocket::ProxyReceiveBytes(LPARAM lParam, char* buf, int* read, int index, 
                 }
                 else
                 {
-                    err = WSAGetLastError();
+                    err = SalSocketLastError();
                     if (err != WSAEWOULDBLOCK) // if it is not the "nothing to read" error
                     {
                         ProxyErrorCode = pecReceivingBytes;
@@ -1320,7 +1315,7 @@ BOOL CSocket::ProxyReceiveBytes(LPARAM lParam, char* buf, int* read, int index, 
                 }
             }
             if (!ret && !reportError)
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
         }
         else
         {
@@ -1333,26 +1328,26 @@ BOOL CSocket::ProxyReceiveBytes(LPARAM lParam, char* buf, int* read, int index, 
         {
             if (isConnect)
             {
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
                 ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
             }
             else
             {
                 if (isListen)
                 {
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                 }
                 else
                 {
                     ConnectionAccepted(FALSE, NO_ERROR, TRUE /* proxy error */);
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                 }
             }
         }
     }
     else
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
     return ret;
 }
 
@@ -1404,10 +1399,10 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
 {
     //  CALL_STACK_MESSAGE3("CSocket::ReceiveNetEventInt(0x%IX, %d)", lParam, index);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (SocketState == ssNoProxyOrConnected)
     {
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         ReceiveNetEvent(lParam, index); // redirect normal operation into ReceiveNetEvent()
     }
     else
@@ -1429,7 +1424,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
         case ssNotOpened: // the socket should equal INVALID_SOCKET, so execution should never get here
         {                 // it can happen: at the start of the method we enter the critical section, and before entering, another thread inside the critical section sets Socket to INVALID_SOCKET and SocketState to ssNotOpened
             // TRACE_E("CSocket::ReceiveNetEventInt(): unexpected situation: called when SocketState == ssNotOpened");
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             break;
         }
 
@@ -1442,7 +1437,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 if (err != NO_ERROR) // error connecting to the proxy server => done: connect failed
                 {
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, err), index);
                 }
                 else // we are connected to the proxy server
@@ -1453,7 +1448,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         BOOL csLeft;
                         Socks5SendMethods(index, &csLeft, TRUE /* connect */);
                         if (!csLeft)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                     }
                     else
                     {
@@ -1463,7 +1458,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             BOOL csLeft;
                             Socks4SendRequest(1 /* connect request */, index, &csLeft, TRUE /* connect */, TRUE /* Socks 4A */);
                             if (!csLeft)
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                         }
                         else // SOCKS 4
                         {
@@ -1473,7 +1468,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                                 BOOL csLeft;
                                 Socks4SendRequest(1 /* connect request */, index, &csLeft, TRUE /* connect */, FALSE /* Socks 4 */);
                                 if (!csLeft)
-                                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Leave();
                             }
                             else // first translate the host address to an IP address
                             {
@@ -1483,13 +1478,13 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                                     ProxyErrorCode = pecGettingHostIP;
                                     ProxyWinError = NO_ERROR;
                                     SocketState = ssConnectFailed;
-                                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Leave();
                                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                                 }
                                 else
                                 {
                                     SocketState = ssSocks4_WaitForIP;
-                                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Leave();
                                 }
                             }
                         }
@@ -1497,7 +1492,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 }
             }
             else
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             break;
         }
 
@@ -1506,13 +1501,13 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
             if (event == FD_CLOSE) // the connection to the proxy server closed => done: connect failed
             {
                 SocketState = ssConnectFailed;
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
                 if (err == NO_ERROR)
                     err = WSAECONNABORTED; // we need to report some error, it simply cannot be a successful connect
                 ReceiveNetEvent(MAKELPARAM(FD_CONNECT, err), index);
             }
             else
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             break; // in this state we wait for the IP in ReceiveHostByAddressInt (we do not handle timeout, the global timeout for receiving FD_CONNECT is enough)
         }
 
@@ -1537,7 +1532,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             PostMessage(SocketsThread->GetHiddenWindow(), WM_APP_SOCKET_MIN + index,
                                         (WPARAM)Socket, lParam);
                         }
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, NO_ERROR), index); // announce a successful connect
                     }
                     else // error
@@ -1545,7 +1540,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         ProxyErrorCode = pecProxySrvError;
                         ProxyWinError = GetSOCKS4ErrDescr(buf[1] /* reply code */);
                         SocketState = ssConnectFailed;
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                     }
                 }
@@ -1553,7 +1548,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                 }
             }
@@ -1574,7 +1569,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         BOOL csLeft;
                         Socks5SendRequest(1 /* connect request */, index, &csLeft, TRUE /* connect */);
                         if (!csLeft)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                     }
                     else
                     {
@@ -1584,7 +1579,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             BOOL csLeft;
                             Socks5SendLogin(index, &csLeft, TRUE /* connect */);
                             if (!csLeft)
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                         }
                         else // error
                         {
@@ -1592,7 +1587,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             // so skip this test: if (buf[1] == 0xFF)  // no acceptable method
                             ProxyErrorCode = ProxyUserBytes.empty() ? pecNoAuthUnsup : pecUserPassAuthUnsup;
                             SocketState = ssConnectFailed;
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                             ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                         }
                     }
@@ -1601,7 +1596,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                 }
             }
@@ -1622,13 +1617,13 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         BOOL csLeft;
                         Socks5SendRequest(1 /* connect request */, index, &csLeft, TRUE /* connect */);
                         if (!csLeft)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                     }
                     else // the server rejected us, we are done
                     {
                         ProxyErrorCode = pecUserPassAuthFail;
                         SocketState = ssConnectFailed;
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                     }
                 }
@@ -1636,7 +1631,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                 }
             }
@@ -1664,7 +1659,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             PostMessage(SocketsThread->GetHiddenWindow(), WM_APP_SOCKET_MIN + index,
                                         (WPARAM)Socket, lParam);
                         }
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, NO_ERROR), index); // announce a successful connect
                     }
                     else // error
@@ -1672,7 +1667,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         ProxyErrorCode = pecProxySrvError;
                         ProxyWinError = GetSOCKS5ErrDescr(buf[1] /* reply code */);
                         SocketState = ssConnectFailed;
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                     }
                 }
@@ -1680,7 +1675,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                 }
             }
@@ -1699,7 +1694,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                     ProxyErrorCode = pecConPrxSrvError;
                     ProxyWinError = err;
                     SocketState = ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                 }
                 else // we are connected to the proxy server, send the LISTEN request
@@ -1710,7 +1705,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         BOOL csLeft;
                         Socks5SendMethods(index, &csLeft, FALSE /* listen */);
                         if (!csLeft)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                     }
                     else
                     {
@@ -1720,7 +1715,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             BOOL csLeft;
                             Socks4SendRequest(2 /* bind (listen) request */, index, &csLeft, FALSE /* listen */, TRUE /* Socks 4A */);
                             if (!csLeft)
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                         }
                         else // SOCKS 4
                         {
@@ -1728,13 +1723,13 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             BOOL csLeft;
                             Socks4SendRequest(2 /* bind (listen) request */, index, &csLeft, FALSE /* listen */, FALSE /* Socks 4 */);
                             if (!csLeft)
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                         }
                     }
                 }
             }
             else
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             break;
         }
 
@@ -1751,7 +1746,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         BOOL csLeft;
                         Socks5SendRequest(2 /* bind (listen) request */, index, &csLeft, FALSE /* listen */);
                         if (!csLeft)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                     }
                     else
                     {
@@ -1761,7 +1756,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             BOOL csLeft;
                             Socks5SendLogin(index, &csLeft, FALSE /* listen */);
                             if (!csLeft)
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                         }
                         else // error
                         {
@@ -1770,7 +1765,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             else
                                 ProxyErrorCode = pecUnexpectedReply; // unexpected response (the server selected a different method than we requested)
                             SocketState = ssListenFailed;
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                             ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                         }
                     }
@@ -1779,7 +1774,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                 }
             }
@@ -1800,13 +1795,13 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         BOOL csLeft;
                         Socks5SendRequest(2 /* bind (listen) request */, index, &csLeft, FALSE /* listen */);
                         if (!csLeft)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                     }
                     else // the server rejected us, we are done
                     {
                         ProxyErrorCode = pecUserPassAuthFail;
                         SocketState = ssListenFailed;
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                     }
                 }
@@ -1814,7 +1809,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                 }
             }
@@ -1840,7 +1835,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         if (ip == 0)
                             ip = ProxyIP; // the proxy server wants us to use its IP address here
                         int port = ntohs(*(unsigned short*)(buf + 2));
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ListeningForConnection(ip, port, FALSE); // report the IP+port where we wait for the connection from the FTP server
                     }
                     else // error
@@ -1848,7 +1843,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         ProxyErrorCode = pecProxySrvError;
                         ProxyWinError = GetSOCKS4ErrDescr(buf[1] /* reply code */);
                         SocketState = ssListenFailed;
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                     }
                 }
@@ -1856,7 +1851,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                 }
             }
@@ -1878,7 +1873,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         if (ip == 0)
                             ip = ProxyIP; // not in the documentation, but "antinat" returns zero = apparently expects the same behavior as SOCKS4/4A: the proxy server wants us to use its IP address here
                         int port = ntohs(*(unsigned short*)(buf + 8));
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ListeningForConnection(ip, port, FALSE); // report the IP+port where we wait for the connection from the FTP server
                     }
                     else // error
@@ -1886,7 +1881,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         ProxyErrorCode = pecProxySrvError;
                         ProxyWinError = GetSOCKS5ErrDescr(buf[1] /* reply code */);
                         SocketState = ssListenFailed;
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                         ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                     }
                 }
@@ -1894,7 +1889,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssListenFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
                 }
             }
@@ -1924,7 +1919,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                                         (WPARAM)Socket, lParam);
                         }
                         ConnectionAccepted(TRUE, NO_ERROR, FALSE); // announce a successful connection establishment
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                     }
                     else // error - connection from an unknown IP
                     {
@@ -1932,7 +1927,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         ProxyWinError = IDS_PROXYERRINVHOST;
                         SocketState = ssListenFailed;
                         ConnectionAccepted(FALSE, NO_ERROR, TRUE /* proxy error */);
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                     }
                 }
                 else
@@ -1940,7 +1935,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssListenFailed;
                     ConnectionAccepted(FALSE, NO_ERROR, TRUE /* proxy error */);
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                 }
             }
             // else HANDLES(LeaveCriticalSection(&SocketCritSect));  // ProxyReceiveBytes() returns FALSE = the SocketCritSect section has already been left
@@ -1968,7 +1963,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                                         (WPARAM)Socket, lParam);
                         }
                         ConnectionAccepted(TRUE, NO_ERROR, FALSE); // announce a successful connection establishment
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                     }
                     else // error
                     {
@@ -1976,7 +1971,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                         ProxyWinError = GetSOCKS5ErrDescr(buf[1] /* reply code */);
                         SocketState = ssListenFailed;
                         ConnectionAccepted(FALSE, NO_ERROR, TRUE /* proxy error */);
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                     }
                 }
                 else
@@ -1984,7 +1979,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssListenFailed;
                     ConnectionAccepted(FALSE, NO_ERROR, TRUE /* proxy error */);
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                 }
             }
             // else HANDLES(LeaveCriticalSection(&SocketCritSect));  // ProxyReceiveBytes() returns FALSE = the SocketCritSect section has already been left
@@ -1998,7 +1993,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 if (err != NO_ERROR) // error connecting to the proxy server => done: connect failed
                 {
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, err), index);
                 }
                 else // we are connected to the proxy server
@@ -2009,11 +2004,11 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                     BOOL csLeft;
                     HTTP11SendRequest(index, &csLeft);
                     if (!csLeft)
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
                 }
             }
             else
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             break;
         }
 
@@ -2095,7 +2090,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                                         PostMessage(SocketsThread->GetHiddenWindow(), WM_APP_SOCKET_MIN + index,
                                                     (WPARAM)Socket, lParam);
                                     }
-                                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Leave();
                                     csLeft = TRUE;
                                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, NO_ERROR), index); // announce a successful connect
                                 }
@@ -2104,7 +2099,7 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                             {
                                 ProxyErrorCode = pecHTTPProxySrvError; // the message will be taken from HTTP11_FirstLineOfReply
                                 SocketState = ssConnectFailed;
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                                 csLeft = TRUE;
                                 ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                             }
@@ -2119,12 +2114,12 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
                 {
                     ProxyErrorCode = pecUnexpectedReply;
                     SocketState = ssConnectFailed;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     csLeft = TRUE;
                     ReceiveNetEvent(MAKELPARAM(FD_CONNECT, ERROR_INVALID_FUNCTION /* it just must not be NO_ERROR */), index);
                 }
                 if (!csLeft)
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
             }
             // else HANDLES(LeaveCriticalSection(&SocketCritSect));  // ProxyReceiveBytes() returns FALSE = the SocketCritSect section has already been left
             break;
@@ -2136,25 +2131,25 @@ void CSocket::ReceiveNetEventInt(LPARAM lParam, int index)
             {
                 ProxyErrorCode = pecListenUnsup;
                 SocketState = ssListenFailed;
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
                 ListeningForConnection(INADDR_NONE, 0, TRUE /* proxy error */);
             }
             else
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             break;
         }
 
         case ssConnectFailed:
         case ssListenFailed:
         {
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             break; // we already reported the connect error, nothing else to do
         }
 
         default:
         {
             TRACE_E("CSocket::ReceiveNetEventInt(): unknown SocketState: " << SocketState);
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
             break;
         }
         }
@@ -2174,7 +2169,7 @@ void CSocket::ReceiveNetEvent(LPARAM lParam, int index)
         {
             // sequence according to the help: "Graceful Shutdown, Linger Options, and Socket Closure"
 
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
 
             // according to the help for "shutdown" we should also call recv (most likely unnecessary - we ignore the data) +
             // the server is performing the shutdown, so with incorrect handling of FD_CLOSE there may remain unread data on the socket (we only
@@ -2216,7 +2211,7 @@ void CSocket::ReceiveNetEvent(LPARAM lParam, int index)
                 }
             }
             BOOL ourShutdown = OurShutdown;
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             if (!ourShutdown) // shutdown was initiated by the server
             {
@@ -2235,10 +2230,10 @@ void CSocket::ReceiveNetEvent(LPARAM lParam, int index)
     {
         HWND socketsWindow = SocketsThread->GetHiddenWindow(); // to keep it outside the SocketCritSect section
 
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
 
 #ifdef _DEBUG
-        if (SocketCritSect.RecursionCount > 1)
+        if (SocketCritSect.RecursionCount() > 1)
             TRACE_E("Incorrect call to CSocket::ReceiveNetEvent(FD_ACCEPT): from section SocketCritSect!");
 #endif
 
@@ -2256,21 +2251,21 @@ void CSocket::ReceiveNetEvent(LPARAM lParam, int index)
                     // the LIST command it generates FD_XXX twice (the second set arrives after the first FD_CLOSE -> it is undeliverable)
                     FTPSelectSocketWindowEvents(sock, socketsWindow, Msg, FD_READ | FD_WRITE | FD_CLOSE) != SOCKET_ERROR)
                 {
-                    closesocket(Socket); // close the "listen" socket, it will no longer be needed - calling CloseSocketEx is undesirable
+                    SalCloseSocket(Socket); // close the "listen" socket, it will no longer be needed - calling CloseSocketEx is undesirable
                     Socket = sock;
                     OurShutdown = FALSE;
                     ConnectionAccepted(TRUE, NO_ERROR, FALSE);
                 }
                 else // error - at least log it
                 {
-                    DWORD err = WSAGetLastError();
+                    DWORD err = SalSocketLastError();
                     if (sock != INVALID_SOCKET)
-                        closesocket(sock);
+                        SalCloseSocket(sock);
                     ConnectionAccepted(FALSE, err, FALSE);
                 }
             }
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
     }
@@ -2278,25 +2273,25 @@ void CSocket::ReceiveNetEvent(LPARAM lParam, int index)
 
 void CSocket::SetMsgIndex(int index)
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (Msg != -1)
         TRACE_E("CSocket::SetMsgIndex(): message index has already beet set!");
     Msg = index + WM_APP_SOCKET_MIN;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CSocket::ResetMsgIndex()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     Msg = -1;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 int CSocket::GetMsgIndex()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int msg = Msg;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (msg != -1)
         msg -= WM_APP_SOCKET_MIN;
     return msg;
@@ -2304,56 +2299,56 @@ int CSocket::GetMsgIndex()
 
 int CSocket::GetMsg()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int msg = Msg;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return msg;
 }
 
 int CSocket::GetUID()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int uid = UID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return uid;
 }
 
 SOCKET
 CSocket::GetSocket()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     SOCKET sock = Socket;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return sock;
 }
 
 void CSocket::SetCertificate(CCertificate* certificate)
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CCertificate* old = pCertificate; // ensures AddRef is called via Release (in case pCertificate == certificate)
     pCertificate = certificate;
     if (pCertificate)
         pCertificate->AddRef();
     if (old)
         old->Release();
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 CCertificate*
 CSocket::GetCertificate()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CCertificate* ret = pCertificate;
     if (ret != NULL)
         ret->AddRef();
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
 void CSocket::SwapSockets(CSocket* sock)
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
-    HANDLES(EnterCriticalSection(&sock->SocketCritSect)); // will not deadlock unless SwapSockets() is called simultaneously with reversed parameters (opposite order of entering sections)
+    SocketCritSect.Enter();
+    sock->SocketCritSect.Enter(); // will not deadlock unless SwapSockets() is called simultaneously with reversed parameters (opposite order of entering sections)
     int swapMsg = Msg;
     Msg = sock->Msg;
     sock->Msg = swapMsg;
@@ -2397,30 +2392,30 @@ void CSocket::SwapSockets(CSocket* sock)
     DWORD swapProxyWinError = ProxyWinError;
     ProxyWinError = sock->ProxyWinError;
     sock->ProxyWinError = swapProxyWinError;
-    HANDLES(LeaveCriticalSection(&sock->SocketCritSect));
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    sock->SocketCritSect.Leave();
+    SocketCritSect.Leave();
 }
 
 BOOL CSocket::GetIsSocketConnectedLastCallTime(DWORD* lastCallTime)
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = FALSE;
     if (IsSocketConnectedLastCallTime != 0)
     {
         ret = TRUE;
         *lastCallTime = IsSocketConnectedLastCallTime;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
 void CSocket::SetIsSocketConnectedLastCallTime()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
-    IsSocketConnectedLastCallTime = GetTickCount();
+    SocketCritSect.Enter();
+    IsSocketConnectedLastCallTime = SalGetTickCount();
     if (IsSocketConnectedLastCallTime == 0)
         IsSocketConnectedLastCallTime = 1;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 //
@@ -2431,9 +2426,8 @@ void CSocket::SetIsSocketConnectedLastCallTime()
 CSocketsThread::CSocketsThread()
     : CThread(L"Sockets"), Sockets(100, 100), MsgData(10, 10), Timers(50, 100), PostMsgs(50, 100)
 {
-    HANDLES(InitializeCriticalSection(&CritSect));
-    RunningEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual, non-signaled
-    CanEndThread = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual, non-signaled
+    RunningEvent = SalCreateEvent(true, false); // manual, non-signaled
+    CanEndThread = SalCreateEvent(true, false); // manual, non-signaled
     Running = FALSE;
     HWindow = NULL;
     FirstFreeIndexInSockets = -1;
@@ -2448,10 +2442,9 @@ CSocketsThread::~CSocketsThread()
     if (PostMsgs.Count > 0)
         TRACE_E("FTP Client: Zustalo " << PostMsgs.Count << " nedorucenych zprav WM_APP_SOCKET_POSTMSG.");
     if (RunningEvent != NULL)
-        HANDLES(CloseHandle(RunningEvent));
+        SalCloseEvent(RunningEvent);
     if (CanEndThread != NULL)
-        HANDLES(CloseHandle(CanEndThread));
-    HANDLES(DeleteCriticalSection(&CritSect));
+        SalCloseEvent(CanEndThread);
     if (Sockets.Count > 0)
     {
         TRACE_I("FTP Client: Bylo otevreno nejvice " << Sockets.Count << " socketu zaroven.");
@@ -2468,21 +2461,21 @@ CSocketsThread::~CSocketsThread()
 void CSocketsThread::Terminate()
 {
     CALL_STACK_MESSAGE1("CSocketsThread::Terminate()");
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (HWindow != NULL)
     {
         KillTimer(HWindow, SOCKETSTHREAD_TIMERID); // stop the timer
         PostMessage(HWindow, WM_CLOSE, 0, 0);      // send the window a termination message
     }
     Terminating = TRUE; // the Windows timer can no longer be started
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
 }
 
 BOOL CSocketsThread::AddSocket(CSocket* sock)
 {
     CALL_STACK_MESSAGE1("CSocketsThread::AddSocket()");
     BOOL ret = TRUE;
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (FirstFreeIndexInSockets != -1) // do we have a place to insert a new socket?
     {
         // insert 'sock' into the array
@@ -2521,14 +2514,14 @@ BOOL CSocketsThread::AddSocket(CSocket* sock)
             ret = FALSE;
         }
     }
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return ret;
 }
 
 void CSocketsThread::DeleteSocketFromIndex(int index, BOOL onlyDetach)
 {
     CALL_STACK_MESSAGE3("CSocketsThread::DeleteSocketFromIndex(%d, %d)", index, onlyDetach);
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (index >= 0 && index < Sockets.Count && Sockets[index] != NULL)
     {
         if (!onlyDetach)
@@ -2550,14 +2543,14 @@ void CSocketsThread::DeleteSocketFromIndex(int index, BOOL onlyDetach)
     }
     else
         TRACE_E("CSocketsThread::DeleteSocketFromIndex(): Pokus o vymaz neplatneho prvku pole!");
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
 }
 
 void CSocketsThread::BeginSocketsSwap(CSocket* sock1, CSocket* sock2)
 {
     CALL_STACK_MESSAGE1("CSocketsThread::BeginSocketsSwap(,)");
 
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     int index1 = sock1->GetMsgIndex();
     int index2 = sock2->GetMsgIndex();
     if (index1 != -1 && index2 != -1)
@@ -2574,7 +2567,7 @@ void CSocketsThread::BeginSocketsSwap(CSocket* sock1, CSocket* sock2)
 
 void CSocketsThread::EndSocketsSwap()
 {
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
 }
 
 BOOL CSocketsThread::PostHostByAddressResult(int socketMsg, int socketUID, DWORD ip, int hostUID, int err)
@@ -2582,7 +2575,7 @@ BOOL CSocketsThread::PostHostByAddressResult(int socketMsg, int socketUID, DWORD
     CALL_STACK_MESSAGE6("CSocketsThread::PostHostByAddressResult(%d, %d, 0x%X, %d, %d)",
                         socketMsg, socketUID, ip, hostUID, err);
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (HWindow != NULL)
     {
         CMsgData* data = new CMsgData(socketMsg, socketUID, ip, hostUID, err);
@@ -2611,13 +2604,13 @@ BOOL CSocketsThread::PostHostByAddressResult(int socketMsg, int socketUID, DWORD
         else
             TRACE_E(LOW_MEMORY);
     }
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return ret;
 }
 
 void CSocketsThread::ReceiveMsgData()
 {
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (MsgData.Count > 0)
     {
         CMsgData* data = MsgData[0]; // take the first unprocessed data inserted into the array
@@ -2656,7 +2649,7 @@ void CSocketsThread::ReceiveMsgData()
     }
     else
         TRACE_E("Unexpected situation in CSocketsThread::ReceiveMsgData(): no data in array!");
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
 }
 
 static BOOL IsValidPostedSocketTarget(int socketMsg, int socketUID)
@@ -2675,7 +2668,7 @@ BOOL CSocketsThread::PostSocketMessage(int socketMsg, int socketUID, DWORD id, v
     }
 
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (HWindow != NULL)
     {
         CPostMsgData* data = new CPostMsgData(socketMsg, socketUID, id, param);
@@ -2704,7 +2697,7 @@ BOOL CSocketsThread::PostSocketMessage(int socketMsg, int socketUID, DWORD id, v
         else
             TRACE_E(LOW_MEMORY);
     }
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return ret;
 }
 
@@ -2714,7 +2707,7 @@ BOOL CSocketsThread::IsSocketConnected(int socketUID, BOOL* isConnected)
     if (isConnected != NULL)
         *isConnected = FALSE;
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     int i;
     for (i = 0; i < Sockets.Count; i++)
     {
@@ -2728,13 +2721,13 @@ BOOL CSocketsThread::IsSocketConnected(int socketUID, BOOL* isConnected)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return ret;
 }
 
 void CSocketsThread::ReceivePostMessage()
 {
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     if (PostMsgs.Count > 0)
     {
         CPostMsgData* data = PostMsgs[0]; // take the first unprocessed data inserted into the array
@@ -2771,7 +2764,7 @@ void CSocketsThread::ReceivePostMessage()
     }
     else
         TRACE_E("Unexpected situation in CSocketsThread::ReceivePostMessage(): no data in array!");
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
 }
 
 int CSocketsThread::FindIndexForNewTimer(DWORD timeoutAbs, int leftIndex)
@@ -2813,7 +2806,7 @@ int CSocketsThread::FindIndexForNewTimer(DWORD timeoutAbs, int leftIndex)
 
 BOOL CSocketsThread::AddTimer(int socketMsg, int socketUID, DWORD timeoutAbs, DWORD id, void* param)
 {
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
 
     BOOL ret = FALSE;
     CTimerData* data = new CTimerData(socketMsg, socketUID, timeoutAbs, id, param);
@@ -2826,7 +2819,7 @@ BOOL CSocketsThread::AddTimer(int socketMsg, int socketUID, DWORD timeoutAbs, DW
         {
             if (i == 0 && !Terminating) // inserting the timer with the shortest time into the timeout
             {
-                DWORD ti = timeoutAbs - GetTickCount();
+                DWORD ti = timeoutAbs - SalGetTickCount();
                 if ((int)ti > 0) // if the new timer has not yet expired (the time difference can also be negative), adjust or start the Windows timer
                     SetTimer(GetHiddenWindow(), SOCKETSTHREAD_TIMERID, ti, NULL);
                 else
@@ -2848,13 +2841,13 @@ BOOL CSocketsThread::AddTimer(int socketMsg, int socketUID, DWORD timeoutAbs, DW
     else
         TRACE_E(LOW_MEMORY);
 
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return ret;
 }
 
 BOOL CSocketsThread::DeleteTimer(int socketUID, DWORD id)
 {
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
 
     BOOL ret = FALSE;
     BOOL setTimer = FALSE;
@@ -2884,7 +2877,7 @@ BOOL CSocketsThread::DeleteTimer(int socketUID, DWORD id)
     {
         if (Timers.Count > 0 && !Terminating)
         {
-            DWORD ti = Timers[0]->TimeoutAbs - GetTickCount();
+            DWORD ti = Timers[0]->TimeoutAbs - SalGetTickCount();
             if ((int)ti > 0) // if the new timer has not yet expired (the time difference can also be negative), adjust or start the Windows timer
                 SetTimer(GetHiddenWindow(), SOCKETSTHREAD_TIMERID, ti, NULL);
             else
@@ -2897,7 +2890,7 @@ BOOL CSocketsThread::DeleteTimer(int socketUID, DWORD id)
             KillTimer(GetHiddenWindow(), SOCKETSTHREAD_TIMERID); // cancel the possible Windows timer, it is no longer needed
     }
 
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return ret;
 }
 
@@ -2906,13 +2899,13 @@ void CSocketsThread::ReceiveTimer()
     // cancel the possible Windows timer (to avoid repeated calls)
     KillTimer(GetHiddenWindow(), SOCKETSTHREAD_TIMERID);
 
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
 
     // guard against recursive calls to ReceiveTimer() - there is no point posting WM_TIMER until the first run completes
     // processing the first call to ReceiveTimer(), a new timer will be started or WM_TIMER posted
     if (LockedTimers == -1)
     {
-        DWORD ti = GetTickCount();
+        DWORD ti = SalGetTickCount();
         int last = FindIndexForNewTimer(ti, 0);
         if (last > 0) // if any timer timeout occurred
         {
@@ -2959,14 +2952,14 @@ void CSocketsThread::ReceiveTimer()
         }
         if (Timers.Count > 0 && !Terminating)
         {
-            ti = Timers[0]->TimeoutAbs - GetTickCount();
+            ti = Timers[0]->TimeoutAbs - SalGetTickCount();
             if ((int)ti > 0) // if another timeout has not yet occurred (the time difference can also be negative), start the timer again
                 SetTimer(GetHiddenWindow(), SOCKETSTHREAD_TIMERID, ti, NULL);
             else
                 PostMessage(GetHiddenWindow(), WM_TIMER, SOCKETSTHREAD_TIMERID, 0); // process the next timeout as soon as possible
         }
     }
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
 }
 
 LRESULT
@@ -2974,7 +2967,7 @@ CSocketsThread::ReceiveNetEvent(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE1("CSocketsThread::ReceiveNetEvent()");
 
-    HANDLES(EnterCriticalSection(&CritSect));
+    CritSect.Enter();
     int index = uMsg - WM_APP_SOCKET_MIN;
     if (index >= 0 && index < Sockets.Count) // "always true"
     {
@@ -3011,7 +3004,7 @@ CSocketsThread::ReceiveNetEvent(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
     else
         TRACE_E("Unexpected situation in CSocketsThread::ReceiveNetEvent()");
-    HANDLES(LeaveCriticalSection(&CritSect));
+    CritSect.Leave();
     return 0;
 }
 
@@ -3020,10 +3013,10 @@ CSocketsThread::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     //  SLOW_CALL_STACK_MESSAGE5("CSocketsThread::WindowProc(0x%X, 0x%X, 0x%X, 0x%X)", hwnd, uMsg, wParam, lParam);
 
-    if (GetTickCount() - LastWM_TIMER_Processing >= 500 && uMsg != WM_TIMER)
+    if (SalGetTickCount() - LastWM_TIMER_Processing >= 500 && uMsg != WM_TIMER)
     {                                             // if 1000 ms passed since the last WM_TIMER, insert it for processing manually, because most likely
                                                   // the thread simply is not "idle", and therefore the system does not send WM_TIMER (it is unfortunately a low-priority message)
-        LastWM_TIMER_Processing = GetTickCount(); // store when WM_TIMER was last processed
+        LastWM_TIMER_Processing = SalGetTickCount(); // store when WM_TIMER was last processed
         if (SocketsThread != NULL)
             SocketsThread->ReceiveTimer();
     }
@@ -3047,7 +3040,7 @@ CSocketsThread::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         case WM_TIMER:
         {
             // store when WM_TIMER was last processed
-            LastWM_TIMER_Processing = GetTickCount();
+            LastWM_TIMER_Processing = SalGetTickCount();
             if (SocketsThread != NULL)
                 SocketsThread->ReceiveTimer();
             return 0;
@@ -3073,9 +3066,9 @@ CSocketsThread::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 BOOL CSocketsThread::IsRunning()
 {
     CALL_STACK_MESSAGE1("CSocketsThread::IsRunning()");
-    WaitForSingleObject(RunningEvent, INFINITE);
+    SalWaitForSingleObject(RunningEvent, INFINITE);
     BOOL run = Running;
-    SetEvent(CanEndThread); // now the thread can terminate and this object can be deallocated
+    SalSetEvent(CanEndThread); // now the thread can terminate and this object can be deallocated
     return run;
 }
 
@@ -3099,9 +3092,9 @@ CSocketsThread::Body()
         {
             // announce successful thread startup and initialization
             Running = TRUE;
-            SetEvent(RunningEvent);
-            WaitForSingleObject(CanEndThread, INFINITE);
-            LastWM_TIMER_Processing = GetTickCount();
+            SalSetEvent(RunningEvent);
+            SalWaitForSingleObject(CanEndThread, INFINITE);
+            LastWM_TIMER_Processing = SalGetTickCount();
 
             // message loop
             MSG msg;
@@ -3112,9 +3105,9 @@ CSocketsThread::Body()
             }
 
             // clear the window handle - there is no point sending messages anymore
-            HANDLES(EnterCriticalSection(&CritSect));
+            CritSect.Enter();
             HWindow = NULL;
-            HANDLES(LeaveCriticalSection(&CritSect));
+            CritSect.Leave();
         }
 
         if (!UnregisterClassW(SOCKETSWINDOW_CLASSNAME, DLLInstance))
@@ -3122,8 +3115,8 @@ CSocketsThread::Body()
     }
     if (!Running)
     {
-        SetEvent(RunningEvent); // announce the thread's death in case of an error
-        WaitForSingleObject(CanEndThread, INFINITE);
+        SalSetEvent(RunningEvent); // announce the thread's death in case of an error
+        SalWaitForSingleObject(CanEndThread, INFINITE);
     }
 
 

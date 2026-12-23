@@ -280,11 +280,11 @@ void CenterWindow(HWND hWnd)
         SalamanderGeneral->MultiMonCenterWindow(hWnd, hParent, TRUE);
 }
 
-std::wstring GetInfo(CQuadWord& size)
+std::wstring GetInfo(const CQuadWord& size)
 {
     CALL_STACK_MESSAGE2("GetInfo(%I64u)", size.Value);
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
 
     std::wstring date;
     std::wstring time;

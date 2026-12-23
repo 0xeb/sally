@@ -8,9 +8,9 @@
 #include "../fileio.h"
 #include "gzip.h"
 
-#include "..\tar.rh"
-#include "..\tar.rh2"
-#include "..\lang\lang.rh"
+#include "../tar.rh"
+#include "../tar.rh2"
+#include "../lang/lang.rh"
 
 // Constants
 // If BMAX needs to be larger than 16, then h and x[] should be ulg.
@@ -1154,16 +1154,17 @@ void CGZip::Cleanup()
             unsigned char tmp = FReadByte();
             if (!IsOk())
                 break;
-            orig_crc = (orig_crc >> 8) | (tmp << 24);
+            orig_crc = (orig_crc >> 8) | (uint32_t(tmp) << 24);
             tmpCount++;
         }
         // check CRC and extracted size
         if (IsOk())
         {
-            uint32_t* tmp = (uint32_t*)FReadBlock(sizeof(uint32_t));
+            const unsigned char* tmp = (const unsigned char*)FReadBlock(sizeof(uint32_t));
             if (tmp != NULL)
             {
-                orig_len = *tmp;
+                orig_len = uint32_t(tmp[0]) | (uint32_t(tmp[1]) << 8) |
+                           (uint32_t(tmp[2]) << 16) | (uint32_t(tmp[3]) << 24);
                 if (orig_crc != (crc ^ 0xffffffffL)) // (instead of ~c for 64-bit machines)
                 {
                     Ok = FALSE;
@@ -1197,11 +1198,11 @@ void CGZip::GetFileInfo(FILETIME& lastWrite, CQuadWord& fileSize, DWORD& fileAtt
     fileSize.Set(0, 0);
 
     // retrieve the remaining metadata
-    BY_HANDLE_FILE_INFORMATION fileinfo;
-    if (GetFileInformationByHandle(File, &fileinfo))
+    HandleInformation fileinfo;
+    if (gFileSystem->QueryHandleInformation(File, fileinfo).success)
     {
-        lastWrite = fileinfo.ftLastWriteTime;
-        fileAttr = fileinfo.dwFileAttributes;
+        lastWrite = SalToFileTime(fileinfo.lastWriteTime);
+        fileAttr = fileinfo.attributes;
     }
     else
     {

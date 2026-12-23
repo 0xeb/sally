@@ -339,8 +339,8 @@ CRegistryWorkerThread::CRegistryWorkerThread()
     StopWorkerSkipCount = 0;
     InUse = FALSE;
 
-    WorkReady = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
-    WorkDone = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    WorkReady = SalCreateEvent(false, false);
+    WorkDone = SalCreateEvent(false, false);
 
     WorkType = rwtNone;
     LastWorkSuccess = FALSE;
@@ -363,9 +363,9 @@ CRegistryWorkerThread::~CRegistryWorkerThread()
     if (Thread != NULL)
         TRACE_E("CRegistryWorkerThread::~CRegistryWorkerThread(): you must call StopThread()!");
     if (WorkReady != NULL)
-        HANDLES(CloseHandle(WorkReady));
+        SalCloseEvent(WorkReady);
     if (WorkDone != NULL)
-        HANDLES(CloseHandle(WorkDone));
+        SalCloseEvent(WorkDone);
     if (WorkType != rwtNone)
         TRACE_E("CRegistryWorkerThread::~CRegistryWorkerThread(): unexpected situation WorkType != rwtNone");
 }
@@ -381,18 +381,18 @@ BOOL CRegistryWorkerThread::StartThread()
             if (InUse)
                 TRACE_E("CRegistryWorkerThread::StartThread(): thread is not running and InUse is TRUE!");
             InUse = FALSE; // just to be safe, at this point, it cannot be TRUE
-            ResetEvent(WorkReady);
-            ResetEvent(WorkDone);
+            SalResetEvent(WorkReady);
+            SalResetEvent(WorkDone);
             WorkType = rwtNone;
 
             DWORD threadID;
-            Thread = HANDLES(CreateThread(NULL, 0, CRegistryWorkerThread::ThreadBody, (void*)this, 0, &threadID));
+            Thread = SalCreateThread(CRegistryWorkerThread::ThreadBody, (void*)this, &threadID);
             if (Thread != NULL)
             {
-                OwnerTID = GetCurrentThreadId(); // enable usage for this thread
+                OwnerTID = SalGetCurrentThreadId(); // enable usage for this thread
                 StopWorkerSkipCount = 0;
-                int level = GetThreadPriority(GetCurrentThread());
-                SetThreadPriority(Thread, level);
+                int level = SalGetCurrentThreadPriority();
+                SalSetThreadPriority(Thread, level);
                 ret = TRUE; // success!
             }
             else
@@ -404,7 +404,7 @@ BOOL CRegistryWorkerThread::StartThread()
     else
     {
         TRACE_E("CRegistryWorkerThread::StartThread(): thread is already running!");
-        if (OwnerTID == GetCurrentThreadId())
+        if (OwnerTID == SalGetCurrentThreadId())
             StopWorkerSkipCount++;
     }
     return ret;
@@ -414,7 +414,7 @@ void CRegistryWorkerThread::StopThread()
 {
     if (Thread != NULL)
     {
-        if (OwnerTID == GetCurrentThreadId())
+        if (OwnerTID == SalGetCurrentThreadId())
         {
             if (StopWorkerSkipCount > 0)
             {
@@ -429,8 +429,8 @@ void CRegistryWorkerThread::StopThread()
                     WorkType = rwtStopWorker;
 
                     WaitForWorkDoneWithMessageLoop();
-                    WaitForSingleObject(Thread, INFINITE);
-                    HANDLES(CloseHandle(Thread));
+                    SalWaitForSingleObject(Thread, INFINITE);
+                    SalCloseThread(Thread);
                     Thread = NULL;
                     OwnerTID = 0; // invalid TID
                 }
@@ -453,7 +453,7 @@ void CRegistryWorkerThread::WaitForWorkDoneWithMessageLoop()
 {
     SLOW_CALL_STACK_MESSAGE1("WaitForWorkDoneWithMessageLoop()");
 
-    SetEvent(WorkReady);
+    SalSetEvent(WorkReady);
     while (1)
     {
         DWORD waitRes = MsgWaitForMultipleObjects(1, &WorkDone, FALSE, INFINITE, QS_ALLINPUT);
@@ -686,7 +686,7 @@ CRegistryWorkerThread::Body()
     int loops = 0;
     while (1)
     {
-        DWORD res = WaitForMultipleObjects(1, &WorkReady, FALSE, INFINITE);
+        DWORD res = SalWaitForMultipleObjects(1, &WorkReady, FALSE, INFINITE);
         switch (res)
         {
         case WAIT_OBJECT_0 + 0: // WorkReady
@@ -700,7 +700,7 @@ CRegistryWorkerThread::Body()
                 TRACE_I("CRegistryWorkerThread::Body(): loops: " << loops);
                 TRACE_I("End");
                 WorkType = rwtNone;
-                SetEvent(WorkDone);
+                SalSetEvent(WorkDone);
                 return 0; // terminate the thread
             }
 
@@ -737,7 +737,7 @@ CRegistryWorkerThread::Body()
             }
             LastWriteError = LastRegistryWrite.errorCode;
             WorkType = rwtNone;
-            SetEvent(WorkDone);
+            SalSetEvent(WorkDone);
             break;
         }
         }
@@ -748,17 +748,17 @@ unsigned
 CRegistryWorkerThread::ThreadBodyFEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ((CRegistryWorkerThread*)param)->Body();
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("CRegistryWorkerThread::ThreadBodyFEH: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // a more forceful exit (this one still performs some actions)
+        gProcess->TerminateCurrentProcess(1); // a more forceful exit (this one still performs some actions)
     }
     return 0;
 #endif // CALLSTK_DISABLE
@@ -782,7 +782,7 @@ CRegistryWorkerThread::CInUseHandler::~CInUseHandler()
 
 BOOL CRegistryWorkerThread::CInUseHandler::CanUseThread(CRegistryWorkerThread* t)
 {
-    if (t->Thread != NULL && t->OwnerTID == GetCurrentThreadId())
+    if (t->Thread != NULL && t->OwnerTID == SalGetCurrentThreadId())
     { // work in the worker concerns only the thread that started it
         BOOL ret = !t->InUse;
         if (ret) // work can run in the registry worker thread

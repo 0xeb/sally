@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <string>
 #include <string_view>
@@ -23,10 +24,8 @@ namespace sally::input
             result.push_back(character);
             slashes = 0;
         }
-        // Keep a directory's final backslash from escaping the closing quote
-        // when a Windows program parses the resulting command-line argument.
         result.append(slashes * 2, L'\\');
         result.push_back(L'"');
         return result;
     }
-} // namespace sally::input
+}

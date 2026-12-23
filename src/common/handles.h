@@ -32,8 +32,8 @@ extern DWORD __HandlesMainThreadID;
 
 #endif // MULTITHREADED_HANDLES_ENABLE
 
-#define HANDLES(function) GetHandles().SetInfo(__FILE__, __LINE__).##function
-#define HANDLES_Q(function) GetHandles().SetInfo(__FILE__, __LINE__, __otQuiet).##function
+#define HANDLES(function) GetHandles().SetInfo(__FILE__, __LINE__).function
+#define HANDLES_Q(function) GetHandles().SetInfo(__FILE__, __LINE__, __otQuiet).function
 #define HANDLES_COUNTS_TO_TRACE() GetHandles().InformationsToTrace(FALSE)
 #define HANDLES_LIST_TO_TRACE() GetHandles().InformationsToTrace(TRUE)
 #define HANDLES_ADD(type, origin, handle) GetHandles().SetInfo(__FILE__, __LINE__).CheckCreate(TRUE, type, origin, handle)

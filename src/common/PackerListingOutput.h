@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <string>
 #include <string_view>
@@ -13,8 +14,6 @@ namespace sally::pack
         unsigned major = 0;
         for (size_t i = 4; i < banner.size() && banner[i] >= '0' && banner[i] <= '9'; ++i)
         {
-            // Only the >=5 decision matters; saturation also handles banners
-            // with arbitrarily many version digits without integer overflow.
             if (major < 5)
             {
                 major = major * 10 + static_cast<unsigned>(banner[i] - '0');
@@ -78,4 +77,4 @@ namespace sally::pack
         table.AttrIdx = 1;
         return true;
     }
-} // namespace sally::pack
+}

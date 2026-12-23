@@ -63,75 +63,66 @@ void CSharesItem::Cleanup()
 
 void CShares::Refresh()
 {
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     Wanted.DestroyMembers();
     Data.DestroyMembers();
 
-    PSHARE_INFO_502 BufPtr, p;
-    NET_API_STATUS res;
-    DWORD er = 0, tr = 0, resume = 0, i;
-
-    do
+    std::vector<NetworkShareEntry> shares;
+    DWORD res;
+    try
     {
-        res = NetShareEnum(NULL, 502, (LPBYTE*)&BufPtr, -1, &er, &tr, &resume);
-        if (res == ERROR_SUCCESS || res == ERROR_MORE_DATA)
+        res = gNetworkResources->EnumShares(shares);
+    }
+    catch (const std::bad_alloc&)
+    {
+        res = ERROR_NOT_ENOUGH_MEMORY;
+    }
+    if (res == ERROR_SUCCESS)
+    {
+        for (const NetworkShareEntry& share : shares)
         {
-            p = BufPtr;
-            for (i = 1; i <= er; i++)
+            // we don't want special shares because Explorer doesn't show them
+            BOOL include = share.type == 0;
+            if (!SubsetOnly && share.type == 0x80000000) // special
+                include = TRUE;
+            // The share fields are wide (NetShareEnum has no ANSI form) and go in unmodified:
+            // a share whose name or path the code page cannot spell still matches its real
+            // directory (share overlay in the panel) and Copy UNC Name builds an openable path.
+            if (include && !share.name.empty() && !share.path.empty())
             {
-                // we don't want special shares because Explorer doesn't show them
-                BOOL include = p->shi502_type == 0;
-                if (!SubsetOnly && p->shi502_type == 0x80000000) // special
-                    include = TRUE;
-                // These three fields are LPWSTR - NetShareEnum has no ANSI form.
-                // They used to be run through WideCharToMultiByte(CP_ACP, 0, ...) right here,
-                // with best-fit on and the return value used only as a success flag, so a share
-                // whose name or path the code page could not spell entered the list under a
-                // '?'-mangled name. It then failed to match the real directory (no share overlay
-                // in the panel) or matched the WRONG one, and Copy UNC Name built a UNC path
-                // nobody can open. The wide value now goes in unmodified.
-                if (include && p->shi502_netname != NULL && p->shi502_path != NULL)
+                // adding the shared path to the Data array
+                CSharesItem* item = new CSharesItem(share.path.c_str(), share.name.c_str(), share.remark.c_str());
+                if (item != NULL && item->IsGood())
                 {
-                    //              TRACE_I("Share: " << netname << " = " << path);
-                    // adding the shared path to the Data array
-                    CSharesItem* item = new CSharesItem(p->shi502_path, p->shi502_netname,
-                                                        p->shi502_remark != NULL ? p->shi502_remark : L"");
-                    if (item != NULL && item->IsGood())
+                    Data.Add(item);
+                    if (Data.IsGood())
+                        item = NULL; // successfully added
+                    else
                     {
-                        Data.Add(item);
-                        if (Data.IsGood())
-                            item = NULL; // successfully added
-                        else
-                        {
-                            delete item;
-                            Data.ResetState();
-                            Data.DestroyMembers();
-                            break; // error, no point continuing with enum
-                        }
-                    }
-                    if (item != NULL)
                         delete item;
+                        Data.ResetState();
+                        Data.DestroyMembers();
+                        break; // error, no point continuing with enum
+                    }
                 }
-                p++;
+                if (item != NULL)
+                    delete item;
             }
-            NetApiBufferFree(BufPtr);
         }
-        else
-            TRACE_IW(L"Error getting shares: (" << res << L") " << GetErrorTextOwned(res).c_str());
-    } while (res == ERROR_MORE_DATA);
-    HANDLES(LeaveCriticalSection(&CS));
+    }
+    else
+        TRACE_IW(L"Error getting shares: (" << res << L") " << GetErrorTextOwned(res).c_str());
+    CS.Leave();
 }
 
 CShares::CShares(BOOL subsetOnly)
     : Data(10, 10), Wanted(10, 10, dtNoDelete)
 {
-    HANDLES(InitializeCriticalSection(&CS));
     SubsetOnly = subsetOnly;
 }
 
 CShares::~CShares()
 {
-    HANDLES(DeleteCriticalSection(&CS));
 }
 
 BOOL CShares::GetWantedIndexW(const wchar_t* name, int& index)
@@ -179,7 +170,7 @@ BOOL CShares::GetWantedIndexW(const wchar_t* name, int& index)
 
 void CShares::PrepareSearchW(const wchar_t* path)
 {
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     // empty the Wanted array
     Wanted.DestroyMembers();
 
@@ -203,21 +194,21 @@ void CShares::PrepareSearchW(const wchar_t* path)
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 }
 
 BOOL CShares::SearchW(const wchar_t* name)
 {
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     int index;
     BOOL ret = GetWantedIndexW(name, index);
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
     return ret;
 }
 
 BOOL CShares::GetUNCPathW(const wchar_t* path, std::wstring& uncPath)
 {
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     const std::wstring original(path != NULL ? path : L"");
     std::wstring buff(original);
     SalPathAddBackslashW(buff); // we want backslash at the end
@@ -240,24 +231,8 @@ BOOL CShares::GetUNCPathW(const wchar_t* path, std::wstring& uncPath)
     {
         CSharesItem* item = Data[longestIndex];
         // insert the name of our computer
-        std::wstring computer(64, L'\0');
-        DWORD len = (DWORD)computer.size();
-        bool gotComputerName = false;
-        for (;;)
-        {
-            if (GetComputerNameW(computer.data(), &len))
-            {
-                gotComputerName = true;
-                break;
-            }
-            if (GetLastError() != ERROR_BUFFER_OVERFLOW)
-                break;
-            computer.resize(len, L'\0');
-            len = (DWORD)computer.size();
-        }
-        if (gotComputerName)
-            computer.resize(len);
-        else
+        std::wstring computer; // empty if the name cannot be read
+        if (!gEnvironment->GetComputerName(computer).success)
             computer.clear();
         std::wstring unc = L"\\\\";
         unc += computer;
@@ -276,28 +251,28 @@ BOOL CShares::GetUNCPathW(const wchar_t* path, std::wstring& uncPath)
         if (!SalGetFullNameW(unc)) // root "c:\\", others without '\\' at the end
         {
             TRACE_E("Unexpected path in CSharesItem::GetUNCPathW()");
-            HANDLES(LeaveCriticalSection(&CS));
+            CS.Leave();
             return FALSE;
         }
 
         uncPath = unc;
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
         return TRUE;
     }
     else
     {
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
         return FALSE;
     }
 }
 
 BOOL CShares::GetItemW(int index, const wchar_t** localPath, const wchar_t** remoteName, const wchar_t** comment)
 {
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     if (index < 0 || index >= Data.Count)
     {
         TRACE_E("CShares::GetItemW index=" << index);
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
         return FALSE;
     }
     CSharesItem* item = Data[index];
@@ -307,6 +282,6 @@ BOOL CShares::GetItemW(int index, const wchar_t** localPath, const wchar_t** rem
         *remoteName = item->RemoteNameW.c_str();
     if (comment != NULL)
         *comment = item->CommentW.c_str();
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
     return TRUE;
 }

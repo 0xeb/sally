@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "FolderTree.h"
@@ -22,7 +23,6 @@ class FolderTreeService
 {
 public:
     using CompletionMailbox = std::function<void(std::vector<Listing>&, Listing&&)>;
-    // wake must only signal the UI dispatcher; it runs under the delivery lock.
     FolderTreeService(std::shared_ptr<DirectoryReader> reader, std::function<void()> wake, CompletionMailbox mailbox = {});
     ~FolderTreeService();
     FolderTreeService(const FolderTreeService&) = delete;
@@ -32,6 +32,7 @@ public:
     std::vector<Listing> Drain();
     bool TakeDeliveryFailure();
     void Close();
+    void CloseAndWait();
 
 private:
     struct State;
@@ -41,8 +42,7 @@ private:
 
 std::shared_ptr<DirectoryReader> MakeWin32TreeReader();
 std::shared_ptr<DirectoryReader> MakeWin32PanelReader();
-// Fast syntax/root classification for a user navigation request. Full resolved
-// link classification is performed by the reader outside the UI thread.
+std::shared_ptr<DirectoryReader> MakePosixTreeReader();
 bool IsLocalTreeLocation(const std::wstring& path);
 
-} // namespace sally::tree
+}

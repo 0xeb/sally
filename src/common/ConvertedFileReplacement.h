@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "IFileSystem.h"
@@ -52,8 +53,6 @@ namespace sally::conversion
         return attributes != 0 ? attributes : FILE_ATTRIBUTE_NORMAL;
     }
 
-    // A newly created sibling directory reserves the backup namespace. Never
-    // overwrite an unrelated existing backup, and never recursively clean it.
     class BackupReservation
     {
         IFileSystem& Files;
@@ -89,8 +88,6 @@ namespace sally::conversion
         bool IsReserved() const { return Owned; }
         void RecordOriginal(bool present) { ContainsOriginal = present; }
 
-        // The caller must have committed or restored the original first. In
-        // recovery-required states the backup can be its only original copy.
         FileResult Cleanup(bool originalIsSafe)
         {
             if (!Owned)
@@ -150,8 +147,6 @@ namespace sally::conversion
             return {ReplacementState::Unchanged, found.errorCode};
         if (!metadata.Security.empty())
         {
-            // ReplaceFile preserves the DACL, but does not promise the original
-            // owner/group. Prepare the complete descriptor before committing.
             const auto secured = files.SetPathSecurity(converted.c_str(), metadata.Security.data(), metadata.Security.size());
             if (!secured.success)
                 return {ReplacementState::Unchanged, secured.errorCode};
@@ -190,8 +185,6 @@ namespace sally::conversion
     inline ReplacementResult RecoverOriginal(IFileSystem& files, const std::wstring& original,
                                              BackupReservation& backup, const FileMetadata& metadata)
     {
-        // No overwrite flag: an unexpected file at the original name must never
-        // be destroyed to recover the retained original.
         const auto restored = files.MoveFile(backup.Path().c_str(), original.c_str());
         if (!restored.success)
             return {ReplacementState::RecoveryRequired, restored.errorCode};
@@ -213,103 +206,126 @@ namespace sally::conversion
         DWORD Error = ERROR_SUCCESS;
     };
 
-    // ask(source, destination, error, recovery) is presentation-only. Recovery
-    // errors must not be hidden by a previous Skip All or cancellation request.
-    // notify(path, error) reports files retained after a cleanup/metadata error.
-    template <class Ask, class Notify>
-    CompletionResult CompleteReplacement(IFileSystem& files, const std::wstring& original,
-                                         const std::wstring& converted, const FileMetadata& metadata, Ask ask, Notify notify)
+    class ReplacementOperation
     {
-        BackupReservation backup(files);
-        ReplacementState state = ReplacementState::Unchanged;
-        bool restoreOriginalMetadata = false;
-        for (;;)
+        IFileSystem& Files;
+        std::wstring Original, Converted;
+        FileMetadata Metadata;
+        BackupReservation Backup;
+        ReplacementState State = ReplacementState::Unchanged;
+        bool RestoreOriginalMetadata = false;
+        std::wstring ErrorPath;
+        DWORD LastError = ERROR_SUCCESS;
+
+    public:
+        ReplacementOperation(IFileSystem& files, const std::wstring& original, const std::wstring& converted, const FileMetadata& metadata)
+            : Files(files), Original(original), Converted(converted), Metadata(metadata), Backup(files) {}
+        ReplacementOperation(const ReplacementOperation&) = delete;
+        ReplacementOperation& operator=(const ReplacementOperation&) = delete;
+
+        const std::wstring& From() const { return ErrorPath; }
+        DWORD Error() const { return LastError; }
+        bool Recovery() const { return State == ReplacementState::RecoveryRequired; }
+
+        bool Advance()
         {
             DWORD error = ERROR_SUCCESS;
-            std::wstring errorPath = converted;
-            if (state == ReplacementState::RecoveryRequired)
+            std::wstring errorPath = Converted;
+            if (State == ReplacementState::RecoveryRequired)
             {
-                const auto recovery = RecoverOriginal(files, original, backup, metadata);
-                state = recovery.State;
+                const auto recovery = RecoverOriginal(Files, Original, Backup, Metadata);
+                State = recovery.State;
                 error = recovery.Error;
-                restoreOriginalMetadata = recovery.MetadataError != ERROR_SUCCESS;
+                RestoreOriginalMetadata = recovery.MetadataError != ERROR_SUCCESS;
                 if (error == ERROR_SUCCESS)
                     error = recovery.MetadataError;
-                errorPath = state == ReplacementState::RecoveryRequired ? backup.Path() : original;
+                errorPath = State == ReplacementState::RecoveryRequired ? Backup.Path() : Original;
             }
-            if (error == ERROR_SUCCESS && restoreOriginalMetadata)
+            if (error == ERROR_SUCCESS && RestoreOriginalMetadata)
             {
-                error = RestoreMetadata(files, original, metadata).errorCode;
-                restoreOriginalMetadata = error != ERROR_SUCCESS;
-                errorPath = original;
+                error = RestoreMetadata(Files, Original, Metadata).errorCode;
+                RestoreOriginalMetadata = error != ERROR_SUCCESS;
+                errorPath = Original;
             }
-            if (error == ERROR_SUCCESS && state == ReplacementState::Unchanged)
+            if (error == ERROR_SUCCESS && State == ReplacementState::Unchanged)
             {
-                const auto reserved = backup.Reserve(converted);
+                const auto reserved = Backup.Reserve(Converted);
                 if (!reserved.success)
                     error = reserved.errorCode;
                 else
                 {
-                    auto replacement = AttemptReplacement(files, original, converted, backup, metadata);
-                    state = replacement.State;
+                    auto replacement = AttemptReplacement(Files, Original, Converted, Backup, Metadata);
+                    State = replacement.State;
                     error = replacement.Error;
-                    restoreOriginalMetadata = state == ReplacementState::Unchanged && replacement.MetadataError != ERROR_SUCCESS;
-                    if (state == ReplacementState::RecoveryRequired)
+                    RestoreOriginalMetadata = State == ReplacementState::Unchanged && replacement.MetadataError != ERROR_SUCCESS;
+                    if (State == ReplacementState::RecoveryRequired)
                     {
-                        // Restore the old name immediately, before offering Skip
-                        // or Cancel. A retry after failed recovery only recovers.
-                        const auto recovered = RecoverOriginal(files, original, backup, metadata);
-                        state = recovered.State;
-                        restoreOriginalMetadata = recovered.MetadataError != ERROR_SUCCESS;
-                        if (state == ReplacementState::RecoveryRequired)
+                        const auto recovered = RecoverOriginal(Files, Original, Backup, Metadata);
+                        State = recovered.State;
+                        RestoreOriginalMetadata = recovered.MetadataError != ERROR_SUCCESS;
+                        if (State == ReplacementState::RecoveryRequired)
                         {
                             error = recovered.Error;
-                            errorPath = backup.Path();
+                            errorPath = Backup.Path();
                         }
                     }
                     if (replacement.MetadataError != ERROR_SUCCESS && error == ERROR_SUCCESS)
                     {
                         error = replacement.MetadataError;
-                        errorPath = original;
+                        errorPath = Original;
                     }
                 }
             }
-            if (error == ERROR_SUCCESS && state == ReplacementState::Committed)
+            if (error == ERROR_SUCCESS && State == ReplacementState::Committed)
             {
-                // This branch is also the retry path after a committed result:
-                // never convert or replace the new content a second time.
-                error = RestoreMetadata(files, original, metadata).errorCode;
-                errorPath = original;
+                error = RestoreMetadata(Files, Original, Metadata).errorCode;
+                errorPath = Original;
                 if (error == ERROR_SUCCESS)
                 {
-                    const auto cleaned = backup.Cleanup(true);
+                    const auto cleaned = Backup.Cleanup(true);
                     if (cleaned.success)
-                        return {true, true, ERROR_SUCCESS};
+                        return true;
                     error = cleaned.errorCode;
-                    errorPath = backup.Path();
+                    errorPath = Backup.Path();
                 }
             }
-            const bool recoveryRequired = state == ReplacementState::RecoveryRequired;
-            const Decision decision = ask(errorPath, original, error, recoveryRequired);
-            if (decision == Decision::Retry)
-                continue;
-            if (recoveryRequired || state == ReplacementState::Committed)
-            {
-                // A retained backup is preferable to deleting the only original
-                // or silently discarding it after an incomplete metadata restore.
-                notify(backup.Path(), error);
-                return {false, !recoveryRequired && decision == Decision::Skip, error};
-            }
-            const auto cleanup = backup.Cleanup(true);
-            if (!cleanup.success)
-                notify(backup.Path(), cleanup.errorCode);
-            const auto writable = files.SetFileAttributes(converted.c_str(), FILE_ATTRIBUTE_NORMAL);
-            const auto removed = writable.success ? files.DeleteFile(converted.c_str()) : writable;
-            if (!removed.success)
-                notify(converted, removed.errorCode);
-            if (restoreOriginalMetadata)
-                notify(original, error);
-            return {false, decision == Decision::Skip, error};
+            LastError = error;
+            ErrorPath = errorPath;
+            return false;
         }
+
+        template <class Notify>
+        CompletionResult Stop(Decision decision, Notify notify)
+        {
+            if (Recovery() || State == ReplacementState::Committed)
+            {
+                notify(Backup.Path(), LastError);
+                return {false, !Recovery() && decision == Decision::Skip, LastError};
+            }
+            const auto cleanup = Backup.Cleanup(true);
+            if (!cleanup.success)
+                notify(Backup.Path(), cleanup.errorCode);
+            const auto writable = Files.SetFileAttributes(Converted.c_str(), FILE_ATTRIBUTE_NORMAL);
+            const auto removed = writable.success ? Files.DeleteFile(Converted.c_str()) : writable;
+            if (!removed.success)
+                notify(Converted, removed.errorCode);
+            if (RestoreOriginalMetadata)
+                notify(Original, LastError);
+            return {false, decision == Decision::Skip, LastError};
+        }
+    };
+
+    template <class Ask, class Notify>
+    CompletionResult CompleteReplacement(IFileSystem& files, const std::wstring& original,
+                                         const std::wstring& converted, const FileMetadata& metadata, Ask ask, Notify notify)
+    {
+        ReplacementOperation operation(files, original, converted, metadata);
+        while (!operation.Advance())
+        {
+            const Decision decision = ask(operation.From(), original, operation.Error(), operation.Recovery());
+            if (decision != Decision::Retry)
+                return operation.Stop(decision, notify);
+        }
+        return {true, true, ERROR_SUCCESS};
     }
-} // namespace sally::conversion
+}

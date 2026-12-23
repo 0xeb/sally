@@ -35,13 +35,13 @@ CCacheData::CCacheData(const wchar_t* name, const wchar_t* tmpName, BOOL ownDele
 {
     Name = name ? name : L"";
     TmpName = tmpName ? tmpName : L"";
-    Preparing = HANDLES(CreateMutex(NULL, TRUE, NULL));
+    Preparing = SalCreateMutex(true);
     if (Preparing == NULL || Name.empty() || TmpName.empty())
     {
         Name.clear();
         TmpName.clear();
         if (Preparing != NULL)
-            HANDLES(CloseHandle(Preparing));
+            SalCloseMutex(Preparing);
         Preparing = NULL;
         NewCount = 0;
     }
@@ -82,14 +82,14 @@ CCacheData::~CCacheData()
         TRACE_EW(L"Preliminary destruction of tmp-file " << TmpName.c_str());
     if (Preparing != NULL)
     {
-        ReleaseMutex(Preparing); // just in case
-        HANDLES(CloseHandle(Preparing));
+        SalReleaseMutex(Preparing); // just in case
+        SalCloseMutex(Preparing);
     }
     int i;
     for (i = 0; i < LockObject.Count; i++)
     {
         if (LockObjOwner[i])
-            HANDLES(CloseHandle(LockObject[i]));
+            SalCloseWaitable(LockObject[i]);
     }
 }
 
@@ -149,12 +149,12 @@ CCacheData::GetName(CDiskCache* monitor, BOOL* exists, BOOL canBlock, BOOL onlyA
     {
         // release the monitor for other threads for the duration of waiting for the readiness of the tmp-file
         monitor->Leave();
-        res = WaitForSingleObject(Preparing, INFINITE);
+        res = SalWaitForSingleObject(Preparing, INFINITE);
         monitor->Enter();
     }
     else
     {
-        res = WaitForSingleObject(Preparing, 0); // no waiting
+        res = SalWaitForSingleObject(Preparing, 0); // no waiting
         if (res == WAIT_TIMEOUT)                 // the file is being prepared, we won't wait
         {
             NewCount--;
@@ -194,7 +194,7 @@ CCacheData::GetName(CDiskCache* monitor, BOOL* exists, BOOL canBlock, BOOL onlyA
             }
             else
             {
-                ReleaseMutex(Preparing); // providing a message about readiness to other threads
+                SalReleaseMutex(Preparing); // providing a message about readiness to other threads
                 if (onlyAdd)
                 {
                     NewCount--;
@@ -228,7 +228,7 @@ BOOL CCacheData::NamePrepared(const CQuadWord& size)
     CALL_STACK_MESSAGE2("CCacheData::NamePrepared(%g)", size.GetDouble());
     Size = size;
     Prepared = TRUE;
-    ReleaseMutex(Preparing);
+    SalReleaseMutex(Preparing);
     return TRUE;
 }
 
@@ -268,7 +268,7 @@ BOOL CCacheData::ReleaseName(BOOL* lastLock, BOOL storeInCache)
     if (NewCount-- == 0)
         TRACE_E("Incorrect call to CCacheData::ReleaseName()");
     if (!Prepared)
-        ReleaseMutex(Preparing); // if we're preparing tmp-file, we give up by this
+        SalReleaseMutex(Preparing); // if we're preparing tmp-file, we give up by this
     *lastLock = IsLocked();
     if (*lastLock && Prepared && storeInCache && !OutOfDate) // only the prepared file can remaing in cache
     {
@@ -288,7 +288,7 @@ BOOL CCacheData::WaitSatisfied(HANDLE lock, BOOL* lastLock)
         if (LockObject[i] == lock)
         {
             if (LockObjOwner[i])
-                HANDLES(CloseHandle(lock));
+                SalCloseWaitable(lock);
             LockObject.Delete(i);
             LockObjOwner.Delete(i);
             *lastLock = IsLocked();
@@ -300,7 +300,7 @@ BOOL CCacheData::WaitSatisfied(HANDLE lock, BOOL* lastLock)
     TRACE_E("Incorrect call to CCacheData::WaitSatisfied().");
     CALL_STACK_MESSAGE1("CCacheData::WaitSatisfied::bad_call");
     while (1)
-        Sleep(1000);
+        SalSleep(1000);
     return FALSE;
 }
 
@@ -710,7 +710,7 @@ unsigned ThreadCacheHandlesBody(void* param)
     SetThreadNameInVCAndTrace(L"DiskCache");
     TRACE_I("Begin");
 
-    Sleep(300); // so that Salamander can start
+    SalSleep(300); // so that Salamander can start
 
     CCacheHandles* handles = (CCacheHandles*)param;
     while (1)
@@ -733,7 +733,7 @@ unsigned ThreadCacheHandlesBody(void* param)
                     TRACE_E("ThreadCacheHandles(): Unable to receive data from the box.");
                     CALL_STACK_MESSAGE1("ThreadCacheHandlesBody::Unable_to_receive_box");
                     while (1)
-                        Sleep(1000); // we will stuck on purpose ;-)
+                        SalSleep(1000); // we will stuck on purpose ;-)
                 }
             }
             else
@@ -750,7 +750,7 @@ unsigned ThreadCacheHandlesBody(void* param)
                         TRACE_E("Unexpected situation in ThreadCacheHandles().");
                         CALL_STACK_MESSAGE1("ThreadCacheHandlesBody::NULL");
                         while (1)
-                            Sleep(1000); // we will stuck on purpose ;-)
+                            SalSleep(1000); // we will stuck on purpose ;-)
                     }
                 }
             }
@@ -764,17 +764,17 @@ unsigned ThreadCacheHandlesBody(void* param)
 unsigned ThreadCacheHandlesEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadCacheHandlesBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread CacheHandles: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one calls something else)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this one calls something else)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -794,23 +794,23 @@ CCacheHandles::CCacheHandles() : Handles(100, 50), Owners(100, 50)
     HandleInBox = NULL;
     OwnerInBox = NULL;
     DiskCache = NULL;
-    Box = HANDLES(CreateEvent(NULL, FALSE, TRUE, NULL));                                           // "signaled" state, auto
-    BoxFull = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));                                      // "nonsignaled" state, auto
-    Terminate = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));                                     // "nonsignaled" state, manual
-    TestIdle = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));                                     // "nonsignaled" state, auto
-    IsIdle = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));                                       // "nonsignaled" state, auto
+    Box = SalCreateEvent(false, true);                                           // "signaled" state, auto
+    BoxFull = SalCreateEvent(false, false);                                      // "nonsignaled" state, auto
+    Terminate = SalCreateEvent(true, false);                                     // "nonsignaled" state, manual
+    TestIdle = SalCreateEvent(false, false);                                     // "nonsignaled" state, auto
+    IsIdle = SalCreateEvent(false, false);                                       // "nonsignaled" state, auto
     if (Box == NULL || BoxFull == NULL || Terminate == NULL || TestIdle == NULL || IsIdle == NULL) // error
     {
         if (Box != NULL)
-            HANDLES(CloseHandle(Box));
+            SalCloseEvent(Box);
         if (BoxFull != NULL)
-            HANDLES(CloseHandle(BoxFull));
+            SalCloseEvent(BoxFull);
         if (Terminate != NULL)
-            HANDLES(CloseHandle(Terminate));
+            SalCloseEvent(Terminate);
         if (TestIdle != NULL)
-            HANDLES(CloseHandle(TestIdle));
+            SalCloseEvent(TestIdle);
         if (IsIdle != NULL)
-            HANDLES(CloseHandle(IsIdle));
+            SalCloseEvent(IsIdle);
         IsIdle = TestIdle = Terminate = BoxFull = Box = NULL;
         Thread = NULL;
     }
@@ -825,7 +825,7 @@ CCacheHandles::CCacheHandles() : Handles(100, 50), Owners(100, 50)
         if (Handles.IsGood() && Owners.IsGood())
         {
             DWORD threadID;
-            Thread = HANDLES(CreateThread(NULL, 0, ThreadCacheHandles, this, 0, &threadID));
+            Thread = SalCreateThread(ThreadCacheHandles, this, &threadID);
         }
         else
             Thread = NULL;
@@ -833,15 +833,15 @@ CCacheHandles::CCacheHandles() : Handles(100, 50), Owners(100, 50)
         {
             TRACE_E("Unable to start cache-handles thread.");
             if (Box != NULL)
-                HANDLES(CloseHandle(Box));
+                SalCloseEvent(Box);
             if (BoxFull != NULL)
-                HANDLES(CloseHandle(BoxFull));
+                SalCloseEvent(BoxFull);
             if (Terminate != NULL)
-                HANDLES(CloseHandle(Terminate));
+                SalCloseEvent(Terminate);
             if (TestIdle != NULL)
-                HANDLES(CloseHandle(TestIdle));
+                SalCloseEvent(TestIdle);
             if (IsIdle != NULL)
-                HANDLES(CloseHandle(IsIdle));
+                SalCloseEvent(IsIdle);
             IsIdle = TestIdle = Terminate = BoxFull = Box = NULL;
         }
     }
@@ -852,46 +852,46 @@ void CCacheHandles::Destroy()
     CALL_STACK_MESSAGE1("CCacheHandles::Destroy()");
     if (Thread != NULL) // thread termination is required
     {
-        SetEvent(Terminate);                                   // "you should end now"
-        if (WaitForSingleObject(Thread, 1000) == WAIT_TIMEOUT) // let's give it 1 second
+        SalSetEvent(Terminate);                                   // "you should end now"
+        if (SalWaitForSingleObject(Thread, 1000) == WAIT_TIMEOUT) // let's give it 1 second
         {
-            TerminateThread(Thread, 666);          // it doesn't want to end, we will kill it
-            WaitForSingleObject(Thread, INFINITE); // we will wait until the thread really ends, sometimes it takes a while
+            SalTerminateThread(Thread, 666);          // it doesn't want to end, we will kill it
+            SalWaitForSingleObject(Thread, INFINITE); // we will wait until the thread really ends, sometimes it takes a while
         }
-        HANDLES(CloseHandle(Thread));
+        SalCloseThread(Thread);
         Thread = NULL;
     }
     if (Terminate != NULL)
-        HANDLES(CloseHandle(Terminate));
+        SalCloseEvent(Terminate);
     if (TestIdle != NULL)
-        HANDLES(CloseHandle(TestIdle));
+        SalCloseEvent(TestIdle);
     if (Box != NULL)
-        HANDLES(CloseHandle(Box));
+        SalCloseEvent(Box);
     if (BoxFull != NULL)
-        HANDLES(CloseHandle(BoxFull));
+        SalCloseEvent(BoxFull);
     if (IsIdle != NULL)
-        HANDLES(CloseHandle(IsIdle));
+        SalCloseEvent(IsIdle);
     IsIdle = TestIdle = Terminate = Box = BoxFull = NULL;
 }
 
 void CCacheHandles::WaitForBox()
 {
     CALL_STACK_MESSAGE1("CCacheHandles::WaitForBox()");
-    WaitForSingleObject(Box, INFINITE);
+    SalWaitForSingleObject(Box, INFINITE);
 }
 
 void CCacheHandles::SetBox(HANDLE handle, CCacheData* owner)
 {
     HandleInBox = handle;
     OwnerInBox = owner;
-    SetEvent(BoxFull);
+    SalSetEvent(BoxFull);
 }
 
 void CCacheHandles::ReleaseBox()
 {
     HandleInBox = NULL;
     OwnerInBox = NULL;
-    SetEvent(Box);
+    SalSetEvent(Box);
 }
 
 void CCacheHandles::WaitForObjects(HANDLE* handle, CCacheData** owner, int* index)
@@ -905,7 +905,7 @@ void CCacheHandles::WaitForObjects(HANDLE* handle, CCacheData** owner, int* inde
         TRACE_E("CCacheHandles::WaitForObjects(): Deadlock!");
         CALL_STACK_MESSAGE1("CCacheHandles::WaitForObjects::Deadlock");
         while (1)
-            Sleep(1000); // we will stuck on purpose ;-)
+            SalSleep(1000); // we will stuck on purpose ;-)
         return;
     }
     BOOL showError = TRUE;
@@ -922,7 +922,7 @@ void CCacheHandles::WaitForObjects(HANDLE* handle, CCacheData** owner, int* inde
             if (count > MAXIMUM_WAIT_OBJECTS)
                 count = MAXIMUM_WAIT_OBJECTS;
 
-            res = WaitForMultipleObjects(count, ((HANDLE*)Handles.GetData()) + offset, FALSE, timeout);
+            res = SalWaitForMultipleObjects(count, ((HANDLE*)Handles.GetData()) + offset, FALSE, timeout);
             timeout = 0;
             if (res == WAIT_FAILED)
             {
@@ -943,7 +943,7 @@ void CCacheHandles::WaitForObjects(HANDLE* handle, CCacheData** owner, int* inde
                 }
 #endif // CALLSTK_DISABLE
                 while (1)
-                    Sleep(1000); // we will stuck on purpose ;-)
+                    SalSleep(1000); // we will stuck on purpose ;-)
                 return;
             }
             else
@@ -962,7 +962,7 @@ void CCacheHandles::WaitForObjects(HANDLE* handle, CCacheData** owner, int* inde
                         {
                             CALL_STACK_MESSAGE2("CCacheHandles::WaitForObjects::WaitForMultipleObjects_res=%X", res);
                             while (1)
-                                Sleep(1000); // we will stuck on purpose ;-)
+                                SalSleep(1000); // we will stuck on purpose ;-)
                         }
                     }
                     *handle = (HANDLE)Handles[*index];
@@ -977,7 +977,7 @@ void CCacheHandles::WaitForObjects(HANDLE* handle, CCacheData** owner, int* inde
         if (Idle == 2)
         {
             Idle = 3;         // if it is asking and it ended up here, the answer is "yes"
-            SetEvent(IsIdle); // we will run WaitForIdle() - we are in the idle-state now
+            SalSetEvent(IsIdle); // we will run WaitForIdle() - we are in the idle-state now
         }
 
         // in the beginning of the handle checking cycle we will wait for a while (at this opportunity
@@ -1018,7 +1018,7 @@ void CCacheHandles::WaitSatisfied(HANDLE handle, CCacheData* owner, int index)
         TRACE_E("Inconsistency of internal data was detected.");
         CALL_STACK_MESSAGE1("CCacheHandles::WaitSatisfied::inconsistency");
         while (1)
-            Sleep(1000);
+            SalSleep(1000);
     }
     Handles.Delete(index);
     Owners.Delete(index);
@@ -1030,8 +1030,8 @@ void CCacheHandles::WaitForIdle()
     CALL_STACK_MESSAGE1("CCacheHandles::WaitForIdle()");
     TRACE_I("CCacheHandles::WaitForIdle begin");
     Idle = 1;                              // we are asking
-    SetEvent(TestIdle);                    // if the watching thread is waiting, we will stop the wait (we will run the idle-state test)
-    WaitForSingleObject(IsIdle, INFINITE); // we are waiting for idle
+    SalSetEvent(TestIdle);                    // if the watching thread is waiting, we will stop the wait (we will run the idle-state test)
+    SalWaitForSingleObject(IsIdle, INFINITE); // we are waiting for idle
     TRACE_I("CCacheHandles::WaitForIdle end");
 }
 
@@ -1044,8 +1044,6 @@ CDiskCache::CDiskCache() : Dirs(10, 5)
 {
     CALL_STACK_MESSAGE_NONE;
     Handles.SetDiskCache(this);
-    HANDLES(InitializeCriticalSection(&Monitor));
-    HANDLES(InitializeCriticalSection(&WaitForIdleCS));
 }
 
 CDiskCache::~CDiskCache()
@@ -1061,8 +1059,6 @@ CDiskCache::~CDiskCache()
             delete data;
         }
     }
-    HANDLES(DeleteCriticalSection(&WaitForIdleCS));
-    HANDLES(DeleteCriticalSection(&Monitor));
 }
 
 void CDiskCache::PrepareForShutdown()
@@ -1542,14 +1538,12 @@ CDeleteManagerItem::~CDeleteManagerItem()
 
 CDeleteManager::CDeleteManager() : Data(10, 50)
 {
-    HANDLES(InitializeCriticalSection(&CS));
     WaitingForProcessing = FALSE;
     BlockDataProcessing = FALSE;
 }
 
 CDeleteManager::~CDeleteManager()
 {
-    HANDLES(DeleteCriticalSection(&CS));
 }
 
 void CDeleteManager::AddFile(const wchar_t* fileName, CPluginInterfaceAbstract* plugin)
@@ -1559,7 +1553,7 @@ void CDeleteManager::AddFile(const wchar_t* fileName, CPluginInterfaceAbstract* 
     CDeleteManagerItem* item = new CDeleteManagerItem(fileName, plugin);
     if (item != NULL && item->IsGood())
     {
-        HANDLES(EnterCriticalSection(&CS));
+        CS.Enter();
         Data.Add(item);
         if (Data.IsGood())
         {
@@ -1578,7 +1572,7 @@ void CDeleteManager::AddFile(const wchar_t* fileName, CPluginInterfaceAbstract* 
             Data.ResetState();
             TRACE_IW(L"Unable to delete file " << fileName << L". Low memory!");
         }
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
     }
     if (item != NULL)
         delete item; // if adding failed, we will deallocate the item
@@ -1592,7 +1586,7 @@ void CDeleteManager::ProcessData()
         return;
 
     // we will lower the priority of the thread - we are going to delete a file to a plugin
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     if (MainWindow != NULL)
         UpdateWindow(MainWindow->HWindow);
@@ -1604,7 +1598,7 @@ void CDeleteManager::ProcessData()
     {
         // new data selection
         CDeleteManagerItem* item = NULL;
-        HANDLES(EnterCriticalSection(&CS));
+        CS.Enter();
         if (Data.Count > 0)
         {
             item = Data[0]; // we will select the oldest item (it can't be NULL)
@@ -1614,7 +1608,7 @@ void CDeleteManager::ProcessData()
         }
         else
             WaitingForProcessing = FALSE; // we are finishing processing
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
         if (item == NULL)
             break; // the end of data processing
 
@@ -1635,7 +1629,7 @@ void CDeleteManager::ProcessData()
     }
 
     // we will raise the priority of the thread back
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 }
 
 void CDeleteManager::PluginMayBeUnloaded(HWND parent, CPluginData* plugin)
@@ -1645,9 +1639,9 @@ void CDeleteManager::PluginMayBeUnloaded(HWND parent, CPluginData* plugin)
     if (plugin->IsArchiverAndHaveOwnDelete())
     {
         // lower the thread's priority - we are going to delete a file in the plugin
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
-        HANDLES(EnterCriticalSection(&CS));
+        CS.Enter();
         if (WaitingForProcessing) // message is on its way, we will cancel it, it is unnecessary, at the end of the method data processing will take place
         {
             if (MainWindow != NULL && MainWindow->HWindow != NULL)
@@ -1660,7 +1654,7 @@ void CDeleteManager::PluginMayBeUnloaded(HWND parent, CPluginData* plugin)
         }
         else
             WaitingForProcessing = TRUE; // we will block sending WM_USER_PROCESSDELETEMAN - undesirable and unnecessary, data processing will take place at the end of the method
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
 
         BlockDataProcessing = TRUE; // // in case we missed a WM_TIMER message posted to the main window (we block it, because it can be delivered by the first displayed messagebox and its message loop)
 
@@ -1684,7 +1678,7 @@ void CDeleteManager::PluginMayBeUnloaded(HWND parent, CPluginData* plugin)
         DiskCache.RemoveEmptyTmpDirsOnlyFromDisk();
 
         // we will raise the thread priority back
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
     }
 }
 

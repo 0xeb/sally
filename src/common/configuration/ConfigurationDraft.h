@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <string>
@@ -8,8 +9,6 @@
 
 namespace sally::configuration
 {
-    // Semantic values only: no object bytes, addresses, list selection, focus or
-    // validation side effects. Page adapters append their owned draft models.
     class DraftState
     {
         std::vector<std::wstring> Values;
@@ -24,4 +23,4 @@ namespace sally::configuration
         bool operator==(const DraftState& other) const { return Values == other.Values; }
         bool operator!=(const DraftState& other) const { return !(*this == other); }
     };
-} // namespace sally::configuration
+}

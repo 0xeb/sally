@@ -3,6 +3,10 @@
 
 #ifndef SALLY_DRAGDROP_DIAG_STANDALONE
 #include "precomp.h"
+
+#include "common/IEnvironment.h"
+
+#include "common/IPathService.h"
 #endif
 
 #include "dragdrop_diag.h"
@@ -11,40 +15,24 @@
 #include <stdio.h>
 #include <string>
 
-// MK_ALT is a valid IDropTarget grfKeyState flag but is not in every SDK's MK_* set.
 #ifndef MK_ALT
 #define MK_ALT 0x0020
 #endif
 
-// Debug builds only.
-//
-// This existed to find why Alt+drag reported DROPEFFECT_NONE. That is fixed and
-// confirmed, so the diagnostic is a development aid now, not a product feature - a shipped
-// build should carry neither the code nor its strings. Release gets the no-op stubs below,
-// so call sites need no #ifdef of their own.
 #ifdef _DEBUG
 
 namespace
 {
-// Default log location. Derived from %TEMP% rather than hardcoded: an absolute path to one
-// developer machine has no business in shipped source, and the sibling diagnostic in the
-// webviewer plugin already does it this way.
 const wchar_t* DefaultDiagPath()
 {
     static std::wstring path;
     if (path.empty())
     {
-        const DWORD required = GetTempPathW(0, NULL);
-        if (required == 0)
-            return NULL;
-        path.assign(required, L'\0');
-        const DWORD written = GetTempPathW(required, &path[0]);
-        if (written == 0 || written >= required)
+        if (!gPathService->GetTempPath(path).success)
         {
             path.clear();
             return NULL;
         }
-        path.resize(written);
         path.append(L"sally-dragdrop.log");
     }
     return path.c_str();
@@ -53,26 +41,21 @@ const wchar_t* DefaultDiagPath()
 const wchar_t* DiagPath()
 {
     static std::wstring path;
-    static int state = 0; // 0 = unchecked, 1 = enabled, -1 = disabled
+    static int state = 0;
     if (state == 0)
     {
-        const DWORD required = GetEnvironmentVariableW(L"SALLY_DRAGDROP_LOG", NULL, 0);
-        if (required > 0)
+        std::wstring value;
+        if (gEnvironment->GetVariable(L"SALLY_DRAGDROP_LOG", value).success && !value.empty())
         {
-            std::wstring value(required, L'\0');
-            const DWORD written = GetEnvironmentVariableW(L"SALLY_DRAGDROP_LOG", &value[0], required);
-            if (written == 0 || written >= required)
-                return NULL;
-            value.resize(written);
             if (value == L"0")
-                state = -1; // explicit opt-out wins in either configuration
+                state = -1;
             else
             {
                 if (value == L"1")
                 {
                     const wchar_t* def = DefaultDiagPath();
                     if (def == NULL)
-                        return NULL; // no %TEMP% - stay disabled rather than guess a path
+                        return NULL;
                     path = def;
                 }
                 else
@@ -80,15 +63,6 @@ const wchar_t* DiagPath()
                 state = 1;
             }
         }
-        // Opt-in in every configuration.
-        //
-        // This defaulted ON in Debug while Alt+drag was being investigated, because the log
-        // silently never appeared when Sally is started from Visual Studio (no environment
-        // variable), and that cost a round trip. The investigation is finished, so it goes back
-        // to opt-in rather than writing a file on every drag of every debug session.
-        //
-        // To turn it on: set SALLY_DRAGDROP_LOG to a path, or to "1" for the default path
-        // above. In Visual Studio that is Project > Properties > Debugging > Environment.
         else
         {
             state = -1;
@@ -111,18 +85,18 @@ void AppendEffect(char* buf, int bufSize, DWORD effect)
 {
     if (effect == 0)
     {
-        lstrcpynA(buf, "NONE", bufSize);
+        SalStrCopyN(buf, "NONE", bufSize);
         return;
     }
     buf[0] = 0;
     if (effect & DROPEFFECT_COPY)
-        lstrcpynA(buf + strlen(buf), "COPY ", bufSize - (int)strlen(buf));
+        SalStrCopyN(buf + strlen(buf), "COPY ", bufSize - (int)strlen(buf));
     if (effect & DROPEFFECT_MOVE)
-        lstrcpynA(buf + strlen(buf), "MOVE ", bufSize - (int)strlen(buf));
+        SalStrCopyN(buf + strlen(buf), "MOVE ", bufSize - (int)strlen(buf));
     if (effect & DROPEFFECT_LINK)
-        lstrcpynA(buf + strlen(buf), "LINK ", bufSize - (int)strlen(buf));
+        SalStrCopyN(buf + strlen(buf), "LINK ", bufSize - (int)strlen(buf));
 }
-} // namespace
+}
 
 bool DragDropDiagEnabled()
 {
@@ -136,7 +110,6 @@ void DragDropDiagRecord(const char* branch, DWORD keyState, DWORD effectIn, DWOR
     if (path == NULL)
         return;
 
-    // DragOver fires on every mouse move; only a change is worth a line.
     static DWORD lastKey = 0xFFFFFFFF;
     static DWORD lastIn = 0xFFFFFFFF;
     static DWORD lastOut = 0xFFFFFFFF;
@@ -205,17 +178,15 @@ void DragDropDiagDataObject(IDataObject* dataObject, const wchar_t* curDir)
             fprintf(f, "    offers: <EnumFormatEtc failed>\n");
         }
 
-        // Direct probes for the two formats that decide whether the shell folder target can
-        // offer LINK: plain file paths versus the PIDL array the shortcut path wants.
         struct
         {
             const char* label;
             UINT cf;
         } probes[] = {
             {"CF_HDROP", CF_HDROP},
-            {"Shell IDList Array", RegisterClipboardFormatA("Shell IDList Array")},
-            {"FileGroupDescriptorW", RegisterClipboardFormatA("FileGroupDescriptorW")},
-            {"Preferred DropEffect", RegisterClipboardFormatA("Preferred DropEffect")},
+            {"Shell IDList Array", gClipboard->RegisterFormat(L"Shell IDList Array")},
+            {"FileGroupDescriptorW", gClipboard->RegisterFormat(L"FileGroupDescriptorW")},
+            {"Preferred DropEffect", gClipboard->RegisterFormat(L"Preferred DropEffect")},
         };
         for (int i = 0; i < (int)(sizeof(probes) / sizeof(probes[0])); i++)
         {
@@ -233,10 +204,8 @@ void DragDropDiagDataObject(IDataObject* dataObject, const wchar_t* curDir)
     fclose(f);
 }
 
-#else // !_DEBUG
+#else
 
-// Release: the diagnostic compiles away entirely. Enabled() is constant-false, so the call
-// sites in CImpDropTarget optimise out and no log path or format string reaches the binary.
 bool DragDropDiagEnabled()
 {
     return false;
@@ -261,4 +230,4 @@ void DragDropDiagDataObject(IDataObject* dataObject, const wchar_t* curDir)
     UNREFERENCED_PARAMETER(curDir);
 }
 
-#endif // _DEBUG
+#endif

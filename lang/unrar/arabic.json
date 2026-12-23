@@ -1,0 +1,127 @@
+{
+  "format": "sally-lang/1",
+  "module": "unrar",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnRAR", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_ERRMODULEFN": {"text": "تعذر الحصول على اسم ملف الوحدة.", "translated": true},
+    "IDS_ERRLOADLIB": {"text": "تعذر تحميل المكتبة '%s'.", "translated": true},
+    "IDS_ERRGETPROCADDR": {"text": "تعذر الحصول على عنوان الإجراء.", "translated": true},
+    "IDS_BADDATA": {"text": "الأرشيف تالف. (كلمة مرور خاطئة؟)", "translated": true},
+    "IDS_BADARC": {"text": "الملف بتنسيق غير معروف أو ليس أرشيف RAR صالحًا. (كلمة مرور خاطئة؟)", "translated": true},
+    "IDS_ERROPENARC": {"text": "تعذر فتح ملف الأرشيف.", "translated": true},
+    "IDS_UNKNOWN": {"text": "حدث خطأ غير معروف.", "translated": true},
+    "IDS_VOLUMEERR": {"text": "تعذر فتح جزء الأرشيف.", "translated": true},
+    "IDS_ERRREADARC": {"text": "تعذرت قراءة ملف الأرشيف.", "translated": true},
+    "IDS_RARARCHIVES": {"text": "ملفات أرشيف RAR (*.R*)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "تحديد ملف الأرشيف", "translated": true},
+    "IDS_CRC": {"text": "خطأ في البيانات المضغوطة. قيمة CRC غير متطابقة. (كلمة مرور خاطئة؟)", "translated": true},
+    "IDS_LIST": {"text": "تعذرت إضافة عنصر الأرشيف إلى قائمة الملفات.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "فك ضغط أرشيف RAR - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "جارٍ تحضير البيانات وإنشاء المجلدات...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "جارٍ فك الضغط...", "translated": true},
+    "IDS_EXTRACTING": {"text": "فك الضغط: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "تعذر الحصول على مؤشر الملف: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "تعذرت الكتابة إلى الملف:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "تعذر تعيين مؤشر الملف: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "تعذر إنهاء العملية لأن اسم المسار طويل جدًا.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "تعذر إنهاء العملية لأن القناع طويل جدًا.", "translated": true},
+    "IDS_ENTERPWD": {"text": "يرجى إدخال حرف واحد على الأقل.", "translated": true},
+    "IDS_ALLFILES": {"text": "كل الملفات (*.*)", "translated": true},
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_NOTFOUND": {"text": "لم يُعثر على الملف", "translated": true},
+    "IDS_BADDLL": {"text": "إصدار محرك UnRAR المضمّن غير صحيح. يرجى إعادة تثبيت المكوّن الإضافي UnRAR.", "translated": true},
+    "IDS_SELECTFIRST": {
+      "text": "حدد الجزء الأول من الأرشيف للمتابعة. اضغط على «إلغاء» للتوقف.",
+      "translated": true
+    },
+    "IDS_SELECTFIRSTTITLE": {"text": "تحديد الجزء الأول", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض أرشيفات RAR واستخراج محتوياتها.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_FILENOTFOUND": {"text": "لم يُعثر على الملف في الأرشيف.", "translated": true},
+    "IDS_BADPASSWORD": {
+      "text": "كلمة المرور غير صحيحة. يجب كتابة أحرف كلمة المرور بحالة الأحرف الصحيحة. تأكد من أن المفتاح CapsLock غير مُفعّل عن طريق الخطأ.",
+      "translated": true
+    },
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "المضغوط", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "الحجم المضغوط للملف", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "لوحة الأوامر", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "الجزء التالي من الأرشيف",
+      "translated": true,
+      "controls": {
+        "IDS_NEXTDISK": {
+          "text": "يرجى إدخال القرص الذي يحتوي على الجزء التالي من الأرشيف أو تحديد موقع الملف المناسب على القرص.\n\nاضغط موافق عند الاستعداد.",
+          "translated": true
+        },
+        "IDC_STATIC_1": {"text": "اسم الملف(&F):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "خطأ",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الاسم:", "translated": true},
+        "IDC_STATIC_2": {"text": "الخطأ:", "translated": true},
+        "IDC_STATIC_3": {
+          "text": "لا يمكن استخراج الملف لأنه يتابع من جزء سابق. لاستخراج هذا الملف، يجب البدء بالجزء الذي يبدأ فيه الملف.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "عدم عرض هذه الرسالة مستقبلًا(&D).", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "تكوين UnRAR",
+      "translated": true,
+      "controls": {
+        "IDC_SKIPCONTINUED": {"text": "تخطي الملفات المتابعة من الأجزاء السابقة تلقائيًا(&A)", "translated": true},
+        "IDC_NOVOLATTENTION": {"text": "عدم عرض تنبيه عند تعذر(&D)", "translated": true},
+        "IDC_STATIC_1": {"text": "عند فك الضغط.", "translated": true},
+        "IDC_STATIC_2": {"text": "سرد محتوى الأرشيف بالكامل.", "translated": true},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "إظهار العمود \"المضغوط\" عند سرد الأرشيف(&P)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "إدخال كلمة المرور",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "هذا الملف مشفر. يرجى إدخال كلمة المرور لفك التشفير.", "translated": true},
+        "IDC_STATIC_2": {"text": "الملف:", "translated": true},
+        "IDC_STATIC_3": {"text": "كلمة المرور(&P):", "translated": true},
+        "IDOK": {"text": "موافق(&O)", "translated": true},
+        "IDALL": {"text": "الكل(&A)", "translated": true},
+        "IDSKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDSKIPALL": {"text": "تخطي الكل(&K)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnRAR - تنبيه",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "لا يمكن سرد كل الملفات في الأرشيف متعدد الأجزاء (وعرضها في اللوحة)، لأنه تعذر العثور على بعض أجزاء الأرشيف.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {"text": "لسرد محتوى الأرشيف بالكامل، انسخ كل أجزاء الأرشيف إلى المجلد نفسه.", "translated": true},
+        "IDC_DONTSHOW": {"text": "عدم عرض هذه الرسالة مستقبلًا(&D)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true}
+      }
+    }
+  }
+}

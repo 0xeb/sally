@@ -9,7 +9,7 @@
 #include "uniso.h"
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 static int ISZ2BF_BlockType(int blockType)
 {
@@ -58,8 +58,8 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
     CurrentPos = FileSize = 0;
     MRUCachedBlock = 0;
 
-    posLo = SetFilePointer(hFile, 0, NULL, FILE_BEGIN);
-    if (!ReadFile(hFile, &header, sizeof(header), &dwBytesRead, NULL) || (sizeof(header) != dwBytesRead))
+    posLo = SalSetFilePointerCompat(hFile, 0, NULL, FILE_BEGIN);
+    if (!gFileSystem->ReadFromHandle(hFile, &header, sizeof(header), &dwBytesRead).success || (sizeof(header) != dwBytesRead))
     {
         // Too short file
         Error(IDS_ERR_ISZ_READ_HDR, FALSE);
@@ -82,7 +82,7 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
         Error(IDS_ERR_ISZ_SEGMENTED, quiet);
         return;
     }
-    posLo = SetFilePointer(hFile, header.ptr_offs, NULL, FILE_BEGIN);
+    posLo = SalSetFilePointerCompat(hFile, header.ptr_offs, NULL, FILE_BEGIN);
     if (posLo != header.ptr_offs)
     {
         Error(IDS_ERR_BF_SEEK, quiet, header.ptr_offs);
@@ -105,7 +105,7 @@ CISZFile::CISZFile(HANDLE hFile, BOOL quiet)
         free(pBlocks);
         return;
     }
-    if (!ReadFile(hFile, pChunks, size, &dwBytesRead, NULL) || (size != dwBytesRead))
+    if (!gFileSystem->ReadFromHandle(hFile, pChunks, size, &dwBytesRead).success || (size != dwBytesRead))
     {
         // Not an ISZ or damaged file
         Error(IDS_ERR_ISZ_NO_HEADER, quiet);

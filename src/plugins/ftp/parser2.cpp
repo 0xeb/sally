@@ -256,7 +256,7 @@ void FillEmptyValues(BOOL& err, CFileData* file, BOOL isDir,
                                 dataIface->StoreYearToColumn(*file, i, testDate.wYear);
                             }
                         }
-                        if (!SystemTimeToFileTime(&testDate, &ft)) // invalid date -> set it to 1/1/1602
+                        if (!SalSystemTimeToFileTime(&testDate, &ft)) // invalid date -> set it to 1/1/1602
                             dataIface->StoreDateToColumn(*file, i, 1, 1, 1602);
                     }
                     break;
@@ -280,14 +280,14 @@ void FillEmptyValues(BOOL& err, CFileData* file, BOOL isDir,
     }
     if (!err && lastWriteUsed) // set file->LastWrite according to the values in the columns
     {
-        if (!SystemTimeToFileTime(&lastWriteDate, &ft) ||
-            !LocalFileTimeToFileTime(&ft, &file->LastWrite))
+        if (!SalSystemTimeToFileTime(&lastWriteDate, &ft) ||
+            !SalLocalFileTimeToFileTime(&ft, &file->LastWrite))
         { // error setting the date -> invalid date (the time cannot be wrong) -> set it to 1/1/1602
             lastWriteDate.wYear = 1602;
             lastWriteDate.wMonth = 1;
             lastWriteDate.wDay = 1;
-            SystemTimeToFileTime(&lastWriteDate, &ft);
-            LocalFileTimeToFileTime(&ft, &file->LastWrite);
+            SalSystemTimeToFileTime(&lastWriteDate, &ft);
+            SalLocalFileTimeToFileTime(&ft, &file->LastWrite);
         }
     }
 }

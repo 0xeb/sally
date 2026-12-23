@@ -71,8 +71,6 @@ bool InitializeCopyToPathResolver(HINSTANCE module, CopyToPathResolver resolver)
     WNDCLASSW type{};
     type.hInstance = module; type.lpfnWndProc = Procedure; type.lpszClassName = ClassName;
     if (!RegisterClassW(&type)) return false;
-    // Creation pumps only standard setup messages; Procedure never enters Mutex
-    // for them. This never-visible owner is closed after all viewer workers drain.
     Window = CreateWindowExW(0, ClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, module, nullptr);
     if (!Window) { UnregisterClassW(ClassName, module); return false; }
     Module = module; Thread = GetCurrentThreadId(); Resolver = std::move(replacement); ++Generation;

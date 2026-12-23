@@ -1,0 +1,36 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Ongeldig LZH bestand of onbekend bestandsformaat.", "translated": true},
+    "IDS_CHECKSUMERROR": {
+      "text": "Fout in het controletotaal van dit bestand.\nHet archiefbestand is beschadigd - niet alle bestanden kunnen weergegeven worden.",
+      "translated": true
+    },
+    "IDS_LOWMEM": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Schrijffout", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Er is een fout bij het openen van het archief.", "translated": true},
+    "IDS_LIST": {"text": "Niet is staat om toevoegingen aan het archiefbestand toe te voegen.", "translated": true},
+    "IDS_SYMLINK": {"text": "Archief bevat één of meerdere UNIX symbolische links die niet getoond worden.", "translated": true},
+    "IDS_UNPACKERROR": {"text": "Kan bestand niet uitpakken.", "translated": true},
+    "IDS_CRCERROR": {"text": "Fout in gecomprimeerde data. CRC komt niet overeen.", "translated": true},
+    "IDS_READERROR": {"text": "Er is een fout bij het in lezen van het archief.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Uitpakken LHA archief - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "voorbereiding data en mappen aanmaken...", "translated": true},
+    "IDS_UNPACKING": {"text": "uitpakken: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "uitpakken...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Kan operatie niet afmaken vanwege te lange padnaam.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Kan operatie niet afmaken vanwege te lange mask.", "translated": true},
+    "IDS_METHOD": {"text": "Onbekende compressie methode. Het bestand kan niet worden uitgepakt.", "translated": true},
+    "IDS_METHOD2": {"text": "onbekende methode overgeslagen...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Blader en LHA archieven uitpakken.", "translated": true},
+    "IDS_ABOUT": {"text": "Over deze plugin", "translated": true}
+  }
+}

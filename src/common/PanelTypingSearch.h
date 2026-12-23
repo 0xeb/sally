@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <cstddef>
@@ -19,8 +20,6 @@ namespace sally::input
         return value == 1 ? TreeTypingFollow::Delayed : TreeTypingFollow::OnExit;
     }
 
-    // A synchronous view supplied by either the real Files rows or the Tree's
-    // expanded-node projection. No panel storage or filesystem operation is involved.
     struct TypingSearchEntry
     {
         const wchar_t* Name = L"";
@@ -57,8 +56,6 @@ namespace sally::input
         return std::wstring(name.substr(offset, length));
     }
 
-    // Left shortens the displayed prefix while retaining an earlier wildcard when
-    // the mask ends in two literal units, as in the Files panel's original search.
     template <class IsWild>
     void ShortenTypingMatch(std::wstring& query, std::wstring& matched, IsWild wild)
     {
@@ -71,9 +68,6 @@ namespace sally::input
             query = matched;
     }
 
-    // The producer prepares the SAME mask with PrepareQSMask and supplies the SAME
-    // AgreeQSMask matcher in both presentations. Buffer changes publish only on a
-    // successful match; failures, including allocation errors, leave state untouched.
     template <class ReadEntry, class PrepareMask, class Match>
     bool FindTypingMatch(std::size_t count, int current, bool next, bool skip, bool whole,
                          const std::wstring& added, std::wstring& query, std::wstring& matched,
@@ -99,8 +93,6 @@ namespace sally::input
         return false;
     }
 
-    // Search preview is deliberately not an accepted navigation location. Its owner
-    // resolves the cursor against a live expanded projection and commits on Finish.
     struct TreeTypingCursor
     {
         bool Active = false;
@@ -136,4 +128,4 @@ namespace sally::input
             ++Epoch;
         }
     };
-} // namespace sally::input
+}

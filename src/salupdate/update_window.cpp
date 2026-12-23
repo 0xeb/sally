@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// The update window. --check asks GitHub for the latest release and shows it: the installed and
-// the latest version, the release notes, and Install and Restart for a newer release, which
-// downloads and verifies the package (common/update/ReleaseDownload.h), unpacks it, closes Sally
-// and leaves the rest to --apply. --report shows, once, how the last update went. The window is
-// laid out in code, so that one layout serves every language of texts.rc2.
-
 #include <windows.h>
 #include "SallyUrls.h"
 #include <shellapi.h>
@@ -52,12 +46,10 @@ namespace
 {
 
 std::wstring WindowClass = L"SallyUpdateWindow";
-// One update window per session: a second check brings the first one forward.
 const wchar_t* const kWindowMutex = L"Local\\SallyUpdateWindow";
 const wchar_t* const kReleasesPage = Sally::Urls::Releases;
 const size_t kMaxNotesChars = 64 * 1024;
 
-// Install and Restart keeps the control id CheckVer's button had.
 enum ControlId
 {
     kIdInstall = 104,
@@ -65,7 +57,7 @@ enum ControlId
     kIdHeadline = 200,
     kIdInstalled,
     kIdLatest,
-    kIdNotes = 204, // One reading surface; retired separate headings/panel IDs stay unused.
+    kIdNotes = 204,
     kIdStatus,
     kIdSupport = 211, kIdSupporter,
     kIdCheckUpdates = 214, kIdInvitation,
@@ -74,11 +66,11 @@ enum ControlId
 
 enum : UINT
 {
-    WM_APP_CHECKED = WM_APP + 1, // wParam: TRUE when the feed answered with a release
-    WM_APP_PROGRESS,             // wParam: Stage, lParam: percent or -1
+    WM_APP_CHECKED = WM_APP + 1,
+    WM_APP_PROGRESS,
     WM_APP_CONTENT_READY,
     WM_APP_APPEARANCE,
-    WM_APP_PREPARED,             // wParam: TRUE when the release is downloaded, verified and unpacked
+    WM_APP_PREPARED,
 };
 
 enum Stage
@@ -100,7 +92,7 @@ enum class View
 struct Session
 {
     std::wstring InstallRoot;
-    std::wstring InstalledVersion; // "1.0.37"
+    std::wstring InstalledVersion;
     std::wstring FeedUrl;
     bool Automatic = false;
     bool SuccessfulReport = false;
@@ -114,7 +106,7 @@ struct Session
     uint64_t NextContentTime = 0;
     std::wstring Profile;
     std::string Tag = "en-US";
-    DisplayContent Bundle; // Installed-version content is retained across network checks.
+    DisplayContent Bundle;
     ReleaseNotesChoice NotesChoice;
     MarkdownDisplay NotesDisplay, MaintainerDisplay;
     ReadingDisplay Reading;
@@ -125,10 +117,9 @@ struct Session
     ReleaseCheckResult Release;
     ReleaseFailure CheckFailure;
 
-    // Install and Restart; the worker writes InstallError before it posts WM_APP_PREPARED.
     std::wstring WorkFolder;
     std::wstring Staging;
-    std::wstring Version; // "1.0.38"
+    std::wstring Version;
     std::wstring Arch;
     std::wstring InstallError;
     std::atomic<bool> Cancel{false};
@@ -148,8 +139,6 @@ struct Session
     bool Placed = false;
 };
 
-// The process has one window; the session lives until the process ends, so that a worker still
-// running after the window closed never touches freed memory.
 Session TheSession;
 
 std::wstring Widen(const std::string& utf8)
@@ -172,7 +161,6 @@ std::wstring PlainVersion(const std::string& tag)
     return !text.empty() && (text[0] == L'v' || text[0] == L'V') ? text.substr(1) : text;
 }
 
-// Only Sally's own pages on GitHub are opened; a release feed is not trusted with more.
 void OpenPage(const std::wstring& url)
 {
     const wchar_t* const prefix = L"https://github.com/";
@@ -184,8 +172,6 @@ void OpenPage(const std::wstring& url)
     ShellExecuteW(TheSession.Window, L"open", url.c_str(), NULL, NULL, SW_SHOWNORMAL);
 }
 
-// GitHub limits anonymous checks per network address. Say so, with the local time it
-// accepts them again when it said, instead of a bare "HTTP 403".
 std::wstring RateLimitText(unsigned long long retryAfterSeconds)
 {
     FILETIME now{};
@@ -238,7 +224,6 @@ bool SameFolder(const std::wstring& a, const std::wstring& b)
     return IsPathInsideFolder(a, b) && IsPathInsideFolder(b, a);
 }
 
-// The unpacked releases an update left in the work folder (v<version>-<arch>, manual).
 void RemoveStagingFolders(const std::wstring& workFolder)
 {
     WIN32_FIND_DATAW find;
@@ -260,7 +245,6 @@ void RemoveStagingFolders(const std::wstring& workFolder)
         RemoveTree(folder);
 }
 
-// The package is written next to the release it is unpacked into.
 class FilePackageSink final : public IPackageSink
 {
 public:
@@ -344,7 +328,6 @@ DWORD WINAPI InstallWorker(void* parameter)
     const auto attempt = work->Attempt;
     RunManagedUpdate(attempt, [&](const ManagedUpdateAttempt& accepted) {
         ManagedUpdateResult outcome;
-        // No staging, sink opening, checksum or package request precedes admission.
         CreateDirectoryW(Sally::ToExtendedLengthPath(work->Staging).c_str(), NULL);
         const std::wstring package = work->Staging + L"\\" + Widen(accepted.Release.PrimaryAssetName);
         FilePackageSink sink(package, work->Window);
@@ -395,8 +378,6 @@ bool StartWorker(LPTHREAD_START_ROUTINE routine, void* parameter = nullptr)
     return true;
 }
 
-// --- the window -------------------------------------------------------------------------------
-
 int Px(int value)
 {
     return MulDiv(value, TheSession.Dpi, 96);
@@ -419,7 +400,6 @@ std::wstring GetText(HWND window)
     return text;
 }
 
-// The height a text takes when it wraps at width.
 int TextHeight(HFONT font, const std::wstring& text, int width)
 {
     HDC dc = GetDC(TheSession.Window);
@@ -464,7 +444,6 @@ int DefaultAction()
         if (IsWindowVisible(Control(id)) && IsWindowEnabled(Control(id))) return id;
     return IDCANCEL;
 }
-
 
 void Layout()
 {
@@ -569,8 +548,6 @@ void Layout()
     const bool footerFits = footerWidth <= width;
     const int footerRows = footerFits ? 1 : static_cast<int>(footer.size());
     int reserved = headingHeight + invitationHeight + linksHeight + statusHeight + footerRows * (buttonHeight + Px(6)) + margin;
-    // State/text changes can add rows without changing the reading-surface kind.
-    // Measure those rows before placing the content and footer, also after a resize.
     RECT outer{}; GetWindowRect(s.Window, &outer);
     MONITORINFO monitor = {sizeof(monitor)};
     GetMonitorInfoW(MonitorFromWindow(s.Window, MONITOR_DEFAULTTONEAREST), &monitor);
@@ -713,7 +690,6 @@ void RefreshSupportState()
     }
 #endif
     SetText(kIdBenefit, title); SetText(kIdInvitation, hint);
-    // Expose the same unavailable reason to assistive technology as to sighted users.
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     IAccPropServices* accessibility = nullptr;
     if (SUCCEEDED(CoCreateInstance(CLSID_AccPropServices, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&accessibility))))
@@ -898,7 +874,7 @@ void BeginCheck()
     RefreshContent();
     if (!StartWorker(CheckWorker))
     {
-        s.CheckFailure = ReleaseFailure(); // not an earlier check's rate limit
+        s.CheckFailure = ReleaseFailure();
         s.CheckFailure.What = ReleaseFailure::Kind::Network;
         s.CheckFailure.Network.Code = GetLastError();
         ShowCheckFailure();
@@ -939,7 +915,6 @@ void StartInstall()
     }
 }
 
-// The release is unpacked: close Sally and let the copy of the updater beside it install it.
 void FinishInstall(bool prepared)
 {
     Session& s = TheSession;
@@ -977,7 +952,6 @@ void FinishInstall(bool prepared)
             return;
         }
     }
-    // Modal confirmation pumps messages: closure/cancellation wins over its eventual answer.
     if (!live()) return;
     UpdaterCommand apply;
     apply.Mode = UpdaterMode::Apply;
@@ -1020,7 +994,6 @@ void ApplyAppearance(const Sally::Appearance::Snapshot& value)
             GetDlgCtrlID(child) == kIdHeadline ? TheSession.Heading : GetDlgCtrlID(child) == kIdBenefit ? TheSession.Bold : TheSession.Font), TRUE);
         return TRUE;
     }, 0);
-    // Render preserves reading selection/scroll and reapplies rich-text font runs.
     Render(s.Reading, s.Reading);
     if (old) DeleteObject(old);
     if (oldBold) DeleteObject(oldBold);
@@ -1151,8 +1124,6 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
             if (s.Current == View::Report)
                 OpenPage(s.ReportPage);
             else
-                // The free update path always targets the offered release, even while
-                // the reading selector is showing installed-version notes.
                 OpenPage(Widen(s.Release.ReleasePageUrl).empty() ? kReleasesPage : Widen(s.Release.ReleasePageUrl));
             return 0;
         case IDCANCEL:
@@ -1211,7 +1182,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case WM_CLOSE:
         if (s.Content) s.Content->Cancel = true;
         if (s.Attempt) s.Attempt->Cancel();
-        s.Cancel = true; // a download or check under way stops at its next read
+        s.Cancel = true;
         DestroyWindow(window);
         return 0;
     case WM_DESTROY:
@@ -1270,7 +1241,7 @@ bool CreateUpdateWindow()
     AddControl(L"STATIC", kIdHeadline, label, 0, std::wstring(), s.Heading);
     AddControl(L"STATIC", kIdInstalled, label, 0, std::wstring(), s.Font);
     AddControl(L"STATIC", kIdLatest, label, 0, std::wstring(), s.Font);
-    LoadLibraryW(L"Msftedit.dll"); // OS Rich Edit stays loaded for the process lifetime
+    LoadLibraryW(L"Msftedit.dll");
     AddControl(MSFTEDIT_CLASS, kIdNotes, WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
                WS_EX_CLIENTEDGE, std::wstring(), s.Font);
     SendMessageW(Control(kIdNotes), EM_SETBKGNDCOLOR, 0, GetSysColor(COLOR_WINDOW));
@@ -1293,9 +1264,7 @@ bool CreateUpdateWindow()
                s.Font);
     AddControl(L"BUTTON", IDCANCEL, WS_TABSTOP | BS_PUSHBUTTON, 0, Text(IDS_UPDATER_CLOSE_BUTTON), s.Font);
     PluginDarkMode_ApplyTitleBar(s.Window); PluginDarkMode_ApplyListTreeThemeRecursive(s.Window);
-    // Date boundaries apply equally to offline bundled and online content.
     SetTimer(s.Window, 1, 1000, nullptr);
-    // Request after initialization, when the normal message loop can receive the reply.
     PostMessageW(s.Window, WM_APP_APPEARANCE, 0, 0);
     return true;
 }
@@ -1311,7 +1280,6 @@ void ShowUpdateWindow(bool activate)
     }
     else
     {
-        // Sally's scheduled check does not take the keyboard from what the user is doing.
         ShowWindow(s.Window, SW_SHOWNOACTIVATE);
         FLASHWINFO flash = {sizeof(flash)};
         flash.hwnd = s.Window;
@@ -1325,7 +1293,6 @@ void RunMessageLoop()
     MSG message;
     while (GetMessageW(&message, NULL, 0, 0) > 0)
     {
-        // Handle link-menu keys before dialog/Rich Edit navigation can consume them.
         if (message.hwnd == Control(kIdNotes))
         {
             if (message.message == WM_KEYDOWN && message.wParam == VK_TAB)
@@ -1349,7 +1316,6 @@ void RunMessageLoop()
     }
 }
 
-// The Sally folder of the command, or of this updater; empty (after telling) when there is none.
 std::wstring ResolveInstallRoot(const UpdaterCommand& command)
 {
     std::wstring install = command.InstallRoot.empty() ? InstallRootOfUpdater(ModulePath()) : command.InstallRoot;
@@ -1361,9 +1327,8 @@ std::wstring ResolveInstallRoot(const UpdaterCommand& command)
     return install;
 }
 
-} // namespace
+}
 
-// --check [--auto]: the update window.
 int CheckForUpdates(const UpdaterCommand& command)
 {
     Session& s = TheSession;
@@ -1414,7 +1379,6 @@ int CheckForUpdates(const UpdaterCommand& command)
     }
     if (s.Automatic)
     {
-        // Nothing is shown unless there is a newer release.
         Win32HttpsClient client(&s.Cancel);
         if (!FetchLatestRelease(client, s.FeedUrl, Narrow(s.InstalledVersion), BuildPlatform(), s.Release,
                                 s.CheckFailure))
@@ -1436,15 +1400,13 @@ int CheckForUpdates(const UpdaterCommand& command)
 
     if (!CreateUpdateWindow())
         return 2;
-    s.Current = View::CheckFailed; // BeginCheck owns the initial and retry transitions.
+    s.Current = View::CheckFailed;
     BeginCheck();
     ShowUpdateWindow(true);
     RunMessageLoop();
     return 0;
 }
 
-// --report: how the update that left the result file went. The file is claimed by renaming it,
-// so that when two Sallys start at once only one of them shows it.
 int ReportUpdate(const UpdaterCommand& command)
 {
     Session& s = TheSession;
@@ -1454,12 +1416,11 @@ int ReportUpdate(const UpdaterCommand& command)
     const std::wstring claimed = work + L"\\result." + std::to_wstring(GetCurrentProcessId()) + L".shown";
     if (!MoveFileExW(Sally::ToExtendedLengthPath(command.ResultFile).c_str(),
                      Sally::ToExtendedLengthPath(claimed).c_str(), 0))
-        return 0; // no result, or another Sally reports it
+        return 0;
     UpdateResult result;
     const bool read = ReadUpdateResult(claimed, result);
     if (read && !command.InstallRoot.empty() && !SameFolder(result.InstallRoot, command.InstallRoot))
     {
-        // Another Sally folder's update: leave it for that Sally.
         MoveFileExW(Sally::ToExtendedLengthPath(claimed).c_str(),
                     Sally::ToExtendedLengthPath(command.ResultFile).c_str(), 0);
         return 0;
@@ -1511,4 +1472,4 @@ Sally::Appearance::Snapshot CurrentApplicationAppearance()
         Sally::Appearance::InstallIdentity(true), *GetWin32Registry());
 }
 
-} // namespace salupdate
+}

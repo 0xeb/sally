@@ -1,0 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Elias Bachaalany
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated; do not edit.
+29000 ICON "../../res/overlay-shared.ico" // shared overlay
+29001 ICON "../../res/overlay-slow-file.ico" // slow file overlay

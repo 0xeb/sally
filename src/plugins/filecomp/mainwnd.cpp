@@ -75,7 +75,7 @@ CMainWindow::CMainWindow(const wchar_t* path1, const wchar_t* path2,
     ViewMode = ::Configuration.ViewMode;
     ShowWhiteSpace = ::Configuration.ShowWhiteSpace;
     ShowCaret = FALSE;
-    WorkerEvent = CreateEvent(NULL, TRUE, TRUE, NULL);
+    WorkerEvent = SalCreateEvent(true, true);
     OptionsChanged = FALSE;
     DetailedDifferences = ::Configuration.DetailedDifferences;
     InputEnabled = TRUE;
@@ -90,7 +90,7 @@ CMainWindow::~CMainWindow()
     NamedActions.Close();
     DataValid = FALSE;
     if (WorkerEvent)
-        CloseHandle(WorkerEvent);
+        SalCloseEvent(WorkerEvent);
     if (HWindow) MainWindowQueue.Remove(HWindow);
     if (ToolbarImages != NULL)
     {
@@ -981,11 +981,11 @@ void CMainWindow::SpawnWorker(const wchar_t* path1, const wchar_t* path2,
         Error(HWindow, IDS_LOWMEM);
     else
     {
-        ResetEvent(WorkerEvent);
+        SalResetEvent(WorkerEvent);
         if (!worker->Create(ThreadQueue))
         {
             delete worker;
-            SetEvent(WorkerEvent); // so we do not wait for it in vain
+            SalSetEvent(WorkerEvent); // so we do not wait for it in vain
             TRACE_I("Failed to start diff worker thread.");
         }
         else

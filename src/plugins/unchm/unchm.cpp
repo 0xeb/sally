@@ -13,7 +13,7 @@
 
 #include "unchm.rh"
 #include "unchm.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // ****************************************************************************
 

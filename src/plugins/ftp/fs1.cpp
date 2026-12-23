@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 // FS-name assigned by Salamander after loading the plug-in
 std::wstring AssignedFSName;
@@ -43,16 +44,12 @@ BOOL InitFS()
 #endif
 
     HANDLES(InitializeCriticalSection(&IncListingCounterSect));
-    HANDLES(InitializeCriticalSection(&PanelCtrlConSect));
-    HANDLES(InitializeCriticalSection(&CFTPQueueItem::NextItemUIDCritSect));
-    HANDLES(InitializeCriticalSection(&CFTPOperation::NextOrdinalNumberCS));
     WorkerMayBeClosedEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual, nonsignaled
     if (WorkerMayBeClosedEvent == NULL)
     {
         TRACE_E("Nepodarilo se vytvorit event WorkerMayBeClosedEvent.");
         return FALSE;
     }
-    HANDLES(InitializeCriticalSection(&WorkerMayBeClosedStateCS));
 
     if (!InitializeWinLib(L"FTP_Client" /* do not translate! */, DLLInstance))
         return FALSE;
@@ -239,10 +236,6 @@ void ReleaseFS()
 
     if (WorkerMayBeClosedEvent != NULL)
         HANDLES(CloseHandle(WorkerMayBeClosedEvent));
-    HANDLES(DeleteCriticalSection(&WorkerMayBeClosedStateCS));
-    HANDLES(DeleteCriticalSection(&CFTPOperation::NextOrdinalNumberCS));
-    HANDLES(DeleteCriticalSection(&CFTPQueueItem::NextItemUIDCritSect));
-    HANDLES(DeleteCriticalSection(&PanelCtrlConSect));
     HANDLES(DeleteCriticalSection(&IncListingCounterSect));
 
     if (AtomObject2 != 0)
@@ -424,7 +417,7 @@ BOOL CPluginInterfaceForFS::ChangeDriveMenuItemContextMenu(HWND parent, int pane
     if (fs) lease.emplace(*fs);
     sally::ftp_actions::FilesystemMenu origin(fs, panel);
     const auto resource = !fs ? IDM_CHNGDRVCONTMENU : isDetachedFS ? IDM_DETPATHCONTEXTMENU : IDM_ACTPATHCONTEXTMENU;
-    const auto main = LoadMenuW(HLanguage, MAKEINTRESOURCEW(resource));
+    const auto main = SalLoadMenu(HLanguage, resource);
     if (!main) return FALSE;
     const auto menu = GetSubMenu(main, 0);
     unsigned command = 0;

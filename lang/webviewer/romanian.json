@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Vizualizator Web", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Nu se poate deschide Vizualizatorul Web.\nVă rugăm să verificați dacă Microsoft Edge WebView2 Runtime este instalat.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Eroare", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Vizualizator usor de HTML, XML si Markdown bazat pe Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "Vizualizatorul web nu a putut afișa acest fișier.", "translated": true},
+    "IDS_VIEW": {"text": "&Vizualizare", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Fundal", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Tablă de șah", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Deschis", "translated": true},
+    "IDS_SVG_DARK": {"text": "Î&ntunecat", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Paletă de comenzi", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "Reî&mprospătează", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "În&chide", "translated": true}
+  }
+}

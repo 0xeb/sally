@@ -127,30 +127,22 @@ std::wstring WideRootOf(const wchar_t* fullPath)
     return root;
 }
 
-static std::wstring QuerySystemDirectory(UINT(WINAPI* query)(LPWSTR, UINT))
-{
-    UINT capacity = 256;
-    while (capacity < (std::numeric_limits<UINT>::max)() / 2)
-    {
-        std::vector<wchar_t> buffer(capacity, L'\0');
-        const UINT length = query(buffer.data(), capacity);
-        if (length == 0)
-            return std::wstring();
-        if (length < capacity)
-            return std::wstring(buffer.data(), length);
-        capacity = length + 1;
-    }
-    return std::wstring();
-}
-
 static std::wstring ShortPathOwned(const wchar_t* path)
 {
-    const DWORD needed = GetShortPathNameW(path, NULL, 0);
-    if (needed == 0)
-        return std::wstring();
-    std::vector<wchar_t> buffer(static_cast<size_t>(needed) + 1, L'\0');
-    const DWORD length = GetShortPathNameW(path, buffer.data(), static_cast<DWORD>(buffer.size()));
-    return length > 0 && length < buffer.size() ? std::wstring(buffer.data(), length) : std::wstring();
+    std::wstring shortPath;
+    return gPathService->QueryShortPath(path, shortPath).success ? shortPath : std::wstring();
+}
+
+static std::wstring WindowsDirectoryOwned()
+{
+    std::wstring dir;
+    return gEnvironment->GetWindowsDirectory(dir).success ? dir : std::wstring();
+}
+
+static std::wstring SystemDirectoryOwned()
+{
+    std::wstring dir;
+    return gEnvironment->GetSystemDirectory(dir).success ? dir : std::wstring();
 }
 
 // 'fullPath' with its root prefix removed, keeping the leading backslash.
@@ -256,7 +248,7 @@ std::wstring ExecuteDOSFullPathW(void* param)
 
 std::wstring ExecuteWinDirW(void* param)
 {
-    std::wstring dir = QuerySystemDirectory(GetWindowsDirectoryW);
+    std::wstring dir = WindowsDirectoryOwned();
     if (dir.empty() || dir.back() != L'\\')
         dir.push_back(L'\\');
     return dir;
@@ -264,7 +256,7 @@ std::wstring ExecuteWinDirW(void* param)
 
 std::wstring ExecuteDOSWinDirW(void* param)
 {
-    const std::wstring windowsDirectory = QuerySystemDirectory(GetWindowsDirectoryW);
+    const std::wstring windowsDirectory = WindowsDirectoryOwned();
     std::wstring dir = ShortPathOwned(windowsDirectory.c_str());
     if (dir.empty() || dir.back() != L'\\')
         dir.push_back(L'\\');
@@ -273,7 +265,7 @@ std::wstring ExecuteDOSWinDirW(void* param)
 
 std::wstring ExecuteSysDirW(void* param)
 {
-    std::wstring dir = QuerySystemDirectory(GetSystemDirectoryW);
+    std::wstring dir = SystemDirectoryOwned();
     if (dir.empty() || dir.back() != L'\\')
         dir.push_back(L'\\');
     return dir;
@@ -281,7 +273,7 @@ std::wstring ExecuteSysDirW(void* param)
 
 std::wstring ExecuteDOSSysDirW(void* param)
 {
-    const std::wstring systemDirectory = QuerySystemDirectory(GetSystemDirectoryW);
+    const std::wstring systemDirectory = SystemDirectoryOwned();
     std::wstring dir = ShortPathOwned(systemDirectory.c_str());
     if (dir.empty() || dir.back() != L'\\')
         dir.push_back(L'\\');
@@ -554,23 +546,15 @@ BOOL ExecuteEditor(const wchar_t* tempFile)
     // run the command
     if (command.empty())
         return Error(IDS_PROCESS);
-    std::wstring cmdLine = L"\"" + command + L"\" " + arguments;
-    std::vector<wchar_t> mutableCmdLine(cmdLine.begin(), cmdLine.end());
-    mutableCmdLine.push_back(L'\0');
-
-    STARTUPINFOW startupInfo;
-    PROCESS_INFORMATION pi;
-    memset(&startupInfo, 0, sizeof(STARTUPINFOW));
-    startupInfo.cb = sizeof(STARTUPINFOW);
-    startupInfo.lpTitle = NULL;
-    startupInfo.dwFlags = STARTF_USESHOWWINDOW;
-    startupInfo.wShowWindow = SW_SHOWNORMAL;
-
-    if (!CreateProcessW(NULL, mutableCmdLine.data(), NULL, NULL, FALSE, CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS,
-                        NULL, directory.empty() ? NULL : directory.c_str(), &startupInfo, &pi))
+    ProcessStartInfo start;
+    start.commandLine = L"\"" + command + L"\" " + arguments;
+    start.workingDirectory = directory; // empty: inherit ours
+    start.creationFlags = CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS;
+    start.useShowWindow = true;
+    start.showWindow = SW_SHOWNORMAL;
+    HPROCESS process = gProcess->CreateProcess(start);
+    if (process == INVALID_HPROCESS)
         return Error(IDS_ERRLAUNCHEDIT);
-
-    CloseHandle(pi.hProcess);
-    CloseHandle(pi.hThread);
+    gProcess->CloseProcess(process); // not waited for
     return TRUE;
 }

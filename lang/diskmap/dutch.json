@@ -1,0 +1,130 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "SchijfMap", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Illustreert een plattegrond van bestanden op uw schijf.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "Over Sally SchijfMap Plugin", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "&SchijfMap weergeven", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Wilt u SchijfMap afsluiten?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Toon dit bericht niet meer en sluit SchijfMap af zonder bevestiging", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "SchijfMap", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "SchijfMap - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Bestanden zoeken...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...druk op de ESC toets om te stoppen", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Grootte:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Bestanden:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Mappen:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Zoeken geannuleerd...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...druk op Ctrl+R om beeld te vernieuwen", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Log", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Type", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Tekst", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Bestand of map", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Informatie", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Waarschuwing", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Fout", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Selectie in paneel", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "&Inzoomen", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "&Uitzoomen", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "&Openen in paneel", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "Verander &Map", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Aangemaakt:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Gewijzigd:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Laatst geopend:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Grootte:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Ware grootte:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Grootte op schijf:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Bestanden:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Mappen:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "bytes", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "byte", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "bytes", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Niets om weer te geven...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...deze map bevat geen bestanden om in kaart te brengen", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Op&enen", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Weergeven in &bestandsbeheerder", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Weergeven in &Finder", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "&Pad kopiëren", "translated": true},
+    "4000": {"text": "Bestand openen", "translated": true},
+    "4001": {"text": "Selectie in paneel", "translated": true},
+    "4002": {"text": "Stoppen", "translated": true},
+    "4003": {"text": "Vernieuwen", "translated": true},
+    "4004": {"text": "Afsluiten", "translated": true},
+    "4005": {"text": "Inzoomen", "translated": true},
+    "4006": {"text": "Uitzoomen", "translated": true},
+    "4008": {"text": "Logvenster...", "translated": true},
+    "4009": {"text": "Over...", "translated": true},
+    "4010": {"text": "Bevestig sluiten met Esc", "translated": true},
+    "4011": {"text": "Markeer mappen", "translated": true},
+    "4012": {"text": "Toon tooltip", "translated": true},
+    "4013": {"text": "Tooltip pad formaat: Absoluut", "translated": true},
+    "4014": {"text": "Tooltip pad formaat: Relatief", "translated": true},
+    "4015": {"text": "Tooltip pad formaat: Bestandsnaam", "translated": true},
+    "4016": {"text": "Openen in paneel", "translated": true},
+    "4017": {"text": "Verander Map", "translated": true},
+    "4090": {"text": "Opdrachtenpalet", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Bestand",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "Bestand &openen", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Selectie in paneel\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "S&toppen\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "Ve&rnieuwen\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "&Afsluiten\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "Beel&d",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "&Inzoomen\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "&Uitzoomen\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "Un&zoom\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "&Logvenster...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "&Opties",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Markeer mappen", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "&Toon tooltip\tCtrl+D", "translated": true},
+            {
+              "text": "Tooltip pad &formaat",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Bestandsnaam", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relatief", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Absoluut", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "Bevestig sluiten met &Esc", "translated": true}
+          ]
+        },
+        {
+          "text": "&Help",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&Over...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

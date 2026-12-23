@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 #include "IPrompter.h"
+#include "../common/PromptRequest.h"
 #include "DeletePromptPolicy.h"
 #include "../mainwnd.h"
 #include "../dialogs.h"
@@ -32,7 +33,7 @@ public:
         wchar_t buf[1024];
         buf[0] = 0;
         if (path != NULL)
-            lstrcpynW(buf, path, _countof(buf));
+            SalStrCopyN(buf, path, _countof(buf));
         if (existingInfo != NULL)
         {
             size_t len = wcslen(buf);
@@ -40,7 +41,7 @@ public:
             {
                 buf[len++] = L'\n';
                 buf[len] = 0;
-                lstrcpynW(buf + len, existingInfo, (int)(_countof(buf) - len));
+                SalStrCopyN(buf + len, existingInfo, (int)(_countof(buf) - len));
             }
         }
         int res = MessageBoxW(GetDefaultParentHWND(), buf, L"Confirm Overwrite",
@@ -63,73 +64,122 @@ public:
         return DeletePromptPolicy::MapConfirmDeleteResult(res);
     }
 
+    // The request shown by its presenter, as before the contract: MessageBoxW, SalMessageBoxW or
+    // SalMessageBoxEx with the same flags; the box's command, the check box's value written back
+    int Present(PromptRequest& request, HWND owner)
+    {
+        const DWORD flags = PromptMessageBoxFlags(request);
+        const wchar_t* text = request.textGiven ? request.text.c_str() : NULL;
+        const wchar_t* title = request.titleGiven ? request.title.c_str() : NULL;
+        if (request.presenter == PromptPresenter::System)
+            return MessageBoxW(owner, text, title, flags);
+        if (request.presenter == PromptPresenter::Sally)
+            return SalMessageBoxW(owner, text, title, flags);
+        MSGBOXEX_PARAMS params;
+        memset(&params, 0, sizeof(params));
+        params.HParent = owner;
+        params.Flags = flags;
+        params.Caption = title;
+        params.Text = text;
+        if (request.help)
+        {
+            params.ContextHelpId = request.helpTopic;
+            params.HelpCallback = MessageBoxHelpCallback;
+        }
+        BOOL cbVal = request.checked ? TRUE : FALSE;
+        if (request.checkBox)
+        {
+            params.CheckBoxText = request.hasCheckText ? request.checkText.c_str() : NULL;
+            params.CheckBoxValue = &cbVal;
+        }
+        const std::wstring aliasBtnNames = PromptRenamedButtons(request, [](PromptButtonName name) {
+            return std::wstring(LoadStrW(name == PromptButtonName::Skip      ? IDS_MSGBOXBTN_SKIP
+                                         : name == PromptButtonName::SkipAll ? IDS_MSGBOXBTN_SKIPALL
+                                                                             : IDS_MSGBOXBTN_FOCUS));
+        });
+        if (!request.renamed.empty())
+            params.AliasBtnNames = aliasBtnNames.c_str();
+        const int res = SalMessageBoxEx(&params);
+        if (request.checkBox)
+            request.checked = cbVal != FALSE;
+        return res;
+    }
+
+    static PromptResult Result(PromptMethod method, int command)
+    {
+        return {static_cast<PromptResult::Type>(PromptAnswerFor(method, command))};
+    }
+
+    // a method's request shown over 'owner'
+    PromptResult Ask(PromptMethod method, HWND owner, const wchar_t* title, const wchar_t* message, bool owned)
+    {
+        PromptRequest request = MakePromptRequest(method, title, message, owned);
+        return Result(method, Present(request, owner));
+    }
+
+    // the check box's methods: its text and value in, the value out
+    PromptResult AskChecked(PromptMethod method, HWND owner, const wchar_t* title, const wchar_t* message,
+                            const wchar_t* checkboxText, bool* checkboxValue)
+    {
+        PromptRequest request = MakePromptRequest(method, title, message);
+        request.hasCheckText = checkboxText != NULL;
+        if (checkboxText != NULL)
+            request.checkText = checkboxText;
+        request.checked = checkboxValue != NULL && *checkboxValue;
+        const int command = Present(request, owner);
+        if (checkboxValue)
+            *checkboxValue = request.checked;
+        return Result(method, command);
+    }
+
     void ShowError(const wchar_t* title, const wchar_t* message) override
     {
-        MessageBoxW(GetDefaultParentHWND(), message, title, MB_OK | MB_ICONEXCLAMATION);
+        Ask(PromptMethod::ShowError, GetDefaultParentHWND(), title, message, false);
     }
 
     void ShowError(HWND parent, const wchar_t* title, const wchar_t* message) override
     {
-        SalMessageBoxW(ResolveParentHWND(parent), message, title,
-                      MB_OK | MB_ICONEXCLAMATION);
+        Ask(PromptMethod::ShowError, ResolveParentHWND(parent), title, message, true);
     }
 
     void ShowInfo(const wchar_t* title, const wchar_t* message) override
     {
-        MessageBoxW(GetDefaultParentHWND(), message, title, MB_OK | MB_ICONINFORMATION);
+        Ask(PromptMethod::ShowInfo, GetDefaultParentHWND(), title, message, false);
     }
 
     void ShowInfo(HWND parent, const wchar_t* title, const wchar_t* message) override
     {
-        SalMessageBoxW(ResolveParentHWND(parent), message, title,
-                      MB_OK | MB_ICONINFORMATION);
+        Ask(PromptMethod::ShowInfo, ResolveParentHWND(parent), title, message, true);
     }
 
     PromptResult ConfirmError(const wchar_t* title, const wchar_t* message) override
     {
-        int res = MessageBoxW(GetDefaultParentHWND(), message, title, MB_OKCANCEL | MB_ICONEXCLAMATION);
-        return res == IDOK ? PromptResult{PromptResult::kOk} : PromptResult{PromptResult::kCancel};
+        return Ask(PromptMethod::ConfirmError, GetDefaultParentHWND(), title, message, false);
     }
 
     PromptResult ConfirmError(HWND parent, const wchar_t* title, const wchar_t* message) override
     {
-        int res = SalMessageBoxW(ResolveParentHWND(parent), message, title,
-                                MB_OKCANCEL | MB_ICONEXCLAMATION);
-        return res == IDOK ? PromptResult{PromptResult::kOk} : PromptResult{PromptResult::kCancel};
+        return Ask(PromptMethod::ConfirmError, ResolveParentHWND(parent), title, message, true);
     }
 
     PromptResult AskYesNo(const wchar_t* title, const wchar_t* message) override
     {
-        int res = MessageBoxW(GetDefaultParentHWND(), message, title, MB_YESNO | MB_ICONQUESTION);
-        return res == IDYES ? PromptResult{PromptResult::kYes} : PromptResult{PromptResult::kNo};
+        return Ask(PromptMethod::AskYesNo, GetDefaultParentHWND(), title, message, false);
     }
 
     PromptResult AskYesNo(HWND parent, const wchar_t* title, const wchar_t* message) override
     {
-        int res = SalMessageBoxW(ResolveParentHWND(parent), message, title,
-                                MB_YESNO | MB_ICONQUESTION);
-        return res == IDYES ? PromptResult{PromptResult::kYes} : PromptResult{PromptResult::kNo};
+        return Ask(PromptMethod::AskYesNo, ResolveParentHWND(parent), title, message, true);
     }
 
     PromptResult AskYesNoCancel(const wchar_t* title, const wchar_t* message) override
     {
-        int res = MessageBoxW(GetDefaultParentHWND(), message, title, MB_YESNOCANCEL | MB_ICONQUESTION);
-        if (res == IDYES)
-            return {PromptResult::kYes};
-        if (res == IDNO)
-            return {PromptResult::kNo};
-        return {PromptResult::kCancel};
+        return Ask(PromptMethod::AskYesNoCancel, GetDefaultParentHWND(), title, message, false);
     }
 
     PromptResult AskYesNoCancel(HWND parent, const wchar_t* title, const wchar_t* message) override
     {
-        int res = SalMessageBoxW(ResolveParentHWND(parent), message, title,
-                                MB_YESNOCANCEL | MB_ICONQUESTION);
-        if (res == IDYES)
-            return {PromptResult::kYes};
-        if (res == IDNO)
-            return {PromptResult::kNo};
-        return {PromptResult::kCancel};
+        return Ask(PromptMethod::AskYesNoCancel, ResolveParentHWND(parent), title, message, true);
     }
 
     PromptResult AskYesNoWithCheckbox(const wchar_t* title, const wchar_t* message,
@@ -141,144 +191,54 @@ public:
     PromptResult AskYesNoWithCheckbox(HWND parent, const wchar_t* title, const wchar_t* message,
                                       const wchar_t* checkboxText, bool* checkboxValue) override
     {
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = ResolveParentHWND(parent);
-        params.Flags = MSGBOXEX_YESNO | MSGBOXEX_ESCAPEENABLED | MSGBOXEX_ICONQUESTION | MSGBOXEX_SILENT | MSGBOXEX_HINT;
-        params.Caption = title;
-        params.Text = message;
-        params.CheckBoxText = checkboxText;
-        BOOL cbVal = checkboxValue ? (*checkboxValue ? TRUE : FALSE) : FALSE;
-        params.CheckBoxValue = &cbVal;
-        int res = SalMessageBoxEx(&params);
-        if (checkboxValue)
-            *checkboxValue = (cbVal != FALSE);
-        return res == IDYES ? PromptResult{PromptResult::kYes} : PromptResult{PromptResult::kNo};
+        return AskChecked(PromptMethod::AskYesNoWithCheckbox, ResolveParentHWND(parent), title, message, checkboxText,
+                          checkboxValue);
     }
 
     void ShowInfoWithCheckbox(const wchar_t* title, const wchar_t* message,
                               const wchar_t* checkboxText, bool* checkboxValue) override
     {
-
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = GetDefaultParentHWND();
-        params.Flags = MB_OK | MB_ICONINFORMATION | MSGBOXEX_HINT;
-        params.Caption = title;
-        params.Text = message;
-        params.CheckBoxText = checkboxText;
-        BOOL cbVal = checkboxValue ? (*checkboxValue ? TRUE : FALSE) : FALSE;
-        params.CheckBoxValue = &cbVal;
-        SalMessageBoxEx(&params);
-        if (checkboxValue)
-            *checkboxValue = (cbVal != FALSE);
+        AskChecked(PromptMethod::ShowInfoWithCheckbox, GetDefaultParentHWND(), title, message, checkboxText, checkboxValue);
     }
 
     void ShowErrorWithCheckbox(const wchar_t* title, const wchar_t* message,
                                const wchar_t* checkboxText, bool* checkboxValue) override
     {
-
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = GetDefaultParentHWND();
-        params.Flags = MB_OK | MB_ICONERROR;
-        params.Caption = title;
-        params.Text = message;
-        params.CheckBoxText = checkboxText;
-        BOOL cbVal = checkboxValue ? (*checkboxValue ? TRUE : FALSE) : FALSE;
-        params.CheckBoxValue = &cbVal;
-        SalMessageBoxEx(&params);
-        if (checkboxValue)
-            *checkboxValue = (cbVal != FALSE);
+        AskChecked(PromptMethod::ShowErrorWithCheckbox, GetDefaultParentHWND(), title, message, checkboxText, checkboxValue);
     }
 
     PromptResult ConfirmWithCheckbox(const wchar_t* title, const wchar_t* message,
                                      const wchar_t* checkboxText, bool* checkboxValue) override
     {
-
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = GetDefaultParentHWND();
-        params.Flags = MSGBOXEX_OKCANCEL | MSGBOXEX_ICONQUESTION | MSGBOXEX_HINT;
-        params.Caption = title;
-        params.Text = message;
-        params.CheckBoxText = checkboxText;
-        BOOL cbVal = checkboxValue ? (*checkboxValue ? TRUE : FALSE) : FALSE;
-        params.CheckBoxValue = &cbVal;
-        int res = SalMessageBoxEx(&params);
-        if (checkboxValue)
-            *checkboxValue = (cbVal != FALSE);
-        return res == IDOK ? PromptResult{PromptResult::kOk} : PromptResult{PromptResult::kCancel};
+        return AskChecked(PromptMethod::ConfirmWithCheckbox, GetDefaultParentHWND(), title, message, checkboxText,
+                          checkboxValue);
     }
 
     PromptResult AskSkipSkipAllFocus(const wchar_t* title, const wchar_t* message) override
     {
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = GetDefaultParentHWND();
-        params.Flags = MSGBOXEX_YESNOOKCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-        params.Caption = title;
-        params.Text = message;
-        wchar_t aliasBtnNames[200];
-        swprintf_s(aliasBtnNames, L"%d\t%s\t%d\t%s\t%d\t%s",
-                DIALOG_YES, LoadStrW(IDS_MSGBOXBTN_SKIP),
-                DIALOG_NO, LoadStrW(IDS_MSGBOXBTN_SKIPALL),
-                DIALOG_OK, LoadStrW(IDS_MSGBOXBTN_FOCUS));
-        params.AliasBtnNames = aliasBtnNames;
-        int res = SalMessageBoxEx(&params);
-        if (res == DIALOG_YES)
-            return {PromptResult::kSkip};
-        if (res == DIALOG_NO)
-            return {PromptResult::kSkipAll};
-        return {PromptResult::kFocus};
+        return Ask(PromptMethod::AskSkipSkipAllFocus, GetDefaultParentHWND(), title, message, false);
     }
 
     PromptResult AskSkipSkipAllCancel(const wchar_t* title, const wchar_t* message) override
     {
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = GetDefaultParentHWND();
-        params.Flags = MB_YESNOCANCEL | MB_ICONEXCLAMATION | MSGBOXEX_DEFBUTTON3 | MSGBOXEX_SILENT;
-        params.Caption = title;
-        params.Text = message;
-        wchar_t aliasBtnNames[200];
-        swprintf_s(aliasBtnNames, L"%d\t%s\t%d\t%s",
-                DIALOG_YES, LoadStrW(IDS_MSGBOXBTN_SKIP),
-                DIALOG_NO, LoadStrW(IDS_MSGBOXBTN_SKIPALL));
-        params.AliasBtnNames = aliasBtnNames;
-        int res = SalMessageBoxEx(&params);
-        if (res == DIALOG_YES)
-            return {PromptResult::kSkip};
-        if (res == DIALOG_NO)
-            return {PromptResult::kSkipAll};
-        return {PromptResult::kCancel};
+        return Ask(PromptMethod::AskSkipSkipAllCancel, GetDefaultParentHWND(), title, message, false);
     }
 
     PromptResult AskRetryCancel(const wchar_t* title, const wchar_t* message) override
     {
-        int res = SalMessageBoxW(GetDefaultParentHWND(), message, title,
-                                MB_RETRYCANCEL | MB_ICONEXCLAMATION);
-        return {res == IDRETRY ? PromptResult::kRetry : PromptResult::kCancel};
+        return Ask(PromptMethod::AskRetryCancel, GetDefaultParentHWND(), title, message, false);
     }
 
     PromptResult AskRetryCancel(HWND parent, const wchar_t* title, const wchar_t* message) override
     {
-        int res = SalMessageBoxW(ResolveParentHWND(parent), message, title,
-                                MB_RETRYCANCEL | MB_ICONEXCLAMATION);
-        return {res == IDRETRY ? PromptResult::kRetry : PromptResult::kCancel};
+        return Ask(PromptMethod::AskRetryCancel, ResolveParentHWND(parent), title, message, true);
     }
 
     void ShowErrorWithHelp(const wchar_t* title, const wchar_t* message, uint32_t helpId) override
     {
-        MSGBOXEX_PARAMS params;
-        memset(&params, 0, sizeof(params));
-        params.HParent = GetDefaultParentHWND();
-        params.Flags = MSGBOXEX_OK | MSGBOXEX_HELP | MSGBOXEX_ICONEXCLAMATION;
-        params.Caption = title;
-        params.Text = message;
-        params.ContextHelpId = helpId;
-        params.HelpCallback = MessageBoxHelpCallback;
-        SalMessageBoxEx(&params);
+        PromptRequest request = MakePromptRequest(PromptMethod::ShowErrorWithHelp, title, message);
+        request.helpTopic = helpId;
+        Present(request, GetDefaultParentHWND());
     }
 };
 

@@ -4,8 +4,15 @@
 
 #pragma once
 
+#include "common/ui/FindLayout.h"
+
+#include "common/SalLock.h"
+
 #include "common/widepath.h"
 #include "common/find/FindDialogSeed.h"
+#include "common/find/FindIgnore.h"
+#include "common/find/FindPreset.h"
+#include "common/find/FindContent.h"
 #include "common/find/FindShellVerb.h"
 #include "common/commands/ActionDispatcher.h"
 #include "common/commands/UserMenuActions.h"
@@ -36,11 +43,7 @@ struct FIND_LOG_ITEM
 
 extern BOOL IsNotAlpha[256];
 
-#define GREP_LINE_LEN 10000      // maximum line length for regular expressions (viewer uses a different macro)
-
-// Length of the mapped view; must be greater than the length of a line for regexp + EOL +
-// AllocationGranularity
-#define VOF_VIEW_SIZE 0x2800400 // 40 MB (more is risky, virtual memory may be limited) + 1 KB (space for a reasonable text line)
+// the longest line of an expression and a mapped view's length: common/find/FindContent.h
 
 // history for the Named combobox
 #define FIND_NAMED_HISTORY_SIZE 30 // number of remembered strings
@@ -118,7 +121,7 @@ protected:
     std::wstring Buffer;
     size_t BaseLen;
     BOOL Dirty;
-    CRITICAL_SECTION Section;
+    CSalLock Section;
 
 public:
     CSearchingString();
@@ -152,44 +155,15 @@ public:
 #define FIND_DUPLICATES_SIZE 0x00000002    // same size
 #define FIND_DUPLICATES_CONTENT 0x00000004 // same content
 
-struct CGrepData
+// the content's searchers (WholeWords, Regular, the EOL flags, SearchData, GrepText,
+// GrepCaseSensitive, RegExp, RegExpUtf8) are common/find/FindContent.h's, which searches the content
+struct CGrepData : sally::find::FindContentData
 {
     std::shared_ptr<const CFindIgnoreSnapshot> IgnoreSnapshot; // pinned before the worker starts, shared across search roots
     BOOL FindDuplicates; // do we search for duplicates?
     DWORD FindDupFlags;  // FIND_DUPLICATES_xxx; meaningful only if 'FindDuplicates' is TRUE
     int Refine;          // 0: search new data, 1 & 2: search within found data; 1: intersect with old data; 2: subtract from old data
     BOOL Grep;           // use grep?
-    BOOL WholeWords;     // match whole words only?
-    BOOL Regular;        // regular expression?
-    BOOL EOL_CRLF,       // EOL handling when searching regular expressions
-        EOL_CR,
-        EOL_LF;
-    //       EOL_NULL;              // unsupported by the regular expression parser :(
-
-    CSearchData SearchData;
-    // Wide literal needle used by the encoding-aware content search. Hex and
-    // regular-expression byte renderings remain explicit in their own engines.
-    std::wstring GrepText;
-    // Case sensitivity for the wide path. SearchData carries it as an sf* flag for
-    // the byte engine; this mirrors it in the form ContentSearcher takes.
-    BOOL GrepCaseSensitive;
-    CRegularExpression RegExp;
-    // The SAME pattern compiled from its UTF-8 rendering, used when
-    // the file's content is UTF-8.
-    //
-    // `RegExp` is compiled only when the wide pattern has an exact process-ACP
-    // representation. It remains invalid for an unrepresentable pattern so legacy
-    // byte content cannot produce substitution-driven false matches.
-    //
-    // UTF-8 needs no other machinery, which is why it is worth a member of its own:
-    // the encoding is ASCII-transparent, so CR/LF bytes never occur inside a
-    // multi-byte sequence and the existing line splitter and byte engine are
-    // already correct over UTF-8 bytes. Only the PATTERN was in the wrong encoding.
-    //
-    // UTF-16 content must be re-encoded before this byte engine can run over it.
-    // TestUtf16RegexContent (find.cpp) does that via common/text/Utf16RegexBridge,
-    // in its own __try-free function so its decode buffers can be plain locals.
-    CRegularExpression RegExpUtf8;
     // advanced search
     DWORD AttributesMask;  // mask first
     DWORD AttributesValue; // then compare
@@ -222,33 +196,9 @@ enum CFindFileTypeMode
     fftmFolders = 2
 };
 
-class CFindOptionsItem
+class CFindOptionsItem : public sally::find::BasicFindPreset<CFilterCriteria>
 {
 public:
-    // Internal
-    std::wstring ItemName;
-
-    CFilterCriteria Criteria;
-
-    // Find dialog
-    int SubDirectories;
-    int WholeWords;
-    int CaseSensitive;
-    int HexMode;
-    int RegularExpresions;
-    int FileTypeMode;
-
-    BOOL AutoLoad;
-
-    std::wstring NamedText;
-    std::wstring LookInText;
-    std::wstring GrepText;
-
-public:
-    CFindOptionsItem();
-
-    CFindOptionsItem& operator=(const CFindOptionsItem& s);
-    sally::commands::SavedFindDefinition ActionDefinition() const;
 
     // builds name of the item (ItemName) based on NamedText and LookInText
     void BuildItemName();
@@ -293,23 +243,11 @@ public:
 // CFindIgnore
 //
 
-enum CFindIgnoreItemType
-{
-    fiitUnknow,
-    fiitFull,     // Full path including root: 'C:\' 'D:\TMP\' \\server\share\'
-    fiitRooted,   // Path starting in any root
-    fiitRelative, // Path without a root: 'aaa' 'aaa\bbbb\ccc'
-};
-
 class CFindIgnoreItem
 {
 public:
     BOOL Enabled;
     std::wstring Path; // wide, with the REG_SZ that persists it
-
-    // the following data are not saved; they are initialized in Prepare()
-    CFindIgnoreItemType Type;
-    int Len;
 
 public:
     CFindIgnoreItem();
@@ -331,6 +269,9 @@ protected:
     // At()/GetCount() expose only the owning dialog's private draft. Global
     // callers use immutable Read/Replace or AddUnique; no mutable item escapes.
     std::unique_ptr<TIndirectArray<CFindIgnoreItem>> Items;
+    // the local copy's: the enabled items classified (common/find/FindIgnore.h, shared with the Qt
+    // frontend)
+    std::vector<sally::find::FindIgnorePrepared> Prepared;
     mutable std::mutex Mutex;
     std::uint64_t Revision = 1;
     BOOL AddLocked(BOOL enabled, const wchar_t* path);
@@ -501,13 +442,13 @@ struct CFindLogItem
     wchar_t* Path;
 };
 
+#include "common/find/FindRunner.h"
+
 class CFindLog
 {
 protected:
-    TDirectArray<CFindLogItem> Items;
-    int SkippedErrors; // number of errors that were not stored
-    int ErrorCount;
-    int InfoCount;
+    sally::find::FindLog Core;
+    std::vector<CFindLogItem> Views;
 
 public:
     CFindLog();
@@ -516,11 +457,11 @@ public:
     void Clean(); // releases all held items
 
     BOOL Add(DWORD flags, const wchar_t* text, const wchar_t* path);
-    int GetCount() { return Items.Count; }
-    int GetSkippedCount() { return SkippedErrors; }
+    int GetCount() { return Core.Count(); }
+    int GetSkippedCount() { return Core.SkippedCount(); }
     const CFindLogItem* Get(int index);
-    int GetErrorCount() { return ErrorCount; }
-    int GetInfoCount() { return InfoCount; }
+    int GetErrorCount() { return Core.ErrorCount(); }
+    int GetInfoCount() { return Core.InfoCount(); }
 };
 
 //*********************************************************************************
@@ -611,11 +552,28 @@ struct CFoundFilesData
     std::wstring GetFullNameTextW(int fileNameFormat) const;
 };
 
+// the found items' order (common/find/FindSort.h) reads native's items through these
+inline bool FindItemIsDir(const CFoundFilesData* item) { return item->IsDir != 0; }
+inline const std::wstring& FindItemName(const CFoundFilesData* item) { return item->NameW; }
+inline const std::wstring& FindItemPath(const CFoundFilesData* item) { return item->PathW; }
+inline unsigned __int64 FindItemSize(const CFoundFilesData* item) { return item->Size.Value; }
+inline unsigned __int64 FindItemTime(const CFoundFilesData* item)
+{
+    return ((unsigned __int64)item->LastWrite.dwHighDateTime << 32) | item->LastWrite.dwLowDateTime;
+}
+// and the duplicates' (common/find/FindDuplicates.h): Group holds the MD5 sum's address while the sums
+// decide, the group's number after
+inline const void* FindItemDigest(const CFoundFilesData* item) { return (const void*)item->Group; }
+inline int FindItemDifferent(const CFoundFilesData* item) { return item->Different; }
+inline void FindSetDifferent(CFoundFilesData* item, int different) { item->Different = different; }
+inline unsigned __int64 FindItemGroup(const CFoundFilesData* item) { return item->Group; }
+inline void FindSetGroup(CFoundFilesData* item, unsigned __int64 group) { item->Group = (DWORD_PTR)group; }
+
 class CFoundFilesListView : public CWindow
 {
 protected:
     TIndirectArray<CFoundFilesData> Data;
-    CRITICAL_SECTION DataCriticalSection; // critical section for accessing data
+    CSalLock DataCriticalSection; // critical section for accessing data
     CFindDialog* FindDialog;
     TIndirectArray<CFoundFilesData> DataForRefine;
 
@@ -634,17 +592,13 @@ public:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
     BOOL InitColumns();
+    void FitColumnWidths(); // the widths for the list's present size (Path takes the rest)
 
     void StoreItemsState();
     void RestoreItemsState();
 
-    int CompareFunc(CFoundFilesData* f1, CFoundFilesData* f2, int sortBy);
-    void QuickSort(int left, int right, int sortBy);
     void SortItems(int sortBy);
 
-    void QuickSortDuplicates(int left, int right, BOOL byName);
-    int CompareDuplicatesFunc(CFoundFilesData* f1, CFoundFilesData* f2, BOOL byName);
-    void SetDifferentByGroup(); // sets the Different bit based on Group so that the Different bit alternates at group boundaries
     void ClearDuplicateState();
 
     // interface for Data
@@ -903,6 +857,9 @@ public:
 protected:
     void GetLayoutParams();
     void LayoutControls(); // arranges controls within the dialog
+    // the layout's numbers as common/ui/FindLayout.h takes them, and back
+    sally::find::FindLayoutParams LayoutParams() const;
+    void SetLayoutParams(const sally::find::FindLayoutParams& p);
 
     void SetTwoStatusParts(BOOL two, BOOL force = FALSE); // sets one or two status bar parts; sizes are adjusted according to the status bar length
 

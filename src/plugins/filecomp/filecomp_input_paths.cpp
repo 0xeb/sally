@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "filecomp_input_paths.h"
+#include "common/PathModel.h"
 
 namespace
 {
@@ -40,10 +42,12 @@ namespace
         result += relative;
         return result;
     }
-} // namespace
+}
 
 std::wstring FilecompInitialDirectory(const std::wstring& file)
 {
+    if constexpr (NativePathFlavor() == PathFlavor::Posix)
+        return PathIsAbsolute(PathFlavor::Posix, file) ? PathParent(PathFlavor::Posix, file).value_or(L"/") : L"";
     std::wstring normalized = file;
     std::replace(normalized.begin(), normalized.end(), L'/', L'\\');
     if (!Qualified(normalized))
@@ -61,6 +65,12 @@ CFilecompPathContext CaptureFilecompPathContext(CSalamanderGeneralAbstract& gene
         return context;
     if (!paths.PrepareForIo(base.c_str(), prepared).success)
         return context;
+    if constexpr (NativePathFlavor() == PathFlavor::Posix)
+    {
+        context.BaseDirectory = std::move(prepared);
+        context.BaseRoot = L"/";
+        return context;
+    }
     context.BaseDirectory = LogicalPath(prepared);
     SPLGetRootPathOwned(&general, context.BaseDirectory.c_str(), context.BaseRoot);
     for (size_t drive = 0; drive < context.DriveDirectories.size(); ++drive)
@@ -92,6 +102,17 @@ bool ResolveFilecompInputPath(IPathService& paths, const CFilecompPathContext& c
     {
         if (input.empty() || input.find(L'\0') != std::wstring::npos)
             return false;
+        if constexpr (NativePathFlavor() == PathFlavor::Posix)
+        {
+            std::wstring absolute = input;
+            if (!PathIsAbsolute(PathFlavor::Posix, input))
+            {
+                if (context.BaseDirectory.empty())
+                    return false;
+                absolute = PathJoin(PathFlavor::Posix, context.BaseDirectory, input);
+            }
+            return paths.PrepareForIo(absolute.c_str(), resolved).success;
+        }
         std::wstring candidate = input;
         std::replace(candidate.begin(), candidate.end(), L'/', L'\\');
         if (NamespacePath(candidate))
@@ -143,13 +164,10 @@ bool FilecompFileExists(CSalamanderGeneralAbstract& general, const std::wstring&
         const DWORD attributes = general.SalGetFileAttributes(file.c_str());
         if (attributes != INVALID_FILE_ATTRIBUTES)
             return (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
-        // An ADS may have no independently queryable attributes. Confirm a finite
-        // target through the SDK's read-only size query before calling it missing.
         CQuadWord size;
         DWORD error = ERROR_SUCCESS;
         if (general.SalGetFileSize2(file.c_str(), size, &error))
             return true;
-        // These errors cannot prove absence; retain the worker's useful open error.
         return error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION;
     }
     catch (...)

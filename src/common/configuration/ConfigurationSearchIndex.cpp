@@ -28,7 +28,7 @@ namespace sally::configuration
         {
             return control.ClassOrdinal == ordinal || sally::text::CompareFolded(control.ClassName.c_str(), name) == 0;
         }
-    } // namespace
+    }
 
     void SearchIndex::AddPage(int page, const DialogTemplate& resource, const std::wstring& keywords)
     {
@@ -41,8 +41,6 @@ namespace sally::configuration
         std::wstring groupLabel;
         for (const auto& control : resource.Controls)
         {
-            // Edit/combo initial contents are values rather than option names. Never
-            // index them, even when a resource happens to contain a default value.
             const bool valueControl = ClassIs(control, 0x81, L"Edit") || ClassIs(control, 0x85, L"ComboBox");
             const bool isStatic = ClassIs(control, 0x82, L"Static");
             const bool isButton = ClassIs(control, 0x80, L"Button");
@@ -137,8 +135,6 @@ namespace sally::configuration
             {
                 if (!query.Matches(option.Document))
                     continue;
-                // Dynamic combo choices can share a control ID but retain their own
-                // translated labels in the results.
                 result.push_back(option.Result);
                 optionFound = true;
             }
@@ -162,7 +158,6 @@ namespace sally::configuration
         };
         for (const auto& page : Pages)
         {
-            // A page-name match is one destination, not every option on that page.
             if (matches(page.Result.Label))
             {
                 results.push_back(page.Result);
@@ -178,4 +173,4 @@ namespace sally::configuration
         }
         return results;
     }
-} // namespace sally::configuration
+}

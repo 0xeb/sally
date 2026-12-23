@@ -7,6 +7,7 @@
 
 #include "shellsup_diag.h"
 #include "common/DiagnosticTextEncoding.h"
+#include "common/SalTime.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -23,7 +24,7 @@ ShellMenuDiagRecord* CShellMenuDiagLog::Begin(const wchar_t* dirPathW, int selCo
     ShellMenuDiagRecord* rec = &Records[Head];
     *rec = ShellMenuDiagRecord();
 
-    rec->Tick = GetTickCount();
+    rec->Tick = SalGetTickCount();
     rec->SelCount = selCount;
     rec->Background = background;
     if (dirPathW != NULL)
@@ -38,7 +39,6 @@ const ShellMenuDiagRecord* CShellMenuDiagLog::At(int index) const
     if (index < 0 || index >= Filled)
         return NULL;
 
-    // Oldest first: the slot after Head is the oldest once the ring has wrapped.
     int oldest = (Filled == SHELLMENU_DIAG_CAPACITY) ? (Head + 1) % SHELLMENU_DIAG_CAPACITY
                                                      : 0;
     return &Records[(oldest + index) % SHELLMENU_DIAG_CAPACITY];
@@ -66,7 +66,7 @@ int CopyReportBytes(const std::string& text, char* buf, int bufSize) noexcept
     return static_cast<int>(copied);
 }
 
-} // namespace
+}
 
 std::string ReportAcpBytesW(const wchar_t* text)
 {
@@ -146,7 +146,7 @@ const char* OwnerText(ShellMenuOwner owner)
     }
 }
 
-} // namespace
+}
 
 int FormatShellMenuDiagRecord(const ShellMenuDiagRecord& record, char* buf, int bufSize) noexcept
 {

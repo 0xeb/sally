@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "action_subject_native.h"
 #include "worker.h"
 #include "pack.h"
+#include "common/PluginMenuModel.h"
 
-// A plugin invocation owns its source identity. The SDK still describes a folder
-// as parent + selected directory, irrespective of the native presentation. This
-// metadata is never installed in a panel's Files/Dirs arrays.
 class CPluginPanelSubjectScope
 {
     inline static thread_local CPluginPanelSubjectScope* Top = nullptr;
@@ -74,12 +73,9 @@ public:
         };
         const auto provider = [&](CFilesWindow* panel, bool target) -> DWORD {
             if (!panel || ownerIndex < 0) return 0;
-            if (panel->Is(ptZIPArchive) && archiveMatches(panel->GetZIPArchive()))
-                return target ? MENU_EVENT_TARGET_THIS_PLUGIN_ARCH : MENU_EVENT_THIS_PLUGIN_ARCH;
-            if (panel->Is(ptPluginFS) && panel->GetPluginFS()->NotEmpty() &&
-                Plugins.GetIndex(panel->GetPluginFS()->GetPluginInterface()) == ownerIndex)
-                return target ? MENU_EVENT_TARGET_THIS_PLUGIN_FS : MENU_EVENT_THIS_PLUGIN_FS;
-            return 0;
+            return sally::plugins::PluginProviderEvents(target, panel->Is(ptZIPArchive) && archiveMatches(panel->GetZIPArchive()),
+                                                        panel->Is(ptPluginFS) && panel->GetPluginFS()->NotEmpty() &&
+                                                            Plugins.GetIndex(panel->GetPluginFS()->GetPluginInterface()) == ownerIndex);
         };
         SourceProviderEvents = provider(Source, false);
         TargetProviderEvents = provider(Target, true);
@@ -99,8 +95,6 @@ public:
     {
         return owner && Top && Top->Owner == owner && !Top->Detached ? Top : nullptr;
     }
-    // An explicit SDK panel switch retains its documented SOURCE/TARGET swap.
-    // External focus changes cannot silently retarget the invocation.
     static void DetachOwner(CPluginData* owner)
     {
         for (auto* scope = Top; scope; scope = scope->Previous)
@@ -132,9 +126,7 @@ public:
     }
     static bool NeedsItems(DWORD mask)
     {
-        constexpr DWORD rows = MENU_EVENT_FILE_FOCUSED | MENU_EVENT_DIR_FOCUSED | MENU_EVENT_UPDIR_FOCUSED |
-            MENU_EVENT_FILES_SELECTED | MENU_EVENT_DIRS_SELECTED;
-        return mask == static_cast<DWORD>(-1) || ((LOWORD(mask) | HIWORD(mask)) & rows) != 0;
+        return mask == static_cast<DWORD>(-1) || sally::plugins::PluginMenuItemNeedsItems(HIWORD(mask), LOWORD(mask));
     }
     DWORD MenuMask(DWORD mask) const
     {

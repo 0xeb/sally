@@ -8,25 +8,20 @@
 #include <cwctype>
 #include <string>
 
-// Sally's manual is published at https://get-sally.app/manual/. Help requests (F1, What's
-// This?, Help buttons, Help menu) open the matching page there.
-
 struct WebHelpTopic
 {
-    const wchar_t* manual; // "sally" or a plugin manual, e.g. "7zip"
-    unsigned long id;      // help context ID
-    const wchar_t* page;   // page name without ".html"; "<manual>/<page>" points into another manual
+    const wchar_t* manual;
+    unsigned long id;
+    const wchar_t* page;
 };
 
 enum class WebHelpRequest
 {
-    Contents, // the manual's start (Help > Contents)
-    Search,   // the site search (Help > Index, Help > Search)
-    Topic,    // the page for a help context ID
+    Contents,
+    Search,
+    Topic,
 };
 
-// "sally" for Sally itself (no help file name); otherwise the plugin's registered help file name
-// without its folder and ".chm" extension, lower-cased: "7zip.chm" -> "7zip".
 inline std::wstring WebHelpManualKey(const wchar_t* helpFileName)
 {
     if (helpFileName == nullptr || *helpFileName == L'\0')
@@ -43,7 +38,24 @@ inline std::wstring WebHelpManualKey(const wchar_t* helpFileName)
     return name.empty() ? std::wstring(L"sally") : name;
 }
 
-// The page for a help context ID in a manual, or nullptr when the manual has no such topic.
+inline bool WebHelpRequestForCommand(int command, WebHelpRequest& request)
+{
+    switch (command)
+    {
+    case 0:
+        request = WebHelpRequest::Contents;
+        return true;
+    case 1:
+    case 2:
+        request = WebHelpRequest::Search;
+        return true;
+    case 3:
+        request = WebHelpRequest::Topic;
+        return true;
+    }
+    return false;
+}
+
 inline const wchar_t* FindWebHelpPage(const WebHelpTopic* topics, size_t count, const std::wstring& manual,
                                       unsigned long id)
 {
@@ -55,7 +67,6 @@ inline const wchar_t* FindWebHelpPage(const WebHelpTopic* topics, size_t count, 
     return nullptr;
 }
 
-// The URL to open. A Topic request without a known page falls back to the manual's start.
 inline std::wstring BuildWebHelpUrl(const wchar_t* siteRoot, const std::wstring& manual,
                                     WebHelpRequest request, const wchar_t* page)
 {
@@ -67,7 +78,7 @@ inline std::wstring BuildWebHelpUrl(const wchar_t* siteRoot, const std::wstring&
         return url + L"?search";
     if (request == WebHelpRequest::Topic && page != nullptr && *page != L'\0')
     {
-        if (std::wcschr(page, L'/') != nullptr) // a page of another manual
+        if (std::wcschr(page, L'/') != nullptr)
             return url + page + L".html";
         return url + manual + L"/" + page + L".html";
     }

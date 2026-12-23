@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/UserMenuExpansion.h"
+
+#include "common/IEnvironment.h"
 
 #include "ui/IPrompter.h"
 #include "common/IFileSystem.h"
@@ -33,6 +36,7 @@ extern "C"
 }
 #include "salshlib.h"
 #include "zip.h"
+#include "common/PaneFocus.h"
 
 BOOL ImageDragging = FALSE;
 BOOL ImageDraggingVisible = FALSE;
@@ -62,7 +66,7 @@ void CMainWindow::DirHistoryAddPathUnique(int type, const wchar_t* pathOrArchive
                                           CPluginFSInterfaceAbstract* pluginFS,
                                           CPluginFSInterfaceEncapsulation* curPluginFS)
 {
-    if (CanAddToDirHistory)
+    if (CanAddToDirHistory.IsOpen())
     {
         DirHistory->AddPathUnique(type, pathOrArchiveOrFSName, archivePathOrFSUserPart, hIcon,
                                   pluginFS, curPluginFS);
@@ -465,13 +469,13 @@ BOOL CheckIfCanBeExecuted(BOOL buildBat, size_t commandLen, size_t argumentsLen)
     if (buildBat)                                   // launching via a .bat file
     {
         if (WindowsVistaAndLater)
-            return cmdLineLen <= 8191; // Vista/Win7: in reality it's 32776 but only 8191 works (with longer parameters, probably due to a Windows bug, characters get erased; tested on Vista and Win7)
+            return cmdLineLen <= 8191; // ;! TODO hard-coded Windows limit. Vista/Win7: in reality it's 32776 but only 8191 works (with longer parameters, probably due to a Windows bug, characters get erased; checked on Vista and Win7)
         return cmdLineLen <= 8185;     // XP/XP64
     }
     else // launching via ShellExecuteEx
     {
         if (Windows7AndLater)
-            return cmdLineLen <= 32764; // Win7
+            return cmdLineLen <= 32764; // ;! TODO hard-coded Windows limit. Win7
         return cmdLineLen <= 2080;      // W2K/XP/XP64/Vista
     }
 }
@@ -664,38 +668,12 @@ void CMainWindow::ExecuteOwnedUserMenu(const sally::commands::UserMenuChoice& ch
     item.UseWindow = choice.UseWindow;
     CUserMenuAdvancedData advanced{};
     advanced.FullPathInactive = &advanced.FullPathLeft;
-    // Empty flags distinguish an empty selection from a selection that exceeds
-    // the command-line protocol limit. This request always has selected files.
-    for (const bool full : {false, true})
-    {
-        auto& list = full ? advanced.ListOfSelFullNames : advanced.ListOfSelNames;
-        for (const auto& file : files)
-        {
-            std::wstring name = file.Name;
-            if (full)
-            {
-                name = file.Path;
-                if (!name.empty() && name.back() != L'\\') name += L'\\';
-                name += file.Name;
-            }
-            if (!AppendUserMenuArgument(list, name.c_str(), name.size(), USRMNUARGS_MAXLEN - 1))
-            {
-                list.clear();
-                break;
-            }
-        }
-    }
-    if (files.size() == 1 || (files.size() == 2 && files[0].IsDirectory == files[1].IsDirectory))
-    {
-        advanced.CompareNamesAreDirs = files[0].IsDirectory;
-        for (std::size_t index = 0; index < files.size(); ++index)
-        {
-            auto& name = index ? advanced.CompareName2 : advanced.CompareName1;
-            name = files[index].Path;
-            if (!name.empty() && name.back() != L'\\') name += L'\\';
-            name += files[index].Name;
-        }
-    }
+    auto selected = sally::usermenu::FindSelectionData(files, L'\\');
+    advanced.ListOfSelNames = std::move(selected.listOfSelNames);
+    advanced.ListOfSelFullNames = std::move(selected.listOfSelFullNames);
+    advanced.CompareNamesAreDirs = selected.compareNamesAreDirs;
+    advanced.CompareName1 = std::move(selected.compareName1);
+    advanced.CompareName2 = std::move(selected.compareName2);
     const auto next = +[](int index, std::wstring& path, std::wstring& name, void* data) -> BOOL
     {
         const auto& entries = *static_cast<const std::vector<sally::commands::UserMenuFile>*>(data);
@@ -865,14 +843,14 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             // Try to get a unique name for the batch file (retry loop replaces goto _TRY_AGAIN)
             while (buildBat)
             {
-                wsprintfW(batUniqueName, L"Usermenu %X", GetTickCount());
+                swprintf(batUniqueName, _countof(batUniqueName), L"Usermenu %X", (unsigned)SalGetTickCount());
                 BOOL exists;
                 batName = DiskCache.GetName(batUniqueName, L"usermenu.bat", &exists, TRUE, NULL, FALSE, NULL, NULL);
                 if (batName == NULL) // error (if 'exists' is TRUE -> fatal, otherwise "file already exists")
                 {
                     if (!exists) // file exists -> almost impossible, handle anyway
                     {
-                        Sleep(100);
+                        SalSleep(100);
                         continue; // retry with new name
                     }
                     return; // fatal error
@@ -994,19 +972,14 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         //RemoveRedundantBackslahes(cmdLine); // ShellExecuteEx dislikes multiple backslashes, "$(SalDir)\sally.exe"
 
                         CShellExecuteWnd shellExecuteWnd;
-                        SHELLEXECUTEINFOW sei;
-                        memset(&sei, 0, sizeof(SHELLEXECUTEINFOW));
-                        sei.cbSize = sizeof(SHELLEXECUTEINFOW);
-                        sei.hwnd = shellExecuteWnd.Create(parent, L"SEW: CMainWindow::UserMenu"); // handle to any message boxes that the system might produce while executing
-                        sei.lpFile = cmdLine.c_str();
-                        sei.lpParameters = arguments.c_str();
-                        sei.lpDirectory = initDir.empty() ? NULL : initDir.c_str();
-                        sei.nShow = SW_SHOWNORMAL;
-
+                        // shellExecuteWnd: owner of any message boxes that the system might produce while executing
                         if (valid && !valid()) break;
-                        if (!ShellExecuteExW(&sei))
+                        const ShellExecResult executed =
+                            SalShellExecute(shellExecuteWnd.Create(parent, L"SEW: CMainWindow::UserMenu"), NULL,
+                                            cmdLine.c_str(), arguments.c_str(), initDir.empty() ? NULL : initDir.c_str());
+                        if (!executed.success)
                         {
-                            DWORD err = GetLastError();
+                            DWORD err = executed.errorCode;
                             std::wstring displayCommand = cmdLine;
                             if (displayCommand.length() > 516)
                                 displayCommand.replace(513, std::wstring::npos, L"...");
@@ -1130,9 +1103,9 @@ void CMainWindow::SetDefaultDirectories(const wchar_t* curPath)
             dir = DefaultDir[d - L'a'].c_str();
 
         if (dir[1] == L':' && dir[2] == L'\\' && dir[3] == 0)
-            SetEnvironmentVariableW(name, NULL);
+            gEnvironment->SetVariable(name, NULL);
         else
-            SetEnvironmentVariableW(name, dir);
+            gEnvironment->SetVariable(name, dir);
     }
 }
 
@@ -1148,28 +1121,21 @@ void CMainWindow::ChangePanel(BOOL force)
     CFilesWindow* p1 = GetActivePanel();
     CFilesWindow* p2 = GetNonActivePanel();
 
-    BOOL change = FALSE;
-    if (force || p2->CanBeFocused())
-        change = TRUE;
-    else
+    // common/PaneFocus.h: switch, or give a zoomed layout's whole width to the other side first
+    const PaneChangeDecision decision =
+        PaneChangeIntent(force != FALSE, p2->CanBeFocused() != FALSE, IsPanelZoomed(TRUE) != FALSE,
+                         IsPanelZoomed(FALSE) != FALSE, EditMode != FALSE);
+    if (decision.splitPosition >= 0)
     {
-        // if a panel is ZOOMed, minimize it and ZOOM the other one
-        if (IsPanelZoomed(TRUE) || IsPanelZoomed(FALSE))
-        {
-            if (IsPanelZoomed(TRUE))
-                SplitPosition = 0.0;
-            else
-                SplitPosition = 1.0;
-            LayoutWindows();
-            change = TRUE;
-        }
+        SplitPosition = decision.splitPosition;
+        LayoutWindows();
     }
 
     if (sally::commands::TraceFocusEnabled())
         sally::commands::TraceFocus(std::wstring(L"change panel from=") + (p1 == LeftPanel ? L"L" : L"R") +
-                                    L" change=" + std::to_wstring(change) +
+                                    L" change=" + std::to_wstring(decision.change ? 1 : 0) +
                                     L" focus=" + std::to_wstring(reinterpret_cast<std::uintptr_t>(GetFocus())));
-    if (change)
+    if (decision.change)
     {
         SetActivePanel(p2);
 
@@ -1188,11 +1154,10 @@ void CMainWindow::ChangePanel(BOOL force)
         UpdateDriveBars(); // press the correct drive in the drive bar
 
         //    ReleaseMenuNew();
-        if (EditMode)
+        if (!decision.keyboardToPanel)
         {
             p1->RedrawIndex(p1->FocusedIndex);
-            int i = p2->GetCaretIndex();
-            i = max(i, 0);
+            const int i = PaneCaretAfterActivation(p2->GetCaretIndex());
             p2->SetCaretIndex(i, TRUE);
             p2->RedrawIndex(i);
         }
@@ -1200,9 +1165,7 @@ void CMainWindow::ChangePanel(BOOL force)
         {
             if (GetFocus() != p2->GetListBoxHWND())
                 SetFocus(p2->GetListBoxHWND());
-            int i = p2->GetCaretIndex();
-            i = max(i, 0);
-            p2->SetCaretIndex(i, FALSE);
+            p2->SetCaretIndex(PaneCaretAfterActivation(p2->GetCaretIndex()), FALSE);
         }
         EditWindowSetDirectory();
         IdleRefreshStates = TRUE; // on the next Idle, force checking of state variables
@@ -1222,7 +1185,7 @@ void CMainWindow::FocusPanel(CFilesWindow* focus, BOOL testIfMainWndActive)
         MainWindow->CancelPanelsUI();
     }
 
-    if (!IsIconic(HWindow) && !focus->CanBeFocused())
+    if (PaneFocusGoesToOther(IsIconic(HWindow) != FALSE, focus->CanBeFocused() != FALSE))
         focus = ((focus == LeftPanel) ? RightPanel : LeftPanel);
 
     if (GetFocus() != focus->GetListBoxHWND())
@@ -1751,7 +1714,7 @@ HWND CMainWindow::SetHelpCapture(POINT point, BOOL* pbDescendant)
     HWND hTopHit = GetTopLevelParent(hWndHit);
     HWND hTopActive = GetTopLevelParent(GetActiveWindow());
     BOOL bDescendant = FALSE;
-    DWORD hCurTask = GetCurrentThreadId();
+    DWORD hCurTask = SalGetCurrentThreadId();
     DWORD hTaskHit = hWndHit != NULL ? GetWindowThreadProcessId(hWndHit, NULL) : NULL;
 
     if (hTopActive == NULL || hWndHit == GetDesktopWindow())
@@ -2045,6 +2008,7 @@ void CMainWindow::BringLockedUIToolWnd()
 CFilesWindow*
 CMainWindow::GetPanel(int panel)
 {
+    // the SDK's numbers (spl_gen.h) onto the arrangement's names (common/PaneArrangement.h)
     switch (panel)
     {
     case PANEL_SOURCE:
@@ -2052,9 +2016,9 @@ CMainWindow::GetPanel(int panel)
     case PANEL_TARGET:
         return GetNonActivePanel();
     case PANEL_LEFT:
-        return LeftPanel;
+        return PaneWindow(GetPanes().Resolve(PanelRef::Left));
     case PANEL_RIGHT:
-        return RightPanel;
+        return PaneWindow(GetPanes().Resolve(PanelRef::Right));
     default:
         TRACE_E("Invalid panel (PANEL_XXX) constant: " << panel);
         return NULL;

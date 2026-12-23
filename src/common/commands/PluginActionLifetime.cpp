@@ -20,7 +20,7 @@ std::uint64_t AllocateConnection()
     while (value && value < (std::numeric_limits<std::uint64_t>::max)())
         if (NextConnection.compare_exchange_weak(value, value + 1, std::memory_order_relaxed))
             return value;
-    return 0; // Exhaustion fails closed; no wraparound can revive an old token.
+    return 0;
 }
 }
 
@@ -173,8 +173,6 @@ bool PluginActionLifetime::Restore()
         auto& current = Shared->Current;
         if (current.Status != Phase::Quiescing)
             return false;
-        // Quiesce already revoked the previous generation. Old leases still protect
-        // their mapping while a refused operation resumes fresh requests.
         current.Status = Phase::Serving;
     }
     Shared->Drained.notify_all();

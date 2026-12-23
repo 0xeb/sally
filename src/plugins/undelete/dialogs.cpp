@@ -183,7 +183,7 @@ void CCopyProgressDlg::UpdateControls(BOOL now)
 {
     CALL_STACK_MESSAGE_NONE
     //  CALL_STACK_MESSAGE2("CCopyProgressDlg::UpdateControls(%d)", now);
-    DWORD tick = GetTickCount();
+    DWORD tick = SalGetTickCount();
     if (now || tick - LastTick >= 50)
     {
         if (Changed[0])

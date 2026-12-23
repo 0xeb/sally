@@ -270,7 +270,7 @@ public:
 
     static BOOL RegisterClass()
     {
-        static ATOM a = NULL;
+        static ATOM a = 0;
         if (!a)
         {
             WNDCLASSEXW wcex;
@@ -291,7 +291,7 @@ public:
 
             a = ::RegisterClassExW(&wcex);
         }
-        BOOL ret = (a != NULL);
+        BOOL ret = (a != 0);
         return ret;
     }
     static BOOL UnregisterClass()

@@ -7,6 +7,7 @@
 
 #include "bitmap.h"
 #include "toolbar.h"
+#include "common/ui/ToolBarLayout.h"
 #include "darkmode.h"
 #include "common/unicode/helpers.h"
 
@@ -47,7 +48,7 @@ BOOL CToolBarItem::SetText(const wchar_t* text, int len)
 {
     CALL_STACK_MESSAGE_NONE
     if (text != NULL && len == -1)
-        len = lstrlenW(text);
+        len = SalStrLen(text);
 
     if (Text != NULL)
     {
@@ -117,7 +118,7 @@ CToolBar::CToolBar(HWND hNotifyWindow, CObjectOrigin origin)
     InserMarkIndex = -1;
     InserMarkAfter = FALSE;
     MouseIsTracked = FALSE;
-    DropDownUpTime = GetTickCount();
+    DropDownUpTime = SalGetTickCount();
     HelpMode = FALSE;
 }
 
@@ -251,19 +252,31 @@ int CToolBar::GetNeededHeight()
                 }
             }
         }
-        if (Style & TLB_STYLE_TEXT)
-            height = 3 + FontHeight + 3;
-        if (Style & TLB_STYLE_IMAGE)
-        {
-            if (HImageList != NULL)
-                height = max(height, 3 + ImageHeight + 3);
-            if (HasIcon)
-                height = max(height, 3 + GetIconSizeForSystemDPI(ICONSIZE_16) + 3);
-        }
-
-        height += 2 * Padding.ToolBarVertical;
+        // common/ui/ToolBarLayout.h, shared with the Qt frontend
+        const bool image = (Style & TLB_STYLE_IMAGE) != 0;
+        height = ToolBarNeededHeight((Style & TLB_STYLE_TEXT) != 0, FontHeight, image && HImageList != NULL,
+                                     ImageHeight, image && HasIcon, GetIconSizeForSystemDPI(ICONSIZE_16),
+                                     Padding.ToolBarVertical);
     }
     return height;
+}
+
+bool CToolBar::GetItemFacts(int index, ItemFacts& facts) const
+{
+    if (index < 0 || index >= Items.Count)
+        return false;
+    const CToolBarItem* item = const_cast<CToolBar*>(this)->Items[index];
+    facts.text = item->Text != NULL ? std::wstring(item->Text, item->TextLen) : std::wstring();
+    facts.customData = item->CustomData;
+    facts.id = item->ID;
+    facts.grayed = (item->State & TLBI_STATE_GRAYED) != 0;
+    facts.separator = (item->Style & TLBI_STYLE_SEPARATOR) != 0;
+    facts.checked = (item->State & TLBI_STATE_CHECKED) != 0;
+    // common/ui/ToolBarLayout.h: across a horizontal bar, down a vertical one (the middle toolbar)
+    const ToolBarItemRectangle r = ToolBarItemRect((Style & TLB_STYLE_VERTICAL) != 0, Width, Height, item->Offset,
+                                                   item->Width, item->Height);
+    facts.rect = {r.left, r.top, r.right, r.bottom};
+    return true;
 }
 
 BOOL CToolBar::GetItemRect(int index, RECT& r)
@@ -951,7 +964,9 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         int index;
         BOOL dropDown;
         BOOL hitItem = HitTest(xPos, yPos, index, dropDown);
-        int newHotIndex = -1;
+        // the hot item, and the pressed one's look (common/ui/ToolBarLayout.h, shared with Qt)
+        bool downPressed = false;
+        const int newHotIndex = ToolBarPointerHot(hitItem ? index : -1, DownIndex, downPressed);
         if (DownIndex == -1)
         {
             // mouse tracking
@@ -966,7 +981,6 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     TrackMouseEvent(&tme);
                     MouseIsTracked = TRUE;
                 }
-                newHotIndex = index;
             }
             else
             {
@@ -976,21 +990,11 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
         else
         {
-            // DownIndex != -1
             CToolBarItem* item = Items[DownIndex];
-            if (hitItem && index == DownIndex)
-            {
-                newHotIndex = index;
-                if (DropPressed)
-                    item->State |= TLBI_STATE_DROPDOWNPRESSED;
-                else
-                    item->State |= TLBI_STATE_PRESSED;
-            }
+            if (downPressed)
+                item->State |= DropPressed ? TLBI_STATE_DROPDOWNPRESSED : TLBI_STATE_PRESSED;
             else
-            {
-                newHotIndex = -1;
                 item->State &= ~(TLBI_STATE_PRESSED | TLBI_STATE_DROPDOWNPRESSED);
-            }
         }
 
         if (newHotIndex != HotIndex)
@@ -1017,7 +1021,7 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         // if the click arrived within 25ms after releasing the drop down, ignore it to avoid
         // an unnecessary new press
-        if (GetTickCount() - DropDownUpTime <= 25)
+        if (SalGetTickCount() - DropDownUpTime <= 25)
             break;
 
         SetCurrentToolTip(NULL, 0); // dismiss tooltip
@@ -1068,7 +1072,7 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     if (HotIndex == index)
                         DrawItem(HotIndex); // if there was no change, redraw the state
                     RelayToolTip = TRUE;
-                    DropDownUpTime = GetTickCount();
+                    DropDownUpTime = SalGetTickCount();
                 }
             }
         }
@@ -1090,7 +1094,8 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
             int index = -1;
             BOOL dropDown;
-            if (HitTest(xPos, yPos, index, dropDown) && index == DownIndex)
+            const BOOL hitItem = HitTest(xPos, yPos, index, dropDown);
+            if (ToolBarPointerClick(hitItem ? index : -1, DownIndex) != -1)
             {
                 if (Items[index]->ID != 0)
                 {
@@ -1156,7 +1161,7 @@ CToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             tt.CustomData = item->CustomData;
             SendMessage(HNotifyWindow, WM_USER_TBGETTOOLTIP, (WPARAM)HWindow, (LPARAM)&tt);
             if (reply[0] != 0)
-                lstrcpynW(text, reply, TOOLTIP_TEXT_MAX);
+                SalStrCopyN(text, reply, TOOLTIP_TEXT_MAX);
         }
         return 0;
     }

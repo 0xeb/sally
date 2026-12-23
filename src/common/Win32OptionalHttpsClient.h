@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "update/HttpsClient.h"
 #include <atomic>
 
 namespace Sally::Update
 {
-    // An independent optional-content session; every request shares this monotonic deadline.
     class Win32OptionalHttpsClient final : public IHttpsClient
     {
     public:
@@ -18,4 +18,4 @@ namespace Sally::Update
         const std::atomic<bool>& Cancel;
         ULONGLONG Deadline;
     };
-} // namespace Sally::Update
+}

@@ -1,0 +1,180 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoplug",
+  "language": "dutch",
+  "langid": 1043,
+  "strings": {
+    "IDS_ABOUT": {"text": "Over de plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Deze plugin helpt u bij het maken van eigen plugins.", "translated": true},
+    "IDS_PLUGIN_BUGREP": {
+      "text": "Er is een uitzondering in DemoPlug opgetreden. Meld dit aan de auteurs!\nAls u op dat moment met een .dop-bestand werkte,\nprobeer de fout dan met dit bestand te herhalen.\nStuur ons bij herhaling het bestand, zodat we de fout kunnen herstellen.\nBedankt!",
+      "translated": true
+    },
+    "IDS_CFG_ALREADY_OPENED": {"text": "De configuratie is al geopend.", "translated": true},
+    "IDS_VIEWER_OPENWNDS": {"text": "Er zijn DemoPlug-vensters geopend. Wilt u deze sluiten?", "translated": true},
+    "IDS_CFG_TITLE": {"text": "DemoPlug-configuratie", "translated": true},
+    "IDS_INVALID_NUM": {"text": "Ongeldig getal!", "translated": true},
+    "IDS_DOP_FILES_FILTER": {"text": "DemoPlug-bestanden (*.dop)|*.dop|Alle bestanden (*.*)|*.*|", "translated": true},
+    "IDS_MENU_FILES": {"text": "&Bestanden", "translated": true},
+    "IDS_MENU_FILES_OPEN": {"text": "&Openen\tCtrl+O", "translated": true},
+    "IDS_MENU_FILES_EXIT": {"text": "A&fsluiten", "translated": true},
+    "IDS_MENU_EDIT": {"text": "Be&werken", "translated": true},
+    "IDS_MENU_EDIT_CUT": {"text": "&Knippen\tCtrl+X", "translated": true},
+    "IDS_MENU_EDIT_COPY": {"text": "K&opiëren\tCtrl+C", "translated": true},
+    "IDS_MENU_EDIT_PASTE": {"text": "&Plakken\tCtrl+V", "translated": true},
+    "IDS_MENU_VIEW": {"text": "B&eeld", "translated": true},
+    "IDS_MENU_OPTIONS": {"text": "&Opties", "translated": true},
+    "IDS_MENU_OPTIONS_CFG": {"text": "&Configuratie...", "translated": true},
+    "IDS_MENU_HELP_ABOUT": {"text": "&Over", "translated": true},
+    "IDS_TBTT_CUT": {"text": "Knippen\tCtrl+X", "translated": true},
+    "IDS_TBTT_COPY": {"text": "Kopiëren\tCtrl+C", "translated": true},
+    "IDS_TBTT_PASTE": {"text": "Plakken\tCtrl+V", "translated": true},
+    "4000": {"text": "Volgend bestand", "translated": true},
+    "4001": {"text": "Vorig bestand", "translated": true},
+    "4002": {"text": "Projectwebsite openen", "translated": true},
+    "4003": {"text": "Demonstratiebericht tonen", "translated": true},
+    "4010": {"text": "Demonstratie: Filter 1", "translated": true},
+    "4011": {"text": "Demonstratie: Filter 2", "translated": true},
+    "4012": {"text": "Demonstratie: Filter 3", "translated": true},
+    "4013": {"text": "Demonstratie: Filter 4", "translated": true},
+    "4014": {"text": "Demonstratie: Filter 5", "translated": true},
+    "4015": {"text": "Demonstratie: Filter 6", "translated": true},
+    "4016": {"text": "Demonstratie: Filter 7", "translated": true},
+    "4017": {"text": "Demonstratie: Filter 8", "translated": true},
+    "4018": {"text": "Demonstratie: Filter 9", "translated": true},
+    "4019": {"text": "Demonstratie: Filter 10", "translated": true},
+    "4020": {"text": "Openen...", "translated": true},
+    "4021": {"text": "Sluiten", "translated": true},
+    "4022": {"text": "Demonstratie: Knippen", "translated": true},
+    "4023": {"text": "Demonstratie: Kopiëren", "translated": true},
+    "4024": {"text": "Demonstratie: Plakken", "translated": true},
+    "4025": {"text": "Configuratie...", "translated": true},
+    "4026": {"text": "Info", "translated": true},
+    "4030": {"text": "Demonstratie: Wijzigen", "translated": true},
+    "4031": {"text": "Demonstratie: Omhoog", "translated": true},
+    "4032": {"text": "Demonstratie: Omlaag", "translated": true},
+    "4090": {"text": "Opdrachtenpalet", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "caption": "Viewer",
+      "translated": false,
+      "size": [240, 61],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Vensterpositie", "translated": true, "rect": [4, 6, 232, 41]},
+        "IDC_CFG_SAVEPOSONCLOSE": {"text": "&Opslaan bij sluiten", "translated": true, "rect": [11, 17, 220, 12]},
+        "IDC_CFG_SETBYMAINWINDOW": {"text": "Positie van Sally over&nemen", "translated": true, "rect": [11, 29, 220, 12]}
+      }
+    },
+    "IDD_CFGPAGEFIRST": {
+      "caption": "Eerste pagina",
+      "translated": true,
+      "size": [240, 84],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Testtekst:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_TESTSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_STATIC_2": {"text": "Testgetal:", "translated": true, "rect": [7, 25, 80, 8]},
+        "IDC_TESTNUMBER": {"text": "", "translated": false, "rect": [94, 23, 54, 12]},
+        "IDC_STATIC_3": {"text": "moet kleiner zijn dan 10", "translated": true, "rect": [154, 25, 80, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [80, 53, 155, 1]},
+        "IDC_STATIC_5": {"text": "Keuzelijst", "translated": true, "rect": [5, 49, 70, 8]},
+        "IDC_STATIC_6": {"text": "Testkeuzelijst:", "translated": true, "rect": [15, 62, 76, 8]},
+        "IDC_COMBO": {"text": "", "translated": false, "rect": [94, 60, 138, 50]}
+      }
+    },
+    "IDD_CFGPAGESECOND": {
+      "caption": "Tweede pagina",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_CHECK": {"text": "Selectievakje", "translated": true, "rect": [5, 5, 225, 12]},
+        "IDC_RADIO1": {"text": "Keuze 1", "translated": true, "rect": [5, 20, 225, 12]},
+        "IDC_RADIO2": {"text": "Keuze 2", "translated": true, "rect": [5, 32, 225, 12]},
+        "IDC_RADIO3": {"text": "Keuze 3", "translated": true, "rect": [5, 44, 225, 12]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Verbindingspad",
+      "translated": true,
+      "size": [240, 68],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Verbindingspad:", "translated": true, "rect": [7, 10, 225, 8]},
+        "IDC_PATH": {"text": "", "translated": false, "rect": [7, 20, 225, 80]},
+        "IDOK": {"text": "OK", "translated": false, "rect": [66, 45, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [125, 45, 50, 14]}
+      }
+    },
+    "IDD_PATHDLG": {
+      "caption": "Schijfpad invoeren",
+      "translated": true,
+      "size": [240, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Pad:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_PATHSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_FILECHECK": {"text": "Bestandspad (anders mappad)", "translated": true, "rect": [9, 31, 225, 12]},
+        "IDOK": {"text": "OK", "translated": false, "rect": [36, 55, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [95, 55, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": false, "rect": [154, 55, 50, 14]}
+      }
+    },
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Verwijderen", "translated": true, "rect": [3, 11, 55, 8]},
+        "IDT_FILENAME": {"text": "", "translated": false, "rect": [61, 11, 287, 8]},
+        "IDC_STATIC_2": {"text": "Totaal:", "translated": true, "rect": [3, 35, 55, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": false, "rect": [61, 34, 279, 12]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_CTRLEXAMPLE": {
+      "caption": "Besturingselementen van Sally",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "CGUIStaticTextAbstract", "translated": false},
+        "IDC_STATIC_2": {"text": "Niet-gekoppelde tekst", "translated": true, "rect": [14, 17, 88, 8]},
+        "IDC_CE_ST": {"text": "Het systeem is %d ms geleden gestart.", "translated": true, "rect": [110, 17, 144, 8]},
+        "IDC_STATIC_3": {"text": "0 (geen vlaggen)", "translated": true},
+        "IDC_CE_STNONE": {"text": "voorbeeld", "translated": true},
+        "IDC_STATIC_4": {"text": "STF_CACHED_PAINT", "translated": false},
+        "IDC_CE_STCACHE": {"text": "voorbeeld", "translated": true},
+        "IDC_STATIC_5": {"text": "STF_BOLD", "translated": false},
+        "IDC_CE_STBOLD": {"text": "Vette &tekst", "translated": true},
+        "IDC_STATIC_6": {"text": "STF_UNDERLINE", "translated": false},
+        "IDC_CE_STUNDERLINE": {"text": "Onderstreepte tekst", "translated": true},
+        "IDC_STATIC_7": {"text": "STF_END_ELLIPSIS", "translated": false},
+        "IDC_CE_STEND": {"text": "Een lange lange lange lange lange lange lange tekenreeks.", "translated": true},
+        "IDC_STATIC_8": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH": {"text": "C:\\Program Files\\Some Application With Long Path\\example.exe", "translated": false},
+        "IDC_STATIC_9": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH2": {"text": "https://github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_10": {"text": "Sleep teksten om hun grootte te wijzigen.", "translated": true, "rect": [100, 97, 154, 8]},
+        "IDC_STATIC_11": {"text": "CGUIProgressBarAbstract", "translated": false},
+        "IDC_STATIC_12": {"text": "Voortgangslabel", "translated": true, "rect": [15, 129, 100, 8]},
+        "IDC_CE_PROGRESS": {"text": "", "translated": false},
+        "IDC_STATIC_13": {"text": "Onbekende voortgang", "translated": true, "rect": [15, 154, 110, 8]},
+        "IDC_CE_PROGRESS2": {"text": "", "translated": false},
+        "IDC_STATIC_14": {"text": "Button, CGUITextArrowButtonAbstract, CGUIColorArrowButtonAbstract", "translated": false},
+        "IDC_CE_PB2": {"text": "...", "translated": false},
+        "IDC_CE_PB": {"text": "", "translated": false},
+        "IDC_CE_PBTEXT": {"text": "&Kiezen", "translated": true},
+        "IDC_CE_PBDROP": {"text": "&Uitklappen", "translated": true},
+        "IDC_CE_PBCOLOR": {"text": "", "translated": false},
+        "IDC_CE_PBCOLOR2": {"text": "Tekst", "translated": true},
+        "IDC_STATIC_15": {"text": "CGUIHyperLinkAbstract", "translated": false},
+        "IDC_STATIC_16": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLOPEN": {"text": "github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_17": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLCOMMAND": {"text": "Zeg iets!", "translated": true, "rect": [365, 27, 82, 8]},
+        "IDC_STATIC_18": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLHINT": {"text": "maskerhulp", "translated": true, "rect": [365, 37, 82, 8]},
+        "IDC_STATIC_19": {"text": "SetCurrentToolTip", "translated": false},
+        "IDC_CE_TOOLTIP": {"text": "Houd de muisaanwijzer boven deze tekst.", "translated": true, "rect": [278, 70, 170, 16]},
+        "IDC_LIST_HEADER": {"text": "CGUIToolbarHeaderAbstract", "translated": false},
+        "IDC_LIST": {"text": "", "translated": false},
+        "IDOK": {"text": "Sluiten", "translated": true}
+      }
+    }
+  }
+}

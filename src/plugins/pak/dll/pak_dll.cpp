@@ -45,11 +45,9 @@ std::wstring LangStr(int resID)
     if (DLLInstance == NULL)
         TRACE_E("LangStr: DLLInstance == NULL");
 #endif
-    const wchar_t* value = NULL;
-    const int size = LoadStringW(DLLInstance, resID,
-                                 reinterpret_cast<LPWSTR>(&value), 0);
-    if (size > 0 && value != NULL)
-        return std::wstring(value, static_cast<size_t>(size));
+    std::wstring value;
+    if (gModuleLoader->LoadStringResource(DLLInstance, resID, value))
+        return value;
     TRACE_E("Error in LangStr(" << resID << ").");
     return L"ERROR LOADING STRING";
 }
@@ -70,7 +68,8 @@ CPakIfaceAbstract* WINAPI PAKGetIFace()
 
 void WINAPI PAKReleaseIFace(CPakIfaceAbstract* pakIFace)
 {
-    delete pakIFace;
+    // PAKGetIFace creates CPakIface; the frozen abstract interface has no virtual destructor.
+    delete static_cast<CPakIface*>(pakIFace);
     return;
 }
 
@@ -108,7 +107,7 @@ BOOL CPakIface::OpenPak(const wchar_t* fileName, DWORD mode)
 
     while (PakFile == INVALID_HANDLE_VALUE)
     {
-        PakFile = CreateFileW(fileName, mode, FILE_SHARE_READ, NULL, OPEN_ALWAYS,
+        PakFile = gFileSystem->CreateFile(fileName, mode, FILE_SHARE_READ, NULL, OPEN_ALWAYS,
                               FILE_ATTRIBUTE_NORMAL, NULL);
         if (PakFile != INVALID_HANDLE_VALUE)
             break;
@@ -117,10 +116,12 @@ BOOL CPakIface::OpenPak(const wchar_t* fileName, DWORD mode)
             return FALSE;
     }
 
-    PakSize = GetFileSize(PakFile, NULL);
+    uint64_t pakSize64 = 0;
+    const FileResult sized = gFileSystem->GetHandleFileSize(PakFile, &pakSize64);
+    PakSize = sized.success ? (DWORD)pakSize64 : 0xFFFFFFFF;
     if (PakSize == 0xFFFFFFFF)
     {
-        const DWORD errorCode = GetLastError();
+        const DWORD errorCode = sized.success ? ERROR_FILE_TOO_LARGE : sized.errorCode;
         ClosePak();
         const std::wstring error = LastErrorString(errorCode);
         return HandleError(0, IDS_PAK_ERRGETFILESIZE, error.c_str());
@@ -184,14 +185,14 @@ BOOL CPakIface::ClosePak()
     PakDir = NULL;
     DirSize = 0;
     if (PakFile != INVALID_HANDLE_VALUE)
-        CloseHandle(PakFile);
+        gFileSystem->CloseFileHandle(PakFile);
     PakFile = INVALID_HANDLE_VALUE;
     return TRUE;
 }
 
 BOOL CPakIface::GetPakTime(FILETIME* lastWrite)
 {
-    GetFileTime(PakFile, NULL, NULL, lastWrite);
+    gFileSystem->GetHandleFileTime(PakFile, NULL, NULL, lastWrite);
     int i = GetLastError();
     return TRUE;
 }
@@ -272,7 +273,7 @@ BOOL CPakIface::FindFile(const char* fileName, DWORD* size)
     {
         if (!GetName(PakDir[(int)i].FileName, name))
             return FALSE;
-        if (CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, fileName, -1, name.c_str(), -1) == CSTR_EQUAL)
+        if (SalCompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, fileName, -1, name.c_str(), -1) == CSTR_EQUAL)
         {
             DirPos = i;
             s = PakDir[DirPos].Size;
@@ -339,9 +340,10 @@ BOOL CPakIface::SafeSeek(HANDLE file, DWORD position)
 {
     while (1)
     {
-        if (SetFilePointer(file, position, NULL, FILE_BEGIN) != 0xFFFFFFFF)
+        const FileResult seek = gFileSystem->SeekHandle(file, position, FILE_BEGIN, NULL);
+        if (seek.success)
             return TRUE;
-        const std::wstring error = LastErrorString(GetLastError());
+        const std::wstring error = LastErrorString(seek.errorCode);
         if (!HandleError(HE_RETRY, IDS_PAK_ERRSETFILEPTR, error.c_str()))
             return FALSE;
     }
@@ -354,17 +356,19 @@ BOOL CPakIface::SafeRead(HANDLE file, void* buffer, DWORD size)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(file, 0, NULL, FILE_CURRENT);
-        if (pos != 0xFFFFFFFF)
+        uint64_t pos64 = 0;
+        const FileResult tell = gFileSystem->SeekHandle(file, 0, FILE_CURRENT, &pos64);
+        pos = (DWORD)pos64;
+        if (tell.success)
             break;
-        const std::wstring error = LastErrorString(GetLastError());
+        const std::wstring error = LastErrorString(tell.errorCode);
         if (!HandleError(HE_RETRY, IDS_PAK_ERRGETFILEPTR, error.c_str()))
             return FALSE;
     }
     DWORD read;
     while (1)
     {
-        if (ReadFile(file, buffer, size, &read, NULL) && read == size)
+        if (gFileSystem->ReadFromHandle(file, buffer, size, &read).success && read == size)
             return TRUE;
         const std::wstring error = LastErrorString(GetLastError());
         if (!HandleError(HE_RETRY, IDS_PAK_ERRREADFILE, error.c_str()))
@@ -381,17 +385,19 @@ BOOL CPakIface::SafeWrite(HANDLE file, void* buffer, DWORD size)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(file, 0, NULL, FILE_CURRENT);
-        if (pos != 0xFFFFFFFF)
+        uint64_t pos64 = 0;
+        const FileResult tell = gFileSystem->SeekHandle(file, 0, FILE_CURRENT, &pos64);
+        pos = (DWORD)pos64;
+        if (tell.success)
             break;
-        const std::wstring error = LastErrorString(GetLastError());
+        const std::wstring error = LastErrorString(tell.errorCode);
         if (!HandleError(HE_RETRY, IDS_PAK_ERRGETFILEPTR, error.c_str()))
             return FALSE;
     }
     DWORD written;
     while (1)
     {
-        if (WriteFile(file, buffer, size, &written, NULL))
+        if (gFileSystem->WriteToHandle(file, buffer, size, &written).success)
             return TRUE;
         const std::wstring error = LastErrorString(GetLastError());
         if (!HandleError(HE_RETRY, IDS_PAK_ERRWRITEFILE, error.c_str()))

@@ -46,6 +46,8 @@
 #include <atlbase.h>
 #include <atlstr.h>
 #include <atlsimpcoll.h>
+#include <string>
+#include "common/IModuleLoader.h"
 #include <atlsync.h>
 #define _WTL_NO_AUTOMATIC_NAMESPACE
 #define _WTL_NO_CSTRING

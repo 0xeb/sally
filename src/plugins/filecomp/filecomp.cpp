@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "copy_command.h"
 #include "SallyUrls.h"
 #include "../shared/actions/ThreadLifetime.h"
@@ -97,10 +98,10 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     InitXUnicode();
     MappedFontFactory.Init();
 
-    hNormalizDll = LoadLibraryW(L"normaliz.dll");
+    hNormalizDll = gModuleLoader->Load(L"normaliz.dll");
     if (hNormalizDll)
     {
-        PNormalizeString = (TNormalizeString)GetProcAddress(hNormalizDll, "NormalizeString"); // Min: Vista
+        PNormalizeString = (TNormalizeString)gModuleLoader->GetSymbol(hNormalizDll, "NormalizeString"); // Min: Vista
     }
 
     // set basic metadata about the plugin
@@ -605,14 +606,14 @@ BOOL CPluginInterfaceForMenu::ExecuteMenuItem(CSalamanderForOperationsAbstract* 
         if (!SPLGetPanelPathOwned(SG, PANEL_SOURCE, panelPath))
             return NULL;
         file1 = panelPath;
-        SPLSalPathAppendOwned(file1, fd1->Name);
+        SPLSalDiskPathAppendOwned(file1, fd1->Name);
 
         if (fd2 &&
             !isDir && fd2 != fd1) // in case we take the file from the focus
         {
             // store the name of the second file
             file2 = panelPath;
-            SPLSalPathAppendOwned(file2, fd2->Name);
+            SPLSalDiskPathAppendOwned(file2, fd2->Name);
             secondFromSource = TRUE;
         }
         else
@@ -643,7 +644,7 @@ BOOL CPluginInterfaceForMenu::ExecuteMenuItem(CSalamanderForOperationsAbstract* 
                     // store the name of the second file
                     if (!SPLGetPanelPathOwned(SG, PANEL_TARGET, file2))
                         return NULL;
-                    SPLSalPathAppendOwned(file2, fd2->Name);
+                    SPLSalDiskPathAppendOwned(file2, fd2->Name);
                 }
             }
         }
@@ -790,7 +791,7 @@ CFilecompThread::Body()
                             wp.rcNormalPosition.right - wp.rcNormalPosition.left,
                             wp.rcNormalPosition.bottom - wp.rcNormalPosition.top,
                             NULL, // parent
-                            LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_MENU)),
+                            SalLoadMenu(HLanguage, IDM_MENU),
                             DLLInstance,
                             win);
         if (!wnd)
@@ -804,9 +805,13 @@ LBODYFINAL:
     if (!ReleaseEvent.empty())
     {
         // allow filecomp.exe to continue
+#ifdef SAL_POSIX_PLUGIN
+        CMessageCenter::ReleaseWaiting(ReleaseEvent.c_str()); // its connection answered (messages_posix.cpp)
+#else
         HANDLE event = OpenEventA(EVENT_MODIFY_STATE, FALSE, ReleaseEvent.c_str());
-        SetEvent(event);
+        SalSetEvent(event);
         CloseHandle(event);
+#endif
     }
 
     return 0;

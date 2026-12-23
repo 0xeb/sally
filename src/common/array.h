@@ -5,6 +5,12 @@
 #pragma once
 #include <utility>
 
+#include <climits>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <iosfwd>
+
 // Use the _DEBUG or __ARRAY_DEBUG defines to enable various error state checking. Errors
 // are displayed using TRACE_E and TRACE_C macros.
 // Use the SAFE_ALLOC define to remove source code with testing if memory allocation

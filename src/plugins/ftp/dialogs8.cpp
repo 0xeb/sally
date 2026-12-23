@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugin_window_text.h"
 #include "ftp_log_limit.h"
 
@@ -248,7 +249,7 @@ void CServersListbox::OpenContextMenu(int curSel, int menuX, int menuY)
 {
     auto actions = sally::ftp_actions::DialogActions::BeginMenu(ParentDlg->HWindow);
     if (!actions) return;
-    HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SERVERSACTIONS));
+    HMENU main = SalLoadMenu(HLanguage, IDM_SERVERSACTIONS);
     if (main != NULL)
     {
         HMENU subMenu = GetSubMenu(main, 0);
@@ -800,7 +801,7 @@ CConnectAdvancedDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDB_ADDPROXYSRV) // dropdown menu on the Add button
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_ADDPROXYSERVER));
+            HMENU main = SalLoadMenu(HLanguage, IDM_ADDPROXYSERVER);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -1306,14 +1307,14 @@ void CConfigPageAdvanced::Transfer(CTransferInfo& ti)
     if (ti.Type == ttDataFromWindow)
         Config.CacheMaxSize = CQuadWord(num, 0) * CQuadWord(1024, 0);
 
-    HANDLES(EnterCriticalSection(&Config.ConParamsCS));
+    Config.ConParamsCS.Enter();
     ti.EditLine(IDE_SRVREPLIESTIMEOUT, Config.ServerRepliesTimeout);
     ti.EditLine(IDE_DELAYBETWCONRETR, Config.DelayBetweenConRetries);
     ti.EditLine(IDE_CONNECTRETRIES, Config.ConnectRetries);
     ti.EditLine(IDE_RESUMEMINFILESIZE, Config.ResumeMinFileSize);
     ti.EditLine(IDE_RESUMEOVERLAP, Config.ResumeOverlap);
     ti.EditLine(IDE_NODATATRTIMEOUT, Config.NoDataTransferTimeout);
-    HANDLES(LeaveCriticalSection(&Config.ConParamsCS));
+    Config.ConParamsCS.Leave();
 }
 
 //
@@ -1970,7 +1971,7 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
         }
 
-        HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_PRXSRVSCRIPTMENU));
+        HMENU main = SalLoadMenu(HLanguage, IDM_PRXSRVSCRIPTMENU);
         if (main != NULL)
         {
             HMENU subMenu = GetSubMenu(main, 0);
@@ -1983,7 +1984,7 @@ CProxyScriptControlWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 SendMessage(HWindow, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
                 MyEnableMenuItem(subMenu, CM_PSS_CUT, canModify && start != end);
                 MyEnableMenuItem(subMenu, CM_PSS_COPY, start != end);
-                MyEnableMenuItem(subMenu, CM_PSS_PASTE, canModify && (IsClipboardFormatAvailable(CF_TEXT) || IsClipboardFormatAvailable(CF_UNICODETEXT)));
+                MyEnableMenuItem(subMenu, CM_PSS_PASTE, canModify && gClipboard->HasText());
                 MyEnableMenuItem(subMenu, CM_PSS_DELETE, canModify && start != end);
                 DWORD len = GetWindowTextLength(HWindow);
                 MyEnableMenuItem(subMenu, CM_PSS_SELECTALL, start - end != len && end - start != len);
@@ -2106,7 +2107,7 @@ CProxyServerDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDB_PRXSRV_PASSWD_CHANGE) // dropdown menu on the Unlock button
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_UNLOCKPASSWORD));
+            HMENU main = SalLoadMenu(HLanguage, IDM_UNLOCKPASSWORD);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);

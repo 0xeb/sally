@@ -8,17 +8,10 @@ namespace sally::commands
 {
 std::wstring SavedFindActionId(const SavedFindDefinition& definition)
 {
-    std::wstring value;
-    for (const auto* part : {&definition.Named, &definition.Location, &definition.Content})
-        value += std::to_wstring(part->size()) + L":" + *part;
-    value += L"|" + std::to_wstring(definition.Values.size()) + L":";
-    for (const auto number : definition.Values) value += std::to_wstring(number) + L";";
-    constexpr wchar_t hex[] = L"0123456789abcdef";
-    std::wstring result = L"core.find.saved-options.";
-    for (const auto unit : value)
-        for (int shift = 12; shift >= 0; shift -= 4)
-            result += hex[(static_cast<unsigned>(unit) >> shift) & 15];
-    return result;
+    auto suffix = L"|" + std::to_wstring(definition.Values.size()) + L":";
+    for (const auto number : definition.Values)
+        suffix += std::to_wstring(number) + L";";
+    return L"core.find.saved-options." + EncodeActionFields(definition.Named, definition.Location, definition.Content, suffix);
 }
 std::shared_ptr<CommandCatalog> AddSavedFindActions(const CommandCatalog& base,
     const std::vector<SavedFindAction>& rows, std::uint32_t category)

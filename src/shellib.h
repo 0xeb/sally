@@ -115,11 +115,6 @@ struct CDragDropOperData
 // optionally stores their names in 'namesList' (if not NULL)
 BOOL IsSimpleSelection(IDataObject* pDataObject, CDragDropOperData* namesList);
 
-// obtains the name for 'pidl' via GetDisplayNameOf(flags) (shortens the ID-list by one ID, gets
-// the folder for the shortened ID-list from desktop, then calls GetDisplayNameOf for the last
-// ID with the specified 'flags'); on success returns TRUE + name in 'name' (buffer size 'nameSize');
-// does not deallocate 'pidl'; 'alloc' is the iface obtained via CoGetMalloc
-BOOL GetSHObjectNameOwned(ITEMIDLIST* pidl, DWORD flags, std::wstring& name);
 BOOL GetShellLinkPathOwned(IShellLinkW* link, DWORD flags, std::wstring& path,
                            WIN32_FIND_DATAW* findData = NULL);
 

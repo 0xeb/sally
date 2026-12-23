@@ -1,0 +1,36 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Érvénytelen LZH fájl vagy ismeretlen formátumú.", "translated": true},
+    "IDS_CHECKSUMERROR": {"text": "Fejléc ellenőrzési hiba.\nAz archívum sérült - nem minden fájl listázható ki.", "translated": true},
+    "IDS_LOWMEM": {"text": "Kevés memória.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Írási hiba", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Archívum megnyitási hiba.", "translated": true},
+    "IDS_LIST": {"text": "Nem adható archívum bejegyzés a fájl listához.", "translated": true},
+    "IDS_SYMLINK": {
+      "text": "Az archívum egy vagy több UNIX szimbolikus linket tartalmaz, melyen nem jeleníthetők meg.",
+      "translated": true
+    },
+    "IDS_UNPACKERROR": {"text": "A fájl nem tömöríthető ki.", "translated": true},
+    "IDS_CRCERROR": {"text": "Hiba a tömörített adatban. A CRC nem egyezik.", "translated": true},
+    "IDS_READERROR": {"text": "Archívum olvasási hiba.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "LHA archívum kibontása - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "adat előkészítése és mappák létrehozása...", "translated": true},
+    "IDS_UNPACKING": {"text": "kibontás: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "kibontás...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "A művelet nem fejezhető be, mert az elérés túl hosszú.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "A művelet nem fejezhető be, mert a maszk túl hosszú.", "translated": true},
+    "IDS_METHOD": {"text": "Ismeretlen tömörítési mód. A fájl nem tömöríthető ki.", "translated": true},
+    "IDS_METHOD2": {"text": "ismeretlen mód, kihagyva...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "LHA archívumok böngészése és kibontása.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true}
+  }
+}

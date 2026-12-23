@@ -20,7 +20,6 @@ bool FtpOpenDownloadedCopy(std::wstring_view localName, IFtpFileOpenHost& host) 
         complete = host.DownloadCompleteCopy(directory, name);
         if (complete)
         {
-            // Association failure must not retire a successfully downloaded input.
             host.LaunchAssociation(directory, name);
             return true;
         }

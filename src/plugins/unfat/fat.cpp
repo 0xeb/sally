@@ -20,7 +20,7 @@
 
 #include "unfat.rh"
 #include "unfat.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 CFATImage::CFATImage()
 {
@@ -37,6 +37,34 @@ CFATImage::~CFATImage()
 void CFATImage::Close()
 {
     SalamanderSafeFile->SafeFileClose(&File);
+}
+
+// a long name's UTF-16 units (little-endian on disk) as wchar_t: one unit each, whatever wchar_t's width
+static void CopyLongNameUnits(wchar_t* to, const char* from, int count)
+{
+    for (int i = 0; i < count; i++)
+        to[i] = static_cast<wchar_t>(static_cast<unsigned char>(from[2 * i]) |
+                                     (static_cast<unsigned char>(from[2 * i + 1]) << 8));
+}
+
+// where wchar_t is UTF-32 (POSIX), a surrogate pair of the UTF-16 name joined into its one character, in place
+static void JoinSurrogates(wchar_t* text)
+{
+    if (sizeof(wchar_t) != 4)
+        return;
+    wchar_t* to = text;
+    for (const wchar_t* at = text; *at != 0; at++)
+    {
+        const unsigned int high = static_cast<unsigned int>(at[0]), low = static_cast<unsigned int>(at[1]);
+        if (high >= 0xD800 && high <= 0xDBFF && low >= 0xDC00 && low <= 0xDFFF)
+        {
+            *to++ = static_cast<wchar_t>(0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00));
+            at++;
+        }
+        else
+            *to++ = *at;
+    }
+    *to = 0;
 }
 
 BOOL CFATImage::Open(const wchar_t* fileName, BOOL quiet, HWND hParent)
@@ -369,9 +397,9 @@ BOOL CFATImage::AddDirectory(std::wstring& root, TDirectArray<DWORD>* fat,
 
             longNameOrd = ord;
             ord--;
-            memcpy(longName + ord * 13 + 0, dirEnt.Long.Name1, 10);
-            memcpy(longName + ord * 13 + 5, dirEnt.Long.Name2, 12);
-            memcpy(longName + ord * 13 + 11, dirEnt.Long.Name3, 4);
+            CopyLongNameUnits(longName + ord * 13 + 0, dirEnt.Long.Name1, 5);
+            CopyLongNameUnits(longName + ord * 13 + 5, dirEnt.Long.Name2, 6);
+            CopyLongNameUnits(longName + ord * 13 + 11, dirEnt.Long.Name3, 2);
             if (lastEntry)
                 longName[ord * 13 + 13] = 0; // if the name is exactly 13 characters it lacks a terminator -> create one
             continue;                        // move on to the next part of the long_name or to the short_name
@@ -424,6 +452,7 @@ BOOL CFATImage::AddDirectory(std::wstring& root, TDirectArray<DWORD>* fat,
             // VFAT spec), so this is a lossless DupStr, not a conversion - the old code path
             // downconverted 'longName' through CP_ACP first, which corrupted any character
             // outside the process's ANSI code page. See [[tests-that-pass-for-the-wrong-reason]].
+            JoinSurrogates(longName);
             file.Name = SalamanderGeneral->DupStr(longName);
             if (file.Name == NULL)
             {
@@ -499,9 +528,9 @@ BOOL CFATImage::AddDirectory(std::wstring& root, TDirectArray<DWORD>* fat,
         file.IsOffline = 0;
         file.PluginData = (((DWORD)dirEnt.Short.FstClusHI) << 16) | dirEnt.Short.FstClusLO;
 
-        if (!DosDateTimeToFileTime(dirEnt.Short.WrtDate, dirEnt.Short.WrtTime, &file.LastWrite))
+        if (!SalDosDateTimeToFileTime(dirEnt.Short.WrtDate, dirEnt.Short.WrtTime, &file.LastWrite))
             TRACE_E("DosDateTimeToFileTime failed");
-        if (!LocalFileTimeToFileTime(&file.LastWrite, &file.LastWrite))
+        if (!SalLocalFileTimeToFileTime(&file.LastWrite, &file.LastWrite))
             TRACE_E("LocalFileTimeToFileTime failed");
 
         if (dirEnt.Short.Attr & ATTR_DIRECTORY)
@@ -645,13 +674,13 @@ BOOL CFATImage::LoadFAT(DWORD cluster, TDirectArray<DWORD>* fat, HWND hParent,
 
 static std::wstring FormatLocalDateOrTime(const SYSTEMTIME& time, bool date)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
     if (required > 1)
     {
         std::wstring result(static_cast<size_t>(required), L'\0');
-        const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
-                                 : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
+        const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
+                                 : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
         if (written == required)
         {
             result.resize(static_cast<size_t>(written - 1));
@@ -670,8 +699,8 @@ std::wstring GetFileInfo(const CFileData* fileData)
     CALL_STACK_MESSAGE1("GetFileInfo()");
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(&fileData->LastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(&fileData->LastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatLocalDateOrTime(st, true);
     const std::wstring time = FormatLocalDateOrTime(st, false);
@@ -825,7 +854,7 @@ BOOL CFATImage::UnpackFile(CSalamanderForOperationsAbstract* salamander, const w
     }
 
     // set the timestamp at the end
-    if (!SetFileTime(outFile.HFile, &fileData->LastWrite, &fileData->LastWrite, &fileData->LastWrite))
+    if (!gFileSystem->SetHandleFileTime(outFile.HFile, &fileData->LastWrite, &fileData->LastWrite, &fileData->LastWrite).success)
         TRACE_E("SetFileTime failed");
 
 EXIT:
@@ -834,7 +863,7 @@ EXIT:
     {
         // the file may have received a read-only attribute and DeleteFile would not be able to remove it
         SalamanderGeneral->ClearReadOnlyAttr(targetName.c_str());
-        if (!DeleteFileW(targetName.c_str()))
+        if (!gFileSystem->DeleteFile(targetName.c_str()).success)
             TRACE_E("DeleteFile failed");
     }
     else
@@ -844,7 +873,7 @@ EXIT:
         // this guarantees an exact copy, but it is not compatible with Salamander's Copy command
         // every plugin behaves differently; it is a mess
 
-        if (!SetFileAttributesW(targetName.c_str(), fileData->Attr))
+        if (!gFileSystem->SetFileAttributes(targetName.c_str(), fileData->Attr).success)
             TRACE_E("SetFileAttributes failed");
     }
     free(clusterBuffer);

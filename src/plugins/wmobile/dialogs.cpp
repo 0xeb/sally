@@ -122,7 +122,7 @@ void CProgressDlg::EnableCancel(BOOL enable)
 BOOL CProgressDlg::GetWantCancel()
 {
     // every 100 ms repaint the changed data (text + progress bars)
-    DWORD ticks = GetTickCount();
+    DWORD ticks = SalGetTickCount();
     if (ticks - LastTickCount > 100)
     {
         LastTickCount = ticks;
@@ -346,7 +346,7 @@ BOOL CChangeAttrDialog::GetAndValidateTime(CTransferInfo* ti, int resIDDate, int
     st2.wMilliseconds = 0;
 
     FILETIME dummyFT;
-    if (!SystemTimeToFileTime(&st2, &dummyFT))
+    if (!SalSystemTimeToFileTime(&st2, &dummyFT))
     {
         SalamanderGeneral->SalMessageBox(HWindow, LangStr(IDS_ERR_INVALIDDATEFORMAT).c_str(), TitleWMobileError,
                                          MB_OK | MB_ICONEXCLAMATION);

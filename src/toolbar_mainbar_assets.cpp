@@ -9,6 +9,12 @@
 
 #include "bitmap.h"
 #include "toolbar.h"
+#include "common/ui/MainToolBarButtons.h"
+#include "common/ui/ToolBarLayout.h"
+#include "common/ui/BottomBarSpec.h"
+#include "common/ui/CommandRecord.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/ToolBarLayout.h"
 #include "mainwnd.h"
 #include "command_actions_native.h"
 #include "common/commands/CommandSearch.h"
@@ -21,241 +27,39 @@
 #include "nanosvg\nanosvgrast.h"
 #include "svg.h"
 
+// A button's commands (its look is common/ui/MainToolBarButtons.h's)
 struct CButtonData
 {
-    unsigned int ImageIndex : 16;   // zero base index
-    unsigned int Shell32ResID : 8;  // 0: icon from image list; 1..254: resID of icon from shell32.dll; 255: only allocate free space
-    unsigned int ToolTipResID : 16; // resID with string for tooltip
     unsigned int ID : 16;           // universal Command
     unsigned int LeftID : 16;       // Command for left panel
     unsigned int RightID : 16;      // Command for right panel
-    unsigned int DropDown : 1;      // will have drop down?
-    unsigned int WholeDropDown : 1; // will have whole drop down?
-    unsigned int Check : 1;         // is it a checkbox?
     DWORD* Enabler;                 // control variable for enabling button
     DWORD* LeftEnabler;             // control variable for enabling button
     DWORD* RightEnabler;            // control variable for enabling button
-    const wchar_t* SVGName;            // NULL if button has no SVG representation
 };
 
-//****************************************************************************
-//
-// TBButtonEnum
-//
-// Unique indices into the ToolBarButton array - used for addressing this array.
-// Items can only be added to the end of this array.
-//
-
-#define TBBE_CONNECT_NET 0
-#define TBBE_DISCONNECT_NET 1
-#define TBBE_CREATE_DIR 2
-#define TBBE_FIND_FILE 3
-#define TBBE_VIEW_MODE 4 // drive brief
-//#define TBBE_DETAILED            5  // removed
-#define TBBE_SORT_NAME 6
-#define TBBE_SORT_EXT 7
-#define TBBE_SORT_SIZE 8
-#define TBBE_SORT_DATE 9
-//#define TBBE_SORT_ATTR          10  // removed
-#define TBBE_PARENT_DIR 11
-#define TBBE_ROOT_DIR 12
-#define TBBE_FILTER 13
-#define TBBE_BACK 14
-#define TBBE_FORWARD 15
-#define TBBE_REFRESH 16
-#define TBBE_SWAP_PANELS 17
-#define TBBE_PROPERTIES 18
-#define TBBE_USER_MENU_DROP 19
-#define TBBE_CMD 20
-#define TBBE_COPY 21
-#define TBBE_MOVE 22
-#define TBBE_DELETE 23
-#define TBBE_COMPRESS 24
-#define TBBE_UNCOMPRESS 25
-#define TBBE_QUICK_RENAME 26
-#define TBBE_CHANGE_CASE 27
-#define TBBE_VIEW 28
-#define TBBE_EDIT 29
-#define TBBE_CLIPBOARD_CUT 30
-#define TBBE_CLIPBOARD_COPY 31
-#define TBBE_CLIPBOARD_PASTE 32
-#define TBBE_CHANGE_ATTR 33
-#define TBBE_COMPARE_DIR 34
-#define TBBE_DRIVE_INFO 35
-#define TBBE_CHANGE_DRIVE_L 36
-#define TBBE_SELECT 37
-#define TBBE_UNSELECT 38
-#define TBBE_INVERT_SEL 39
-#define TBBE_SELECT_ALL 40
-#define TBBE_PACK 41
-#define TBBE_UNPACK 42
-#define TBBE_OPEN_ACTIVE 43
-#define TBBE_OPEN_DESKTOP 44
-#define TBBE_OPEN_MYCOMP 45
-#define TBBE_OPEN_CONTROL 46
-#define TBBE_OPEN_PRINTERS 47
-#define TBBE_OPEN_NETWORK 48
-#define TBBE_OPEN_RECYCLE 49
-#define TBBE_OPEN_FONTS 50
-#define TBBE_CHANGE_DRIVE_R 51
-#define TBBE_HELP_CONTENTS 52
-#define TBBE_HELP_CONTEXT 53
-#define TBBE_PERMISSIONS 54
-#define TBBE_CONVERT 55
-#define TBBE_UNSELECT_ALL 56
-#define TBBE_MENU 57 // menu entry
-#define TBBE_ALTVIEW 58
-#define TBBE_EXIT 59
-#define TBBE_OCCUPIEDSPACE 60
-#define TBBE_EDITNEW 61
-#define TBBE_CHANGEDIR 62
-#define TBBE_HOTPATHS 63
-#define TBBE_CONTEXTMENU 64
-#define TBBE_VIEWWITH 65
-#define TBBE_EDITWITH 66
-#define TBBE_CALCDIRSIZES 67
-#define TBBE_FILEHISTORY 68
-#define TBBE_DIRHISTORY 69
-#define TBBE_HOTPATHSDROP 70
-#define TBBE_USER_MENU 71
-#define TBBE_EMAIL 72
-#define TBBE_ZOOM_PANEL 73
-#define TBBE_SHARES 74
-#define TBBE_FULLSCREEN 75
-#define TBBE_PREV_SELECTED 76
-#define TBBE_NEXT_SELECTED 77
-#define TBBE_RESELECT 78
-#define TBBE_PASTESHORTCUT 79
-#define TBBE_FOCUSSHORTCUT 80
-#define TBBE_SAVESELECTION 81
-#define TBBE_LOADSELECTION 82
-#define TBBE_NEW 83
-#define TBBE_SEL_BY_EXT 84
-#define TBBE_UNSEL_BY_EXT 85
-#define TBBE_SEL_BY_NAME 86
-#define TBBE_UNSEL_BY_NAME 87
-#define TBBE_OPEN_FOLDER 88
-#define TBBE_CONFIGRATION 89
-#define TBBE_DIRMENU 90
-#define TBBE_OPEN_IN_OTHER_ACT 91
-#define TBBE_OPEN_IN_OTHER 92
-#define TBBE_AS_OTHER_PANEL 93
-#define TBBE_HIDE_SELECTED 94
-#define TBBE_HIDE_UNSELECTED 95
-#define TBBE_SHOW_ALL 96
-#define TBBE_OPEN_MYDOC 97
-#define TBBE_SMART_COLUMN_MODE 98
-
-#define TBBE_TERMINATOR 99 // terminator
+// the button indices (TBBE_*): common/ui/MainToolBarButtons.h, shared with the Qt frontend
 
 #define NIB1(x) x
 #define NIB2(x) x,
 #define NIB3(x) x
 
-CButtonData ToolBarButtons[TBBE_TERMINATOR] =
-    {
-        //                          ImageIndex        Shell32ResID ToolTipResID             ID                          LeftID              RightID      DropDown WD Chk Enabler                       LeftEnabler                   RightEnabler             SVGName
-        /*TBBE_CONNECT_NET*/ {NIB1(IDX_TB_CONNECTNET), 0, IDS_TBTT_CONNECTNET, CM_CONNECTNET, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"ConnectNetworkDrive"},
-        /*TBBE_DISCONNECT_NET*/ {IDX_TB_DISCONNECTNET, 0, IDS_TBTT_DISCONNECTNET, CM_DISCONNECTNET, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"Disconnect"},
-        /*TBBE_CREATE_DIR*/ {IDX_TB_CREATEDIR, 0, IDS_TBTT_CREATEDIR, CM_CREATEDIR, 0, 0, 0, 0, 0, &EnablerCreateDir, NULL, NULL, L"CreateDirectory"},
-        /*TBBE_FIND_FILE*/ {IDX_TB_FINDFILE, 0, IDS_TBTT_FINDFILE, CM_FINDFILE, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"FindFilesAndDirectories"},
-        /*TBBE_VIEW_MODE*/ {IDX_TB_VIEW_MODE, 0, IDS_TBTT_VIEW_MODE, CM_ACTIVEVIEWMODE, CM_LEFTVIEWMODE, CM_RIGHTVIEWMODE, 0, 1, 0, NULL, NULL, NULL, L"Views"},
-        /*TBBE_DETAILED*/ {0xFFFF, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_SORT_NAME*/ {IDX_TB_SORTBYNAME, 0, IDS_TBTT_SORTBYNAME, CM_ACTIVENAME, CM_LEFTNAME, CM_RIGHTNAME, 0, 0, 1, NULL, NULL, NULL, L"SortByName"},
-        /*TBBE_SORT_EXT*/ {IDX_TB_SORTBYEXT, 0, IDS_TBTT_SORTBYEXT, CM_ACTIVEEXT, CM_LEFTEXT, CM_RIGHTEXT, 0, 0, 1, NULL, NULL, NULL, L"SortByExtension"},
-        /*TBBE_SORT_SIZE*/ {IDX_TB_SORTBYSIZE, 0, IDS_TBTT_SORTBYSIZE, CM_ACTIVESIZE, CM_LEFTSIZE, CM_RIGHTSIZE, 0, 0, 1, NULL, NULL, NULL, L"SortBySize"},
-        /*TBBE_SORT_DATE*/ {IDX_TB_SORTBYDATE, 0, IDS_TBTT_SORTBYDATE, CM_ACTIVETIME, CM_LEFTTIME, CM_RIGHTTIME, 0, 0, 1, NULL, NULL, NULL, L"SortByDate"},
-        /*TBBE_SORT_ATTR*/ {0xFFFF, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_PARENT_DIR*/ {IDX_TB_PARENTDIR, 0, IDS_TBTT_PARENTDIR, CM_ACTIVEPARENTDIR, CM_LPARENTDIR, CM_RPARENTDIR, 0, 0, 0, &EnablerUpDir, &EnablerLeftUpDir, &EnablerRightUpDir, L"ParentDirectory"},
-        /*TBBE_ROOT_DIR*/ {IDX_TB_ROOTDIR, 0, IDS_TBTT_ROOTDIR, CM_ACTIVEROOTDIR, CM_LROOTDIR, CM_RROOTDIR, 0, 0, 0, &EnablerRootDir, &EnablerLeftRootDir, &EnablerRightRootDir, L"RootDirectory"},
-        /*TBBE_FILTER*/ {IDX_TB_FILTER, 0, IDS_TBTT_FILTER, CM_CHANGEFILTER, CM_LCHANGEFILTER, CM_RCHANGEFILTER, 0, 0, 0, NULL, NULL, NULL, L"Filter"},
-        /*TBBE_BACK*/ {IDX_TB_BACK, 0, IDS_TBTT_BACK, CM_ACTIVEBACK, CM_LBACK, CM_RBACK, 1, 0, 0, &EnablerBackward, &EnablerLeftBackward, &EnablerRightBackward, L"Back"},
-        /*TBBE_FORWARD*/ {IDX_TB_FORWARD, 0, IDS_TBTT_FORWARD, CM_ACTIVEFORWARD, CM_LFORWARD, CM_RFORWARD, 1, 0, 0, &EnablerForward, &EnablerLeftForward, &EnablerRightForward, L"Forward"},
-        /*TBBE_REFRESH*/ {IDX_TB_REFRESH, 0, IDS_TBTT_REFRESH, CM_ACTIVEREFRESH, CM_LEFTREFRESH, CM_RIGHTREFRESH, 0, 0, 0, NULL, NULL, NULL, L"Refresh"},
-        /*TBBE_SWAP_PANELS*/ {IDX_TB_SWAPPANELS, 0, IDS_TBTT_SWAPPANELS, CM_SWAPPANELS, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"SwapPanels"},
-        /*TBBE_PROPERTIES*/ {IDX_TB_PROPERTIES, 0, IDS_TBTT_PROPERTIES, CM_PROPERTIES, 0, 0, 0, 0, 0, &EnablerShowProperties, NULL, NULL, L"Properties"},
-        /*TBBE_USER_MENU_DROP*/ {IDX_TB_USERMENU, 0, IDS_TBTT_USERMENU, CM_USERMENUDROP, 0, 0, 0, 1, 0, &EnablerOnDisk, NULL, NULL, L"UserMenu"},
-        /*TBBE_CMD*/ {IDX_TB_COMMANDSHELL, 0, IDS_TBTT_COMMANDSHELL, CM_DOSSHELL, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"CommandShell"},
-        /*TBBE_COPY*/ {IDX_TB_COPY, 0, IDS_TBTT_COPY, CM_COPYFILES, 0, 0, 0, 0, 0, &EnablerFilesCopy, NULL, NULL, L"Copy"},
-        /*TBBE_MOVE*/ {IDX_TB_MOVE, 0, IDS_TBTT_MOVE, CM_MOVEFILES, 0, 0, 0, 0, 0, &EnablerFilesMove, NULL, NULL, L"Move"},
-        /*TBBE_DELETE*/ {IDX_TB_DELETE, 0, IDS_TBTT_DELETE, CM_DELETEFILES, 0, 0, 0, 0, 0, &EnablerFilesDelete, NULL, NULL, L"Delete"},
-        /*TBBE_COMPRESS*/ {IDX_TB_COMPRESS, 0, IDS_TBTT_COMPRESS, CM_COMPRESS, 0, 0, 0, 0, 0, &EnablerFilesOnDiskCompress, NULL, NULL, L"NTFSCompress"},
-        /*TBBE_UNCOMPRESS*/ {IDX_TB_UNCOMPRESS, 0, IDS_TBTT_UNCOMPRESS, CM_UNCOMPRESS, 0, 0, 0, 0, 0, &EnablerFilesOnDiskCompress, NULL, NULL, L"NTFSUncompress"},
-        /*TBBE_QUICK_RENAME*/ {IDX_TB_QUICKRENAME, 0, IDS_TBTT_QUICKRENAME, CM_RENAMEFILE, 0, 0, 0, 0, 0, &EnablerQuickRename, NULL, NULL, L"QuickRename"},
-        /*TBBE_CHANGE_CASE*/ {IDX_TB_CHANGECASE, 0, IDS_TBTT_CHANGECASE, CM_CHANGECASE, 0, 0, 0, 0, 0, &EnablerFilesOnDisk, NULL, NULL, L"ChangeCase"},
-        /*TBBE_VIEW*/ {IDX_TB_VIEW, 0, IDS_TBTT_VIEW, CM_VIEW, 0, 0, 1, 0, 0, &EnablerViewFile, NULL, NULL, L"View"},
-        /*TBBE_EDIT*/ {IDX_TB_EDIT, 0, IDS_TBTT_EDIT, CM_EDIT, 0, 0, 1, 0, 0, &EnablerFileOnDiskOrArchive, NULL, NULL, L"Edit"},
-        /*TBBE_CLIPBOARD_CUT*/ {IDX_TB_CLIPBOARDCUT, 0, IDS_TBTT_CLIPBOARDCUT, CM_CLIPCUT, 0, 0, 0, 0, 0, &EnablerFilesOnDisk, NULL, NULL, L"ClipboardCut"},
-        /*TBBE_CLIPBOARD_COPY*/ {IDX_TB_CLIPBOARDCOPY, 0, IDS_TBTT_CLIPBOARDCOPY, CM_CLIPCOPY, 0, 0, 0, 0, 0, &EnablerFilesOnDiskOrArchive, NULL, NULL, L"ClipboardCopy"},
-        /*TBBE_CLIPBOARD_PASTE*/ {IDX_TB_CLIPBOARDPASTE, 0, IDS_TBTT_CLIPBOARDPASTE, CM_CLIPPASTE, 0, 0, 0, 0, 0, &EnablerPaste, NULL, NULL, L"ClipboardPaste"},
-        /*TBBE_CHANGE_ATTR*/ {IDX_TB_CHANGEATTR, 0, IDS_TBTT_CHANGEATTR, CM_CHANGEATTR, 0, 0, 0, 0, 0, &EnablerChangeAttrs, NULL, NULL, L"ChangeAttributes"},
-        /*TBBE_COMPARE_DIR*/ {IDX_TB_COMPAREDIR, 0, IDS_TBTT_COMPAREDIR, CM_COMPAREDIRS, 0, 0, 0, 0, 0, &EnablerCompareDirectories, NULL, NULL, L"CompareDirectories"},
-        /*TBBE_DRIVE_INFO*/ {IDX_TB_DRIVEINFO, 0, IDS_TBTT_DRIVEINFO, CM_DRIVEINFO, 0, 0, 0, 0, 0, &EnablerDriveInfo, NULL, NULL, L"DriveInformation"},
-        /*TBBE_CHANGE_DRIVE_L*/ {IDX_TB_CHANGEDRIVEL, 255, IDS_TBTT_CHANGEDRIVE, CM_LCHANGEDRIVE, CM_LCHANGEDRIVE, 0, 0, 1, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_SELECT*/ {IDX_TB_SELECT, 0, IDS_TBTT_SELECT, CM_ACTIVESELECT, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"Select"},
-        /*TBBE_UNSELECT*/ {IDX_TB_UNSELECT, 0, IDS_TBTT_UNSELECT, CM_ACTIVEUNSELECT, 0, 0, 0, 0, 0, &EnablerSelected, NULL, NULL, L"Unselect"},
-        /*TBBE_INVERT_SEL*/ {IDX_TB_INVERTSEL, 0, IDS_TBTT_INVERTSEL, CM_ACTIVEINVERTSEL, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"InvertSelection"},
-        /*TBBE_SELECT_ALL*/ {IDX_TB_SELECTALL, 0, IDS_TBTT_SELECTALL, CM_ACTIVESELECTALL, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"SelectAll"},
-        /*TBBE_PACK*/ {IDX_TB_PACK, 0, IDS_TBTT_PACK, CM_PACK, 0, 0, 0, 0, 0, &EnablerFilesOnDisk, NULL, NULL, L"Pack"},
-        /*TBBE_UNPACK*/ {IDX_TB_UNPACK, 0, IDS_TBTT_UNPACK, CM_UNPACK, 0, 0, 0, 0, 0, &EnablerFileOnDisk, NULL, NULL, L"Unpack"},
-        /*TBBE_OPEN_ACTIVE*/ {NIB1(IDX_TB_OPENACTIVE), 5, IDS_TBTT_OPENACTIVE, CM_OPENACTUALFOLDER, 0, 0, 0, 0, 0, &EnablerOpenActiveFolder, NULL, NULL, NULL},
-        /*TBBE_OPEN_DESKTOP*/ {NIB1(IDX_TB_OPENDESKTOP), 35, IDS_TBTT_OPENDESKTOP, CM_OPENDESKTOP, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_MYCOMP*/ {NIB1(IDX_TB_OPENMYCOMP), 16, IDS_TBTT_OPENMYCOMP, CM_OPENMYCOMP, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_CONTROL*/ {NIB1(IDX_TB_OPENCONTROL), 137, IDS_TBTT_OPENCONTROL, CM_OPENCONROLPANEL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_PRINTERS*/ {NIB1(IDX_TB_OPENPRINTERS), 138, IDS_TBTT_OPENPRINTERS, CM_OPENPRINTERS, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_NETWORK*/ {NIB1(IDX_TB_OPENNETWORK), 18, IDS_TBTT_OPENNETWORK, CM_OPENNETNEIGHBOR, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_RECYCLE*/ {NIB1(IDX_TB_OPENRECYCLE), 33, IDS_TBTT_OPENRECYCLE, CM_OPENRECYCLEBIN, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_FONTS*/ {NIB1(IDX_TB_OPENFONTS), 39, IDS_TBTT_OPENFONTS, CM_OPENFONTS, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_CHANGE_DRIVE_R*/ {IDX_TB_CHANGEDRIVER, 255, IDS_TBTT_CHANGEDRIVE, CM_RCHANGEDRIVE, 0, CM_RCHANGEDRIVE, 0, 1, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_HELP_CONTENTS*/ {NIB1(IDX_TB_HELP), 0, IDS_TBTT_HELP, CM_HELP_CONTENTS, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"HelpContents"},
-        /*TBBE_HELP_CONTEXT*/ {NIB1(IDX_TB_CONTEXTHELP), 0, IDS_TBTT_CONTEXTHELP, CM_HELP_CONTEXT, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"WhatIsThis"},
-        /*TBBE_PERMISSIONS*/ {IDX_TB_PERMISSIONS, 0, IDS_TBTT_PERMISSIONS, CM_SEC_PERMISSIONS, 0, 0, 0, 0, 0, &EnablerPermissions, NULL, NULL, L"Security"},
-        /*TBBE_CONVERT*/ {IDX_TB_CONVERT, 0, IDS_TBTT_CONVERT, CM_CONVERTFILES, 0, 0, 0, 0, 0, &EnablerFilesOnDisk, NULL, NULL, L"Convert"},
-        /*TBBE_UNSELECT_ALL*/ {IDX_TB_UNSELECTALL, 0, IDS_TBTT_UNSELECTALL, CM_ACTIVEUNSELECTALL, 0, 0, 0, 0, 0, &EnablerSelected, NULL, NULL, L"UnselectAll"},
-        /*TBBE_MENU*/ {0xFFFF, 0, IDS_TBTT_MENU, CM_MENU, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_ALTVIEW*/ {0xFFFF, 0, IDS_TBTT_ALTVIEW, CM_ALTVIEW, 0, 0, 0, 0, 0, &EnablerViewFile, NULL, NULL, NULL},
-        /*TBBE_EXIT*/ {0xFFFF, 0, IDS_TBTT_EXIT, CM_EXIT, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OCCUPIEDSPACE*/ {IDX_TB_OCCUPIEDSPACE, 0, IDS_TBTT_OCCUPIEDSPACE, CM_OCCUPIEDSPACE, 0, 0, 0, 0, 0, &EnablerOccupiedSpace, NULL, NULL, L"CalculateOccupiedSpace"},
-        /*TBBE_EDITNEW*/ {IDX_TB_EDITNEW, 0, IDS_TBTT_EDITNEW, CM_EDITNEW, 0, 0, 0, 0, 0, &EnablerOnDisk, NULL, NULL, L"EditNewFile"},
-        /*TBBE_CHANGEDIR*/ {IDX_TB_CHANGE_DIR, 0, IDS_TBTT_CHANGEDIR, CM_ACTIVE_CHANGEDIR, CM_LEFT_CHANGEDIR, CM_RIGHT_CHANGEDIR, 0, 0, 0, NULL, NULL, NULL, L"ChangeDirectory"},
-        /*TBBE_HOTPATHS*/ {0xFFFF, 0, IDS_TBTT_HOTPATHS, CM_OPENHOTPATHS, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_CONTEXTMENU*/ {0xFFFF, 0, IDS_TBTT_CONTEXTMENU, CM_CONTEXTMENU, 0, 0, 0, 0, 0, &EnablerItemsContextMenu, NULL, NULL, NULL},
-        /*TBBE_VIEWWITH*/ {0xFFFF, 0, IDS_TBTT_VIEWWITH, CM_VIEW_WITH, 0, 0, 0, 0, 0, &EnablerViewFile, NULL, NULL, NULL},
-        /*TBBE_EDITWITH*/ {0xFFFF, 0, IDS_TBTT_EDITWITH, CM_EDIT_WITH, 0, 0, 0, 0, 0, &EnablerFileOnDiskOrArchive, NULL, NULL, NULL},
-        /*TBBE_CALCDIRSIZES*/ {IDX_TB_CALCDIRSIZES, 0, IDS_TBTT_CALCDIRSIZES, CM_CALCDIRSIZES, 0, 0, 0, 0, 0, &EnablerCalcDirSizes, NULL, NULL, L"CalculateDirectorySizes"},
-        /*TBBE_FILEHISTORY*/ {0xFFFF, 0, IDS_TBTT_FILEHISTORY, CM_FILEHISTORY, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_DIRHISTORY*/ {0xFFFF, 0, IDS_TBTT_DIRHISTORY, CM_DIRHISTORY, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_HOTPATHSDROP*/ {IDX_TB_HOTPATHS, 0, IDS_TBTT_HOTPATHSDROP, CM_OPENHOTPATHSDROP, 0, 0, 0, 1, 0, NULL, NULL, NULL, L"GoToHotPath"},
-        /*TBBE_USER_MENU*/ {IDX_TB_USERMENU, 0, IDS_TBTT_USERMENU, CM_USERMENU, 0, 0, 0, 0, 0, &EnablerOnDisk, NULL, NULL, L"UserMenu"},
-        /*TBBE_EMAIL*/ {IDX_TB_EMAIL, 0, IDS_TBTT_EMAIL, CM_EMAILFILES, 0, 0, 0, 0, 0, &EnablerFilesOnDisk, NULL, NULL, L"Email"},
-        /*TBBE_ZOOM_PANEL*/ {0xFFFF, 0, IDS_TBTT_ZOOMPANEL, CM_ACTIVEZOOMPANEL, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"SharedDirectories"},
-        /*TBBE_SHARES*/ {IDX_TB_SHARED_DIRS, 0, IDS_TBTT_SHARES, CM_SHARES, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_FULLSCREEN*/ {0xFFFF, 0, IDS_TBTT_FULLSCREEN, CM_FULLSCREEN, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_PREV_SELECTED*/ {IDX_TB_PREV_SELECTED, 0, IDS_TBTT_PREV_SEL, CM_GOTO_PREV_SEL, 0, 0, 0, 0, 0, &EnablerSelGotoPrev, NULL, NULL, L"GoToPreviousSelectedName"},
-        /*TBBE_NEXT_SELECTED*/ {IDX_TB_NEXT_SELECTED, 0, IDS_TBTT_NEXT_SEL, CM_GOTO_NEXT_SEL, 0, 0, 0, 0, 0, &EnablerSelGotoNext, NULL, NULL, L"GoToNextSelectedName"},
-        /*TBBE_RESELECT*/ {IDX_TB_RESELECT, 0, IDS_TBTT_RESELECT, CM_RESELECT, 0, 0, 0, 0, 0, &EnablerSelectionStored, NULL, NULL, L"RestoreSelection"},
-        /*TBBE_PASTESHORTCUT*/ {IDX_TB_PASTESHORTCUT, 0, IDS_TBTT_PASTESHORTCUT, CM_CLIPPASTELINKS, 0, 0, 0, 0, 0, &EnablerPasteLinksOnDisk, NULL, NULL, L"PasteShortcut"},
-        /*TBBE_FOCUSSHORTCUT*/ {IDX_TB_FOCUSSHORTCUT, 0, IDS_TBTT_FOCUSSHORTCUT, CM_AFOCUSSHORTCUT, 0, 0, 0, 0, 0, &EnablerFileOrDirLinkOnDisk, NULL, NULL, L"GoToShortcutTarget"},
-        /*TBBE_SAVESELECTION*/ {IDX_TB_SAVESELECTION, 0, IDS_TBTT_SAVESELECTION, CM_STORESEL, 0, 0, 0, 0, 0, &EnablerSelected, NULL, NULL, L"SaveSelection"},
-        /*TBBE_LOADSELECTION*/ {IDX_TB_LOADSELECTION, 0, IDS_TBTT_LOADSELECTION, CM_RESTORESEL, 0, 0, 0, 0, 0, &EnablerGlobalSelStored, NULL, NULL, L"LoadSelection"},
-        /*TBBE_NEW*/ {IDX_TB_NEW, 0, IDS_TBTT_NEW, CM_NEWDROP, 0, 0, 0, 1, 0, &EnablerOnDisk, NULL, NULL, L"New"},
-        /*TBBE_SEL_BY_EXT*/ {IDX_TB_SEL_BY_EXT, 0, IDS_TBTT_SEL_BY_EXT, CM_SELECTBYFOCUSEDEXT, 0, 0, 0, 0, 0, &EnablerFileDir, NULL, NULL, L"SelectFilesWithSameExtension"},
-        /*TBBE_UNSEL_BY_EXT*/ {IDX_TB_UNSEL_BY_EXT, 0, IDS_TBTT_UNSEL_BY_EXT, CM_UNSELECTBYFOCUSEDEXT, 0, 0, 0, 0, 0, &EnablerFileDirANDSelected, NULL, NULL, L"UnselectFilesWithSameExtension"},
-        /*TBBE_SEL_BY_NAME*/ {IDX_TB_SEL_BY_NAME, 0, IDS_TBTT_SEL_BY_NAME, CM_SELECTBYFOCUSEDNAME, 0, 0, 0, 0, 0, &EnablerFileDir, NULL, NULL, L"SelectFilesWithSameName"},
-        /*TBBE_UNSEL_BY_NAME*/ {IDX_TB_UNSEL_BY_NAME, 0, IDS_TBTT_UNSEL_BY_NAME, CM_UNSELECTBYFOCUSEDNAME, 0, 0, 0, 0, 0, &EnablerFileDirANDSelected, NULL, NULL, L"UnselectFilesWithSameName"},
-        /*TBBE_OPEN_FOLDER*/ {NIB1(IDX_TB_OPEN_FOLDER), 0, IDS_TBTT_OPEN_FOLDER, CM_OPEN_FOLDER_DROP, 0, 0, 0, 1, 0, NULL, NULL, NULL, L"OpenFolder"},
-        /*TBBE_CONFIGRATION*/ {IDX_TB_CONFIGURARTION, 0, IDS_TBTT_CONFIGURATION, CM_CONFIGURATION, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"Configuration"},
-        /*TBBE_DIRMENU*/ {0xFFFF, 0, IDS_TBTT_DIRMENU, CM_DIRMENU, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_OPEN_IN_OTHER_ACT*/ {IDX_TB_OPEN_IN_OTHER_ACT, 0, IDS_TBTT_OPENINOTHER_A, CM_OPEN_IN_OTHER_PANEL_ACT, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"FocusNameInOtherPanel"},
-        /*TBBE_OPEN_IN_OTHER*/ {IDX_TB_OPEN_IN_OTHER, 0, IDS_TBTT_OPENINOTHER, CM_OPEN_IN_OTHER_PANEL, 0, 0, 0, 0, 0, NULL, NULL, NULL, L"OpenNameInOtherPanel"},
-        /*TBBE_AS_OTHER_PANEL*/ {IDX_TB_AS_OTHER_PANEL, 0, IDS_TBTT_ASOTHERPANEL, CM_ACTIVE_AS_OTHER, CM_LEFT_AS_OTHER, CM_RIGHT_AS_OTHER, 0, 0, 0, NULL, NULL, NULL, L"GoToPathFromOtherPanel"},
-        /*TBBE_HIDE_SELECTED*/ {IDX_TB_HIDE_SELECTED, 0, IDS_TBTT_HIDE_SELECTED, CM_HIDE_SELECTED_NAMES, 0, 0, 0, 0, 0, &EnablerSelected, NULL, NULL, L"HideSelectedNames"},
-        /*TBBE_HIDE_UNSELECTED*/ {IDX_TB_HIDE_UNSELECTED, 0, IDS_TBTT_HIDE_UNSELECTED, CM_HIDE_UNSELECTED_NAMES, 0, 0, 0, 0, 0, &EnablerUnselected, NULL, NULL, L"HideUnselectedNames"},
-        /*TBBE_SHOW_ALL*/ {IDX_TB_SHOW_ALL, 0, IDS_TBTT_SHOW_ALL, CM_SHOW_ALL_NAME, 0, 0, 0, 0, 0, &EnablerHiddenNames, NULL, NULL, L"ShowHiddenNames"},
-        /*TBBE_OPEN_MYDOC*/ {NIB1(IDX_TB_OPENMYDOC), 21, IDS_TBTT_OPENMYDOC, CM_OPENPERSONAL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL},
-        /*TBBE_SMART_COLUMN_MODE*/ {IDX_TB_SMART_COLUMN_MODE, 0, IDS_TBTT_SMARTMODE, CM_ACTIVE_SMARTMODE, CM_LEFT_SMARTMODE, CM_RIGHT_SMARTMODE, 0, 0, 0, NULL, NULL, NULL, L"SmartColumnMode"},
+DWORD* MainMenuEnablerVariable(MainMenuEnabler enabler); // menu_builders.cpp
 
-};
+// A button's commands and their enabler variables (what ToolBarButtons held): the shared records
+// (common/ui/CommandRecord.h) with native's variables
+static CButtonData ToolBarButtonData(int tbbe)
+{
+    const ToolBarButtonRecord r = ToolBarButtonRecordOf(tbbe);
+    CButtonData data;
+    data.ID = r.active.id;
+    data.LeftID = r.left.id;
+    data.RightID = r.right.id;
+    data.Enabler = MainMenuEnablerVariable(r.active.enabler);
+    data.LeftEnabler = MainMenuEnablerVariable(r.left.enabler);
+    data.RightEnabler = MainMenuEnablerVariable(r.right.enabler);
+    return data;
+}
 
 //
 // TopToolbar
@@ -413,8 +217,8 @@ void GetSVGIconsMainToolbar(CSVGIcon** svgIcons, int* svgIconsCount)
     static CSVGIcon SVGIcons[TBBE_TERMINATOR];
     for (auto i = 0; i < TBBE_TERMINATOR; i++)
     {
-        SVGIcons[i].ImageIndex = ToolBarButtons[i].ImageIndex;
-        SVGIcons[i].SVGName = ToolBarButtons[i].SVGName;
+        SVGIcons[i].ImageIndex = MainToolBarButtons[i].ImageIndex;
+        SVGIcons[i].SVGName = MainToolBarButtons[i].SVGName;
     }
     *svgIcons = SVGIcons;
     *svgIconsCount = TBBE_TERMINATOR;
@@ -452,11 +256,13 @@ std::vector<sally::commands::CoreMenuAction> sally::commands::CoreToolBarActions
         result.push_back({id, command, text, static_cast<std::uint32_t>(side == CorePanelTarget::Left ? IDS_MENU_LEFT :
             side == CorePanelTarget::Right ? IDS_MENU_RIGHT : IDS_MENU_CMD), enabler, side});
     };
-    for (const auto& button : ToolBarButtons)
+    for (int i = 0; i < TBBE_TERMINATOR; ++i)
     {
-        add(button.ID, button.ToolTipResID, button.Enabler, CorePanelTarget::Active);
-        add(button.LeftID, button.ToolTipResID, button.LeftEnabler, CorePanelTarget::Left);
-        add(button.RightID, button.ToolTipResID, button.RightEnabler, CorePanelTarget::Right);
+        const CButtonData button = ToolBarButtonData(i);
+        const auto& spec = MainToolBarButtons[i];
+        add(button.ID, spec.ToolTipResID, button.Enabler, CorePanelTarget::Active);
+        add(button.LeftID, spec.ToolTipResID, button.LeftEnabler, CorePanelTarget::Left);
+        add(button.RightID, spec.ToolTipResID, button.RightEnabler, CorePanelTarget::Right);
     }
     // Both native smart-column command numbers call ToggleSmartColumnMode.
     // Share the existing profile identity instead of creating a second action.
@@ -475,149 +281,14 @@ std::vector<sally::commands::CoreMenuAction> sally::commands::CoreToolBarActions
 //
 // CreateGrayscaleAndMaskBitmaps
 //
-// Creates a new bitmap with 24-bit depth, copies the source
-// bitmap into it and converts it to grayscale. Also prepares a second bitmap
-// with a mask according to the transparent color.
+// The grey and mask bitmaps (common/ui/GrayscaleMask.h, shared with the Qt frontend's plugin host).
 //
 
 BOOL CreateGrayscaleAndMaskBitmaps(HBITMAP hSource, COLORREF transparent,
                                    HBITMAP& hGrayscale, HBITMAP& hMask)
 {
     CALL_STACK_MESSAGE1("CreateGrayscaleAndMaskBitmaps(, , ,)");
-    BOOL ret = FALSE;
-    VOID* lpvBits = NULL;
-    VOID* lpvBitsMask = NULL;
-    hGrayscale = NULL;
-    hMask = NULL;
-    HDC hDC = HANDLES(GetDC(NULL));
-
-    // get bitmap dimensions
-    BITMAPINFO bi;
-    memset(&bi, 0, sizeof(bi));
-    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-    bi.bmiHeader.biBitCount = 0; // we don't want a palette
-
-    if (!GetDIBits(hDC,
-                   hSource,
-                   0, 0,
-                   NULL,
-                   &bi,
-                   DIB_RGB_COLORS))
-    {
-        TRACE_E("GetDIBits failed");
-        goto exitus;
-    }
-
-    if (bi.bmiHeader.biSizeImage == 0)
-    {
-        TRACE_E("bi.bmiHeader.biSizeImage = 0");
-        goto exitus;
-    }
-
-    // requested color depth is 24 bits
-    bi.bmiHeader.biSizeImage = ((((bi.bmiHeader.biWidth * 24) + 31) & ~31) >> 3) * bi.bmiHeader.biHeight;
-    // allocate required space
-    lpvBits = malloc(bi.bmiHeader.biSizeImage);
-    if (lpvBits == NULL)
-    {
-        TRACE_E("malloc failed");
-        goto exitus;
-    }
-    lpvBitsMask = malloc(bi.bmiHeader.biSizeImage);
-    if (lpvBitsMask == NULL)
-    {
-        TRACE_E("malloc failed");
-        goto exitus;
-    }
-
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 24;
-    bi.bmiHeader.biCompression = BI_RGB;
-
-    // get actual data
-    if (!GetDIBits(hDC,
-                   hSource,
-                   0, bi.bmiHeader.biHeight,
-                   lpvBits,
-                   &bi,
-                   DIB_RGB_COLORS))
-    {
-        TRACE_E("GetDIBits failed");
-        goto exitus;
-    }
-
-    // get actual data for mask
-    if (!GetDIBits(hDC,
-                   hSource,
-                   0, bi.bmiHeader.biHeight,
-                   lpvBitsMask,
-                   &bi,
-                   DIB_RGB_COLORS))
-    {
-        TRACE_E("GetDIBits failed");
-        goto exitus;
-    }
-
-    // convert to grayscale
-    BYTE* rgb;
-    BYTE* rgbMask;
-    rgb = (BYTE*)lpvBits;
-    rgbMask = (BYTE*)lpvBitsMask;
-    int i;
-    for (i = 0; i < bi.bmiHeader.biWidth * bi.bmiHeader.biHeight; i++)
-    {
-        BYTE r = rgb[2];
-        BYTE g = rgb[1];
-        BYTE b = rgb[0];
-        if (transparent != RGB(r, g, b))
-        {
-            BYTE brightness = GetGrayscaleFromRGB(r, g, b);
-            rgb[0] = rgb[1] = rgb[2] = brightness;
-            rgbMask[0] = rgbMask[1] = rgbMask[2] = (BYTE)0;
-        }
-        else
-            rgbMask[0] = rgbMask[1] = rgbMask[2] = (BYTE)255;
-        rgb += 3;
-        rgbMask += 3;
-    }
-
-    // create new bitmap from grayscale data
-    hGrayscale = HANDLES(CreateDIBitmap(hDC,
-                                        &bi.bmiHeader,
-                                        (LONG)CBM_INIT,
-                                        lpvBits,
-                                        &bi,
-                                        DIB_RGB_COLORS));
-    if (hGrayscale == NULL)
-    {
-        TRACE_E("CreateDIBitmap failed");
-        goto exitus;
-    }
-
-    // create new bitmap from mask data
-    hMask = HANDLES(CreateDIBitmap(hDC,
-                                   &bi.bmiHeader,
-                                   (LONG)CBM_INIT,
-                                   lpvBitsMask,
-                                   &bi,
-                                   DIB_RGB_COLORS));
-    if (hMask == NULL)
-    {
-        HANDLES(DeleteObject(hGrayscale));
-        hGrayscale = NULL;
-        TRACE_E("CreateDIBitmap failed");
-        goto exitus;
-    }
-
-    ret = TRUE;
-exitus:
-    if (lpvBits != NULL)
-        free(lpvBits);
-    if (lpvBitsMask != NULL)
-        free(lpvBitsMask);
-    if (hDC != NULL)
-        HANDLES(ReleaseDC(NULL, hDC));
-    return ret;
+    return sally::ui::CreateGrayscaleAndMaskBitmaps(hSource, transparent, hGrayscale, hMask);
 }
 
 // JRYFIXME - temporary for transition to SVG
@@ -710,12 +381,13 @@ BOOL CreateGrayscaleAndMaskBitmaps_tmp(HBITMAP hSource, COLORREF transparent, CO
         BYTE r = rgb[2];
         BYTE g = rgb[1];
         BYTE b = rgb[0];
-        if (transparent != RGB(r, g, b) && bkColorForAlpha != RGB(r, g, b))
+        // common/ui/ToolBarLayout.h, shared with the Qt frontend
+        const SalRgb pixel = {r, g, b};
+        const SalRgb face = {GetRValue(bkColorForAlpha), GetGValue(bkColorForAlpha), GetBValue(bkColorForAlpha)};
+        const SalRgb key = {GetRValue(transparent), GetGValue(transparent), GetBValue(transparent)};
+        if (!ToolBarImageTransparent(pixel, key, face))
         {
-            BYTE brightness = GetGrayscaleFromRGB(r, g, b);
-            float alpha = 0.5;
-            float alphablended = (float)GetRValue(bkColorForAlpha) * alpha + (float)brightness * (1 - alpha);
-            rgb[0] = rgb[1] = rgb[2] = (BYTE)alphablended;
+            rgb[0] = rgb[1] = rgb[2] = ToolBarGrayImagePixel(pixel, face);
             rgbMask[0] = rgbMask[1] = rgbMask[2] = (BYTE)0;
         }
         else
@@ -780,7 +452,7 @@ void RenderSVGImages(HDC hDC, int iconSize, COLORREF bkColor, const CSVGIcon* sv
 //
 // Extracts bitmap from resID, copies it to a new bitmap that is
 // color compatible with the screen. Then appends
-// icons from shell32.dll to this bitmap. Reads transparent color.
+// the bundled stock icons to this bitmap. Reads transparent color.
 // bkColorForAlpha specifies the color that will show through the transparent part of icons (WinXP)
 //
 
@@ -844,7 +516,7 @@ BOOL CreateToolbarBitmaps(HINSTANCE hInstance, int resID, COLORREF transparent, 
     if (appendIcons)
     {
         for (i = 0; i < TBBE_TERMINATOR; i++)
-            if (ToolBarButtons[i].Shell32ResID != 0)
+            if (MainToolBarButtons[i].Icon != MainToolBarIcon::Strip)
                 tbbe_BMPCOUNT++;
     }
 
@@ -892,33 +564,28 @@ BOOL CreateToolbarBitmaps(HINSTANCE hInstance, int resID, COLORREF transparent, 
 
     if (appendIcons)
     {
-        // extract from shell32.dll
+        // The appended slots start with undefined content (CreateCompatibleBitmap). Make them
+        // transparent first, so a stock icon that cannot be loaded leaves an empty button
+        // face, not a black square.
+        {
+            RECT appended = {(iconCount - tbbe_BMPCOUNT) * iconSize, 0, iconCount * iconSize, iconSize};
+            HBRUSH transparentBrush = HANDLES(CreateSolidBrush(transparent));
+            FillRect(hTgtMemDC, &appended, transparentBrush);
+            HANDLES(DeleteObject(transparentBrush));
+        }
+
+        // the bundled stock icons (common/ui/StockIcons.h)
         HICON hIcon;
         for (i = 0; i < TBBE_TERMINATOR; i++)
         {
-            BYTE resID2 = ToolBarButtons[i].Shell32ResID;
-            if (resID2 == 0 || resID2 == 255)
+            // the bundled icon it stands for (common/ui/MainToolBarButtons.h, shared with Qt)
+            StockIcon stockIcon;
+            if (!MainToolBarStockIcon(MainToolBarButtons[i].Icon, stockIcon))
                 continue;
-
-            if ((resID2 == 21 && (resID2 = 112) != 0 || // Documents
-                 resID2 == 33 && (resID2 = 54) != 0 ||  // Recycle Bin
-                 resID2 == 138 && (resID2 = 26) != 0 || // Printers
-                 resID2 == 39 && (resID2 = 77) != 0 ||  // Fonts
-                 resID2 == 18 && (resID2 = 152) != 0))  // Network
-            {
-                hIcon = SalLoadIcon(ImageResDLL, resID2, iconSize);
-            }
-            else
-            {
-                // Documents are in a different place since WinXP
-                if (resID2 == 21)
-                    resID2 = 235;
-
-                hIcon = SalLoadIcon(Shell32DLL, resID2, iconSize);
-            }
+            hIcon = SalLoadStockIcon(stockIcon, iconSize);
             if (hIcon == NULL)
             {
-                TRACE_E("LoadImage failed on resID2 " << resID2);
+                TRACE_E("LoadImage failed on " << StockIconFileName(stockIcon));
                 continue;
             }
 
@@ -928,15 +595,15 @@ BOOL CreateToolbarBitmaps(HINSTANCE hInstance, int resID, COLORREF transparent, 
             // use for BitBlt hTmpMemDC->hTgtMemDC
             SetBkColor(hTgtMemDC, transparent);
             SetTextColor(hTgtMemDC, bkColorForAlpha);
-            BitBlt(hTgtMemDC, iconSize * ToolBarButtons[i].ImageIndex, 0, iconSize, iconSize,
+            BitBlt(hTgtMemDC, iconSize * MainToolBarButtons[i].ImageIndex, 0, iconSize, iconSize,
                    hTmpMemDC, 0, 0,
                    SRCCOPY);
 
-            if (!DrawIconEx(hTgtMemDC, iconSize * ToolBarButtons[i].ImageIndex, 0, hIcon,
+            if (!DrawIconEx(hTgtMemDC, iconSize * MainToolBarButtons[i].ImageIndex, 0, hIcon,
                             iconSize, iconSize, 0, 0, DI_NORMAL))
             {
                 HANDLES(DestroyIcon(hIcon));
-                TRACE_E("DrawIconEx failed on resID2 " << resID2);
+                TRACE_E("DrawIconEx failed on " << StockIconFileName(stockIcon));
                 continue;
             }
             else
@@ -947,12 +614,12 @@ BOOL CreateToolbarBitmaps(HINSTANCE hInstance, int resID, COLORREF transparent, 
         // for unknown reason it saturated transparent space and thus changed the 'transparent' color
         SetBkColor(hTgtMemDC, RGB(0, 0, 0));
         SetTextColor(hTgtMemDC, RGB(255, 255, 255));
-        BitBlt(hTgtMemDC, ICON16_CX * ToolBarButtons[i].ImageIndex, 0, ICON16_CX, ICON16_CX,
+        BitBlt(hTgtMemDC, ICON16_CX * MainToolBarButtons[i].ImageIndex, 0, ICON16_CX, ICON16_CX,
                hTmpMemDC, 0, 0,
                SRCAND);
         SetBkColor(hTgtMemDC, RGB(255, 0, 255));
         SetTextColor(hTgtMemDC, RGB(0, 0, 0));
-        BitBlt(hTgtMemDC, ICON16_CX * ToolBarButtons[i].ImageIndex, 0, ICON16_CX, ICON16_CX,
+        BitBlt(hTgtMemDC, ICON16_CX * MainToolBarButtons[i].ImageIndex, 0, ICON16_CX, ICON16_CX,
                hTmpMemDC, 0, 0,
                SRCPAINT);
         // --- crazy patch END
@@ -1009,22 +676,9 @@ exitus:
 BOOL PrepareToolTipText(std::wstring& text, BOOL stripHotKey) noexcept
 {
     CALL_STACK_MESSAGE2("PrepareToolTipText(, %d)", stripHotKey);
-    const size_t tab = text.find(L'\t');
-    if (tab == std::wstring::npos)
-        return TRUE;
-    if (stripHotKey || tab + 1 == text.size())
-    {
-        text.resize(tab);
-        return TRUE;
-    }
     try
     {
-        std::wstring prepared(text, 0, tab);
-        prepared.push_back(L' ');
-        prepared.push_back(L'(');
-        prepared.append(text, tab + 1, std::wstring::npos);
-        prepared.push_back(L')');
-        text.swap(prepared);
+        text = ToolTipFromResource(text, stripHotKey != FALSE); // common/ui/AccessibleSpec.h, shared with Qt
         return TRUE;
     }
     catch (const std::bad_alloc&)
@@ -1085,7 +739,7 @@ BOOL CMainToolBar::FillTII(int tbbeIndex, TLBI_ITEM_INFO2* tii, BOOL fillName)
         TRACE_E("tbbeIndex = " << tbbeIndex);
         return FALSE;
     }
-    if (tbbeIndex != -1 && ToolBarButtons[tbbeIndex].ImageIndex == 0xFFFF)
+    if (tbbeIndex != -1 && MainToolBarButtons[tbbeIndex].ImageIndex == 0xFFFF)
     {
         // old item that was removed in this version
         return FALSE;
@@ -1107,35 +761,35 @@ BOOL CMainToolBar::FillTII(int tbbeIndex, TLBI_ITEM_INFO2* tii, BOOL fillName)
         tii->Style = 0;
         tii->CustomData = tbbeIndex;
         tii->Mask |= TLBI_MASK_IMAGEINDEX;
-        tii->ImageIndex = ToolBarButtons[tbbeIndex].ImageIndex;
+        tii->ImageIndex = MainToolBarButtons[tbbeIndex].ImageIndex;
 
-        if (ToolBarButtons[tbbeIndex].DropDown)
+        if (MainToolBarButtons[tbbeIndex].DropDown)
             tii->Style |= TLBI_STYLE_SEPARATEDROPDOWN;
-        if (ToolBarButtons[tbbeIndex].WholeDropDown)
+        if (MainToolBarButtons[tbbeIndex].WholeDropDown)
             tii->Style |= TLBI_STYLE_WHOLEDROPDOWN | TLBI_STYLE_DROPDOWN;
-        if (ToolBarButtons[tbbeIndex].Check)
+        if (MainToolBarButtons[tbbeIndex].Check)
             tii->Style |= TLBI_STYLE_RADIO;
         switch (Type)
         {
         case mtbtMiddle:
         case mtbtTop:
         {
-            tii->ID = ToolBarButtons[tbbeIndex].ID;
-            tii->Enabler = ToolBarButtons[tbbeIndex].Enabler;
+            tii->ID = ToolBarButtonData(tbbeIndex).ID;
+            tii->Enabler = ToolBarButtonData(tbbeIndex).Enabler;
             break;
         }
 
         case mtbtLeft:
         {
-            tii->ID = ToolBarButtons[tbbeIndex].LeftID;
-            tii->Enabler = ToolBarButtons[tbbeIndex].LeftEnabler;
+            tii->ID = ToolBarButtonData(tbbeIndex).LeftID;
+            tii->Enabler = ToolBarButtonData(tbbeIndex).LeftEnabler;
             break;
         }
 
         case mtbtRight:
         {
-            tii->ID = ToolBarButtons[tbbeIndex].RightID;
-            tii->Enabler = ToolBarButtons[tbbeIndex].RightEnabler;
+            tii->ID = ToolBarButtonData(tbbeIndex).RightID;
+            tii->Enabler = ToolBarButtonData(tbbeIndex).RightEnabler;
             break;
         }
         }
@@ -1144,7 +798,7 @@ BOOL CMainToolBar::FillTII(int tbbeIndex, TLBI_ITEM_INFO2* tii, BOOL fillName)
             if (tii->Name == NULL || tii->NameLen <= 0)
                 return FALSE;
             std::wstring name = LoadStrOwned(
-                ToolBarButtons[tbbeIndex].ToolTipResID);
+                MainToolBarButtons[tbbeIndex].ToolTipResID);
             if (!PrepareToolTipText(name, TRUE) ||
                 name.size() >= static_cast<size_t>(tii->NameLen))
                 return FALSE;
@@ -1220,6 +874,73 @@ BOOL CMainToolBar::Save(std::wstring& data)
     return TRUE;
 }
 
+int CMainToolBar::AccessibleItem(int index) const
+{
+    int found = -1;
+    for (int i = 0; i < Items.Count; i++)
+    {
+        ItemFacts facts;
+        if (GetItemFacts(i, facts) && !facts.separator && (int)facts.customData < TBBE_TERMINATOR && ++found == index)
+            return i;
+    }
+    return -1;
+}
+
+SalAccessibleNode CMainToolBar::AccessibleSelf() const
+{
+    // the top bar, or the middle one between the panels
+    return AccessibleSurface(SalAccessibleRole::ToolBar, LoadStrW(Type == mtbtMiddle ? IDS_ACC_MIDDLETOOLBAR : IDS_ACC_TOPTOOLBAR),
+                             SalAccessibleClientRect(HWindow));
+}
+
+int CMainToolBar::AccessibleChildCount() const
+{
+    int count = 0;
+    while (AccessibleItem(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CMainToolBar::AccessibleChild(int index) const
+{
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts))
+        return SalAccessibleNode();
+    // the tooltip's text (common/ui/AccessibleSpec.h): "Name (Shortcut)"
+    const std::wstring tooltip = ToolTipFromResource(LoadStrW(MainToolBarButtons[facts.customData].ToolTipResID), false);
+    SalAccessibleNode node = AccessibleTooltipButton(tooltip, std::wstring(), LoadStrW(IDS_ACC_PRESS), facts.rect);
+    node.state.unavailable = facts.grayed;
+    return node;
+}
+
+bool CMainToolBar::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: the button's command, unless it is greyed
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts) || facts.grayed || facts.id == 0)
+        return false;
+    PostMessage(HNotifyWindow, WM_COMMAND, MAKEWPARAM(facts.id, 0), (LPARAM)HWindow);
+    return true;
+}
+
+LRESULT CMainToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    if (Type == mtbtTop || Type == mtbtMiddle)
+    {
+        if (uMsg == WM_GETOBJECT)
+        {
+            LRESULT accessible = 0;
+            if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+                return accessible;
+        }
+        else if (uMsg == WM_NCDESTROY)
+        {
+            SalAccessibleWindowGone(HWindow);
+        }
+    }
+    return CToolBar::WindowProc(uMsg, wParam, lParam);
+}
+
 void CMainToolBar::OnGetToolTip(LPARAM lParam)
 {
     CALL_STACK_MESSAGE2("CMainToolBar::OnGetToolTip(0x%IX)", lParam);
@@ -1227,7 +948,7 @@ void CMainToolBar::OnGetToolTip(LPARAM lParam)
     int tbbeIndex = tt->CustomData;
     if (tbbeIndex >= 0 && tbbeIndex < TBBE_TERMINATOR)
     {
-        lstrcpyW(tt->Buffer, LoadStrW(ToolBarButtons[tbbeIndex].ToolTipResID));
+        SalStrCopy(tt->Buffer, LoadStrW(MainToolBarButtons[tbbeIndex].ToolTipResID));
         if (tbbeIndex == TBBE_CLIPBOARD_PASTE)
         {
             CFilesWindow* activePanel = MainWindow != NULL ? MainWindow->GetActivePanel() : NULL;
@@ -1322,6 +1043,8 @@ void CMainToolBar::SetType(CMainToolBarType type)
 // CBottomToolBar
 //
 
+#define BOTTOMTB_TEXT_MAX BottomBarLabelMax // maximum string length for one key (common/ui/BottomBarSpec.h)
+
 namespace
 {
 std::wstring BottomHintDisplayText(const std::wstring& label)
@@ -1329,7 +1052,6 @@ std::wstring BottomHintDisplayText(const std::wstring& label)
     return sally::commands::DisplayActionText(label);
 }
 }
-
 struct CBottomTBData
 {
     DWORD Index;
@@ -1454,8 +1176,8 @@ CBottomToolBar::CBottomToolBar(HWND hNotifyWindow, CObjectOrigin origin)
     CALL_STACK_MESSAGE_NONE
     State = btbsCount;
     Padding.ButtonIconText = 1; // pull text close to icon
-    Padding.IconLeft = 2;       // space before icon
-    Padding.TextRight = 2;      // space after text
+    Padding.IconLeft = BottomBarIconLeft;   // space before icon (common/ui/BottomBarSpec.h)
+    Padding.TextRight = BottomBarTextRight; // space after text
 #if SALLY_BOTTOMBAR_BOLD_LABELS
     UseBoldFont = TRUE;         // bold labels (opt-in; see SALLY_BOTTOMBAR_BOLD_LABELS)
 #endif
@@ -1467,19 +1189,18 @@ CBottomToolBar::CBottomToolBar(HWND hNotifyWindow, CObjectOrigin origin)
 BOOL CBottomToolBar::InitDataResRow(CBottomTBStateEnum state, int textResID)
 {
     CALL_STACK_MESSAGE2("CBottomToolBar::InitDataResRow(, %d)", textResID);
-    const std::wstring text = LoadStrW(textResID);
-    size_t begin = 0;
+    std::vector<std::wstring> labels;
+    if (!BottomBarLabels(LoadStrW(textResID), (std::numeric_limits<int>::max)(), labels))
+    {
+        TRACE_E("Bottom Toolbar resource does not contain exactly 12 items: " << textResID);
+        return FALSE;
+    }
     for (int index = 0; index < 12; ++index)
     {
-        const auto end = text.find(L',', begin);
-        if ((index < 11) != (end != std::wstring::npos))
-        {
-            TRACE_E("Bottom Toolbar resource does not contain exactly 12 items: " << textResID);
-            return FALSE;
-        }
         auto& item = BottomTBData[state][index];
-        item.Text = item.Index == TBBE_TERMINATOR ? std::wstring{} : text.substr(begin, end - begin);
-        if (end != std::wstring::npos) begin = end + 1;
+        if (state <= btbsMenu)
+            item.Index = BottomBarKeyButtons[state][index];
+        item.Text = item.Index == TBBE_TERMINATOR ? std::wstring{} : labels[static_cast<size_t>(index)];
     }
     return TRUE;
 }
@@ -1504,7 +1225,7 @@ void CBottomToolBar::SetFont()
     CToolBar::SetFont();
     // Leave a real gap between the key cap and its label. It was 1px ("pull text close
     // to icon"), which renders as "F1Help"; the reference build clearly separates the two.
-    Padding.ButtonIconText = (WORD)(FontHeight / 4 > 3 ? FontHeight / 4 : 3);
+    Padding.ButtonIconText = (WORD)BottomBarLabelGap(FontHeight); // common/ui/BottomBarSpec.h
     SetMaxItemWidths();
 }
 
@@ -1540,7 +1261,7 @@ BOOL CBottomToolBar::SetMaxItemWidths()
         if (current.right > maxWidth) maxWidth = current.right;
         // The cap is now font-sized, so use the real image width and the gap above
         // instead of the old hard-coded 17px glyph and 1px separator.
-        maxWidth = (std::min)(0xffff, 3 + ImageWidth + Padding.ButtonIconText + maxWidth + 3);
+        maxWidth = (std::min)(0xffff, BottomBarItemWidth(ImageWidth, Padding.ButtonIconText, maxWidth));
         TLBI_ITEM_INFO2 tii;
         tii.Mask = TLBI_MASK_WIDTH;
         tii.Width = static_cast<WORD>(maxWidth);
@@ -1612,8 +1333,8 @@ BOOL CBottomToolBar::SetState(CBottomTBStateEnum state)
         HintTexts[i] = empty ? std::wstring{} : BottomTBData[state][i].Text;
         if (!empty && btIndex != TBBE_TERMINATOR)
         {
-            tii.ID = ToolBarButtons[btIndex].ID;
-            tii.Enabler = ToolBarButtons[btIndex].Enabler;
+            tii.ID = ToolBarButtonData(btIndex).ID;
+            tii.Enabler = ToolBarButtonData(btIndex).Enabler;
         }
         // Native menu navigation has priority. Ordinary rows use exactly the
         // keyboard resolver, including explicit suppression and plugin actions.
@@ -1639,7 +1360,7 @@ BOOL CBottomToolBar::SetState(CBottomTBStateEnum state)
                     {
                         const auto& candidate = BottomTBData[row][key];
                         if (candidate.Index != TBBE_TERMINATOR &&
-                            host->ActionForCommand(ToolBarButtons[candidate.Index].ID) == resolved.ActionId)
+                            host->ActionForCommand(ToolBarButtonData(candidate.Index).ID) == resolved.ActionId)
                             HintTexts[i] = candidate.Text;
                     }
                 if (HintTexts[i].empty() && action) HintTexts[i] = BottomHintDisplayText(host->Label(*action));
@@ -1669,6 +1390,84 @@ BOOL CBottomToolBar::SetState(CBottomTBStateEnum state)
     }
 
     return TRUE;
+}
+
+int CBottomToolBar::AccessibleItem(int index) const
+{
+    int found = -1;
+    for (int i = 0; i < Items.Count; i++)
+    {
+        ItemFacts facts;
+        // a key with an action of the bindings (SetState: marked TBBE_TERMINATOR) or with a button's command
+        if (GetItemFacts(i, facts) && !facts.text.empty() &&
+            (i < 12 && !ActionIds[i].empty() || (int)facts.customData < TBBE_TERMINATOR) && ++found == index)
+            return i;
+    }
+    return -1;
+}
+
+SalAccessibleNode CBottomToolBar::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::ToolBar, LoadStrW(IDS_ACC_BOTTOMTOOLBAR),
+                             SalAccessibleClientRect(HWindow));
+}
+
+int CBottomToolBar::AccessibleChildCount() const
+{
+    int count = 0;
+    while (AccessibleItem(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CBottomToolBar::AccessibleChild(int index) const
+{
+    ItemFacts facts;
+    const int item = AccessibleItem(index);
+    if (!GetItemFacts(item, facts))
+        return SalAccessibleNode();
+    if (item < 12 && !ActionIds[item].empty())
+    {
+        // as its tooltip (OnGetToolTip): the action's label, its keys
+        SalAccessibleNode node = AccessibleToolBarButton(facts.text, std::wstring(), LoadStrW(IDS_ACC_PRESS), facts.grayed, facts.rect);
+        if (MainWindow && MainWindow->HWindow == HNotifyWindow)
+        {
+            auto& host = sally::commands::MainActions(*MainWindow);
+            const auto generation = host.Generation();
+            if (const auto action = generation ? generation->Catalogue->Find(ActionIds[item]) : nullptr)
+                node.description = BottomHintDisplayText(host.Label(*action));
+            node.keyboardShortcut = host.ShortcutText(ActionIds[item], HintContext);
+        }
+        return node;
+    }
+    return AccessibleToolBarButton(facts.text, LoadStrW(MainToolBarButtons[facts.customData].ToolTipResID),
+                                   LoadStrW(IDS_ACC_PRESS), facts.grayed, facts.rect);
+}
+
+bool CBottomToolBar::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: the key's command, unless it is greyed
+    ItemFacts facts;
+    const int item = AccessibleItem(index);
+    if (!GetItemFacts(item, facts) || facts.grayed || facts.id == 0)
+        return false;
+    PostItemCommand(item);
+    return true;
+}
+
+LRESULT CBottomToolBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible = 0;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
+    return CToolBar::WindowProc(uMsg, wParam, lParam);
 }
 
 void CBottomToolBar::PostItemCommand(int index)
@@ -1723,7 +1522,7 @@ void CBottomToolBar::OnGetToolTip(LPARAM lParam)
     int tbbeIndex = tt->CustomData;
     if (tbbeIndex >= 0 && tbbeIndex < TBBE_TERMINATOR)
     {
-        lstrcpyW(tt->Buffer, LoadStrW(ToolBarButtons[tbbeIndex].ToolTipResID));
+        SalStrCopy(tt->Buffer, LoadStrW(MainToolBarButtons[tbbeIndex].ToolTipResID));
         PrepareToolTipTextForAbiBuffer(tt->Buffer, TOOLTIP_TEXT_MAX, TRUE);
     }
 }

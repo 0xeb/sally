@@ -11,7 +11,7 @@
 #include "dialogs.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 LRESULT Dispatch7ZipProgress(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, CSalamanderForOperationsAbstract* operations)
 {
@@ -50,7 +50,7 @@ LRESULT Dispatch7ZipProgress(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
             {
                 return 1;
             }
-            ::CloseHandle(file);
+            gFileSystem->CloseFileHandle(file);
             return 0;
         }
 
@@ -182,8 +182,8 @@ HRESULT LaunchAndDo7ZipTask(CSalamanderForOperationsAbstract* operations, LPTHRE
             // Thread exited
             DWORD exitCode;
 
-            GetExitCodeThread(hThread, &exitCode);
-            CloseHandle(hThread);
+            SalGetExitCodeThread(hThread, &exitCode);
+            SalCloseThread(hThread);
             return exitCode; // Our thread body func returns HRESULT
         }
 

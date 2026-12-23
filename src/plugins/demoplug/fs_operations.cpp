@@ -82,7 +82,7 @@ BOOL CDeleteProgressDlg::GetWantCancel()
     }
 
     // repaint changed data (text + progress bars) every 100 ms
-    DWORD ticks = GetTickCount();
+    DWORD ticks = SalGetTickCount();
     if (ticks - LastTickCount > 100)
     {
         LastTickCount = ticks;
@@ -430,7 +430,7 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
     const BOOL isRootPath = Path.length() <= rootPath.length();
     std::wstring searchPath(Path);
     SPLSalPathAppendOwned(searchPath, L"*.*");
-    HANDLE find = HANDLES_Q(FindFirstFileW(searchPath.c_str(), &data));
+    HANDLE find = HANDLES_Q(gFileSystem->FindFirstFile(searchPath.c_str(), &data));
 
     if (find == INVALID_HANDLE_VALUE)
     {
@@ -507,11 +507,11 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
             {
                 if (!SHGetFileInfoW(itemPath.c_str(), 0, &shfi, sizeof(shfi), SHGFI_TYPENAME))
                 {
-                    lstrcpyW(shfi.szTypeName, L"(error)");
+                    SalStrCopy(shfi.szTypeName, L"(error)");
                 }
             }
             else
-                lstrcpyW(shfi.szTypeName, L"Go to Upper Directory");
+                SalStrCopy(shfi.szTypeName, L"Go to Upper Directory");
 
             CFSData* extData;
             extData = new CFSData(data.ftCreationTime, data.ftLastAccessTime, shfi.szTypeName);
@@ -546,7 +546,7 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
             ERR_2:
                 TRACE_E("Low memory");
                 dir->Clear(pluginData);
-                HANDLES(FindClose(find));
+                HANDLES(gFileSystem->CloseFind(find).success);
                 FatalError = TRUE;
             ERR_3:
                 delete pluginData;
@@ -576,9 +576,9 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
     }
     //end j.r.
 */
-        if (!FindNextFileW(find, &data))
+        if (!gFileSystem->FindNextFile(find, &data))
         {
-            HANDLES(FindClose(find));
+            HANDLES(gFileSystem->CloseFind(find).success);
             break; // end of enumeration
         }
     }
@@ -941,7 +941,7 @@ BOOL CPluginFSInterface::QuickRenameOwned(const wchar_t* fsName, int mode, HWND 
     std::wstring nameTo(Path);
     SPLSalPathAppendOwned(nameFrom, file.Name);
     SPLSalPathAppendOwned(nameTo, newName.c_str());
-    if (!MoveFileW(nameFrom.c_str(), nameTo.c_str()))
+    if (!gFileSystem->MoveFile(nameFrom.c_str(), nameTo.c_str()).success)
     {
         // (overwriting is not handled here; treat it as an error as well)
         SalamanderGeneral->SalMessageBox(parent, SPLGetErrorTextOwned(SalamanderGeneral, GetLastError()).c_str(),
@@ -1207,16 +1207,16 @@ CPluginFSInterface::ViewFile(const wchar_t* fsName, HWND parent,
     if (!fileExists) // preparing the file copy (download) is necessary
     {
         const wchar_t* name = uniqueFileName.c_str() + fsNameLen + 1;
-        if (CopyFileW(name, tmpFileName, TRUE)) // the copy succeeded
+        if (gFileSystem->CopyFile(name, tmpFileName, true).success) // the copy succeeded
         {
             newFileOK = TRUE; // if determining the file size fails, newFileSize stays zero (not too important)
-            HANDLE hFile = HANDLES_Q(CreateFileW(tmpFileName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+            HANDLE hFile = HANDLES_Q(gFileSystem->CreateFile(tmpFileName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                                  NULL, OPEN_EXISTING, 0, NULL));
             if (hFile != INVALID_HANDLE_VALUE)
             { // ignore errors; the exact file size is not essential
                 DWORD err;
                 SalamanderGeneral->SalGetFileSize(hFile, newFileSize, err); // ignore errors
-                HANDLES(CloseHandle(hFile));
+                gFileSystem->CloseFileHandle(hFile);
             }
         }
         else // copy (download) failed
@@ -1287,9 +1287,9 @@ CPluginFSInterface::Delete(const wchar_t* fsName, int mode, HWND parent, int pan
         SetForegroundWindow(delDlg.HWindow);
 
         delDlg.Set(L"reading directory tree...", 0, FALSE);
-        Sleep(1500); // simulate activity
+        SalSleep(1500); // simulate activity
         delDlg.Set(L"preparing data...", 0, FALSE);
-        Sleep(500); // simulate activity
+        SalSleep(500); // simulate activity
 
         int i;
         for (i = 0; i <= 1000; i++)
@@ -1297,14 +1297,14 @@ CPluginFSInterface::Delete(const wchar_t* fsName, int mode, HWND parent, int pan
             if (delDlg.GetWantCancel())
             {
                 delDlg.Set(L"canceling operation...", i, FALSE);
-                Sleep(500); // simulate the "cancel" action
+                SalSleep(500); // simulate the "cancel" action
                 break;
             }
 
             const std::wstring fileName = SPLFormatStringOwned(L"filename_%d.test", i);
             delDlg.Set(fileName.c_str(), i, TRUE); // delayedPaint == TRUE so we do not slow things down
 
-            Sleep(20); // simulate activity
+            SalSleep(20); // simulate activity
         }
         retSuccess = (i > 1000);
 
@@ -1747,7 +1747,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
             // exists, such as native FTP transfers, the plugin should handle it here).
 
             wchar_t* targetData = targetPath.data();
-            if ((userPart - targetData) - 1 == lstrlenW(fsName) &&
+            if ((userPart - targetData) - 1 == SalStrLen(fsName) &&
                 SalamanderGeneral->StrNICmp(targetData, fsName, (int)(userPart - targetData) - 1) == 0)
             { // this is DFS (otherwise let Salamander handle it normally)
                 CDFSPathError err;
@@ -1760,7 +1760,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                     std::wstring rootPath;
                     SPLGetRootPathOwned(SalamanderGeneral, userPart, rootPath);
                     rootLen = (int)rootPath.size();
-                    int userPartLen = lstrlenW(userPart);
+                    int userPartLen = SalStrLen(userPart);
                     if (userPartLen < rootLen)
                         rootLen = userPartLen;
                 }
@@ -1780,7 +1780,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                 userPart = targetData + userPartOffset;
 
                 // trim any superfluous trailing backslash
-                int l = lstrlenW(userPart);
+                int l = SalStrLen(userPart);
                 BOOL backslashAtEnd = l > 0 && userPart[l - 1] == L'\\';
                 if (l > 1 && userPart[1] == L':') // a drive path such as "c:\path"
                 {
@@ -1817,7 +1817,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
 
                 // Determine how much of the path exists (split it into existing and non-existing parts)
                 HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-                wchar_t* end = targetData + lstrlenW(targetData);
+                wchar_t* end = targetData + SalStrLen(targetData);
                 wchar_t* afterRoot = userPart + rootLen;
                 wchar_t lastChar = 0;
                 BOOL pathIsDir = TRUE;
@@ -2042,7 +2042,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
             case PATH_TYPE_FS:
             {
                 userPart = secondPart;
-                if ((userPart - targetData) - 1 == lstrlenW(fsName) &&
+                if ((userPart - targetData) - 1 == SalStrLen(fsName) &&
                     SalamanderGeneral->StrNICmp(targetData, fsName, (int)(userPart - targetData) - 1) == 0)
                 { // je to DFS
                     diskPath = FALSE;
@@ -2120,7 +2120,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
     BOOL targetPathChanged = FALSE;          // TRUE if the target path changed
     BOOL subdirsOfTargetPathChanged = FALSE; // TRUE if target subdirectories changed as well
 
-    HANDLE fileLock = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
+    HANDLE fileLock = SalCreateEvent(true, false);
     if (fileLock == NULL)
     {
         DWORD err = GetLastError();
@@ -2181,7 +2181,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                         // (the ConfirmOnFileOverwrite and ConfirmOnSystemHiddenFileOverwrite flags apply)
                         while (1)
                         {
-                            if (!CopyFileW(sourceName.c_str(), targetName.c_str(), TRUE))
+                            if (!gFileSystem->CopyFile(sourceName.c_str(), targetName.c_str(), true).success)
                             {
                                 const DWORD copyError = GetLastError();
                                 if (!skipAllErrors)
@@ -2228,7 +2228,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                             std::wstring tmpName2W;
                             if (SPLSalGetTempFileNameOwned(SalamanderGeneral, NULL, L"DFS", tmpName2W, TRUE, NULL))
                             {
-                                if (CopyFileW(targetName.c_str(), tmpName2W.c_str(), FALSE))
+                                if (gFileSystem->CopyFile(targetName.c_str(), tmpName2W.c_str(), false).success)
                                 {
                                     BOOL alreadyExists;
                                     if (!SalamanderGeneral->MoveFileToCache(dfsSourceName.c_str(), f->Name, NULL, tmpName2W.c_str(),
@@ -2244,7 +2244,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                                 {
                                     // clear the read-only attribute so the temporary copy can be deleted
                                     SalamanderGeneral->ClearReadOnlyAttr(tmpName2W.c_str());
-                                    DeleteFileW(tmpName2W.c_str());
+                                    gFileSystem->DeleteFile(tmpName2W.c_str());
                                 }
                             }
                             else
@@ -2278,7 +2278,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                         // (the ConfirmOnFileOverwrite and ConfirmOnSystemHiddenFileOverwrite flags apply)
                         while (1)
                         {
-                            if (!CopyFileW(tmpName, targetName.c_str(), TRUE))
+                            if (!gFileSystem->CopyFile(tmpName, targetName.c_str(), true).success)
                             {
                                 const DWORD copyError = GetLastError();
                                 if (!skipAllErrors)
@@ -2326,7 +2326,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
                         {
                             // allow deletion of read-only items
                             SalamanderGeneral->ClearReadOnlyAttr(sourceName.c_str(), f->Attr);
-                            if (!DeleteFileW(sourceName.c_str()))
+                            if (!gFileSystem->DeleteFile(sourceName.c_str()).success)
                             {
                                 const DWORD deleteError = GetLastError();
                                 if (!skipAllErrors)
@@ -2394,7 +2394,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromFSOwned(
         if (!success || focused || f == NULL)
             break;
     }
-    HANDLES(CloseHandle(fileLock));
+    SalCloseEvent(fileLock);
 
     // change on the source path 'Path' (mainly for move operations)
     if (sourcePathChanged)
@@ -2503,7 +2503,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
             std::wstring rootPath;
             SPLGetRootPathOwned(SalamanderGeneral, userPart, rootPath);
             rootLen = (int)rootPath.size();
-            int userPartLen = lstrlenW(userPart);
+            int userPartLen = SalStrLen(userPart);
             if (userPartLen < rootLen)
                 rootLen = userPartLen;
         }
@@ -2525,7 +2525,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
         userPart = targetData + userPartOffset;
 
         // trim the redundant backslash
-        int l = lstrlenW(userPart);
+        int l = SalStrLen(userPart);
         BOOL backslashAtEnd = l > 0 && userPart[l - 1] == L'\\';
         if (l > 1 && userPart[1] == L':') // path type "c:\path"
         {
@@ -2559,7 +2559,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
 
         // detect how much of the path already exists (split into existing and non-existing segments)
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-        wchar_t* end = targetData + lstrlenW(targetData);
+        wchar_t* end = targetData + SalStrLen(targetData);
         wchar_t* afterRoot = userPart + rootLen;
         wchar_t lastChar = 0;
         BOOL pathIsDir = TRUE;
@@ -2773,7 +2773,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
                 // (the ConfirmOnFileOverwrite and ConfirmOnSystemHiddenFileOverwrite flags apply)
                 while (1)
                 {
-                    if (!CopyFileW(sourceName.c_str(), targetName.c_str(), TRUE))
+                    if (!gFileSystem->CopyFile(sourceName.c_str(), targetName.c_str(), true).success)
                     {
                         if (!skipAllErrors)
                         {
@@ -2818,7 +2818,7 @@ BOOL CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(
                         // allow deletion of read-only items
                         SalamanderGeneral->ClearReadOnlyAttr(sourceName.c_str(), attr);
 
-                        if (!DeleteFileW(sourceName.c_str()))
+                        if (!gFileSystem->DeleteFile(sourceName.c_str()).success)
                         {
                             if (!skipAllErrors)
                             {

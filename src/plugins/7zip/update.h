@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 // #include "../Format/Common/ArchiveInterface.h"
 #include "7za/CPP/7zip/IPassword.h"
 #include "7za/CPP/Common/MyCom.h"
@@ -43,20 +45,20 @@ public:
 public:
 
   // IProgress
-  STDMETHOD(SetTotal)(UINT64 size);
-  STDMETHOD(SetCompleted)(const UINT64 *completeValue);
+  STDMETHOD(SetTotal)(UINT64 size) Z7_COM7F_E;
+  STDMETHOD(SetCompleted)(const UINT64 *completeValue) Z7_COM7F_E;
 
   // IUpdateCallback
-  STDMETHOD(EnumProperties)(IEnumSTATPROPSTG **enumerator);  
-  STDMETHOD(GetUpdateItemInfo)(UINT32 index, INT32 *newData, INT32 *newProperties, UINT32 *indexInArchive);
+  STDMETHOD(EnumProperties)(IEnumSTATPROPSTG **enumerator) Z7_COM7F_E;  
+  STDMETHOD(GetUpdateItemInfo)(UINT32 index, INT32 *newData, INT32 *newProperties, UINT32 *indexInArchive) Z7_COM7F_E;
 
-  STDMETHOD(GetProperty)(UINT32 index, PROPID propID, PROPVARIANT *value);
+  STDMETHOD(GetProperty)(UINT32 index, PROPID propID, PROPVARIANT *value) Z7_COM7F_E;
 
-  STDMETHOD(GetStream)(UINT32 index, IInStream **inStream);
+  STDMETHOD(GetStream)(UINT32 index, IInStream **inStream) Z7_COM7F_E;
   
-  STDMETHOD(SetOperationResult)(INT32 operationResult);
+  STDMETHOD(SetOperationResult)(INT32 operationResult) Z7_COM7F_E;
 
-  STDMETHOD(CryptoGetTextPassword2)(INT32 *passwordIsDefined, BSTR *password);
+  STDMETHOD(CryptoGetTextPassword2)(INT32 *passwordIsDefined, BSTR *password) Z7_COM7F_E;
 
 private:
 //  UString SourcePath;
@@ -114,31 +116,31 @@ public:
 
     // IProgress
     STDMETHOD(SetTotal)
-    (UInt64 size);
+    (UInt64 size) Z7_COM7F_E;
     STDMETHOD(SetCompleted)
-    (const UInt64* completeValue);
+    (const UInt64* completeValue) Z7_COM7F_E;
 
     // IUpdateCallback
     STDMETHOD(EnumProperties)
-    (IEnumSTATPROPSTG** enumerator);
+    (IEnumSTATPROPSTG** enumerator) Z7_COM7F_E;
     STDMETHOD(GetUpdateItemInfo)
     (UInt32 index,
-     Int32* newData, Int32* newProperties, UInt32* indexInArchive);
+     Int32* newData, Int32* newProperties, UInt32* indexInArchive) Z7_COM7F_E;
     STDMETHOD(GetProperty)
-    (UInt32 index, PROPID propID, PROPVARIANT* value);
+    (UInt32 index, PROPID propID, PROPVARIANT* value) Z7_COM7F_E;
     STDMETHOD(GetStream)
-    (UInt32 index, ISequentialInStream** inStream);
+    (UInt32 index, ISequentialInStream** inStream) Z7_COM7F_E;
     STDMETHOD(SetOperationResult)
-    (Int32 operationResult);
+    (Int32 operationResult) Z7_COM7F_E;
 
     STDMETHOD(GetVolumeSize)
-    (UInt32 index, UInt64* size);
+    (UInt32 index, UInt64* size) Z7_COM7F_E;
     STDMETHOD(GetVolumeStream)
-    (UInt32 index, ISequentialOutStream** volumeStream);
+    (UInt32 index, ISequentialOutStream** volumeStream) Z7_COM7F_E;
 
     // ICryptoGetTextPassword2
     STDMETHOD(CryptoGetTextPassword2)
-    (Int32* passwordIsDefined, BSTR* password);
+    (Int32* passwordIsDefined, BSTR* password) Z7_COM7F_E;
 
     const UString& GetProcessedFile() const { return ProcessedFileName; }
     CQuadWord& GetTotalSize() { return Total; }
@@ -151,7 +153,7 @@ public:
     UString ProcessedFileName;
 
     // synchronization for calls
-    CRITICAL_SECTION CSUpdate;
+    CSalLock CSUpdate;
 
     TIndirectArray<CFileItem>* FileItems;
     TIndirectArray<CArchiveItem>* ArchiveItems;

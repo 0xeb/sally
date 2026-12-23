@@ -3,13 +3,10 @@
 
 #include "IRegistry.h"
 #include "Win32EarlyStartupRegistry.h"
-// handles.h declares CreateMappedBitmap using COLORMAP/LPCOLORMAP, which <windows.h> alone does
-// not define - that type lives in commctrl.h. Every other includer of handles.h gets it
-// transitively via precomp.h's own #include <commctrl.h>; this file has no precomp.h, so it must
-// pull it in directly.
 #include <commctrl.h>
 #include "handles.h"
 #include <shlwapi.h>
+#pragma comment(lib, "shlwapi.lib")
 
 #include <cstring>
 #include <limits>
@@ -68,18 +65,6 @@ RegistryResult ReadRegistryValueDynamic(HKEY key, const wchar_t* valueName,
     }
 }
 
-// RegQueryValueEx does NOT guarantee that a REG_SZ / REG_EXPAND_SZ / REG_MULTI_SZ value comes back
-// NUL-terminated - the terminator is only present if whoever wrote the value counted it in cbData,
-// and writers that do not are both legal and common (a self-registering shell handler passing
-// lstrlenW(name) * sizeof(wchar_t) is the classic one). Every caller here treats the result as a C
-// string, so an unterminated value sends them scanning off the end of the buffer; that is how the
-// icon-overlay handler list came to build its description out of whatever followed a stack array.
-//
-// reglib's SalRegQueryValueEx existed for exactly this reason and the wide facade replaced it
-// without carrying the guarantee over. This restores that contract in wchar_t units: append the
-// terminator(s) when there is room, otherwise report the enlarged requirement with ERROR_MORE_DATA
-// rather than hand back a truncated string. A size query is left exactly as the registry reports
-// it - see the comment on that arm.
 LONG EnsureRegStringTerminator(HKEY key, DWORD type, void* data, DWORD capacity,
                                DWORD& dataSize, LONG result)
 {
@@ -89,17 +74,9 @@ LONG EnsureRegStringTerminator(HKEY key, DWORD type, void* data, DWORD capacity,
     const DWORD unit = static_cast<DWORD>(sizeof(wchar_t));
     const DWORD terminators = type == REG_MULTI_SZ ? 2u : 1u;
 
-    // HKEY_PERFORMANCE_DATA reports sizes by a different rule and must not be second-guessed.
     if (key == HKEY_PERFORMANCE_DATA)
         return result;
 
-    // A size QUERY reports what the registry holds, exactly - Win32RegistryIntegration's
-    // RawValueTransferPreservesTypeSizeAndBytes pins that fidelity, and inflating it would make
-    // every honest caller allocate two bytes it does not need and believe the value is longer than
-    // it is. The terminator is added on the READ instead: an unterminated value that fills the
-    // caller's buffer comes back as ERROR_MORE_DATA with the enlarged requirement below, which is
-    // the retry every registry caller already implements. ERROR_MORE_DATA is inflated here because
-    // that number IS the allocation the caller is about to make.
     if (result == ERROR_MORE_DATA)
     {
         if (dataSize <= (std::numeric_limits<DWORD>::max)() - terminators * unit)
@@ -109,9 +86,6 @@ LONG EnsureRegStringTerminator(HKEY key, DWORD type, void* data, DWORD capacity,
     if (result != ERROR_SUCCESS || data == nullptr)
         return result;
 
-    // Work in whole wchar_t units. A string value whose byte count is not a multiple of
-    // sizeof(wchar_t) is malformed; round DOWN to the last complete character rather than trust a
-    // straddling half of one.
     const BYTE* const bytes = static_cast<const BYTE*>(data);
     const DWORD units = dataSize / unit;
     auto unitIsZero = [bytes, unit](DWORD index) {
@@ -162,13 +136,6 @@ public:
         outKey = key;
         return RegistryResult::Ok();
     }
-    // These must go through HANDLES()/HANDLES_Q(), not raw RegOpenKeyExW/
-    // RegCreateKeyExW/RegCloseKey - CloseKey(HKEY) (regwork.cpp's CloseKeyAux, the only close path
-    // callers of OpenKeyW/CreateKeyW have - there is no CloseKeyW) closes through the HANDLES-
-    // tracked path. A handle opened here untracked and closed there produced a genuine "Handle not
-    // found" error box (handles.cpp's CheckClose) on every config load/save, since the tracked
-    // table never saw the open. Tracking the open here, not skipping the track on the close side,
-    // matches every other registry helper in this codebase (regwork.cpp's OpenKeyAux/CreateKeyAux).
     RegistryResult OpenKeyRead(HKEY root, const wchar_t* subKey, HKEY& outKey) override
     {
         LONG res = HANDLES_Q(RegOpenKeyExW(root, subKey, 0, KEY_READ, &outKey));
@@ -203,7 +170,6 @@ public:
 
     RegistryResult DeleteKeyRecursive(HKEY root, const wchar_t* subKey) override
     {
-        // Use RegDeleteTreeW if available (Vista+), otherwise manual recursion
         LONG res = RegDeleteTreeW(root, subKey);
         return res == ERROR_SUCCESS ? RegistryResult::Ok() : RegistryResult::Error(res);
     }
@@ -405,6 +371,74 @@ public:
         return RegistryResult::Ok();
     }
 
+    RegistryResult EnumSubKeyAt(HKEY key, DWORD index, std::wstring& name) override
+    {
+        try
+        {
+            for (;;)
+            {
+                DWORD maximumLength = 0;
+                LONG res = RegQueryInfoKeyW(key, nullptr, nullptr, nullptr, nullptr, &maximumLength, nullptr,
+                                            nullptr, nullptr, nullptr, nullptr, nullptr);
+                if (res != ERROR_SUCCESS)
+                    return RegistryResult::Error(res);
+                if (maximumLength == MAXDWORD)
+                    return RegistryResult::Error(ERROR_FILENAME_EXCED_RANGE);
+                std::vector<wchar_t> buffer(static_cast<size_t>(maximumLength) + 1, L'\0');
+                DWORD length = static_cast<DWORD>(buffer.size());
+                res = RegEnumKeyExW(key, index, buffer.data(), &length, nullptr, nullptr, nullptr, nullptr);
+                if (res == ERROR_MORE_DATA)
+                    continue;
+                if (res != ERROR_SUCCESS)
+                    return RegistryResult::Error(res);
+                name.assign(buffer.data(), length);
+                return RegistryResult::Ok();
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+            return RegistryResult::Error(ERROR_NOT_ENOUGH_MEMORY);
+        }
+    }
+
+    RegistryResult EnumValueAt(HKEY key, DWORD index, std::wstring& name,
+                               DWORD* type, void* data, DWORD* dataSize) override
+    {
+        try
+        {
+            for (;;)
+            {
+                DWORD maximumLength = 0;
+                LONG res = RegQueryInfoKeyW(key, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                            nullptr, &maximumLength, nullptr, nullptr, nullptr);
+                if (res != ERROR_SUCCESS)
+                    return RegistryResult::Error(res);
+                if (maximumLength == MAXDWORD)
+                    return RegistryResult::Error(ERROR_FILENAME_EXCED_RANGE);
+                std::vector<wchar_t> buffer(static_cast<size_t>(maximumLength) + 1, L'\0');
+                DWORD length = static_cast<DWORD>(buffer.size());
+                res = RegEnumValueW(key, index, buffer.data(), &length, nullptr, type,
+                                    static_cast<BYTE*>(data), dataSize);
+                if (res == ERROR_MORE_DATA && data == nullptr)
+                    continue;
+                if (res != ERROR_SUCCESS)
+                    return RegistryResult::Error(res);
+                name.assign(buffer.data(), length);
+                return RegistryResult::Ok();
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+            return RegistryResult::Error(ERROR_NOT_ENOUGH_MEMORY);
+        }
+    }
+
+    RegistryResult CopyTree(HKEY sourceRoot, const wchar_t* sourceSubKey, HKEY target) override
+    {
+        LONG res = static_cast<LONG>(SHCopyKeyW(sourceRoot, sourceSubKey, target, 0));
+        return res == ERROR_SUCCESS ? RegistryResult::Ok() : RegistryResult::Error(res);
+    }
+
     RegistryResult EnumValues(HKEY key, std::vector<std::wstring>& valueNames) override
     {
         valueNames.clear();
@@ -462,7 +496,6 @@ public:
     }
 };
 
-// Global instance
 static Win32Registry g_win32Registry;
 IRegistry* gRegistry = &g_win32Registry;
 

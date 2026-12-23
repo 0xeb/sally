@@ -2,12 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#ifndef SALLY_MD5_STANDALONE
 #include "precomp.h" // include is only for compilability in Salamander
+#else
+#ifndef TRACE_E
+#define TRACE_E(x) ((void)0)
+#endif
+#endif
 
-//#include <assert.h>
-//#include <string.h>
-//#include <iostream.h>
-
+#include <cstring>
 #include "md5.h"
 
 // MD5 simple initialization method

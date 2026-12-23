@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <algorithm>
@@ -16,8 +17,6 @@ namespace sally::configuration
         int FooterHeight;
     };
 
-    // The navigation column must leave usable space for the page. Actions wrap
-    // together when their translated captions/font no longer fit one row.
     inline PropertyLayout FitPropertyLayout(int clientWidth, int preferredNavigation,
                                             int buttonCount, int buttonWidth, int buttonHeight,
                                             int buttonGap, int marginX, int marginY, int gripWidth, int textHeight = 0)
@@ -33,8 +32,6 @@ namespace sally::configuration
                 rows * buttonHeight + (rows - 1) * buttonGap + 2 * marginY};
     }
 
-    // Saved heights are outer pixels. A preferred viewport is independent of
-    // oversized page content; only the true drag minimum constrains a saved size.
     inline int FitOpeningHeight(unsigned long saved, int preferred, int minimum, int workArea)
     {
         const auto requested = saved == 0 ? static_cast<unsigned long>((std::max)(0, preferred)) : saved;
@@ -49,8 +46,6 @@ namespace sally::configuration
         bool Horizontal, Vertical;
     };
 
-    // Measure without moving controls or changing live scrollbar ranges. Starting
-    // with no bars finds the least fixed point, including after a narrow->wide resize.
     template<class Measure>
     ViewportLayout FitPageViewport(PageExtent outer, PageExtent bars, Measure measure)
     {
@@ -73,4 +68,4 @@ namespace sally::configuration
     {
         return (std::max)(0, (std::min)(preferred, (std::max)(0, available) * 2 / 3));
     }
-} // namespace sally::configuration
+}

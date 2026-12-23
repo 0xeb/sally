@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Nie je možné otvoriť súbor.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Nešpecifikovaná chyba.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Extrahovanie CHM archívu", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Chyba extrahovania súboru.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Nie je možné pracovať s týmto súborom.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prehliada a extrahuje CHM súbory.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Nie je možné vytvoriť dočasný adresár.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Nie je možné odstrániť dočasný súbor.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Neznámy formát súboru alebo neplatný CHM obraz.\n\nAk ste si istý, že je to platný CHM obraz, založte prosím issue na https://github.com/0xeb/sally/issues a pomôžete nám s podporou tohto formátu.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Nie je možné otvoriť tento súbor.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Vytvorenie dočasného súboru zlyhalo.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Nie je možné nastaviť atribúty súboru.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Nie je možné vytvoriť adresár '%s'.", "translated": true},
+    "IDS_YES": {"text": "Áno", "translated": true},
+    "IDS_NO": {"text": "Nie", "translated": true},
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_WARNING": {"text": "Upozornenie", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Interná chyba pluginu.", "translated": true},
+    "IDS_READERROR": {"text": "Chyba čítania", "translated": true},
+    "IDS_WRITEERROR": {"text": "Chyba zápisu", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Neplatné číslo.", "translated": true},
+    "IDS_CANCELOPER": {"text": "zrušenie operácie, čakajte prosím...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB knižnica Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

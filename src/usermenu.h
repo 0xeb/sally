@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "common/SalLock.h"
 #include "common/UserMenuConditions.h"
 
 #define USRMNUARGS_MAXLEN 32772    // buffer size (+1 versus max string length) (=32776 (Vista/Win7 via .bat) - 5 ("C:\\a ") + 1)
@@ -47,7 +48,7 @@ class CUserMenuIconBkgndReader
 protected:
     BOOL SysColorsChanged; // helper variable to detect system color changes since config dialog opened
 
-    CRITICAL_SECTION CS;       // critical section for object data access
+    CSalLock CS;       // critical section for object data access
     DWORD IconReaderThreadUID; // generator of unique thread IDs for icon reading
     BOOL CurIRThreadIDIsValid; // TRUE = thread is running and CurIRThreadID is valid
     DWORD CurIRThreadID;       // unique thread ID (see IconReaderThreadUID) reading icons for current user-menu version

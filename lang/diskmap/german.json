@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "DiskMap", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Zeigt eine strukturelle Abbildung der Dateien eines Laufwerks an.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "Über DiskMap Plugin", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "&DiskMap anzeigen", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Möchten Sie DiskMap beenden?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Diese Meldung nicht wieder anzeigen und DiskMap ohne zu fragen beenden", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "DiskMap", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "DiskMap - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Suche nach Dateien...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...um abzubrechen, ESC drücken", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Größe:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Dateien:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Verzeichnisse:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Dateisuche abgebrochen...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...um die Ansicht zu aktualisieren, Strg+R drücken", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Log", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Typ", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Text", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Datei oder Verzeichnis", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Informationen", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Warnung", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Fehler", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Fokus im Dateifenster", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "Ve&rgrößern", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "Ver&kleinern", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "Im &Dateifenster öffnen", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "&Verzeichnis wechseln", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Erstellt am:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Geändert am:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Letzter Zugriff:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Dateigröße:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Tasächliche Größe:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Größe auf Datenträger:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Dateien:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Verzeichnisse:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "Bytes", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "Byte", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "Bytes", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Nichts anzuzeigen...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...dieser Ordner enthält keine Dateien zum Abbilden", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Öffn&en", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Im Datei&manager anzeigen", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Im Finder &zeigen", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "&Pfad kopieren", "translated": true},
+    "4000": {"text": "Datei öffnen", "translated": true},
+    "4001": {"text": "Fokus im Dateifenster", "translated": true},
+    "4002": {"text": "Abbrechen", "translated": true},
+    "4003": {"text": "Aktualisieren", "translated": true},
+    "4004": {"text": "Beenden", "translated": true},
+    "4005": {"text": "Vergrößern", "translated": true},
+    "4006": {"text": "Verkleinern", "translated": true},
+    "4007": {"text": "Originalgröße", "translated": true},
+    "4008": {"text": "Protokollfenster...", "translated": true},
+    "4009": {"text": "Über...", "translated": true},
+    "4010": {"text": "Bestätigung beim Beenden mit ESC-Taste", "translated": true},
+    "4011": {"text": "Verzeichnisse hervorheben", "translated": true},
+    "4012": {"text": "QuickInfo anzeigen", "translated": true},
+    "4013": {"text": "QuickInfo Pfadformat: Absoluter Pfad", "translated": true},
+    "4014": {"text": "QuickInfo Pfadformat: Relativer Pfad", "translated": true},
+    "4015": {"text": "QuickInfo Pfadformat: Dateiname", "translated": true},
+    "4016": {"text": "Im Dateifenster öffnen", "translated": true},
+    "4017": {"text": "Verzeichnis wechseln", "translated": true},
+    "4090": {"text": "Befehlspalette", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Datei",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "&Datei öffnen", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Fokus im Dateifenster\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "&Abbrechen\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "Aktualisie&ren\tStrg+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "&Beenden\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Ansicht",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "&Vergrößern\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "Ver&kleinern\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "&Originalgröße\t Umschalt+Rücktaste", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "&Protokollfenster...\tStrg+L", "translated": true}
+          ]
+        },
+        {
+          "text": "&Optionen",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Verzeichnisse hervorheben", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "&QuickInfo anzeigen\tStrg+D", "translated": true},
+            {
+              "text": "QuickInfo Pfad&format",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Dateiname", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relativer Pfad", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Absoluter Pfad", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "&Bestätigung beim Beenden mit ESC-Taste", "translated": true}
+          ]
+        },
+        {
+          "text": "&Hilfe",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&Über...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

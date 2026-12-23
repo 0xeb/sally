@@ -1,0 +1,34 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Просмотр и извлечение образов дисков в форматах FAT 12, 16, и 32.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Ошибка открытия файла \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Ошибка чтения файла \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Ошибка обработки файла \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {"text": "Загрузочный сектор поврежден или файл не является образом FAT 12, 16, или 32.", "translated": true},
+    "IDS_ERROR_READING_DIR": {
+      "text": "Ошибка чтения папки из файла \"%s\".\n%s\nСектор: %d, Смещение: 0x%s\n\nФайл не является допустимым образом FAT 12, 16, или 32.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "Ошибка чтения файла из образа \"%s\".\n%s\nКластер: %d\n\nФайл не является допустимым образом FAT 12, 16, или 32.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Ошибка записи файла", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "Файл \"%s\" является образом всего жесткого диска.\nМодуль UnFAT не поддерживает подобные образы.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "Извлечение образа FAT - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "извлечение: %s", "translated": true}
+  }
+}

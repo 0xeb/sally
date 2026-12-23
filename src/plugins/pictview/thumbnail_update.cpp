@@ -73,7 +73,6 @@ bool ReadWholeFile(const std::wstring& path, std::vector<uint8_t>& bytes, DWORD&
     return ok;
 }
 
-// A new file next to 'path' holding 'bytes'; its name is returned in 'tempPath'.
 bool WriteTempFile(const std::wstring& path, const std::vector<uint8_t>& bytes, std::wstring& tempPath, DWORD& error)
 {
     HANDLE file = INVALID_HANDLE_VALUE;
@@ -106,8 +105,6 @@ bool WriteTempFile(const std::wstring& path, const std::vector<uint8_t>& bytes, 
     return ok;
 }
 
-// Swaps the temporary file in. On ERROR_UNABLE_TO_MOVE_REPLACEMENT_2 Windows has already removed
-// the original name, so the new content is moved there instead of being thrown away.
 bool SwapInTempFile(const std::wstring& path, const std::wstring& tempPath, DWORD& error)
 {
     if (ReplaceFileW(path.c_str(), tempPath.c_str(), nullptr, REPLACEFILE_IGNORE_MERGE_ERRORS | REPLACEFILE_IGNORE_ACL_ERRORS,
@@ -138,7 +135,6 @@ Microsoft::WRL::ComPtr<IStream> MemoryStream(const std::vector<uint8_t>& bytes)
     return stream;
 }
 
-// What the user decided for the files still to come.
 struct Decisions
 {
     bool SkipOpenFailures = false;
@@ -150,7 +146,6 @@ struct Decisions
     bool SkipWriteFailures = false;
 };
 
-// Skip / Skip all / Cancel: true to stop everything.
 bool SkipOrCancel(ThumbnailUpdateAnswer answer, bool& skipAll)
 {
     if (answer == ThumbnailUpdateAnswer::SkipAll)
@@ -158,7 +153,7 @@ bool SkipOrCancel(ThumbnailUpdateAnswer answer, bool& skipAll)
     return answer == ThumbnailUpdateAnswer::Cancel;
 }
 
-} // namespace
+}
 
 std::vector<uint8_t> MakeJpegThumbnail(const ImageEngine& engine, const std::vector<uint8_t>& file, bool& isJpeg,
                                        std::wstring& error)
@@ -182,9 +177,9 @@ std::vector<uint8_t> MakeJpegThumbnail(const ImageEngine& engine, const std::vec
         return {};
 
     ThumbnailDecodeOptions thumbnailOptions;
-    thumbnailOptions.UseEmbeddedThumbnailSources = false; // the stored one is what gets replaced
+    thumbnailOptions.UseEmbeddedThumbnailSources = false;
     DecodeOptions decodeOptions;
-    decodeOptions.ApplyOrientation = false; // EXIF orientation applies to the thumbnail as well
+    decodeOptions.ApplyOrientation = false;
     DecodeFrameResult decoded = open.Document->DecodeFrameThumbnail(0, UpdatedThumbnailWidth, UpdatedThumbnailHeight,
                                                                     thumbnailOptions, decodeOptions);
     if (!decoded.Succeeded())
@@ -221,8 +216,6 @@ ThumbnailUpdateSummary UpdateJpegThumbnails(const std::vector<std::wstring>& pat
     for (size_t index = 0; index < paths.size() && !summary.Canceled; ++index)
     {
         const std::wstring& path = paths[index];
-        // File operations use the "\\?\" form, so a file works at any path length; questions and
-        // messages keep showing the path as the user knows it.
         const std::wstring filePath = Sally::ToExtendedLengthPath(path);
         if (host.Progress && !host.Progress(index, paths.size(), path))
         {
@@ -312,7 +305,7 @@ ThumbnailUpdateSummary UpdateJpegThumbnails(const std::vector<std::wstring>& pat
             if (modify && SetFileAttributesW(filePath.c_str(), attributes & ~FILE_ATTRIBUTE_READONLY))
             {
                 swapped = SwapInTempFile(filePath, tempPath, error);
-                SetFileAttributesW(filePath.c_str(), GetFileAttributesW(filePath.c_str()) | FILE_ATTRIBUTE_READONLY); // stays read-only
+                SetFileAttributesW(filePath.c_str(), GetFileAttributesW(filePath.c_str()) | FILE_ATTRIBUTE_READONLY);
             }
             if (!modify)
             {
@@ -341,4 +334,4 @@ ThumbnailUpdateSummary UpdateJpegThumbnails(const std::vector<std::wstring>& pat
     return summary;
 }
 
-} // namespace pictview
+}

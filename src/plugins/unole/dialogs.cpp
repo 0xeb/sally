@@ -9,7 +9,7 @@
 
 #include "unole2.rh"
 #include "unole2.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 WNDPROC OrigTextControlProc;
 

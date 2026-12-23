@@ -1205,7 +1205,7 @@ CNethoodFSInterface::GetNoItemsInPanelText(
 	else
 	{
 		// No items in the panel.
-		LoadString(GetLangInstance(), IDS_NETWORK_UNAVAILABLE, textBuf, textBufSize);
+		LoadStringResourceTo(GetLangInstance(), IDS_NETWORK_UNAVAILABLE, textBuf, textBufSize);
 	}
 
 	return TRUE;

@@ -77,19 +77,19 @@ MemChr(const wchar_t* buf, wchar_t c, size_t count)
 template <class CChar>
 inline CChar ToLowerX(CChar c)
 {
-    return TCharSpecific<CChar>::LowerCase[TCharSpecific<CChar>::Unsigned(c)];
+    return TCharSpecific<CChar>::LowerCase[typename TCharSpecific<CChar>::Unsigned(c)];
 }
 
 template <class CChar>
 inline int IsSpaceX(CChar c)
 {
-    return TCharSpecific<CChar>::CType[TCharSpecific<CChar>::Unsigned(c)] & C1_SPACE;
+    return TCharSpecific<CChar>::CType[typename TCharSpecific<CChar>::Unsigned(c)] & C1_SPACE;
 }
 
 template <class CChar>
 inline int IsWordX(CChar c)
 {
-    return (TCharSpecific<CChar>::CType[TCharSpecific<CChar>::Unsigned(c)] & (C1_ALPHA | C1_DIGIT)) || c == '_';
+    return (TCharSpecific<CChar>::CType[typename TCharSpecific<CChar>::Unsigned(c)] & (C1_ALPHA | C1_DIGIT)) || c == '_';
 }
 
 // Byte-mode comparisons deliberately preserve one visual cell per source byte.

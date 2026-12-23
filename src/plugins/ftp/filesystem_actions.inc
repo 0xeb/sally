@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 FTP_FILESYSTEM_ACTION(CM_CONNECTSRV, 1, L"main.connect", 50373)
 FTP_FILESYSTEM_ACTION(CM_ORGBOOKMARKS, 7, L"main.organize-bookmarks", 50374)
 FTP_FILESYSTEM_ACTION(CM_SHOWLOGS, 5, L"main.show-logs", 50375)

@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
-#include "common/supporter/Supporter.rh"
 
 #include "menu.h"
+#include "common/ui/MainMenuTemplate.h"
+#include "common/ui/FindMenuTemplate.h"
 #include "mainwnd.h"
 #include "command_actions_native.h"
 
@@ -17,364 +18,149 @@ CMenuPopup ArchivePanelMenu;
 // creates and populates the menu
 //
 
-MENU_TEMPLATE_ITEM MainMenuTemplate[] =
+// the rows are shared with the Qt frontend (common/ui/MainMenuTemplate.h); each
+// enabler gets its variable here
+static_assert(MainMenuItem == MNTT_IT && MainMenuPopupBegin == MNTT_PB && MainMenuPopupEnd == MNTT_PE &&
+                  MainMenuSeparator == MNTT_SP,
+              "the shared rows' kinds are the plugin interface's");
+static_assert(MainMenuBeginner == MNTS_B && MainMenuIntermediate == MNTS_I && MainMenuAdvanced == MNTS_A,
+              "the shared rows' skill levels are the plugin interface's");
+
+// also the toolbars' (ToolBarButtonData: common/ui/CommandRecord.h's enablers)
+DWORD* MainMenuEnablerVariable(MainMenuEnabler enabler)
+{
+    switch (enabler)
     {
-        {MNTT_PB, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        // Left
-        {MNTT_PB, IDS_MENU_LEFT, MNTS_B | MNTS_I | MNTS_A, CML_LEFT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_CHANGEDRIVE, MNTS_B | MNTS_I | MNTS_A, CM_LCHANGEDRIVE, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_LEFT_GO, MNTS_B | MNTS_I | MNTS_A, CML_LEFT_GO, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_GO_BACK, MNTS_B | MNTS_I | MNTS_A, CM_LBACK, IDX_TB_BACK, 0, &EnablerLeftBackward},
-        {MNTT_IT, IDS_MENU_LEFT_GO_FORWARD, MNTS_B | MNTS_I | MNTS_A, CM_LFORWARD, IDX_TB_FORWARD, 0, &EnablerLeftForward},
-        {MNTT_IT, IDS_MENU_LEFT_GO_UPDIR, MNTS_B | MNTS_I | MNTS_A, CM_LPARENTDIR, IDX_TB_PARENTDIR, 0, &EnablerLeftUpDir},
-        {MNTT_IT, IDS_MENU_LEFT_GO_ROOT, MNTS_B | MNTS_I | MNTS_A, CM_LROOTDIR, IDX_TB_ROOTDIR, 0, &EnablerLeftRootDir},
-        {MNTT_IT, IDS_MENU_LEFT_GO_OTHER, MNTS_B | MNTS_I | MNTS_A, CM_LEFT_AS_OTHER, IDX_TB_AS_OTHER_PANEL, 0, NULL},
-        {MNTT_PE},
-        // TRANSLATOR_INSERT: IDS_BRIEF_VIEW, IDS_DETAILED_VIEW, IDS_ICONS_VIEW, IDS_THUMBNAILS_VIEW, IDS_TILES_VIEW, IDS_TYPES_VIEW
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, CML_LEFT_VIEWS1, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, CML_LEFT_VIEWS2, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_LEFT_SORTBY, MNTS_B | MNTS_I | MNTS_A, CML_LEFT_SORTBY, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_PB, IDS_MENU_LEFT_VSB, MNTS_A, CML_LEFT_VISIBLE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_VSB_DIRLINE, MNTS_A, CM_LEFTDIRLINE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_VSB_HDRLINE, MNTS_A, CM_LEFTHEADER, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_VSB_INFOLINE, MNTS_A, CM_LEFTSTATUS, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_IT, IDS_MENU_LEFT_VIEW, MNTS_A, CM_LCUSTOMIZEVIEW, -1, 0, &EnablerCustomizeLeftView},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_ZOOM, MNTS_I | MNTS_A, CM_LEFTZOOMPANEL, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_SWAPPANELS, MNTS_I | MNTS_A, CM_SWAPPANELS, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_FILTER, MNTS_I | MNTS_A, CM_LCHANGEFILTER, IDX_TB_FILTER, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_REFRESH, MNTS_B | MNTS_I | MNTS_A, CM_LEFTREFRESH, IDX_TB_REFRESH, 0, NULL},
-        {MNTT_PE},
+    case MainMenuEnabler::LeftBackward:
+        return &EnablerLeftBackward;
+    case MainMenuEnabler::LeftForward:
+        return &EnablerLeftForward;
+    case MainMenuEnabler::LeftUpDir:
+        return &EnablerLeftUpDir;
+    case MainMenuEnabler::LeftRootDir:
+        return &EnablerLeftRootDir;
+    case MainMenuEnabler::CustomizeLeftView:
+        return &EnablerCustomizeLeftView;
+    case MainMenuEnabler::QuickRename:
+        return &EnablerQuickRename;
+    case MainMenuEnabler::ViewFile:
+        return &EnablerViewFile;
+    case MainMenuEnabler::FileOnDiskOrArchive:
+        return &EnablerFileOnDiskOrArchive;
+    case MainMenuEnabler::OnDisk:
+        return &EnablerOnDisk;
+    case MainMenuEnabler::FilesCopy:
+        return &EnablerFilesCopy;
+    case MainMenuEnabler::FilesMove:
+        return &EnablerFilesMove;
+    case MainMenuEnabler::FilesOnDisk:
+        return &EnablerFilesOnDisk;
+    case MainMenuEnabler::FilesDelete:
+        return &EnablerFilesDelete;
+    case MainMenuEnabler::ShowProperties:
+        return &EnablerShowProperties;
+    case MainMenuEnabler::Permissions:
+        return &EnablerPermissions;
+    case MainMenuEnabler::ChangeAttrs:
+        return &EnablerChangeAttrs;
+    case MainMenuEnabler::FilesOnDiskCompress:
+        return &EnablerFilesOnDiskCompress;
+    case MainMenuEnabler::FilesOnDiskEncrypt:
+        return &EnablerFilesOnDiskEncrypt;
+    case MainMenuEnabler::FileOnDisk:
+        return &EnablerFileOnDisk;
+    case MainMenuEnabler::FilesOnDiskOrArchive:
+        return &EnablerFilesOnDiskOrArchive;
+    case MainMenuEnabler::Paste:
+        return &EnablerPaste;
+    case MainMenuEnabler::PasteLinksOnDisk:
+        return &EnablerPasteLinksOnDisk;
+    case MainMenuEnabler::FileDir:
+        return &EnablerFileDir;
+    case MainMenuEnabler::Selected:
+        return &EnablerSelected;
+    case MainMenuEnabler::SelectionStored:
+        return &EnablerSelectionStored;
+    case MainMenuEnabler::GlobalSelStored:
+        return &EnablerGlobalSelStored;
+    case MainMenuEnabler::FileDirANDSelected:
+        return &EnablerFileDirANDSelected;
+    case MainMenuEnabler::Unselected:
+        return &EnablerUnselected;
+    case MainMenuEnabler::HiddenNames:
+        return &EnablerHiddenNames;
+    case MainMenuEnabler::SelGotoPrev:
+        return &EnablerSelGotoPrev;
+    case MainMenuEnabler::SelGotoNext:
+        return &EnablerSelGotoNext;
+    case MainMenuEnabler::CreateDir:
+        return &EnablerCreateDir;
+    case MainMenuEnabler::OccupiedSpace:
+        return &EnablerOccupiedSpace;
+    case MainMenuEnabler::CalcDirSizes:
+        return &EnablerCalcDirSizes;
+    case MainMenuEnabler::DriveInfo:
+        return &EnablerDriveInfo;
+    case MainMenuEnabler::Files:
+        return &EnablerFiles;
+    case MainMenuEnabler::FileOrDirLinkOnDisk:
+        return &EnablerFileOrDirLinkOnDisk;
+    case MainMenuEnabler::FileHistory:
+        return &EnablerFileHistory;
+    case MainMenuEnabler::DirHistory:
+        return &EnablerDirHistory;
+    case MainMenuEnabler::OpenActiveFolder:
+        return &EnablerOpenActiveFolder;
+    case MainMenuEnabler::RightBackward:
+        return &EnablerRightBackward;
+    case MainMenuEnabler::RightForward:
+        return &EnablerRightForward;
+    case MainMenuEnabler::RightUpDir:
+        return &EnablerRightUpDir;
+    case MainMenuEnabler::RightRootDir:
+        return &EnablerRightRootDir;
+    case MainMenuEnabler::CustomizeRightView:
+        return &EnablerCustomizeRightView;
+    // the active panel's, which only the toolbars use
+    case MainMenuEnabler::UpDir:
+        return &EnablerUpDir;
+    case MainMenuEnabler::RootDir:
+        return &EnablerRootDir;
+    case MainMenuEnabler::Backward:
+        return &EnablerBackward;
+    case MainMenuEnabler::Forward:
+        return &EnablerForward;
+    case MainMenuEnabler::ItemsContextMenu:
+        return &EnablerItemsContextMenu;
+    default:
+        return NULL;
+    }
+}
 
-        // Files
-        {MNTT_PB, IDS_MENU_FILES, MNTS_B | MNTS_I | MNTS_A, CML_FILES, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILES_RENAME, MNTS_B | MNTS_I | MNTS_A, CM_RENAMEFILE, IDX_TB_QUICKRENAME, 0, &EnablerQuickRename},
-        {MNTT_IT, IDS_MENU_FILES_VIEW, MNTS_B | MNTS_I | MNTS_A, CM_VIEW, IDX_TB_VIEW, 0, &EnablerViewFile},
-        {MNTT_IT, IDS_MENU_FILES_ALTVIEW, MNTS_I | MNTS_A, CM_ALTVIEW, -1, 0, &EnablerViewFile},
-        {MNTT_PB, IDS_MENU_FILES_VIEWWITH, MNTS_A, CML_FILES_VIEWWITH, -1, 0, &EnablerViewFile},
-        {MNTT_PE},
-        {MNTT_IT, IDS_MENU_FILES_EDIT, MNTS_B | MNTS_I | MNTS_A, CM_EDIT, IDX_TB_EDIT, 0, &EnablerFileOnDiskOrArchive},
-        {MNTT_PB, IDS_MENU_FILES_EDITWITH, MNTS_A, CML_FILES_EDITWITH, -1, 0, &EnablerFileOnDiskOrArchive},
-        {MNTT_PE},
-        {MNTT_IT, IDS_MENU_FILES_EDITNEW, MNTS_I | MNTS_A, CM_EDITNEW, -1, 0, &EnablerOnDisk},
-        {MNTT_IT, IDS_MENU_FILES_COPY, MNTS_B | MNTS_I | MNTS_A, CM_COPYFILES, IDX_TB_COPY, 0, &EnablerFilesCopy},
-        {MNTT_IT, IDS_MENU_FILES_MOVE, MNTS_B | MNTS_I | MNTS_A, CM_MOVEFILES, IDX_TB_MOVE, 0, &EnablerFilesMove},
-        {MNTT_IT, IDS_MENU_FILES_EMAIL, MNTS_B | MNTS_I | MNTS_A, CM_EMAILFILES, -1, 0, &EnablerFilesOnDisk},
-        {MNTT_IT, IDS_MENU_FILES_DELETE, MNTS_B | MNTS_I | MNTS_A, CM_DELETEFILES, IDX_TB_DELETE, 0, &EnablerFilesDelete},
-        {MNTT_IT, IDS_MENU_FILES_PROPERTIES, MNTS_I | MNTS_A, CM_PROPERTIES, IDX_TB_PROPERTIES, 0, &EnablerShowProperties},
-        {MNTT_IT, IDS_MENU_FILES_SECURITY, MNTS_A, CM_SEC_PERMISSIONS, IDX_TB_PERMISSIONS, 0, &EnablerPermissions},
+MENU_TEMPLATE_ITEM MainMenuTemplate[_countof(MainMenuRows)];
 
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILES_CHANGEATTR, MNTS_I | MNTS_A, CM_CHANGEATTR, IDX_TB_CHANGEATTR, 0, &EnablerChangeAttrs},
-        {MNTT_PB, IDS_MENU_FILES_NTFS, MNTS_I | MNTS_A, CML_FILES_NTFS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILES_COMPRESS, MNTS_I | MNTS_A, CM_COMPRESS, -1, 0, &EnablerFilesOnDiskCompress},
-        {MNTT_IT, IDS_MENU_FILES_UNCOMPRESS, MNTS_I | MNTS_A, CM_UNCOMPRESS, -1, 0, &EnablerFilesOnDiskCompress},
-        {MNTT_IT, IDS_MENU_FILES_ENCRYPT, MNTS_I | MNTS_A, CM_ENCRYPT, -1, 0, &EnablerFilesOnDiskEncrypt},
-        {MNTT_IT, IDS_MENU_FILES_DECRYPT, MNTS_I | MNTS_A, CM_DECRYPT, -1, 0, &EnablerFilesOnDiskEncrypt},
-        {MNTT_PE},
-        {MNTT_IT, IDS_MENU_FILES_CHANGECASE, MNTS_I | MNTS_A, CM_CHANGECASE, -1, 0, &EnablerFilesOnDisk},
-        {MNTT_IT, IDS_MENU_FILES_CONVERT, MNTS_A, CM_CONVERTFILES, IDX_TB_CONVERT, 0, &EnablerFilesOnDisk},
-        {MNTT_IT, IDS_MENU_FILES_PACK, MNTS_B | MNTS_I | MNTS_A, CM_PACK, IDX_TB_PACK, 0, &EnablerFilesOnDisk},
-        {MNTT_IT, IDS_MENU_FILES_UNPACK, MNTS_B | MNTS_I | MNTS_A, CM_UNPACK, IDX_TB_UNPACK, 0, &EnablerFileOnDisk},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_FILES_NEW, MNTS_B | MNTS_I | MNTS_A, CML_FILES_NEW, -1, 0, &EnablerOnDisk},
-        {MNTT_PE},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_FILES_EXIT, MNTS_B | MNTS_I | MNTS_A, CM_EXIT, -1, 0, NULL},
-        {MNTT_PE},
-
-        // Edit
-        {MNTT_PB, IDS_MENU_EDIT, MNTS_B | MNTS_I | MNTS_A, CML_EDIT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_UNDO, MNTS_B | MNTS_I | MNTS_A, CM_UNDO, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_CUT, MNTS_B | MNTS_I | MNTS_A, CM_CLIPCUT, IDX_TB_CLIPBOARDCUT, 0, &EnablerFilesOnDisk},
-        {MNTT_IT, IDS_MENU_EDIT_COPY, MNTS_B | MNTS_I | MNTS_A, CM_CLIPCOPY, IDX_TB_CLIPBOARDCOPY, 0, &EnablerFilesOnDiskOrArchive},
-        {MNTT_IT, IDS_MENU_EDIT_PASTE, MNTS_B | MNTS_I | MNTS_A, CM_CLIPPASTE, IDX_TB_CLIPBOARDPASTE, 0, &EnablerPaste}, // !ATTENTION! !WARNING!, the item is modified in CMainWindow/WM_USER_INITMENUPOPUP (when there is text on the clipboard, "Change Directory" is added)
-        {MNTT_IT, IDS_MENU_EDIT_PASTELINKS, MNTS_I | MNTS_A, CM_CLIPPASTELINKS, -1, 0, &EnablerPasteLinksOnDisk},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_COPYFULLNAME, MNTS_I | MNTS_A, CM_CLIPCOPYFULLNAME, -1, 0, &EnablerFileDir},
-        {MNTT_IT, IDS_MENU_EDIT_COPYNAME, MNTS_A, CM_CLIPCOPYNAME, -1, 0, &EnablerFileDir},
-        {MNTT_IT, IDS_MENU_EDIT_COPYFULLPATH, MNTS_A, CM_CLIPCOPYFULLPATH, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_COPYUNCNAME, MNTS_A, CM_CLIPCOPYUNCNAME, -1, 0, &EnablerFilesOnDiskOrArchive},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_SELECT, MNTS_B | MNTS_I | MNTS_A, CM_ACTIVESELECT, IDX_TB_SELECT, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_UNSELECT, MNTS_I | MNTS_A, CM_ACTIVEUNSELECT, IDX_TB_UNSELECT, 0, &EnablerSelected},
-        {MNTT_IT, IDS_MENU_EDIT_INVERTSEL, MNTS_I | MNTS_A, CM_ACTIVEINVERTSEL, IDX_TB_INVERTSEL, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_SELECTALL, MNTS_B | MNTS_I | MNTS_A, CM_ACTIVESELECTALL, IDX_TB_SELECTALL, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_UNSELECTALL, MNTS_B | MNTS_I | MNTS_A, CM_ACTIVEUNSELECTALL, IDX_TB_UNSELECTALL, 0, &EnablerSelected},
-        {MNTT_IT, IDS_MENU_EDIT_RESELECT, MNTS_I | MNTS_A, CM_RESELECT, IDX_TB_RESELECT, 0, &EnablerSelectionStored},
-        {MNTT_SP, -1, MNTS_A, 0, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_EDIT_ADVANCED, MNTS_A, CML_EDIT_ADVANCED, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_STORESEL, MNTS_A, CM_STORESEL, IDX_TB_SAVESELECTION, 0, &EnablerSelected},
-        {MNTT_IT, IDS_MENU_EDIT_RESTORESEL, MNTS_A, CM_RESTORESEL, IDX_TB_LOADSELECTION, 0, &EnablerGlobalSelStored},
-        {MNTT_SP, -1, MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_BY_SELEXT, MNTS_A, CM_SELECTBYFOCUSEDEXT, IDX_TB_SEL_BY_EXT, 0, &EnablerFileDir},
-        {MNTT_IT, IDS_MENU_EDIT_BY_UNSELEXT, MNTS_A, CM_UNSELECTBYFOCUSEDEXT, IDX_TB_UNSEL_BY_EXT, 0, &EnablerFileDirANDSelected},
-        {MNTT_SP, -1, MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_BY_SELNAME, MNTS_A, CM_SELECTBYFOCUSEDNAME, IDX_TB_SEL_BY_NAME, 0, &EnablerFileDir},
-        {MNTT_IT, IDS_MENU_EDIT_BY_UNSELNAME, MNTS_A, CM_UNSELECTBYFOCUSEDNAME, IDX_TB_UNSEL_BY_NAME, 0, &EnablerFileDirANDSelected},
-        {MNTT_SP, -1, MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_HIDE_SEL, MNTS_A, CM_HIDE_SELECTED_NAMES, IDX_TB_HIDE_SELECTED, 0, &EnablerSelected},
-        {MNTT_IT, IDS_MENU_EDIT_HIDE_UNSEL, MNTS_A, CM_HIDE_UNSELECTED_NAMES, IDX_TB_HIDE_UNSELECTED, 0, &EnablerUnselected},
-        {MNTT_IT, IDS_MENU_EDIT_SHOW_ALL, MNTS_A, CM_SHOW_ALL_NAME, IDX_TB_SHOW_ALL, 0, &EnablerHiddenNames},
-        {MNTT_SP, -1, MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_EDIT_PREVSEL, MNTS_A, CM_GOTO_PREV_SEL, IDX_TB_PREV_SELECTED, 0, &EnablerSelGotoPrev},
-        {MNTT_IT, IDS_MENU_EDIT_NEXTSEL, MNTS_A, CM_GOTO_NEXT_SEL, IDX_TB_NEXT_SELECTED, 0, &EnablerSelGotoNext},
-        {MNTT_PE},
-        {MNTT_PE},
-
-        // Commands
-        {MNTT_PB, IDS_MENU_CMD, MNTS_B | MNTS_I | MNTS_A, CML_COMMANDS, -1, 0, NULL},
-        {MNTT_IT, IDS_ACTION_PALETTE, MNTS_B | MNTS_I | MNTS_A, CM_COMMAND_PALETTE, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_CREATEDIR, MNTS_B | MNTS_I | MNTS_A, CM_CREATEDIR, IDX_TB_CREATEDIR, 0, &EnablerCreateDir},
-        {MNTT_IT, IDS_MENU_CMD_CHANGEDIR, MNTS_I | MNTS_A, CM_ACTIVE_CHANGEDIR, IDX_TB_CHANGE_DIR, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_COMPAREDIR, MNTS_I | MNTS_A, CM_COMPAREDIRS, IDX_TB_COMPAREDIR, 0, &EnablerCompareDirectories},
-        {MNTT_IT, IDS_MENU_CMD_OCCUPIED, MNTS_I | MNTS_A, CM_OCCUPIEDSPACE, -1, 0, &EnablerOccupiedSpace},
-        {MNTT_IT, IDS_MENU_CMD_CALCDIRSIZES, MNTS_I | MNTS_A, CM_CALCDIRSIZES, -1, 0, &EnablerCalcDirSizes},
-        //    {MNTT_IT,    IDS_MENU_CMD_MEMDIRSIZES,                     MNTS_A, CM_REMEMBERDIRSIZES,      -1,                      0,                 NULL},
-        {MNTT_IT, IDS_MENU_CMD_DRIVEINFO, MNTS_B | MNTS_I | MNTS_A, CM_DRIVEINFO, IDX_TB_DRIVEINFO, 0, &EnablerDriveInfo},
-        {MNTT_IT, IDS_MENU_CMD_FINDFILE, MNTS_B | MNTS_I | MNTS_A, CM_FINDFILE, IDX_TB_FINDFILE, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FILELIST, MNTS_I | MNTS_A, CM_FILELIST, -1, 0, &EnablerFiles},
-        {MNTT_IT, IDS_MENU_CMD_FOCUSLNK, MNTS_A, CM_AFOCUSSHORTCUT, -1, 0, &EnablerFileOrDirLinkOnDisk},
-        {MNTT_SP, -1, MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FILEHISTORY, MNTS_A, CM_FILEHISTORY, -1, 0, &EnablerFileHistory},
-        {MNTT_IT, IDS_MENU_CMD_DIRHISTORY, MNTS_A, CM_DIRHISTORY, -1, 0, &EnablerDirHistory},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_CONNECTNET, MNTS_B | MNTS_I | MNTS_A, CM_CONNECTNET, IDX_TB_CONNECTNET, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_DISCONNECTNET, MNTS_B | MNTS_I | MNTS_A, CM_DISCONNECTNET, IDX_TB_DISCONNECTNET, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_SHARES, MNTS_B | MNTS_I | MNTS_A, CM_SHARES, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_SHELL, MNTS_I | MNTS_A, CM_DOSSHELL, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_DEFAULT_SHELL, MNTS_I | MNTS_A, CM_DEFAULT_SHELL, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_REFRESHASSOC, MNTS_A, CM_REFRESHASSOC, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_CMD_USERMENU, MNTS_B | MNTS_I | MNTS_A, CML_COMMANDS_USERMENU, -1, 0, &EnablerOnDisk},
-        {MNTT_PE},
-        {MNTT_PB, IDS_MENU_CMD_FLD, MNTS_I | MNTS_A, CML_COMMANDS_FOLDERS, IDX_TB_OPEN_FOLDER, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_ACTUAL, MNTS_I | MNTS_A, CM_OPENACTUALFOLDER, IDX_TB_OPENACTIVE, 0, &EnablerOpenActiveFolder},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_DESKTOP, MNTS_I | MNTS_A, CM_OPENDESKTOP, IDX_TB_OPENDESKTOP, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_MYCOMP, MNTS_I | MNTS_A, CM_OPENMYCOMP, IDX_TB_OPENMYCOMP, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_CTRLPANEL, MNTS_I | MNTS_A, CM_OPENCONROLPANEL, IDX_TB_OPENCONTROL, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_NET, MNTS_I | MNTS_A, CM_OPENNETNEIGHBOR, IDX_TB_OPENNETWORK, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_BIN, MNTS_I | MNTS_A, CM_OPENRECYCLEBIN, IDX_TB_OPENRECYCLE, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_FONTS, MNTS_I | MNTS_A, CM_OPENFONTS, IDX_TB_OPENFONTS, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_PRINTERS, MNTS_I | MNTS_A, CM_OPENPRINTERS, IDX_TB_OPENPRINTERS, 0, NULL},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_RECENT, MNTS_I | MNTS_A, CM_OPENRECENT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_PERSONAL, MNTS_I | MNTS_A, CM_OPENPERSONAL, IDX_TB_OPENMYDOC, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_TEMPLATES, MNTS_I | MNTS_A, CM_OPENTEMPLATES, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_SENDTO, MNTS_I | MNTS_A, CM_OPENSENDTO, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_DESKTOPDIR, MNTS_I | MNTS_A, CM_OPENDESKTOPDIR, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_STARTMENU, MNTS_I | MNTS_A, CM_OPENSTARTMENU, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_PROGRAMS, MNTS_I | MNTS_A, CM_OPENPROGRAMS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_CMD_FLD_STARTUP, MNTS_I | MNTS_A, CM_OPENSTARTUP, -1, 0, NULL},
-        {MNTT_PE},
-        // panel tabs (the active panel's)
-        {MNTT_PB, IDS_MENU_CMD_TABS, MNTS_B | MNTS_I | MNTS_A, CML_COMMANDS_TABS, -1, 0, NULL},
-        {MNTT_IT, IDS_TREE_TOGGLE, MNTS_B | MNTS_I | MNTS_A, CM_TAB_TREE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_NEW, MNTS_B | MNTS_I | MNTS_A, CM_TAB_NEW, -1, 0, NULL},
-        {MNTT_IT, IDS_SYNC_RETURN, MNTS_B | MNTS_I | MNTS_A, CM_TAB_SYNC_RETURN, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_DUPLICATE, MNTS_B | MNTS_I | MNTS_A, CM_TAB_DUPLICATE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_OPENFOCUSED, MNTS_B | MNTS_I | MNTS_A, CM_TAB_OPENFOCUSED, -1, 0, &EnablerOnDisk},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_CLOSE, MNTS_B | MNTS_I | MNTS_A, CM_TAB_CLOSE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_CLOSEOTHERS, MNTS_B | MNTS_I | MNTS_A, CM_TAB_CLOSEOTHERS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_REOPEN, MNTS_B | MNTS_I | MNTS_A, CM_TAB_REOPEN, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_NEXT, MNTS_B | MNTS_I | MNTS_A, CM_TAB_NEXT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_PREV, MNTS_B | MNTS_I | MNTS_A, CM_TAB_PREV, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_MOVELEFT, MNTS_B | MNTS_I | MNTS_A, CM_TAB_MOVELEFT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_MOVERIGHT, MNTS_B | MNTS_I | MNTS_A, CM_TAB_MOVERIGHT, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_RENAME, MNTS_B | MNTS_I | MNTS_A, CM_TAB_RENAME, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_LOCK, MNTS_B | MNTS_I | MNTS_A, CM_TAB_LOCK, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_COLOR, MNTS_B | MNTS_I | MNTS_A, CM_TAB_COLOR, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_TAB_ALWAYSSHOW, MNTS_B | MNTS_I | MNTS_A, CM_TAB_TOGGLEBAR, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_PE},
-
-        // Plugins
-        {MNTT_PB, IDS_MENU_PLG, MNTS_B | MNTS_I | MNTS_A, CML_PLUGINS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_PLG_PLUGINS, MNTS_B | MNTS_I | MNTS_A, CM_PLUGINS, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_PLG_LASTCMD, MNTS_B | MNTS_I | MNTS_A, CM_LAST_PLUGIN_CMD, -1, 0, NULL},
-        {MNTT_PE},
-
-        // Options
-        {MNTT_PB, IDS_MENU_OPT, MNTS_B | MNTS_I | MNTS_A, CML_OPTIONS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CONFIGURATION, MNTS_B | MNTS_I | MNTS_A, CM_CONFIGURATION, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_OPT_PLUGINS_CFG, MNTS_B | MNTS_I | MNTS_A, CML_OPTIONS_PLUGINS, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_SKILLLEVEL, MNTS_B | MNTS_I | MNTS_A, CM_SKILLLEVEL, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_ARCHAUTOCFG, MNTS_B | MNTS_I | MNTS_A, CM_AUTOCONFIG, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_OPT_VSB, MNTS_B | MNTS_I | MNTS_A, CML_OPTIONS_VISIBLE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_TOP, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLETOPTOOLBAR, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_PLG, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEPLUGINSBAR, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_UM, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEUSERMENUTOOLBAR, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_HP, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEHOTPATHSBAR, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_DB, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEDRIVEBAR, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_DB2, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEDRIVEBAR2, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_MID, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEMIDDLETOOLBAR, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_EDIT, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEEDITLINE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_BOTTOM, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLEBOTTOMTOOLBAR, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_GRIPS, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLE_GRIPS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_VSB_UMLABELS, MNTS_B | MNTS_I | MNTS_A, CM_TOGGLE_UMLABELS, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_PB, IDS_MENU_OPT_CST, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_TOP, MNTS_I | MNTS_A, CM_CUSTOMIZETOP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_PLG, MNTS_I | MNTS_A, CM_CUSTOMIZEPLUGINS, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_UM, MNTS_I | MNTS_A, CM_CUSTOMIZEUM, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_HP, MNTS_I | MNTS_A, CM_CUSTOMIZEHP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_LEFT, MNTS_I | MNTS_A, CM_CUSTOMIZELEFT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_RIGHT, MNTS_I | MNTS_A, CM_CUSTOMIZERIGHT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_CST_MID, MNTS_I | MNTS_A, CM_CUSTOMIZEMIDDLE, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_IT, IDS_ALWAYSONTOP, MNTS_A, CM_ALWAYSONTOP, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_SAVECONFIG, MNTS_B | MNTS_I | MNTS_A, CM_SAVECONFIG, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_EXPORTCONFIG, MNTS_I | MNTS_A, CM_EXPORTCONFIG, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_OPT_IMPORTCONFIG, MNTS_I | MNTS_A, CM_IMPORTCONFIG, -1, 0, NULL},
-        {MNTT_PE},
-
-        // Right
-        {MNTT_PB, IDS_MENU_RIGHT, MNTS_B | MNTS_I | MNTS_A, CML_RIGHT, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_RIGHT_CHANGEDRIVE, MNTS_B | MNTS_I | MNTS_A, CM_RCHANGEDRIVE, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_LEFT_GO, MNTS_B | MNTS_I | MNTS_A, CML_RIGHT_GO, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_GO_BACK, MNTS_B | MNTS_I | MNTS_A, CM_RBACK, IDX_TB_BACK, 0, &EnablerRightBackward},
-        {MNTT_IT, IDS_MENU_LEFT_GO_FORWARD, MNTS_B | MNTS_I | MNTS_A, CM_RFORWARD, IDX_TB_FORWARD, 0, &EnablerRightForward},
-        {MNTT_IT, IDS_MENU_LEFT_GO_UPDIR, MNTS_B | MNTS_I | MNTS_A, CM_RPARENTDIR, IDX_TB_PARENTDIR, 0, &EnablerRightUpDir},
-        {MNTT_IT, IDS_MENU_LEFT_GO_ROOT, MNTS_B | MNTS_I | MNTS_A, CM_RROOTDIR, IDX_TB_ROOTDIR, 0, &EnablerRightRootDir},
-        {MNTT_IT, IDS_MENU_LEFT_GO_OTHER, MNTS_B | MNTS_I | MNTS_A, CM_RIGHT_AS_OTHER, IDX_TB_AS_OTHER_PANEL, 0, NULL},
-        {MNTT_PE},
-        // TRANSLATOR_INSERT: IDS_BRIEF_VIEW, IDS_DETAILED_VIEW, IDS_ICONS_VIEW, IDS_THUMBNAILS_VIEW, IDS_TILES_VIEW, IDS_TYPES_VIEW
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, CML_RIGHT_VIEWS1, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, CML_RIGHT_VIEWS2, -1, 0, NULL},
-        {MNTT_PB, IDS_MENU_LEFT_SORTBY, MNTS_B | MNTS_I | MNTS_A, CML_RIGHT_SORTBY, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_PB, IDS_MENU_LEFT_VSB, MNTS_A, CML_RIGHT_VISIBLE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_VSB_DIRLINE, MNTS_A, CM_RIGHTDIRLINE, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_VSB_HDRLINE, MNTS_A, CM_RIGHTHEADER, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_VSB_INFOLINE, MNTS_A, CM_RIGHTSTATUS, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_IT, IDS_MENU_LEFT_VIEW, MNTS_A, CM_RCUSTOMIZEVIEW, -1, 0, &EnablerCustomizeRightView},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_ZOOM, MNTS_I | MNTS_A, CM_RIGHTZOOMPANEL, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_SWAPPANELS, MNTS_I | MNTS_A, CM_SWAPPANELS, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_FILTER, MNTS_I | MNTS_A, CM_RCHANGEFILTER, IDX_TB_FILTER, 0, NULL},
-        {MNTT_IT, IDS_MENU_LEFT_REFRESH, MNTS_B | MNTS_I | MNTS_A, CM_RIGHTREFRESH, IDX_TB_REFRESH, 0, NULL},
-        {MNTT_PE},
-
-        // Help: documentation, public feedback, then updates and supporter actions.
-        {MNTT_PB, IDS_MENU_HELP, MNTS_B | MNTS_I | MNTS_A, CML_HELP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_ABOUT, MNTS_B | MNTS_I | MNTS_A, CM_HELP_ABOUT, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_CONTENTS, MNTS_B | MNTS_I | MNTS_A, CM_HELP_CONTENTS, IDX_TB_HELP, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_FORUM, MNTS_B | MNTS_I | MNTS_A, CM_FORUM, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_TASKLIST, MNTS_B | MNTS_I | MNTS_A, CM_TASKLIST, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_REPORTBUG, MNTS_B | MNTS_I | MNTS_A, CM_REPORTBUG, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_CHECKNEWVERSION, MNTS_B | MNTS_I | MNTS_A, CM_HELP_CHECKNEWVERSION, -1, 0, NULL},
-        {MNTT_IT, IDS_SUP_SUPPORT, MNTS_B | MNTS_I | MNTS_A, CM_HELP_SUPPORT, -1, 0, NULL},
-        {MNTT_PE},
-        {MNTT_PE}, // terminator
-};
-
-MENU_TEMPLATE_ITEM FindMenuTemplate[] =
+static void BuildMainMenuTemplate()
+{
+    for (size_t i = 0; i < _countof(MainMenuRows); i++)
     {
-        {MNTT_PB, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        // TRANSLATOR_INSERT: Dialog: IDD_FIND
-        // Files
-        {MNTT_PB, IDS_FFMENU_FILES, MNTS_B | MNTS_I | MNTS_A, CML_FIND_FILES, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_OPEN, MNTS_B | MNTS_I | MNTS_A, CM_FIND_OPEN, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_OPENSEL, MNTS_B | MNTS_I | MNTS_A, CM_FIND_OPENSEL, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_FOCUS, MNTS_B | MNTS_I | MNTS_A, CM_FIND_FOCUS, IDX_TB_FOCUS, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_HIDE, MNTS_B | MNTS_I | MNTS_A, CM_FIND_HIDESEL, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_HIDE_DUP, MNTS_B | MNTS_I | MNTS_A, CM_FIND_HIDE_DUP, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_VIEW, MNTS_B | MNTS_I | MNTS_A, CM_FIND_VIEW, IDX_TB_VIEW, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_VIEWWITH, MNTS_B | MNTS_I | MNTS_A, CM_FIND_VIEW_WITH, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_ALT_VIEW, MNTS_B | MNTS_I | MNTS_A, CM_FIND_ALTVIEW, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_EDIT, MNTS_B | MNTS_I | MNTS_A, CM_FIND_EDIT, IDX_TB_EDIT, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_EDITWITH, MNTS_B | MNTS_I | MNTS_A, CM_FIND_EDIT_WITH, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_DELETE, MNTS_B | MNTS_I | MNTS_A, CM_FIND_DELETE, IDX_TB_DELETE, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_USERMENU, MNTS_B | MNTS_I | MNTS_A, CM_FIND_USERMENU, IDX_TB_USERMENU, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_PROP, MNTS_B | MNTS_I | MNTS_A, CM_FIND_PROPERTIES, IDX_TB_PROPERTIES, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_SAVE_RESULTS, MNTS_B | MNTS_I | MNTS_A, CM_FIND_SAVE_RESULTS, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_LOAD_RESULTS, MNTS_B | MNTS_I | MNTS_A, CM_FIND_LOAD_RESULTS, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FILES_CLOSE, MNTS_B | MNTS_I | MNTS_A, IDCANCEL, -1, 0, NULL},
-        {MNTT_PE},
+        const MainMenuRow& row = MainMenuRows[i];
+        MainMenuTemplate[i] = {row.type, row.textResId, row.skill, row.id, row.imageIndex, row.state,
+                               MainMenuEnablerVariable(row.enabler)};
+    }
+}
 
-        // Commands
-        {MNTT_PB, IDS_FFMENU_FILES_FIND, MNTS_B | MNTS_I | MNTS_A, CML_FIND_FIND, -1, 0, NULL},
-        {MNTT_IT, IDS_ACTION_PALETTE, MNTS_B | MNTS_I | MNTS_A, CM_COMMAND_PALETTE, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FIND_NOW, MNTS_B | MNTS_I | MNTS_A, CM_FIND_NOW, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FIND_INTERSECT, MNTS_B | MNTS_I | MNTS_A, CM_FIND_INTERSECT, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FIND_SUBTRACT, MNTS_B | MNTS_I | MNTS_A, CM_FIND_SUBTRACT, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FIND_APPEND, MNTS_B | MNTS_I | MNTS_A, CM_FIND_APPEND, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_FIND_DUPLICATES, MNTS_B | MNTS_I | MNTS_A, CM_FIND_DUPLICATES, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_OPT_ERRORS, MNTS_B | MNTS_I | MNTS_A, CM_FIND_MESSAGES, -1, 0, NULL},
-        {MNTT_PE},
+// the Find window's menu: common/ui/FindMenuTemplate.h (the Qt frontend's too), its rows built
+// into a template as the main menu's are
+MENU_TEMPLATE_ITEM FindMenuTemplate[_countof(FindMenuRows)];
 
-        // Edit
-        {MNTT_PB, IDS_FFMENU_EDIT, MNTS_B | MNTS_I | MNTS_A, CML_FIND_EDIT, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_CUT, MNTS_B | MNTS_I | MNTS_A, CM_FIND_CLIPCUT, IDX_TB_CLIPBOARDCUT, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_COPY, MNTS_B | MNTS_I | MNTS_A, CM_FIND_CLIPCOPY, IDX_TB_CLIPBOARDCOPY, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_COPYFULLNAME, MNTS_B | MNTS_I | MNTS_A, CM_FIND_CLIPCOPYFULLNAME, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_COPYNAME, MNTS_B | MNTS_I | MNTS_A, CM_FIND_CLIPCOPYNAME, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_COPYFULLPATH, MNTS_B | MNTS_I | MNTS_A, CM_FIND_CLIPCOPYFULLPATH, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_COPYUNCNAME, MNTS_B | MNTS_I | MNTS_A, CM_FIND_CLIPCOPYUNCNAME, -1, 0, NULL},
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_SELALL, MNTS_B | MNTS_I | MNTS_A, CM_FIND_SELECTALL, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_EDIT_INVERTSEL, MNTS_B | MNTS_I | MNTS_A, CM_FIND_INVERTSEL, -1, 0, NULL},
-        {MNTT_PE},
-
-        // View
-        {MNTT_PB, IDS_FFMENU_VIEW, MNTS_B | MNTS_I | MNTS_A, CML_FIND_VIEW, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_VIEW_NAME, MNTS_B | MNTS_I | MNTS_A, CM_FIND_NAME, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_VIEW_PATH, MNTS_B | MNTS_I | MNTS_A, CM_FIND_PATH, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_VIEW_TIME, MNTS_B | MNTS_I | MNTS_A, CM_FIND_TIME, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_VIEW_SIZE, MNTS_B | MNTS_I | MNTS_A, CM_FIND_SIZE, -1, 0, NULL},
-        {MNTT_PE},
-
-        // Options
-        {MNTT_PB, IDS_FFMENU_OPTIONS, MNTS_B | MNTS_I | MNTS_A, CML_FIND_OPTIONS, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_OPT_SHOWERRORS, MNTS_B | MNTS_I | MNTS_A, CM_FIND_SHOWERRORS, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_OPT_FULLROWSEL, MNTS_B | MNTS_I | MNTS_A, CM_FIND_FULLROWSEL, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_OPT_IGNORE, MNTS_B | MNTS_I | MNTS_A, CM_FIND_IGNORE, -1, 0, NULL},
-
-        {MNTT_SP, -1, MNTS_B | MNTS_I | MNTS_A, 0, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_OPT_ADD, MNTS_B | MNTS_I | MNTS_A, CM_FIND_ADD_CURRENT, -1, 0, NULL},
-        {MNTT_IT, IDS_FFMENU_OPT_MANAGE, MNTS_B | MNTS_I | MNTS_A, CM_FIND_MANAGE, -1, 0, NULL},
-        {MNTT_PE},
-
-        // Help
-        {MNTT_PB, IDS_FFMENU_HELP, MNTS_B | MNTS_I | MNTS_A, CML_FIND_HELP, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_CONTENTS, MNTS_B | MNTS_I | MNTS_A, CM_HELP_CONTENTS, IDX_TB_HELP, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_INDEX, MNTS_B | MNTS_I | MNTS_A, CM_HELP_INDEX, -1, 0, NULL},
-        {MNTT_IT, IDS_MENU_HELP_SEARCH, MNTS_B | MNTS_I | MNTS_A, CM_HELP_SEARCH, -1, 0, NULL},
-        {MNTT_PE},
-
-        {MNTT_PE}, // terminator
-};
+static void BuildFindMenuTemplate()
+{
+    for (size_t i = 0; i < _countof(FindMenuRows); i++)
+    {
+        const MainMenuRow& row = FindMenuRows[i];
+        FindMenuTemplate[i] = {row.type, row.textResId, row.skill, row.id, row.imageIndex, row.state, NULL};
+    }
+}
 
 MENU_TEMPLATE_ITEM ArchiveMenuTemplate[] =
     {
@@ -404,6 +190,7 @@ BOOL BuildSalamanderMenus()
 {
     CALL_STACK_MESSAGE1("BuildSalamanderMenus()");
     // main window`s menu
+    BuildMainMenuTemplate();
     MainMenu.LoadFromTemplate(HLanguage, MainMenuTemplate, NULL, HGrayToolBarImageList, HHotToolBarImageList);
     // context menu in archives
     ArchiveMenu.LoadFromTemplate(HLanguage, ArchiveMenuTemplate, NULL, HGrayToolBarImageList, HHotToolBarImageList);
@@ -413,19 +200,17 @@ BOOL BuildSalamanderMenus()
     return TRUE;
 }
 
+#include "common/commands/CoreMenuIdentity.h"
+
 const wchar_t* sally::commands::CoreMainMenuActionId(std::uint32_t command)
 {
-    switch (command)
-    {
-#define CORE_MENU_ACTION(commandId, actionId) case commandId: return actionId;
-#include "common/commands/CoreMenuActions.inc"
-#undef CORE_MENU_ACTION
-    default: return nullptr;
-    }
+    return StableMainMenuId(command);
 }
 
 std::vector<sally::commands::CoreMenuAction> sally::commands::CoreMainMenuActions()
 {
+    if (MainMenuTemplate[0].RowType == 0)
+        BuildMainMenuTemplate();
     std::vector<CoreMenuAction> result;
     std::vector<std::uint32_t> categories;
     for (const auto& row : MainMenuTemplate)
@@ -456,6 +241,8 @@ std::vector<sally::commands::CoreMenuAction> sally::commands::CoreMainMenuAction
 BOOL BuildFindMenu(CMenuPopup* popup)
 {
     CALL_STACK_MESSAGE1("BuildFindMenu()");
+    if (FindMenuTemplate[0].RowType == 0)
+        BuildFindMenuTemplate();
     return popup->LoadFromTemplate(HLanguage, FindMenuTemplate, NULL, HGrayToolBarImageList, HHotToolBarImageList);
 }
 

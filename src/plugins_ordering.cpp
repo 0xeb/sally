@@ -10,6 +10,7 @@
 #include "mainwnd.h"
 #include "plugins.h"
 #include "fileswnd.h"
+#include "common/PluginHostCore.h"
 
 int CPlugins::AddPluginToOrder(const wchar_t* dllName, BOOL showInBar)
 {
@@ -57,16 +58,7 @@ void CPlugins::QuickSortPluginsByName(int left, int right)
 
 BOOL CPlugins::PluginVisibleInBar(const wchar_t* dllName)
 {
-    int i;
-    for (i = 0; i < (int)Order.size(); i++)
-    {
-        CPluginOrder* order = &Order[i];
-        if (_wcsicmp(dllName, order->DLLName.c_str()) == 0)
-        {
-            return order->ShowInBar;
-        }
-    }
-    return FALSE;
+    return dllName != NULL && sally::plugins::IsPluginVisibleInBar(Order, dllName) ? TRUE : FALSE;
 }
 
 void CPlugins::UpdatePluginsOrder(BOOL sortByName)
@@ -131,50 +123,14 @@ void CPlugins::UpdatePluginsOrder(BOOL sortByName)
         }
     }
 
-    // if we found a newly added plugin and there are more after it, sort them
-    if ((int)Order.size() > 1 && !sortByName && (index != -1 && index < (int)Order.size() - 1))
-        QuickSortPluginsByName(index, (int)Order.size() - 1);
-    if ((int)Order.size() > 1 && sortByName)
-        QuickSortPluginsByName(0, (int)Order.size() - 1);
+    const auto first = sally::plugins::PluginSortStart(sortByName != FALSE, index < 0 ? Order.size() : static_cast<size_t>(index));
+    if (first + 1 < Order.size())
+        QuickSortPluginsByName(static_cast<int>(first), static_cast<int>(Order.size()) - 1);
 }
 
 BOOL CPlugins::ChangePluginsOrder(int index, int newIndex)
 {
-    if (index < 0 || index >= (int)Order.size())
-    {
-        return FALSE;
-    }
-    if (newIndex < 0 || newIndex >= (int)Order.size())
-    {
-        return FALSE;
-    }
-    if (index == newIndex)
-    {
-        return FALSE;
-    }
-
-    // store the item from the source index in 'tmp'
-    CPluginOrder tmp;
-    tmp = Order[index];
-
-    // shift the items in between
-    if (index < newIndex)
-    {
-        int i;
-        for (i = index; i < newIndex; i++)
-            Order[i] = Order[i + 1];
-    }
-    else
-    {
-        int i;
-        for (i = index; i > newIndex; i--)
-            Order[i] = Order[i - 1];
-    }
-
-    // store 'tmp' into the destination
-    Order[newIndex] = tmp;
-
-    return TRUE;
+    return sally::plugins::MovePluginOrderEntry(Order, index, newIndex) ? TRUE : FALSE;
 }
 
 int CPlugins::GetIndexByOrder(int index)
@@ -269,7 +225,7 @@ int CPlugins::FindIndexForNewPluginFSTimer(DWORD timeoutAbs)
 BOOL CPlugins::AddPluginFSTimer(DWORD relTimeout, CPluginFSInterfaceAbstract* timerOwner, DWORD timerParam)
 {
     BOOL ret = FALSE;
-    CPluginFSTimer* timer = new CPluginFSTimer(GetTickCount() + relTimeout, timerOwner, timerParam, TimerTimeCounter++);
+    CPluginFSTimer* timer = new CPluginFSTimer(SalGetTickCount() + relTimeout, timerOwner, timerParam, TimerTimeCounter++);
     if (timer != NULL)
     {
         int index = FindIndexForNewPluginFSTimer(timer->AbsTimeout);
@@ -280,7 +236,7 @@ BOOL CPlugins::AddPluginFSTimer(DWORD relTimeout, CPluginFSInterfaceAbstract* ti
 
             if (index == 0) // the nearest timeout changed, adjust the Windows timer
             {
-                DWORD ti = timer->AbsTimeout - GetTickCount();
+                DWORD ti = timer->AbsTimeout - SalGetTickCount();
                 if ((int)ti > 0) // if the new timer hasn't already timed out (the difference can even be negative), adjust or start the Windows timer
                 {
                     SetTimer(MainWindow->HWindow, IDT_PLUGINFSTIMERS, ti, NULL);
@@ -325,7 +281,7 @@ int CPlugins::KillPluginFSTimer(CPluginFSInterfaceAbstract* timerOwner, BOOL all
     {
         if (PluginFSTimers.Count > 0)
         {
-            DWORD ti = PluginFSTimers[0]->AbsTimeout - GetTickCount();
+            DWORD ti = PluginFSTimers[0]->AbsTimeout - SalGetTickCount();
             if ((int)ti > 0) // if the new timer hasn't already timed out (the difference can even be negative), adjust or start the Windows timer
             {
                 SetTimer(MainWindow->HWindow, IDT_PLUGINFSTIMERS, ti, NULL);
@@ -353,7 +309,7 @@ void CPlugins::HandlePluginFSTimers()
     {
         StopTimerHandlerRecursion = TRUE;
         DWORD startTimerTimeCounter = TimerTimeCounter;
-        DWORD timeNow = GetTickCount();
+        DWORD timeNow = SalGetTickCount();
 
         int i;
         for (i = 0; i < PluginFSTimers.Count; i++)
@@ -404,7 +360,7 @@ void CPlugins::HandlePluginFSTimers()
 
         if (PluginFSTimers.Count > 0)
         {
-            DWORD ti = PluginFSTimers[0]->AbsTimeout - GetTickCount();
+            DWORD ti = PluginFSTimers[0]->AbsTimeout - SalGetTickCount();
             if ((int)ti > 0) // if the new timer hasn't already timed out (the difference can even be negative), adjust or start the Windows timer
                 SetTimer(MainWindow->HWindow, IDT_PLUGINFSTIMERS, ti, NULL);
             else

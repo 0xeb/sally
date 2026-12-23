@@ -1,0 +1,123 @@
+{
+  "format": "sally-lang/1",
+  "module": "checksum",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\checksum.atp", "textVersion": "2.2", "version": "2,2,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Ellenőrzőösszeg", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Plugin névjegy", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "SFV, MD5, SHA-1, SHA-256, és SHA-512 ellenőrzőösszeg vizsgálata és számítása.", "translated": true},
+    "IDS_OUTOFMEM": {"text": "Kevés memória", "translated": true},
+    "IDS_ERROROPENING": {"text": "Megnyitási hiba", "translated": true},
+    "IDS_READERROR": {"text": "Olvasási hiba", "translated": true},
+    "IDS_WRITEERROR": {"text": "Írási hiba", "translated": true},
+    "IDS_SKIPPED": {"text": "Kihagyva", "translated": true},
+    "IDS_CALCULATING": {"text": "Számítás...", "translated": true},
+    "IDS_CANCELED": {"text": "Megszakítva", "translated": true},
+    "IDS_HINT": {"text": "Jobb gombbal az ellenőrzőösszeg vágólapra másolható.", "translated": true},
+    "IDS_COPYTOCBOARD_CRC": {"text": "&CRC érték vágólapra másolása\tCtrl+C", "translated": true},
+    "IDS_COPYTOCBOARD_MD5": {"text": "&MD5 ellenőrzőösszeg vágólapra másolása\tCtrl+M", "translated": true},
+    "IDS_COPYTOCBOARD_SHA1": {"text": "SHA-&1 ellenőrzőösszeg vágólapra másolása\tCtrl+1", "translated": true},
+    "IDS_COPYTOCBOARD_SHA256": {"text": "SHA-&256 ellenőrzőösszeg vágólapra másolása\tCtrl+2", "translated": true},
+    "IDS_COPYTOCBOARD_SHA512": {"text": "SHA-&512 ellenőrzőösszeg vágólapra másolása\tCtrl+5", "translated": true},
+    "IDS_REMOVEITEM": {"text": "Az elem tö&rlése\tTörlés", "translated": true},
+    "IDS_SAVE_OVERWRITE": {"text": "A(z) '%s' fájl már létezik.\nFelül akarja írni?", "translated": true},
+    "IDS_ERRORCREATINGFILE": {"text": "Fájl létrehozási hiba.", "translated": true},
+    "IDS_SKIPPEDFILES": {"text": "A számítás alatt kihagyott vagy megszakított fájlok nem lettek mentve.", "translated": true},
+    "IDS_ERROROPENING2": {"text": "A(z) '%s' fájl megnyitása sikertelen.", "translated": true},
+    "IDS_MISSING": {"text": "Hiányzik", "translated": true},
+    "IDS_BADEXT": {
+      "text": "A kijelölt fájl nem SFV, MD5, SHA1, SHA256 vagy SHA512 kiterjesztés. Ennek ellenére folytatja?",
+      "translated": true
+    },
+    "IDS_BADFILE": {"text": "A kijelölt fájl nem érvényes SFV, MD5, SHA-1, SHA-256, vagy SHA-512  fájl.", "translated": true},
+    "IDS_VERIFYING": {"text": "Ellenőrzés...", "translated": true},
+    "IDS_OK": {"text": "OK", "translated": true},
+    "IDS_CORRUPT": {"text": "Sérült", "translated": true},
+    "IDS_MENU_VERIFY": {"text": "Ellenőrzőösszegek &vizsgálata...", "translated": true},
+    "IDS_MENU_CALCULATE": {"text": "Ellenőrzőösszeg számo&lása...", "translated": true},
+    "IDS_CONFIG_CONFLICT": {"text": "A beállítás már meg van nyitva.", "translated": true},
+    "IDS_CONFIG_CHANGES_EFFECT": {
+      "text": "A módosítások az 'Ellenőrzőösszeg számítása' ablak következő megnyitásakor lépnek életbe.",
+      "translated": true
+    },
+    "IDS_ALLOK": {"text": "Minden fájl rendben", "translated": true},
+    "IDS_RESULT": {"text": "%d sérült, %d hiányzik, %d kihagyva", "translated": true},
+    "IDS_BUSY": {"text": "Az Sally elfoglalt. A kért parancs nincs befejezve, próbálja újra később.", "translated": true},
+    "IDS_CLOSE": {"text": "Bezárá&s", "translated": true},
+    "IDS_READINGTREE": {"text": "Könyvtárfa olvasása, kérem várjon...", "translated": true},
+    "IDS_ERRORREADINGDIR": {"text": "Mappa olvasási hiba", "translated": true},
+    "IDS_NOFILES": {"text": "Nincs fájl", "translated": true},
+    "IDS_VERIFYTITLE": {"text": "Ellenőrzőösszegek vizsgálata", "translated": true},
+    "IDS_COLUMN_FILE": {"text": "Fájl", "translated": true},
+    "IDS_COLUMN_SIZE": {"text": "Méret", "translated": true},
+    "IDS_COLUMN_STATUS": {"text": "Állapot", "translated": true},
+    "IDS_COLUMN_CRC": {"text": "CRC", "translated": true},
+    "IDS_COLUMN_MD5": {"text": "MD5", "translated": true},
+    "IDS_COLUMN_SHA1": {"text": "SHA-1", "translated": true},
+    "IDS_COLUMN_SHA256": {"text": "SHA-256", "translated": true},
+    "IDS_COLUMN_SHA512": {"text": "SHA-512", "translated": true},
+    "IDS_SAVE_TITLE": {"text": "Ellenőrzőösszeg mentése", "translated": true},
+    "IDS_SAVE_FILTER_CRC": {"text": "SFV fájlok (*.sfv)|*.sfv|", "translated": true},
+    "IDS_SAVE_FILTER_MD5": {"text": "MD5 fájlok (*.md5)|*.md5|", "translated": true},
+    "IDS_SAVE_FILTER_SHA1": {"text": "SHA-1 fájlok (*.sha1)|*.sha1|", "translated": true},
+    "IDS_SAVE_FILTER_SHA256": {"text": "SHA-256 fájlok (*.sha256)|*.sha256|", "translated": true},
+    "IDS_SAVE_FILTER_SHA512": {"text": "SHA-512 fájlok (*.sha512)|*.sha512|", "translated": true},
+    "IDS_VERIFY_CRC": {"text": "CRC ellenőrzése", "translated": true},
+    "IDS_VERIFY_MD5": {"text": "MD5 ellenőrzése", "translated": true},
+    "IDS_VERIFY_SHA1": {"text": "SHA-1 ellenőrzése", "translated": true},
+    "IDS_VERIFY_SHA256": {"text": "SHA-256 ellenőrzése", "translated": true},
+    "IDS_VERIFY_SHA512": {"text": "SHA-512 ellenőrzése", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "A művelet nem fejezhető be, mert a fájlnév túl hosszú.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Parancspaletta", "translated": true},
+    "IDS_ACTION_SAVE": {"text": "Menté&s...", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "&Beállítás...", "translated": true},
+    "IDS_ACTION_FOCUS": {"text": "&Fókusz", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CALCULATE": {
+      "caption": "Ellenőrzőösszeg számítása",
+      "translated": true,
+      "controls": {
+        "IDC_LIST_FILES": {"text": "List1", "translated": true},
+        "IDC_LABEL": {"text": "Számítás:", "translated": true, "rect": [5, 68, 35, 8]},
+        "IDC_PROGRESS": {"text": "Progress1", "translated": true, "rect": [43, 68, 112, 8]},
+        "IDC_BUTTON_CONFIGURE": {"text": "&Beállítás...", "translated": true},
+        "IDC_BUTTON_SAVE": {"text": "Menté&s...", "translated": true},
+        "IDC_BUTTON_CLOSE": {"text": "&Stop", "translated": true},
+        "IDC_LABEL_HINT": {"text": "vágólap tipp", "translated": true, "rect": [5, 68, 44, 8]}
+      }
+    },
+    "IDD_CONFIGURATION": {
+      "caption": "Ellenőrzőösszeg beállítás",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": " Ellenőrzőösszegek számítása ", "translated": true},
+        "IDC_CFG_CRC": {"text": "&CRC/SFV", "translated": true},
+        "IDC_CFG_MD5": {"text": "&MD5", "translated": true},
+        "IDC_CFG_SHA1": {"text": "SHA-&1", "translated": true},
+        "IDC_CFG_SHA256": {"text": "SHA-&256", "translated": true},
+        "IDC_CFG_SHA512": {"text": "SHA-&512", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true}
+      }
+    },
+    "IDD_VERIFY": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDC_LIST_FILES": {"text": "List1", "translated": true},
+        "IDC_LABEL": {"text": "Ellenőrzés:", "translated": true, "rect": [5, 68, 39, 8]},
+        "IDC_PROGRESS": {"text": "Progress1", "translated": true, "rect": [47, 68, 96, 8]},
+        "IDC_LABEL_RESULT": {"text": "", "translated": true},
+        "IDC_BUTTON_FOCUS": {"text": "&Fókusz", "translated": true},
+        "IDC_BUTTON_CLOSE": {"text": "&Stop", "translated": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
+# SPDX-License-Identifier: GPL-2.0-or-later
+target_sources(sally_qt PRIVATE
+  "${SAL_SRC}/qt/dialogs/QtCommandPalette.cpp"
+  "${SAL_SRC}/qt/dialogs/QtArchiverScan.cpp"
+  "${SAL_SRC}/qt/dialogs/QtKeyboardEditor.cpp"
+  "${SAL_SRC}/qt/dialogs/QtActionKeys.cpp"
+  "${SAL_SRC}/qt/dialogs/QtDialogActions.cpp"
+  "${SAL_SRC}/common/commands/CommandBindingsConfig.cpp"
+  "${SAL_SRC}/common/configuration/ConfigurationSearch.cpp"
+  "${SAL_SRC}/common/configuration/ConfigurationSearchIndex.cpp"
+  "${SAL_SRC}/qt/mainwindow/QtMainFrameActions.cpp"
+  "${SAL_SRC}/common/commands/ActionDispatcher.cpp"
+  "${SAL_SRC}/common/commands/CommandCatalog.cpp"
+  "${SAL_SRC}/common/commands/CommandContext.cpp"
+  "${SAL_SRC}/common/commands/CommandSearch.cpp"
+  "${SAL_SRC}/common/commands/CoreActionCatalog.cpp"
+  "${SAL_SRC}/common/commands/CoreFindCatalog.cpp"
+  "${SAL_SRC}/common/commands/CoreViewerCatalog.cpp"
+  "${SAL_SRC}/common/commands/CoreViewerEncodings.cpp"
+  "${SAL_SRC}/common/commands/FileChoiceActions.cpp"
+  "${SAL_SRC}/common/commands/UserMenuActions.cpp"
+  "${SAL_SRC}/common/commands/PluginMenuActions.cpp"
+  "${SAL_SRC}/common/commands/SavedFindActions.cpp"
+  "${SAL_SRC}/qt/find/QtFindSettingsDialog.cpp"
+  "${SAL_SRC}/common/commands/KeyBindings.cpp")

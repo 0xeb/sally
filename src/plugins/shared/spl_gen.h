@@ -3895,6 +3895,33 @@ inline void SPLSalPathAppendOwned(std::wstring& path, const wchar_t* name)
     }
 }
 
+// SPLSalPathAppendOwned for a disk path the host gave: its separator is the platform's ('/' after a POSIX
+// root), so that the path a plugin shows reads as the host's; paths inside archives keep '\\'
+inline void SPLSalDiskPathAppendOwned(std::wstring& path, const wchar_t* name)
+{
+#ifdef _WIN32
+    SPLSalPathAppendOwned(path, name);
+#else
+    if (path.empty() || path.front() != L'/')
+    {
+        SPLSalPathAppendOwned(path, name);
+        return;
+    }
+    if (name == NULL)
+        return;
+    while (*name == L'\\' || *name == L'/')
+        ++name;
+    if (path.size() > 1 && (path.back() == L'/' || path.back() == L'\\'))
+        path.pop_back();
+    if (*name != L'\0')
+    {
+        if (path.back() != L'/')
+            path.push_back(L'/');
+        path.append(name);
+    }
+#endif
+}
+
 inline void SPLSalPathAddBackslashOwned(std::wstring& path)
 {
     if (!path.empty() && path.back() != L'\\')

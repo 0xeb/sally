@@ -4,7 +4,7 @@
 #pragma once
 
 #include <string>
-#include <windows.h>
+#include "SalWinTypes.h"
 
 struct ExecutableLocationResult
 {
@@ -25,9 +25,9 @@ enum class ExecutableLocationKind
 struct ExecutableLocation
 {
     ExecutableLocationKind kind = ExecutableLocationKind::Direct;
-    std::wstring executablePath;    // Path passed to CreateProcess (keeps package activation semantics).
-    std::wstring targetPath;        // Physical target, or executablePath for a direct executable.
-    std::wstring packageFamilyName; // Present only for a resolved App Execution Alias.
+    std::wstring executablePath;
+    std::wstring targetPath;
+    std::wstring packageFamilyName;
 };
 
 class IExecutableLocator

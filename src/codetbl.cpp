@@ -8,6 +8,7 @@
 #include "common/IPathService.h"
 #include "common/text/EncodingDetector.h" // UTF-8 pre-check
 #include "common/CodeTableTextEncoding.h"
+#include "common/ViewerCodeTables.h"
 
 #include "codetbl.h"
 #include "ui/IPrompter.h"
@@ -142,7 +143,7 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
     EReadTableError detailKind;
     DWORD detailError;
     char* endTxt = txt + fileSize;
-    __try
+    SAL_TRY
     {
         while (txt < endTxt)
         {
@@ -274,13 +275,13 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
                                             buf[l] = 0;
                                             if (StrICmp(buf, "ansi->oem") == 0)
                                             {
-                                                CharToOemBuffA(table, table, 256); // table is a byte-to-byte encoding table (codetbl.h), not text
+                                                SalCharToOemBuffA(table, table, 256); // table is a byte-to-byte encoding table (codetbl.h), not text
                                             }
                                             else
                                             {
                                                 if (StrICmp(buf, "oem->ansi") == 0)
                                                 {
-                                                    OemToCharBuffA(table, table, 256); // table is a byte-to-byte encoding table (codetbl.h), not text
+                                                    SalOemToCharBuffA(table, table, 256); // table is a byte-to-byte encoding table (codetbl.h), not text
                                                 }
                                                 else
                                                 {
@@ -382,7 +383,7 @@ void InitAux(HWND hWindow, TIndirectArray<CCodeTablesData>& Data,
         if (description[0] == 0)
             TRACE_EW(L"File " << convertCfgFileName << L" does not contain assignment to WINDOWS_CODE_PAGE_DESCRIPTION!");
     }
-    __except (HandleFileException(GetExceptionInformation(), fileMem, fileSize))
+    SAL_EXCEPT(HandleFileException(GetExceptionInformation(), fileMem, fileSize))
     {
         // file error
         ShowFileReadError(convertCfgFileName);
@@ -491,7 +492,7 @@ CCodeTable::CCodeTable(HWND hWindow, const wchar_t* dirName)
     }
     else // if convert\\xxx\\convert.cfg is missing, "load" the default configuration
     {
-        lstrcpynW(WinCodePage, LoadStrW(IDS_VIEWERANSICODEPAGE), 101); // "ANSI" code page
+        SalStrCopyN(WinCodePage, LoadStrW(IDS_VIEWERANSICODEPAGE), 101); // "ANSI" code page
         int i;
         for (i = 0; i < 2; i++)
         {
@@ -506,14 +507,14 @@ CCodeTable::CCodeTable(HWND hWindow, const wchar_t* dirName)
                 case 0:
                 {
                     code->Name = DupStr(LoadStrW(IDS_VIEWEROEM2ANSICODING));
-                    OemToCharBuffA(code->Table, code->Table, 256); // Table is a byte-to-byte encoding table (codetbl.h), not text
+                    SalOemToCharBuffA(code->Table, code->Table, 256); // Table is a byte-to-byte encoding table (codetbl.h), not text
                     break;
                 }
 
                 case 1:
                 {
                     code->Name = DupStr(LoadStrW(IDS_VIEWERANSI2OEMCODING));
-                    CharToOemBuffA(code->Table, code->Table, 256); // Table is a byte-to-byte encoding table (codetbl.h), not text
+                    SalCharToOemBuffA(code->Table, code->Table, 256); // Table is a byte-to-byte encoding table (codetbl.h), not text
                     break;
                 }
                 }
@@ -557,8 +558,6 @@ CCodeTables::CCodeTables()
     : Preloaded(1, 5)
 {
     Loaded = FALSE;
-    HANDLES(InitializeCriticalSection(&LoadCS));
-    HANDLES(InitializeCriticalSection(&PreloadCS));
     Table = NULL;
 }
 
@@ -566,13 +565,11 @@ CCodeTables::~CCodeTables()
 {
     if (Table != NULL)
         delete Table;
-    HANDLES(DeleteCriticalSection(&LoadCS));
-    HANDLES(DeleteCriticalSection(&PreloadCS));
 }
 
 void CCodeTables::PreloadAllConversions()
 {
-    HANDLES(EnterCriticalSection(&PreloadCS));
+    PreloadCS.Enter();
     Preloaded.DestroyMembers();
 
     std::wstring path;
@@ -628,7 +625,7 @@ void CCodeTables::PreloadAllConversions()
 void CCodeTables::FreePreloadedConversions()
 {
     Preloaded.DestroyMembers();
-    HANDLES(LeaveCriticalSection(&PreloadCS));
+    PreloadCS.Leave();
 }
 
 BOOL CCodeTables::EnumPreloadedConversions(int* index, const wchar_t** winCodePage,
@@ -664,49 +661,20 @@ BOOL CCodeTables::GetPreloadedIndex(const wchar_t* dirName, int* index)
 
 std::wstring CCodeTables::GetBestPreloadedConversion(const wchar_t* cfgDirName)
 {
-    //  criterion (1): cfgDirName
-    int dummy;
-    if (cfgDirName[0] != L'*' &&
-        GetPreloadedIndex(cfgDirName, &dummy))
-    {
-        return cfgDirName;
-    }
-
-    //  criterion (2): item matching the OS code page
-    DWORD cp = GetACP();
-    int i;
-    for (i = 0; i < Preloaded.Count; i++)
-    {
-        CCodeTable* table = Preloaded[i];
-        if (table->WinCodePageIdentifier == cp)
-        {
-            return table->DirectoryName;
-        }
-    }
-
-    //  criterion (3): westeuro
-    if (GetPreloadedIndex(L"westeuro", &dummy))
-    {
-        return L"westeuro";
-    }
-
-    if (Preloaded.Count > 0)
-    {
-        //  criterion (4): first in the list
-        return Preloaded[0]->DirectoryName;
-    }
-    else
-    {
-        //  criterion (5): if there is no item in the list, return an empty string
-        return {};
-    }
+    std::vector<std::pair<std::wstring, std::uint32_t>> loaded;
+    loaded.reserve(Preloaded.Count);
+    for (int i = 0; i < Preloaded.Count; i++)
+        loaded.emplace_back(Preloaded[i]->DirectoryName, static_cast<std::uint32_t>(Preloaded[i]->WinCodePageIdentifier));
+    return sally::viewer::BestConversionDirectory(cfgDirName != NULL ? cfgDirName : L"",
+                                                  static_cast<std::uint32_t>(SalGetACP()),
+                                                  loaded);
 }
 
 BOOL CCodeTables::Init(HWND hWindow)
 {
     BOOL ret = TRUE;
     CALL_STACK_MESSAGE1("CCodeTables::Init()");
-    HANDLES(EnterCriticalSection(&LoadCS));
+    LoadCS.Enter();
     if (!Loaded)
     {
         BOOL findBest = FALSE;
@@ -742,7 +710,7 @@ BOOL CCodeTables::Init(HWND hWindow)
         Loaded = Table != NULL;
         ret = Loaded;
     }
-    HANDLES(LeaveCriticalSection(&LoadCS));
+    LoadCS.Leave();
     return ret;
 }
 
@@ -1245,7 +1213,7 @@ int CCodeTables::GetConversionToWinCodePage(const wchar_t* codePage)
 
     // remove '&' characters; they would interfere with comparison
     wchar_t buf2[200];
-    lstrcpynW(buf2, codePage, 200);
+    SalStrCopyN(buf2, codePage, 200);
     RemoveAmpersands(buf2);
     codePage = buf2;
 
@@ -1262,7 +1230,7 @@ int CCodeTables::GetConversionToWinCodePage(const wchar_t* codePage)
             {
                 // remove '&' characters; they would interfere with comparison
                 wchar_t buf3[200];
-                lstrcpynW(buf3, n, 200);
+                SalStrCopyN(buf3, n, 200);
                 RemoveAmpersands(buf3);
                 n = buf3;
 

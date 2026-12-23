@@ -92,7 +92,6 @@ void mainCRTStartup()
     EnableExceptionsOn64();
     SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
     BOOL help = FALSE;
-    BOOL error = FALSE;
     int retBase = 10000;
     HANDLE resultHandle = NULL;
     // Wide. salspawn launches whatever command line Salamander hands it, so a
@@ -229,7 +228,7 @@ void mainCRTStartup()
         // handle, not text handed to a Win32 text API, and every character in it is ASCII by
         // construction. Widening it would mean emitting UTF-16 bytes to a byte stream.
         DWORD written;
-        const char helpText[] = "SALSPAWN: Spawn for Open Salamander, Copyright (C) 1998-2023 Open Salamander Authors\n\nUsage: salspawn [-|/<switch>] <executable> [exe params]\n\nAvailable switches:\n  ?,h,H - this help screen\n  c<num> - sets base of SALSPAWN error level to <num>\n\n";
+        static const char helpText[] = "SALSPAWN: Spawn for Sally, Copyright (C) 1998-2023 Open Salamander Authors; (C) 2025-2026 Elias Bachaalany\n\nUsage: salspawn [-|/<switch>] <executable> [exe params]\n\nAvailable switches:\n  ?,h,H - this help screen\n  c<num> - sets base of SALSPAWN error level to <num>\n  r<handle> - reports the result to Sally (Sally passes it)\n\n";
         WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), helpText, sizeof(helpText) - 1, &written, NULL);
         Finish(SpawnOutcome::InvalidArguments, ERROR_INVALID_PARAMETER, 0, retBase + 1);
     }

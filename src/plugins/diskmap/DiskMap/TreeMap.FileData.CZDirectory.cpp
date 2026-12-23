@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "TreeMap.PathSeparator.h"
 #include <stdio.h>
 #include "TreeMap.FileData.CZDirectory.h"
 #include "TreeMap.FileData.CZRoot.h"
@@ -134,11 +135,11 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, std::wstring path)
 
     int sortorder = this->_root->GetSortOrder();
 
-    if (!path.empty() && path.back() != L'\\')
-        path.push_back(L'\\');
+    if (!path.empty() && path.back() != DISKMAP_PATH_SEPARATOR)
+        path.push_back(DISKMAP_PATH_SEPARATOR);
     path.append(this->_name, this->_namelen);
-    if (path.empty() || path.back() != L'\\')
-        path.push_back(L'\\');
+    if (path.empty() || path.back() != DISKMAP_PATH_SEPARATOR)
+        path.push_back(DISKMAP_PATH_SEPARATOR);
 
     const std::wstring searchPath = path + L'*';
     /*
@@ -150,7 +151,7 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, std::wstring path)
 	}
 	path[MAX_PATH] = (char)radixHistorgram[2048];
 */
-    hFind = FindFirstFileW(searchPath.c_str(), &FindFileData);
+    hFind = gFileSystem->FindFirstFile(searchPath.c_str(), &FindFileData);
     if (hFind == INVALID_HANDLE_VALUE)
     {
         //ERROR
@@ -159,7 +160,7 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, std::wstring path)
     }
     else
     {
-        DWORD lastTime = GetTickCount();
+        DWORD lastTime = SalGetTickCount();
         do
         {
             if (FindFileData.cFileName[0] == '.' && (FindFileData.cFileName[1] == '\0' || (FindFileData.cFileName[1] == '.' && FindFileData.cFileName[2] == '\0')))
@@ -221,17 +222,16 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, std::wstring path)
                 datasize = ((INT64)FindFileData.nFileSizeHigh * ((INT64)(MAXDWORD) + 1)) + FindFileData.nFileSizeLow;
                 if ((FindFileData.dwFileAttributes & (FILE_ATTRIBUTE_SPARSE_FILE | FILE_ATTRIBUTE_COMPRESSED)) != 0)
                 {
-                    DWORD lo, hi;
+                    uint64_t compressed = 0;
                     const std::wstring filePath = path + FindFileData.cFileName;
-                    lo = GetCompressedFileSizeW(filePath.c_str(), &hi);
-                    if (lo == INVALID_FILE_SIZE)
+                    if (!gFileSystem->GetCompressedSize(filePath.c_str(), &compressed).success)
                     {
                         //ErrorExit(FindFileData.cFileName);
                         realsize = datasize;
                     }
                     else
                     {
-                        realsize = ((INT64)hi * ((INT64)(MAXDWORD) + 1)) + lo;
+                        realsize = (INT64)compressed;
                     }
                 }
                 else
@@ -283,20 +283,20 @@ INT64 CZDirectory::PopulateDir(CWorkerThread* mythread, std::wstring path)
                 }
             }
             //if (((filecount + dircount) > MAXREPORTEDFILES) || (GetTickCount() - lastTime > 500)) //either many files or 0.5 sec elapsed
-            if ((GetTickCount() - lastTime > 250) && (filecount + dircount) > 0) //if 0.25 sec elapsed and at least something new was found
+            if ((SalGetTickCount() - lastTime > 250) && (filecount + dircount) > 0) //if 0.25 sec elapsed and at least something new was found
             {
                 this->_root->IncStats(filecount, dircount, tsize);
-                lastTime = GetTickCount();
+                lastTime = SalGetTickCount();
                 dircount = 0;
                 filecount = 0;
                 tsize = 0;
             }
-        } while ((FindNextFileW(hFind, &FindFileData) != 0) && (mythread == NULL || !mythread->Aborting()));
+        } while ((gFileSystem->FindNextFile(hFind, &FindFileData) != 0) && (mythread == NULL || !mythread->Aborting()));
 
         this->_root->IncStats(filecount, dircount, tsize);
 
         dwError = GetLastError();
-        FindClose(hFind);
+        gFileSystem->CloseFind(hFind);
 
         int cnt = this->_files->GetCount();
         for (int i = 1; i <= cnt; i++)

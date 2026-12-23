@@ -75,7 +75,7 @@ bool Subsequence(const std::wstring& name, const std::wstring& query)
 static std::vector<SearchHit> SearchImpl(const std::vector<SearchRecord>& records, const std::wstring& query,
     bool availableOnly, const std::vector<std::wstring>& recents, bool literalNames)
 {
-    const auto needle = Normalize(query, false); // user input has no mnemonic markup
+    const auto needle = Normalize(query, false);
     std::vector<SearchHit> result;
     for (std::size_t i = 0; i < records.size(); ++i)
     {
@@ -101,8 +101,6 @@ static std::vector<SearchHit> SearchImpl(const std::vector<SearchRecord>& record
                         break;
                     }
             }
-            // Provider and subsystem matches share the alias tier. Existing
-            // name ranks and identity tie-breaking remain deterministic.
             const auto provider = Normalize(record.Provider, false);
             const auto category = record.Category == record.Provider ? std::wstring{} : Normalize(record.Category, true);
             const auto qualified = provider + L" " + category + L" " + name;

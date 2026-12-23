@@ -11,7 +11,7 @@
 #include "plugins.h"
 #include "fileswnd.h"
 #include "pack.h"
-#include "zip.h" // CSalamanderDirectory: the archive panel listing copied for archive folder suggestions
+#include "zip.h"
 #include "common/IFileEnumerator.h"
 #include "common/PathCompletion.h"
 
@@ -26,8 +26,6 @@
 namespace
 {
 
-    // Autocomplete handles Ctrl+Backspace itself without native undo. Keep Sally's
-    // existing word deletion above that subclass, sharing the ordinary edit path.
     LRESULT CALLBACK SuggestionWordDeleteProc(HWND edit, UINT message, WPARAM key, LPARAM parameter,
                                               UINT_PTR id, DWORD_PTR)
     {
@@ -38,10 +36,6 @@ namespace
         return DefSubclassProc(edit, message, key, parameter);
     }
 
-// The dialog manager handles Enter/Escape before forwarding key messages to an edit. When
-// a suggestion is visible, let autocomplete consume that key instead of submitting/canceling
-// the dialog (F7, Copy/Move of one file). The COM reference belongs to this edit subclass,
-// not to a dialog/global registry.
 LRESULT CALLBACK SuggestionAcceptEditProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
                                           UINT_PTR subclassId, DWORD_PTR reference)
 {
@@ -60,9 +54,6 @@ LRESULT CALLBACK SuggestionAcceptEditProc(HWND window, UINT message, WPARAM wPar
     const LRESULT result = DefSubclassProc(window, message, wParam, lParam);
     if (accepting)
     {
-        // Autocomplete leaves its completion selected. F7 offers a parent, so typing next
-        // must append the new leaf instead of replacing the accepted parent path; an accepted
-        // file name is likewise edited at its end.
         const LRESULT length = SendMessageW(window, WM_GETTEXTLENGTH, 0, 0);
         SendMessageW(window, EM_SETSEL, static_cast<WPARAM>(length), length);
     }
@@ -89,24 +80,15 @@ void KeepSuggestionKeysInEdit(HWND edit, IAutoComplete2* autocomplete)
     }
 }
 
-// Recognized archives are left out of file suggestions. The autocomplete lists on its own
-// worker thread, which may still run after the dialog closes, while plugin loading and the
-// Configuration dialog rebuild the global format table on the UI thread. So the worker gets a
-// private copy taken on the UI thread when the dialog attaches.
 std::function<bool(const std::wstring&)> ArchiveFilterSnapshot()
 {
     auto formats = std::make_shared<CPackerFormatConfig>();
     if (!formats->Load(PackerFormatConfig))
         return {};
-    // A duplicate extension makes BuildArray report failure after building every other
-    // entry; Sally's own table is used the same way, so the copy recognizes what Sally does.
     formats->BuildArray();
     return [formats](const std::wstring& name) { return formats->PackIsArchive(name.c_str()) != 0; };
 }
 
-// The folders of the archives open in the panels, copied here on the UI thread (the
-// autocomplete lists on its own thread, and a panel replaces its listing when it refreshes). Read-only
-// walk of the panel's tree, bounded by MaxArchiveFolders; the same archive in both panels is copied once.
 std::shared_ptr<Sally::PathCompletion::ArchiveFolderEnumerator> ArchiveFoldersSnapshot()
 {
     using namespace Sally::PathCompletion;
@@ -154,9 +136,6 @@ std::shared_ptr<Sally::PathCompletion::ArchiveFolderEnumerator> ArchiveFoldersSn
     return std::make_shared<ArchiveFolderEnumerator>(std::move(archives));
 }
 
-// The strings Windows' autocomplete offers. It calls this object on a worker thread of its own:
-// IACList::Expand when the typed text reaches a separator, then Reset and Next. The folder is
-// listed there, never on the dialog's thread, so a slow network folder cannot stall typing.
 class CPathSuggestionSource final : public IEnumString, public IACList
 {
 public:
@@ -166,7 +145,6 @@ public:
     {
     }
 
-    // IUnknown
     STDMETHODIMP QueryInterface(REFIID riid, void** ppv) override
     {
         if (ppv == nullptr)
@@ -190,7 +168,6 @@ public:
         return (ULONG)refs;
     }
 
-    // IACList
     STDMETHODIMP Expand(PCWSTR root) override
     {
         std::lock_guard<std::mutex> lock(Lock);
@@ -199,7 +176,6 @@ public:
         return S_OK;
     }
 
-    // IEnumString
     STDMETHODIMP Next(ULONG count, LPOLESTR* strings, ULONG* fetched) override
     {
         if (strings == nullptr || (count > 1 && fetched == nullptr))
@@ -248,7 +224,7 @@ private:
         using namespace Sally::PathCompletion;
         const Target target = Resolve(Head, BaseDirectory);
         if (Archives != nullptr && Archives->Claims(target.Directory))
-            Items = ListCandidates(*Archives, target, MaxSuggestions, Options); // inside an open archive
+            Items = ListCandidates(*Archives, target, MaxSuggestions, Options);
         else
             Items = gFileEnumerator != nullptr ? ListCandidates(*gFileEnumerator, target, MaxSuggestions, Options)
                                                : std::vector<std::wstring>();
@@ -260,7 +236,7 @@ private:
     std::mutex Lock;
     const std::wstring BaseDirectory;
     const Sally::PathCompletion::CandidateOptions Options;
-    const std::shared_ptr<Sally::PathCompletion::ArchiveFolderEnumerator> Archives; // immutable snapshot
+    const std::shared_ptr<Sally::PathCompletion::ArchiveFolderEnumerator> Archives;
     std::wstring Head;
     std::vector<std::wstring> Items;
     size_t Position = 0;
@@ -277,7 +253,7 @@ HWND EditOf(HWND control)
     return GetComboBoxInfo(control, &info) ? info.hwndItem : NULL;
 }
 
-} // namespace
+}
 
 void AttachPathSuggestions(HWND dialog, int controlId, const PathSuggestionOptions& options)
 {
@@ -305,7 +281,7 @@ void AttachPathSuggestions(HWND dialog, int controlId, const PathSuggestionOptio
     {
         candidates.ExcludeFile = ArchiveFilterSnapshot();
         if (!candidates.ExcludeFile)
-            candidates.Kinds = CandidateKinds::Folders; // never offer an archive unfiltered
+            candidates.Kinds = CandidateKinds::Folders;
     }
 
     IAutoComplete2* autoComplete = NULL;
@@ -313,7 +289,6 @@ void AttachPathSuggestions(HWND dialog, int controlId, const PathSuggestionOptio
         return;
     CPathSuggestionSource* source = new CPathSuggestionSource(
         baseDirectory, std::move(candidates), options.ArchiveFolders ? ArchiveFoldersSnapshot() : nullptr);
-    // The drop-down only: completed text is never typed for the user (no inline append).
     if (SUCCEEDED(autoComplete->Init(edit, static_cast<IEnumString*>(source), NULL, NULL)))
     {
         autoComplete->SetOptions(ACO_AUTOSUGGEST | ACO_UPDOWNKEYDROPSLIST);
@@ -321,8 +296,8 @@ void AttachPathSuggestions(HWND dialog, int controlId, const PathSuggestionOptio
         if (options.AcceptOnlyWhileVisible)
             KeepSuggestionKeysInEdit(edit, autoComplete);
     }
-    source->Release();       // the autocomplete object keeps its own reference
-    autoComplete->Release(); // and lives as long as the edit control
+    source->Release();
+    autoComplete->Release();
 }
 
 void AttachPathSuggestions(HWND dialog, int controlId, bool appendSeparator)

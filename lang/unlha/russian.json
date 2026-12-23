@@ -1,0 +1,36 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Некорректный LZH-файл или неизвестный формат файла.", "translated": true},
+    "IDS_CHECKSUMERROR": {"text": "Ошибка контрольной суммы заголовка.\nАрхив поврежден, не все файлы будут отображены.", "translated": true},
+    "IDS_LOWMEM": {"text": "Недостаточно памяти.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Ошибка записи", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Ошибка открытия архива.", "translated": true},
+    "IDS_LIST": {"text": "Не удалось добавить запись в список файлов.", "translated": true},
+    "IDS_SYMLINK": {
+      "text": "Архив содержит одну или несколько символических ссылок UNIX, которые не могут быть отображены.",
+      "translated": true
+    },
+    "IDS_UNPACKERROR": {"text": "Не удается распаковать архив.", "translated": true},
+    "IDS_CRCERROR": {"text": "Ошибка сжатия данных. Контрольная сумма (CRC) не совпадает.", "translated": true},
+    "IDS_READERROR": {"text": "Ошибка чтения архива.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Распаковка LHA-архива - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "подготовка данных и создание папок...", "translated": true},
+    "IDS_UNPACKING": {"text": "распаковка: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "распаковка...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Невозможно закончить операцию из-за слишком длинного пути.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Невозможно закончить операцию из-за слишком длинной маски.", "translated": true},
+    "IDS_METHOD": {"text": "Неизвестный алгоритм сжатия. Невозможно распаковать файл.", "translated": true},
+    "IDS_METHOD2": {"text": "неизвестный алгоритм пропущен...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Просмотр и извлечение архивов LHA.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true}
+  }
+}

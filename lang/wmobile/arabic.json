@@ -1,0 +1,107 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "الوصول إلى الملفات على جهاز Windows Mobile.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "المكوّن الإضافي Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "خطأ في المكوّن الإضافي Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "سؤال من المكوّن الإضافي Windows Mobile", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "تعذر الاتصال بالجهاز.\n\nيرجى التأكد من تثبيت وسيلة النقل الأساسية (مثل ActiveSync) ومن توصيل جهاز.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "جارٍ الاتصال بالجهاز، يرجى الانتظار...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "المسار: %s\nالخطأ: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "هل تريد إلغاء هذه العملية؟", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "نفدت الذاكرة.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "تعذر إنهاء العملية لأن المسار طويل جدًا.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "تعذر إنشاء المجلد \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "المجلد \"%s\" غير موجود.\n\nهل تريد إنشاءه؟", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "الاسم \"%s\" مستخدم بالفعل لملف.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "تنسيق التاريخ غير صالح.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "تعذر إنهاء العملية لأن الاسم طويل جدًا.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "يحتوي المسار المحدد على مسار إلى ملف. تعذر فتح الملف.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "تعذر الاتصال بالجهاز.\r\n\r\nهل تريد إغلاق المكوّن الإضافي؟", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {"text": "عذرًا، لا يستطيع هذا المكوّن الإضافي إنشاء مجلد على قرص أو في مسار أرشيف.", "translated": true},
+    "IDS_SORRY_CREATEDIR2": {"text": "عذرًا، لا يستطيع هذا المكوّن الإضافي إنشاء مجلد في نظام الملفات المحدد.", "translated": true},
+    "IDS_SORRY_CREATEDIR3": {"text": "عذرًا، لا يستطيع هذا المكوّن الإضافي إنشاء مجلد خارج محرك الأقراص المفتوح حاليًا.", "translated": true},
+    "IDS_ERR_INVALIDPATH": {"text": "المسار المحدد غير صالح.", "translated": true},
+    "IDS_READ": {"text": "قراءة", "translated": true},
+    "IDS_READING": {"text": "جارٍ القراءة", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "جارٍ قراءة شجرة المجلدات، يرجى الانتظار...", "translated": true},
+    "IDS_DELETE": {"text": "حذف", "translated": true},
+    "IDS_DELETING": {"text": "جارٍ الحذف", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "المجلد \"%s\" ليس فارغًا\nهل تريد حذفه؟", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "هل تريد حذف الملف ذي السمة SYSTEM أو HIDDEN؟", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "هل تريد حذف المجلد ذي السمة SYSTEM أو HIDDEN؟", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {"text": "المسار الهدف غير موجود. لا يدعم المكوّن الإضافي Windows Mobile إنشاء المسار الهدف.", "translated": true},
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "لا يدعم المكوّن الإضافي Windows Mobile النسخ أو النقل إلى أنظمة ملفات المكونات الإضافية الأخرى.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {"text": "لا يدعم المكوّن الإضافي Windows Mobile النسخ أو النقل إلى الأرشيفات.", "translated": true},
+    "IDS_COPY": {"text": "نسخ", "translated": true},
+    "IDS_COPYING": {"text": "جارٍ النسخ", "translated": true},
+    "IDS_MOVE": {"text": "نقل", "translated": true},
+    "IDS_MOVING": {"text": "جارٍ النقل", "translated": true},
+    "IDS_TO": {"text": "إلى", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "لا يمكن نسخ مجلد إلى نفسه.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "لا يمكن نسخ ملف إلى نفسه.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "هل تريد استبدال الملف ذي السمة SYSTEM أو HIDDEN؟", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "لا يمكن نقل مجلد إلى نفسه.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "لا يمكن نقل ملف إلى نفسه.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "السمات", "translated": true},
+    "IDS_CHANGING": {"text": "جارٍ التغيير", "translated": true},
+    "4000": {"text": "تعيين التاريخ والوقت الحاليين", "translated": true},
+    "4090": {"text": "لوحة الأوامر", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الإجمالي:", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الملف:", "translated": true},
+        "IDC_STATIC_2": {"text": "الإجمالي:", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "تغيير السمات",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_2": {"text": "تعيين السمات", "translated": true},
+        "IDC_ARCHIVE": {"text": "أرشيف(&A)", "translated": true},
+        "IDC_HIDDEN": {"text": "مخفي(&H)", "translated": true},
+        "IDC_READONLY": {"text": "للقراءة فقط(&R)", "translated": true},
+        "IDC_SYSTEM": {"text": "نظام(&Y)", "translated": true},
+        "IDC_STATIC_4": {"text": "تغيير التاريخ والوقت", "translated": true},
+        "IDC_STATIC_5": {"text": "التعديل(&M)", "translated": true},
+        "IDC_STATIC_6": {"text": "الإنشاء(&T)", "translated": true},
+        "IDC_STATIC_7": {"text": "الوصول(&D)", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "تعيين الحالي(&U)", "translated": true},
+        "IDC_STATIC_9": {"text": "الخيارات", "translated": true},
+        "IDC_RECURSESUBDIRS": {"text": "تضمين المجلدات الفرعية(&S)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    }
+  }
+}

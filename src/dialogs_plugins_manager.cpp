@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PluginHostCore.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -12,6 +13,7 @@
 #include "common/unicode/helpers.h"
 #include "common/IPathService.h"
 #include "common/OpenFileSelection.h"
+#include "common/TaskListTypes.h"
 #include "common/PanelDestination.h"
 #include "common/fsutil.h" // IsTheSamePath
 #include "tasklist.h"
@@ -312,16 +314,7 @@ void CPluginsDlg::OnSelChanged()
         const std::wstring showInBarText = FormatStrW(ShowInBarText.c_str(), pluginName.c_str());
         SetWindowTextW(showInBar, showInBarText.c_str());
 
-        std::wstring itemText;
-        if (!p->ChDrvMenuFSItemName.empty())
-        {
-            const size_t firstTab = p->ChDrvMenuFSItemName.find(L'\t');
-            const size_t start = firstTab == std::wstring::npos ? 0 : firstTab + 1;
-            const size_t secondTab = p->ChDrvMenuFSItemName.find(L'\t', start);
-            itemText = p->ChDrvMenuFSItemName.substr(start, secondTab - start);
-        }
-        else
-            itemText = L"FS";
+        const std::wstring itemText = p->ChDrvMenuFSItemName.empty() ? L"FS" : sally::plugins::DriveCommandLabel(p->ChDrvMenuFSItemName);
 
         const std::wstring showInDriveText = FormatStrW(ShowInChDrvText.c_str(), itemText.c_str());
         SetWindowTextW(showInChDrv, showInDriveText.c_str());
@@ -723,11 +716,8 @@ CPluginsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 CPluginData* addedPlugin = NULL;
                 for (const std::wstring& oneName : fileNames)
                 {
-                    std::wstring pluginName = oneName;
-                    if (!pluginsDir.empty() && oneName.size() > pluginsDir.size() &&
-                        StrNICmpW(oneName.c_str(), pluginsDir.c_str(), static_cast<int>(pluginsDir.size())) == 0 &&
-                        (oneName[pluginsDir.size()] == L'\\' || oneName[pluginsDir.size()] == L'/'))
-                        pluginName.erase(0, pluginsDir.size() + 1);
+                    const auto pluginName = sally::plugins::InstalledModuleName(pluginsDir, oneName, [](const auto& a, const auto& b)
+                                                                                { return StrNICmpW(a.c_str(), b.c_str(), static_cast<int>(a.size())) == 0; });
 
                     BOOL add = TRUE;
                     int index;
@@ -1101,7 +1091,7 @@ void CPluginKeys::RefreshListView(BOOL setOnly)
         }
         // command name
         wchar_t buff[500];
-        lstrcpynW(buff, item->Name.c_str(), _countof(buff));
+        SalStrCopyN(buff, item->Name.c_str(), _countof(buff));
         RemoveAmpersands(buff);
 
         // remove the hint from the text if present
@@ -2940,7 +2930,7 @@ void CCfgPageAppearance::LoadControls()
     // LOGFONT is the SDK's UNICODE-macro-driven typedef; lfFaceName is already
     // WCHAR[32] under _UNICODE, so AnsiToWide (narrow-only) is neither needed nor callable there.
     _snwprintf_s(buf, _TRUNCATE, LoadStrW(IDS_FONTDESCRIPTION),
-                MulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
+                SalMulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
                 logFont.lfFaceName,
                 LoadStrW(LocalUseCustomPanelFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
     SetWindowTextW(hEdit, buf);
@@ -3620,6 +3610,8 @@ CCfgPagePanels::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 //
 // ****************************************************************************
 // Tab configuration uses the normal configuration draft: no live effects before Apply.
+#include "common/ui/TabPreferencesPage.h"
+
 CCfgPageTabs::CCfgPageTabs()
     : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGE_TABS, IDD_CFGPAGE_TABS, PSP_USETITLE, NULL)
 {
@@ -3627,11 +3619,9 @@ CCfgPageTabs::CCfgPageTabs()
 
 namespace
 {
-constexpr int DestinationChoices[] = {0, 2, 3, 4, 1};
-constexpr int DestinationLabels[] = {IDS_DESTINATION_RECENT, IDS_DESTINATION_NEAREST,
-    IDS_DESTINATION_SUCCESS, IDS_DESTINATION_FIXED, IDS_DESTINATION_ASK};
-constexpr int DestinationNotes[] = {IDS_DESTINATION_NOTE_RECENT, IDS_DESTINATION_NOTE_ASK,
-    IDS_DESTINATION_NOTE_NEAREST, IDS_DESTINATION_NOTE_SUCCESS, IDS_DESTINATION_NOTE_FIXED};
+using sally::tabs::DestinationChoices;
+using sally::tabs::DestinationLabels;
+using sally::tabs::DestinationNotes;
 int SelectedDestinationPolicy(HWND window)
 {
     const auto index = SendDlgItemMessage(window, IDC_DESTINATION_POLICY, CB_GETCURSEL, 0, 0);
@@ -3742,28 +3732,32 @@ void CTaskListDialog::Refresh()
 
     CProcessListItem items[MAX_TL_ITEMS];
     int c = TaskList.GetItems(items, &DisplayedVersion);
-    DWORD PID = GetCurrentProcessId();
+    DWORD PID = gProcess->GetCurrentProcessId();
     int i;
     for (i = 0; i < c; i++)
     {
         wchar_t date[50], time[50];
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &items[i].StartTime, NULL, time, (int)_countof(time)) == 0)
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &items[i].StartTime, NULL, time, (int)_countof(time)) == 0)
         {
             swprintf_s(time, _countof(time), L"%u:%02u:%02u", items[i].StartTime.wHour, items[i].StartTime.wMinute,
                        items[i].StartTime.wSecond);
         }
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &items[i].StartTime, NULL, date, (int)_countof(date)) == 0)
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &items[i].StartTime, NULL, date, (int)_countof(date)) == 0)
         {
             swprintf_s(date, _countof(date), L"%u.%u.%u", items[i].StartTime.wDay, items[i].StartTime.wMonth,
                        items[i].StartTime.wYear);
         }
 
-        wchar_t buf[100];
-        swprintf_s(buf, _countof(buf), LoadStrW(IDS_TASKLISTLINE), items[i].PID, date, time,
-                   (items[i].PID == PID ? LoadStrW(IDS_TASKLISTCURLINE) : L""));
-        SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)buf);
+        const std::wstring line = sally::tasks::TaskLineText(
+            LoadStrW(IDS_TASKLISTLINE),
+            LoadStrW(IDS_TASKLISTCURLINE),
+            static_cast<int>(items[i].PID),
+            date,
+            time,
+            items[i].PID == PID);
+        SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)line.c_str());
 
-        if (wcscmp(buf, oldSelected) == 0)
+        if (wcscmp(line.c_str(), oldSelected) == 0)
             SendMessageW(list, LB_SETCURSEL, i, 0);
     }
     if (SendMessageW(list, LB_GETCURSEL, 0, 0) == LB_ERR)
@@ -3780,7 +3774,7 @@ CTaskListDialog::GetCurPID()
         wchar_t buf[100];
         if (SendMessageW(list, LB_GETTEXT, i, (LPARAM)buf) != LB_ERR)
         {
-            return wcstoul(buf + 4, NULL, 10);
+            return static_cast<DWORD>(sally::tasks::TaskLinePid(buf));
         }
     }
     return -1;
@@ -3825,7 +3819,7 @@ CTaskListDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_BREAKTASK:
         {
             DWORD pid = GetCurPID();
-            if (pid == GetCurrentProcessId())
+            if (pid == gProcess->GetCurrentProcessId())
             {
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_CURRENTPROCESSBREAK));
                 return 0;
@@ -3846,13 +3840,13 @@ CTaskListDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         case IDB_KILLTASK:
         {
             DWORD pid = GetCurPID();
-            if (pid == GetCurrentProcessId())
+            if (pid == gProcess->GetCurrentProcessId())
             {
                 if (gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), LoadStrW(IDS_CURRENTPROCESSTERMINATE)).type == PromptResult::kYes)
                 {
                     TRACE_I("CTaskListDialog::DialogProc(IDB_KILLTASK): calling ExitProcess(668).");
                     // ExitProcess(668);
-                    TerminateProcess(GetCurrentProcess(), 668); // harder exit (this call still performs some operations)
+                    gProcess->TerminateCurrentProcess(668); // harder exit (this call still performs some operations)
                 }
                 return 0;
             }

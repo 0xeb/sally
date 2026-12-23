@@ -8,8 +8,8 @@ namespace sally::commands
 {
 namespace
 {
-constexpr std::uint32_t Magic = 0x31414353; // SCA1, little endian
-constexpr std::size_t MaxBytes = 4 * 1024 * 1024; // Configuration input/DoS bound, not text storage capacity.
+constexpr std::uint32_t Magic = 0x31414353;
+constexpr std::size_t MaxBytes = 4 * 1024 * 1024;
 constexpr wchar_t Subkey[] = L"CommandActions\\V1";
 std::mutex PersistenceMutex;
 
@@ -71,7 +71,6 @@ struct Reader
             Pos += 2;
             if (!ch)
                 return false;
-            // Semantic UTF-16: reject isolated surrogates, preserve valid pairs.
             if (ch >= 0xd800 && ch <= 0xdbff)
             {
                 if (++i >= size)
@@ -110,8 +109,8 @@ bool EncodeSettings(const BindingSettings& settings, std::vector<std::uint8_t>& 
     std::vector<std::uint8_t> result;
     Number(result, Magic);
     Number(result, 1);
-    Number(result, 0); // body size
-    Number(result, 0); // CRC32 of the complete body
+    Number(result, 0);
+    Number(result, 0);
     std::vector<std::uint8_t> data;
     String(data, settings.Preset);
     Record(result, 1, data);
@@ -163,8 +162,6 @@ bool EncodeSettings(const BindingSettings& settings, std::vector<std::uint8_t>& 
     }
     SetNumber(result, 8, static_cast<std::uint32_t>(result.size() - 16));
     SetNumber(result, 12, Checksum(result.data() + 16, result.size() - 16));
-    // Use the same decoder to reject invalid UTF-16 or duplicate bindings before
-    // persisting. This also keeps the writer/reader acceptance domains identical.
     BindingSettings checked;
     if (!DecodeSettings(result, checked))
         return false;
@@ -269,7 +266,6 @@ RegistryResult LoadSettings(IRegistry& registry, HKEY profile, BindingSettings& 
     status = registry.GetDWord(root.Handle, L"Active", slot);
     if (status.notFound())
     {
-        // A first Save may have failed during staging; no marker means no commit.
         settings = {};
         return RegistryResult::Ok();
     }
@@ -314,8 +310,6 @@ RegistryResult SaveSettings(IRegistry& registry, HKEY profile, const BindingSett
         return status;
     if (check != bytes)
         return RegistryResult::Error(ERROR_INVALID_DATA);
-    // SetDWord is the commit point. Do not perform a fallible operation after it
-    // and report failure even though the selected generation has changed.
     return registry.SetDWord(root.Handle, L"Active", next);
 }
 }

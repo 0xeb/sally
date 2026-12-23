@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalThread.h"
+
 #include <process.h>
 #include <memory>
 #include <atomic>
@@ -66,7 +68,7 @@ protected:
 
     static DWORD WINAPI s_ThreadProc(LPVOID lpParam)
     {
-        DWORD_PTR result = NULL;
+        DWORD_PTR result = 0;
         CWorkerThread* self = (CWorkerThread*)lpParam;
 
         try { if (!self->Aborting()) result = self->_proc(self, self->_lpParam); }
@@ -117,25 +119,19 @@ public:
 
         this->_doDelete = FALSE; // the thread may finish before CreateThread() returns, so postpone deletion
 
-        this->_hThread = CreateThread(
-            NULL,                               // default security attributes
-            0,                                  // use default stack size
-            CWorkerThread::s_ThreadProc,        // thread function
-            this,                               // argument to thread function
-            CREATE_SUSPENDED,                  // admit the real handle before any plugin frame executes
-            &this->_threadId);                  // returns the thread identifier
+        this->_hThread = SalCreateThread(CWorkerThread::s_ThreadProc, this, &this->_threadId, 0, true); // CREATE_SUSPENDED: admit the real handle before any plugin frame executes
 
         if (this->_hThread && !ThreadQueue.Add(this->_hThread, this->_threadId))
         {
             // The initial entry has never executed. Failed registration cannot
             // leave untracked plugin code running after unload.
-            TerminateThread(this->_hThread, 1);
-            WaitForSingleObject(this->_hThread, INFINITE);
+            SalTerminateThread(this->_hThread, 1);
+            SalWaitForSingleObject(this->_hThread, INFINITE);
             CloseHandle(this->_hThread); this->_hThread = nullptr;
         }
-        if (this->_hThread && !suspended && ResumeThread(this->_hThread) == DWORD(-1))
+        if (this->_hThread && !suspended && SalResumeThread(this->_hThread) == DWORD(-1))
         {
-            TerminateThread(this->_hThread, 1);
+            SalTerminateThread(this->_hThread, 1);
             ThreadQueue.WaitForExit(this->_hThread, INFINITE);
             this->_hThread = nullptr;
         }
@@ -151,7 +147,7 @@ public:
         this->Abort(FALSE);
 
         while (!this->_finished)
-            Sleep(0);
+            SalSleep(0);
         this->_hThread = NULL; // let ThreadQueue close the thread handle
         //Beep(500, 100);
     }

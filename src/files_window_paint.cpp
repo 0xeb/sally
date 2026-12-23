@@ -19,6 +19,12 @@
 #include "common/unicode/helpers.h" // FoldCharW
 #include "darkmode.h"
 #include "sal_colors.h"
+#include "common/ui/FileListLayout.h"
+#include "common/PaneRow.h"
+#include "common/PaneFocus.h"
+#include "common/PaneIcon.h"
+#include "common/PaneAssociationIcon.h"
+#include "common/PaneGrid.h"
 
 //****************************************************************************
 //
@@ -147,75 +153,28 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
     DWORD iconState = 0;               // flags for drawing the icon
     std::wstring lowerExtension; // extension in lowercase
 
-    if (!(drawFlags & DRAWFLAG_NO_STATE))
-    {
-        if ((f->Hidden == 1 || f->CutToClip == 1) && !isItemUpDir)
-        {
-            if (f->CutToClip == 0 && f->Selected == 1)
-                iconState |= IMAGE_STATE_SELECTED; //hidden items will have the selected state (not cut)
-            else
-                iconState |= IMAGE_STATE_HIDDEN;
-        }
-        else
-        {
-            if (isItemFocusedOrEditMode)
-                iconState |= IMAGE_STATE_FOCUSED;
-            if (!isItemUpDir)
-                if (f->Selected == 1)
-                    iconState |= IMAGE_STATE_SELECTED;
-        }
-    }
+    // common/PaneIcon.h: the state the image list draws the icon in (with DRAWFLAG_NO_STATE only the
+    // overlays: the arrow, the offline mark, a shared folder's hand), the kind that picks the symbol
+    const std::uint32_t paneState =
+        PaneIconStateOf(f->Hidden == 1, f->CutToClip == 1, f->Selected == 1, isItemFocusedOrEditMode != FALSE,
+                        isItemUpDir != FALSE, f->IsLink != 0, f->IsOffline != 0, isDir && !isItemUpDir && f->Shared);
+    if (drawFlags & DRAWFLAG_NO_STATE)
+        iconState = paneState & (PaneIconShortcut | PaneIconOffline | PaneIconShared);
+    else
+        iconState = paneState;
 
     if (drawFlags & DRAWFLAG_MASK)
         iconState |= IMAGE_STATE_MASK;
 
-    if (f->IsLink)
-        iconState |= IMAGE_STATE_SHORTCUT;
-
-    if (f->IsOffline)
-        iconState |= IMAGE_STATE_OFFLINE;
-
     if (!isDir)
     {
-        // convert extension characters to lowercase
-        // FoldCharW, not LowerCase[]: that is a 256-entry BYTE table
-        // (common/str.h:23) and a wchar_t index read out of bounds above U+00FF. This buffer
-        // is the LOOKUP key for Associations.GetIndex, whose STORED keys are folded by the
-        // same table at icncache.cpp - so both folds move in this one commit, and the array
-        // is rebuilt in memory by ReadAssociations() on every start, which is why no
-        // migration or re-sort is needed. NOT towlower(): see the note on FoldCharW itself.
-        // ⚠ The key must come from MakeDwordCompareKey - CompareDWORDS reads past
-        // lengthBytes in DWORD steps, so the two-wide-NUL pad keeps that read defined.
+        // FoldCharW, not LowerCase[] (a 256-entry table a wchar_t would overrun): the LOOKUP key for
+        // Associations.GetIndex, whose stored keys icncache.cpp folds the same way; padded by
+        // MakeDwordCompareKey because CompareDWORDS reads past lengthBytes in DWORD steps
         lowerExtension = MakeDwordCompareKey(sally::text::Fold(f->Ext));
-
-        // _wcsicmp: a DWORD spans four narrow characters but only TWO
-        // wide ones, so *(DWORD*)lowerExtension == *(DWORD*)"exe" could never match once
-        // the extension went wide - every executable drew the wrong icon. The compiler
-        // never complained, because both sides are still DWORDs.
-        if (_wcsicmp(lowerExtension.c_str(), L"exe") == 0 ||
-            _wcsicmp(lowerExtension.c_str(), L"bat") == 0 ||
-            _wcsicmp(lowerExtension.c_str(), L"pif") == 0 ||
-            _wcsicmp(lowerExtension.c_str(), L"com") == 0 ||
-            _wcsicmp(lowerExtension.c_str(), L"scf") == 0 ||
-            _wcsicmp(lowerExtension.c_str(), L"scr") == 0 ||
-            _wcsicmp(lowerExtension.c_str(), L"cmd") == 0)
-            symbolIndex = symbolsExecutable;
-        else
-            symbolIndex = (f->Association) ? (f->Archive ? symbolsArchive : symbolsAssociated) : symbolsNonAssociated;
     }
-    else
-    {
-        if (isItemUpDir)
-        {
-            symbolIndex = symbolsUpDir;
-        }
-        else
-        {
-            symbolIndex = symbolsDirectory;
-            if (f->Shared)
-                iconState |= IMAGE_STATE_SHARED;
-        }
-    }
+    symbolIndex = (int)PaneIconKindOf(isDir != FALSE, isItemUpDir != FALSE, std::wstring(f->Ext), f->Association != 0,
+                                      f->Archive != 0);
 
     BOOL iconOverlayFromPlugin = Is(ptZIPArchive) || Is(ptPluginFS);
     int pluginIconOverlaysCount = 0;
@@ -261,10 +220,7 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
                 else // it's a file
                 {
                     int index;
-                    // _wcsicmp - see the note at the top of this function.
-                    BOOL exceptions = _wcsicmp(lowerExtension.c_str(), L"scr") == 0 || // icons in the file,
-                                      _wcsicmp(lowerExtension.c_str(), L"pif") == 0 || // even though it isn't visible
-                                      _wcsicmp(lowerExtension.c_str(), L"lnk") == 0;   // in the Registry
+                    BOOL exceptions = PaneAssociationFileIconException(lowerExtension.c_str());
 
                     if (exceptions || Associations.GetIndex(lowerExtension.c_str(), index)) // the extension has an icon (association)
                     {
@@ -279,17 +235,8 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
                                 !IconCache->GetIcon(IconCache->At(icon).GetIndex(),
                                                     &iconList, &iconListIndex)) // failed to obtain loaded icon
                             {                                                   // we will display a simple symbol
-                                // _wcsicmp - same defect as above.
-                                if (_wcsicmp(lowerExtension.c_str(), L"pif") == 0 ||
-                                    _wcsicmp(lowerExtension.c_str(), L"exe") == 0 ||
-                                    _wcsicmp(lowerExtension.c_str(), L"com") == 0 ||
-                                    _wcsicmp(lowerExtension.c_str(), L"bat") == 0 ||
-                                    _wcsicmp(lowerExtension.c_str(), L"scf") == 0 ||
-                                    _wcsicmp(lowerExtension.c_str(), L"scr") == 0 ||
-                                    _wcsicmp(lowerExtension.c_str(), L"cmd") == 0)
-                                    icon = ASSOC_ICON_SOME_EXE;
-                                else
-                                    icon = (exceptions || Associations[index].GetFlag() != 0) ? ASSOC_ICON_SOME_FILE : ASSOC_ICON_NO_ASSOC;
+                                icon = PaneAssociationFallbackIcon(lowerExtension.c_str(), true,
+                                                                    exceptions || Associations[index].GetFlag() != 0);
                                 if (!Associations.GetIcon(icon, &iconList, &iconListIndex, iconSize))
                                 {
                                     iconList = NULL;
@@ -319,7 +266,7 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
                             }
                         }
                         else
-                            index = ASSOC_ICON_NO_ASSOC;
+                            index = PaneAssociationFallbackIcon(lowerExtension.c_str(), false, false);
                         if (!drawSimpleSymbol && !Associations.GetIcon(index, &iconList, &iconListIndex, iconSize))
                         {
                             iconList = NULL;
@@ -358,7 +305,7 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
                 BOOL leaveSection;
                 if (!IconCacheValid)
                 {
-                    HANDLES(EnterCriticalSection(&ICSectionUsingIcon));
+                    ICSectionUsingIcon.Enter();
                     leaveSection = TRUE;
                 }
                 else
@@ -370,7 +317,7 @@ void CFilesWindow::DrawIcon(HDC hDC, CFileData* f, BOOL isDir, BOOL isItemUpDir,
 
                 if (leaveSection)
                 {
-                    HANDLES(LeaveCriticalSection(&ICSectionUsingIcon));
+                    ICSectionUsingIcon.Leave();
                 }
             }
         }
@@ -492,6 +439,33 @@ wchar_t DrawItemBuff[1024];     // destination buffer for strings
 wchar_t DrawItemBuffW[1024]; // destination buffer for wide strings (Unicode filenames)
 int DrawItemAlpDx[1024];     // for width calculations of columns with FixedWidth bit + elastic columns with smart mode
 
+// a detailed view row for assistive technology - the name as the Name column shows
+// it, then each other column's label and text (the column callbacks, as the row is drawn), the
+// caret row focused while the focus is shown, selected rows selected.
+SalAccessibleNode CFilesWindow::AccessibleRow(int index, SalAccessibleRect rect)
+{
+    const BOOL isDir = index < Dirs->Count;
+    CFileData* f = isDir ? &Dirs->At(index) : &Files->At(index - Dirs->Count);
+    const PaneRowKind kind = PaneRowKindAt(index, Dirs->Count, f->Name);
+    const std::wstring name = kind == PaneRowKind::UpDir ? std::wstring(L"..") : AlterFileNameW(f->Name, Configuration.FileNameFormat, 0, isDir);
+    std::vector<std::pair<std::wstring, std::wstring>> cells;
+    TransferPluginDataIface = PluginData.GetInterface();
+    TransferFileData = f;
+    TransferIsDir = TransferIsDirOf(kind);
+    TransferRowData = 0;
+    TransferAssocIndex = -2;
+    for (int i = 1; i < Columns.Count; i++)
+    {
+        CColumn* column = &Columns[i];
+        if (column->ID == COLUMN_ID_EXTENSION)
+            continue; // an extension shows in the name
+        TransferActCustomData = column->CustomData;
+        column->GetText();
+        cells.emplace_back(column->Name, std::wstring(TransferBuffer, TransferLen > 0 ? TransferLen : 0));
+    }
+    return AccessibleFileRow(name, cells, index == FocusedIndex && FocusVisible, f->Selected == 1, rect);
+}
+
 void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD drawFlags)
 {
     CALL_STACK_MESSAGE_NONE
@@ -512,8 +486,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
 
     BOOL isItemUpDir = FALSE; // is the drawn item the ".." directory?
 
-    if (itemIndex == 0 && isDir && *f->Name == '.' && *(f->Name + 1) == '.' &&
-        *(f->Name + 2) == 0) // "up-dir" can only be first
+    if (PaneRowKindAt(itemIndex, Dirs->Count, f->Name) == PaneRowKind::UpDir) // "up-dir" can only be first
     {
         if (drawFlags & DRAWFLAG_DIRTY_ONLY)
             return;
@@ -525,7 +498,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
     BOOL isItemFocusedOrEditMode = FALSE;
     if (FocusedIndex == itemIndex) // drawing the cursor
     {
-        if (FocusVisible || Parent->EditMode && Parent->GetActivePanel() == this) // switched in the command-line
+        if (PaneCaretShown(FocusVisible != FALSE, Parent->EditMode != FALSE, Parent->GetActivePanel() == this)) // common/PaneFocus.h
             isItemFocusedOrEditMode = TRUE;
     }
     if (drawFlags & DRAWFLAG_NO_FRAME)
@@ -577,13 +550,13 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
     //
 
     RECT iconRect = rect;
-    iconRect.right = iconRect.left + 1 + GetIconSizePx(ICONSIZE_16) + 1;
+    iconRect.right = iconRect.left + FileListIconCellWidth(GetIconSizePx(ICONSIZE_16)); // common/ui/FileListLayout.h
 
     if (drawFlags & DRAWFLAG_SKIP_VISTEST || RectVisible(hDC, &iconRect))
     {
         RECT innerRect;
         innerRect.left = iconRect.left + 1;                                                           // iconX
-        innerRect.top = iconRect.top + (iconRect.bottom - iconRect.top - GetIconSizePx(ICONSIZE_16)) / 2; // iconY
+        innerRect.top = FileListIconTop(iconRect.top, iconRect.bottom - iconRect.top, GetIconSizePx(ICONSIZE_16)); // iconY
         innerRect.right = innerRect.left + GetIconSizePx(ICONSIZE_16);
         innerRect.bottom = innerRect.top + GetIconSizePx(ICONSIZE_16);
 
@@ -646,7 +619,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
 
         RECT r = rect;
         int x = r.left;
-        int y = (r.top + r.bottom - FontCharHeight) / 2;
+        int y = FileListTextY(r.top, r.bottom, FontCharHeight); // common/ui/FileListLayout.h
 
         SIZE textSize;
         SetTextAlign(hDC, TA_TOP | TA_LEFT | TA_NOUPDATECP);
@@ -663,7 +636,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
 
         int nameWidth = Columns[0].Width;
 
-        r.left = x + 1 + GetIconSizePx(ICONSIZE_16) + 1;
+        r.left = x + FileListIconCellWidth(GetIconSizePx(ICONSIZE_16));
         r.right = x + nameWidth;
 
         // if the item is framed, draw only its interior
@@ -732,7 +705,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 // measure the actual text length
                 if (GetViewMode() == vmDetailed && (column->FixedWidth == 1 || NarrowedNameColumn))
                 {
-                    textWidth = nameWidth - 1 - GetIconSizePx(ICONSIZE_16) - 1 - 2 - SPACE_WIDTH;
+                    textWidth = FileListNameTextRoom(nameWidth, GetIconSizePx(ICONSIZE_16));
                     GetTextExtentExPointW(hDC, alteredNameW.c_str(), nameLen, textWidth,
                                           &fitChars, DrawItemAlpDx, &fnSZ);
                     int newWidth = 1 + GetIconSizePx(ICONSIZE_16) + 1 + 2 + fnSZ.cx + 3;
@@ -743,7 +716,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 else
                 {
                     GetTextExtentPoint32W(hDC, alteredNameW.c_str(), nameLen, &fnSZ);
-                    adjR.right = r.right = rect.left + 1 + GetIconSizePx(ICONSIZE_16) + 1 + 2 + fnSZ.cx + 3;
+                    adjR.right = r.right = FileListNameBoxRight(rect.left, GetIconSizePx(ICONSIZE_16), fnSZ.cx);
                 }
 
                 // focus will also be shorter
@@ -756,15 +729,15 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                 {
                     // no width measured yet - let's measure it now
                     // the string may be longer than the available space and must end with "..."
-                    textWidth = nameWidth - 1 - GetIconSizePx(ICONSIZE_16) - 1 - 2 - SPACE_WIDTH;
+                    textWidth = FileListNameTextRoom(nameWidth, GetIconSizePx(ICONSIZE_16));
                     GetTextExtentExPointW(hDC, alteredNameW.c_str(), nameLen, textWidth,
                                           &fitChars, DrawItemAlpDx, &fnSZ);
                 }
                 if (fitChars < nameLen)
                 {
-                    // search from the end for the character after which we can copy "..." and it fits in the column
-                    while (fitChars > 0 && DrawItemAlpDx[fitChars - 1] + TextEllipsisWidth > textWidth)
-                        fitChars--;
+                    // the character after which "..." fits in the column (common/ui/FileListLayout.h)
+                    fitChars = FileListEllipsisFit(
+                        fitChars, [](int n) { return n <= 0 ? 0 : DrawItemAlpDx[n - 1]; }, textWidth, TextEllipsisWidth);
                     // copy a part of the original string to another buffer
                     // The deleted narrow arm carried the SplitText defect:
                     // memmove(DrawItemBuff, TransferBuffer, fitChars) counted BYTES over two
@@ -949,9 +922,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                             {
                                 if (column->LeftAlignment == 0)
                                 {
-                                    deltaX = r.right - r.left - SPACE_WIDTH / 2 - textSize.cx;
-                                    if (deltaX < SPACE_WIDTH / 2)
-                                        deltaX = SPACE_WIDTH / 2;
+                                    deltaX = FileListCellTextX(r.left, r.right, textSize.cx, false) - r.left; // common/ui/FileListLayout.h
                                 }
                                 else
                                     deltaX = SPACE_WIDTH / 2;
@@ -963,9 +934,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                             if (column->LeftAlignment == 0)
                             {
                                 GetTextExtentPoint32W(hDC, DrawItemBuffW, TransferLen, &textSize);
-                                deltaX = r.right - r.left - SPACE_WIDTH / 2 - textSize.cx;
-                                if (deltaX < SPACE_WIDTH / 2)
-                                    deltaX = SPACE_WIDTH / 2;
+                                deltaX = FileListCellTextX(r.left, r.right, textSize.cx, false) - r.left; // common/ui/FileListLayout.h
                             }
                             else
                                 deltaX = SPACE_WIDTH / 2;
@@ -1011,9 +980,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                             {
                                 if (column->LeftAlignment == 0)
                                 {
-                                    deltaX = r.right - r.left - SPACE_WIDTH / 2 - textSize.cx;
-                                    if (deltaX < SPACE_WIDTH / 2)
-                                        deltaX = SPACE_WIDTH / 2;
+                                    deltaX = FileListCellTextX(r.left, r.right, textSize.cx, false) - r.left; // common/ui/FileListLayout.h
                                 }
                                 else
                                     deltaX = SPACE_WIDTH / 2;
@@ -1027,9 +994,7 @@ void CFilesWindow::DrawBriefDetailedItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                             {
                                 // if the column is right-aligned, measure the text width
                                 GetTextExtentPoint32W(hDC, TransferBuffer, TransferLen, &textSize);
-                                deltaX = r.right - r.left - SPACE_WIDTH / 2 - textSize.cx;
-                                if (deltaX < SPACE_WIDTH / 2)
-                                    deltaX = SPACE_WIDTH / 2;
+                                deltaX = FileListCellTextX(r.left, r.right, textSize.cx, false) - r.left; // common/ui/FileListLayout.h
                             }
                             else
                                 deltaX = SPACE_WIDTH / 2;
@@ -1129,135 +1094,26 @@ void SplitTextW(HDC hDC, const wchar_t* text, int textLen, int* maxWidth,
                 wchar_t* out1, int* out1Len, int* out1Width,
                 wchar_t* out2, int* out2Len, int* out2Width)
 {
+    // measure the width of every character; the two lines are decided by common/PaneGrid.h
     SIZE sz;
-    // measure the width of every character
     GetTextExtentExPointW(hDC, text, textLen, 0, NULL, DrawItemAlpDx, &sz);
+    const std::vector<int> ends(DrawItemAlpDx, DrawItemAlpDx + (textLen > 0 ? textLen : 0));
+    const PaneIconsLabel label = PaneIconsSplitName(text, ends, *maxWidth, TextEllipsisWidth);
 
-    if (sz.cx > *maxWidth)
-    {
-        // if the text length exceeds the maximum width,
-        // try to split it into two lines at a space
-        // anything that still exceeds is replaced with "..."
-
-        // find the last character that still fits on the first line
-        // while also tracking the index of the last space
-        int lastSpaceIndex = -1;
-        int maxW = *maxWidth;
-        int w = 0;
-        int index = 0;
-        while (index < maxW) // this condition should not be applied
-        {
-            if (text[index] == L' ')
-                lastSpaceIndex = index;
-            if (DrawItemAlpDx[index] <= maxW)
-                index++;
-            else
-                break;
-        }
-
-        if (lastSpaceIndex != -1)
-        {
-            // if we found a space, break the first line there
-            // (the space is omitted to save room)
-            if (lastSpaceIndex > 0)
-            {
-                *out1Len = min(*out1Len, lastSpaceIndex);
-                *out1Width = DrawItemAlpDx[lastSpaceIndex - 1];
-                wmemmove(out1, text, *out1Len);
-            }
-            else
-            {
-                *out1Len = 0;
-                *out1Width = 0;
-            }
-
-            // move the pointer past the space
-            index = lastSpaceIndex + 1;
-        }
-        else
-        {
-            // no space encountered yet, so we must break with an ellipsis
-
-            // append "..." at the end of the string
-            int backTrackIndex = index - 1;
-            while (DrawItemAlpDx[backTrackIndex] + TextEllipsisWidth > maxW && backTrackIndex > 0)
-                backTrackIndex--;
-
-            *out1Len = min(*out1Len, backTrackIndex + 3);
-            *out1Width = DrawItemAlpDx[backTrackIndex - 1] + TextEllipsisWidth;
-            wmemmove(out1, text, *out1Len - 3);
-            if (*out1Len >= 3)
-                wmemmove(out1 + *out1Len - 3, L"...", 3);
-
-            // look for a space where we can continue to the next line
-            while (index < textLen)
-            {
-                if (text[index++] == L' ')
-                    break;
-            }
-        }
-
-        if (index < textLen)
-        {
-            // process the second line
-            int oldIndex = index;
-            int offsetX;
-
-            if (index > 0)
-                offsetX = DrawItemAlpDx[index - 1]; // width of the first line including the separating space
-            else
-                offsetX = 0;
-
-            while (index < textLen)
-            {
-                if (DrawItemAlpDx[index] - offsetX < maxW)
-                    index++;
-                else
-                    break;
-            }
-
-            if (index < textLen)
-            {
-                // the second line didn't fit completely; append an ellipsis
-                int backTrackIndex = index - 1;
-                while (DrawItemAlpDx[backTrackIndex] - offsetX + TextEllipsisWidth > maxW &&
-                       backTrackIndex > oldIndex)
-                    backTrackIndex--;
-
-                *out2Len = min(*out2Len, backTrackIndex - oldIndex + 3);
-                *out2Width = DrawItemAlpDx[backTrackIndex - 1] - offsetX + TextEllipsisWidth;
-                wmemmove(out2, text + oldIndex, *out2Len - 3);
-                if (*out2Len >= 3)
-                    wmemmove(out2 + *out2Len - 3, L"...", 3);
-            }
-            else
-            {
-                // the second line fit completely
-                wmemmove(out2, text + oldIndex, index - oldIndex);
-                *out2Len = index - oldIndex;
-                *out2Width = DrawItemAlpDx[index - 1] - offsetX;
-            }
-        }
-        else
-        {
-            // nothing to put on the second line
-            *out2Len = 0;
-            *out2Width = 0;
-        }
-    }
+    // each line into its buffer, at most as many characters as the buffer was given
+    auto put = [text](wchar_t* out, int* outLen, int start, int length, bool ellipsis) {
+        const std::wstring line = PaneIconsLabelLine(text, start, length, ellipsis);
+        *outLen = min(*outLen, (int)line.size());
+        wmemmove(out, line.c_str(), *outLen);
+    };
+    put(out1, out1Len, 0, label.line1Length, label.line1Ellipsis);
+    *out1Width = label.line1Width;
+    if (label.line2Length > 0 || label.line2Ellipsis)
+        put(out2, out2Len, label.line2Start, label.line2Length, label.line2Ellipsis);
     else
-    {
-        // the first line will contain everything
-        *out1Len = min(*out1Len, textLen);
-        *out1Width = sz.cx;
-        wmemmove(out1, text, *out1Len);
-
-        // the second line will be empty
         *out2Len = 0;
-        *out2Width = 0;
-    }
-    // maximum width
-    *maxWidth = max(*out1Width, *out2Width);
+    *out2Width = label.line2Width;
+    *maxWidth = label.maxWidth;
 }
 
 //****************************************************************************
@@ -1295,8 +1151,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
 
     BOOL isItemUpDir = FALSE; // is the drawn item the ".." directory?
 
-    if (itemIndex == 0 && isDir && *f->Name == '.' && *(f->Name + 1) == '.' &&
-        *(f->Name + 2) == 0) // "up-dir" can only be first
+    if (PaneRowKindAt(itemIndex, Dirs->Count, f->Name) == PaneRowKind::UpDir) // "up-dir" can only be first
     {
         if (drawFlags & DRAWFLAG_DIRTY_ONLY)
             return;
@@ -1308,7 +1163,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
     BOOL isItemFocusedOrEditMode = FALSE;
     if (FocusedIndex == itemIndex) // drawing the cursor
     {
-        if (FocusVisible || Parent->EditMode && Parent->GetActivePanel() == this) // switched in the command-line
+        if (PaneCaretShown(FocusVisible != FALSE, Parent->EditMode != FALSE, Parent->GetActivePanel() == this)) // common/PaneFocus.h
             isItemFocusedOrEditMode = TRUE;
     }
 
@@ -1377,7 +1232,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
                         BOOL leaveSection;
                         if (!IconCacheValid)
                         {
-                            HANDLES(EnterCriticalSection(&ICSectionUsingThumb));
+                            ICSectionUsingThumb.Enter();
                             leaveSection = TRUE;
                         }
                         else
@@ -1404,7 +1259,7 @@ void CFilesWindow::DrawIconThumbnailItem(HDC hTgtDC, int itemIndex, RECT* itemRe
 
                         if (leaveSection)
                         {
-                            HANDLES(LeaveCriticalSection(&ICSectionUsingThumb));
+                            ICSectionUsingThumb.Leave();
                         }
                     }
                 }
@@ -1752,8 +1607,8 @@ CTileTexts GetTileTexts(CFileData* f, int isDir, HDC hDC, int maxTextWidth,
     BOOL invalidTime = FALSE;
     if (validFileData & (VALID_DATA_DATE | VALID_DATA_TIME)) // at least something is in LastWrite
     {
-        if (!FileTimeToLocalFileTime(&f->LastWrite, &ft) ||
-            !FileTimeToSystemTime(&ft, &st))
+        if (!SalFileTimeToLocalFileTime(&f->LastWrite, &ft) ||
+            !SalFileTimeToSystemTime(&ft, &st))
         {
             if (validFileData & VALID_DATA_DATE)
                 invalidDate = TRUE;
@@ -1857,8 +1712,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
 
     BOOL isItemUpDir = FALSE; // is the drawn item the ".." directory?
 
-    if (itemIndex == 0 && isDir && *f->Name == '.' && *(f->Name + 1) == '.' &&
-        *(f->Name + 2) == 0) // "up-dir" can only be first
+    if (PaneRowKindAt(itemIndex, Dirs->Count, f->Name) == PaneRowKind::UpDir) // "up-dir" can only be first
     {
         if (drawFlags & DRAWFLAG_DIRTY_ONLY)
             return;
@@ -1870,7 +1724,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
     BOOL isItemFocusedOrEditMode = FALSE;
     if (FocusedIndex == itemIndex) // drawing the cursor
     {
-        if (FocusVisible || Parent->EditMode && Parent->GetActivePanel() == this) // switched in the command-line
+        if (PaneCaretShown(FocusVisible != FALSE, Parent->EditMode != FALSE, Parent->GetActivePanel() == this)) // common/PaneFocus.h
             isItemFocusedOrEditMode = TRUE;
     }
 
@@ -1896,7 +1750,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
         int iconH = GetIconSizePx(iconSize);
 
         // icon position
-        int iconX = rect.left + TILE_LEFT_MARGIN;
+        int iconX = rect.left + PaneTilesLeftMargin;
         int iconY = rect.top + TileIconOffsetY(rect.bottom - rect.top, iconH);
 
         // outer rectangle from which we clear towards the inner one
@@ -1958,7 +1812,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
         int itemWidth = rect.right - rect.left; // item width
 
         // texts must not exceed this length in pixels
-        int maxTextWidth = itemWidth - TILE_LEFT_MARGIN - GetIconSizePx(iconSize) - TILE_LEFT_MARGIN - 4;
+        int maxTextWidth = PaneTilesMaxTextWidth(itemWidth, GetIconSizePx(iconSize));
         int widthNeeded = 0;
 
         const CTileTexts texts = GetTileTexts(f, isDir ? (isItemUpDir ? 2 /* UP-DIR */ : 1) : 0,
@@ -1978,52 +1832,28 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
 
         // outer rectangle from which I clear towards the inner one
         RECT outerRect = rect;
-        outerRect.left += TILE_LEFT_MARGIN + GetIconSizePx(iconSize);
-
-        //int oldRTop = r.top;
-
-        // inner rectangle towards which I clear
-        RECT r;
-        r.left = outerRect.left + 2;
-        r.right = r.left + 2 + widthNeeded + 2 + 1;
+        outerRect.left += PaneTilesLeftMargin + GetIconSizePx(iconSize);
 
         int visibleLines = 1; // name is definitely visible
         if (out1[0] != 0)
             visibleLines++;
         if (out2[0] != 0)
             visibleLines++;
-        int textH = visibleLines * FontCharHeight + 4;
-        int textX = r.left + 2;
-        int textY = rect.top + (rect.bottom - rect.top - textH) / 2; // we center
-
-        r.top = textY;
-        r.bottom = textY + textH;
-        RECT focusR = r; // we save for focus drawing
-
-        if (drawFocusFrame)
-        {
-            r.left++;
-            r.right--;
-            r.top++;
-        }
-
-        textY += 2;
+        // the text box, its inside and each line's band (common/PaneGrid.h, shared with the Qt frontend)
+        const PaneTilesCell cell = PaneTilesCellLayout(rect.bottom - rect.top, GetIconSizePx(iconSize), FontCharHeight,
+                                                       widthNeeded, visibleLines, drawFocusFrame != FALSE);
+        RECT r = {rect.left + cell.insideLeft, rect.top + cell.insideTop, rect.left + cell.insideRight, rect.top + cell.boxBottom};
+        RECT focusR = {rect.left + cell.boxLeft, rect.top + cell.boxTop, rect.left + cell.boxRight, rect.top + cell.boxBottom};
+        int textX = rect.left + cell.textX;
+        int textY = rect.top + cell.textY;
 
         // clear the background around the text
         if ((drawFlags & DRAWFLAG_MASK) == 0) // when drawing the mask (b&w), the background color must not be painted
             FillIntersectionRegion(hDC, &outerRect, &r);
 
-        //    if (drawFocusFrame) // if there won't be a frame displayed, reduce the area by it
-        //      InflateRect(&r, -1, -1);
-
-        // display the first line and also clear the background of the area above it
-        r.bottom = textY + FontCharHeight;
-        if (out1[0] == 0 && out2[0] == 0) // if this is the last line, clear the background of the area below it
-        {
-            r.bottom += 2;
-            if (drawFocusFrame)
-                r.bottom--;
-        }
+        // display the first line and also clear the background of the area above it (and below it when last)
+        int band = 0;
+        r.bottom = rect.top + cell.bandBottom[band++];
         // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
         sally::ui::DrawPanelTextW(hDC, textX, textY, ETO_OPAQUE, &r, out0, (drawFlags & DRAWFLAG_MASK) ? 0 : out0Len, NULL);
 
@@ -2032,13 +1862,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
         {
             textY += FontCharHeight;
             r.top = r.bottom;
-            r.bottom = r.top + FontCharHeight;
-            if (out2[0] == 0) // if this is the last line, clear the background of the area below it
-            {
-                r.bottom += 2;
-                if (drawFocusFrame)
-                    r.bottom--;
-            }
+            r.bottom = rect.top + cell.bandBottom[band++];
             // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
             sally::ui::DrawPanelTextW(hDC, textX, textY, ETO_OPAQUE, &r, out1, (drawFlags & DRAWFLAG_MASK) ? 0 : out1Len, NULL);
         }
@@ -2046,9 +1870,7 @@ void CFilesWindow::DrawTileItem(HDC hTgtDC, int itemIndex, RECT* itemRect, DWORD
         if (out2[0] != 0)
         {
             r.top = r.bottom;
-            r.bottom = r.top + FontCharHeight + 2;
-            if (drawFocusFrame)
-                r.bottom--;
+            r.bottom = rect.top + cell.bandBottom[band++];
             textY += FontCharHeight;
             // DRAWFLAG_MASK: hack, under XP some stuff is added in font of the text in the mask while drawing short texts; not an issue if text is not drawn
             sally::ui::DrawPanelTextW(hDC, textX, textY, ETO_OPAQUE, &r, out2, (drawFlags & DRAWFLAG_MASK) ? 0 : out2Len, NULL);

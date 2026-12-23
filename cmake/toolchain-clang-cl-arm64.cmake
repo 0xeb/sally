@@ -61,6 +61,7 @@ set(CLANG_CL_INCLUDES
     "-imsvc \"${XWIN_DIR}/sdk/include/ucrt\""
     "-imsvc \"${XWIN_DIR}/sdk/include/um\""
     "-imsvc \"${XWIN_DIR}/sdk/include/shared\""
+    "-imsvc \"${XWIN_DIR}/sdk/include/winrt\""
 )
 string(JOIN " " CLANG_CL_INCLUDES_STR ${CLANG_CL_INCLUDES})
 

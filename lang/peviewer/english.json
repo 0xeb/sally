@@ -1,0 +1,129 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_ABOUT": {"id": 1016, "text": "About Plugin"},
+    "IDS_PLUGIN_NAME": {"id": 10100, "text": "Portable Executable Viewer"},
+    "IDS_ERR_OPEN_FILE": {"id": 10101, "text": "Unable to open file %s."},
+    "IDS_ERR_TMP": {"id": 10102, "text": "Creation of temporary file has failed."},
+    "IDS_EXCEPTION": {
+      "id": 10103,
+      "text": "Exception has occured.\n\nViewed file: %s\n\nIf you think that viewed file is not corrupted, please open an issue at https://github.com/0xeb/sally/issues and attach this file.\nWe will reproduce and fix the viewer bug. Thanks for cooperation!"
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"id": 10104, "text": "Display information about Portable Executable files such as EXE, DLL, etc."},
+    "IDS_HIDDEN_SECTIONS": {
+      "id": 10118,
+      "text": "No Portable Executable section selected in plugin configuration was found.\nUse menu Options > Plugin Configuration > Portable Executable Viewer\nin Sally main window to setup visible sections."
+    },
+    "IDS_ACTION_PALETTE": {"id": 12500, "text": "Command palette"},
+    "IDS_ACTION_ADD": {"id": 12501, "text": "&Add"},
+    "IDS_ACTION_REMOVE": {"id": 12502, "text": "&Remove"},
+    "IDS_ACTION_UP": {"id": 12503, "text": "Move &Up"},
+    "IDS_ACTION_DOWN": {"id": 12504, "text": "Move &Down"},
+    "IDS_ACTION_RESET": {"id": 12505, "text": "Re&set"}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "id": 8501,
+      "rect": [0, 0, 346, 154],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Portable Executable Viewer Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 1300,
+          "class": "Static",
+          "text": "Availa&ble sections:",
+          "rect": [7, 7, 64, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_AVAILABLELB",
+          "id": 8700,
+          "class": "ListBox",
+          "text": "",
+          "rect": [7, 17, 105, 130],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "LBS_NOINTEGRALHEIGHT", "LBS_SORT", "LBS_NOTIFY"]
+        },
+        {
+          "name": "IDC_ADD",
+          "id": 8702,
+          "class": "Button",
+          "text": "&Add ->",
+          "rect": [119, 17, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_REMOVE",
+          "id": 8703,
+          "class": "Button",
+          "text": "<- &Remove",
+          "rect": [119, 35, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 1301,
+          "class": "Static",
+          "text": "&Visible sections:",
+          "rect": [176, 7, 58, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_SELECTEDLB",
+          "id": 8701,
+          "class": "ListBox",
+          "text": "",
+          "rect": [176, 17, 105, 130],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "LBS_NOINTEGRALHEIGHT", "LBS_NOTIFY"]
+        },
+        {
+          "name": "IDC_UP",
+          "id": 8704,
+          "class": "Button",
+          "text": "Move &Up",
+          "rect": [289, 17, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_DOWN",
+          "id": 8705,
+          "class": "Button",
+          "text": "Move &Down",
+          "rect": [289, 35, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [289, 97, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [289, 115, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_RESET",
+          "id": 8706,
+          "class": "Button",
+          "text": "Re&set",
+          "rect": [289, 133, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

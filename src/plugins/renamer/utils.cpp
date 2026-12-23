@@ -126,22 +126,22 @@ std::wstring GetFileData(const wchar_t* file)
 {
     CALL_STACK_MESSAGE2("GetFileData(%ls)", file);
     WIN32_FIND_DATAW fd;
-    HANDLE h = FindFirstFileW(file, &fd);
+    HANDLE h = gFileSystem->FindFirstFile(file, &fd);
     if (h == INVALID_HANDLE_VALUE)
         return SPLGetErrorTextOwned(SG, GetLastError());
 
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(&fd.ftLastWriteTime, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(&fd.ftLastWriteTime, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const auto formatTime = [&st]()
     {
-        const int needed = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
+        const int needed = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
         if (needed > 0)
         {
             std::vector<wchar_t> value(static_cast<size_t>(needed));
-            if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, value.data(), needed) > 0)
+            if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, value.data(), needed) > 0)
                 return std::wstring(value.data());
         }
         return std::to_wstring(st.wHour) + L":" +
@@ -150,11 +150,11 @@ std::wstring GetFileData(const wchar_t* file)
     };
     const auto formatDate = [&st]()
     {
-        const int needed = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
+        const int needed = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
         if (needed > 0)
         {
             std::vector<wchar_t> value(static_cast<size_t>(needed));
-            if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, value.data(), needed) > 0)
+            if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, value.data(), needed) > 0)
                 return std::wstring(value.data());
         }
         return std::to_wstring(st.wDay) + L"." + std::to_wstring(st.wMonth) + L"." +
@@ -165,7 +165,7 @@ std::wstring GetFileData(const wchar_t* file)
                                     ? LangStr(IDS_DIRTEXT)
                                     : SPLNumberToStrOwned(SG, CQuadWord(fd.nFileSizeLow, fd.nFileSizeHigh));
     const std::wstring result = number + L", " + formatDate() + L", " + formatTime();
-    FindClose(h);
+    gFileSystem->CloseFind(h);
     return result;
 }
 

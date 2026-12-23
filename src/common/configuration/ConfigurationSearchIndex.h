@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "common/configuration/ConfigurationSearch.h"
@@ -43,4 +44,4 @@ namespace sally::configuration
         };
         std::vector<Page> Pages;
     };
-} // namespace sally::configuration
+}

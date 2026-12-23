@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include <string>
 #include <atomic>
 #include "command_actions.h"
@@ -69,8 +71,8 @@ protected:
     void AddFileListItem(const wchar_t* name, CQuadWord size, BOOL fileExist);
     void SetRowsDirty(int firstRow, int lastRow);
 
-    void EnterDataCS() { HANDLES(EnterCriticalSection(&DataCS)); }
-    void LeaveDataCS() { HANDLES(LeaveCriticalSection(&DataCS)); }
+    void EnterDataCS() { DataCS.Enter(); }
+    void LeaveDataCS() { DataCS.Leave(); }
 
     HWND hParent;
     HWND hList;
@@ -79,7 +81,7 @@ protected:
     int ctrlX[7], ctrlY[7];
     int minX, minY;
 
-    CRITICAL_SECTION DataCS;  // critical section guarding data shared by the dialog and worker thread
+    CSalLock DataCS;  // critical section guarding data shared by the dialog and worker thread
     int ScheduledScrollIndex; // synchronized via DataCS
     int ScrollIndex;
     int DirtyRowMin;

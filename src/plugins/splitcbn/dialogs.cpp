@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "splitcbn.h"
 #include "splitcbn.rh"
 #include "splitcbn.rh2"
@@ -142,14 +143,14 @@ namespace split
         // determine the multiplier
         DWORD multiplier = 1;
         BOOL ok = TRUE;
-        if (!lstrcmpiW(suffix.c_str(), LangStr(IDS_SIZE_KB).c_str()) || !lstrcmpiW(suffix.c_str(), LangStr(IDS_SIZE_K).c_str()))
+        if (!SalStrCmpI(suffix.c_str(), LangStr(IDS_SIZE_KB).c_str()) || !SalStrCmpI(suffix.c_str(), LangStr(IDS_SIZE_K).c_str()))
             multiplier = 1024;
-        else if (!lstrcmpiW(suffix.c_str(), LangStr(IDS_SIZE_MB).c_str()))
+        else if (!SalStrCmpI(suffix.c_str(), LangStr(IDS_SIZE_MB).c_str()))
             multiplier = 1024 * 1024;
-        else if (!lstrcmpiW(suffix.c_str(), LangStr(IDS_SIZE_GB).c_str()))
+        else if (!SalStrCmpI(suffix.c_str(), LangStr(IDS_SIZE_GB).c_str()))
             multiplier = 1024 * 1024 * 1024;
 #ifdef STRICT_SYNTAX
-        else if (!suffix.empty() && lstrcmpiW(suffix.c_str(), LangStr(IDS_SIZE_B).c_str()) && lstrcmpiW(suffix.c_str(), LangStr(IDS_BYTES).c_str()) && lstrcmpiW(suffix.c_str(), LangStr(IDS_BYTE).c_str()))
+        else if (!suffix.empty() && SalStrCmpI(suffix.c_str(), LangStr(IDS_SIZE_B).c_str()) && SalStrCmpI(suffix.c_str(), LangStr(IDS_BYTES).c_str()) && SalStrCmpI(suffix.c_str(), LangStr(IDS_BYTE).c_str()))
             ok = FALSE;
 #endif
 
@@ -394,7 +395,7 @@ BOOL SplitDialog(const wchar_t* fileName, CQuadWord& fileSize,
     pRequestedParts = requestedParts;
     *pRequestedParts = 0;
     EffectivePartCount = 0;
-    return (BOOL)DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_SPLIT), hParent, SplitDlgProc, 0);
+    return (BOOL)SalDialogBoxParam(HLanguage, IDD_SPLIT, hParent, SplitDlgProc, 0);
 }
 
 // *****************************************************************************
@@ -896,7 +897,7 @@ BOOL CombineDialog(TIndirectArray<wchar_t>& f, std::wstring& t, BOOL b,
     salamander = sal;
     uDragMsg = 0xffffffff;
     DragIndex = -1;
-    return (BOOL)DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_COMBINE), hParent, CombineDlgProc, 0);
+    return (BOOL)SalDialogBoxParam(HLanguage, IDD_COMBINE, hParent, CombineDlgProc, 0);
 }
 
 // *****************************************************************************
@@ -965,7 +966,7 @@ void ConfigDialog(HWND hParent)
     CALL_STACK_MESSAGE1("ConfigDialog()");
     sally::split_actions::Call call;
     if (!call) return;
-    DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG), hParent, ConfigDlgProc, 0);
+    SalDialogBoxParam(HLanguage, IDD_CONFIG, hParent, ConfigDlgProc, 0);
 }
 
 // *****************************************************************************
@@ -1050,7 +1051,7 @@ void CRCDialog(TIndirectArray<wchar_t>& files, BOOL bf, UINT32 oc, HWND parent,
     originalCrc = oc;
     calcCrc = cc;
 
-    DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CRC), parent, CRCDlgProc, 0);
+    SalDialogBoxParam(HLanguage, IDD_CRC, parent, CRCDlgProc, 0);
 }
 
 // *****************************************************************************

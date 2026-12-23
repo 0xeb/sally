@@ -3,6 +3,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/configuration/PropertyPageRowPlans.h"
+#include "common/lang/LanguageCatalog.h"
+#include "common/ui/ColorsPageModel.h"
+#include "common/configuration/ColorSearchMetadata.h"
+#include "common/ConfigValidation.h"
+#include "common/SalNamedSync.h"
 #include "common/ColumnWidthInput.h"
 #include "common/ConfigProfileStore.h"
 #include "configuration_profiles.h"
@@ -46,7 +52,6 @@ COLORREF GetFullRowHighlight(COLORREF bkHighlightColor);
         SNDMSG((hwndLV), LVM_SETITEMTEXTW, (WPARAM)(i), (LPARAM)(LV_ITEM*)&_ms_lvi); \
     }
 
-static void IndexColorSearchMetadata(sally::configuration::SearchIndex& index, int page);
 
 //****************************************************************************
 //
@@ -204,7 +209,7 @@ CLoadSaveToRegistryMutex::~CLoadSaveToRegistryMutex()
     if (DebugCheck != 0)
         TRACE_E("CLoadSaveToRegistryMutex(): fatal error: incorrect use of mutex for Load/Save to Registry: " << DebugCheck);
     if (Mutex != NULL)
-        HANDLES(CloseHandle(Mutex));
+        SalCloseMutex(Mutex);
     Mutex = NULL;
 }
 
@@ -219,43 +224,29 @@ void CLoadSaveToRegistryMutex::Init()
     // do not collide -- they work with their own Registry trees, no synchronization needed there.
     // We could add the Salamander version into the mutex name as well (every version has its own Registry tree).
     // But new versions can remove obsolete configurations, so we won't do it.
-    LPWSTR sid = NULL;
-    if (!GetStringSid(&sid))
-        sid = NULL;
+    std::wstring sid;
+    if (!GetStringSid(sid))
+        sid.clear();
 
     wchar_t buff[1000];
-    if (sid == NULL)
+    if (sid.empty())
     {
         // failed to obtain SID -- continue in fallback mode
         swprintf_s(buff, _countof(buff), L"%s", LOADSAVE_REGISTRY_MUTEX_NAME);
     }
     else
-    {
-        swprintf_s(buff, _countof(buff), L"Global\\%s_%s", LOADSAVE_REGISTRY_MUTEX_NAME, sid);
-        LocalFree(sid);
-    }
+        swprintf_s(buff, _countof(buff), L"Global\\%s_%s", LOADSAVE_REGISTRY_MUTEX_NAME, sid.c_str());
 
-    PSID psidEveryone;
-    PACL paclNewDacl;
-    SECURITY_ATTRIBUTES sa;
-    SECURITY_DESCRIPTOR sd;
-    SECURITY_ATTRIBUTES* saPtr = CreateAccessableSecurityAttributes(&sa, &sd, SYNCHRONIZE /*| MUTEX_MODIFY_STATE*/, &psidEveryone, &paclNewDacl);
-
-    Mutex = HANDLES_Q(CreateMutexW(saPtr, FALSE, buff));
+    Mutex = SalCreateNamedMutex(buff, false, SYNCHRONIZE /*| MUTEX_MODIFY_STATE*/);
     if (Mutex == NULL)
     {
-        Mutex = HANDLES_Q(OpenMutexW(SYNCHRONIZE, FALSE, buff));
+        Mutex = SalOpenNamedMutex(buff);
         if (Mutex == NULL)
         {
             DWORD err = GetLastError();
             TRACE_IW(L"CLoadSaveToRegistryMutex::Init(): Unable to create/open mutex for Load/Save to Registry synchronization! Error: " << GetErrorTextOwned(err).c_str());
         }
     }
-
-    if (psidEveryone != NULL)
-        FreeSid(psidEveryone);
-    if (paclNewDacl != NULL)
-        LocalFree(paclNewDacl);
 
     DebugCheck = 0;
 }
@@ -288,7 +279,7 @@ void CLoadSaveToRegistryMutex::Leave()
     DebugCheck--;
     if (Mutex != NULL)
     {
-        if (!ReleaseMutex(Mutex))
+        if (!SalReleaseMutex(Mutex))
             TRACE_E("CLoadSaveToRegistryMutex::Enter(): ReleaseMutex() failed!");
     }
     else
@@ -300,8 +291,9 @@ void CLoadSaveToRegistryMutex::Leave()
 // CConfiguration
 //
 
-const wchar_t* DefTopToolBar = L"11,14,15,70,-1,40,56,-1,30,31,32,-1,41,42,18,27,55,33,-1,3,34,35,20,19,-1,43,46,49";
-const wchar_t* DefMiddleToolBar = L"2,3,17,21,22,23,72,26,24,25,27,55,28,29,30,31,32,33";
+// the defaults: common/ui/MainToolBarButtons.h, shared with the Qt frontend
+const wchar_t* DefTopToolBar = MainToolBarDefaultTop;
+const wchar_t* DefMiddleToolBar = MainToolBarDefaultMiddle;
 const wchar_t* DefLeftToolBar = L"36";
 const wchar_t* DefRightToolBar = L"51";
 
@@ -1005,107 +997,12 @@ bool CConfigurationDlg::LayoutPage(HWND window, SIZE available, SIZE& content, b
         return (std::max<int>)(button * 2 / 3, bounds.bottom + (check ? gap : 0));
     };
     sally::configuration::PageRows rows(width, gap, button * 2 / 3, button, measure);
-    if (tabs)
-    {
-        rows.Text(IDC_TABS_GENERAL);
-        rows.Text(IDC_TABSATEND, true);
-        rows.Space();
-        rows.Text(IDC_TREE_GROUP);
-        rows.Text(IDC_TREE_SELECTNEW, true);
-        rows.Text(IDC_TREE_REVEAL_ACTIVATE, true);
-        rows.Text(IDC_TREE_REVEAL_SELECT, true);
-        rows.Field(IDC_TREE_SEARCH_LABEL, IDC_TREE_SEARCH_FOLLOW);
-        rows.Space();
-        rows.Text(IDC_DESTINATION_GROUP);
-        rows.Field(IDC_DESTINATION_LABEL, IDC_DESTINATION_POLICY);
-        rows.Text(IDC_DESTINATION_NOTE);
-        rows.Text(IDC_FIXED_DESTINATION_LABEL);
-        rows.Color(IDE_FIXED_DESTINATION, IDB_FIXED_DESTINATION, button * 4);
-        if (apply)
-            for (const int id : {IDC_TABS_GENERAL_LINE, IDC_TREE_LINE, IDC_DESTINATION_LINE})
-                ShowWindow(GetDlgItem(window, id), SW_HIDE);
-    }
-    else if (keyboard)
-    {
-        rows.Text(IDC_STATIC_1);
-        rows.Color(IDC_STATIC_2, IDC_KEYBOARD_SHORTCUTS, button * 3);
-        rows.Text(IDC_ACTION_KEYBOARD, true);
-        rows.Text(IDC_STATIC_3);
-        rows.Space();
-        const int groupTop = rows.Position();
-        rows.Space();
-        rows.Space();
-        rows.InlineField(IDC_SHELL_DEFAULT_LABEL, IDC_SHELL_DEFAULT);
-        rows.InlineField(IDC_SHELL_CTRL_LABEL, IDC_SHELL_CTRL);
-        rows.InlineField(IDC_SHELL_SHIFT_LABEL, IDC_SHELL_SHIFT);
-        rows.InlineField(IDC_SHELL_ALT_LABEL, IDC_SHELL_ALT);
-        rows.Color(IDC_SHELL_NOTE, IDC_SHELL_REFRESH, button * 7);
-        rows.Text(IDC_SHELL_STATUS);
-        rows.Place(IDC_SHELL_GROUP, 0, groupTop, width, rows.Position() - groupTop + gap);
-    }
-    else if (main)
-    {
-        rows.Text(IDC_SPLASHSCREEN, true);
-        rows.Text(IDC_STATUSAREA, true);
-        rows.Field(IDC_TITLEBAR_PATH, IDC_TITLEBAR_MODE);
-        rows.Field(IDC_TITLEBAR_PREFIX, IDC_TITLEBAR_PREFIX_TEXT);
-    }
-    else if (drives)
-    {
-        const int groups[][3] = {
-            {IDC_STATIC_10, IDC_DRVSPEC_FLOPPYMON, IDC_DRVSPEC_FLOPPYSIMPLE},
-            {IDC_STATIC_2, IDC_DRVSPEC_REMOVABLEMON, IDC_DRVSPEC_REMOVABLESIMPLE},
-            {IDC_STATIC_4, IDC_DRVSPEC_FIXEDMON, IDC_DRVSPEC_FIXEDSIMPLE},
-            {IDC_STATIC_6, IDC_DRVSPEC_CDROMMON, IDC_DRVSPEC_CDROMSIMPLE},
-            {IDC_STATIC_8, IDC_DRVSPEC_REMOTEMON, IDC_DRVSPEC_REMOTESIMPLE}};
-        for (const auto& group : groups)
-        {
-            rows.Text(group[0]);
-            rows.Checks({group[1], group[2]}, 2);
-            rows.Space();
-        }
-        rows.Text(IDC_DRVSPEC_REMOTEACT, true);
-        rows.Field(IDC_STATIC_9, IDE_DRVSPEC_ONERRGOTO, IDB_BROWSECOMMAND);
-    }
-    else if (viewer)
-    {
-        rows.Text(IDC_STATIC_1);
-        rows.Checks({IDC_CRLFEOL, IDC_CREOL, IDC_LFEOL, IDC_NULLEOL}, 2);
-        for (int id : {IDC_STATIC_2, IDC_STATIC_3, IDC_STATIC_4}) rows.Text(id);
-        rows.Space();
-        rows.Text(IDC_STATIC_5);
-        rows.Checks({IDC_SAVEONCLOSE, IDC_SETBYMAINWINDOW}, 2);
-        rows.Space();
-        rows.Text(IDC_STATIC_6);
-        rows.Text(IDC_COPYFINDTEXT, true);
-        rows.Field(IDC_STATIC_7, IDC_TABSIZE);
-        rows.Space();
-        rows.Text(IDC_STATIC_14);
-        rows.Field(IDC_STATIC_12, IDC_VIEW_INTEXT);
-        rows.Field(IDC_STATIC_13, IDC_VIEW_INHEX);
-        rows.Text(IDC_FILEMASK_HINT);
-        rows.Space();
-        rows.Text(IDC_STATIC_9);
-        rows.ButtonField(IDB_VIEWERFONT, IDE_VIEWERFONT, button * 4);
-        rows.Color(IDC_STATIC_10, IDC_IV_NORMAL_TEXT, button * 4);
-        rows.Color(IDC_STATIC_11, IDC_IV_SELECTED_TEXT, button * 4);
-    }
-    else
-    {
-        rows.Fields(IDC_STATIC_1, IDC_C_SCHEME, IDC_STATIC_2, IDC_C_ITEM);
-        for (int index = 0; index != 5; ++index)
-            rows.Color(IDC_C_ITEM1_L + index, IDC_C_ITEM1_C + index, button * 4);
-        rows.Space();
-        rows.Text(IDC_STATIC_5);
-        auto* header = static_cast<CToolbarHeader*>(WindowsManager.GetWindowPtr(GetDlgItem(window, IDC_C_LIST_HEADER)));
-        rows.List(IDC_C_LIST_HEADER, IDC_C_LIST, button * 4, header != NULL ? header->GetNeededHeight(width - 2 * gap) : button);
-        rows.Text(IDC_STATIC_3);
-        rows.Checks({IDC_C_ARCHIVE, IDC_C_READONLY, IDC_C_HIDDEN, IDC_C_SYSTEM, IDC_C_COMPRESSED, IDC_C_ENCRYPTED, IDC_C_DIRECTORY}, 3);
-        rows.Text(IDC_STATIC_6);
-        for (int index = 0; index != 5; ++index)
-            rows.Color(IDC_C_MASK1_L + index, IDC_C_MASK1_C + index, button * 4);
-        rows.FillHeight(IDC_C_LIST, available.cy);
-    }
+    const unsigned id = tabs ? IDD_CFGPAGE_TABS : keyboard ? IDD_CFGPAGE_KEYBOARD : main ? IDD_CFGPAGE_MAINWINDOW :
+                        drives ? IDD_CFGPAGE_DRIVES : viewer ? IDD_CFGPAGE_VIEWER : IDD_CFGPAGE_COLORS;
+    auto* header=colors ? static_cast<CToolbarHeader*>(WindowsManager.GetWindowPtr(GetDlgItem(window,IDC_C_LIST_HEADER))) : nullptr;
+    sally::configuration::PlanPageRows(rows,id,width,button,gap,available.cy,header ? header->GetNeededHeight(width-2*gap) : button);
+    if(tabs && apply)
+        for(const int line:{IDC_TABS_GENERAL_LINE,IDC_TREE_LINE,IDC_DESTINATION_LINE}) ShowWindow(GetDlgItem(window,line),SW_HIDE);
     content = {width, (std::max<int>)(available.cy, rows.ContentHeight())};
     if (!apply) return true;
     if (colors)
@@ -1563,7 +1460,8 @@ void CConfigurationDlg::IndexPageResource(int page, const void* source, std::siz
                     ConfigurationSearch.AddOptionValue(page, control, profile.name);
     }
     else if (At(page) == &PageColors)
-        IndexColorSearchMetadata(ConfigurationSearch, page);
+        sally::configuration::IndexColorChoices(ConfigurationSearch, page, IDC_C_SCHEME, IDC_C_ITEM,
+                                               [](int label) { return LoadStrOwned(label); });
     else if (At(page) == &PageSecurity)
         ConfigurationSearch.AddKeywords(page, IDC_SEC_ENABLE_MASTERPWD, LoadStrOwned(IDS_CFGSEC_MASTERPWD_INFO));
     if (At(page) == &PageGeneral)
@@ -1724,7 +1622,7 @@ void CCfgPageGeneral::Validate(CTransferInfo& ti)
     {
         int timerRes;
         ti.EditLine(IDE_TIMERESOLUTION, timerRes);
-        if (timerRes < 0 || timerRes > 3600)
+        if (!sally::config::ValidateGeneralTimeResolutionValue(true, timerRes))
         {
             gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_BADTIMERESOLUTION));
             ti.ErrorOn(IDE_TIMERESOLUTION);
@@ -2036,22 +1934,22 @@ void CCfgPageView::Transfer(CTransferInfo& ti)
             switch (Config.Items[i].Mode)
             {
             case VIEW_MODE_TREE:
-                lstrcpyW(buff, LoadStrW(IDS_TREE_VIEW_NAME));
+                SalStrCopy(buff, LoadStrW(IDS_TREE_VIEW_NAME));
                 break;
             case VIEW_MODE_BRIEF:
-                lstrcpyW(buff, LoadStrW(IDS_BRIEF_VIEW_NAME));
+                SalStrCopy(buff, LoadStrW(IDS_BRIEF_VIEW_NAME));
                 break;
             case VIEW_MODE_DETAILED:
-                lstrcpyW(buff, LoadStrW(IDS_DETAILED_VIEW_NAME));
+                SalStrCopy(buff, LoadStrW(IDS_DETAILED_VIEW_NAME));
                 break;
             case VIEW_MODE_ICONS:
-                lstrcpyW(buff, LoadStrW(IDS_ICONS_VIEW_NAME));
+                SalStrCopy(buff, LoadStrW(IDS_ICONS_VIEW_NAME));
                 break;
             case VIEW_MODE_THUMBNAILS:
-                lstrcpyW(buff, LoadStrW(IDS_THUMBNAILS_VIEW_NAME));
+                SalStrCopy(buff, LoadStrW(IDS_THUMBNAILS_VIEW_NAME));
                 break;
             case VIEW_MODE_TILES:
-                lstrcpyW(buff, LoadStrW(IDS_TILES_VIEW_NAME));
+                SalStrCopy(buff, LoadStrW(IDS_TILES_VIEW_NAME));
                 break;
             }
             ListView_SetItemTextW(HListView, i, 1, buff);
@@ -2759,10 +2657,10 @@ void CCfgPageViewer::Transfer(CTransferInfo& ti)
         UseCustomViewerFont = LocalUseCustomViewerFont;
         if (memcmp(&ViewerLogFont, &LocalViewerLogFont, sizeof(LocalViewerLogFont)) != 0)
         { // when the font changes we must measure the new one
-            HANDLES(EnterCriticalSection(&ViewerFontMeasureCS));
+            ViewerFontMeasureCS.Enter();
             memcpy(&ViewerLogFont, &LocalViewerLogFont, sizeof(LocalViewerLogFont));
             ViewerFontMeasured = FALSE;
-            HANDLES(LeaveCriticalSection(&ViewerFontMeasureCS));
+            ViewerFontMeasureCS.Leave();
         }
         BOOL colorChanged = FALSE;
         int i;
@@ -2804,7 +2702,7 @@ void CCfgPageViewer::LoadControls()
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
     wchar_t buf[LF_FACESIZE + 200];
     swprintf_s(buf, _countof(buf), LoadStrW(IDS_FONTDESCRIPTION),
-               MulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
+               SalMulDiv(-origHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
                logFont.lfFaceName,
                LoadStrW(LocalUseCustomViewerFont ? IDS_FONTDESCRIPTION_CST : IDS_FONTDESCRIPTION_DEF));
     SetWindowTextW(hEdit, buf);
@@ -4327,85 +4225,36 @@ struct CConfigurationPage7Data
 
 #define PAGE7DATA_COUNT 7
 
-CConfigurationPage7Data Page7Data[PAGE7DATA_COUNT] =
+// the groups and their buttons, shared with the Qt frontend (common/ui/ColorsPageModel.h: the same flags, CFG7F_*);
+// filled in this unit's static initialization, before the page reads them
+CConfigurationPage7Data Page7Data[PAGE7DATA_COUNT];
+
+namespace
+{
+const bool Page7DataFilled = [] {
+    static_assert(sally::colors::ColorGroups.size() == PAGE7DATA_COUNT, "Page7Data's groups");
+    static_assert(sally::colors::SingleColor == CFG7F_SINGLECOLOR && sally::colors::AutomaticFgAllowed == CFG7F_DEFFG &&
+                      sally::colors::AutomaticBkAllowed == CFG7F_DEFBK,
+                  "the CFG7F_* flags");
+    for (size_t g = 0; g < sally::colors::ColorGroups.size(); g++)
     {
-        // panel item colors
+        const sally::colors::ColorGroupSpec& group = sally::colors::ColorGroups[g];
+        Page7Data[g].ItemLabel = group.label;
+        for (size_t b = 0; b < group.buttons.size(); b++)
         {
-            IDS_COLORITEM_PANELITEM,
-            {{IDS_COLORLABEL_NORMAL, ITEM_FG_NORMAL, ITEM_BK_NORMAL, CFG7F_DEFFG | CFG7F_DEFBK},
-             {IDS_COLORLABEL_FOCUSED, ITEM_FG_FOCUSED, ITEM_BK_FOCUSED, CFG7F_DEFFG},
-             {IDS_COLORLABEL_SELECTED, ITEM_FG_SELECTED, ITEM_BK_SELECTED, CFG7F_DEFBK},
-             {IDS_COLORLABEL_FOCUSEDSELECTED, ITEM_FG_FOCSEL, ITEM_BK_FOCSEL, 0},
-             {IDS_COLORLABEL_HIGHLIGHTED, ITEM_FG_HIGHLIGHT, ITEM_BK_HIGHLIGHT, CFG7F_DEFFG | CFG7F_DEFBK}},
-        },
-        // pen colors for the frame around an item
-        {
-            IDS_COLORITEM_FOCUSEDFRAME,
-            {{IDS_COLORLABEL_ACTIVENORMAL, FOCUS_ACTIVE_NORMAL, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_ACTIVESELECTED, FOCUS_ACTIVE_SELECTED, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_INACTIVENORMAL, FOCUS_FG_INACTIVE_NORMAL, FOCUS_BK_INACTIVE_NORMAL, CFG7F_DEFBK},
-             {IDS_COLORLABEL_INACTIVESELECTED, FOCUS_FG_INACTIVE_SELECTED, FOCUS_BK_INACTIVE_SELECTED, CFG7F_DEFBK},
-             {0, 0, 0, 0}}},
-        // pen colors for the frame around thumbnails
-        {
-            IDS_COLORITEM_THUMBNAILFRAME,
-            {{IDS_COLORLABEL_NORMAL, THUMBNAIL_FRAME_NORMAL, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_FOCUSED, THUMBNAIL_FRAME_FOCUSED, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_SELECTED, THUMBNAIL_FRAME_SELECTED, 0, CFG7F_SINGLECOLOR},
-             {IDS_COLORLABEL_FOCUSEDSELECTED, THUMBNAIL_FRAME_FOCSEL, 0, CFG7F_SINGLECOLOR},
-             {0, 0, 0, 0}}},
-        // colors for icon blending
-        {
-            IDS_COLORITEM_BLENDEDICONS,
-            {{IDS_COLORLABEL_SELECTED, ICON_BLEND_SELECTED, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_FOCUSED, ICON_BLEND_FOCUSED, 0, CFG7F_SINGLECOLOR},
-             {IDS_COLORLABEL_FOCUSEDSELECTED, ICON_BLEND_FOCSEL, 0, CFG7F_SINGLECOLOR},
-             {0, 0, 0, 0},
-             {0, 0, 0, 0}}},
-        // progress bar colors
-        {
-            IDS_COLORITEM_PROGRESS,
-            {{IDS_COLORLABEL_LEFTPART, PROGRESS_FG_SELECTED, PROGRESS_BK_SELECTED, CFG7F_DEFFG | CFG7F_DEFBK},
-             {IDS_COLORLABEL_RIGHTPART, PROGRESS_FG_NORMAL, PROGRESS_BK_NORMAL, CFG7F_DEFFG | CFG7F_DEFBK},
-             {0, 0, 0, 0},
-             {0, 0, 0, 0},
-             {0, 0, 0, 0}}},
-        // panel caption colors
-        {
-            IDS_COLORITEM_CAPTION,
-            {{IDS_COLORLABEL_ACTIVE, ACTIVE_CAPTION_FG, ACTIVE_CAPTION_BK, CFG7F_DEFFG | CFG7F_DEFBK},
-             {IDS_COLORLABEL_INACTIVE, INACTIVE_CAPTION_FG, INACTIVE_CAPTION_BK, CFG7F_DEFFG | CFG7F_DEFBK},
-             {0, 0, 0, 0},
-             {0, 0, 0, 0},
-             {0, 0, 0, 0}}},
-        // hot item colors
-        {
-            IDS_COLORITEM_HOT,
-            {{IDS_COLORLABEL_HOTPANEL, HOT_PANEL, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_HOTACTIVE, HOT_ACTIVE, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {IDS_COLORLABEL_HOTINACTIVE, HOT_INACTIVE, 0, CFG7F_SINGLECOLOR | CFG7F_DEFFG},
-             {0, 0, 0, 0},
-             {0, 0, 0, 0}}},
-};
+            const sally::colors::ColorButtonSpec& button = group.buttons[b];
+            Page7Data[g].Items[b] = {button.label, static_cast<BYTE>(button.fg), static_cast<BYTE>(button.bk),
+                                     static_cast<BYTE>(button.flags)};
+        }
+    }
+    return true;
+}();
+} // namespace
 
 int CConfigurationPage7Items[CFG_COLORS_BUTTONS] = {IDC_C_ITEM1_L, IDC_C_ITEM2_L, IDC_C_ITEM3_L, IDC_C_ITEM4_L, IDC_C_ITEM5_L};
 int CConfigurationPage7Masks[CFG_COLORS_BUTTONS] = {IDC_C_MASK1_L, IDC_C_MASK2_L, IDC_C_MASK3_L, IDC_C_MASK4_L, IDC_C_MASK5_L};
 int CConfigurationPage7ItemsBut[CFG_COLORS_BUTTONS] = {IDC_C_ITEM1_C, IDC_C_ITEM2_C, IDC_C_ITEM3_C, IDC_C_ITEM4_C, IDC_C_ITEM5_C};
 int CConfigurationPage7MasksBut[CFG_COLORS_BUTTONS] = {IDC_C_MASK1_C, IDC_C_MASK2_C, IDC_C_MASK3_C, IDC_C_MASK4_C, IDC_C_MASK5_C};
-
-static void IndexColorSearchMetadata(sally::configuration::SearchIndex& index, int page)
-{
-    for (int label : {IDS_COLORSCHEME_SALAMANDER, IDS_COLORSCHEME_EXPLORER, IDS_COLORSCHEME_NORTON,
-                      IDS_COLORSCHEME_NAVIGATOR, IDS_COLORSCHEME_CUSTOM})
-        index.AddOptionValue(page, IDC_C_SCHEME, LoadStrOwned(label));
-    for (const auto& item : Page7Data)
-    {
-        index.AddOptionValue(page, IDC_C_ITEM, LoadStrOwned(item.ItemLabel));
-        for (const auto& color : item.Items)
-            if (color.Label != 0)
-                index.AddKeywords(page, IDC_C_ITEM, LoadStrOwned(color.Label));
-    }
-}
 
 CCfgPageColors::CCfgPageColors()
     : CCommonPropSheetPage(NULL, HLanguage, IDD_CFGPAGE_COLORS, IDD_CFGPAGE_COLORS, PSP_USETITLE, NULL), HighlightMasks(10, 5)
@@ -4436,9 +4285,8 @@ void CCfgPageColors::Transfer(CTransferInfo& ti)
         for (i = 0; i < NUMBER_OF_COLORS; i++)
             TmpColors[i] = UserColors[i];
 
-        int schemes[5] = {IDS_COLORSCHEME_SALAMANDER, IDS_COLORSCHEME_EXPLORER, IDS_COLORSCHEME_NORTON, IDS_COLORSCHEME_NAVIGATOR, IDS_COLORSCHEME_CUSTOM};
-        for (i = 0; i < 5; i++)
-            SendMessageW(HScheme, CB_ADDSTRING, 0, (LPARAM)LoadStrW(schemes[i]));
+        for (int label : sally::colors::SchemeLabels)
+            SendMessageW(HScheme, CB_ADDSTRING, 0, (LPARAM)LoadStrW(label));
 
         for (i = 0; i < PAGE7DATA_COUNT; i++)
             SendMessageW(HItem, CB_ADDSTRING, 0, (LPARAM)LoadStrW(Page7Data[i].ItemLabel));

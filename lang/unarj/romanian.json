@@ -1,0 +1,113 @@
+{
+  "format": "sally-lang/1",
+  "module": "unarj",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\unarj.atp", "textVersion": "1.21", "version": "1,2,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnARJ", "translated": true},
+    "IDS_LOWMEM": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_ARCEOF": {"text": "Sfarsit neasteptat a fisierului arhiva.", "translated": true},
+    "IDS_BADDATA": {"text": "Arhiva este corupta.", "translated": true},
+    "IDS_BADARC": {"text": "Fisier de format necunoscut sau arhiva ARJ invalida.", "translated": true},
+    "IDS_ERROPENARC": {"text": "Nu pot deschide fisier arhiva.", "translated": true},
+    "IDS_UNKNOWN": {"text": "A aparut o eroare necunoscuta.", "translated": true},
+    "IDS_ERRACCESSARC": {"text": "Nu pot accesa fisierul archiva.", "translated": true},
+    "IDS_ARJARCHIVES": {"text": "Fisiere arhiva ARJ (*.A*)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Selectează fișierul de arhivă", "translated": true},
+    "IDS_CRC": {"text": "Eroare in compresie date. CRC nu se potriveste.", "translated": true},
+    "IDS_LIST": {"text": "Nu pot adauga la lista de fisiere intrare arhiva.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Dezarhivez arhiva ARJ - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pregatire date si creare directoare...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "dezarhivez...", "translated": true},
+    "IDS_EXTRACTING": {"text": "dezarhivez: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Nu pot obtine pointer fisier: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Nu pot scrie in fisier:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Nu pot seta pointer fisier: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nu pot termina operatiunea din cauza nume cale prea lung.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nu pot termina operatiuneadin cauza ca masca e prea lunga.", "translated": true},
+    "IDS_VERSION": {"text": "Versiune necunoscuta de fisier comprimat.", "translated": true},
+    "IDS_TYPE": {"text": "Tip necunoscut de fisier comprimat.", "translated": true},
+    "IDS_METHOD": {"text": "Fisierul este comprimat de o metoda nesuportata de plugin UnARJ.", "translated": true},
+    "IDS_ENCRYPT": {"text": "Ne pare rau, fisierele criptate nu sunt suportate.", "translated": true},
+    "IDS_BADVOL": {"text": "Volum invalid sau structura arhiva necunoscuta.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ne pare rau, plugin a expirat. Va rugam cautati pe web site-ul nostru o versiune mai noua.",
+      "translated": true
+    },
+    "IDS_NOTFOUND": {"text": "Nu gasesc fisierul.", "translated": true},
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_ALLFILES": {"text": "Toate fisierele (*.*)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage archivele ARJ.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paletă de comenzi", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Urmatorul volum arhiva",
+      "translated": true,
+      "size": [198, 110],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Introdu discul cu urmatorul volum arhiva sau localizeaza fisierul potrivit pe disc.\n\nApasa OK cand sunteti gata.",
+          "translated": true,
+          "rect": [12, 9, 180, 32]
+        },
+        "IDC_STATIC_2": {"text": "Volumul precedent:", "translated": true, "rect": [12, 48, 68, 8]},
+        "IDC_PREVVOL": {"text": "", "translated": true, "rect": [81, 48, 109, 12]},
+        "IDC_STATIC_3": {"text": "&Volumul urmator:", "translated": true, "rect": [12, 62, 61, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 72, 159, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [174, 72, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [42, 91, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [105, 91, 50, 14]}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Eroare",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nume:", "translated": true},
+        "IDS_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Eroare:", "translated": true},
+        "IDC_STATIC_3": {
+          "text": "Fisierul nu poate fi extras deoarece se continua din volumul precedent. Ca sa extragi acest fisier, trebuie sa pornesti cu un volum unde fisierul incepe.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "Nu mai afisa acest mesaj alta &data.", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configurare UnARJ",
+      "translated": true,
+      "size": [200, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "precedent cand dezarhivezi.", "translated": true},
+        "IDC_SKIPCONTINUED": {"text": "&Automat sari peste fisierele continuate din volumul", "translated": true, "rect": [12, 10, 181, 12]},
+        "IDC_STATIC_2": {"text": "nu poate fi listat.", "translated": true},
+        "IDC_NOVOLATTENTION": {"text": "Nu afisa atentionare can&d tot continutul arhivei", "translated": true, "rect": [12, 32, 170, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 188, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [47, 66, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [102, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnARJ - Atentie",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Nu toate fisierele din arhiva multi-volum pot fi listate (si vazute in panou), deoarece unele volume ale arhivei nu pot fi gasite.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {"text": "Ca sa listezi tot continutul arhivei, copie toate volumele in acelasi director.", "translated": true},
+        "IDC_DONTSHOW": {"text": "Nu mai afisa acest mesaj alta &data", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true}
+      }
+    }
+  }
+}

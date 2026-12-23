@@ -1,0 +1,933 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\zip.atp", "textVersion": "1.39", "version": "1,3,9,180"},
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "Despre Plugin", "translated": true},
+    "IDS_ERROPEN": {"text": "Nu pot deschide fisierul.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "Format de  data incorecta.", "translated": true},
+    "IDS_ERREOCENTRDIR": {"text": "Nu pot gasi sfarsitul semnaturii centrale a directorului. Probabil fisier corupt.", "translated": true},
+    "IDS_LOWMEM": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "Nu pot adauga fisierul la lista.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "Nu pot adauga directorul la lista.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP", "translated": true},
+    "IDS_TOOBIG": {"text": "Fisierele mai mari de 4GB nu sunt suportate.", "translated": true},
+    "IDS_ERRACCESS": {"text": "Nu pot accesa fisierul.", "translated": true},
+    "IDS_ERRREAD": {"text": "Nu pot citi din fisier.", "translated": true},
+    "IDS_EOF": {"text": "Sfarsit neasteptat al fisierului.", "translated": true},
+    "IDS_NODISPLAY": {"text": "Mesajul de eroare a fost deja afisat. Acest text nu ar trebui sa apara pe ecran.", "translated": true},
+    "IDS_ERRCREATE": {"text": "Nu pot deschide sau crea fisier.", "translated": true},
+    "IDS_MULDISK": {
+      "text": "Ne pare rau, arhive cu volume multiple nu sunt suportate in aceasta versiune de plugin ZIP.",
+      "translated": true
+    },
+    "IDS_TOOLONGNAME": {"text": "Fisierul are nume cale prea lung si nu poate fi procesat.", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Fisierul are nume cale prea lung si nu poate fi aratat in panou.", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pregatesc data...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Dezarhivez ZIP Archive - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "Nu pot crea director temporar in directorul tinta.", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrag: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "Nu pot extrage fisierul pentru ca are nume cale prea lung.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Nu pot adauga 1 sau mai multe directoare la lista. Calea finala e prea lunga.\nCateva directoare sau fisiere pot lipsi in listarea arhivei.",
+      "translated": true
+    },
+    "IDS_ERRCOMPDATA": {"text": "Eroare in data comprimata.", "translated": true},
+    "IDS_BADMETHOD": {
+      "text": "Fisierul e comprimat folosind o metoda care nu e suportata de aceasta versiune de plugin ZIP.",
+      "translated": true
+    },
+    "IDS_ERRCRC": {"text": "Eroare in data comprimata. CRC nu se potriveste.", "translated": true},
+    "IDS_ERRWRITE": {"text": "Nu pot scrie in fisier.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Masca e prea lunga.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrag...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "Nivel de arhivare prost.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "O eroare necunoscuta a avut loc in timpul comprimarii: blocul a disparut.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Sterg Intrari Arhiva ZIP - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "sterg...", "translated": true},
+    "IDS_DELETING": {"text": "sterg: ", "translated": true},
+    "IDS_CANCELING": {"text": "anulez operatiunea, va rugam asteptati...", "translated": true},
+    "IDS_ERRTEMP": {"text": "Nu pot crea fisier temporar de back-up.", "translated": true},
+    "IDS_READONLY": {
+      "text": "Fiserul arhiva e mod doar citire. Va rugam mai intai scoateti atributul de doar citire.",
+      "translated": true
+    },
+    "IDS_USERBREAK": {"text": "Pauza utilizator. Acest text nu ar trebui sa apara pe ecran.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "scot fisierele de prisos din arhiva...", "translated": true},
+    "IDS_ADDFILES": {"text": "adaug...", "translated": true},
+    "IDS_ADDING": {"text": "adaug: ", "translated": true},
+    "IDS_BACKUPING": {"text": "fac back-up la arhiva...", "translated": true},
+    "IDS_SKIP": {"text": "Sar peste fisier. Acest text nu ar trebui sa apara pe ecran.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "Nu pot accesa directorul.", "translated": true},
+    "IDS_REMOVING": {"text": "elimin: ", "translated": true},
+    "IDS_ERRRESTORE": {
+      "text": "Nu pot inlocui arhiva originala cu fisierul de lucru temporar. arhiva nu s-a modificat.",
+      "translated": true
+    },
+    "IDS_AUTO": {"text": "automat", "translated": true},
+    "IDS_BADLEVEL": {"text": "Nivelul de comprimare trebuie sa fie intre 0 si 9.", "translated": true},
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_BADVOLSIZE": {
+      "text": "Valoare incorecta a marimii volumului. Sirul poate contine doar numere si separator de 1 zecimala.\n\nMarimea volumului trebuie sa fie mai mare sau egala cu 1KB si mai mica de 4GB.",
+      "translated": true
+    },
+    "IDS_PWDDONTMATCH": {"text": "Parolele care le-ai tastat nu se potrivesc.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "Parola trebuie sa fie de cel putin un caracter.", "translated": true},
+    "IDS_BADPWD": {
+      "text": "Parola e incorecta. Va rugam re-tastati parola. Literele in parola trebuie tastate folosind litera corecta(ex: Marina). Asigurati-va ca butonul caps lock nu este activat.",
+      "translated": true
+    },
+    "IDS_BADPWDTITLE": {"text": "Parola Incorecta", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Arhivez Arhiva ZIP - %s", "translated": true},
+    "IDS_ERRRECOVER": {"text": "Incercarea de a recupera arhiva zip a esuat. Data din fisier poate fi compromisa.", "translated": true},
+    "IDS_ECRYPTSTORED": {"text": "Criptarea nu poate fi facuta folosind metoda stocare (nivel arhivare 0).", "translated": true},
+    "IDS_ECRYPTSFX": {"text": "criptarea AES nu e suportata de arhivele self-extract.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "Nu pot crea directorul.", "translated": true},
+    "IDS_CANTMULTIVOL": {
+      "text": "arhiva cu acelasi nume ca si fisierul exista deja.\nArhivele multi-volum pot fi create doar ca o noua arhiva.",
+      "translated": true
+    },
+    "IDS_FILEEXIST": {"text": "Fisierul specificat exista deja, doriti sa-l suprascrieti?", "translated": true},
+    "IDS_CHDISKTEXT": {
+      "text": "Arhivarea volumului numarul %d s-a terminat.\nVa rugam introduceti o alta disketa in unitate, va fi folosita pentru arhiva volum numarul %d.",
+      "translated": true
+    },
+    "IDS_BYTES": {"text": "bytes", "translated": true},
+    "IDS_TOOLOWSPACE": {"text": "Nu exista spatiu suficient pe disk. Disk-ul nu poate fi utilizat pentru arhivare.", "translated": true},
+    "IDS_LOWSPACE": {
+      "text": "Atentie: spatiul liber de pe disk e mai mic decat marimea volumului pe care l-ai specificat.",
+      "translated": true
+    },
+    "IDS_LOWSPACE2": {"text": "Atentie: Nu exte suficient spatiu pe disk.", "translated": true},
+    "IDS_MULTISTORED": {"text": "Arhivele multi-volum nu pot fi create folosind metoda stocare (nivel arhivare 0).", "translated": true},
+    "IDS_CHDISKTEXT2": {"text": "Va rugam introduceti disketa cu volum numarul %d sau localiazti fisierul pe disk.", "translated": true},
+    "IDS_ZIPARCHIVES": {"text": "Fisiere Arhiva ZIP (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Selectează fișierul de arhivă", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "Operatiunea dorita nu e suportata pentru arhive multi-volum. Arhivele multi-volum pot fi doar listate si dezarhivate.\n\nNota: Daca aceasta nu este o arhiva multi-volum, data fisierului are format necunoscut sau este compromisa.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "Format data incorect. Lipseste semnatura din inceputul de fisier.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "Nu pot detecta spatiul liber.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "Format data incorect. Lipseste semnatura inceput fisier central.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "scriu executabilul selfextractor...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "Nu pot continua. Fisierul arhiva ZIP are nume cale prea lung.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "Nu pot obtine modulul nume.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "Acesta va extrage arhiva zip.", "translated": true},
+    "IDS_CREAETARCH": {"text": "Creez Arhiva Noua", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "Adaug Fisierele in Arhiva", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "Arhiva ZIP Self-Extracting", "translated": true},
+    "IDS_ERRBADTITLE": {"text": "Casuta dialog principala nu poate fi goala. Va rugam introduceti macar un caracter.", "translated": true},
+    "IDS_ERRLAODSHELLDLL": {"text": "Nu pot incarca shell32.dll. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "Nu pot obtine adresa procedurii din modulul dll. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "Nu pot adauga icoana la executabilul self-extractor.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "Nu pot incarca icoana din fisier. ", "translated": true},
+    "IDS_ERRLOADLIB": {
+      "text": "Nu pot incarca modulul care contine icoana. Modulul nu este o aplicatie valida win32. ",
+      "translated": true
+    },
+    "IDS_ERRLOADLIB2": {"text": "Nu pot incarca modulul care contine icoana. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "Nu pot incarca icoana pentru self-extractor.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ne pare rau, plugin-ul a expirat. Va rugam verificati pagina noastra web pentru o versiune mai noua.",
+      "translated": true
+    },
+    "IDS_UNDERCOSTRUCT": {"text": "In constructie.", "translated": true},
+    "IDS_NOSFXINSTALLED": {
+      "text": "Nu gasesc fisierul Self-Extractor.\n\nDaca doriti sa creati arhive self-extracting, va rugam sa reinstalati plugin-ul ZIP.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFXDIR": {"text": "Nu pot citi directorul self-extractors: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "Nici unul din fisierele self-extractor nu pot fi incarcate.", "translated": true},
+    "IDS_UNABLEREADSFX": {
+      "text": "Nu pot incarca un fisier self-extractor: %s\n\nApasa OK pentru a continua, Anuleaza pentru a renunta.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFX2": {"text": "Nu pot incarca un fisier self-extractor default: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "Fisierul self-extractor e corupt.", "translated": true},
+    "IDS_CORRUPTSFX2": {
+      "text": "Fisierul self-extractor '%s' e corupt.\n\nApasati OK pentru a continua, Anuleaza pentru a renunta.",
+      "translated": true
+    },
+    "IDS_ERRLOADMENU": {"text": "Nu pot incarca meniul.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "Nu pot incarca tabelul cu accelaratori.", "translated": true},
+    "IDS_NODEFSFX": {"text": "Fisierul default self-extractor nu e incarcat.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "Nu pot incarca configurarea - memorie putina.", "translated": true},
+    "IDS_EMPTY": {"text": "Gol", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "Redenumeste Setarile Favorite.", "translated": true},
+    "IDS_USEDNAME": {"text": "Numele a fost deja folosit.", "translated": true},
+    "IDS_NOLANGFILE": {
+      "text": "Nu pot incarca setarile favorite: limba ceruta pentru self-extractor nu e instalata (%s).",
+      "translated": true
+    },
+    "IDS_SETTINGSFILE": {"text": "Setari Fisiere (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "&extrage", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "Fisierul exista deja. Suprascriu?", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "Nu pot crea fisier temporar.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "&Despre >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< &Despre", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "Creează o arhivă cu autoextragere (.exe) (&S)...", "translated": true},
+    "IDS_MENUTEST": {"text": "&Testează arhiva", "translated": true},
+    "IDS_MENUREPAIR": {"text": "&Repara Arhiva Compromisa", "translated": true},
+    "IDS_CONTINUE": {"text": "Ultima opratiune nu s-a terminat cu succes. Continui cu fisierul urmator?", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "Lipseste numele fisierului arhivei.", "translated": true},
+    "IDS_NOEXETYPED": {"text": "Lipseste nume fisier al arhivei self-extract pentru a o crea.", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "Creez Arhiva ZIP Self-Extracting - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "copii data arhiva...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "Arhiva e goala.", "translated": true},
+    "IDS_BADMETHODSFX": {
+      "text": "Arhiva contine fisiere comprimate cu o metoda care nu e suportata de Self-Extractor.\n\nVa rugam comprimati arhiva din nou folosind plugin-ul ZIP.",
+      "translated": true
+    },
+    "IDS_TESTPROGTITLE": {"text": "Testez Arhiva ZIP - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "testez fisierele...", "translated": true},
+    "IDS_TESTING": {"text": "testez: ", "translated": true},
+    "IDS_TESTOK": {"text": "Arhiva '%s' e OK.", "translated": true},
+    "IDS_TESTKO": {"text": "Cateva fisiere din arhiva '%s' sunt compromise sau criptate cu parola necunoscuta.", "translated": true},
+    "IDS_MENUCOMMENT": {"text": "&Comentariu arhivă...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "Fisierul comentariu s-a modificat.\n\nDoriti sa salvati schimbarile?", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "Comentariu Arhiva ZIP - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "A avut loc o eroare citind comentariul arhivei ZIP, fisierul este ori corupt ori de format necunoscut.\n\nApasa OK pentru a sari peste comentariul arhivei si continua sa citesti arhiva.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {"text": "Comentariul arhivei multi-volum poate fi vizualizat dar nu poate fi salvat.", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "Repara Arhiva ZIP", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "&Repara arhiva:", "translated": true},
+    "IDS_TARGETHEADING": {"text": "&Salveaza arhiva recuperata ca:", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "Repar Arhiva ZIP - %s", "translated": true},
+    "IDS_SAVING": {"text": "salvez: ", "translated": true},
+    "IDS_REPAIRING": {"text": "repar arhiva...", "translated": true},
+    "IDS_ERROPENICO": {"text": "Nu pot deschide fisierul ce contine icoana.", "translated": true},
+    "IDS_BADBUTTONTEXT": {
+      "text": "Capul casutei de dialog principal nu poate fi gol. Va rugam introduceti macar un caracter.",
+      "translated": true
+    },
+    "IDS_ERRBADMBOXTITLE": {"text": "Titlul casutei de dialog nu poate fi gol. Va rugam introduceti macar un caracter.", "translated": true},
+    "IDS_MISBAR": {"text": "Lipseste bara de inchidere din $() secventa.", "translated": true},
+    "IDS_BADTEMP": {
+      "text": "$(Temp) nu poate fi urmat de orice caracter. Va rugam introduceti doar $(Temp) pentru extragere in director temporar.",
+      "translated": true
+    },
+    "IDS_MBOK": {"text": "OK", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "OK + Anuleaza", "translated": true},
+    "IDS_MBYESNO": {"text": "Da + Nu", "translated": true},
+    "IDS_MBNOICON": {"text": "Simplu", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "Exclamatie", "translated": true},
+    "IDS_MBINFORMATION": {"text": "Informatie", "translated": true},
+    "IDS_MBQUESTION": {"text": "Intrebare", "translated": true},
+    "IDS_BADVAR": {"text": "Variabila $() necunoscuta.", "translated": true},
+    "IDS_BADKEY": {"text": "Nume invalid cheie.", "translated": true},
+    "IDS_MANAGE": {"text": "Gestionează (&M)...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "Scoate setarile favorite", "translated": true},
+    "IDS_REMOVEWARN": {
+      "text": "Sunteti sigur-a ca doriti sa scoateti setarile '%s' ?\n\nAceasta operatiune este unica. Nu se mai poate reveni.",
+      "translated": true
+    },
+    "IDS_REMOVEALLWARN": {
+      "text": "Sunteti sigur-a ca doriti sa scoateti toate seterile stocate?\n\nAceasta operatiune este unica. Nu se mai poate reveni.",
+      "translated": true
+    },
+    "IDS_MISSINGVERSION": {"text": "Nu pot incarca setarile fisierului: lipseste numarul versiunii.", "translated": true},
+    "IDS_BADVERSION": {"text": "Nu pot incarca setarile fisierului:versiune nesuportata.", "translated": true},
+    "IDS_BADTEMP2": {
+      "text": "Nu pot incarca setarile fisierului, valoare proasta a 'target_dir': $(Temp) nu poate fi urmata de orice caracter.",
+      "translated": true
+    },
+    "IDS_MISBAR2": {
+      "text": "Nu pot incarca setarile fisierului, valoareproasta a 'target_dir': lipseste bara de inchidere din $() secventa.",
+      "translated": true
+    },
+    "IDS_BADVAR2": {
+      "text": "Nu pot incarca setarile fisierului, valoare proasta a 'target_dir': variabila $() necunoscuta.",
+      "translated": true
+    },
+    "IDS_BADKEY2": {
+      "text": "Nu pot incarca setarile fisierului, valoare proasta a 'target_dir': nume invalid cheie.",
+      "translated": true
+    },
+    "IDS_CHDISKTEXT3": {"text": "Va rugam introduceti o disketa cu numarul %d de volum.", "translated": true},
+    "IDS_NONTEXT": {"text": "Va rugam introduceti cel putin un caracter.", "translated": true},
+    "IDS_BADSFXVER": {
+      "text": "Versiune de pachet SFX nesuportata (%s). Va rugam, descarcati ultimul plugin ZIP cu o versiune noua de SFX.",
+      "translated": true
+    },
+    "IDS_BADSFXVER2": {
+      "text": "Versiune de pachet SFX nesuportata. Va rugam, descarcati ultimul plugin ZIP cu o versiune noua de SFX.",
+      "translated": true
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Nu pot adauga 1 sau mai multe directoare la lista. Calea finala e prea lunga.\nCateva directoare sau fisiere pot lipsi in listarea arhivei.",
+      "translated": true
+    },
+    "IDS_TOOBIG2": {
+      "text": "Nu pot termina operatiunea, din cauza limitei de 4GB pentru fisierele ZIP.\n\nPentru a arhiva mai mult de 4GB de data intr-o arhiva ZIP foloseste caracteristica arhivei de multi-volum. Pot fi create maxim 65536 volume, fiecare de 4GB. Totusi limita de marime pentru fiecare fisier comprimat intr-o arhiva e de 4GB.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "Fisier negasit.", "translated": true},
+    "IDS_ALLFILES": {"text": "Toate Fisierele (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "Fisier negasit.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "Sunt de Acord + Nu Sunt de Acord", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "Mesaj Lung", "translated": true},
+    "IDS_BADMSGBOXTYPE": {
+      "text": "Butoanele \"Sunt de Acord + Nu Sunt de Acord\" pot fi folosite doar cu conjunctie cu caseta de mesaj \"Mesaj Lung\".",
+      "translated": true
+    },
+    "IDS_LOTFILES": {
+      "text": "Sunteti pe cale sa creati o arhiva ZIP care contine mai mult de 65535 intrari. Asemenea arhiva nu e compatibila cu formatul original ZIP si cateva arhivatoare nu vor putea s-o dezarhiveze.\n\nDoriti sa continuati?",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "Nu pot crea arhiva self-extracting ZIP care sa contina mai mult de 65535 intrari.", "translated": true},
+    "IDS_BADAES": {"text": "Fisierul e criptat cu o versiune de AES necunoscuta.", "translated": true},
+    "IDS_PWDTOOLONG": {
+      "text": "Parola e prea lunga.\nLungimea maxima a parolei pentru criptarea AES este de 128 caractere.",
+      "translated": true
+    },
+    "IDS_AESERROR": {"text": "Eroare AES.", "translated": true},
+    "IDS_MACERROR": {
+      "text": "Codul de atutentificare nu se potriveste. Fisierul este ori corupt ori parola este incorecta.",
+      "translated": true
+    },
+    "IDS_ERRZIP64": {
+      "text": "Operatiunea dorita nu e suportata pentru arhivele zip64. Arhivele zip64 pot fi doar listate si dezarhivate.",
+      "translated": true
+    },
+    "IDS_ONLYFULLVERSION": {"text": " (disponibil doar in versiunea cu licenta)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Creaza, rasfoieste, si extrage arhivele ZIP.", "translated": true},
+    "IDS_ERRBZIP2": {"text": "Eroare intampinata in stream BZIP2. arhiva poate fi corupta.", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "text": "Directorul Central al acestei arhive care contine lista fisierelor este criptat sau comprimat.\nAcesta nu e suportat.",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "text": ";Setari Self-Extractor\r\n\r\n;Acesta este fisierul de setari pentru Self-Extractor.\r\n;\r\n;Sintaxa formatului de fisier:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "text": ";Liniile incep cu  ';' caracterele sunt tratate ca si comentarii si sunt\n;ignorate in timp ce proceseaza fisierul de setari.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";Toate variabilele cu exceptia versiunii sunt optionale. Daca variabila nu e\r\n;gasita in fisierul de setari,  e folosita valoarea sa default.\r\n;Valori default pentru variblie dependente de limba (dlg_text, dlg_title,\r\n;button_text) sunt luate din pachetul sfx.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";Toate valorile sirului, incluzand siruri nule, ar trebui sa fie incluse in\r\n;ghilimele duble. Pentru a introduce ghilimele duble in sir folositi doua\r\n;randuri consecvente de ghilimele duble.\r\n;\r\n;Numerele nu pot fi incluse in ghilimele duble.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "text": "\r\n;versiune a fisierului de setari, versiunea curenta este 2\r\n;aceasta este singura variabila imputernicita\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;specificafrea directorului tinta, poate fi ori calea absoluta\r\n;sau calea relativa; calea relativa este relativa la directorul curent\r\n;cand executabilul sfx e lansat\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "text": ";puteti de asemena folosi variabile predefinite la inceputul (!)\r\n;sirului 'target_dir':\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      director temporar, ar trebui sa stea doar singur\r\n;               in campul target_dir neurmat de nici o cale\r\n;               portiune\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) directorul 'Program Files' al utilizatorului\r\n;  $(WinDir)   directorul windows\r\n;  $(SysDir)    directorul system\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  valoarea variabilei de mediu descrisa de\r\n;               'variable'\r\n;  $<regkey>    valoarea cheii din registri valoare descrisa de 'regkey'\r\n;  ex. SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "text": "\r\n; specifica daca utilizatorul poate schimba directorul tinta cand\r\n;dezarhiveaza\r\n;setati valoarea la 1 daca doriti sa activati acest lucru\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "text": "\r\n;specifica daca sa scoata fisierele extrase in director temporar\r\n;cand un program specificat de variabila 'command' e terminat\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";setati valoarea la 1 daca doriti sa scoateti fisierele temporare\r\n;folosirea acestei variabile are sens doar daca 'target_dir' e setat in\r\n;\"$(Temp)\", altfel valoarea e ignorata\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;specifica daca sa porneasca extragerea automat cand un utilizator ruleaza\r\n;arhiva self-extracting\r\n;setati valoarea la 1 daca doriti extragerea sa inceapa automat\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;specifica daca sa arate o casuta de dialog care sa dea mesaj despre operatiune\r\n;succes dupa ce au fost extrase fisierele\r\n;setati valoarea la 1 daca doriti sa apara sumarul operatiunii\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;specifica daca sa arate dialogul principal al self-extractor\r\n;setati valoarea la 1 daca nu doriti sa arate dialogul principal sfx\r\n;folosirea acestei variabile are sens doar daca 'autostart' e setat la 1,\r\n;altfel valoarea e ignorata\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "text": "\r\n;specifica daca toate fisierele in directorul tinta sa fie suprascrise in mod automat\r\n;setati valoarea la 1 daca doriti ca fisierele sa fie suprascrise\r\n;automat\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;specifica daca sa creeze automat directorul tinta fara permisiunea\r\n;utilizatorului\r\n;setati valoarea la 1 daca doriti  ca directorul tinta sa fie creat\r\n;automat\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;program, legatura http sau document sa fie rulat/deschis cand extragerea\r\n;fisierelor s-a terminat cu succes, calea e relativa cu\r\n;directorul tinta pentru extragere, daca ati specificat un program puteti de asemeni\r\n;sa introduceti si argumenteletype in its arguments\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "text": "\r\n;pachetul sfx sa fie folosit cand cream arhiva self-extracting\r\n;calea relativa este relativa la directorul cu zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;butoanele in caseta de mesaje optionala\r\n;pot fi unul din urmatoarele: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;tipul de casuta de mesaje optionala\r\n;poate fi una din urmatoarele: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;textul si titlul casutei optionale de dialog, care e aratata inainte\r\n;ca extragerea sa inceapa\r\n;daca nu doriti sa se arate nici un mesaj lasati ambele campuri\r\n;goale (\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;textul care va fi aratat in dialogul principal al self-extractor\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;titlul dialogului principal al self-extractor\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;textul in butonul dialogului principal al sfx\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;numele vanzatorului in coltul stanga jos al dialogului principal al sfx\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;legatura www in coltul dreapta jos al dialogului principal al sfx\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;fisierele contin icoane, pot fi ori un fisier ICO sau un PE\r\n;fisier executabil (cum ar fi win32 EXE sau DLL) care contin icoane\r\n;calea relativa este relativa cu directorul cu zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;valoare pozitiva inseamna indexul unei icoane in fisierul executabil\r\n;specificat de variabila 'icon_file'\r\n;negativa inseamna o resursa ID a icoanei\r\n;pentru fisierele ICO indexul este intotdeauna 0 si valoarea sa e ignorata\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;Aceasta optiune iti permite sa astepti alt proces altul decat procesul\r\n;pe care l-ai psecificat in campul 'Command'. Dupa ce acest proces e terminat\r\n;self-extractor scoate fisierele temporare si se inchide.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";E necesar doar daca programul de instalare lanseaza alt\r\n;executabil care continua instalarea in timp ce programul original\r\n; de instalare e terminat.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";In aceasta maniera se comporta ex. ca niste versiuni de Install Shield.\r\n;Aceasta optiune e ignoratadoar daca 'remove_temp' nu e setat la 1.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {
+      "text": "\r\n;cere privilegii administrative de a rula pe Windows Vista sau versiuni mai noi de Windows\r\n\r\n",
+      "translated": true
+    },
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Arhivat", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Marimea fisierului arhivat", "translated": true},
+    "IDS_SIZE_KB": {"text": "KB", "translated": true},
+    "IDS_SIZE_MB": {"text": "MB", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {
+      "text": "Fisierele ZIP folosesc data format care nu e suportata pentru modificarea versiunii curente de plugin ZIP",
+      "translated": true
+    },
+    "IDS_WAITFOR_INFO": {
+      "text": "E necesar doar daca programul de instalare lanseaza alt executabil care continua instalarea in timp ce programul original de instalare se inchide. In aceasta maniera se comporta de ex. \ncateva versiuni de Install Shield.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_ENCODING": {
+      "text": "Textul conține caractere care nu pot fi salvate folosind pagina de cod Windows curentă.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_LENGTH": {"text": "Textul depășește limita de %u de octeți codificați. Scurtați-l și încercați din nou.", "translated": true},
+    "IDS_ZIP_TEXT_READ": {"text": "Textul nu poate fi citit. Încercați din nou.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paletă de comenzi", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "Favorite: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "Avansat...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "Configurează...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "Valori implicite", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "Selectează fișierul de arhivă", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "Avansat...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "Resetează", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "Redenumește", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "Elimină", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "Elimină tot", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "Extrage în", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "Așteaptă...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "Texte...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "Schimbă pictograma...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "Exportă setările...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "Importă setările...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "Previzualizează dialogul SFX...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "Resetează tot", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "Resetează valorile", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "Resetează textele", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "Adaugă la favorite...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "Favorite", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "Ultima utilizare", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "Gestionează...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "Director temporar", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Director Windows", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "Director de sistem", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "Variabilă de mediu", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "Intrare de registru", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "Salvează", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "Despre", "translated": true},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"text": "Site web", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "Optiuni Extinse de Arhivare",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archiva:", "translated": true},
+        "IDC_ARCHIVE": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 24, 291, 1]},
+        "IDC_MULTIVOL": {"text": "Creaza arhiva &multi-volum", "translated": true, "rect": [17, 31, 101, 12]},
+        "IDC_STATIC_3": {"text": "Marime &Volum:", "translated": true, "rect": [163, 33, 53, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": true, "rect": [218, 31, 49, 110]},
+        "IDC_UNITS": {"text": "", "translated": true},
+        "IDC_SEQNAME": {"text": "&Nume fisiere secvential", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 63, 291, 1]},
+        "IDC_SELFEXTR": {"text": "Creaza arhiva &self-extract", "translated": true, "rect": [17, 70, 108, 12]},
+        "IDC_ADVANCED": {"text": "&Avansat...", "translated": true},
+        "IDC_STATIC_5": {"text": "", "translated": true, "rect": [8, 90, 291, 1]},
+        "IDC_ENCRYPT": {"text": "&Cripteaza fisiere", "translated": true, "rect": [17, 97, 67, 12]},
+        "IDC_STATIC_6": {"text": "&Parola:", "translated": true, "rect": [28, 113, 55, 8]},
+        "IDC_PASSWORD1": {"text": "", "translated": true, "rect": [87, 111, 94, 12]},
+        "IDC_STATIC_7": {"text": "C&onfirma Parola:", "translated": true, "rect": [28, 129, 58, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": true, "rect": [87, 127, 94, 12]},
+        "IDC_STATIC_8": {"text": " Metoda Criptare ", "translated": true, "rect": [190, 97, 109, 50]},
+        "IDC_ENC_ZIP20": {"text": "&ZIP 2.0 compatibil (slab)", "translated": true, "rect": [195, 108, 99, 12]},
+        "IDC_ENC_AES128": {"text": "&128-bit AES", "translated": true, "rect": [195, 120, 53, 12]},
+        "IDC_ENC_AES256": {"text": "&256-bit AES", "translated": true, "rect": [195, 132, 55, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 154, 291, 1]},
+        "IDC_DONTSHOW": {
+          "text": "N&u arata acest dialog din nou (puteti schimba mai tarziu in config dialog)",
+          "translated": true,
+          "rect": [17, 161, 258, 12]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [27, 180, 55, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [90, 180, 55, 14]},
+        "IDC_CONFIG": {"text": "Con&figurează...", "translated": true, "rect": [153, 180, 65, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [226, 180, 55, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configurare ZIP",
+      "translated": true,
+      "size": [323, 277],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Dezarhivare", "translated": true, "rect": [7, 6, 42, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [50, 10, 267, 1]},
+        "IDC_AUTOEXPANDMV": {"text": "Dezarhiveaza &automat arhivele multi-volum stocate pe hdd", "translated": true},
+        "IDC_STATIC_3": {"text": "Arhivare", "translated": true, "rect": [7, 35, 30, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [38, 39, 279, 1]},
+        "IDC_BACKUP": {
+          "text": "Foloseste copia &temporara a arhivei pt modificarile sale (recomandat, imuna la crash)",
+          "translated": true,
+          "rect": [14, 46, 298, 12]
+        },
+        "IDC_NOEMPTYDIRS": {"text": "Nu stoca directoare &goale in arhiva ZIP", "translated": true, "rect": [14, 58, 155, 12]},
+        "IDC_SETFILETIME": {"text": "Seteaza ora arhiva la ora celui mai &nou fisiercand modifici arhiva", "translated": true},
+        "IDC_WINZIPNAMES": {
+          "text": "Foloseste nume fisiere compatibile WinZip pentru arhive multi-volum (cu exceptia",
+          "translated": true,
+          "rect": [14, 82, 285, 12]
+        },
+        "IDC_STATIC_5": {
+          "text": "arhivelor self-extract, ce fol. totdeauna conventii de numire a Sally)",
+          "translated": true,
+          "rect": [26, 94, 272, 8]
+        },
+        "IDC_STATIC_6": {
+          "text": "Ni&vel compresie (0 - 9, 9 compresie super, cel mai lung timp):",
+          "translated": true,
+          "rect": [14, 107, 210, 8]
+        },
+        "IDC_LEVEL": {"text": "", "translated": true, "rect": [225, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "Limbaj default &self-extractor:", "translated": true, "rect": [14, 120, 99, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [114, 118, 64, 57]},
+        "IDC_STATIC_8": {"text": "Confirmari", "translated": true, "rect": [7, 136, 37, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [44, 140, 273, 1]},
+        "IDC_STATIC_10": {"text": "Cand limba SFX se schimba", "translated": true, "rect": [14, 148, 245, 49]},
+        "IDC_ASK": {"text": "Int&reaba intotdeauna inainte de a schimba textele", "translated": true, "rect": [20, 158, 180, 12]},
+        "IDC_REPLACE": {"text": "In&locuieste atumomat textele cu valorile lor default", "translated": true},
+        "IDC_LEAVE": {"text": "Nu intreba si totdeauna lasa textele n&eschimbate", "translated": true},
+        "IDC_SHOWEXOPTIONS": {
+          "text": "Arata dialogul cu &optiuni extinse inainte de arhivare",
+          "translated": true,
+          "rect": [14, 200, 194, 12]
+        },
+        "IDC_STATIC_11": {"text": "Setari panou", "translated": true, "rect": [7, 217, 45, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [52, 221, 265, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "Arata coloana \"Ar&hivat\" cand listezi arhiva", "translated": true},
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [6, 247, 311, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [41, 256, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [97, 256, 50, 14]},
+        "IDC_DEFAULT": {"text": "Valori implicite (&D)", "translated": true, "rect": [153, 256, 72, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [231, 256, 50, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "Introdu Parola ZIP",
+      "translated": true,
+      "size": [297, 74],
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Acest fisier e criptat. Va rugam introduceti parola pentru decriptare.",
+          "translated": true,
+          "rect": [57, 10, 230, 8]
+        },
+        "IDC_STATIC_2": {"text": "Fisier:", "translated": true, "rect": [57, 23, 22, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [82, 23, 203, 8]},
+        "IDC_STATIC_3": {"text": "&Parola:", "translated": true, "rect": [57, 36, 26, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [84, 34, 201, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [21, 55, 60, 14]},
+        "IDC_SKIP": {"text": "S&ari Peste", "translated": true, "rect": [86, 55, 60, 14]},
+        "IDC_SKIPALL": {"text": "Sari Peste &Tot", "translated": true, "rect": [151, 55, 60, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [216, 55, 60, 14]}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "Spatiu Putin Liber Pe Disk",
+      "translated": true,
+      "size": [368, 94],
+      "controls": {
+        "IDC_TEXT": {
+          "text": "Atentie: Spatiul liber e disk e mai putin decat marimea volumului specificat de dvs.",
+          "translated": true,
+          "rect": [78, 9, 279, 8]
+        },
+        "IDC_STATIC_1": {"text": "Cale:", "translated": true, "rect": [4, 26, 69, 8]},
+        "IDC_PATH": {"text": "", "translated": true, "rect": [78, 26, 279, 8]},
+        "IDC_STATIC_2": {"text": "Spatiu Liber:", "translated": true, "rect": [4, 39, 69, 8]},
+        "IDC_FREESPACE": {"text": "", "translated": true, "rect": [78, 39, 279, 8]},
+        "IDC_STATIC_3": {"text": "Marimea Volumului:", "translated": true, "rect": [4, 52, 69, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": true, "rect": [78, 52, 279, 8]},
+        "IDC_IGNORE": {"text": "&Ignora", "translated": true, "rect": [66, 73, 55, 14]},
+        "IDC_ALL": {"text": "Ignora &Tot", "translated": true, "rect": [126, 73, 55, 14]},
+        "IDC_RETRY": {"text": "&Mai Incearca", "translated": true, "rect": [186, 73, 55, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [246, 73, 55, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "Schimba Disk",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Apasa OK cand esti gata.", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "Confirm Suprascriere Fisier",
+      "translated": true,
+      "size": [354, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Suprascriere fisier:", "translated": true, "rect": [4, 14, 65, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [74, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [74, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Fisierul exista deja pe disk. Suprascriu?", "translated": true, "rect": [74, 39, 174, 8]},
+        "IDC_YES": {"text": "&Da", "translated": true, "rect": [59, 56, 55, 14]},
+        "IDC_ALL": {"text": "&Tot", "translated": true, "rect": [119, 56, 55, 14]},
+        "IDC_RETRY": {"text": "&Mai Incearca", "translated": true, "rect": [179, 56, 55, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [239, 56, 55, 14]}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Acest fisier face parte din o arhiva multi-volum sau e corupt.", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Daca tu crezi, ca ar trebui sa fie arhiva multi-volum, te rog introduce un disk cu ultima parte a arhivei sau localizeaza fisierul pe hdd. Apasa OK cand esti gata.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "&Ultima parte a arhivei:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "Schimba Disk",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Apasa OK cand esti gata.", "translated": true},
+        "IDC_SEQNAME": {"text": "Fisierele sunt numite &secvential", "translated": true},
+        "IDC_WINZIP": {"text": "Numere disk in &extensie", "translated": true},
+        "IDC_PROCEEDALL": {"text": "Proceseaza &toate volumele fara intrebari", "translated": true, "rect": [13, 67, 147, 12]},
+        "IDC_STATIC_2": {"text": "Nume &fisier:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "Setari Self-Extractor",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Director in care extrag fisierele", "translated": true},
+        "IDC_STATIC_3": {"text": "E&xtrage în:", "translated": true},
+        "IDC_TARGETDIR": {"text": "", "translated": true},
+        "IDC_SPECDIR": {"text": ">", "translated": true},
+        "IDC_STATIC_4": {
+          "text": "Nota: Puteti introduce o cale relativa, care va fi combinata cu directorul curent cand se executa self-extractor-ul, sau calea intreaga. Lasati campul gol pentru extragere in directorul curent.",
+          "translated": true,
+          "rect": [20, 47, 267, 24]
+        },
+        "IDC_ALLOWUSER": {"text": "Permiteti &utilizator sa schimbe directorul", "translated": true},
+        "IDC_STATIC_5": {"text": "&Executa comanda sau deschide document:", "translated": true, "rect": [20, 113, 147, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": true},
+        "IDC_REMOVE": {"text": "Sc&oate fisierele extrase", "translated": true},
+        "IDC_WAITFOR": {"text": "Așteaptă... (&s)", "translated": true, "rect": [224, 138, 60, 14]},
+        "IDC_STATIC_6": {"text": "Interfata", "translated": true},
+        "IDC_TEXTS": {"text": "&Texte...", "translated": true},
+        "IDC_STATIC_7": {"text": "&Limba:", "translated": true, "rect": [20, 198, 36, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Icoana:", "translated": true, "rect": [156, 198, 28, 8]},
+        "IDC_EXEICON": {"text": "", "translated": true, "rect": [187, 194, 19, 18]},
+        "IDC_CHANGEICON": {"text": "Sch&imbă pictograma...", "translated": true, "rect": [214, 196, 70, 14]},
+        "IDC_STATIC_9": {"text": "Confirmari si alte optiuni", "translated": true},
+        "IDC_AUTO": {"text": "Start extra&gere automat", "translated": true, "rect": [20, 234, 93, 12]},
+        "IDC_HIDEMAINDLG": {"text": "Ascunde &principal dialog self-extract", "translated": true, "rect": [20, 246, 133, 12]},
+        "IDC_AUTODIR": {"text": "&Creaza automat director tinta", "translated": true, "rect": [20, 258, 111, 12]},
+        "IDC_SUMDLG": {"text": "Arata dialog cu su&marul operatiunii", "translated": true, "rect": [164, 234, 130, 12]},
+        "IDC_OVEWRITE": {"text": "Suprascriere fisiere &automat", "translated": true, "rect": [164, 246, 107, 12]},
+        "IDC_REQSADMIN": {"text": "Cere p&rivilegii administrative ", "translated": true, "rect": [164, 258, 109, 12]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true},
+        "IDC_STATIC_10": {"text": "Dupa ce dezarhivarea s-a terminat", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "Confirm Suprascriere Fisier",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Suprascriu fisier:", "translated": true, "rect": [4, 14, 59, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [68, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [68, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Fisier existent deja pe disk. Suprascriu?", "translated": true, "rect": [68, 39, 174, 8]},
+        "IDC_YES": {"text": "&Da", "translated": true},
+        "IDC_NO_": {"text": "&Nu", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "Setari Favorite Noi",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Nume:", "translated": true},
+        "IDC_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Nota: Pentru a defini meniu tasta-rapida pentru aceasta setare favorite tastati (&&) inaintea caracterului ce doristi sa fie tasta-rapida.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [7, 74, 180, 1]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "Creaza Arhiva Self-Extract",
+      "translated": true,
+      "size": [194, 113],
+      "controls": {
+        "IDC_SOURCE": {"text": "&Creaza o arhiva self-extract din arhiva:", "translated": true, "rect": [16, 11, 162, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [16, 21, 162, 12]},
+        "IDC_TARGET": {"text": "&Nume fisier arhiva noua self-extract:", "translated": true, "rect": [16, 39, 149, 8]},
+        "IDC_NEWARCHIVE": {"text": "", "translated": true, "rect": [16, 49, 162, 12]},
+        "IDC_ADVANCED": {"text": "&Avansat...", "translated": true, "rect": [118, 68, 60, 14]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 87, 180, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [13, 94, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [72, 94, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [131, 94, 50, 14]}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "Comentariu Arhiva ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": true}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "Texte Self-Extractor",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Caseta Mesaje ", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Aceasta caseta de mesaje e aratata inainte de dialogul principal si inainte de a incepe dezahivarea.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "Lasati campurile 'Titlu' si 'Mesaj' goale daca nu doriti sa arate vreun mesaj.", "translated": true},
+        "IDC_STATIC_4": {"text": "&Butoane:", "translated": true, "rect": [20, 61, 32, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": true, "rect": [53, 59, 136, 70]},
+        "IDC_STATIC_5": {"text": "&Tip:", "translated": true},
+        "IDC_MBOXICON": {"text": "", "translated": true, "rect": [53, 75, 136, 70]},
+        "IDC_STATIC_6": {"text": "Tit&lu:", "translated": true},
+        "IDC_MBOXTITLE": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "&Mesaj:", "translated": true, "rect": [20, 117, 32, 8]},
+        "IDC_MBOXTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Caseta Principala Mesaje", "translated": true},
+        "IDC_STATIC_9": {"text": "Titl&u:", "translated": true},
+        "IDC_TITLE": {"text": "", "translated": true},
+        "IDC_STATIC_10": {"text": "Text &aratat in caseta mesaje:", "translated": true, "rect": [20, 205, 110, 8]},
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_11": {"text": "Text in butonul 'E&xtrage':", "translated": true, "rect": [20, 247, 90, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": true},
+        "IDS_VENDOR": {"text": "Nume &vanzator:", "translated": true},
+        "IDE_VENDOR": {"text": "", "translated": true},
+        "IDS_WWW": {"text": "Adresa &WWW:", "translated": true},
+        "IDE_WWW": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDC_RESET": {"text": "&Resetează", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "Gestionare favorite",
+      "translated": true,
+      "size": [230, 123],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Favorite:", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": true},
+        "IDC_RENAME": {"text": "Re&denumește", "translated": true, "rect": [161, 13, 60, 14]},
+        "IDC_REMOVE": {"text": "Elimină (&S)", "translated": true, "rect": [161, 32, 60, 14]},
+        "IDC_REMOVEALL": {"text": "Elimină &tot", "translated": true, "rect": [161, 51, 60, 14]},
+        "IDOK": {"text": "Inchide", "translated": true, "rect": [161, 100, 60, 14]}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "Asteapta Pentru",
+      "translated": true,
+      "size": [247, 139],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Aceasta optiune iti da voie sa astepti alt proces specificat de tine in campul 'Comanda'. Dupa ce acest proces e terminat self-extractor scoate fisierle temporare si se inchide singur.",
+          "translated": true,
+          "rect": [12, 9, 224, 24]
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [12, 41, 224, 32]},
+        "IDC_STATIC_3": {"text": "&Nume fisier al executabilului:", "translated": true, "rect": [12, 81, 103, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 91, 220, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [3, 113, 240, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [38, 120, 50, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [98, 120, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [158, 120, 50, 14]}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "Schimba Texte Self-Extractor",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Ati schimbat limba self-extractor, doriti textele paricularizate pe care le-ati introdus in caseta dialog 'Texte Self-Extractor' sa fie schimbate la valorile lor default corespunzatoare cu limba pe care ati selectat-o?",
+          "translated": true
+        },
+        "IDOK": {"text": "Da", "translated": true},
+        "IDCANCEL": {"text": "Nu", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true},
+        "IDC_ASK": {"text": "&Intreaba intodeauna inainte de a schimba textele", "translated": true, "rect": [11, 74, 178, 12]},
+        "IDC_REPLACE": {
+          "text": "I&nlocuieste automat textele cu valorile lor default pe viitor",
+          "translated": true,
+          "rect": [11, 86, 204, 12]
+        },
+        "IDC_LEAVE": {
+          "text": "Nu intreba pe viitor si lasa intotdeauna textele n&eschimbate",
+          "translated": true,
+          "rect": [11, 98, 211, 12]
+        }
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "&Fisier",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "&Exportă setările...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "&Importă setările...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "&Vizualizeaza",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "Pre&vizualizează dialogul SFX...\tCtr+V", "translated": true}
+          ]
+        },
+        {
+          "text": "&Optiuni",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "&Resetează tot\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "Resetează &valorile\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "Rese&tează textele\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "&Adaugă la favorite...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "&Favorite\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "&Ultima utilizare\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "&Redenumeste", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "&Sterge", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "Scoate &Tot", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "&Fisier",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "&Salvează", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "&Inchide\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "Direc&tor temporar", "translated": true},
+            {"name": "CM_PROGFILES", "text": "&Program Files", "translated": true},
+            {"name": "CM_WINDIR", "text": "Director &Windows", "translated": true},
+            {"name": "CM_SYSDIR", "text": "Director de &sistem", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "Variabilă de &mediu", "translated": true},
+            {"name": "CM_REGENTRY", "text": "Int&rare de registru", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

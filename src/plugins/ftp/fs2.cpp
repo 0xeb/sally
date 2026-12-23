@@ -322,7 +322,7 @@ BOOL CPluginFSInterface::ResolveFullServerPathBytes(HWND parent, std::string& pa
         success = FALSE;
     if (success)
     {
-        ChangePathOnlyGetCurPathTime = GetTickCount(); // optimization for ChangePath() called right after obtaining the working path
+        ChangePathOnlyGetCurPathTime = SalGetTickCount(); // optimization for ChangePath() called right after obtaining the working path
     }
     return TRUE;
 }
@@ -919,7 +919,7 @@ BOOL CPluginFSInterface::ChangePathBytes(int currentFSNameIndex, std::wstring& f
 
             BOOL showChangeInLog = TRUE;
             if (lastErrorState == fesOK && // on the first call (within a single path change and if it is not a connect)
-                GetTickCount() - ChangePathOnlyGetCurPathTime <= 1000)
+                SalGetTickCount() - ChangePathOnlyGetCurPathTime <= 1000)
             { // less than a second has passed since obtaining the working path - optimize ChangeWorkingPath()
                 ChangePathOnlyGetCurPathTime = 0;
                 Path.clear();                                          // the next ChangeWorkingPath() call only pulls the working path from cache (no further path change)

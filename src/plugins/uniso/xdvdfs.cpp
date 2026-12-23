@@ -398,12 +398,12 @@ int CXDVDFS::UnpackFile(CSalamanderForOperationsAbstract* salamander, const std:
             // because it was created with the read-only attribute, we must clear
             // the R attribute so the file can be deleted
             attrs &= ~FILE_ATTRIBUTE_READONLY;
-            if (!SetFileAttributesW(name.c_str(), attrs))
+            if (!gFileSystem->SetFileAttributes(name.c_str(), attrs).success)
                 Error(LangStr(IDS_CANT_SET_ATTRS).c_str(), GetLastError());
 
             // the user cancelled the operation
             // delete the incomplete file afterwards
-            if (!DeleteFileW(name.c_str()))
+            if (!gFileSystem->DeleteFile(name.c_str()).success)
                 Error(LangStr(IDS_CANT_DELETE_TEMP_FILE).c_str(), GetLastError());
         }
         else
@@ -424,7 +424,7 @@ BOOL CXDVDFS::DumpInfo(FILE* outStream)
     CALL_STACK_MESSAGE1("CXDVDFS::DumpInfo( )");
 
     SYSTEMTIME st;
-    FileTimeToSystemTime(&VD.CreationTime, &st);
+    SalFileTimeToSystemTime(&VD.CreationTime, &st);
     std::string formatted;
     if (!FormatUnisoReportSystemTime(st, formatted) || fprintf(outStream, "    Creation Date:                %s\n", formatted.c_str()) < 0)
         return FALSE;

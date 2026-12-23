@@ -1,0 +1,141 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Benader uw bestanden vanaf uw Windows Mobile apparaat.", "translated": true},
+    "IDS_ABOUT": {"text": "Over deze plugin", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Windows Mobile plugin", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Windows Mobile plugin fout", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Windows Mobile plugin vraag", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Niet in staat om verbinding te maken met uw apparaat.\n\nZorgt u er alstublieft voor dat u de onderliggende (software)laag geïnstalleerd hebt (bijv. ActiveSync) en dat u uw apparaat hebt verbonden.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Bezig met verbinden, een moment geduld alstublieft...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Pad: %s\nFout: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "Wilt u deze bewerking annuleren?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Kan het proces niet voltooien als gevolg van een te lang pad.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Kan de directory niet maken \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "De directory \"%s\" bestaat niet.\n\nWilt u deze maken?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "De naam \"%s\" is reeds gebruikt voor een bestand.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "Datum beschikt over een ongeldig formaat.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Kan het proces niet voltooien als gevolg van een te lange naam.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "Het opgegeven pad bevat het pad naar een bestand. Kan het bestand niet openen.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "Kan niet verbinden naar het apparaat.\r\n\r\nWilt u de plugin sluiten?", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {
+      "text": "Sorry, maar deze plugin is niet in staat om directories aan te maken op schijf of archiefpad.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR2": {
+      "text": "Sorry, maar deze plugin is niet in staat om directories aan te maken op het gespecifeerde bestands-systeem.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR3": {
+      "text": "Sorry, maar deze plugin is niet in staat om directories aan te maken buiten het momenteel geopend station.",
+      "translated": true
+    },
+    "IDS_ERR_INVALIDPATH": {"text": "Het opgegeven pad is ongeldig.", "translated": true},
+    "IDS_READ": {"text": "Lezen", "translated": true},
+    "IDS_READING": {"text": "Bezig met lezen", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Bezig met lezen van directory structuur, een moment geduld alstublieft...", "translated": true},
+    "IDS_DELETE": {"text": "Verwijderen", "translated": true},
+    "IDS_DELETING": {"text": "Verwijderen", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "De directory \"%s\" is niet leeg\nWilt u het verwijderen?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "Wilt het bestand met SYSTEM of HIDDEN attribuut verwijderen?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "Wilt u de directory verwijderen met het attribuut SYSTEEM of VERBORGEN?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {
+      "text": "Het doelpad bestaat niet. Windows Mobile plugin biedt geen ondersteuning voor het creëren van een doelpad.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "Windows Mobile plugin biedt geen ondersteuning voor het kopiëren noch verplaatsen naar andere plugin-bestand-systemen.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {
+      "text": "Windows Mobile plugin biedt geen ondersteuning voor het kopiëren noch verplaatsen naar archiefbestanden.",
+      "translated": true
+    },
+    "IDS_COPY": {"text": "Kopiëren", "translated": true},
+    "IDS_COPYING": {"text": "Kopiëren", "translated": true},
+    "IDS_MOVE": {"text": "Verplaats", "translated": true},
+    "IDS_MOVING": {"text": "Verplaatsen", "translated": true},
+    "IDS_TO": {"text": "naar", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Kan een directory niet kopiëren naar zichzelf.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Kan een bestand niet kopiëren naar zichzelf.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "Wilt u het bestand overschrijven met het attribuut SYSTEEM of VERBORGEN?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Kan een directory niet verplaatsen naar zichzelf.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Kan een bestand niet verplaatsen naar zichzelf.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Attributen", "translated": true},
+    "IDS_CHANGING": {"text": "Veranderen", "translated": true},
+    "4000": {"text": "Huidige datum en tijd instellen", "translated": true},
+    "4090": {"text": "Opdrachtenpalet", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Totaal:", "translated": true, "rect": [9, 35, 26, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDT_OPERATION2": {"text": "", "translated": true},
+        "IDT_FILENAME2": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Bestand:", "translated": true, "rect": [8, 41, 32, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Totaal:", "translated": true, "rect": [8, 56, 32, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Veranderen van attributen",
+      "translated": true,
+      "size": [205, 203],
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [91, 12, 108, 1]},
+        "IDC_STATIC_2": {"text": "Instellen van attributen", "translated": true, "rect": [9, 8, 80, 8]},
+        "IDC_ARCHIVE": {"text": "&Archief", "translated": true, "rect": [16, 18, 37, 12]},
+        "IDC_HIDDEN": {"text": "&Verborgen", "translated": true, "rect": [83, 18, 48, 12]},
+        "IDC_READONLY": {"text": "Alleen-&lezen", "translated": true, "rect": [16, 30, 54, 12]},
+        "IDC_SYSTEM": {"text": "S&ysteem", "translated": true, "rect": [83, 30, 42, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [92, 58, 107, 1]},
+        "IDC_STATIC_4": {"text": "Verander datum en tijd", "translated": true, "rect": [9, 54, 81, 8]},
+        "IDC_STATIC_5": {"text": "Ge&wijzigd", "translated": true, "rect": [16, 71, 34, 8]},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true, "rect": [63, 69, 66, 12]},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true, "rect": [135, 69, 62, 12]},
+        "IDC_STATIC_6": {"text": "Aange&maakt", "translated": true, "rect": [16, 87, 44, 8]},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true, "rect": [63, 85, 66, 12]},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true, "rect": [135, 85, 62, 12]},
+        "IDC_STATIC_7": {"text": "Benaderd &op", "translated": true, "rect": [16, 103, 46, 8]},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true, "rect": [63, 101, 66, 12]},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true, "rect": [135, 101, 62, 12]},
+        "IDC_ATTR_CURRENT": {"text": "Instellen h&uidig", "translated": true, "rect": [132, 118, 65, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [35, 141, 164, 1]},
+        "IDC_STATIC_9": {"text": "Opties", "translated": true, "rect": [9, 137, 24, 8]},
+        "IDC_RECURSESUBDIRS": {"text": "Inclusief &subdirectories", "translated": true, "rect": [16, 147, 90, 12]},
+        "IDC_STATIC_10": {"text": "", "translated": true, "rect": [9, 172, 190, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [21, 181, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [77, 181, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [133, 181, 50, 14]}
+      }
+    }
+  }
+}

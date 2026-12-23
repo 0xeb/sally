@@ -4,17 +4,12 @@
 
 #include "precomp.h"
 
-struct CAcces
+static FileMapAccess ToFileMapAccess(CAccessType access)
 {
-    DWORD FileMappingProtection;
-    DWORD ViewOfFileAccess;
-};
-
-CAcces AccesTypes[3] =
-    {
-        {PAGE_READONLY, FILE_MAP_READ},
-        {PAGE_READWRITE, FILE_MAP_WRITE},
-        {PAGE_WRITECOPY, FILE_MAP_COPY}};
+    return access == atReadWrite ? FileMapAccess::ReadWrite
+           : access == atWriteCopy ? FileMapAccess::CopyOnWrite
+                                   : FileMapAccess::Read;
+}
 
 CFileMapping::CFileMapping(DWORD minViewSize)
 {
@@ -24,9 +19,7 @@ CFileMapping::CFileMapping(DWORD minViewSize)
     MapObject = NULL;
     View = NULL;
     MinViewSize = minViewSize;
-    SYSTEM_INFO si;
-    GetSystemInfo(&si);
-    AllocationGranularity = si.dwAllocationGranularity;
+    AllocationGranularity = gFileSystem->QueryMappingGranularity();
 }
 
 void CFileMapping::Destroy()
@@ -34,17 +27,17 @@ void CFileMapping::Destroy()
     CALL_STACK_MESSAGE1("CFileMapping::Destroy()");
     if (View)
     {
-        UnmapViewOfFile(View);
+        gFileSystem->UnmapFileView(View);
         View = NULL;
     }
     if (MapObject)
     {
-        CloseHandle(MapObject);
+        gFileSystem->CloseFileMapObject(MapObject);
         MapObject = NULL;
     }
     if (File != INVALID_HANDLE_VALUE)
     {
-        CloseHandle(File);
+        gFileSystem->CloseFileHandle(File);
         File = INVALID_HANDLE_VALUE;
     }
 }
@@ -63,15 +56,16 @@ BOOL CFileMapping::SetFile(HANDLE file, CAccessType access)
     Destroy();
     Access = access;
     File = file;
-    BY_HANDLE_FILE_INFORMATION fi;
-    if (!GetFileInformationByHandle(file, &fi))
+    HandleInformation fi;
+    if (!gFileSystem->QueryHandleInformation(file, fi).success)
         return FALSE;
-    FileSize = MAKEQWORD(fi.nFileSizeLow, fi.nFileSizeHigh);
+    FileSize = fi.size;
     if (FileSize)
     {
-        MapObject = CreateFileMapping(File, NULL, AccesTypes[Access].FileMappingProtection, 0, 0, NULL);
-        if (!MapObject)
+        HANDLE mapping = NULL;
+        if (!gFileSystem->CreateFileMapObject(File, ToFileMapAccess(Access), mapping).success)
             return FALSE;
+        MapObject = mapping;
     }
     return TRUE;
 }
@@ -87,7 +81,7 @@ void* CFileMapping::MapViewOfFile(QWORD offset, DWORD size)
     {
         if (View)
         {
-            UnmapViewOfFile(View);
+            gFileSystem->UnmapFileView(View);
             View = NULL;
         }
         QWORD offsetAligned = offset / AllocationGranularity * AllocationGranularity;
@@ -95,9 +89,8 @@ void* CFileMapping::MapViewOfFile(QWORD offset, DWORD size)
             size + DWORD(offset - offsetAligned),
             DWORD(std::min(
                 QWORD(MinViewSize), FileSize - offsetAligned)));
-        void* ret = ::MapViewOfFile(MapObject, AccesTypes[Access].ViewOfFileAccess,
-                                    HIDWORD(offsetAligned), LODWORD(offsetAligned), s);
-        if (!ret)
+        void* ret = NULL;
+        if (!gFileSystem->MapFileView(MapObject, ToFileMapAccess(Access), offsetAligned, s, ret).success)
             return NULL;
         View = ret;
         ViewOffset = offsetAligned;

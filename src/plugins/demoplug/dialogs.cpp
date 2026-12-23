@@ -341,7 +341,7 @@ protected:
         {
             DWORD id = (DWORD)wParam;
             wchar_t* text = (wchar_t*)lParam;
-            lstrcpynW(text, L"ToolTip", TOOLTIP_TEXT_MAX);
+            SalStrCopyN(text, L"ToolTip", TOOLTIP_TEXT_MAX);
             return 0;
         }
         }
@@ -504,7 +504,7 @@ CCtrlExampleDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_TIMER:
     {
         Progress2->SetProgress(-1, NULL);
-        DWORD ticks = GetTickCount();
+        DWORD ticks = SalGetTickCount();
         const std::wstring text = SPLFormatStringOwned(StringTemplate.c_str(), ticks);
         int i;
         for (i = 0; i < 50; i++) // emphasize the blinking effect

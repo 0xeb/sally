@@ -331,6 +331,25 @@ public:
         return width;
     }
 
+    // the tooltip's lines as its window's text (rule/plugin-diskmap/accessible): its title, the file's type, each shown
+    // field's header and value
+    void UpdateText()
+    {
+        std::wstring text = this->_stitle;
+        text += L'\n';
+        text += this->_sftype;
+        for (int line = 0; line < TT_LINECOUNT; ++line)
+        {
+            const int id = TT_LineInfo[this->_type == ETT_FolderInfo ? 1 : 0][line];
+            if (id < 0)
+                continue; // a gap
+            text += L'\n';
+            text.append(this->_headers[id]->GetString(), this->_headers[id]->GetLength());
+            text += L' ';
+            text.append(this->_values[id]->GetString(), this->_values[id]->GetLength());
+        }
+        SetWindowTextW(this->_hWnd, text.c_str());
+    }
     void ShowDirectoryInfo(CZDirectory* dir)
     {
         if (dir == NULL)
@@ -364,6 +383,7 @@ public:
             this->_sFormatter->FormatHumanFileSize(this->_values[TT_LID_DISKSIZE], dir->GetSizeEx(FILESIZE_DISK));
         }
 
+        this->UpdateText();
         this->CalcSize();
     }
 
@@ -400,6 +420,7 @@ public:
             this->_sFormatter->FormatHumanFileSize(this->_values[TT_LID_DISKSIZE], file->GetSizeEx(FILESIZE_DISK));
         }
 
+        this->UpdateText();
         this->CalcSize();
     }
 
@@ -677,7 +698,7 @@ public:
     }
     static BOOL RegisterClass()
     {
-        static ATOM a = NULL;
+        static ATOM a = 0;
         if (!a)
         {
             BOOL isShadow = FALSE;
@@ -706,7 +727,7 @@ public:
 
             a = ::RegisterClassExW(&wcex);
         }
-        BOOL ret = (a != NULL);
+        BOOL ret = (a != 0);
         return ret;
     }
     static BOOL UnregisterClass()

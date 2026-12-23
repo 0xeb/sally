@@ -10,7 +10,7 @@
 #include "unlha_text.h"
 #include "unlha.rh"
 #include "unlha.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // ****************************************************************************
 
@@ -319,7 +319,7 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
     return ret;
 }
 
-static BOOL ProgressCallback(unsigned __int64 size) // callback invoked during decompression
+BOOL ProgressCallback(unsigned __int64 size) // callback invoked during decompression
 {
     if (InterfaceForArchiver.UnpackWhole)
         return InterfaceForArchiver.Salamander->ProgressSetSize(CQuadWord().SetUI64(size), CQuadWord(-1, -1), TRUE);
@@ -399,7 +399,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
         uf = LHAUnpackFile(f, hOutFile, &hdr, &crc, targetName.c_str());
     }
 
-    CloseHandle(hOutFile);
+    gFileSystem->CloseFileHandle(hOutFile);
     fclose(f);
 
     if (!uf)
@@ -411,7 +411,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
     if (hdr.has_crc && crc != hdr.crc)
     {
         SalamanderGeneral->ClearReadOnlyAttr(targetName.c_str()); // so a read-only file can be deleted
-        DeleteFileW(targetName.c_str());
+        gFileSystem->DeleteFile(targetName.c_str());
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_CRCERROR).c_str(), LangStr(IDS_PLUGINNAME).c_str(), MSGBOX_ERROR);
         return FALSE;
     }
@@ -652,15 +652,15 @@ void CPluginInterfaceForArchiver::UnpackInnerBody(FILE* f, const wchar_t* target
         {
             uf = LHAUnpackFile(f, hOutFile, &hdr, &crc, targetName.c_str());
         }
-        SetFileTime(hOutFile, NULL, NULL, &hdr.last_modified_filetime);
-        CloseHandle(hOutFile);
+        gFileSystem->SetHandleFileTime(hOutFile, NULL, NULL, &hdr.last_modified_filetime);
+        gFileSystem->CloseFileHandle(hOutFile);
 
         BOOL bCanceled = !uf && iLHAErrorStrId == -1;
         BOOL bCRCError = hdr.has_crc && crc != hdr.crc;
 
         if (bCanceled || bCRCError)
         {
-            DeleteFileW(targetName.c_str());
+            gFileSystem->DeleteFile(targetName.c_str());
             if (bCanceled)
             {
                 Abort = TRUE;
@@ -668,7 +668,7 @@ void CPluginInterfaceForArchiver::UnpackInnerBody(FILE* f, const wchar_t* target
             }
         }
         else
-            SetFileAttributesW(targetName.c_str(), hdr.attribute);
+            gFileSystem->SetFileAttributes(targetName.c_str(), hdr.attribute);
 
         if (!bCanceled)
         {
@@ -706,13 +706,13 @@ void CPluginInterfaceForArchiver::UnpackInnerBody(FILE* f, const wchar_t* target
 
 static std::wstring FormatLocalDateOrTime(const SYSTEMTIME& time, bool date)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
     if (required > 1)
     {
         std::wstring result(static_cast<size_t>(required), L'\0');
-        const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
-                                 : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
+        const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
+                                 : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
         if (written == required)
         {
             result.resize(static_cast<size_t>(written - 1));
@@ -730,8 +730,8 @@ std::wstring GetInfo(const FILETIME* lastWrite, unsigned __int64 size)
     CALL_STACK_MESSAGE2("GetInfo(, 0x%I64X)", size);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatLocalDateOrTime(st, true);
     const std::wstring time = FormatLocalDateOrTime(st, false);

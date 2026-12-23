@@ -7,7 +7,6 @@ namespace DeletePromptPolicy
 {
 UINT ConfirmDeleteMessageBoxFlags()
 {
-    // Intentional product choice: Enter confirms delete by default.
     return MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON1;
 }
 
@@ -17,4 +16,4 @@ PromptResult MapConfirmDeleteResult(int dialogResult)
         return {PromptResult::kYes};
     return {PromptResult::kNo};
 }
-} // namespace DeletePromptPolicy
+}

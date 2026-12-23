@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "common/ExternalArchivers.h" // the archivers' tables, shared with the Qt frontend
+#include "common/SalLock.h"
+
 #include <string>
 
 // ****************************************************************************
@@ -111,7 +114,7 @@ protected:
     EPackExeType Type; // should it be a 16 or 32 bit exe?
     // array of what we found
     CPackACArray Found;                        // the items we found
-    CRITICAL_SECTION FoundDataCriticalSection; // critical section for accessing data
+    CSalLock FoundDataCriticalSection; // critical section for accessing data
 
 public:
     CPackACPacker(int index, EPackPackerType unpacker, const wchar_t* title,
@@ -122,11 +125,9 @@ public:
         Title = title;
         Name = name;
         Type = type;
-        HANDLES(InitializeCriticalSection(&FoundDataCriticalSection));
     }
     ~CPackACPacker()
     {
-        HANDLES(DeleteCriticalSection(&FoundDataCriticalSection));
     }
     int CheckAndInsert(const wchar_t* path, const wchar_t* fileName, FILETIME lastWriteTime,
                        const CQuadWord& size, EPackExeType type);
@@ -218,15 +219,6 @@ public:
     void LayoutControls();
     void GetLayoutParams();
     void UpdateListViewItems(int index);
-    void AddToExtensions(int foundIndex, int packerIndex, CPackACPacker* foundPacker);
-    void RemoveFromExtensions(int foundIndex, int packerIndex, CPackACPacker* foundPacker);
-    void AddToCustom(int foundIndex, int packerIndex, CPackACPacker* foundPacker);
-    void RemoveFromCustom(int foundIndex, int packerIndex);
-    // An earlier pass split this into a narrow 'filename' (for the .COM/.PIF extension
-    // fallback) plus a wide 'filenameW' (to actually open the file), because DirectorySearch had no
-    // wide name to give. It does now - 'path' is wchar_t* - so the narrow half is gone and the
-    // extension fallback reads the same wide name CreateFileW was handed.
-    BOOL MyGetBinaryType(LPCWSTR filename, LPDWORD lpBinaryType);
 
 protected:
     CArchiverConfig* ArchiverConfig;
@@ -286,9 +278,6 @@ protected:
 //
 //
 
-// Type of the error code table for external packers
-typedef int TPackErrorTable[][2];
-
 // Structure of the supported formats table
 struct SPackFormat
 {
@@ -328,95 +317,10 @@ typedef TPackIndirectArray<char> CPackLineArray;
 typedef BOOL (*FPackList)(const wchar_t* archiveFileName, CPackLineArray& lineArray,
                           CSalamanderDirectory& dir);
 
-// constants used for SPackModifyTable::DelEmptyDir
-#define PMT_EMPDIRS_DONOTDELETE 0        // no need to delete the empty directory separately
-#define PMT_EMPDIRS_DELETE 1             // delete the empty directory explicitly - specify the path only
-#define PMT_EMPDIRS_DELETEWITHASTERISK 2 // delete the empty directory explicitly - specify path with '*'
 
-//
-// Structure for the table of external packer definitions – modifying operations
-//
-struct SPackModifyTable
-{
-    //
-    // general items
-    //
-    TPackErrorTable* ErrorTable; // pointer to the table of return codes
-    BOOL SupportLongNames;       // TRUE if long file names are supported
 
-    //
-    // items for compression
-    //
-    const wchar_t* CompressInitDir; // directory in which the pack command will run
-    const wchar_t* CompressCommand; // command used to pack the archive
-    BOOL CanPackToDir;           // TRUE if the archiver program supports packing to a directory
-
-    //
-    // items for deletion from the archive
-    //
-    const wchar_t* DeleteInitDir; // directory in which the delete command will be executed
-    const wchar_t* DeleteCommand; // command for deleting a file from the archive
-    int DelEmptyDir;           // see constants PMT_EMPDIRS_XXX
-
-    //
-    // items for moving to the archive
-    //
-    const wchar_t* MoveInitDir; // directory in which the move command will be executed; NULL if unsupported
-    const wchar_t* MoveCommand; // command for moving files into the archive; NULL if the program does not support move
-
-    BOOL NeedANSIListFile; // should the list of files remain in ANSI (no conversion to OEM)
-};
-
-// Structure for the definition table of external packers - non-modifying operations
-struct SPackBrowseTable
-{
-    //
-    // general items
-    //
-    TPackErrorTable* ErrorTable; // pointer to the table of return codes
-    BOOL SupportLongNames;       // TRUE if long file names are supported
-
-    //
-    // items for listing archive contents
-    //
-    const wchar_t* ListInitDir; // directory where the listing command is executed
-    const wchar_t* ListCommand; // command for listing archive contents
-    FPackList SpecialList;   // if it is not NULL, it is a function for parsing the listing
-                             // in that case, the following items may be meaningless
-    const char* StartString; // how the last header line begins in the archiver's byte output
-    int LinesToSkip;         // number of lines to ignore after StartString
-    int AlwaysSkip;          // number of lines to always ignore after StartString (stop string not checked)
-    int LinesPerFile;        // number of data lines in the listing for one file
-    const char* StopString;  // how the first footer line begins in the archiver's byte output
-    unsigned char Separator; // if the archiver uses a special separator, it is stored here (otherwise e.g. a space)
-    // indices of items in the listing; the number is the item's order on the line
-    // (the first is 1); zero means the item does not exist
-    short NameIdx;  // index of the name on the listing line
-    short SizeIdx;  // index of the file size on the listing line
-    short TimeIdx;  // index of the time on the listing line
-    short DateIdx;  // index of the date on the listing line
-    short AttrIdx;  // index of the attribute on the listing line
-    short DateYIdx; // index of the year in the date (first, second or third)
-    short DateMIdx; // index of the month in the date (first, second or third)
-
-    //
-    // items for decompression
-    //
-    const wchar_t* UncompressInitDir; // directory where unpacking the archive begins
-    const wchar_t* UncompressCommand; // command for unpacking the archive
-
-    //
-    // items for extracting a single file without its path
-    //
-    const wchar_t* ExtractInitDir; // directory used when extracting a single file
-    const wchar_t* ExtractCommand; // command for extracting a single file without path
-
-    BOOL NeedANSIListFile; // should the list of files remain in ANSI (no conversion to OEM)
-};
 
 // configuration tables of predefined packers
-extern const SPackBrowseTable PackBrowseTable[];
-extern const SPackModifyTable PackModifyTable[];
 
 #define ARC_UID_JAR32 1
 #define ARC_UID_RAR32 2
@@ -637,6 +541,12 @@ public:
     CPackerFormatConfig(/*BOOL disableDefaultValues*/);
     void InitializeDefaultValues(); // replaces the original constructor call (j.r.)
     BOOL Load(CPackerFormatConfig& src);
+    void Swap(CPackerFormatConfig& other) noexcept
+    {
+        Formats.Swap(other.Formats);
+        for (int i = 0; i < 256; ++i)
+            Extensions[i].Swap(other.Extensions[i]);
+    }
 
     void DeleteAllFormats() { Formats.DestroyMembers(); }
 
@@ -687,14 +597,6 @@ extern CExecuteItem CmdCustomPackers[];
 extern CPackerFormatConfig PackerFormatConfig;
 extern CArchiverConfig ArchiverConfig;
 
-extern const TPackErrorTable JARErrors;
-extern const TPackErrorTable RARErrors;
-extern const TPackErrorTable ARJErrors;
-extern const TPackErrorTable LHAErrors;
-extern const TPackErrorTable UC2Errors;
-extern const TPackErrorTable ZIP204Errors;
-extern const TPackErrorTable UNZIP204Errors;
-extern const TPackErrorTable ACEErrors;
 extern BOOL (*PackErrorHandlerPtr)(HWND parent, const WORD errNum, ...);
 extern const SPackFormat PackFormat[];
 
@@ -719,7 +621,7 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const wchar_t* archiveFile
                     SalEnumSelection nextName, void* param);
 
 // universal archive extraction (for unpacking the entire archive)
-BOOL PackUniversalUncompress(HWND parent, const wchar_t* command, TPackErrorTable* const errorTable,
+BOOL PackUniversalUncompress(HWND parent, const wchar_t* command, const TPackReturnCode* errorTable,
                              const wchar_t* initDir, BOOL expandInitDir, CFilesWindow* panel,
                              const BOOL supportLongNames, const wchar_t* archiveFileName,
                              const wchar_t* targetDir, const wchar_t* archiveRoot,
@@ -742,7 +644,7 @@ BOOL PackCompress(HWND parent, CFilesWindow* panel, const wchar_t* archiveFileNa
 // consumes that result directly and does not use this side channel.
 typedef const wchar_t*(WINAPI* SalEnumLastNameW)(void* param);
 
-BOOL PackUniversalCompress(HWND parent, const wchar_t* command, TPackErrorTable* const errorTable,
+BOOL PackUniversalCompress(HWND parent, const wchar_t* command, const TPackReturnCode* errorTable,
                            const wchar_t* initDir, BOOL expandInitDir, const BOOL supportLongNames,
                            const wchar_t* archiveFileName, const wchar_t* sourceDir,
                            const wchar_t* archiveRoot, SalEnumSelection2 nextName,
@@ -760,7 +662,7 @@ void PackAutoconfig(HWND parent);
 
 // runs the external program cmdLine and interprets the return code according to errorTable
 BOOL PackExecute(HWND parent, const std::wstring& cmdLine, const std::wstring& currentDir,
-                 TPackErrorTable* const errorTable);
+                 const TPackReturnCode* errorTable);
 
 // callback for enumeration by mask (used to extract all files matching the mask)
 const wchar_t* WINAPI PackEnumMask(HWND parent, int enumFiles, BOOL* isDir, CQuadWord* size,

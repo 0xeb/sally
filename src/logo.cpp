@@ -25,6 +25,18 @@
 
 #include "versinfo.rh2"
 
+namespace
+{
+// the supporter texts (About's row, the supporter and update windows) from Sally's catalog: on this line the
+// languages are catalogs and sally.exe has no string resources for SupporterText's own lookup
+std::wstring CatalogSupporterText(UINT id)
+{
+    const WCHAR* text = LoadStrW(static_cast<int>(id));
+    return text != nullptr ? std::wstring(text) : std::wstring();
+}
+const bool SupporterTextFromCatalog = (Sally::Supporter::SetSupporterTextSource(&CatalogSupporterText), true);
+} // namespace
+
 void GetDlgItemRectAndDestroy(HWND hWindow, int resID, RECT* r)
 {
     HWND hItem = GetDlgItem(hWindow, resID);
@@ -159,12 +171,11 @@ namespace
         {
             // Keep the classic SVG bytes, but crop its padded viewport to the same
             // original glyph bounds used by the approved HTML vector mask.
-            if (!Load(IDB_LOGO_TEXT, static_cast<int>(std::lround(width * 196.3 / 86.9713)), -1, SVGSTATE_ORIGINAL)) return false;
+            if (!Load(IDB_LOGO_TEXT, Sally::Artwork::WordmarkRasterWidth(width), -1, SVGSTATE_ORIGINAL))
+                return false;
             DIBSECTION dib = {};
             if (GetObject(HBitmaps[0], sizeof(dib), &dib) != sizeof(dib) || !dib.dsBm.bmBits) return false;
-            const double scale = Width / 196.3;
-            const int left = static_cast<int>(std::lround(8.9297 * scale)), top = static_cast<int>(std::lround(10.1957 * scale));
-            const int croppedWidth = static_cast<int>(std::lround(86.9713 * scale)), croppedHeight = static_cast<int>(std::lround(35.875 * scale));
+            const auto [left, top, croppedWidth, croppedHeight] = Sally::Artwork::WordmarkCrop(Width);
             if (left < 0 || top < 0 || left + croppedWidth > Width || top + croppedHeight > Height) return false;
             HBITMAP cropped = NULL;
             void* memory = NULL;
@@ -510,7 +521,7 @@ void CAboutDialog::LayoutIdentity()
         return value;
     };
     int width = 0, height = 0, licenseHeight = 0, supportTop = 0, supportHeight = 0, footerHeight = 0;
-    int buttonWidths[3] = {};
+    std::array<int, 3> buttonWidths{};
     const int buttons[] = {IDOK, 62045, 62044};
     for (int attempt = 0; attempt < 4; ++attempt)
     {
@@ -537,20 +548,21 @@ void CAboutDialog::LayoutIdentity()
         };
         licenseHeight = measure(IDC_STATIC_5);
         supportHeight = measure(62043);
-        supportTop = (std::max)(px(272), px(229) + licenseHeight + px(26));
-        int totalButtons = px(44);
+        std::array<int, 3> captions{};
         const auto previous = SelectObject(dc, font);
         for (int i = 0; i < 3; ++i)
         {
             const auto value = text(buttons[i]);
             SIZE size = {};
             GetTextExtentPoint32W(dc, value.c_str(), static_cast<int>(value.size()), &size);
-            buttonWidths[i] = (std::max)(px(84), static_cast<int>(size.cx) + px(28));
-            totalButtons += buttonWidths[i] + px(10);
+            captions[i] = size.cx;
         }
         SelectObject(dc, previous);
-        footerHeight = px(totalButtons > width - px(388) ? 112 : 68.2);
-        height = (std::max)(px(398), supportTop + supportHeight + px(22) + footerHeight);
+        const auto layout = Sally::Artwork::MeasureAbout(IdentityScale, width, licenseHeight, supportHeight, captions);
+        buttonWidths = layout.ButtonWidths;
+        supportTop = layout.SupportTop;
+        footerHeight = layout.FooterHeight;
+        height = layout.Height;
         if (height <= availableHeight) break;
         IdentityScale *= availableHeight / double(height);
     }

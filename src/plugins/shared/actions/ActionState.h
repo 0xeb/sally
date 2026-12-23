@@ -19,8 +19,6 @@ struct ActionField
     std::wstring Text;
     bool operator==(const ActionField& other) const { return Control == other.Control && Value == other.Value && Text == other.Text; }
 };
-// Exact owned observations, not hashes. Every observed edit/change advances the
-// generation, including A -> B -> A during a nested native picker.
 class ActionState
 {
 public:

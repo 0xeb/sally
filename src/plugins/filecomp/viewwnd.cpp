@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "paint_helpers.h"
 #include <iterator>
 
@@ -474,7 +475,7 @@ CFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             HMENU hMenu, hSubMenu;
             POINT p;
 
-            hMenu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_CTX_MENU));
+            hMenu = SalLoadMenu(HLanguage, IDM_CTX_MENU);
             hSubMenu = GetSubMenu(hMenu, 0);
             GetCursorPos(&p);
             EnableMenuItem(hSubMenu, CM_COPY, IsSelected() ? (MF_BYCOMMAND | MF_ENABLED) : (MF_BYCOMMAND | MF_GRAYED));

@@ -15,7 +15,7 @@
 
 #include "tar.rh"
 #include "tar.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 //
 // ****************************************************************************
@@ -516,13 +516,13 @@ BOOL CArchive::DoUnpackArchive(const wchar_t* targetPath, const wchar_t* archive
 
 static std::wstring FormatLocalDateOrTime(const SYSTEMTIME& time, bool date)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
     if (required > 1)
     {
         std::wstring result(static_cast<size_t>(required), L'\0');
-        const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
-                                 : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
+        const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
+                                 : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
         if (written == required)
         {
             result.resize(static_cast<size_t>(written - 1));
@@ -549,9 +549,9 @@ void CArchive::MakeFileInfo(const SCommonHeader& header, std::wstring& arcfileda
     {
         // filedata
         FILETIME ft;
-        FileTimeToLocalFileTime(&header.FileInfo.LastWrite, &ft);
+        SalFileTimeToLocalFileTime(&header.FileInfo.LastWrite, &ft);
         SYSTEMTIME st;
-        FileTimeToSystemTime(&ft, &st);
+        SalFileTimeToSystemTime(&ft, &st);
         const std::wstring date = FormatLocalDateOrTime(st, true);
         const std::wstring time = FormatLocalDateOrTime(st, false);
         const std::wstring number = SPLNumberToStrOwned(SalamanderGeneral, header.FileInfo.Size);
@@ -617,9 +617,11 @@ int CArchive::WriteOutData(const SCommonHeader& header, const wchar_t* targetPat
     std::uint64_t extentRead = 0;
     if (header.Sparse.Active && !simulate)
     {
+#ifdef _WIN32
         // Best effort: unsupported filesystems still receive correct zero-filled holes.
         DWORD returned;
         DeviceIoControl(file, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, &returned, NULL);
+#endif
     }
     const auto sparseWriteError = [&](DWORD error)
     {
@@ -649,8 +651,8 @@ int CArchive::WriteOutData(const SCommonHeader& header, const wchar_t* targetPat
                 SalamanderGeneral->ShowMessageBox(LangStr(IDS_ERR_EOF).c_str(), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
             if (!simulate)
             {
-                CloseHandle(file);
-                DeleteFileW(extractedName.c_str());
+                gFileSystem->CloseFileHandle(file);
+                gFileSystem->DeleteFile(extractedName.c_str());
             }
             return TAR_ERROR;
         }
@@ -658,13 +660,12 @@ int CArchive::WriteOutData(const SCommonHeader& header, const wchar_t* targetPat
         {
             if (header.Sparse.Active && extentRead == 0)
             {
-                LARGE_INTEGER position;
-                position.QuadPart = static_cast<LONGLONG>(header.Sparse.Extents[extentIndex].Offset);
-                if (!SetFilePointerEx(file, position, NULL, FILE_BEGIN))
-                    return sparseWriteError(GetLastError());
+                const auto seek = gFileSystem->SeekHandle(file, static_cast<int64_t>(header.Sparse.Extents[extentIndex].Offset), FILE_BEGIN, nullptr);
+                if (!seek.success)
+                    return sparseWriteError(seek.errorCode);
             }
             DWORD written = 0;
-            if (!WriteFile(file, buffer, toRead, &written, NULL) || written != toRead)
+            if (!gFileSystem->WriteToHandle(file, buffer, toRead, &written).success || written != toRead)
             {
                 std::wstring message = LangStr(IDS_TARERR_FWRITE).c_str();
                 if (written != toRead)
@@ -672,8 +673,8 @@ int CArchive::WriteOutData(const SCommonHeader& header, const wchar_t* targetPat
                 else
                     message += SPLGetErrorTextOwned(SalamanderGeneral, GetLastError());
                 SalamanderGeneral->ShowMessageBox(message.c_str(), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
-                CloseHandle(file);
-                DeleteFileW(extractedName.c_str());
+                gFileSystem->CloseFileHandle(file);
+                gFileSystem->DeleteFile(extractedName.c_str());
                 return TAR_ERROR;
             }
         }
@@ -689,8 +690,8 @@ int CArchive::WriteOutData(const SCommonHeader& header, const wchar_t* targetPat
                 // handle cancellation
                 if (!simulate)
                 {
-                    CloseHandle(file);
-                    DeleteFileW(extractedName.c_str());
+                    gFileSystem->CloseFileHandle(file);
+                    gFileSystem->DeleteFile(extractedName.c_str());
                 }
                 return TAR_ERROR;
             }
@@ -721,35 +722,37 @@ int CArchive::WriteOutData(const SCommonHeader& header, const wchar_t* targetPat
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_TARERR_CHECKSUM).c_str(), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
         if (!simulate)
         {
-            CloseHandle(file);
-            DeleteFileW(extractedName.c_str());
+            gFileSystem->CloseFileHandle(file);
+            gFileSystem->DeleteFile(extractedName.c_str());
         }
         return TAR_ERROR;
     }
     if (header.Sparse.Active && !simulate)
     {
-        LARGE_INTEGER end;
-        end.QuadPart = static_cast<LONGLONG>(header.Sparse.LogicalSize);
-        if (!SetFilePointerEx(file, end, NULL, FILE_BEGIN) || !SetEndOfFile(file))
-            return sparseWriteError(GetLastError());
+        const auto seek = gFileSystem->SeekHandle(file, static_cast<int64_t>(header.Sparse.LogicalSize), FILE_BEGIN, nullptr);
+        if (!seek.success)
+            return sparseWriteError(seek.errorCode);
+        const auto resize = gFileSystem->SetHandleEnd(file);
+        if (!resize.success)
+            return sparseWriteError(resize.errorCode);
     }
     // set the properties of the created file
     if (!simulate)
     {
         if (!header.IsDir)
         {
-            SetFileTime(file, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite);
-            if (!CloseHandle(file))
+            gFileSystem->SetHandleFileTime(file, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite);
+            if (!gFileSystem->CloseFileHandle(file).success)
             {
                 DWORD err = GetLastError();
                 std::wstring buffer = LangStr(IDS_TARERR_FWRITE).c_str();
                 buffer += SPLGetErrorTextOwned(SalamanderGeneral, err);
                 SalamanderGeneral->ShowMessageBox(buffer.c_str(), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
-                DeleteFileW(extractedName.c_str());
+                gFileSystem->DeleteFile(extractedName.c_str());
                 return TAR_ERROR;
             }
         }
-        SetFileAttributesW(extractedName.c_str(), header.FileInfo.Attr);
+        gFileSystem->SetFileAttributes(extractedName.c_str(), header.FileInfo.Attr);
     }
 
     // align the input to whole blocks
@@ -1763,8 +1766,8 @@ BOOL CArchive::UnpackStream(const wchar_t* targetPath, BOOL doProgress,
         if (!Stream->IsOk())
         {
             SalamanderGeneral->ShowMessageBox(LoadErr(Stream->GetErrorCode(), Stream->GetLastErr()), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
-            CloseHandle(file);
-            DeleteFileW(extractedName.c_str());
+            gFileSystem->CloseFileHandle(file);
+            gFileSystem->DeleteFile(extractedName.c_str());
             SalamanderIf->CloseProgressDialog();
             return FALSE;
         }
@@ -1773,7 +1776,7 @@ BOOL CArchive::UnpackStream(const wchar_t* targetPath, BOOL doProgress,
             break;
         // and write it out
         DWORD written;
-        if (!WriteFile(file, buffer, read, &written, NULL) || written != read)
+        if (!gFileSystem->WriteToHandle(file, buffer, read, &written).success || written != read)
         {
             DWORD err = GetLastError();
             std::wstring message = LangStr(IDS_TARERR_FWRITE).c_str();
@@ -1782,8 +1785,8 @@ BOOL CArchive::UnpackStream(const wchar_t* targetPath, BOOL doProgress,
             else
                 message += SPLGetErrorTextOwned(SalamanderGeneral, err);
             SalamanderGeneral->ShowMessageBox(message.c_str(), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
-            CloseHandle(file);
-            DeleteFileW(extractedName.c_str());
+            gFileSystem->CloseFileHandle(file);
+            gFileSystem->DeleteFile(extractedName.c_str());
             SalamanderIf->CloseProgressDialog();
             return FALSE;
         }
@@ -1797,26 +1800,26 @@ BOOL CArchive::UnpackStream(const wchar_t* targetPath, BOOL doProgress,
             if (!SalamanderIf->ProgressAddSize((int)sizeDelta.Value, TRUE))
             {
                 // handle cancellation
-                CloseHandle(file);
-                DeleteFileW(extractedName.c_str());
+                gFileSystem->CloseFileHandle(file);
+                gFileSystem->DeleteFile(extractedName.c_str());
                 SalamanderIf->CloseProgressDialog();
                 return FALSE;
             }
         }
     }
     // set the properties of the created file
-    SetFileTime(file, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite);
-    if (!CloseHandle(file))
+    gFileSystem->SetHandleFileTime(file, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite, &header.FileInfo.LastWrite);
+    if (!gFileSystem->CloseFileHandle(file).success)
     {
         DWORD err = GetLastError();
         std::wstring buffer = LangStr(IDS_TARERR_FWRITE).c_str();
         buffer += SPLGetErrorTextOwned(SalamanderGeneral, err);
         SalamanderGeneral->ShowMessageBox(buffer.c_str(), LangStr(IDS_TARERR_TITLE).c_str(), MSGBOX_ERROR);
-        DeleteFileW(extractedName.c_str());
+        gFileSystem->DeleteFile(extractedName.c_str());
         SalamanderIf->CloseProgressDialog();
         return FALSE;
     }
-    SetFileAttributesW(extractedName.c_str(), header.FileInfo.Attr);
+    gFileSystem->SetFileAttributes(extractedName.c_str(), header.FileInfo.Attr);
     SalamanderIf->CloseProgressDialog();
     return TRUE;
 }

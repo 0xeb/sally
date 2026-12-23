@@ -8,8 +8,6 @@
 
 namespace sally::unicode
 {
-// Projects an owned UTF-16 value into a fixed external record. Failure is explicit:
-// callers must not operate on a silently truncated path.
 template <size_t N>
 bool TryProjectUtf16ToFixedBuffer(const std::wstring& source, wchar_t (&destination)[N])
 {
@@ -22,4 +20,4 @@ bool TryProjectUtf16ToFixedBuffer(const std::wstring& source, wchar_t (&destinat
     std::memcpy(destination, source.c_str(), (source.size() + 1) * sizeof(wchar_t));
     return true;
 }
-} // namespace sally::unicode
+}

@@ -139,7 +139,7 @@ int CFilecompWorker::CompareBinaryFilesAux(CCachedFile (&cf)[2], QWORD& changeOf
 {
     CALL_STACK_MESSAGE_NONE
     unsigned int blokSize = cf[0].GetMinViewSize();
-    DWORD size, tickCount = GetTickCount() - 1000;
+    DWORD size, tickCount = SalGetTickCount() - 1000;
     QWORD remain = __min(Files[0].Size, Files[1].Size);
     QWORD offset = 0, totalSize;
     LPBYTE ptr0, ptr1, start, end;
@@ -155,9 +155,9 @@ int CFilecompWorker::CompareBinaryFilesAux(CCachedFile (&cf)[2], QWORD& changeOf
 
         if (pct != newPct)
         {
-            if ((GetTickCount() - tickCount) > 500)
+            if ((SalGetTickCount() - tickCount) > 500)
             {
-                tickCount = GetTickCount();
+                tickCount = SalGetTickCount();
                 pct = newPct;
                 SendMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_SET_PROGRESS, MAKELPARAM(pct, 0));
             }
@@ -228,7 +228,7 @@ int CFilecompWorker::FindDifferencesBody(CCachedFile (&cf)[2], QWORD changeOffs,
     QWORD lenghtSave;
     int pct = 0;
     DWORD lastChangesSize = -1;
-    DWORD tickCount = GetTickCount() - 1000;
+    DWORD tickCount = SalGetTickCount() - 1000;
 
     totalSize = __min(Files[0].Size, Files[1].Size);
 
@@ -245,9 +245,9 @@ int CFilecompWorker::FindDifferencesBody(CCachedFile (&cf)[2], QWORD changeOffs,
 
             if (pct != newPct || lastChangesSize != changes.size())
             {
-                if ((GetTickCount() - tickCount) > 500)
+                if ((SalGetTickCount() - tickCount) > 500)
                 {
-                    tickCount = GetTickCount();
+                    tickCount = SalGetTickCount();
                     pct = newPct;
                     lastChangesSize = (DWORD)changes.size();
                     SendMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_SET_PROGRESS, MAKELPARAM(pct, lastChangesSize));
@@ -337,9 +337,9 @@ int CFilecompWorker::FindDifferencesBody(CCachedFile (&cf)[2], QWORD changeOffs,
 
             if (pct != newPct || lastChangesSize != changes.size())
             {
-                if ((GetTickCount() - tickCount) > 500)
+                if ((SalGetTickCount() - tickCount) > 500)
                 {
-                    tickCount = GetTickCount();
+                    tickCount = SalGetTickCount();
                     pct = newPct;
                     lastChangesSize = (DWORD)changes.size();
                     SendMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_SET_PROGRESS, MAKELPARAM(pct, lastChangesSize));
@@ -362,7 +362,8 @@ int CFilecompWorker::FindDifferencesBody(CCachedFile (&cf)[2], QWORD changeOffs,
             if (size > sizeof(int) - 1)
             {
                 end -= sizeof(int) - 1;
-                while (ptr0 < end && *(int*)ptr0 == *(int*)ptr1)
+                // a word at a time (memcmp: the buffers' positions need not be aligned)
+                while (ptr0 < end && memcmp(ptr0, ptr1, sizeof(int)) == 0)
                     ptr0 += sizeof(int), ptr1 += sizeof(int);
                 end += sizeof(int) - 1;
             }

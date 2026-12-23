@@ -8,10 +8,10 @@
 #include "dumpmem.h"
 #include "array2.h"
 
-#include "..\dll\pakiface.h"
+#include "../dll/pakiface.h"
 #include "pak.rh"
 #include "pak.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "pak.h"
 #include "pak_text.h"
 
@@ -370,7 +370,7 @@ BOOL CPluginInterfaceForArchiver::MakeFileList(TIndirectArray2<CFileInfo>& files
         while (!file.empty())
         {
             if (file.size() >= nextFull.size() &&
-                CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, nextFull.c_str(), len, file.c_str(), len) == CSTR_EQUAL &&
+                SalCompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, nextFull.c_str(), len, file.c_str(), len) == CSTR_EQUAL &&
                 (file[len] == 0 || file[len] == '\\'))
             {
                 std::wstring decoded;
@@ -424,7 +424,7 @@ BOOL CPluginInterfaceForArchiver::UnpackFiles(TIndirectArray2<CFileInfo>& files,
             info = files[i];
             if (info->Status == STATUS_OK)
                 continue;
-            if (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE, info->Name.c_str(), -1,
+            if (SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE, info->Name.c_str(), -1,
                                decodedFile.c_str(), -1) == CSTR_EQUAL)
             {
                 const std::wstring message = LangStr(IDS_EXTRACTING) + decodedFile;
@@ -460,16 +460,16 @@ BOOL CPluginInterfaceForArchiver::UnpackFiles(TIndirectArray2<CFileInfo>& files,
                 Abort = TRUE;
                 if (!Salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE))
                 {
-                    CloseHandle(IOFile);
+                    gFileSystem->CloseFileHandle(IOFile);
                     return FALSE;
                 }
                 Salamander->ProgressSetTotalSize(CQuadWord(size, 0), ProgressTotal);
                 ret = PakIFace->ExtractFile();
-                SetFileTime(IOFile, NULL, NULL, &ft);
-                CloseHandle(IOFile);
+                gFileSystem->SetHandleFileTime(IOFile, NULL, NULL, &ft);
+                gFileSystem->CloseFileHandle(IOFile);
                 if (!ret)
                 {
-                    DeleteFileW(targetName.c_str());
+                    gFileSystem->DeleteFile(targetName.c_str());
                     if (Abort)
                         return FALSE;
                 }
@@ -604,7 +604,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
             SPLSalPathAppendOwned(targetName, name);
             {
                 IOFileName = targetName.c_str();
-                IOFile = CreateFileW(targetName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+                IOFile = gFileSystem->CreateFile(targetName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                                      FILE_ATTRIBUTE_NORMAL, NULL);
                 if (IOFile == INVALID_HANDLE_VALUE)
                 {
@@ -617,12 +617,12 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
                     BOOL r = PakIFace->ExtractFile();
                     FILETIME ft;
                     PakIFace->GetPakTime(&ft);
-                    SetFileTime(IOFile, NULL, NULL, &ft);
-                    CloseHandle(IOFile);
+                    gFileSystem->SetHandleFileTime(IOFile, NULL, NULL, &ft);
+                    gFileSystem->CloseFileHandle(IOFile);
                     if (r)
                         ret = TRUE;
                     else
-                        DeleteFileW(targetName.c_str());
+                        gFileSystem->DeleteFile(targetName.c_str());
                 }
             }
         }
@@ -857,10 +857,11 @@ BOOL CPakCallbacks::SafeSeek(DWORD position)
     CALL_STACK_MESSAGE2("CPakCallbacks::SafeSeek(0x%X)", position);
     while (1)
     {
-        if (SetFilePointer(Plugin->IOFile, position, NULL, FILE_BEGIN) != 0xFFFFFFFF)
+        const FileResult seek = gFileSystem->SeekHandle(Plugin->IOFile, position, FILE_BEGIN, NULL);
+        if (seek.success)
             return TRUE;
         const std::wstring message = LangStr(IDS_UNABLESEEK) +
-                                     SPLGetErrorTextOwned(SalamanderGeneral, GetLastError());
+                                     SPLGetErrorTextOwned(SalamanderGeneral, seek.errorCode);
         if (Plugin->Silent & SF_IOERRORS)
         {
             Plugin->Abort = FALSE;
@@ -890,11 +891,13 @@ BOOL CPakCallbacks::Write(void* buffer, DWORD size)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(Plugin->IOFile, 0, NULL, FILE_CURRENT);
-        if (pos != 0xFFFFFFFF)
+        uint64_t pos64 = 0;
+        const FileResult tell = gFileSystem->SeekHandle(Plugin->IOFile, 0, FILE_CURRENT, &pos64);
+        pos = (DWORD)pos64;
+        if (tell.success)
             break;
         const std::wstring message = LangStr(IDS_UNABLEGETFIELPOS) +
-                                     SPLGetErrorTextOwned(SalamanderGeneral, GetLastError());
+                                     SPLGetErrorTextOwned(SalamanderGeneral, tell.errorCode);
         if (Plugin->Silent & SF_IOERRORS)
         {
             Plugin->Abort = FALSE;
@@ -915,7 +918,7 @@ BOOL CPakCallbacks::Write(void* buffer, DWORD size)
     DWORD written;
     while (1)
     {
-        if (WriteFile(Plugin->IOFile, buffer, size, &written, NULL))
+        if (gFileSystem->WriteToHandle(Plugin->IOFile, buffer, size, &written).success)
             return TRUE;
         const std::wstring message = LangStr(IDS_UNABLEWRITE) +
                                      SPLGetErrorTextOwned(SalamanderGeneral, GetLastError());
@@ -975,13 +978,13 @@ BOOL CPakCallbacks::AddProgress(unsigned size)
 
 static std::wstring FormatPakLocalDateOrTime(const SYSTEMTIME& value, bool date)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
     if (required > 1)
     {
         std::wstring text(static_cast<size_t>(required), L'\0');
-        const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, text.data(), required)
-                                 : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, text.data(), required);
+        const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, text.data(), required)
+                                 : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, text.data(), required);
         if (written == required)
         {
             text.resize(static_cast<size_t>(written - 1));
@@ -998,8 +1001,8 @@ std::wstring GetInfo(FILETIME* lastWrite, unsigned size)
     CALL_STACK_MESSAGE2("GetInfo(, , 0x%X)", size);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatPakLocalDateOrTime(st, true);
     const std::wstring time = FormatPakLocalDateOrTime(st, false);

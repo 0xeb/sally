@@ -14,6 +14,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include <optional>
 #include <string>
 
@@ -259,8 +261,8 @@ class CDialog : public CWindowsObject
 {
 public:
 #ifdef ENABLE_PROPERTYDIALOG
-    CWindowsObject::HWindow;         // to make CPropSheetPage compilable
-    CWindowsObject::SetObjectOrigin; // to make CPropSheetPage compilable
+    using CWindowsObject::HWindow;         // to make CPropSheetPage compilable
+    using CWindowsObject::SetObjectOrigin; // to make CPropSheetPage compilable
 #endif                               // ENABLE_PROPERTYDIALOG
 
     CDialog(HINSTANCE modul, int resID, HWND parent,
@@ -318,10 +320,10 @@ class CPropertyDialog;
 class CPropSheetPage : protected CDialog
 {
 public:
-    CDialog::HWindow; // HWindow remains accessible
+    using CDialog::HWindow; // HWindow remains accessible
 
-    CDialog::SetObjectOrigin; // expose allowed base methods
-    CDialog::Transfer;
+    using CDialog::SetObjectOrigin; // expose allowed base methods
+    using CDialog::Transfer;
 
     // tested with dialog resource style:
     // DS_CONTROL | DS_3DLOOK | WS_CHILD | WS_CAPTION;
@@ -448,13 +450,13 @@ protected:
 
     struct CCS // access from multiple threads -> synchronization required
     {
-        CRITICAL_SECTION cs;
+        CSalLock cs;
 
-        CCS() { InitializeCriticalSection(&cs); }
-        ~CCS() { DeleteCriticalSection(&cs); }
+        CCS() {  }
+        ~CCS() {  }
 
-        void Enter() { EnterCriticalSection(&cs); }
-        void Leave() { LeaveCriticalSection(&cs); }
+        void Enter() { cs.Enter(); }
+        void Leave() { cs.Leave(); }
     } CS;
 
 public:

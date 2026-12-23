@@ -4,8 +4,28 @@
 
 #include "precomp.h"
 #include "Utils.CZLocalizer.h"
+#include "../../../common/IModuleLoader.h"
 
 CZLocalizer* CZResourceString::s_localizer = NULL;
+
+#ifdef SAL_POSIX_PLUGIN
+extern CSalamanderGeneralAbstract* SalamanderGeneral;
+namespace
+{
+// on POSIX the plugin's strings are its catalog, which Sally attaches to the module: read through the SDK, as the other
+// plugins read theirs (the module loader of the plugin's own platform copy has no catalog); LoadStringW's contract
+int LoadLocalized(HINSTANCE module, int id, wchar_t* buffer, int capacity)
+{
+    std::wstring text;
+    if (buffer == NULL || capacity < 2 || !SPLLoadStrOwned(SalamanderGeneral, module, id, text))
+        return 0;
+    const size_t length = text.size() < static_cast<size_t>(capacity - 1) ? text.size() : static_cast<size_t>(capacity - 1);
+    text.copy(buffer, length);
+    buffer[length] = L'\0';
+    return static_cast<int>(length);
+}
+} // namespace
+#endif
 
 CZLocalizer::CZLocalizer(HINSTANCE HModule)
 {
@@ -20,12 +40,14 @@ CZLocalizer::CZLocalizer(HINSTANCE HModule)
     this->_bufferend = this->_buffer + ARRAYSIZE(this->_buffer);
     for (int i = IDS_DISKMAP_FIRST; i <= IDS_DISKMAP_LAST; i++)
     {
-        // Room for at least one character plus its terminator. LoadStringW treats cchBufferMax == 0
-        // as a request for a read-only pointer and writes an LPWSTR through lpBuffer, so a full
-        // buffer must take the fallback rather than call with 0.
+        // Room for at least one character plus its terminator; a full buffer takes the fallback.
         const ptrdiff_t remaining = this->_bufferend - this->_freepos;
         int size = (remaining >= 2)
-                       ? LoadStringW(HModule, i, this->_freepos, (int)remaining)
+#ifdef SAL_POSIX_PLUGIN
+                       ? LoadLocalized(HModule, i, this->_freepos, (int)remaining)
+#else
+                       ? LoadStringResourceTo(HModule, i, this->_freepos, (int)remaining)
+#endif
                        : 0;
         if (size == 0) //not found, or no room left
         {

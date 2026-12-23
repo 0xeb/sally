@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalThread.h"
+
 #include "System.Lock.h"
 
 class CRWLock
@@ -41,7 +43,7 @@ public:
     BOOL EnterRead()
     {
         while (!this->TryEnterRead())
-            Sleep(0);
+            SalSleep(0);
         return TRUE;
     }
     void LeaveRead()
@@ -70,7 +72,7 @@ public:
             if (prioritize)
                 InterlockedIncrement(&this->_writewaitcount);
             while (!this->TryEnterWrite())
-                Sleep(0);
+                SalSleep(0);
             if (prioritize)
                 InterlockedDecrement(&this->_writewaitcount);
         }

@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: 2026 Sally Authors
 
 #include "precomp.h"
+#include "common/IProcess.h"
 
 #include <windows.h>
 #include <crtdbg.h>
@@ -23,6 +24,7 @@
 #include "array.h"
 #include "winlib.h"
 #include "multimon.h"
+#include "common/ui/CenterWindow.h"
 
 namespace
 {
@@ -91,7 +93,7 @@ void MultiMonGetClipRectByWindow(HWND hByWnd, RECT* workClipRect, RECT* monitorC
         HWND hForegroundWnd = GetForegroundWindow();
         DWORD processID;
         GetWindowThreadProcessId(hForegroundWnd, &processID);
-        if (hForegroundWnd != NULL && processID == GetCurrentProcessId())
+        if (hForegroundWnd != NULL && processID == gProcess->GetCurrentProcessId())
         {
             hMonitor = MonitorFromWindow(hForegroundWnd, MONITOR_DEFAULTTONEAREST);
         }
@@ -164,59 +166,11 @@ void MultiMonCenterWindowByRect(HWND hWindow, const RECT& clipR, const RECT& byR
 
     RECT wndRect;
     GetWindowRect(hWindow, &wndRect);
-    int wndWidth = wndRect.right - wndRect.left;
-    int wndHeight = wndRect.bottom - wndRect.top;
-
-    // center the window
-    wndRect.left = byR.left + (byR.right - byR.left - wndWidth) / 2;
-    wndRect.top = byR.top + (byR.bottom - byR.top - wndHeight) / 2;
-    wndRect.right = wndRect.left + wndWidth;
-    wndRect.bottom = wndRect.top + wndHeight;
-
-    // check boundaries
-    if (wndRect.left < clipR.left) // if the window is larger than clipR, show its left part
-    {
-        wndRect.left = clipR.left;
-        wndRect.right = wndRect.left + wndWidth;
-    }
-
-    if (wndRect.top < clipR.top) // if the window is larger than clipR, show its top part
-    {
-        wndRect.top = clipR.top;
-        wndRect.bottom = wndRect.top + wndHeight;
-    }
-
-    if (wndWidth <= clipR.right - clipR.left)
-    {
-        // if the window is smaller than clipR, prevent it from extending right beyond the clipR boundary
-        if (wndRect.right >= clipR.right)
-        {
-            wndRect.left = clipR.right - wndWidth;
-            wndRect.right = wndRect.left + wndWidth;
-        }
-    }
-    else
-    {
-        // if the window is larger than clipR
-        if (wndRect.left > clipR.left)
-            wndRect.left = clipR.left; // use maximum space
-    }
-
-    if (wndHeight <= clipR.bottom - clipR.top)
-    {
-        // if the window is smaller than clipR, prevent it from extending down beyond the clipR boundary
-        if (wndRect.bottom >= clipR.bottom)
-        {
-            wndRect.top = clipR.bottom - wndHeight;
-            wndRect.bottom = wndRect.top + wndHeight;
-        }
-    }
-    else
-    {
-        // if the window is larger than clipR
-        if (wndRect.top > clipR.top)
-            wndRect.top = clipR.top; // use maximum space
-    }
+    const CenterRect placed = CenterRectInClip(wndRect.right - wndRect.left, wndRect.bottom - wndRect.top,
+                                               {clipR.left, clipR.top, clipR.right, clipR.bottom},
+                                               {byR.left, byR.top, byR.right, byR.bottom});
+    wndRect.left = placed.left;
+    wndRect.top = placed.top;
 
     SetWindowPos(hWindow, NULL, wndRect.left, wndRect.top, 0, 0,
                  SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);

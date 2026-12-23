@@ -69,7 +69,6 @@ const wchar_t* ConfigExifHighlightsV2 = L"ExifHighlightsV2";
 const wchar_t* ConfigExifGroupHighlights = L"ExifGroupHighlights";
 const wchar_t* ConfigOfferedCodecExtensions = L"Codec Extensions Offered";
 
-// The old PictView's CHistogramWindow::CConfiguration, field for field.
 struct HistogramRegistryData
 {
     int Version = 1;
@@ -83,9 +82,7 @@ struct HistogramRegistryData
 static_assert(sizeof(HistogramRegistryData) == 7 * sizeof(int), "legacy layout");
 
 constexpr DWORD HistogramRegistryVersion = 1;
-// 22: the last closed-engine PictView; 23: the WIC PictView (viewer extensions reduced to what
-// WIC decodes).
-constexpr DWORD CurrentConfigVersion = 24; // 24: codec formats offered to 1.0.34-1.0.36 profiles
+constexpr DWORD CurrentConfigVersion = 24;
 DWORD LoadedVersion = 0;
 constexpr DWORD DontShowUpdateThumbnails = 1;
 constexpr DWORD DontShowSaveSuccess = 2;
@@ -376,15 +373,15 @@ int OldPictViewColorSaveFilterIndexToV2(DWORD value)
     switch (value)
     {
     case 3:
-        return 5; // GIF
+        return 5;
     case 4:
-        return 2; // JPEG
+        return 2;
     case 6:
-        return 1; // PNG
+        return 1;
     case 10:
-        return 3; // TIFF
+        return 3;
     case 13:
-        return 4; // BMP
+        return 4;
     default:
         return 1;
     }
@@ -395,15 +392,15 @@ int OldPictViewMonoSaveFilterIndexToV2(DWORD value)
     switch (value)
     {
     case 3:
-        return 5; // GIF
+        return 5;
     case 5:
-        return 2; // JPEG
+        return 2;
     case 7:
-        return 1; // PNG
+        return 1;
     case 11:
-        return 3; // TIFF
+        return 3;
     case 14:
-        return 4; // BMP
+        return 4;
     default:
         return 1;
     }
@@ -502,7 +499,7 @@ void SaveRecentHistoryList(CSalamanderRegistryAbstract* registry,
     registry->CloseKey(historyKey);
 }
 
-} // namespace
+}
 
 std::mutex OfferedCodecExtensionsMutex;
 std::vector<std::wstring> OfferedCodecExtensions;
@@ -516,7 +513,7 @@ std::vector<std::wstring> GetOfferedCodecExtensions()
 void SetOfferedCodecExtensions(const std::vector<std::wstring>& extensions)
 {
     std::lock_guard<std::mutex> lock(OfferedCodecExtensionsMutex);
-    OfferedCodecExtensions = SplitExtensions(JoinExtensions(extensions)); // normalized, sorted
+    OfferedCodecExtensions = SplitExtensions(JoinExtensions(extensions));
 }
 
 DWORD LoadedConfigurationVersion()
@@ -802,9 +799,7 @@ void SaveMetadataDetailsConfiguration(HKEY regKey, CSalamanderRegistryAbstract* 
             highlights += L',';
         highlights += std::to_wstring(tag);
     }
-    // A present empty V2 value means the user cleared highlights. Deleting it
-    // would wrongly revive the old tag-only preferences on the next startup.
     SPLRegistrySetString(registry, regKey, ConfigExifHighlightsV2, highlights);
 }
 
-} // namespace pictview
+}

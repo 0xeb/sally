@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Mapa disku", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Zobrazuje stromovú mapu súborov na Vašom disku.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "O plugine Mapa disku", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "Zobraziť &mapu disku", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Chcete zatvoriť Mapu disku?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Nabudúce nezobrazovať a zatvoriť mapu disku bez opýtania", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "Mapa disku", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "Mapa disku - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Hľadanie súborov...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...stlačte ESC na prerušenie", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Veľkosť:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Súborov:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Adresárov:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Hľadanie súborov prerušené...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...stlačte Ctrl+R na obnovenie zobrazenia", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Log", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Typ", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Text", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Súbor alebo adresár", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Informácia", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Upozornenie", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Chyba", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Ukázať v paneli", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "Zvä&čšiť", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "Z&menšiť", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "&Otvoriť v paneli", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "Zmeniť &adresár", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Vytvorené:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Zmenené:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Otvorené:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Veľkosť dát:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Skutočná veľkosť:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Veľkosť na disku:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Súborov:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Adresárov:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "bajtov", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "bajt", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "bajtov", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Nič na zobrazenie...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...tento priečinok neobsahuje žiadne súbory na zmapovanie", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Ot&voriť", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Zobraziť v správcovi &súborov", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Zobraziť vo &Finderi", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "Kopírovať &cestu", "translated": true},
+    "4000": {"text": "Otvoriť súbor", "translated": true},
+    "4001": {"text": "Ukázať v paneli", "translated": true},
+    "4002": {"text": "Prerušiť", "translated": true},
+    "4003": {"text": "Obnoviť", "translated": true},
+    "4004": {"text": "Zatvoriť", "translated": true},
+    "4005": {"text": "Zväčšiť", "translated": true},
+    "4006": {"text": "Zmenšiť", "translated": true},
+    "4007": {"text": "Zrušiť lupu", "translated": true},
+    "4008": {"text": "Okno protokolu...", "translated": true},
+    "4009": {"text": "O plugine...", "translated": true},
+    "4010": {"text": "Potvrdiť zatvorenie cez Esc", "translated": true},
+    "4011": {"text": "Zvýrazniť adresáre", "translated": true},
+    "4012": {"text": "Zobraziť Tooltip", "translated": true},
+    "4013": {"text": "Tooltip formát cesty: Absolútny", "translated": true},
+    "4014": {"text": "Tooltip formát cesty: Relatívny", "translated": true},
+    "4015": {"text": "Tooltip formát cesty: Názov súboru", "translated": true},
+    "4016": {"text": "Otvoriť v paneli", "translated": true},
+    "4017": {"text": "Zmeniť adresár", "translated": true},
+    "4090": {"text": "Paleta príkazov", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Súbor",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "&Otvoriť súbor", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Ukázať v paneli\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "&Prerušiť\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "O&bnoviť\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "Z&atvoriť\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Zobrazenie",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "Zvä&čšiť\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "Zm&enšiť\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "&Zrušiť lupu\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "Okno protoko&lu...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "N&astavenie",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Zvýrazniť adresáre", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "Zobraziť &Tooltip\tCtrl+D", "translated": true},
+            {
+              "text": "Tooltip &formát cesty",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Názov súboru", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relatívny", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Absolútny", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "&Potvrdiť zatvorenie cez Esc", "translated": true}
+          ]
+        },
+        {
+          "text": "&Nápoveda",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&O plugine...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

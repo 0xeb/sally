@@ -8,7 +8,7 @@
 
 using namespace std;
 
-#if (_MSC_VER < 1910) // MSVC 2017 complains about the non-standard namespace std::tr1 (deprecated);
+#if defined(_MSC_VER) && (_MSC_VER < 1910) // MSVC 2017 complains about the non-standard namespace std::tr1 (deprecated);
                       // it is apparently just unordered_map, which used to live in std::tr1 and is now directly in std
 using namespace std::tr1;
 #endif
@@ -134,7 +134,7 @@ struct CLineEqual
 
 template <class CChar>
 template <class CCaseConverter, class CLineIterator>
-void CFilecompCoWorkerOptimized<CChar>::IdentifyLines(CFilecompCoWorkerBase<CChar>::CFCFileData (&files)[2], CIndexes (&compareData)[2], const int& cancel)
+void CFilecompCoWorkerOptimized<CChar>::IdentifyLines(typename CFilecompCoWorkerBase<CChar>::CFCFileData (&files)[2], CIndexes (&compareData)[2], const int& cancel)
 {
     typedef vector<CChar*> CLineBuffer;
     typedef unordered_map<
@@ -157,8 +157,8 @@ void CFilecompCoWorkerOptimized<CChar>::IdentifyLines(CFilecompCoWorkerBase<CCha
         for (; line < files[i].Lines.end() - 1; ++line, ++eqvclass)
         {
 
-            std::pair<CLineClasses::iterator, bool> ir =
-                classes.insert(CLineClasses::value_type(*line, next));
+            std::pair<typename CLineClasses::iterator, bool> ir =
+                classes.insert(typename CLineClasses::value_type(*line, next));
             if (ir.second)
                 next++; // new class created
             *eqvclass = ir.first->second;

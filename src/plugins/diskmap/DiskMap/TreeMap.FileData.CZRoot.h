@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Utils.Array.h"
+#include "TreeMap.PathSeparator.h"
 #include "System.RWLock.h"
 #include "System.WorkerThread.h"
 #include "TreeMap.FileData.CZFile.h"
@@ -117,19 +118,16 @@ public:
         {
             std::wstring path;
             this->GetFullName(path);
-            if (path.empty() || path.back() != L'\\')
-                path.push_back(L'\\');
-            DWORD SectorsPerCluster = 0;
-            DWORD BytesPerSector = 0;
-            DWORD NumberOfFreeClusters = 0;
-            DWORD TotalNumberOfClusters = 0;
-            if (!GetDiskFreeSpaceW(path.c_str(), &SectorsPerCluster, &BytesPerSector, &NumberOfFreeClusters, &TotalNumberOfClusters))
+            if (path.empty() || path.back() != DISKMAP_PATH_SEPARATOR)
+                path.push_back(DISKMAP_PATH_SEPARATOR);
+            DiskGeometry geometry;
+            if (!gFileSystem->QueryDiskGeometry(path.c_str(), geometry).success)
             {
                 this->_logger->Log(new CBasicLogItem(LOG_ERROR, L"Problem with GetDiskFreeSpace() API.", NULL));
             }
             else
             {
-                this->_clustersize = BytesPerSector * SectorsPerCluster;
+                this->_clustersize = geometry.bytesPerSector * geometry.sectorsPerCluster;
             }
         }
         if (!this->_clustersize)

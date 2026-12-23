@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "command_actions.h"
 #include "lang/lang.rh"
@@ -63,8 +64,6 @@ void CActionDialog::InitializeActions()
         ResID == IDD_CONFIG ? L"configuration" : ResID == IDD_RESTORE ? L"restore" :
         ResID == IDD_FILENAME ? L"file-name" : nullptr;
     if (!context || !Admission) return;
-    // These actions replace/accept complete values. Native picker focus return
-    // may select the edit text; caret movement is not a changed target.
     Commands.TrackListSelectionWrites();
     const auto label = SPLLoadStrOwned(SalamanderGeneral, Modul, sally::undelete_actions::PaletteLabel);
     Commands.Initialize(sally::plugin_actions::GetConnection(), HWindow, context,

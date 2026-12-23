@@ -22,4 +22,4 @@ inline bool DecodeFileName(const std::string& bytes, std::wstring& name)
     return Win32DecodeText(CP_ACP, bytes, name).Succeeded();
 }
 
-} // namespace checksum
+}

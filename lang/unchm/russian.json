@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Невозможно открыть файл.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Неизвестная ошибка.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Распаковка архива CHM", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Ошибка распаковки файла.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Не удалось обработать этот файл.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Недостаточно памяти.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Просмотр и извлечение файлов CHM.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Не удалось создать временную папку.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Не удалось удалить временный файл.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Неизвестный формат файла или некорректный образ CHM.\n\nЕсли Вы уверены, что образ CHM корректен, пожалуйста, создайте issue на https://github.com/0xeb/sally/issues для содействия в части поддержки данного формата.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Не удалось открыть файл.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Не удалось создать временный файл.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Не удалось установить атрибуты файла.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Не удалось создать папку \"%s\".", "translated": true},
+    "IDS_YES": {"text": "Да", "translated": true},
+    "IDS_NO": {"text": "Нет", "translated": true},
+    "IDS_ERROR": {"text": "Ошибка", "translated": true},
+    "IDS_WARNING": {"text": "Предупреждение", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Внутренняя ошибка модуля.", "translated": true},
+    "IDS_READERROR": {"text": "Ошибка чтения", "translated": true},
+    "IDS_WRITEERROR": {"text": "Ошибка записи", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Недопустимое число.", "translated": true},
+    "IDS_CANCELOPER": {"text": "выполняется отмена операции, пожалуйста, подождите...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "Библиотека CHMLIB © 2001-2010 Jed Wing", "translated": true}
+  }
+}

@@ -25,7 +25,7 @@ namespace
         void* AllocateBuffer(size_t bytes) override { return std::malloc(bytes); }
     };
     Win32ThreadStartup DefaultThreadStartup;
-} // namespace
+}
 
 IThreadStartup* gThreadStartup = &DefaultThreadStartup;
 IThreadStartup* GetWin32ThreadStartup() { return &DefaultThreadStartup; }

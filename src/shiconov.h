@@ -20,7 +20,7 @@ struct CSQLite3DynLoadBase
     ~CSQLite3DynLoadBase()
     {
         if (SQLite3DLL != NULL)
-            HANDLES(FreeLibrary(SQLite3DLL));
+            gModuleLoader->Free(SQLite3DLL);
     }
 };
 

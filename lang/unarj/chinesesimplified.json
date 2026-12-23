@@ -1,0 +1,104 @@
+{
+  "format": "sally-lang/1",
+  "module": "unarj",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\unarj.atp",
+    "textVersion": "1.21",
+    "version": "1,2,1,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnARJ", "translated": true},
+    "IDS_LOWMEM": {"text": "内存不足。", "translated": true},
+    "IDS_ARCEOF": {"text": "未预期的压缩文件结尾。", "translated": true},
+    "IDS_BADDATA": {"text": "压缩包已损坏。", "translated": true},
+    "IDS_BADARC": {"text": "文件格式未知或不是有效的 ARJ 压缩包。", "translated": true},
+    "IDS_ERROPENARC": {"text": "无法打开压缩文件。", "translated": true},
+    "IDS_UNKNOWN": {"text": "发生未知错误。", "translated": true},
+    "IDS_ERRACCESSARC": {"text": "无法访问压缩文件。", "translated": true},
+    "IDS_ARJARCHIVES": {"text": "ARJ 压缩文件 (*.A*)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "选择压缩文件", "translated": true},
+    "IDS_CRC": {"text": "压缩的数据有错误。CRC 不匹配。", "translated": true},
+    "IDS_LIST": {"text": "无法添加压缩包项到文件列表。", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "正在解压 ARJ 压缩包 - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "正在准备数据并创建目录...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "正在解压...", "translated": true},
+    "IDS_EXTRACTING": {"text": "正在解压: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "无法获取文件指针: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "无法写入文件:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "无法设置文件指针: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "不能完成操作，因为路径名太长。", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "不能完成操作，因为掩码太长。", "translated": true},
+    "IDS_VERSION": {"text": "未知的压缩文件版本。", "translated": true},
+    "IDS_TYPE": {"text": "未知的压缩文件类型。", "translated": true},
+    "IDS_METHOD": {"text": "文件是用 UnARJ 插件不支持的方式压缩的。", "translated": true},
+    "IDS_ENCRYPT": {"text": "抱歉，不支持加密文件。", "translated": true},
+    "IDS_BADVOL": {"text": "无效的卷或未知的压缩包结构。", "translated": true},
+    "IDS_EXPIRE": {"text": "抱歉，插件已经过期。请访问我们的网站获取新版本。", "translated": true},
+    "IDS_NOTFOUND": {"text": "文件未找到。", "translated": true},
+    "IDS_ERROR": {"text": "错误", "translated": true},
+    "IDS_ALLFILES": {"text": "所有文件 (*.*)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览并解压 ARJ 压缩包。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "命令面板", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "下一个压缩卷",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "请插入带有下一个压缩卷的磁盘或在磁盘上定位合适的文件。\n\n当准备完成时点击\"确定\"。", "translated": true},
+        "IDC_STATIC_2": {"text": "上一卷:", "translated": true},
+        "IDC_PREVVOL": {"text": "", "translated": true},
+        "IDC_STATIC_3": {"text": "下一卷(&N):", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "错误",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "名称:", "translated": true},
+        "IDS_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "错误:", "translated": true},
+        "IDC_STATIC_3": {"text": "无法解压文件，因为它是从上一个卷继续的。要提取这个文件，你必须从文件开头的卷开始解压。", "translated": true},
+        "IDC_DONTSHOW": {"text": "将来不要再次显示此消息(&D)。", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "UnARJ 配置",
+      "translated": true,
+      "size": [167, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "继续的文件。", "translated": true, "rect": [23, 22, 61, 8]},
+        "IDC_SKIPCONTINUED": {"text": "当解压缩时自动跳过从上一个卷(&A)", "translated": true, "rect": [12, 10, 144, 12]},
+        "IDC_STATIC_2": {"text": "不显示注意。", "translated": true, "rect": [23, 44, 61, 8]},
+        "IDC_NOVOLATTENTION": {"text": "当无法列出整个压缩包内容时(&D)", "translated": true, "rect": [12, 32, 136, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 155, 1]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [31, 66, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [86, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnARJ - 注意",
+      "translated": true,
+      "size": [213, 99],
+      "controls": {
+        "IDC_STATIC_1": {"text": "不是所有多卷压缩包中的文件都能被列出(并显示在面板中)，因为一些压缩包卷无法找到。", "translated": true, "rect": [11, 10, 194, 16]},
+        "IDC_STATIC_2": {"text": "要列出整个压缩包内容，复制所有压缩卷到相同的目录。", "translated": true, "rect": [11, 33, 192, 16]},
+        "IDC_DONTSHOW": {"text": "将来不要再次显示此消息(&D)", "translated": true, "rect": [11, 58, 157, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [5, 75, 203, 1]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [153, 81, 50, 14]}
+      }
+    }
+  }
+}

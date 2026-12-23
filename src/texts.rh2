@@ -2296,6 +2296,7 @@
 #define IDS_ARCHIVEMENU_DELETE          13367
 #define IDS_ARCHIVEMENU_CLIPCOPY        13368
 #define IDS_ARCHIVEMENU_CLIPPASTE       13369
+#define IDS_ITEMSMENU_OPENWITH          13370
 
 // column names in view configuration dialog
 #define IDS_COLUMN_CFG_NAME             13380
@@ -2746,6 +2747,8 @@
 // dialogs set them from these strings when they open.
 #define IDS_CFGSEC_MASTERPWD_INFO       14230
 #define IDS_EXITING_RUNNING_INFO        14231
+// Commands > Default Shell... on Linux and macOS: the desktop's default terminal, its name at %s
+#define IDS_SHELL_SYSTEM_TERMINAL       14919
 
 // Configuration > General > Check for updates, and Help > Check for New Versions (update_check.cpp)
 #define IDS_UPDATECHECK_NEVER           14232
@@ -2763,6 +2766,26 @@
 #define IDS_LANGMETA_WEB                14241
 #define IDS_LANGMETA_COMMENT            14242
 
+// accessible names, shared by native and the Qt frontend (common/ui/AccessibleSpec.h, kb/qt QT-034A)
+#define IDS_ACC_MENUBAR                 14900
+#define IDS_ACC_OPEN                    14901
+#define IDS_ACC_SPLITBAR                14902
+#define IDS_ACC_LEFTPANEL               14903
+#define IDS_ACC_RIGHTPANEL              14904
+#define IDS_ACC_DIRECTORYLINE           14905
+#define IDS_ACC_FILELIST                14906
+#define IDS_ACC_INFORMATIONLINE         14907
+#define IDS_ACC_PRESS                   14908
+#define IDS_ACC_SORTED_ASC              14909
+#define IDS_ACC_SORTED_DESC             14910
+#define IDS_ACC_BOTTOMTOOLBAR           14911
+#define IDS_ACC_TOPTOOLBAR              14912
+#define IDS_ACC_DRIVEBAR                14913
+#define IDS_ACC_PLUGINBAR               14914
+#define IDS_ACC_USERMENUBAR             14915
+#define IDS_ACC_HOTPATHBAR              14916
+#define IDS_ACC_MIDDLETOOLBAR           14917
+#define IDS_ACC_EXECUTE                 14918
 #define IDS_MENU_EDIT_UNDO               14256
 #define IDS_UNDO_FAILED                  14257
 // Edit > Undo and Ctrl+Z confirm the shell's undo (ids after the tab strings: 14292-14293)

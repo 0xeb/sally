@@ -16,18 +16,9 @@ bool UserMenuChoice::operator==(const UserMenuChoice& other) const
 std::wstring UserMenuChoiceId(const UserMenuChoice& choice, UserMenuScope scope)
 {
     if (choice.Type != UserMenuNode::Command || choice.Command.empty()) return {};
-    std::wstring value;
-    for (const auto* part : {&choice.Command, &choice.Arguments, &choice.Directory})
-        value += std::to_wstring(part->size()) + L":" + *part;
-    value += choice.ThroughShell ? L"1" : L"0";
-    value += choice.CloseShell ? L"1" : L"0";
-    value += choice.UseWindow ? L"1" : L"0";
-    constexpr wchar_t hex[] = L"0123456789abcdef";
-    std::wstring result = scope == UserMenuScope::MainPanel ? L"core.main.usermenu.command." : L"core.find.usermenu.command.";
-    for (const auto unit : value)
-        for (int shift = 12; shift >= 0; shift -= 4)
-            result += hex[(static_cast<unsigned>(unit) >> shift) & 15];
-    return result;
+    const std::wstring flags{choice.ThroughShell ? L'1' : L'0', choice.CloseShell ? L'1' : L'0', choice.UseWindow ? L'1' : L'0'};
+    return (scope == UserMenuScope::MainPanel ? L"core.main.usermenu.command." : L"core.find.usermenu.command.") +
+           EncodeActionFields(choice.Command, choice.Arguments, choice.Directory, flags);
 }
 std::shared_ptr<CommandCatalog> AddUserMenuActions(const CommandCatalog& base,
     const std::vector<UserMenuChoice>& rows, std::uint32_t command, std::uint32_t category, UserMenuScope scope)
@@ -39,8 +30,6 @@ std::shared_ptr<CommandCatalog> AddUserMenuActions(const CommandCatalog& base,
     for (const auto& row : rows)
     {
         if (row.Type != UserMenuNode::Command) continue;
-        // An incomplete configured command stays a disabled menu row, like an
-        // empty menu; it must not make the rest of the catalogue unavailable.
         if (row.Command.empty()) continue;
         if (row.Id != UserMenuChoiceId(row)) return {};
         const auto identity = UserMenuChoiceId(row, scope);

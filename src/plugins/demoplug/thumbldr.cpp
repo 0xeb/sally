@@ -228,14 +228,14 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
     // we must call thumbMaker->SetError() when error occures and stopFurtherLoaders is TRUE
 
     // open the file
-    HANDLE hFile = HANDLES_Q(CreateFileW(filename, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+    HANDLE hFile = HANDLES_Q(gFileSystem->CreateFile(filename, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                          NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL));
     if (hFile != NULL)
     {
         // read the DIB information (BITMAPFILEHEADER)
         BITMAPFILEHEADER bfh;
         DWORD read;
-        if (ReadFile(hFile, &bfh, sizeof(bfh), &read, NULL))
+        if (gFileSystem->ReadFromHandle(hFile, &bfh, sizeof(bfh), &read).success)
         {
             //      if (thumbMaker->GetCancelProcessing())
             //      {
@@ -246,7 +246,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
             {
                 // read the BITMAPINFOHEADER
                 BITMAPINFOHEADER bih;
-                if (ReadFile(hFile, &bih, sizeof(bih), &read, NULL))
+                if (gFileSystem->ReadFromHandle(hFile, &bih, sizeof(bih), &read).success)
                 {
                     if (read == sizeof(bih))
                     {
@@ -285,7 +285,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
                                     palette = (LOGPALETTE*)malloc(sizeof(LOGPALETTE) + GetClrUsed(&bih, TRUE) * sizeof(PALETTEENTRY));
                                     if (palette != NULL)
                                     {
-                                        if (ReadFile(hFile, palette->palPalEntry, paletteSize, &read, NULL))
+                                        if (gFileSystem->ReadFromHandle(hFile, palette->palPalEntry, paletteSize, &read).success)
                                         {
                                             if (read == paletteSize)
                                             {
@@ -338,7 +338,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
                                             while (!exit)
                                             {
                                                 int readLines = min(bufferLines, bih.biHeight - line);
-                                                if (ReadFile(hFile, srcBuffer, readLines * rowSize, &read, NULL))
+                                                if (gFileSystem->ReadFromHandle(hFile, srcBuffer, readLines * rowSize, &read).success)
                                                 {
                                                     if (read == (DWORD)readLines * rowSize)
                                                     {
@@ -401,7 +401,7 @@ CPluginInterfaceForThumbLoader::LoadThumbnail(const wchar_t* filename,
         else
             thumbMaker->SetError(); // error reading the file
 
-        HANDLES(CloseHandle(hFile));
+        gFileSystem->CloseFileHandle(hFile);
     }
     else
         thumbMaker->SetError(); // error opening the file

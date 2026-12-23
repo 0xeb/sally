@@ -8,8 +8,6 @@
 namespace Sally
 {
 
-// The "\\?\" form of an absolute, already normalised path, so that file APIs accept it at any
-// length. Other paths are returned unchanged.
 inline std::wstring ToExtendedLengthPath(const std::wstring& path)
 {
     if (path.compare(0, 4, L"\\\\?\\") == 0)
@@ -21,4 +19,4 @@ inline std::wstring ToExtendedLengthPath(const std::wstring& path)
     return path;
 }
 
-} // namespace Sally
+}

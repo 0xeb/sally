@@ -31,5 +31,5 @@ namespace sally
             virtual bool HasFileDrop() = 0;
             virtual ClipboardResult ReadFileDrop(ClipboardFileDrop& fileDrop) = 0;
         };
-    } // namespace clipboard
-} // namespace sally
+    }
+}

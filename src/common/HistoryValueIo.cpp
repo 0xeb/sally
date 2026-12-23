@@ -32,7 +32,6 @@ bool WriteHistoryEntry(HKEY key, int index, const wchar_t* text)
 
 std::wstring ReadHistoryEntry(HKEY key, int index)
 {
-    // Honest value wins whenever it exists.
     const std::wstring honestName = HonestValueName(index);
     DWORD size = 0;
     if (GetSizeW(key, honestName.c_str(), REG_SZ, size) && size >= sizeof(wchar_t))
@@ -45,18 +44,12 @@ std::wstring ReadHistoryEntry(HKEY key, int index)
         }
     }
 
-    // Named read-only import of the legacy shape. The wide bytes come back
-    // through the ANSI API exactly as they went in, so the buffer already IS
-    // the wide string. New code never writes this form.
     const std::string legacyName = LegacyValueName(index);
     DWORD legacySize = 0;
     DWORD legacyType = REG_NONE;
     if (RegQueryValueExA(key, legacyName.c_str(), NULL, &legacyType, NULL, &legacySize) == ERROR_SUCCESS &&
         legacyType == REG_SZ && legacySize >= sizeof(wchar_t))
     {
-        // +1 wchar of headroom: the stored byte count is whatever the writer
-        // passed, and a truncated or odd-sized value must not leave the buffer
-        // unterminated.
         std::wstring value(legacySize / sizeof(wchar_t) + 1, L'\0');
         DWORD readSize = legacySize;
         if (RegQueryValueExA(key, legacyName.c_str(), NULL, NULL,
@@ -79,4 +72,4 @@ bool HistoryEntryExists(HKEY key, int index)
     return RegQueryValueExA(key, legacyName.c_str(), NULL, NULL, NULL, &size) == ERROR_SUCCESS;
 }
 
-} // namespace sally::registry
+}

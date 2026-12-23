@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PaneRow.h"
 #include "command_actions_native.h"
 #include "common/commands/ViewerEnumerationSources.h"
 
@@ -19,6 +20,8 @@
 #include "ui/IPrompter.h"
 #include "common/unicode/helpers.h"
 #include "common/unicode/PanelPathPolicy.h"
+#include "common/PaneRefresh.h"
+#include "common/PaneQuickSearch.h"
 #include "common/PanelCharacterRouting.h"
 #include "common/PanelTypingSearch.h"
 #include "common/FolderTree.h"
@@ -124,19 +127,33 @@ BOOL CFilesWindow::QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL whole
                       newChar != 0 ? std::wstring(1, newChar) : std::wstring(), index);
 }
 
+PaneQuickSearchRows CFilesWindow::QuickSearchRows()
+{
+    PaneQuickSearchRows rows;
+    rows.count = Dirs->Count + Files->Count;
+    rows.dirCount = Dirs->Count;
+    rows.name = [this](int i) -> const wchar_t*
+    { return i < Dirs->Count ? Dirs->At(i).Name : Files->At(i - Dirs->Count).Name; };
+    rows.hasExtension = [this](int i) // the extension of a directory might not be set
+    { return i < Dirs->Count ? wcschr(Dirs->At(i).Name, L'.') != NULL : *Files->At(i - Dirs->Count).Ext != 0; };
+    return rows;
+}
+
 BOOL CFilesWindow::QSFindNext(int currentIndex, BOOL next, BOOL skip, BOOL wholeString,
                               const std::wstring& newText, int& index)
 {
     CALL_STACK_MESSAGE5("CFilesWindow::QSFindNext(%d, %d, %d, %d)", currentIndex, next, skip, wholeString);
-    return sally::input::FindTypingMatch(Dirs->Count + Files->Count, currentIndex, next != FALSE, skip != FALSE, wholeString != FALSE, newText, QuickSearchMask, QuickSearch, index, [&](std::size_t at)
-                                         {
-            const bool directory = at < static_cast<std::size_t>(Dirs->Count);
-            const auto& file = directory ? Dirs->At(static_cast<int>(at)) : Files->At(static_cast<int>(at) - Dirs->Count);
-            return sally::input::TypingSearchEntry{file.Name,
-                directory ? wcschr(file.Name, L'.') != nullptr : *file.Ext != 0,
-                directory && at == 0 && wcscmp(file.Name, L"..") == 0}; }, [](const std::wstring& mask)
-                                         { return PrepareQSMask(mask.c_str()); }, [](const wchar_t* name, bool extension, const std::wstring& mask, bool whole, int& offset)
-                                         { return AgreeQSMask(name, extension, mask.c_str(), whole, offset) != FALSE; });
+    // the walk, the ".." rule and the roll-back of a character that matched nothing
+    // (common/PaneQuickSearch.h, shared with the Qt panes)
+    PaneQuickSearchState state{QuickSearchMask, QuickSearch};
+    const int found = PaneQuickSearchFindTyped(QuickSearchRows(), state, currentIndex, next != FALSE, skip != FALSE,
+                                               wholeString != FALSE, newText, sally::unicode::FoldCharW);
+    QuickSearchMask = std::move(state.mask);
+    QuickSearch = std::move(state.matched);
+    if (found < 0)
+        return FALSE;
+    index = found;
+    return TRUE;
 }
 
 // Finds the next/previous selected item. If skip = TRUE, it skips the current item.
@@ -190,25 +207,19 @@ BOOL CFilesWindow::IsNethoodFS()
 void CFilesWindow::CtrlPageDnOrEnter(WPARAM key)
 {
     CALL_STACK_MESSAGE2("CFilesWindow::CtrlPageDnOrEnter(0x%IX)", key);
-    if (key == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000)) // properties
-    {
+    // common/PaneNavigation.h: Enter opens any row, Ctrl+PageDown a directory, or an archive file or a
+    // file in the Nethood FS (it has servers listed as files and Entire Network as a directory, so the
+    // panel is sorted correctly -> Ctrl+PageDown must also open servers and their shares, because they
+    // are "directories")
+    const PaneOpen open = PaneOpenIntent(key != VK_NEXT, key == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000) != 0,
+                                         Dirs->Count, Files->Count, GetCaretIndex(),
+                                         [this](int file) { return Files->At(file).Archive || IsNethoodFS(); });
+    if (open.action == PaneOpenAction::Properties)
         PostMessage(MainWindow->HWindow, WM_COMMAND, CM_PROPERTIES, 0);
-    }
-    else // execute
-    {
-        if (Dirs->Count + Files->Count == 0)
-            RefreshDirectory();
-        else
-        {
-            int index = GetCaretIndex();
-            if (key != VK_NEXT || index >= 0 && index < Dirs->Count || // Enter or directory or
-                index >= Dirs->Count && index < Files->Count + Dirs->Count &&
-                    (Files->At(index - Dirs->Count).Archive || IsNethoodFS())) // an archive file or a file in the Nethood FS (it has servers listed as files and Entire Network as a directory, so the panel is sorted correctly -> Ctrl+PageDown must also open servers and their shares, because they are "directories")
-            {
-                Execute(index);
-            }
-        }
-    }
+    else if (open.action == PaneOpenAction::Refresh)
+        RefreshDirectory();
+    else if (open.action == PaneOpenAction::Open)
+        Execute(open.index);
 }
 
 BOOL CFilesWindow::CanNavigateToParent()
@@ -272,8 +283,12 @@ void CFilesWindow::CtrlPageUpOrBackspace()
         }
         return;
     }
-    if (Dirs->Count + Files->Count == 0) RefreshDirectory();
-    else if (CanNavigateToParent()) Execute(0);
+    // common/PaneNavigation.h: up through the ".." row
+    const PaneOpen up = PaneUpIntent(Dirs->Count, Files->Count, Dirs->Count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0);
+    if (up.action == PaneOpenAction::Refresh)
+        RefreshDirectory();
+    else if (up.action == PaneOpenAction::Open && CanNavigateToParent())
+        Execute(up.index); // ".."
 }
 
 void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
@@ -312,80 +327,47 @@ void CFilesWindow::FocusShortcutTarget(CFilesWindow* panel)
             wrongPath = TRUE;
         else
         {
-            IShellLinkW* link;
-            if (CoCreateInstance(CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, IID_IShellLinkW, (LPVOID*)&link) == S_OK)
+            ShortcutInfo shortcut;
+            const ShellResult resolved = gShell->ResolveShortcut(fullName.c_str(), HWindow, shortcut);
+            // found: follow it; the user cancelled the search dialog: nothing to do;
+            // anything else: the file is not a valid shortcut
+            if (resolved.success)
             {
-                IPersistFile* fileInt;
-                if (link->QueryInterface(IID_IPersistFile, (LPVOID*)&fileInt) == S_OK)
+                if (!shortcut.target.empty() && CheckPath(FALSE, shortcut.target.c_str()) == ERROR_SUCCESS)
                 {
-                    HRESULT res = 2;
-                    if (fileInt->Load(fullName.c_str(), STGM_READ) == S_OK)
+                    fullName = shortcut.target;
+                    panel->ChangeDir(fullName.c_str());
+                }
+                else
+                {                           // we can try to open direct links to servers in the Network plugin (Nethood)
+                    BOOL linkIsNet = FALSE; // TRUE -> shortcut to network -> ChangePathToPluginFS
+                    std::wstring netFSName;
+                    if (Plugins.GetFirstNethoodPluginFSName(&netFSName))
                     {
-                        res = link->Resolve(HWindow, SLR_ANY_MATCH | SLR_UPDATE);
-                        // if it finds the object, it returns NOERROR (0)
-                        // if a dialog was displayed and the user clicked Cancel, it returns S_FALSE (1)
-                        // if loading the link fails, it returns other errors (0x80004005)
-                        if (res == NOERROR)
-                        {
-                            WIN32_FIND_DATAW dummyData;
-                            if (GetShellLinkPathOwned(link, SLGP_UNCPRIORITY, fullName, &dummyData) &&
-                                !fullName.empty() && CheckPath(FALSE, fullName.c_str()) == ERROR_SUCCESS)
+                        // the path may be stored in the link only as an ID list: then its
+                        // shell item name is expected to be "\\server"
+                        fullName = !shortcut.rawTarget.empty() ? shortcut.rawTarget : shortcut.itemName;
+                        if (fullName.size() >= 2 && fullName[0] == '\\' && fullName[1] == '\\' &&
+                            (fullName.size() == 2 || fullName[2] != '\\'))
+                        { // we'll check if it's a link to a server (contains the path "\\\\server")
+                            const size_t backslash = fullName.find(L'\\', 2);
+                            if (backslash == std::wstring::npos || backslash + 1 == fullName.size()) // only "\\\\", "\\\\server", "\\\\server\\"
                             {
-                                if (ActionSubjectCurrent(subject))
-                                    panel->ChangeDir(fullName.c_str());
-                            }
-                            else
-                            {                           // we can try to open direct links to servers in the Network plugin (Nethood)
-                                BOOL linkIsNet = FALSE; // TRUE -> shortcut to network -> ChangePathToPluginFS
-                                std::wstring netFSName;
-                                if (Plugins.GetFirstNethoodPluginFSName(&netFSName))
-                                {
-                                    if (!GetShellLinkPathOwned(link, SLGP_RAWPATH, fullName))
-                                    { // the path is not stored in the link as text, but only as an ID-list
-                                        fullName.clear();
-                                        ITEMIDLIST* pidl;
-                                        if (link->GetIDList(&pidl) == S_OK && pidl != NULL)
-                                        { // we get the ID-list and ask for the name of the last ID in the list, we expect "\\\\server"
-                                            IMalloc* alloc;
-                                            if (SUCCEEDED(CoGetMalloc(1, &alloc)))
-                                            {
-                                                if (!GetSHObjectNameOwned(pidl, SHGDN_FORPARSING | SHGDN_FORADDRESSBAR, fullName))
-                                                    fullName.clear();
-                                                if (alloc->DidAlloc(pidl) == 1)
-                                                    alloc->Free(pidl);
-                                                alloc->Release();
-                                            }
-                                        }
-                                    }
-                                    if (fullName.size() >= 2 && fullName[0] == '\\' && fullName[1] == '\\' &&
-                                        (fullName.size() == 2 || fullName[2] != '\\'))
-                                    { // we'll check if it's a link to a server (contains the path "\\\\server")
-                                        const size_t backslash = fullName.find(L'\\', 2);
-                                        if (backslash == std::wstring::npos || backslash + 1 == fullName.size()) // only "\\\\", "\\\\server", "\\\\server\\"
-                                        {
-                                            linkIsNet = TRUE; // o.k. we'll try change-path-to-FS
-                                            netFSName += L':';
-                                            netFSName += fullName;
-                                        }
-                                    }
-                                }
-
-                                if (linkIsNet)
-                                {
-                                    if (ActionSubjectCurrent(subject))
-                                        panel->ChangeDir(netFSName.c_str());
-                                }
-                                else
-                                    wrongPath = TRUE; // the path cannot be obtained or is not available
+                                linkIsNet = TRUE; // o.k. we'll try change-path-to-FS
+                                netFSName += L':';
+                                netFSName += fullName;
                             }
                         }
                     }
-                    fileInt->Release();
-                    if (res != NOERROR && res != S_FALSE)
-                        invalid = TRUE; // the file is not a valid shortcut
+
+                    if (linkIsNet)
+                        panel->ChangeDir(netFSName.c_str());
+                    else
+                        wrongPath = TRUE; // the path cannot be obtained or is not available
                 }
-                link->Release();
             }
+            else if (resolved.errorCode != ERROR_CANCELLED)
+                invalid = TRUE; // the file is not a valid shortcut
         }
     }
     if (!ActionSubjectCurrent(subject))
@@ -572,7 +554,7 @@ BOOL CFilesWindow::HandleShellMenuMessage(UINT message, WPARAM wParam, LPARAM lP
 void CFilesWindow::SafeHandleMenuNewMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult)
 {
     CALL_STACK_MESSAGE_NONE
-    __try
+    SAL_TRY
     {
         IContextMenu3* contextMenu3 = NULL;
         *plResult = 0;
@@ -584,7 +566,7 @@ void CFilesWindow::SafeHandleMenuNewMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam
         }
         ContextSubmenuNew->GetMenu2()->HandleMenuMsg(uMsg, wParam, lParam);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 3))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 3))
     {
         MenuNewExceptionHasOccured++;
         if (ContextSubmenuNew->MenuIsAssigned())
@@ -637,6 +619,22 @@ int CFilesWindow::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
     return ListBox->GetIndex(x, y, nearest, labelRect);
 }
 
+PaneSelectionRows CFilesWindow::SelectionRows()
+{
+    PaneSelectionRows rows;
+    rows.count = Dirs->Count + Files->Count;
+    rows.upDirFirst = Dirs->Count > 0 && IsUpDirName(Dirs->At(0).Name);
+    auto item = [this](int i) -> CFileData& { return i < Dirs->Count ? Dirs->At(i) : Files->At(i - Dirs->Count); };
+    rows.get = [item](int i) { return item(i).Selected != 0; };
+    rows.set = [item](int i, bool select)
+    {
+        CFileData& d = item(i);
+        d.Dirty = 1;
+        d.Selected = select ? 1 : 0;
+    };
+    return rows;
+}
+
 void CFilesWindow::SetSel(BOOL select, int index, BOOL repaintDirtyItems)
 {
     CALL_STACK_MESSAGE_NONE
@@ -646,66 +644,30 @@ void CFilesWindow::SetSel(BOOL select, int index, BOOL repaintDirtyItems)
         TRACE_E("Access to index out of array bounds, index=" << index);
         return;
     }
-
-    BYTE sel = select ? 1 : 0;
-    BOOL repaint = FALSE;
-    if (index == -1)
+    // the shared rules (common/PaneSelection.h): ".." is never selected
+    PaneSelectionRows rows = SelectionRows();
+    if (index == -1) // select/unselect all
     {
-        // select/unselect all
-        int firstIndex = 0;
-        if (Dirs->Count > 0)
-        {
-            const wchar_t* name = Dirs->At(0).Name;
-            if (*name == '.' && *(name + 1) == '.' && *(name + 2) == 0)
-                firstIndex = 1; // we skip ".."
-        }
-        int i;
-        for (i = firstIndex; i < totalCount; i++)
-        {
-            CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-            if (item->Selected != sel)
-            {
-                ++ActionGeneration;
-                const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
-                item->Dirty = 1;
-                item->Selected = sel;
-            }
-        }
-        SelectedCount = select ? totalCount - firstIndex : 0;
+        const int prevSelected = SelectedCount;
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+        PaneSetSelAll(rows, select != FALSE);
+        SelectedCount = select ? totalCount - (rows.upDirFirst ? 1 : 0) : 0;
+        if (SelectedCount != prevSelected)
+            ++ActionGeneration;
     }
     else
     {
-        CFileData* item;
-        if (index < Dirs->Count)
-        {
-            if (index == 0)
-            {
-                const wchar_t* name = Dirs->At(0).Name;
-                if (*name == '.' && *(name + 1) == '.' && *(name + 2) == 0)
-                    return; // we skip ".."
-            }
-            item = &Dirs->At(index);
-        }
-        else
-            item = &Files->At(index - Dirs->Count);
-
-        if (item->Selected != sel)
-        {
+        const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+        const PaneSelectionChange change = PaneSetSel(rows, select != FALSE, index);
+        if (change.Changed())
             ++ActionGeneration;
-            const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
-            item->Dirty = 1;
-            item->Selected = sel;
-            SelectedCount += select ? 1 : -1;
-            repaint = TRUE;
-        }
+        SelectedCount += change.delta;
+        if (repaintDirtyItems && change.Changed())
+            RedrawIndex(index);
+        return;
     }
     if (repaintDirtyItems)
-    {
-        if (index == -1)
-            RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST | DRAWFLAG_IGNORE_CLIPBOX); // DRAWFLAG_IGNORE_CLIPBOX: if there is a dialog above us, the dirty items must be changed
-        else if (repaint)
-            RedrawIndex(index);
-    }
+        RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST | DRAWFLAG_IGNORE_CLIPBOX); // DRAWFLAG_IGNORE_CLIPBOX: if there is a dialog above us, the dirty items must be changed
 }
 
 void CFilesWindow::SetSel(BOOL select, CFileData* data)
@@ -897,43 +859,21 @@ void CFilesWindow::UnselectItemWithName(const std::wstring& name)
 BOOL CFilesWindow::SetSelRange(BOOL select, int firstIndex, int lastIndex)
 {
     CALL_STACK_MESSAGE_NONE
-    BOOL selChanged = FALSE;
     int totalCount = Dirs->Count + Files->Count;
     if (firstIndex < 0 || firstIndex >= totalCount ||
         lastIndex < 0 || lastIndex >= totalCount)
     {
         TRACE_E("Access to index out of array bounds.");
-        return selChanged;
+        return FALSE;
     }
-    if (lastIndex < firstIndex)
-    {
-        // if the boundaries are swapped, we ensure they are in the correct order
-        int tmp = lastIndex;
-        lastIndex = firstIndex;
-        firstIndex = tmp;
-    }
-    if (firstIndex == 0 && Dirs->Count > 0)
-    {
-        const wchar_t* name = Dirs->At(0).Name;
-        if (*name == '.' && *(name + 1) == '.' && *(name + 2) == 0)
-            firstIndex = 1; // I skip ".."
-    }
-    int i;
-    for (i = firstIndex; i <= lastIndex; i++)
-    {
-        CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-        BYTE sel = select ? 1 : 0;
-        if (item->Selected != sel)
-        {
-            ++ActionGeneration;
-            const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
-            item->Dirty = 1;
-            item->Selected = sel;
-            SelectedCount += select ? 1 : -1;
-            selChanged = TRUE;
-        }
-    }
-    return selChanged;
+    // the shared rules (common/PaneSelection.h): either order, ".." skipped
+    const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
+    PaneSelectionRows rows = SelectionRows();
+    const PaneSelectionChange change = PaneSetSelRange(rows, select != FALSE, firstIndex, lastIndex);
+    if (change.Changed())
+        ++ActionGeneration;
+    SelectedCount += change.delta;
+    return change.Changed() ? TRUE : FALSE;
 }
 
 int CFilesWindow::GetSelCount()
@@ -1131,6 +1071,7 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
     {
         //    ShiftSelect = TRUE;
         SelectItems = !GetSel(FocusedIndex);
+        ShiftRange = PaneShiftBegin(SelectionRows(), FocusedIndex); // the Shift range starts at the caret
         //    TRACE_I("VK_SHIFT down");
     }
 
@@ -1198,14 +1139,14 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
             {
                 if (Is(ptDisk))
                 {
-                    UserWorkedOnThisPath = TRUE;
+                    UserWorkedOnThisPath.Mark();
                     FilesAction(atCountSize, MainWindow->GetNonActivePanel(), 1);
                 }
                 else
                 {
                     if (Is(ptZIPArchive))
                     {
-                        UserWorkedOnThisPath = TRUE;
+                        UserWorkedOnThisPath.Mark();
                         CalculateOccupiedZIPSpace(1);
                     }
                     else
@@ -1288,217 +1229,61 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
         }
 
         case VK_BACK: // backspace - we delete a character in the quicksearch mask
+        case VK_LEFT:  // left arrow - one character less of the name covered
+        case VK_RIGHT: // right arrow - the caret's name's next character
         {
-            if (!QuickSearchMask.empty())
-            {
-                sally::input::EraseTypingCharacter(QuickSearchMask);
-
-                int index;
-                QSFindNext(GetCaretIndex(), FALSE, FALSE, FALSE, (wchar_t)0, index);
-                SetQuickSearchCaretPos();
-            }
-            return TRUE;
-        }
-
-        case VK_LEFT: // left arrow - we convert the mask to a string and remove a character
-        {
-            if (!QuickSearch.empty())
-            {
-                sally::input::ShortenTypingMatch(QuickSearchMask, QuickSearch, IsQSWildChar);
-                SetQuickSearchCaretPos();
-            }
-            return TRUE;
-        }
-
-        case VK_RIGHT:
-        {
-            if (FocusedIndex >= 0 && FocusedIndex < Dirs->Count + Files->Count)
+            // the edits (common/PaneQuickSearch.h, shared with the Qt panes)
+            PaneQuickSearchState state{QuickSearchMask, QuickSearch};
+            BOOL changed = FALSE;
+            if (wParam == VK_BACK)
+                changed = PaneQuickSearchBackspace(QuickSearchRows(), state, GetCaretIndex(), sally::unicode::FoldCharW);
+            else if (wParam == VK_LEFT)
+                changed = PaneQuickSearchLeft(state);
+            else if (FocusedIndex >= 0 && FocusedIndex < Dirs->Count + Files->Count)
             {
                 wchar_t* name = (FocusedIndex < Dirs->Count) ? Dirs->At(FocusedIndex).Name : Files->At(FocusedIndex - Dirs->Count).Name;
-                int len = (int)QuickSearch.size(); // we add a character
-                if ((FocusedIndex > Dirs->Count || FocusedIndex != 0 ||
-                     wcscmp(name, L"..") != 0) &&
-                    name[len] != 0)
-                {
-                    // if there is still another one
-                    const auto added = sally::input::NextTypingCharacter(name, len);
-                    QuickSearch += added;
-                    QuickSearchMask += added;
-                    SetQuickSearchCaretPos();
-                }
+                const BOOL upDir = !(FocusedIndex > Dirs->Count || FocusedIndex != 0 || wcscmp(name, L"..") != 0);
+                changed = PaneQuickSearchRight(state, name, upDir != FALSE);
+            }
+            if (changed)
+            {
+                QuickSearchMask = std::move(state.mask);
+                QuickSearch = std::move(state.matched);
+                SetQuickSearchCaretPos();
             }
             return TRUE;
         }
 
-        case VK_UP: // we search for the next match upwards
+        case VK_UP:    // the next match upwards
+        case VK_DOWN:  // the next match downwards
+        case VK_PRIOR: // a page of matches up
+        case VK_NEXT:  // a page of matches down
+        case VK_HOME:  // the first match
+        case VK_END:   // the last match
         {
-            if (controlPressed && !shiftPressed && !altPressed)
-                break; // we don't support scrolling panel content in quick-search mode
-            int index;
-            int lastIndex = GetCaretIndex();
-            if (!controlPressed && shiftPressed && !altPressed)
+            // the moves among the matches (common/PaneQuickSearch.h, shared with the Qt panes)
+            PaneQuickSearchMoveInput move;
+            move.key = wParam == VK_UP     ? PaneQuickSearchKey::Up
+                       : wParam == VK_DOWN  ? PaneQuickSearchKey::Down
+                       : wParam == VK_PRIOR ? PaneQuickSearchKey::PageUp
+                       : wParam == VK_NEXT  ? PaneQuickSearchKey::PageDown
+                       : wParam == VK_HOME  ? PaneQuickSearchKey::Home
+                                            : PaneQuickSearchKey::End;
+            move.shift = shiftPressed != FALSE;
+            move.ctrl = controlPressed != FALSE;
+            move.alt = altPressed != FALSE;
+            move.caret = GetCaretIndex();
+            move.count = Dirs->Count + Files->Count;
+            move.pageSpan = ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn();
+            move.find = [this](int from, bool next, bool skip)
             {
-                SetSel(SelectItems, lastIndex, TRUE);
-                PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
-            }
-            BOOL found;
-            do
-            {
-                found = QSFindNext(lastIndex, FALSE, TRUE, FALSE, (wchar_t)0, index);
-                if (found)
-                {
-                    lastIndex = index;
-                    if (GetSel(lastIndex))
-                        break;
-                }
-            } while (altPressed && found);
-            if (found)
-                newIndex = lastIndex;
-            break;
-        }
-
-        case VK_DOWN: // we search for the next match downwards
-        {
-            if (controlPressed && !shiftPressed && !altPressed)
-                break; // we don't support scrolling panel content in quick-search mode
-            int index;
-            int lastIndex = GetCaretIndex();
-            if (!controlPressed && shiftPressed && !altPressed)
-            {
-                SetSel(SelectItems, lastIndex, TRUE);
-                PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
-            }
-            BOOL found;
-            do
-            {
-                found = QSFindNext(lastIndex, TRUE, TRUE, FALSE, (wchar_t)0, index);
-                if (found)
-                {
-                    lastIndex = index;
-                    if (GetSel(lastIndex))
-                        break;
-                }
-            } while (altPressed && found);
-            if (found)
-                newIndex = lastIndex;
-            break;
-        }
-
-        case VK_PRIOR: // we search a page further
-        {
-            int limit = GetCaretIndex() - ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() + 2;
-            int index;
-            newIndex = GetCaretIndex();
-            BOOL found;
-            do
-            {
-                if (!controlPressed && shiftPressed && !altPressed)
-                {
-                    SetSel(SelectItems, newIndex, TRUE);
-                    PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
-                }
-                found = QSFindNext(newIndex, FALSE, TRUE, FALSE, (wchar_t)0, index);
-                if (found)
-                    newIndex = index;
-                if (newIndex < limit)
-                    break;
-            } while (found);
-            break;
-        }
-
-        case VK_NEXT: // we search on the previous page
-        {
-            int limit = GetCaretIndex() + ListBox->GetColumnsCount() * ListBox->GetEntireItemsInColumn() - 2;
-            int index;
-            newIndex = GetCaretIndex();
-            BOOL found;
-            do
-            {
-                if (!controlPressed && shiftPressed && !altPressed)
-                {
-                    SetSel(SelectItems, newIndex, TRUE);
-                    PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
-                }
-                found = QSFindNext(newIndex, TRUE, TRUE, FALSE, (wchar_t)0, index);
-                if (found)
-                    newIndex = index;
-                if (newIndex > limit)
-                    break;
-            } while (found);
-            break;
-        }
-
-        case VK_HOME: // we look for the first one
-        {
-            int index;
-            if (!controlPressed && shiftPressed && !altPressed)
-            {
-                newIndex = GetCaretIndex();
-                BOOL found;
-                do
-                {
-                    SetSel(SelectItems, newIndex, TRUE);
-                    found = QSFindNext(newIndex, FALSE, TRUE, FALSE, (wchar_t)0, index);
-                    if (found)
-                        newIndex = index;
-                } while (found);
-                PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
-            }
-            else
-            {
-                newIndex = 0;
-                index = newIndex;
-                BOOL found;
-                BOOL skip = FALSE;
-                do
-                {
-                    found = QSFindNext(index, TRUE, skip, FALSE, (wchar_t)0, index);
-                    skip = TRUE;
-                    if (found && GetSel(index))
-                        break;
-                } while (altPressed && found);
-                if (found)
-                    newIndex = index;
-                else
-                    newIndex = FocusedIndex; // Alt+Home without a selected item corresponding to quick-search
-            }
-            break;
-        }
-
-        case VK_END: // we look for the last one
-        {
-            int index;
-            if (!controlPressed && shiftPressed && !altPressed)
-            {
-                newIndex = GetCaretIndex();
-                BOOL found;
-                do
-                {
-                    SetSel(SelectItems, newIndex, TRUE);
-                    found = QSFindNext(newIndex, TRUE, TRUE, FALSE, (wchar_t)0, index);
-                    if (found)
-                        newIndex = index;
-                } while (found);
-                PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
-            }
-            else
-            {
-                newIndex = Dirs->Count + Files->Count - 1;
-                index = newIndex;
-                BOOL found;
-                BOOL skip = FALSE;
-                do
-                {
-                    found = QSFindNext(index, FALSE, skip, FALSE, (wchar_t)0, index);
-                    skip = TRUE;
-                    if (found && GetSel(index))
-                        break;
-                } while (altPressed && found);
-                if (found)
-                    newIndex = index;
-                else
-                    newIndex = FocusedIndex; // Alt+End without a selected item corresponding to quick-search
-            }
+                int index;
+                return QSFindNext(from, next, skip, FALSE, (wchar_t)0, index) ? index : -1;
+            };
+            move.mark = [this](int row) { SetSel(SelectItems, row, TRUE); };
+            move.notify = [this]() { PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0); };
+            move.selected = [this](int row) { return GetSel(row) != FALSE; };
+            newIndex = PaneQuickSearchMove(move);
             break;
         }
 
@@ -1623,265 +1408,47 @@ BOOL CFilesWindow::OnSysKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT
                 }
             }
 
-            int newFocusedIndex = FocusedIndex;
-
-            BOOL forceSelect = FALSE; // to allow selecting edge elements via Shift+Up/Down
-
-            if (wParam == VK_UP)
+            // the caret's move and the rows a Shift range marks (common/PaneSelection.h, shared with the Qt panes)
+            const PaneMoveKey key = wParam == VK_UP ? PaneMoveKey::Up : wParam == VK_DOWN ? PaneMoveKey::Down
+                                    : wParam == VK_PRIOR ? PaneMoveKey::PageUp : wParam == VK_NEXT ? PaneMoveKey::PageDown
+                                    : wParam == VK_LEFT ? PaneMoveKey::Left : wParam == VK_RIGHT ? PaneMoveKey::Right
+                                    : wParam == VK_HOME ? PaneMoveKey::Home : PaneMoveKey::End;
+            PaneMoveGeometry geometry;
+            switch (GetViewMode())
             {
-                if (newFocusedIndex > 0)
-                {
-                    if (altPressed) // Petr: in all modes, we go to the previous selected item (it might seem strange with icons/thumbnails/tiles, but it doesn't seem useful to me to search for a selected item only in the current column)
-                    {
-                        int index;
-                        BOOL found = SelectFindNext(GetCaretIndex(), FALSE, TRUE, index);
-                        if (found)
-                            newFocusedIndex = index;
-                    }
-                    else
-                    {
-                        // we move the cursor one line up
-                        switch (GetViewMode())
-                        {
-                        case vmDetailed:
-                        case vmBrief:
-                        {
-                            newFocusedIndex--;
-                            break;
-                        }
-
-                        case vmIcons:
-                        case vmThumbnails:
-                        case vmTiles:
-                        {
-                            newFocusedIndex -= ListBox->ColumnsCount;
-                            if (newFocusedIndex < 0)
-                            {
-                                newFocusedIndex = 0;
-                                if (!controlPressed && shiftPressed && !altPressed)
-                                    forceSelect = TRUE;
-                            }
-                            break;
-                        }
-                        }
-                    }
-                }
-                else if (!controlPressed && shiftPressed && !altPressed)
-                    forceSelect = TRUE;
+            case vmDetailed:
+                geometry.view = PaneViewKind::Detailed;
+                break;
+            case vmBrief:
+                geometry.view = PaneViewKind::Brief;
+                break;
+            default:
+                geometry.view = PaneViewKind::Icons;
+                break;
             }
-            if (wParam == VK_DOWN)
+            geometry.entireItemsInColumn = geometry.view == PaneViewKind::Detailed ? ListBox->GetEntireItemsInColumn()
+                                           : geometry.view == PaneViewKind::Brief ? ListBox->GetEntireItemsInColumn()
+                                                                                  : ListBox->EntireItemsInColumn;
+            geometry.entireColumns = ListBox->EntireColumnsCount;
+            geometry.columns = ListBox->ColumnsCount;
+            if (geometry.view == PaneViewKind::Brief && (key == PaneMoveKey::PageUp || key == PaneMoveKey::PageDown))
+                geometry.entireItemsInColumn = ListBox->EntireItemsInColumn;
+            PaneSelectionRows rows = SelectionRows();
+            const PaneCaretMoveResult move = PaneCaretMove(
+                key, shiftPressed != FALSE, controlPressed != FALSE, altPressed != FALSE, FocusedIndex,
+                Dirs->Count + Files->Count, Dirs->Count, geometry,
+                [&rows](int from, bool next, bool skip) { return PaneFindSelected(rows, from, next, skip); });
+            if (move.scrollColumns != 0)
+                SendMessage(ListBox->HWindow, WM_HSCROLL, move.scrollColumns < 0 ? SB_LINEUP : SB_LINEDOWN, 0);
+            const int newFocusedIndex = move.caret;
+
+            if (newFocusedIndex != FocusedIndex || move.forced)
             {
-                if (newFocusedIndex < Dirs->Count + Files->Count - 1)
+                if (shiftPressed) // shift+movement selecting: a range walked back over is unmarked
                 {
-                    if (altPressed) // Petr: in all modes, we go to the next selected item (it might seem strange with icons/thumbnails/tiles, but it doesn't seem useful to me to search for a selected item only in the current column)
-                    {
-                        int index;
-                        BOOL found = SelectFindNext(GetCaretIndex(), TRUE, TRUE, index);
-                        if (found)
-                            newFocusedIndex = index;
-                    }
-                    else
-                    {
-                        switch (GetViewMode())
-                        {
-                        // we move the cursor one line down
-                        case vmDetailed:
-                        case vmBrief:
-                        {
-                            newFocusedIndex++;
-                            break;
-                        }
-
-                        case vmIcons:
-                        case vmThumbnails:
-                        case vmTiles:
-                        {
-                            newFocusedIndex += ListBox->ColumnsCount;
-                            if (newFocusedIndex >= Dirs->Count + Files->Count)
-                            {
-                                newFocusedIndex = Dirs->Count + Files->Count - 1;
-                                if (!controlPressed && shiftPressed && !altPressed)
-                                    forceSelect = TRUE;
-                            }
-                            break;
-                        }
-                        }
-                    }
-                }
-                else if (!controlPressed && shiftPressed && !altPressed)
-                    forceSelect = TRUE;
-            }
-
-            if (wParam == VK_PRIOR || wParam == VK_NEXT)
-            {
-                int c;
-                switch (GetViewMode())
-                {
-                case vmDetailed:
-                {
-                    c = ListBox->GetEntireItemsInColumn() - 1;
-                    break;
-                }
-
-                case vmBrief:
-                {
-                    c = ListBox->EntireColumnsCount * ListBox->EntireItemsInColumn;
-                    break;
-                }
-
-                case vmIcons:
-                case vmThumbnails:
-                case vmTiles:
-                {
-                    c = ListBox->EntireItemsInColumn * ListBox->ColumnsCount;
-                    break;
-                }
-                }
-                if (c <= 0)
-                    c = 1;
-
-                if (wParam == VK_NEXT)
-                {
-                    newFocusedIndex += c;
-                    if (newFocusedIndex >= Files->Count + Dirs->Count)
-                    {
-                        newFocusedIndex = Files->Count + Dirs->Count - 1;
-                        if (!controlPressed && shiftPressed && !altPressed)
-                            forceSelect = TRUE; // Shift+PgDn should also select the last item, see FAR and TC
-                    }
-                }
-                else
-                {
-                    newFocusedIndex -= c;
-                    if (newFocusedIndex < 0)
-                    {
-                        newFocusedIndex = 0;
-                        if (!controlPressed && shiftPressed && !altPressed)
-                            forceSelect = TRUE; // Shift+PgUp should also select the first item, see FAR and TC
-                    }
-                }
-            }
-
-            if (wParam == VK_LEFT)
-            {
-                switch (GetViewMode())
-                {
-                case vmDetailed:
-                {
-                    SendMessage(ListBox->HWindow, WM_HSCROLL, SB_LINEUP, 0);
-                    break;
-                }
-
-                // we move the cursor one column to the left
-                case vmBrief:
-                {
-                    // we ensure a jump to the zeroth item if we are in the zeroth column
-                    newFocusedIndex -= ListBox->GetEntireItemsInColumn();
-                    if (newFocusedIndex < 0)
-                    {
-                        newFocusedIndex = 0;
-                        if (!controlPressed && shiftPressed && !altPressed)
-                            forceSelect = TRUE;
-                    }
-                    break;
-                }
-
-                case vmIcons:
-                case vmThumbnails:
-                case vmTiles:
-                {
-                    if (newFocusedIndex > 0)
-                        newFocusedIndex--;
-                    else if (!controlPressed && shiftPressed && !altPressed)
-                        forceSelect = TRUE;
-                    break;
-                }
-                }
-            }
-
-            if (wParam == VK_RIGHT)
-            {
-                switch (GetViewMode())
-                {
-                case vmDetailed:
-                {
-                    SendMessage(ListBox->HWindow, WM_HSCROLL, SB_LINEDOWN, 0);
-                    break;
-                }
-
-                // we move the cursor one column to the left
-                case vmBrief:
-                {
-                    // we ensure a jump to the last item if we are in the last column
-                    newFocusedIndex += ListBox->GetEntireItemsInColumn();
-                    if (newFocusedIndex >= Files->Count + Dirs->Count)
-                    {
-                        newFocusedIndex = Files->Count + Dirs->Count - 1;
-                        if (!controlPressed && shiftPressed && !altPressed)
-                            forceSelect = TRUE;
-                    }
-                    break;
-                }
-
-                case vmIcons:
-                case vmThumbnails:
-                case vmTiles:
-                {
-                    if (newFocusedIndex < Dirs->Count + Files->Count - 1)
-                        newFocusedIndex++;
-                    else if (!controlPressed && shiftPressed && !altPressed)
-                        forceSelect = TRUE;
-                    break;
-                }
-                }
-            }
-            if (wParam == VK_HOME)
-            {
-                if (altPressed)
-                {
-                    // we jump to the first selected item in the panel
-                    int index;
-                    BOOL found = SelectFindNext(0, TRUE, FALSE, index);
-                    if (found)
-                        newFocusedIndex = index;
-                }
-                else if (controlPressed && Files->Count > 0)
-                {
-                    newFocusedIndex = Dirs->Count;
-                }
-                else
-                    newFocusedIndex = 0;
-            }
-            if (wParam == VK_END)
-            {
-                int tmpLast = max(Files->Count + Dirs->Count - 1, 0);
-                if (altPressed)
-                {
-                    // we jump to the last selected item in the panel
-                    int index;
-                    BOOL found = SelectFindNext(tmpLast, FALSE, FALSE, index);
-                    if (found)
-                        newFocusedIndex = index;
-                }
-                else
-                    newFocusedIndex = tmpLast;
-            }
-
-            if (newFocusedIndex != FocusedIndex || forceSelect)
-            {
-                if (shiftPressed) // shift+movement selecting
-                {
-                    BOOL select = SelectItems; // we'll get the state that the item had when Shift was pressed
-                    int targetIndex = newFocusedIndex;
-                    if (wParam != VK_HOME && wParam != VK_END && !forceSelect)
-                    {
-                        if (newFocusedIndex > FocusedIndex)
-                            targetIndex--;
-                        else
-                            targetIndex++;
-                    }
-                    // if any item has changed, we'll post a refresh
-                    if (SetSelRange(select, targetIndex, FocusedIndex))
+                    const PaneSelectionChange change = PaneShiftMove(rows, ShiftRange, FocusedIndex, newFocusedIndex, move.edge);
+                    SelectedCount += change.delta;
+                    if (change.Changed()) // if any item has changed, we'll post a refresh
                         PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
                 }
                 int oldIndex = FocusedIndex;
@@ -2415,8 +1982,7 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     }
 
     // from now on, closed paths will no longer be remembered (so that a path is not added just because of a refresh)
-    BOOL oldCanAddToDirHistory = MainWindow->CanAddToDirHistory;
-    MainWindow->CanAddToDirHistory = FALSE;
+    WorkedPathRecording::Pause dirHistoryPause(MainWindow->CanAddToDirHistory);
 
     // a real mess: we have to postpone the start of reading icons in the icon-reader (this is started inside ChangePathToDisk, etc.),
     // so that we have time to stop reading icons a few lines below (partly so we can take over old versions of icons+thumbnails
@@ -2501,7 +2067,7 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     }
 
     // return to the original path remembering mode
-    MainWindow->CanAddToDirHistory = oldCanAddToDirHistory;
+    dirHistoryPause.End();
 
     if (clearWMUpdatePanel)
     {
@@ -2653,188 +2219,56 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     BOOL caseSensitive = IsCaseSensitive();
 
     int firstNewItemIsDir = -1; // -1 (unknown), 0 (is file), 1 (is directory)
-    int i = 0;
-    if (i < Dirs->Count) // we skip the ".." (up-dir symbol) in the new data
+    // common/PaneRefresh.h: each old item with something to carry paired by name with its new item
+    // (an exact name preferred over one equal but for case), the directories then the files, ".."
+    // left out of both; the first new item found when exactly one was added
+    bool lookingForNewItem = focusFirstNewItem != FALSE;
+    for (int part = 0; part < 2; part++)
     {
-        CFileData* newData = &Dirs->At(i);
-        if (newData->NameLen == 2 && newData->Name[0] == '.' && newData->Name[1] == '.')
-            i++;
-    }
-    int j = 0;
-    if (j < oldDirs->Count) // we skip the ".." (up-dir symbol) in the old data
-    {
-        CFileData* oldData = &oldDirs->At(j);
-        if (oldData->NameLen == 2 && oldData->Name[0] == '.' && oldData->Name[1] == '.')
-            j++;
-    }
-    for (; j < oldDirs->Count; j++) // first directories
-    {
-        CFileData* oldData = &oldDirs->At(j);
-        if (focusFirstNewItem || oldData->Selected || oldData->SizeValid || oldData->CutToClip ||
-            oldData->IconOverlayIndex != ICONOVERLAYINDEX_NOTUSED)
+        CFilesArray* olds = part == 0 ? oldDirs : oldFiles;
+        CFilesArray* news = part == 0 ? Dirs : Files;
+        auto isUpDir = [](CFilesArray* a) {
+            return a->Count > 0 && a->At(0).NameLen == 2 && a->At(0).Name[0] == '.' && a->At(0).Name[1] == '.';
+        };
+        PaneMergeSequence seq;
+        seq.oldCount = olds->Count;
+        seq.newCount = news->Count;
+        seq.oldStart = part == 0 && isUpDir(olds) ? 1 : 0;
+        seq.newStart = part == 0 && isUpDir(news) ? 1 : 0;
+        seq.carries = [olds, part](int j) {
+            const CFileData& d = olds->At(j);
+            return d.Selected || (part == 0 && d.SizeValid) || d.CutToClip || d.IconOverlayIndex != ICONOVERLAYINDEX_NOTUSED;
+        };
+        seq.newLessOldIgnCase = [olds, news](int n, int o) { return LessNameExtIgnCase(news->At(n), olds->At(o), FALSE) != FALSE; };
+        seq.oldLessNewIgnCase = [olds, news](int o, int n) { return LessNameExtIgnCase(olds->At(o), news->At(n), FALSE) != FALSE; };
+        seq.newLessOldExact = [olds, news](int n, int o) { return LessNameExt(news->At(n), olds->At(o), FALSE) != FALSE; };
+        seq.oldLessNewExact = [olds, news](int o, int n) { return LessNameExt(olds->At(o), news->At(n), FALSE) != FALSE; };
+        if (part == 1) // on disk, temporary files are not "the new item" (they disappear at once)
+            seq.focusable = [this, news](int n) { return !Is(ptDisk) || (news->At(n).Attr & FILE_ATTRIBUTE_TEMPORARY) == 0; };
+        const PaneMergeResult merged = PaneMergeListings(seq, caseSensitive != FALSE, lookingForNewItem);
+        for (int j = 0; j < olds->Count; j++)
         {
-            while (i < Dirs->Count)
+            const int n = merged.newOfOld[j];
+            if (n < 0)
+                continue;
+            CFileData* oldData = &olds->At(j);
+            CFileData* newData = &news->At(n);
+            if (oldData->Selected)
+                SetSel(TRUE, newData);
+            if (part == 0)
             {
-                CFileData* newData = &Dirs->At(i);
-                if (!LessNameExtIgnCase(*newData, *oldData, FALSE)) // new >= old
-                {
-                    if (LessNameExtIgnCase(*oldData, *newData, FALSE))
-                        break; // new > old -> new != old
-                    else       // new == old
-                    {
-                        // we look for an exact match between otherwise identical names
-                        int ii = i;
-                        BOOL exactMatch = FALSE; // TRUE if the old and new name match case sensitive
-                        while (ii < Dirs->Count)
-                        {
-                            CFileData* newData2 = &Dirs->At(ii);
-                            if (!LessNameExt(*newData2, *oldData, FALSE)) // new >= old
-                            {
-                                if (!LessNameExt(*oldData, *newData2, FALSE)) // old == new (exact) - we prefer exact match over case insensitive match
-                                {
-                                    exactMatch = TRUE;
-                                    if (ii > i) // we skipped at least one item (it was smaller than the searched old item)
-                                    {
-                                        if (focusFirstNewItem) // found a new item
-                                        {
-                                            // NextFocusNameW is consumed wide-first a few lines below
-                                            // (exact match, no CP_ACP collisions); Name is already the exact wide
-                                            // form, not just a narrow fallback.
-                                            NextFocusNameW = newData->Name;
-                                            firstNewItemIsDir = 1 /* is directory */;
-                                            focusFirstNewItem = FALSE;
-                                        }
-                                        i = ii;
-                                        newData = newData2;
-                                    }
-                                }
-                                break; // in any case, we end the search for exact match
-                            }
-                            ii++;
-                        }
-
-                        if (!caseSensitive || exactMatch)
-                        {
-                            // we transfer values from the old item to the new one
-                            if (oldData->Selected)
-                                SetSel(TRUE, newData);
-                            newData->SizeValid = oldData->SizeValid;
-                            if (newData->SizeValid)
-                                newData->Size = oldData->Size;
-                            newData->CutToClip = oldData->CutToClip;
-                            newData->IconOverlayIndex = oldData->IconOverlayIndex;
-                        }
-                        i++;
-                        break;
-                    }
-                }
-                else // new < old
-                {
-                    if (focusFirstNewItem) // found a new item
-                    {
-                        NextFocusNameW = newData->Name;
-                        firstNewItemIsDir = 1 /* is directory */;
-                        focusFirstNewItem = FALSE;
-                    }
-                }
-                i++;
+                newData->SizeValid = oldData->SizeValid;
+                if (newData->SizeValid)
+                    newData->Size = oldData->Size;
             }
-            if (i >= Dirs->Count)
-                break; // end of searching for selected items
+            newData->CutToClip = oldData->CutToClip;
+            newData->IconOverlayIndex = oldData->IconOverlayIndex;
         }
-    }
-    if (focusFirstNewItem && i == Dirs->Count - 1) // found a new item
-    {
-        NextFocusNameW = Dirs->At(i).Name;
-        firstNewItemIsDir = 1 /* is directory */;
-        focusFirstNewItem = FALSE;
-    }
-
-    i = 0;
-    for (j = 0; j < oldFiles->Count; j++) // after directories also files
-    {
-        CFileData* oldData = &oldFiles->At(j);
-        if (focusFirstNewItem || oldData->Selected || oldData->CutToClip ||
-            oldData->IconOverlayIndex != ICONOVERLAYINDEX_NOTUSED)
+        if (merged.firstNew >= 0)
         {
-            while (i < Files->Count)
-            {
-                CFileData* newData = &Files->At(i);
-                if (!LessNameExtIgnCase(*newData, *oldData, FALSE)) // new >= old
-                {
-                    if (LessNameExtIgnCase(*oldData, *newData, FALSE))
-                        break; // new > old -> new != old
-                    else       // new == old (ign. case)
-                    {
-                        // look for an exact match between otherwise identical names
-                        int ii = i;
-                        BOOL exactMatch = FALSE; // TRUE if the old and new name match case sensitive
-                        while (ii < Files->Count)
-                        {
-                            CFileData* newData2 = &Files->At(ii);
-                            if (!LessNameExt(*newData2, *oldData, FALSE)) // new >= old
-                            {
-                                if (!LessNameExt(*oldData, *newData2, FALSE)) // old == new (exact) - we prefer exact match over case insensitive match
-                                {
-                                    exactMatch = TRUE;
-                                    if (ii > i) // we skipped at least one item (it was smaller than the searched old item)
-                                    {
-                                        if (focusFirstNewItem) // found a new item
-                                        {
-                                            if (!Is(ptDisk) || (newData->Attr & FILE_ATTRIBUTE_TEMPORARY) == 0) // on disk, we ignore tmp files (they disappear immediately)
-                                            {
-                                                NextFocusNameW = newData->Name;
-                                                firstNewItemIsDir = 0 /* is file */;
-                                            }
-                                            focusFirstNewItem = FALSE;
-                                        }
-                                        i = ii;
-                                        newData = newData2;
-                                    }
-                                }
-                                break; // in any case, we end the search for exact match
-                            }
-                            ii++;
-                        }
-
-                        if (!caseSensitive || exactMatch)
-                        {
-                            // we transfer values from the old item to the new one
-                            if (oldData->Selected)
-                                SetSel(TRUE, newData);
-                            newData->CutToClip = oldData->CutToClip;
-                            newData->IconOverlayIndex = oldData->IconOverlayIndex;
-                        }
-                        i++;
-                        break;
-                    }
-                }
-                else // new < old
-                {
-                    if (focusFirstNewItem) // found a new item
-                    {
-                        if (!Is(ptDisk) || (newData->Attr & FILE_ATTRIBUTE_TEMPORARY) == 0) // on disk, we ignore tmp files (they disappear immediately)
-                        {
-                            NextFocusNameW = newData->Name;
-                            firstNewItemIsDir = 0 /* is file */;
-                        }
-                        focusFirstNewItem = FALSE;
-                    }
-                }
-                i++;
-            }
-            if (i >= Files->Count)
-                break; // end of searching for selected items
+            NextFocusNameW = news->At(merged.firstNew).Name;
+            firstNewItemIsDir = part == 0 ? 1 /* is directory */ : 0 /* is file */;
         }
-    }
-    if (focusFirstNewItem && i == Files->Count - 1) // found a new item
-    {
-        if (!Is(ptDisk) || (Files->At(i).Attr & FILE_ATTRIBUTE_TEMPORARY) == 0) //  on disk, we ignore tmp files (they disappear immediately)
-        {
-            NextFocusNameW = Files->At(i).Name;
-            firstNewItemIsDir = 0 /* is file */;
-        }
-        focusFirstNewItem = FALSE;
     }
 
     // return to the user-selected sorting
@@ -2867,79 +2301,44 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
     {
         MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
 
-        std::wstring nextFocusName = NextFocusNameW;
-        size_t begin = 0;
-        while (begin < nextFocusName.size() && nextFocusName[begin] <= L' ')
-            begin++;
-        size_t end = nextFocusName.size();
-        while (end > begin && nextFocusName[end - 1] <= L' ')
-            end--;
-        nextFocusName = nextFocusName.substr(begin, end - begin);
-
-        int found = -1;
-        for (i = 0; i < count; i++)
+        // common/PaneRefresh.h: the name trimmed, the exact name first, else the first equal but for
+        // case, of the first new item's kind
+        const int dirCount = Dirs->Count;
+        const int found = PaneFindFocusName(
+            NextFocusNameW, firstNewItemIsDir, count, dirCount,
+            [this, dirCount](int n) { return std::wstring(n < dirCount ? Dirs->At(n).Name : Files->At(n - dirCount).Name); },
+            [](const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; });
+        if (found != -1)
         {
-            CFileData* f = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-            const wchar_t* itemNameW = f->Name;
-            if ((int)wcslen(itemNameW) == (int)nextFocusName.size() &&
-                _wcsicmp(itemNameW, nextFocusName.c_str()) == 0 &&
-                (firstNewItemIsDir == -1 /* we don't know what it is */ ||
-                 firstNewItemIsDir == 0 /* is file */ && i >= Dirs->Count ||
-                 firstNewItemIsDir == 1 /* is directory */ && i < Dirs->Count))
-            {
-                foundFocus = TRUE;
-                ensureFocusIndexVisible = TRUE;
-                wholeItemVisible = TRUE;
-                if (wcscmp(itemNameW, nextFocusName.c_str()) == 0)
-                {
-                    focusIndex = i;
-                    break;
-                }
-                if (found == -1)
-                    found = i;
-            }
-        }
-        if (i == count && found != -1)
+            foundFocus = TRUE;
+            ensureFocusIndexVisible = TRUE;
+            wholeItemVisible = TRUE;
             focusIndex = found;
+        }
         NextFocusNameW.clear();
     }
 
     // first, we search for the old focus in the new listing (according to the case-sensitivity of the current listing)
     if (!foundFocus && focusData.Name != NULL)
     {
-        if (focusIsDir)
+        // common/PaneRefresh.h: the first item of its kind with its name (exact on a case-sensitive
+        // listing), compared as wide names
+        const int dirCount = Dirs->Count;
+        const int found = PaneFindOldCaret(
+            std::wstring(focusData.Name, focusData.NameLen), focusIsDir != FALSE, dirCount + Files->Count, dirCount,
+            [this, dirCount](int n) {
+                const CFileData& d = n < dirCount ? Dirs->At(n) : Files->At(n - dirCount);
+                return std::wstring(d.Name, d.NameLen);
+            },
+            [](const std::wstring& a, const std::wstring& b) {
+                return StrICmpExW(a.c_str(), (int)a.size(), b.c_str(), (int)b.size()) == 0;
+            },
+            caseSensitive != FALSE);
+        count = focusIsDir ? dirCount : Files->Count;
+        if (found != -1)
         {
-            count = Dirs->Count;
-            for (i = 0; i < count; i++)
-            {
-                CFileData* d2 = &Dirs->At(i);
-                // wide: ANSI compare first (cheap), wide compare to confirm - two
-                // different names outside the code page share one '?'-mirror, so the mirror
-                // alone could re-focus the wrong item after a refresh (same idiom as
-                // files_window_copy_move.cpp/main_window_commands_help.cpp).
-                if (StrICmpExW(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0 &&
-                    (!caseSensitive || StrCmpExW(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0))
-                {
-                    focusIndex = i;
-                    foundFocus = TRUE;
-                    break;
-                }
-            }
-        }
-        else
-        {
-            count = Files->Count;
-            for (i = 0; i < count; i++)
-            {
-                CFileData* d2 = &Files->At(i);
-                if (StrICmpExW(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0 &&
-                    (!caseSensitive || StrCmpExW(d2->Name, d2->NameLen, focusData.Name, focusData.NameLen) == 0))
-                {
-                    focusIndex = Dirs->Count + i;
-                    foundFocus = TRUE;
-                    break;
-                }
-            }
+            focusIndex = found;
+            foundFocus = TRUE;
         }
     }
 
@@ -2977,36 +2376,16 @@ void CFilesWindow::RefreshDirectory(BOOL probablyUselessRefresh, BOOL forceReloa
 
         if (focusData.Name != NULL) // we should search for the focus
         {
-            if (focusIsDir)
-            {
-                i = 0;
-                count = Dirs->Count;
-                if (count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0)
-                    i = 1; // we must skip "..", it's not sorted
-                for (; i < count; i++)
-                {
-                    CFileData* d2 = &Dirs->At(i);
-                    if (!lessDirs(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
-                    {
-                        focusIndex = i;
-                        break;
-                    }
-                }
-            }
-            else
-            {
-                count = Files->Count;
-                for (i = 0; i < count; i++)
-                {
-                    CFileData* d2 = &Files->At(i);
-                    if (!lessFiles(*d2, focusData, ReverseSort)) // due to sorting, it will be TRUE only on the first larger item
-                    {
-                        focusIndex = Dirs->Count + i;
-                        break;
-                    }
-                }
-                count += Dirs->Count;
-            }
+            // common/PaneRefresh.h: the first item of its kind not less than it (".." skipped, it is
+            // not sorted); none larger keeps the old index
+            const int dirCount = Dirs->Count;
+            const bool upDir = dirCount > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0;
+            focusIndex = PaneNeighbourCaret(focusIsDir != FALSE, focusIndex, dirCount + Files->Count, dirCount, upDir,
+                                            [&](int n) {
+                                                return (focusIsDir ? lessDirs(Dirs->At(n), focusData, ReverseSort)
+                                                                   : lessFiles(Files->At(n - dirCount), focusData, ReverseSort)) != FALSE;
+                                            });
+            count = focusIsDir ? dirCount : dirCount + Files->Count;
         }
         MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
         if (focusIndex >= count)
@@ -3088,24 +2467,14 @@ void CFilesWindow::SetQuickSearchCaretPos()
     const std::wstring formattedFileName = AlterFileNameW(file->Name, Configuration.FileNameFormat, 0,
                                                            FocusedIndex < Dirs->Count);
 
-    int qsLen = (int)QuickSearch.size();
-    int preLen = isDir && !Configuration.SortDirsByExt ? file->NameLen : (int)(file->Ext - file->Name);
-    const wchar_t* ss;
-    BOOL ext = FALSE;
-    int offset = 0;
-    if ((!isDir || Configuration.SortDirsByExt) && GetViewMode() == vmDetailed &&
-        IsExtensionInSeparateColumn() && file->Ext[0] != 0 && file->Ext > file->Name + 1 && // exception for names like ".htaccess", they are shown in the Name column even though they are extensions
-        qsLen >= preLen)
-    {
-        ss = formattedFileName.c_str() + preLen;
-        qsLen -= preLen;
-        offset = Columns[0].Width + 4 - (3 + GetIconSizePx(ICONSIZE_16));
-        ext = TRUE;
-    }
-    else
-    {
-        ss = formattedFileName.c_str();
-    }
+    // what to measure: the covered part of the name, or of the extension in its own column
+    // (common/PaneQuickSearch.h, shared with the Qt panes)
+    const PaneQuickSearchCaretText measured = PaneQuickSearchCaretMeasure(
+        isDir != 0, Configuration.SortDirsByExt != FALSE, GetViewMode() == vmDetailed, IsExtensionInSeparateColumn() != FALSE,
+        file->NameLen, (int)(file->Ext - file->Name), file->Ext[0] != 0, (int)QuickSearch.size(), Columns[0].Width,
+        GetIconSizePx(ICONSIZE_16));
+    const wchar_t* ss = formattedFileName.c_str() + measured.from;
+    int qsLen = measured.count;
 
     HDC hDC = ListBox->HPrivateDC;
     HFONT hOldFont;
@@ -3126,13 +2495,10 @@ void CFilesWindow::SetQuickSearchCaretPos()
         case vmBrief:
         case vmDetailed:
         {
-            x = r.left + 3 + GetIconSizePx(ICONSIZE_16) + s.cx + offset;
+            // after the text, within a narrowed Name column, scrolled (common/PaneQuickSearch.h)
+            x = PaneQuickSearchCaretX(r.left, GetIconSizePx(ICONSIZE_16), s.cx, measured, GetViewMode() == vmDetailed,
+                                      Columns[0].Width, ListBox->XOffset);
             y = r.top + 2;
-            // if the column width is manually limited, we ensure that
-            // the caret doesn't go beyond the limit; otherwise, it would spill into other columns
-            if (GetViewMode() == vmDetailed && !ext && x >= (int)Columns[0].Width)
-                x = Columns[0].Width - 3;
-            x -= ListBox->XOffset;
             break;
         }
 
@@ -3145,7 +2511,6 @@ void CFilesWindow::SetQuickSearchCaretPos()
             {
                 iconH = 3 + ListBox->ThumbnailHeight + 2;
             }
-            iconH += 3 + 2 - 1;
 
             // ATTENTION: keep in sync with CFilesBox::GetIndex
             wchar_t buff[1024];                           // target buffer for strings
@@ -3161,10 +2526,8 @@ void CFilesWindow::SetQuickSearchCaretPos()
                       out2, &out2Len, &out2Width);
             //maxWidth += 4;
 
-            if (s.cx > out1Width)
-                s.cx = out1Width;
-            x = r.left + (ListBox->ItemWidth - out1Width) / 2 + s.cx - 1;
-            y = r.top + iconH;
+            // after the match in the first line (common/PaneQuickSearch.h, shared with the Qt frontend)
+            PaneIconsQuickSearchCaret(r.left, r.top, ListBox->ItemWidth, iconH, out1Width, s.cx, x, y);
             break;
         }
 
@@ -3187,17 +2550,9 @@ void CFilesWindow::SetQuickSearchCaretPos()
                 visibleLines++;
             if (!texts.DateTime.empty())
                 visibleLines++;
-            int textH = visibleLines * FontCharHeight + 4;
-
-            int iconW = GetIconSizePx(ICONSIZE_48);
-            int iconH = GetIconSizePx(ICONSIZE_48);
-
-            if (s.cx > maxTextWidth)
-                s.cx = maxTextWidth;
-
-            x = r.left + iconW + 7 + s.cx;
-            y = r.top + (iconH - textH) / 2 + 6;
-
+            // after the match in the name (common/PaneQuickSearch.h, shared with the Qt frontend)
+            PaneTilesQuickSearchCaret(r.left, r.top, GetIconSizePx(ICONSIZE_48), maxTextWidth, FontCharHeight, visibleLines, s.cx,
+                                      x, y);
             break;
         }
 
@@ -3228,9 +2583,9 @@ void CFilesWindow::RefreshForConfig()
     }
 
     // hard refresh
-    HANDLES(EnterCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Enter();
     int t1 = MyTimeCounter++;
-    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Leave();
     SendMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
 }
 

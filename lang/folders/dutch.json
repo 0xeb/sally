@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\folders.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Mappen", "translated": true},
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Blader door mappen zoals Bureaublad, Configuratiescherm, Prullenbak, enz.", "translated": true},
+    "IDS_DRIVEMENUTEXT": {"text": "'\tBureaublad", "translated": true}
+  }
+}

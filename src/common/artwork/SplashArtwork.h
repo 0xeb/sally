@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <algorithm>
@@ -34,9 +35,6 @@ namespace Sally::Artwork
                 (std::max)(1, px(8)), px(6)};
     }
 
-    // This adapter accepts only our single embedded PNG contract, not arbitrary SVG.
-    // Decode into owned storage and validate chunk framing before the legacy PNG
-    // decoder, whose callback assumes every requested byte exists in its input.
     inline bool EmbeddedPng(std::string_view svg, std::vector<unsigned char>& output)
     {
         constexpr std::string_view prefix = "data:image/png;base64,";
@@ -117,4 +115,4 @@ namespace Sally::Artwork
         output.swap(decoded);
         return true;
     }
-} // namespace Sally::Artwork
+}

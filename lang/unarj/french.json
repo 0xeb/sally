@@ -1,0 +1,127 @@
+{
+  "format": "sally-lang/1",
+  "module": "unarj",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\unarj.atp", "textVersion": "1.21", "version": "1,2,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnARJ", "translated": true},
+    "IDS_LOWMEM": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_ARCEOF": {"text": "La fin de l'archive a été atteinte avant d'avoir pu extraire les données.", "translated": true},
+    "IDS_BADDATA": {"text": "L'archive est corrompue.", "translated": true},
+    "IDS_BADARC": {"text": "L'archive utilise un format inconnu, ou n'est pas une archive ARJ valide.", "translated": true},
+    "IDS_ERROPENARC": {"text": "Impossible d'ouvrir l'archive.", "translated": true},
+    "IDS_UNKNOWN": {"text": "Une erreur inconnue s'est produite.", "translated": true},
+    "IDS_ERRACCESSARC": {"text": "Impossible d'accéder au fichier archive.", "translated": true},
+    "IDS_ARJARCHIVES": {"text": "Fichiers d'Archives ARJ (*.A*)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Sélectionnez le fichier archive", "translated": true},
+    "IDS_CRC": {"text": "Erreur au sein des données compressées. Le CRC ne correspond pas.", "translated": true},
+    "IDS_LIST": {"text": "Impossible d'ajouter une entrée parmi la liste des fichiers de l'archive.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Décompression de l'archive ARJ - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "préparation des données et création des dossiers...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "décompression...", "translated": true},
+    "IDS_EXTRACTING": {"text": "décompression de: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Impossible d'obtenir un pointeur sur le fichier: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Impossible d'écrire dans le fichier:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Impossible d'écrire dans le fichier: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "L'opération ne peut pas être achevée en raison d'un nom de chemin trop long.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "L'opération ne peut pas être achevée en raison d'un masque trop long.", "translated": true},
+    "IDS_VERSION": {"text": "La version de compression du fichier est inconnue.", "translated": true},
+    "IDS_TYPE": {"text": "Le type de compression du fichier est inconnu.", "translated": true},
+    "IDS_METHOD": {"text": "Le fichier a été compressé avec une méthode non prise en charge par le module UnARJ.", "translated": true},
+    "IDS_ENCRYPT": {"text": "Désolé, les fichiers chiffrés ne sont pas pris en charge.", "translated": true},
+    "IDS_BADVOL": {"text": "Volume invalide ou structure de l'archive inconnue.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Nous sommes désolés, votre version du module a expiré. Veuillez consulter notre site Web pour obtenir une mise à jour.",
+      "translated": true
+    },
+    "IDS_NOTFOUND": {"text": "Fichier non trouvé.", "translated": true},
+    "IDS_ERROR": {"text": "Erreur", "translated": true},
+    "IDS_ALLFILES": {"text": "Tous les fichiers (*.*)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Parcourir et extraire le contenu d'archives ARJ.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Palette de commandes", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Volume suivant de l'archive",
+      "translated": true,
+      "size": [258, 110],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Veuillez insérer le disque contenant le volume suivant de l'archive, ou sélectionnez le fichier approprié à partir d'un autre emplacement.\n\nPuis appuyez sur OK pour continuer.",
+          "translated": true,
+          "rect": [12, 9, 234, 32]
+        },
+        "IDC_STATIC_2": {"text": "Volume précédent:", "translated": true, "rect": [12, 48, 66, 8]},
+        "IDC_PREVVOL": {"text": "", "translated": true, "rect": [79, 48, 167, 12]},
+        "IDC_STATIC_3": {"text": "&Volume suivant:", "translated": true, "rect": [12, 62, 56, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 72, 219, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [234, 72, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [72, 91, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [135, 91, 50, 14]}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Erreur",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nom:", "translated": true},
+        "IDS_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Erreur:", "translated": true},
+        "IDC_STATIC_3": {
+          "text": "Ce fichier ne peut pas être extrait, car il est partiellement contenu au sein d'un volume précédent. Pour extraire ce fichier, commencez par le volume contenant sa première partie.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "&Ne plus afficher ce message à l'avenir.", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuration de UnARJ",
+      "translated": true,
+      "size": [286, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "la décompression.", "translated": true},
+        "IDC_SKIPCONTINUED": {
+          "text": "&Ignorer automatiquement les fichiers issus d'un volume précédent lors de",
+          "translated": true,
+          "rect": [12, 10, 263, 12]
+        },
+        "IDC_STATIC_2": {"text": "ne peut être listé.", "translated": true},
+        "IDC_NOVOLATTENTION": {
+          "text": "&Ne pas afficher d'avertissement lorsque l'ensemble du contenu de l'archive",
+          "translated": true,
+          "rect": [12, 32, 263, 12]
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 274, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [90, 66, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [145, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnARJ - Avertissement",
+      "translated": true,
+      "size": [223, 107],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Impossible de lister (et afficher) l'ensemble des fichiers contenus dans cette archive multi-volumes, car certains volumes n'ont pas été trouvés.",
+          "translated": true,
+          "rect": [11, 10, 204, 24]
+        },
+        "IDC_STATIC_2": {
+          "text": "Pour lister l'intégralité des fichiers contenus dans l'archive, copiez l'ensemble de ses volumes dans le même dossier.",
+          "translated": true,
+          "rect": [11, 41, 202, 16]
+        },
+        "IDC_DONTSHOW": {"text": "&Ne plus afficher ce message à l'avenir", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [5, 83, 213, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [163, 89, 50, 14]}
+      }
+    }
+  }
+}

@@ -200,7 +200,7 @@ UCRC crctable[UCHAR_MAX + 1];
 WORD get_word()
 {
     CALL_STACK_MESSAGE_NONE
-    WORD ret = *(WORD*)get_ptr;
+    WORD ret = WORD(get_ptr[0]) | (WORD(get_ptr[1]) << 8);
     get_ptr += 2;
     return ret;
 }
@@ -209,7 +209,8 @@ DWORD
 get_dword()
 {
     CALL_STACK_MESSAGE_NONE
-    DWORD ret = *(DWORD*)get_ptr;
+    DWORD ret = DWORD(get_ptr[0]) | (DWORD(get_ptr[1]) << 8) |
+                (DWORD(get_ptr[2]) << 16) | (DWORD(get_ptr[3]) << 24);
     get_ptr += 4;
     return ret;
 }
@@ -449,12 +450,12 @@ int ReadHeader(BOOL first, CARJHeaderData* headerData)
     get_byte();
     DWORD dateTime = get_dword();
     FILETIME ft;
-    if (!DosDateTimeToFileTime(HIWORD(dateTime),
+    if (!SalDosDateTimeToFileTime(HIWORD(dateTime),
                                LOWORD(dateTime), &ft))
     {
-        SystemTimeToFileTime(&MinTime, &ft);
+        SalSystemTimeToFileTime(&MinTime, &ft);
     }
-    LocalFileTimeToFileTime(&ft, &headerData->Time);
+    SalLocalFileTimeToFileTime(&ft, &headerData->Time);
     headerData->CompSize = compsize = get_dword();
     headerData->Size = origsize = get_dword();
     file_crc = get_dword();
@@ -568,7 +569,7 @@ void OpenArcFile()
     CALL_STACK_MESSAGE1("OpenArcFile()");
     while (1)
     {
-        ArcFile = CreateFileW(ArcName.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+        ArcFile = gFileSystem->CreateFile(ArcName.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                               FILE_FLAG_SEQUENTIAL_SCAN, NULL);
         if (ArcFile != INVALID_HANDLE_VALUE)
             break; // ok
@@ -577,12 +578,12 @@ void OpenArcFile()
     }
     while (1)
     {
-        ArcFileSize = GetFileSize(ArcFile, NULL);
+        ArcFileSize = SalGetFileSizeCompat(ArcFile, NULL);
         if (ArcFileSize != 0xFFFFFFFF)
             break; // ok   // there used to be a test for 0xFFFFFFF here, which is not -1
         if (!ErrorProc(AE_ACCESS, EF_RETRY))
         {
-            CloseHandle(ArcFile);
+            gFileSystem->CloseFileHandle(ArcFile);
             ArcFile = INVALID_HANDLE_VALUE;
             throw 0;
         }
@@ -603,7 +604,7 @@ void SafeSeek(DWORD position)
     CALL_STACK_MESSAGE2("SafeSeek(0x%X)", position);
     while (1)
     {
-        if (SetFilePointer(ArcFile, position, NULL, FILE_BEGIN) != 0xFFFFFFFF)
+        if (SalSetFilePointerCompat(ArcFile, position, NULL, FILE_BEGIN) != 0xFFFFFFFF)
             break;
         if (!ErrorProc(AE_ACCESS, EF_RETRY))
             throw 0;
@@ -630,7 +631,7 @@ void __fastcall FillInputBuffer()
     DWORD read;
     while (1)
     {
-        if (ReadFile(ArcFile, InputBuffer, toRead, &read, NULL) && toRead == read)
+        if (gFileSystem->ReadFromHandle(ArcFile, InputBuffer, toRead, &read).success && toRead == read)
             break; //sucess
         if (!ErrorProc(AE_ACCESS, EF_RETRY))
             throw 0;
@@ -685,7 +686,7 @@ void Read(void* buffer, DWORD size)
         DWORD read;
         while (1)
         {
-            if (ReadFile(ArcFile, (char*)buffer + i, size, &read, NULL) && size == read)
+            if (gFileSystem->ReadFromHandle(ArcFile, (char*)buffer + i, size, &read).success && size == read)
                 break; //sucess
             if (!ErrorProc(AE_ACCESS, EF_RETRY))
                 throw 0;
@@ -699,7 +700,7 @@ void Read(void* buffer, DWORD size)
 void NextVolume(BOOL forceQuestion)
 {
     CALL_STACK_MESSAGE2("NextVolume(%d)", forceQuestion);
-    CloseHandle(ArcFile);
+    gFileSystem->CloseFileHandle(ArcFile);
     ArcFile = INVALID_HANDLE_VALUE;
 
     const size_t slash = ArcName.find_last_of(L'\\');
@@ -767,7 +768,7 @@ ARJOpenArchive(CARJOpenData* openData)
         dummy;
         if (ArcFile != INVALID_HANDLE_VALUE)
         {
-            CloseHandle(ArcFile);
+            gFileSystem->CloseFileHandle(ArcFile);
             ArcFile = INVALID_HANDLE_VALUE;
         }
         ArchiveVolumeProc = NULL;
@@ -782,7 +783,7 @@ ARJCloseArchive()
     ArchiveVolumeProc = NULL;
     if (ArcFile != INVALID_HANDLE_VALUE)
     {
-        CloseHandle(ArcFile);
+        gFileSystem->CloseFileHandle(ArcFile);
         ArcFile = INVALID_HANDLE_VALUE;
     }
     return TRUE;

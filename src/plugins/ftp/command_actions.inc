@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 FTP_CONTEXT(IDD_CFGDEFAULTS, L"configuration.defaults", 50000)
 FTP_CONTEXT(IDD_CONNECT, L"connection", 50002)
 FTP_CONTEXT(IDD_CONNECTADVANCED, L"connection.advanced", 50010)

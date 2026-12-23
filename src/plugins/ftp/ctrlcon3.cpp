@@ -188,7 +188,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                         resetCurrentTransferModeCache);
 
     parent = FindPopupParent(parent);
-    DWORD startTime = GetTickCount(); // start time of the operation
+    DWORD startTime = SalGetTickCount(); // start time of the operation
     if (canRetry != NULL)
         *canRetry = FALSE;
     if (retryMessage != NULL)
@@ -254,17 +254,17 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
     if (serverTimeout < 1000)
         serverTimeout = 1000; // at least one second
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID; // log UID of this connection
     BOOL auxCanSendOOBData = CanSendOOBData;
     BOOL handleKeepAlive = KeepAliveMode != kamForbidden; // TRUE if keep-alive is not handled at a higher level (it must be handled here)
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (handleKeepAlive)
     {
         // wait for the keep-alive command to finish (if it is in progress) + set
         // keep-alive to 'kamForbidden' (a normal command is running)
-        DWORD waitTime = GetTickCount() - startTime;
+        DWORD waitTime = SalGetTickCount() - startTime;
         WaitForEndOfKeepAlive(parent, waitTime < (DWORD)waitWndTime ? waitWndTime - waitTime : 0);
     }
 
@@ -302,7 +302,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
             if (aborting && auxCanSendOOBData)
             {
                 // notify the server about the abort (see RFC 959 - sending the ABOR command)
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 if (Socket != INVALID_SOCKET &&
                     BytesToWriteCount == 0) // "always true" (all data should have been sent)
                 {
@@ -321,7 +321,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                                 TRACE_E(LOW_MEMORY);
                             }
                         }
-                        DWORD err = WSAGetLastError();
+                        DWORD err = SalSocketLastError();
                         LogControlDiagnostic(logUID, L"Unable to send TELNET-IP: error = %u (%d)\r\n", err, sentLen);
                     }
 
@@ -330,11 +330,11 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                     if (sentLen == 2 && // only if IAC+IP was sent successfully (otherwise it makes no sense)
                         (sentLen = send(Socket, "\xF2" /* DM */, 1, MSG_OOB)) != 1)
                     { // almost "always false", log the error; it might be useful for debugging problems
-                        DWORD err = WSAGetLastError();
+                        DWORD err = SalSocketLastError();
                         LogControlDiagnostic(logUID, L"Unable to send TELNET \"Synch\" signal: error = %u (%d)\r\n", err, sentLen);
                     }
                 }
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             }
 
             std::string unexpReply;
@@ -345,7 +345,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                 int replySize;
                 int replyCode;
 
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 while (ReadFTPReply(&reply, &replySize, &replyCode)) // as long as we have any server reply
                 {
                     if (!unexpReply.empty())
@@ -364,7 +364,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
 
                     SkipFTPReply(replySize);
                 }
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             }
 
             if (Write(!aborting ? ftpCmd : abortCommand.c_str(), -1, &error, &allBytesWritten))
@@ -377,7 +377,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                 Logs.LogServerMessage(logUID, !aborting ? logCmd : abortLogCommand.c_str(), -1,
                                       TextPolicy);
 
-                DWORD start = GetTickCount();
+                DWORD start = SalGetTickCount();
                 DWORD waitTime = start - startTime;
                 userIface->AfterWrite(aborting, waitTime < (DWORD)waitWndTime ? waitWndTime - waitTime : 0);
 
@@ -387,7 +387,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                     // wait for an event on the socket (server reply) or ESC
                     CControlConnectionSocketEvent event;
                     DWORD data1, data2;
-                    DWORD now = GetTickCount();
+                    DWORD now = SalGetTickCount();
                     if (now - start > (DWORD)serverTimeout)
                         now = start + (DWORD)serverTimeout;
                     WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -437,7 +437,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                         int replySize;
                         int replyCode;
 
-                        HANDLES(EnterCriticalSection(&SocketCritSect));
+                        SocketCritSect.Enter();
                         while (ReadFTPReply(&reply, &replySize, &replyCode)) // as long as we have any server reply
                         {
                             Logs.LogServerMessage(logUID, reply, replySize, TextPolicy);
@@ -537,7 +537,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                             }
                             SkipFTPReply(replySize);
                         }
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
 
                         if (event == ccsevClosed)
                         {
@@ -568,12 +568,12 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                     BOOL calledBeforeWaitingForFinish = FALSE;
                     BOOL useTimeout = FALSE;    // TRUE = use the 'serverTimeout2' timeout while waiting for the data connection to finish
                     int serverTimeout2 = 10000; // timeout for finishing the data connection when LIST returns an error or the connection has not been opened yet is 10 seconds
-                    DWORD start2 = GetTickCount();
+                    DWORD start2 = SalGetTickCount();
                     while (!userIface->CanFinishSending(*ftpReplyCode, &useTimeout))
                     {
                         if (!calledBeforeWaitingForFinish) // call only the first time
                         {
-                            DWORD waitTime2 = GetTickCount() - startTime;
+                            DWORD waitTime2 = SalGetTickCount() - startTime;
                             userIface->BeforeWaitingForFinish(*ftpReplyCode, &useTimeout);
                             calledBeforeWaitingForFinish = TRUE;
                         }
@@ -581,7 +581,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                         // wait for the user interface to close, for a timeout, or for ESC
                         CControlConnectionSocketEvent event;
                         DWORD data1, data2;
-                        DWORD now = GetTickCount();
+                        DWORD now = SalGetTickCount();
                         if (now - start2 > (DWORD)serverTimeout2)
                             now = start2 + (DWORD)serverTimeout2;
                         WaitForEventOrESC(parent, &event, &data1, &data2,
@@ -616,7 +616,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                     // check whether the control connection closed while finishing reading the data connection
                     if (!IsConnected())
                     {
-                        HANDLES(EnterCriticalSection(&EventCritSect));
+                        EventCritSect.Enter();
                         DWORD error2 = NO_ERROR;
                         int i;
                         for (i = 0; i < EventsUsedCount; i++) // check whether the ccsevClosed event is present
@@ -627,7 +627,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                                 break;
                             }
                         }
-                        HANDLES(LeaveCriticalSection(&EventCritSect));
+                        EventCritSect.Leave();
 
                         fatalErrorTextID = IDS_CONNECTIONLOSTERROR;
                         state = sfcsFatalError;
@@ -704,7 +704,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
 
                         if (!done)
                         {
-                            HANDLES(EnterCriticalSection(&SocketCritSect));
+                            SocketCritSect.Enter();
                             while (ReadFTPReply(&reply, &replySize, &replyCode)) // as long as we have any server reply
                             {
                                 Logs.LogServerMessage(logUID, reply, replySize, TextPolicy);
@@ -732,7 +732,7 @@ BOOL CControlConnectionSocket::SendFTPCommandInternal(HWND parent, const char* f
                                 }
                                 SkipFTPReply(replySize);
                             }
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                         }
 
                         if (event == ccsevClosed)
@@ -911,7 +911,7 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, std::string& p
     if (retryMessage != NULL)
         retryMessage->clear();
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL leaveSect = TRUE;
 
     if (!HaveWorkingPath || forceRefresh)
@@ -920,7 +920,7 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, std::string& p
         std::string logBuf;
         std::string reply;
 
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         leaveSect = FALSE;
 
         // determine the working directory on the server
@@ -934,7 +934,7 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, std::string& p
             const BOOL successfulReply = FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS;
             const BOOL validWorkingPath = !successfulReply ||
                                           FTPGetDirectoryFromReply(reply, parsedWorkingPath);
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             if (validWorkingPath)
             {
                 if (successfulReply)
@@ -947,7 +947,7 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, std::string& p
             else // fatal error, cannot determine the working directory; close the connection and return an error
             {
                 int logUID = LogUID; // log UID of this connection
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
 
                 CloseSocket(NULL); // close the socket (if it is open); the system will attempt a "graceful" shutdown (we will not learn the result)
                 Logs.SetIsConnected(logUID, IsConnected());
@@ -985,7 +985,7 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, std::string& p
         {
             leaveSect = FALSE;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         if (leaveSect)
             path.swap(result);
     }
@@ -995,17 +995,17 @@ BOOL CControlConnectionSocket::GetCurrentWorkingPath(HWND parent, std::string& p
 void CControlConnectionSocket::ResetWorkingPathCache()
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::ResetWorkingPathCache()");
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     HaveWorkingPath = FALSE;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CControlConnectionSocket::ResetCurrentTransferModeCache()
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::ResetCurrentTransferModeCache()");
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CurrentTransferMode = ctrmUnknown;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CControlConnectionSocket::SendChangeWorkingPath(BOOL notInPanel, BOOL leftPanel, HWND parent,
@@ -1124,9 +1124,9 @@ BOOL CControlConnectionSocket::SendChangeWorkingPath(BOOL notInPanel, BOOL leftP
             {
                 TRACE_E("CControlConnectionSocket::SendChangeWorkingPath(): unable to allocate command storage");
 
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 int logUID = LogUID; // log UID of this connection
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
 
                 CloseSocket(NULL); // close the socket (if it is open); the system will attempt a "graceful" shutdown (we will not learn the result)
                 Logs.SetIsConnected(logUID, IsConnected());
@@ -1152,9 +1152,9 @@ CControlConnectionSocket::GetFTPServerPathType(const char* path)
 {
     CALL_STACK_MESSAGE2("CControlConnectionSocket::GetFTPServerPathType(%s)", path);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CFTPServerPathType type = ::GetFTPServerPathType(ServerFirstReply.c_str(), ServerSystem.c_str(), path);
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return type;
 }
@@ -1163,9 +1163,9 @@ BOOL CControlConnectionSocket::IsServerSystem(const char* systemName)
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::IsServerSystem()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     const std::string_view sysName = FTPGetServerSystem(ServerSystem.c_str());
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return systemName != NULL && FtpEqualAsciiTokenNoCase(sysName, systemName);
 }
@@ -1321,7 +1321,7 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
     //               is either cached or accessible
     if (ret)
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         std::wstring hostTmp;
         const BOOL hostReady = FtpStoreWideText(Host.c_str(), hostTmp);
         unsigned short portTmp = Port;
@@ -1332,8 +1332,8 @@ BOOL CControlConnectionSocket::ChangeWorkingPath(BOOL notInPanel, BOOL leftPanel
         BOOL isFTPS = EncryptControlConnection == 1;
         int useListingsCacheAux = UseListingsCache;
         BOOL resuscitateKeepAlive = (IsConnected() && KeepAliveEnabled && KeepAliveMode == kamNone); // if keep-alive has already turned off (revival time expired), we must restart it
-        KeepAliveStart = GetTickCount();                                                             // beware, it is not enough to do it simply; 'resuscitateKeepAlive' must be used
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        KeepAliveStart = SalGetTickCount();                                                             // beware, it is not enough to do it simply; 'resuscitateKeepAlive' must be used
+        SocketCritSect.Leave();
         if (!hostReady || !listCommandReady)
         {
             TRACE_E(LOW_MEMORY);
@@ -1637,15 +1637,15 @@ void CControlConnectionSocket::GiveConnectionToWorker(CFTPWorker* newWorker, HWN
             BOOL ok = newWorker->IsConnected();
             if (ok) // paranoid check: the connection might still drop between IsConnected() and SocketsThread->BeginSocketsSwap(), swapping would make no sense then
             {
-                HANDLES(EnterCriticalSection(&newWorker->WorkerCritSect));
+                newWorker->WorkerCritSect.Enter();
                 newWorker->SocketClosed = FALSE;      // the socket is no longer closed; we are taking over the socket from the panel
                 newWorker->ConnectAttemptNumber = 1;  // the connection is established, so this must be one
                 int workerLogUID = newWorker->LogUID; // log UID of this worker
                 newWorker->ErrorDescr.clear();        // start collecting error messages
-                HANDLES(LeaveCriticalSection(&newWorker->WorkerCritSect));
+                newWorker->WorkerCritSect.Leave();
 
-                HANDLES(EnterCriticalSection(&SocketCritSect));
-                HANDLES(EnterCriticalSection(&newWorker->SocketCritSect));
+                SocketCritSect.Enter();
+                newWorker->SocketCritSect.Enter();
 
                 // pass the worker information about the connection and the socket data
                 newWorker->ControlConnectionUID = UID;
@@ -1669,8 +1669,8 @@ void CControlConnectionSocket::GiveConnectionToWorker(CFTPWorker* newWorker, HWN
                 ReadBytesAllocatedSize = 0;
                 int logUID = LogUID; // log UID of this connection
 
-                HANDLES(LeaveCriticalSection(&newWorker->SocketCritSect));
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                newWorker->SocketCritSect.Leave();
+                SocketCritSect.Leave();
 
                 ResetBuffersAndEvents(); // clear the event queue (it should contain only ccsevNewBytesRead)
 
@@ -1707,14 +1707,14 @@ void CControlConnectionSocket::GetConnectionFromWorker(CFTPWorker* workerWithCon
         BOOL ok = IsConnected();
         if (ok) // paranoid check: the connection might still drop between workerWithCon->IsConnected() and SocketsThread->BeginSocketsSwap(); swapping would make no sense then
         {
-            HANDLES(EnterCriticalSection(&workerWithCon->WorkerCritSect));
+            workerWithCon->WorkerCritSect.Enter();
             workerWithCon->SocketClosed = TRUE;       // the socket is no longer open; we are taking over the closed socket from the panel
             int workerLogUID = workerWithCon->LogUID; // log UID of this worker
             workerWithCon->ErrorDescr.clear();        // handing over the connection is not an error
-            HANDLES(LeaveCriticalSection(&workerWithCon->WorkerCritSect));
+            workerWithCon->WorkerCritSect.Leave();
 
-            HANDLES(EnterCriticalSection(&SocketCritSect));
-            HANDLES(EnterCriticalSection(&workerWithCon->SocketCritSect));
+            SocketCritSect.Enter();
+            workerWithCon->SocketCritSect.Enter();
 
             // take over from the worker the information about the connection and the socket data
             workerWithCon->ControlConnectionUID = -1;
@@ -1742,8 +1742,8 @@ void CControlConnectionSocket::GetConnectionFromWorker(CFTPWorker* workerWithCon
             ConnectionLostMsg.clear();
             int logUID = LogUID; // log UID of this connection
 
-            HANDLES(LeaveCriticalSection(&workerWithCon->SocketCritSect));
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            workerWithCon->SocketCritSect.Leave();
+            SocketCritSect.Leave();
 
             workerWithCon->ResetBuffersAndEvents(); // clear the event queue (it should contain only ccsevNewBytesRead)
 
@@ -1776,8 +1776,8 @@ BOOL CControlConnectionSocket::GetUseListingsCache()
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::GetConnectionFromWorker()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = UseListingsCache;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }

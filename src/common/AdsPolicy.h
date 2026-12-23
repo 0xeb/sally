@@ -1,21 +1,13 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// ADS prompt/probe policy — pure decision functions shared by production
-// (files_window_copy_move.cpp) and the private tests. Promoted from the
-// former SALLY_PRIVATE_TESTS *ForTest forwarders.
-
 #pragma once
 
 #include <windows.h>
 #include <string.h>
 
-#include "lang/lang.rh" // IDB_IGNORE / IDB_IGNOREALL button ids
+#include "lang/lang.rh"
 
-// Whether an ADS probe error is worth reporting to the user. Preserves the
-// legacy exceptions: \\tsclient\* returns ERROR_INVALID_FUNCTION (no ADS on
-// RDP redirects), and network paths yield false positives with
-// ERROR_INVALID_PARAMETER / ERROR_NO_MORE_ITEMS.
 inline BOOL ShouldReportADSProbeError(const wchar_t* sourcePath, DWORD adsWinError, BOOL sourcePathIsNet)
 {
     if (adsWinError == NO_ERROR)
@@ -36,9 +28,6 @@ inline BOOL ShouldReportADSProbeError(const wchar_t* sourcePath, DWORD adsWinErr
     return TRUE;
 }
 
-// Normalizes a modal ADS read-error dialog response to the worker contract:
-// retry/cancel/ignore pass through; ignore-all sets the flag and degrades to
-// ignore; anything unknown degrades to ignore.
 inline int NormalizeADSReadErrorResponse(int res, BOOL* ignoreAll)
 {
     switch (res)

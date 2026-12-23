@@ -8,9 +8,6 @@
 namespace Sally::Diagnostics
 {
 
-// The operation an access violation reports in ExceptionInformation[0]: 0 for a read,
-// 1 for a write and 8 for a data-execution fault, which is also what a call through a
-// pointer into an unloaded module produces.
 inline const char* AccessViolationOperation(ULONG_PTR kind)
 {
     switch (kind)
@@ -26,4 +23,4 @@ inline const char* AccessViolationOperation(ULONG_PTR kind)
     }
 }
 
-} // namespace Sally::Diagnostics
+}

@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\portables.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}%d périphérique{|1|s} sélectionné{1:|1|s}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "Aucun périphérique", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "Périphériques portables", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "Gère les périphériques portables.", "translated": true}
+  }
+}

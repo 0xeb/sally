@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "A fájl nem nyitható meg.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Meghatározhatatlan hiba.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "CHM archívum kibontása", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Fájl kibontási hiba.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "A fájl nem kezelhető.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Kevés a memória.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "CHM fájlok böngészése és kibontása.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Ideiglenes mappa nem hozható létre.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Ideiglenes fájl nem törölhető.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Ismeretlen fájl formátum vagy nem érvényes CHM kép.\n\nHa biztos benne, hogy ez érvényes CHM kép, nyisson egy hibajegyet itt: https://github.com/0xeb/sally/issues és segítsen ezt a formátumot támogathatóvá tenni.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "A fájl nem nyitható meg.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Ideiglenes fájlok létrehozása nem sikerült.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "A fájl attribútuma nem állítható be.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "A mappa nem hozható létre: '%s'.", "translated": true},
+    "IDS_YES": {"text": "Igen", "translated": true},
+    "IDS_NO": {"text": "Nem", "translated": true},
+    "IDS_ERROR": {"text": "Hiba", "translated": true},
+    "IDS_WARNING": {"text": "Figyelem", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Belső plugin hiba.", "translated": true},
+    "IDS_READERROR": {"text": "Olvasási hiba", "translated": true},
+    "IDS_WRITEERROR": {"text": "Írási hiba", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Érvénytelen szám.", "translated": true},
+    "IDS_CANCELOPER": {"text": "művelet megszakítása, kérem várjon...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB Library Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

@@ -14,9 +14,6 @@ void AppendDeviceComponent(std::wstring& path, const wchar_t* name)
         return;
     if (*name == L'\\')
         ++name;
-    // The separator goes in whenever the path does not already end with one - including when the
-    // path is exactly the root, which is the whole point. pre-unicode added it before it looked at
-    // the component, so an empty component leaves a trailing separator; that is preserved here.
     if (!path.empty() && path.back() != L'\\')
         path.push_back(L'\\');
     path.append(name);
@@ -107,4 +104,4 @@ bool PathComposer::SetLeaf(const wchar_t* leaf)
     return true;
 }
 
-} // namespace wmobile
+}

@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2023 Open Salamander Authors
+// SPDX-FileCopyrightText: 2023 Open Salamander Authors
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -26,8 +26,8 @@ CDataConnectionBaseSocket::CDataConnectionBaseSocket(CFTPProxyForDataCon* proxyS
     NetEventLastError = NO_ERROR;
     SSLErrorOccured = SSLCONERR_NOERROR;
     ReceivedConnected = FALSE;
-    LastActivityTime = GetTickCount(); // we rely on the object being constructed before sending the transfer command (the command will have a shorter or equal timeout)
-    SocketCloseTime = GetTickCount();  // just to be safe, it should be overwritten before calling GetSocketCloseTime()
+    LastActivityTime = SalGetTickCount(); // we rely on the object being constructed before sending the transfer command (the command will have a shorter or equal timeout)
+    SocketCloseTime = SalGetTickCount();  // just to be safe, it should be overwritten before calling GetSocketCloseTime()
 
     GlobalLastActivityTime = NULL;
 
@@ -66,31 +66,31 @@ CDataConnectionBaseSocket::~CDataConnectionBaseSocket()
 void CDataConnectionBaseSocket::SetPassive(DWORD ip, unsigned short port, int logUID)
 {
     CALL_STACK_MESSAGE4("CDataConnectionBaseSocket::SetPassive(0x%X, %u, %d)", ip, port, logUID);
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     UsePassiveMode = TRUE;
     ServerIP = ip;
     ServerPort = port;
     LogUID = logUID;
-    LastActivityTime = GetTickCount(); // we rely on the object being initialized before sending the transfer command (the command will have a shorter or equal timeout)
+    LastActivityTime = SalGetTickCount(); // we rely on the object being initialized before sending the transfer command (the command will have a shorter or equal timeout)
     if (GlobalLastActivityTime != NULL)
         GlobalLastActivityTime->Set(LastActivityTime);
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionBaseSocket::SetGlobalLastActivityTime(CSynchronizedDWORD* globalLastActivityTime)
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::SetGlobalLastActivityTime()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     GlobalLastActivityTime = globalLastActivityTime;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionBaseSocket::PassiveConnect(DWORD* error)
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::PassiveConnect()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     BOOL auxUsePassiveMode = UsePassiveMode;
     DWORD auxServerIP = ServerIP;
@@ -105,7 +105,7 @@ BOOL CDataConnectionBaseSocket::PassiveConnect(DWORD* error)
     NetEventLastError = NO_ERROR;
     SSLErrorOccured = SSLCONERR_NOERROR;
     ReceivedConnected = FALSE;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (auxUsePassiveMode)
     {
@@ -131,9 +131,9 @@ BOOL CDataConnectionBaseSocket::PassiveConnect(DWORD* error)
         BOOL ret = TRUE;
         if (!conRes) // there is no hope for success
         {
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             NetEventLastError = err; // record the error (except fatal errors such as insufficient memory, etc.)
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             std::string logMessage;
             std::string errorText;
@@ -173,7 +173,7 @@ void CDataConnectionBaseSocket::SetActive(int logUID)
 {
     CALL_STACK_MESSAGE2("CDataConnectionBaseSocket::SetActive(%d)", logUID);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     UsePassiveMode = FALSE;
     LogUID = logUID;
@@ -187,23 +187,23 @@ void CDataConnectionBaseSocket::SetActive(int logUID)
     SSLErrorOccured = SSLCONERR_NOERROR;
     ReceivedConnected = FALSE;
 
-    LastActivityTime = GetTickCount(); // we rely on the object being initialized before sending the transfer command (the command will have a shorter or equal timeout)
+    LastActivityTime = SalGetTickCount(); // we rely on the object being initialized before sending the transfer command (the command will have a shorter or equal timeout)
     if (GlobalLastActivityTime != NULL)
         GlobalLastActivityTime->Set(LastActivityTime);
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionBaseSocket::IsTransfering(BOOL* transferFinished)
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::IsTransfering()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = IsConnected();
     if (transferFinished != NULL)
         *transferFinished = ReceivedConnected && !ret; // the connection was established but is already closed? (finished)
     ret = ReceivedConnected && ret;                    // the connection was established and is still open? (transferring)
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return ret;
 }
@@ -213,9 +213,9 @@ CDataConnectionBaseSocket::GetLastActivityTime()
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::GetLastActivityTime()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     DWORD ret = LastActivityTime;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -223,12 +223,12 @@ void CDataConnectionBaseSocket::ActivateConnection()
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::ActivateConnection()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
     BOOL passiveModeRetry = UsePassiveMode && !ReceivedConnected && NetEventLastError != NO_ERROR;
     int logUID = LogUID;
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (passiveModeRetry) // in passive mode the first connection attempt was rejected, perform a second attempt
     {
@@ -243,16 +243,16 @@ CDataConnectionBaseSocket::GetSocketCloseTime()
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::GetSocketCloseTime()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     DWORD r = SocketCloseTime;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return r;
 }
 
 void CDataConnectionBaseSocket::DoPostMessageToWorker(int msgID)
 {
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount != 1)
+    if (SocketCritSect.RecursionCount() != 1)
         TRACE_E("Incorrect call to CDataConnectionBaseSocket::DoPostMessageToWorker(): must be one-time-entered in section SocketCritSect!");
 #endif
 
@@ -261,9 +261,9 @@ void CDataConnectionBaseSocket::DoPostMessageToWorker(int msgID)
         int msg = WorkerSocketMsg;
         int uid = WorkerSocketUID;
         int dataConUID = UID;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         SocketsThread->PostSocketMessage(msg, uid, msgID, (void*)(INT_PTR)dataConUID);
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
     }
 }
 
@@ -271,9 +271,9 @@ int CDataConnectionBaseSocket::GetLogUID()
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::GetLogUID()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int ret = LogUID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -281,9 +281,9 @@ void CDataConnectionBaseSocket::SetGlobalTransferSpeedMeter(CTransferSpeedMeter*
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::SetGlobalTransferSpeedMeter()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     GlobalTransferSpeedMeter = globalTransferSpeedMeter;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionBaseSocket::OpenForListeningWithProxy(DWORD listenOnIP, unsigned short listenOnPort,
@@ -316,11 +316,11 @@ void CDataConnectionBaseSocket::ListeningForConnection(DWORD listenOnIP, unsigne
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::ListeningForConnection()");
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount != 0)
+    if (SocketCritSect.RecursionCount() != 0)
         TRACE_E("Incorrect call to CDataConnectionBaseSocket::ListeningForConnection(): may not be entered in section SocketCritSect!");
 #endif
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (proxyError)
     {
         ListenOnIP = INADDR_NONE;
@@ -332,7 +332,7 @@ void CDataConnectionBaseSocket::ListeningForConnection(DWORD listenOnIP, unsigne
         ListenOnPort = listenOnPort;
     }
     DoPostMessageToWorker(WorkerMsgListeningForCon);
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionBaseSocket::GetListenIPAndPort(DWORD* listenOnIP, unsigned short* listenOnPort)
@@ -340,7 +340,7 @@ BOOL CDataConnectionBaseSocket::GetListenIPAndPort(DWORD* listenOnIP, unsigned s
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::GetListenIPAndPort()");
 
     BOOL ret = TRUE;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (ListenOnIP != INADDR_NONE)
     {
         *listenOnIP = ListenOnIP;
@@ -352,7 +352,7 @@ BOOL CDataConnectionBaseSocket::GetListenIPAndPort(DWORD* listenOnIP, unsigned s
         *listenOnPort = 0;
         ret = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -360,7 +360,7 @@ void CDataConnectionBaseSocket::LogNetEventLastError(BOOL canBeProxyError)
 {
     CALL_STACK_MESSAGE1("CDataConnectionBaseSocket::LogNetEventLastError()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (NetEventLastError != NO_ERROR)
     {
         std::string errorText;
@@ -373,7 +373,7 @@ void CDataConnectionBaseSocket::LogNetEventLastError(BOOL canBeProxyError)
         if (FTPFormatString(logMessage, LoadStr(IDS_LOGMSGDATCONERROR), errorText.c_str()))
             Logs.LogMessage(LogUID, logMessage.c_str(), -1, TRUE);
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 //
@@ -393,7 +393,7 @@ CDataConnectionSocket::CDataConnectionSocket(BOOL flushData, CFTPProxyForDataCon
 
     TotalReadBytesCount.Set(0, 0);
 
-    TransferFinished = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual, nonsignaled
+    TransferFinished = SalCreateEvent(true, false); // manual, nonsignaled
     if (TransferFinished == NULL)
         TRACE_E("Unable to create synchronization event object needed for proper closing of data connection.");
 
@@ -450,7 +450,7 @@ CDataConnectionSocket::~CDataConnectionSocket()
     if (DecomprDataBuffer != NULL)
         free(DecomprDataBuffer);
     if (TransferFinished != NULL)
-        HANDLES(CloseHandle(TransferFinished));
+        SalCloseEvent(TransferFinished);
     if (CompressData)
         SalZLIB->InflateEnd(&ZLIBInfo);
 }
@@ -460,7 +460,7 @@ BOOL CDataConnectionSocket::GiveData(std::string& data, BOOL* decomprErr) noexce
     std::string staged;
     BOOL success = TRUE;
     *decomprErr = FALSE;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (FlushData)
     {
         TRACE_E("Incorrect call to CDataConnectionSocket::GiveData(): data are flushed (not collected in memory)!");
@@ -564,7 +564,7 @@ BOOL CDataConnectionSocket::GiveData(std::string& data, BOOL* decomprErr) noexce
             TotalReadBytesCount.Set(0, 0);
         }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (!success)
     {
         FTPSecureWipe(staged);
@@ -588,7 +588,7 @@ void CDataConnectionSocket::ClearBeforeConnect()
     FlushTimerAdded = FALSE;
     TgtFileLastError = NO_ERROR;
     ReadBytesLowMemory = FALSE;
-    ResetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
+    SalResetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
     StatusHasChanged();
     AsciiTrModeForBinFileProblemOccured = FALSE;
     DataTotalSize.Set(-1, -1);
@@ -612,7 +612,7 @@ void CDataConnectionSocket::ClearBeforeConnect()
 
 void CDataConnectionBaseSocket::EncryptPassiveDataCon()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int err;
     if (UsePassiveMode && EncryptConnection &&
         !EncryptSocket(LogUID, &err, NULL, NULL, NULL, SSLConForReuse))
@@ -621,7 +621,7 @@ void CDataConnectionBaseSocket::EncryptPassiveDataCon()
         if (Socket != INVALID_SOCKET) // always true: the socket is connected
             CloseSocketEx(NULL);      // close the "data connection", there is no point keeping it any longer
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::GetError(DWORD* netErr, BOOL* lowMem, DWORD* tgtFileErr, BOOL* noDataTransTimeout,
@@ -629,7 +629,7 @@ void CDataConnectionSocket::GetError(DWORD* netErr, BOOL* lowMem, DWORD* tgtFile
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::GetError()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (netErr != NULL)
         *netErr = NetEventLastError;
     if (lowMem != NULL)
@@ -642,7 +642,7 @@ void CDataConnectionSocket::GetError(DWORD* netErr, BOOL* lowMem, DWORD* tgtFile
         *sslErrorOccured = SSLErrorOccured;
     if (decomprErrorOccured != NULL)
         *decomprErrorOccured = DecomprErrorOccured;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 /*
@@ -662,16 +662,16 @@ BOOL CDataConnectionSocket::CloseSocketEx(DWORD* error)
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::CloseSocketEx()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
-    SocketCloseTime = GetTickCount();
+    SocketCloseTime = SalGetTickCount();
     if (TgtDiskFileName.empty() ||                                     // if this is not a direct flush of data to a file
         ValidBytesInFlushBuffer == 0 && ValidBytesInReadBytesBuf == 0) // or all data have already been flushed
     {
-        SetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
+        SalSetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
     }
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     return CSocket::CloseSocket(error);
 }
@@ -679,7 +679,7 @@ BOOL CDataConnectionSocket::CloseSocketEx(DWORD* error)
 void CDataConnectionSocket::DirectFlushData()
 {
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount == 0)
+    if (SocketCritSect.RecursionCount() == 0)
         TRACE_E("Incorrect call to CDataConnectionSocket::DirectFlushData(): must be entered in section SocketCritSect!");
 #endif
 
@@ -755,25 +755,25 @@ void CDataConnectionSocket::CancelConnectionAndFlushing()
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::CancelConnectionAndFlushing()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CloseSocketEx(NULL);
     if (!TgtDiskFileName.empty()) // only when directly flushing data to a file from the data connection
     {
         CloseTgtFile();
         FreeFlushData();
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionSocket::IsFlushingDataToDisk()
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::IsFlushingDataToDisk()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = FALSE;
     if (!TgtDiskFileName.empty())                                             // only when directly flushing data to a file from the data connection
         ret = ValidBytesInFlushBuffer != 0 || ValidBytesInReadBytesBuf != 0; // is data flushing in progress? (in other words: is there anything to flush?)
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -781,7 +781,7 @@ BOOL CDataConnectionSocket::IsAsciiTrForBinFileProblem(int* howToSolve)
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::IsAsciiTrForBinFileProblem()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = AsciiTrModeForBinFileProblemOccured;
     if (ret && AsciiTrModeForBinFileHowToSolve != 3)
         *howToSolve = AsciiTrModeForBinFileHowToSolve;
@@ -790,7 +790,7 @@ BOOL CDataConnectionSocket::IsAsciiTrForBinFileProblem(int* howToSolve)
         *howToSolve = 0;
         ret = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -798,16 +798,16 @@ void CDataConnectionSocket::SetAsciiTrModeForBinFileHowToSolve(int howToSolve)
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::SetAsciiTrModeForBinFileHowToSolve()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     AsciiTrModeForBinFileHowToSolve = howToSolve;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::ReceivePostMessage(DWORD id, void* param)
 {
     CALL_STACK_MESSAGE2("CDataConnectionSocket::ReceivePostMessage(%u,)", id);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     switch (id)
     {
     case DATACON_DISKWORKWRITEFINISHED:
@@ -852,12 +852,12 @@ void CDataConnectionSocket::ReceivePostMessage(DWORD id, void* param)
             }
 
             if (!IsConnected() && !DiskWorkIsUsed) // the data connection is closed + all data flushed -> we are done
-                SetEvent(TransferFinished);        // TransferFinished cannot be NULL (IsGood() would return FALSE)
+                SalSetEvent(TransferFinished);        // TransferFinished cannot be NULL (IsGood() would return FALSE)
         }
         break;
     }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::JustConnected()
@@ -869,7 +869,7 @@ void CDataConnectionSocket::JustConnected()
     DoPostMessageToWorker(WorkerMsgConnectedToServer);
     // since we are already in the CSocketsThread::CritSect section, this call
     // can also be made from the CSocket::SocketCritSect section (no deadlock risk)
-    SocketsThread->AddTimer(Msg, UID, GetTickCount() + DATACON_TESTNODATATRTIMEOUT,
+    SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + DATACON_TESTNODATATRTIMEOUT,
                             DATACON_TESTNODATATRTIMERID, NULL);
 }
 
@@ -878,7 +878,7 @@ void CDataConnectionSocket::ConnectionAccepted(BOOL success, DWORD winError, BOO
     CALL_STACK_MESSAGE1("CDataConnectionSocket::ConnectionAccepted()");
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount != 1)
+    if (SocketCritSect.RecursionCount() != 1)
         TRACE_E("Incorrect call to CDataConnectionSocket::ConnectionAccepted(): must be one-time-entered in section SocketCritSect!");
 #endif
 
@@ -895,7 +895,7 @@ void CDataConnectionSocket::ConnectionAccepted(BOOL success, DWORD winError, BOO
     }
     if (success)
     {
-        LastActivityTime = GetTickCount(); // the accept succeeded
+        LastActivityTime = SalGetTickCount(); // the accept succeeded
         if (GlobalLastActivityTime != NULL)
             GlobalLastActivityTime->Set(LastActivityTime);
         NetEventLastError = NO_ERROR; // the previous accept may have failed; that error is no longer relevant
@@ -936,7 +936,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
     {
         BOOL sendFDCloseAgain = FALSE;     // TRUE = FD_CLOSE arrived and there was data to read (handled as FD_READ) => post FD_CLOSE again (the current FD_CLOSE was a false alarm)
         BOOL skipSendingOfFDClose = FALSE; // TRUE = FD_CLOSE arrived and we are waiting for the data flush, so delay it (do not process it now)
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         if (ReceivedConnected || UsePassiveMode) // ignore closing of the "listen" socket
         {
             if (eventError == NO_ERROR) // only if no error occurred (according to the help only WSAENETDOWN can happen)
@@ -1009,7 +1009,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                         {
                                             ValidBytesInReadBytesBuf += len;          // adjust the number of bytes already read by the newly read ones
                                             TotalReadBytesCount += CQuadWord(len, 0); // adjust the total number of bytes already read by the newly read ones
-                                            LastActivityTime = GetTickCount();        // successfully read bytes from the socket
+                                            LastActivityTime = SalGetTickCount();        // successfully read bytes from the socket
                                             if (GlobalLastActivityTime != NULL)
                                                 GlobalLastActivityTime->Set(LastActivityTime);
                                             TransferSpeedMeter.BytesReceived(len, LastActivityTime);
@@ -1070,7 +1070,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                                 {
                                                     // since we are already in the CSocketsThread::CritSect section, this call
                                                     // can also be made from the CSocket::SocketCritSect section (no deadlock risk)
-                                                    FlushTimerAdded = SocketsThread->AddTimer(Msg, UID, GetTickCount() + DATACON_FLUSHTIMEOUT,
+                                                    FlushTimerAdded = SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + DATACON_FLUSHTIMEOUT,
                                                                                               DATACON_FLUSHTIMERID, NULL);
                                                 }
                                             }
@@ -1092,7 +1092,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                     }
                                     else
                                     {
-                                        DWORD err = !SSLConn ? WSAGetLastError() : SSLConn->LastError();
+                                        DWORD err = !SSLConn ? SalSocketLastError() : SSLConn->LastError();
                                         if (err != WSAEWOULDBLOCK)
                                         {
                                             NetEventLastError = err; // an error occurred
@@ -1168,7 +1168,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                     {
                                         ValidBytesInReadBytesBuf += len;          // adjust the number of bytes already read by the newly read ones
                                         TotalReadBytesCount += CQuadWord(len, 0); // adjust the total number of bytes already read by the newly read ones
-                                        LastActivityTime = GetTickCount();        // successfully read bytes from the socket
+                                        LastActivityTime = SalGetTickCount();        // successfully read bytes from the socket
                                         if (GlobalLastActivityTime != NULL)
                                             GlobalLastActivityTime->Set(LastActivityTime);
                                         TransferSpeedMeter.BytesReceived(len, LastActivityTime);
@@ -1195,7 +1195,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                                 }
                                 else
                                 {
-                                    DWORD err = !SSLConn ? WSAGetLastError() : SSLConn->LastError();
+                                    DWORD err = !SSLConn ? SalSocketLastError() : SSLConn->LastError();
                                     if (err != WSAEWOULDBLOCK)
                                     {
                                         NetEventLastError = err; // an error occurred
@@ -1238,7 +1238,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
                 }
             }
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         // now process FD_CLOSE
         if (WSAGETSELECTEVENT(lParam) == FD_CLOSE && !skipSendingOfFDClose)
@@ -1259,12 +1259,12 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
 
     case FD_CONNECT:
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         if (eventError == NO_ERROR)
         {
             if (!ReceivedConnected)
                 JustConnected();
-            LastActivityTime = GetTickCount(); // the connect succeeded
+            LastActivityTime = SalGetTickCount(); // the connect succeeded
             if (GlobalLastActivityTime != NULL)
                 GlobalLastActivityTime->Set(LastActivityTime);
             StatusHasChanged();
@@ -1278,7 +1278,7 @@ void CDataConnectionSocket::ReceiveNetEvent(LPARAM lParam, int index)
             // can also be made from the CSocket::SocketCritSect section (no deadlock risk)
             DoPostMessageToWorker(WorkerMsgConnectionClosed);
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         break;
     }
 
@@ -1295,13 +1295,13 @@ void CDataConnectionSocket::SocketWasClosed(DWORD error)
 {
     CALL_STACK_MESSAGE2("CDataConnectionSocket::SocketWasClosed(%u)", error);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
-    SocketCloseTime = GetTickCount();
+    SocketCloseTime = SalGetTickCount();
     if (TgtDiskFileName.empty() ||                                     // if this is not a direct flush of data to a file
         ValidBytesInFlushBuffer == 0 && ValidBytesInReadBytesBuf == 0) // or all data have already been flushed
     {
-        SetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
+        SalSetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
     }
     if (error != NO_ERROR)
         NetEventLastError = error;
@@ -1314,7 +1314,7 @@ void CDataConnectionSocket::SocketWasClosed(DWORD error)
     // can also be made from the CSocket::SocketCritSect section (no deadlock risk)
     SocketsThread->DeleteTimer(UID, DATACON_TESTNODATATRTIMERID);
 
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::GetStatus(CQuadWord* downloaded, CQuadWord* total,
@@ -1322,34 +1322,34 @@ void CDataConnectionSocket::GetStatus(CQuadWord* downloaded, CQuadWord* total,
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::GetStatus(,,,)");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     *downloaded = TotalReadBytesCount;
     *total = DataTotalSize;
     if (*total < *downloaded)
         *total = *downloaded;
-    *connectionIdleTime = (GetTickCount() - LastActivityTime) / 1000;
+    *connectionIdleTime = (SalGetTickCount() - LastActivityTime) / 1000;
     *speed = TransferSpeedMeter.GetSpeed(NULL);
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::SetWindowWithStatus(HWND hwnd, UINT msg)
 {
     CALL_STACK_MESSAGE2("CDataConnectionSocket::SetWindowWithStatus(, %u)", msg);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     WindowWithStatus = hwnd;
     StatusMessage = msg;
     StatusMessageSent = (WindowWithStatus == NULL); // nothing needs to be sent
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::StatusMessageReceived()
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::StatusMessageReceived()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     StatusMessageSent = FALSE;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::SetPostMessagesToWorker(BOOL post, int msg, int uid,
@@ -1358,7 +1358,7 @@ void CDataConnectionSocket::SetPostMessagesToWorker(BOOL post, int msg, int uid,
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::SetPostMessagesToWorker()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     PostMessagesToWorker = post;
     WorkerSocketMsg = msg;
     WorkerSocketUID = uid;
@@ -1366,7 +1366,7 @@ void CDataConnectionSocket::SetPostMessagesToWorker(BOOL post, int msg, int uid,
     WorkerMsgConnectionClosed = msgIDConClosed;
     WorkerMsgFlushData = msgIDFlushData;
     WorkerMsgListeningForCon = msgIDListeningForCon;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionSocket::SetDirectFlushParams(const wchar_t* tgtFileName,
@@ -1377,10 +1377,10 @@ BOOL CDataConnectionSocket::SetDirectFlushParams(const wchar_t* tgtFileName,
     std::wstring staged;
     if (!FtpStoreWideText(tgtFileName != NULL ? std::wstring_view(tgtFileName) : std::wstring_view(), staged))
         return FALSE;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     TgtDiskFileName.swap(staged);
     CurrentTransferMode = currentTransferMode;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return TRUE;
 }
 
@@ -1388,17 +1388,17 @@ void CDataConnectionSocket::GetTgtFileState(BOOL* fileCreated, CQuadWord* fileSi
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::GetTgtFileState()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     *fileCreated = TgtDiskFileCreated;
     *fileSize = TgtDiskFileSize;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::CloseTgtFile()
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::CloseTgtFile()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (!TgtDiskFileName.empty())
     {
         if (DiskWorkIsUsed) // if some disk flush is in progress, cancel it
@@ -1455,16 +1455,16 @@ void CDataConnectionSocket::CloseTgtFile()
         }
         TgtDiskFileClosed = TRUE;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionSocket::WaitForFileClose(DWORD timeout)
 {
     CALL_STACK_MESSAGE2("CDataConnectionSocket::WaitForFileClose(%u)", timeout);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int tgtDiskFileCloseIndex = TgtDiskFileCloseIndex;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (tgtDiskFileCloseIndex != -1)
         return FTPDiskThread->WaitForFileClose(tgtDiskFileCloseIndex, timeout);
@@ -1475,17 +1475,17 @@ void CDataConnectionSocket::SetDataTotalSize(CQuadWord const& size)
 {
     CALL_STACK_MESSAGE2("CDataConnectionSocket::SetDataTotalSize(%f)", size.GetDouble());
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     DataTotalSize = size;
     StatusHasChanged();
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::UpdatePauseStatus(BOOL pause)
 {
     CALL_STACK_MESSAGE2("CDataConnectionSocket::UpdatePauseStatus(%d)", pause);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (WorkerPaused != pause)
     {
         WorkerPaused = pause;
@@ -1493,7 +1493,7 @@ void CDataConnectionSocket::UpdatePauseStatus(BOOL pause)
             TRACE_E("Unexpected situation in CDataConnectionSocket::UpdatePauseStatus(): DataTransferPostponed=" << DataTransferPostponed);
         if (!WorkerPaused)
         {
-            LastActivityTime = GetTickCount();
+            LastActivityTime = SalGetTickCount();
             if (GlobalLastActivityTime != NULL)
                 GlobalLastActivityTime->Set(LastActivityTime);
             TransferSpeedMeter.Clear();
@@ -1505,20 +1505,20 @@ void CDataConnectionSocket::UpdatePauseStatus(BOOL pause)
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::StatusHasChanged()
 {
     SLOW_CALL_STACK_MESSAGE1("CDataConnectionSocket::StatusHasChanged()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (!StatusMessageSent && WindowWithStatus != NULL)
     {
         PostMessage(WindowWithStatus, StatusMessage, 0, 0);
         StatusMessageSent = TRUE;
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionSocket::GiveFlushData(char** flushBuffer, int* validBytesInFlushBuffer, BOOL* deleteTgtFile)
@@ -1527,7 +1527,7 @@ BOOL CDataConnectionSocket::GiveFlushData(char** flushBuffer, int* validBytesInF
 
     BOOL ret = FALSE;
     *deleteTgtFile = FALSE;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (ValidBytesInFlushBuffer > 0 &&
         (!CompressData || AlreadyDecomprPartOfFlushBuffer < ValidBytesInFlushBuffer) &&
         FlushBuffer != NULL &&
@@ -1582,7 +1582,7 @@ BOOL CDataConnectionSocket::GiveFlushData(char** flushBuffer, int* validBytesInF
                     {
                         TotalReadBytesCount += CQuadWord(newBytes, 0);
                         //            if (err == SAL_Z_STREAM_END) TRACE_I("TotalReadBytesCount=" << TotalReadBytesCount.Value);
-                        DWORD ti = GetTickCount();
+                        DWORD ti = SalGetTickCount();
                         TransferSpeedMeter.BytesReceived(newBytes, ti);
                         if (GlobalTransferSpeedMeter != NULL)
                             GlobalTransferSpeedMeter->BytesReceived(newBytes, ti);
@@ -1642,7 +1642,7 @@ BOOL CDataConnectionSocket::GiveFlushData(char** flushBuffer, int* validBytesInF
             TRACE_E("CDataConnectionSocket::GiveFlushData(): FlushBuffer or DecomprDataBuffer has been already given!");
         }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -1651,7 +1651,7 @@ void CDataConnectionSocket::FlushDataFinished(char* flushBuffer, BOOL enterSocke
     CALL_STACK_MESSAGE1("CDataConnectionSocket::FlushDataFinished()");
 
     if (enterSocketCritSect)
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
 
     if (flushBuffer != NULL)
     {
@@ -1728,7 +1728,7 @@ void CDataConnectionSocket::FlushDataFinished(char* flushBuffer, BOOL enterSocke
     }
 
     if (enterSocketCritSect)
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 }
 
 BOOL CDataConnectionSocket::AreAllDataFlushed(BOOL onlyTest)
@@ -1736,7 +1736,7 @@ BOOL CDataConnectionSocket::AreAllDataFlushed(BOOL onlyTest)
     CALL_STACK_MESSAGE1("CDataConnectionSocket::AreAllDataFlushed()");
 
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (FlushData)
     {
         if (ValidBytesInFlushBuffer == 0 && ValidBytesInReadBytesBuf == 0)
@@ -1773,7 +1773,7 @@ BOOL CDataConnectionSocket::AreAllDataFlushed(BOOL onlyTest)
     }
     else
         TRACE_E("CDataConnectionSocket::AreAllDataFlushed(): FlushData must be TRUE!");
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -1781,7 +1781,7 @@ void CDataConnectionSocket::FreeFlushData()
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::FreeFlushData()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (FlushData)
     {
         ValidBytesInReadBytesBuf = 0;
@@ -1791,16 +1791,16 @@ void CDataConnectionSocket::FreeFlushData()
         DecomprDataDelayedBytes = 0;
 
         if (!IsConnected())             // the data connection is closed + all data flushed -> we are done
-            SetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
+            SalSetEvent(TransferFinished); // TransferFinished cannot be NULL (IsGood() would return FALSE)
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 void CDataConnectionSocket::ReceiveTimer(DWORD id, void* param)
 {
     CALL_STACK_MESSAGE1("CDataConnectionSocket::ReceiveTimer()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (FlushTimerAdded && id == DATACON_FLUSHTIMERID) // we need to flush the data, the timer expired
     {
         FlushTimerAdded = FALSE;
@@ -1832,22 +1832,22 @@ void CDataConnectionSocket::ReceiveTimer(DWORD id, void* param)
         if (id == DATACON_TESTNODATATRTIMERID && Socket != INVALID_SOCKET)
         { // periodic testing of the no-data-transfer timeout
             if (!WorkerPaused &&
-                (GetTickCount() - LastActivityTime) / 1000 >= (DWORD)Config.GetNoDataTransferTimeout())
+                (SalGetTickCount() - LastActivityTime) / 1000 >= (DWORD)Config.GetNoDataTransferTimeout())
             { // timeout occurred, close the data connection - simulate that the server did it
                 NoDataTransTimeout = TRUE;
                 Logs.LogMessage(LogUID, LangStr(IDS_LOGMSGNODATATRTIMEOUT).c_str(), -1, TRUE);
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
                 CSocket::ReceiveNetEvent(MAKELPARAM(FD_CLOSE, WSAECONNRESET), GetMsgIndex()); // call the base method
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
             }
             else // the timeout has not occurred yet, add a timer for the next test
             {
                 // since we are already in the CSocketsThread::CritSect section, this call
                 // can also be made from the CSocket::SocketCritSect section (no deadlock risk)
-                SocketsThread->AddTimer(Msg, UID, GetTickCount() + DATACON_TESTNODATATRTIMEOUT,
+                SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + DATACON_TESTNODATATRTIMEOUT,
                                         DATACON_TESTNODATATRTIMERID, NULL);
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }

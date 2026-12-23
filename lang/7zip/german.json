@@ -1,0 +1,212 @@
+{
+  "format": "sally-lang/1",
+  "module": "7zip",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\7zip.atp", "textVersion": "1.31", "version": "1,3,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "7-Zip", "translated": true},
+    "IDS_ABOUT": {"text": "Über 7-Zip", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Erstellt, durchsucht und entpackt 7-Zip Archive.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Nicht genügend Speicher.", "translated": true},
+    "IDS_CANT_LOAD_LIBRARY": {"text": "Kann die Bibliothek %ls nicht laden.", "translated": true},
+    "IDS_CANT_GET_CRATEOBJECT": {"text": "Kann die Methode CreateObject nicht ausführen.", "translated": true},
+    "IDS_CANT_GET_CLASS_OBJECT": {"text": "Kann die Objektklasse nicht ermitteln.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE": {"text": "Kann das Archiv '%s' nicht öffnen.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE_PWD": {
+      "text": "Kann das Archiv '%s' nicht öffnen.\nMöglicherweise wurde das falsche Passwort eingegeben.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Interner Fehler.", "translated": true},
+    "IDS_PACKING_ARCHIVE": {"text": "Packe 7-Zip Archiv", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Entpacke 7-Zip Archiv", "translated": true},
+    "IDS_READING_DIRTREE": {"text": "Lese Verzeichnisbaum...", "translated": true},
+    "IDS_CANT_CREATE_ARCHIVE": {"text": "Kann das Archiv nicht erstellen.", "translated": true},
+    "IDS_REMOVING": {"text": "Entferne...", "translated": true},
+    "IDS_TESTARCHIVE": {"text": "Archiv testen", "translated": true},
+    "IDS_TESTARCHIVECORRUPTED": {"text": "Das Archiv '%s' ist defekt.", "translated": true},
+    "IDS_TESTARCHIVEOK": {"text": "Das Archiv '%s' ist in Ordnung.", "translated": true},
+    "IDS_TESTING_ARCHIVE": {"text": "Teste 7-Zip Archiv", "translated": true},
+    "IDS_INCORRECTPASSWORD": {"text": "Falsches Passwort", "translated": true},
+    "IDS_INCORRECTPASSWORDBODY": {
+      "text": "Das Passwort ist falsch. Versuchen Sie es noch einmal und beachten Sie die korrekte\nGroß-/Kleinschreibung. Stellen Sie sicher das die Feststell-Taste nicht gedrückt ist.",
+      "translated": true
+    },
+    "IDS_PASSWORDSNOTMATCH": {"text": "Das eingegebene Passwort ist falsch.", "translated": true},
+    "IDS_EMPTYPASSWORD": {"text": "Das Passwort sollte mindestens ein Zeichen lang sein.", "translated": true},
+    "IDS_UPDATE_NOT_SUPPORTED": {"text": "Aktualisierungsvorgänge werden für dieses Archiv nicht unterstützt.", "translated": true},
+    "IDS_CANT_MOVE_TMPARCHIVE": {"text": "Kann das temporäre Archiv '%s' nicht verschieben.", "translated": true},
+    "IDS_CANT_DELETE_TMPARCHIVE": {"text": "Kann das temporäre Archiv '%s' nicht löschen.", "translated": true},
+    "IDS_7Z_UPDATE_ERROR": {
+      "text": "Bei der Aktualisierung ist ein Fehler aufgetreten.\n\nDas ist kein Fehler des Sally-7-Zip-Plugins. Das Problem liegt in der 7za.dll,\nsenden sie uns bitte KEINEN Bugreport, wir kennen das Problem.",
+      "translated": true
+    },
+    "IDS_7Z_SOLID_DELETE_UNSUP": {"text": "Das Löschen von Dateien aus soliden Archiven wird nicht unterstützt.", "translated": true},
+    "IDS_CANT_UPDATE_ARCHIVE": {"text": "Kann das Archiv '%s' nicht aktualisieren.", "translated": true},
+    "IDS_CANT_CREATE_TMPFILE": {"text": "Kann die temporäre Datei nicht anlegen.", "translated": true},
+    "IDS_ARCHIVE_CHANGED": {"text": "Archivdatei '%s' wurde verändert. Archiv wird im Fenster neu geöffnet.", "translated": true},
+    "IDS_DELETE_ERROR": {"text": "Fehler löschen", "translated": true},
+    "IDS_ADD_FILES_TO_ARCHIVE": {"text": "Dateien hinzufügen", "translated": true},
+    "IDS_CREATE_NEW_ARCHIVE": {"text": "Neues Archiv erstellen", "translated": true},
+    "IDS_REMOVING_FILES": {"text": "Entferne Dateien...", "translated": true},
+    "IDS_READING_ARCHIVEITEMS": {"text": "Lese Archivelemente...", "translated": true},
+    "IDS_UNPACKING": {"text": "Entpacke...", "translated": true},
+    "IDS_PACKING": {"text": "Packe...", "translated": true},
+    "IDS_UPDATING_ARCHIVE": {"text": "Aktualisiere das 7-Zip Archiv", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Breche den Vorgang ab, bitte warten...", "translated": true},
+    "IDS_UNSUPPORTED_METHOD": {"text": "Methode wird nicht unterstützt.", "translated": true},
+    "IDS_CRC_FAILED": {"text": "CRC Fehler.", "translated": true},
+    "IDS_UNKNOWN_ERROR": {"text": "Unbekannter Fehler.", "translated": true},
+    "IDS_DATA_ERROR": {"text": "Beim Entpacken der Datei '%s' ist ein Datenfehler aufgetreten.", "translated": true},
+    "IDS_DATA_ERROR_PWD": {
+      "text": "Beim Entpacken der Datei '%s' ist ein Datenfehler aufgetreten.\nMöglicherweise wurde das falsche Passwort eingegeben.",
+      "translated": true
+    },
+    "IDS_BTN_DELETE": {"text": "&Löschen", "translated": true},
+    "IDS_BTN_DELETE_ALL": {"text": "A&lle Löschen", "translated": true},
+    "IDS_BTN_KEEP": {"text": "&Behalten", "translated": true},
+    "IDS_BTN_KEEP_ALL": {"text": "Alle b&ehalten", "translated": true},
+    "IDS_ERROR_PROCESSING_FILE": {
+      "text": "Fehler beim Verarbeiten der Datei '%s'.\n\nMöchten Sie die Datei löschen oder behalten?",
+      "translated": true
+    },
+    "IDS_ERROR_PROCESSING_FILE_PWD": {
+      "text": "Fehler beim Verarbeiten der Datei '%s'.\nMöglicherweise wurde das falsche Passwort eingegeben.\n\nMöchten Sie die Datei löschen oder behalten?",
+      "translated": true
+    },
+    "IDS_OVERWRITE_FILE": {"text": "Überschreibe Datei", "translated": true},
+    "IDS_UPDATING": {"text": "Aktualisiere...", "translated": true},
+    "IDS_READONLY_ARCHIVE": {"text": "Das Archive ist schreibgeschützt. Bitte entfernen Sie das Schreibschutz-Attribut.", "translated": true},
+    "IDS_CANT_REMOVE_DIRECTORY": {"text": "Kann das Verzeichnis '%s' nicht verschieben", "translated": true},
+    "IDS_CANT_READ": {"text": "Fehler beim Lesen der Eingangsdatei.", "translated": true},
+    "IDS_CANT_READ_ARCHIVE": {"text": "Fehler beim Lesen aus der Archivdatei.", "translated": true},
+    "IDS_CANT_WRITE": {"text": "{!}%d Byte{|1|s} konnten nicht geschrieben werden.", "translated": true},
+    "IDS_STORE": {"text": "Speichern", "translated": true},
+    "IDS_FASTEST": {"text": "Schnellste", "translated": true},
+    "IDS_FAST": {"text": "Schnell", "translated": true},
+    "IDS_NORMAL": {"text": "Normal", "translated": true},
+    "IDS_MAXIMUM": {"text": "Maximal", "translated": true},
+    "IDS_ULTRA": {"text": "Ultra", "translated": true},
+    "IDS_METHOD_LZMA2": {"text": "LZMA2", "translated": true},
+    "IDS_METHOD_LZMA": {"text": "LZMA", "translated": true},
+    "IDS_METHOD_PPMD": {"text": "PPMd", "translated": true},
+    "IDS_PACK_UPDATE_ERROR": {"text": "Beim Packen/Entpacken des Archivs ist ein Fehler aufgetreten.", "translated": true},
+    "IDS_UNPACK_ERROR": {"text": "Beim Entpacken des Archivs ist ein Fehler aufgetreten.", "translated": true},
+    "IDS_TEST_ERROR": {"text": "Beim Testen des Archivs ist ein Fehler aufgetreten.", "translated": true},
+    "IDS_UNSUPPORTED_ARCHIVE": {
+      "text": "Nicht unterstützter oder unbekannter Archivtyp.\nDie Archivdatei könnte auch schwer beschädigt sein.",
+      "translated": true
+    },
+    "IDS_7Z_FATAL_ERROR": {"text": "Das Archiv wurde auf Grund eines fatalen Fehlers nicht erstellt.", "translated": true},
+    "IDS_7Z_UPDATE_UNKNOWN_ERROR": {"text": "Das Archiv wurde augrund eines unbekannten Fehlers %x nicht aktualisiert.", "translated": true},
+    "IDS_7Z_CREATE_UNKNOWN_ERROR": {"text": "Das Archiv wurde augrund eines unbekannten Fehlers %x nicht erstellt.", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Gepackte Größe", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Gepackte Größe der Datei", "translated": true},
+    "IDS_LISTINFO_METHOD": {"text": "Methode", "translated": true},
+    "IDS_LISTINFO_METHOD_DESC": {"text": "Kompressionsmethode", "translated": true},
+    "IDS_TESTING_ARCHIVE_NAME": {"text": "Teste Archiv '%s'...", "translated": true},
+    "IDS_BTN_RETRY": {"text": "Wiederholen", "translated": true},
+    "IDS_BTN_ABORT": {"text": "Abbrechen", "translated": true},
+    "IDS_ARCLOCK_ERROR": {"text": "Fehler in Archivverriegelung", "translated": true},
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "1 oder mehrere Dateien können nicht zu der Liste hinzugefügt werden. Der Gesamtpfad ist zu lang.\nMöglicherweise fehlen einige Verzeichnisse oder Dateien in der Archivliste.",
+      "translated": true
+    },
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "1 oder mehrere Verzeichnisse können nicht zu der Liste hinzugefügt werden. Der Gesamtpfad ist zu lang.\nMöglicherweise fehlen einige Verzeichnisse oder Dateien in der Archivliste.",
+      "translated": true
+    },
+    "IDS_NAMEISTOOLONG": {"text": "Der Name \"%s\" des vollständigen Pfades ist zu lang.\n\nPfad: %s", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Befehlspalette", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "&Konfigurieren...", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "7-Zip - Konfiguration",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Fenstereinstellungen", "translated": true, "rect": [5, 6, 72, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [79, 10, 138, 1]},
+        "IDC_CFG_SHOWEXTENDEDOPTIONS": {"text": "Erweiterte &Optionen vor dem Archivieren zeigen", "translated": true, "rect": [10, 19, 173, 10]},
+        "IDC_CFG_EXTENDEDLISTINFO": {
+          "text": "Erweiterte &Infos zeigen, wenn das Archiv aufgelistet wird",
+          "translated": true,
+          "rect": [10, 31, 203, 10]
+        },
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "Archivgröße", "translated": true, "rect": [26, 43, 53, 10]},
+        "IDC_CFG_LISTINFOMETHOD": {"text": "Methode", "translated": true, "rect": [26, 55, 42, 10]},
+        "IDC_STATIC_3": {"text": "Standard Kompressionsparameter", "translated": true, "rect": [5, 70, 116, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [123, 74, 94, 1]},
+        "IDC_STATIC_5": {"text": "Kompressions&level:", "translated": true, "rect": [10, 85, 66, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true, "rect": [91, 83, 86, 85]},
+        "IDC_STATIC_6": {"text": "Kompressions&methode:", "translated": true, "rect": [10, 103, 80, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true, "rect": [91, 101, 86, 41]},
+        "IDC_STATIC_7": {"text": "Wörter&buchgröße:", "translated": true, "rect": [10, 121, 64, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true, "rect": [91, 119, 86, 114]},
+        "IDC_STATIC_8": {"text": "&Wortgröße:", "translated": true, "rect": [10, 139, 79, 8]},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true, "rect": [91, 137, 86, 104]},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "&Solides Archiv anlegen", "translated": true, "rect": [10, 155, 88, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true},
+        "IDHELP": {"text": "Hilfe", "translated": true}
+      }
+    },
+    "IDD_NEWARCHIVE": {
+      "caption": "Neues Archiv anlegen",
+      "translated": true,
+      "size": [291, 224],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archiv:", "translated": true, "rect": [16, 7, 25, 8]},
+        "IDC_NA_ARCHIVE": {"text": "", "translated": true, "rect": [44, 7, 238, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 21, 275, 1]},
+        "IDC_NA_ENCRYPTFILES": {"text": "Dateien &verschlüsseln", "translated": true, "rect": [16, 28, 86, 10]},
+        "IDC_NA_PASSWORD_TXT": {"text": "&Passwort:", "translated": true, "rect": [114, 29, 60, 8]},
+        "IDC_NA_PASSWORD": {"text": "", "translated": true, "rect": [187, 27, 78, 12]},
+        "IDC_NA_CONFIRMPASSWORD_TXT": {"text": "P&asswort bestätigen:", "translated": true, "rect": [114, 46, 72, 8]},
+        "IDC_NA_CONFIRMPASSWORD": {"text": "", "translated": true, "rect": [187, 44, 78, 12]},
+        "IDC_STATIC_3": {"text": "Kompressionsparameter", "translated": true, "rect": [8, 67, 83, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [93, 71, 190, 1]},
+        "IDC_STATIC_5": {"text": "Kompressions&level:", "translated": true, "rect": [16, 85, 66, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "Kompression&methode:", "translated": true, "rect": [16, 103, 77, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Wörter&buchgröße:", "translated": true, "rect": [16, 121, 64, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "&Wortgröße:", "translated": true, "rect": [16, 139, 86, 8]},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "&Solides Archiv anlegen", "translated": true, "rect": [16, 159, 88, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 181, 275, 1]},
+        "IDC_NA_NOTAGAIN": {
+          "text": "Diesen &Dialog nicht mehr zeigen (in der Konfiguration wieder änderbar)",
+          "translated": true,
+          "rect": [16, 187, 254, 12]
+        },
+        "IDC_SHOW_CONFIG": {"text": "&Konfigurieren...", "translated": true, "rect": [10, 204, 65, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [121, 204, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [176, 204, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [231, 204, 50, 14]}
+      }
+    },
+    "IDD_ENTERPASSWORD": {
+      "caption": "7-Zip Passwort eingeben",
+      "translated": true,
+      "size": [264, 87],
+      "controls": {
+        "IDC_LOCK_ICON": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Diese Datei ist verschlüsselt. Bitte geben Sie das Passwort ein.",
+          "translated": true,
+          "rect": [48, 12, 211, 8]
+        },
+        "IDC_STATIC_3": {"text": "Passwort:", "translated": true, "rect": [48, 40, 35, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [87, 38, 158, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [139, 63, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [199, 63, 50, 14]}
+      }
+    }
+  }
+}

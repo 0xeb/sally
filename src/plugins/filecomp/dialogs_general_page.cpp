@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 DWORD LastCfgPage;
 
@@ -135,7 +136,7 @@ void CPropPageGeneral::LoadControls(BOOL initCombo)
     // shipped. Wide format, wide printf, wide field - all three agree now.
     wchar_t faceNameBuf[LF_FACESIZE * 4];
     _snwprintf_s(faceNameBuf, _countof(faceNameBuf), _TRUNCATE, LangStr(IDS_FONTDESCRIPTION).c_str(),
-                 MulDiv(-LogFont.lfHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
+                 SalMulDiv(-LogFont.lfHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
                  LogFont.lfFaceName);
     SetWindowTextW(hEdit, faceNameBuf);
 
@@ -206,7 +207,7 @@ CPropPageGeneral::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             HMENU hMenu, hSubMenu;
 
-            hMenu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_CTX_FONT_MENU));
+            hMenu = SalLoadMenu(HLanguage, IDM_CTX_FONT_MENU);
             hSubMenu = GetSubMenu(hMenu, 0);
             CheckMenuItem(hSubMenu, CM_CUSTOMFONT, MF_BYCOMMAND | (UseViewerFont ? MF_UNCHECKED : MF_CHECKED));
             CheckMenuItem(hSubMenu, CM_AUTOFONT, MF_BYCOMMAND | (UseViewerFont ? MF_CHECKED : MF_UNCHECKED));

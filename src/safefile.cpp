@@ -13,6 +13,7 @@
 #include "cfgdlg.h"
 #include "zip.h"
 #include "spl_file.h"
+#include "common/SafeFileConflict.h"
 #include "common/IFileSystem.h"
 #include "common/fsutil.h"
 #include "common/SafeFilePathContext.h"
@@ -116,7 +117,7 @@ BOOL EnsureSafeFileDirectoryPathW(const sally::safe_file::PathContext& path,
             if (skipped != NULL)
                 *skipped = TRUE;
             if (skipPath != NULL)
-                lstrcpynW(skipPath, path.WideNameW(), skipPathMax);
+                SalStrCopyN(skipPath, path.WideNameW(), skipPathMax);
         }
         return FALSE;
     }
@@ -161,7 +162,7 @@ BOOL EnsureSafeFileDirectoryPathW(const sally::safe_file::PathContext& path,
                     if (skipped != NULL)
                         *skipped = TRUE;
                     if (skipPath != NULL)
-                        lstrcpynW(skipPath, current.c_str(), skipPathMax);
+                        SalStrCopyN(skipPath, current.c_str(), skipPathMax);
                     return FALSE;
                 case DIALOG_CANCEL:
                 case DIALOG_FAIL:
@@ -193,7 +194,7 @@ BOOL EnsureSafeFileDirectoryPathW(const sally::safe_file::PathContext& path,
                 if (skipped != NULL)
                     *skipped = TRUE;
                 if (skipPath != NULL)
-                    lstrcpynW(skipPath, current.c_str(), skipPathMax);
+                    SalStrCopyN(skipPath, current.c_str(), skipPathMax);
                 return FALSE;
             case DIALOG_CANCEL:
             case DIALOG_FAIL:
@@ -399,7 +400,7 @@ static HANDLE SafeFileCreateWithContext(const sally::safe_file::PathContext& pat
                     std::wstring origFullName = temporaryDirectory + data.cFileName;
                     if (!origFullName.empty())
                     {
-                        DWORD num = (GetTickCount() / 10) % 0xFFF;
+                        DWORD num = (SalGetTickCount() / 10) % 0xFFF;
                         std::wstring tmpName;
                         while (1)
                         {
@@ -449,184 +450,65 @@ static HANDLE SafeFileCreateWithContext(const sally::safe_file::PathContext& pat
             }
         }
 
-        // it already exists, but what is it?
-        if (attrs & FILE_ATTRIBUTE_DIRECTORY)
-        {
-            int ret;
-            // it is a directory
-            if (isDir)
+        // it already exists: what that means is decided in common/SafeFileConflict.h, the questions are asked here
+        sally::safe_file::ExistingTarget existing;
+        existing.Attributes = attrs;
+        existing.WantsFolder = isDir != FALSE;
+        existing.AllowSkip = allowSkip != FALSE;
+        existing.HasSource = srcFileName != NULL;
+        existing.ConfirmOverwrite = Configuration.CnfrmFileOver != FALSE;
+        existing.ConfirmHiddenOverwrite = Configuration.CnfrmSHFileOver != FALSE;
+        bool clearAttributes = false;
+        const auto outcome = sally::safe_file::ResolveExistingTarget(
+            existing, silentMask, clearAttributes,
+            [&](sally::safe_file::ExistingQuestion question, DWORD buttons) -> int
             {
-                // if we wanted a directory, that is fine
-                // and return anything other than INVALID_HANDLE_VALUE
-                return (void*)1;
-            }
-            // otherwise report an error
-            if (silentMask != NULL && (*silentMask & SILENT_SKIP_FILE_NAMEUSED) && allowSkip)
-                ret = DIALOG_SKIP;
-            else
-            {
-                // ERROR: filename+error, buttons retry/skip/skip all/cancel
-                ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL,
-                                  path.WideNameW(), LoadStrW(IDS_NAMEALREADYUSEDFORDIR), LoadStrW(IDS_ERRORCREATINGFILE));
-            }
-            switch (ret)
-            {
-            case DIALOG_SKIPALL:
-                if (silentMask != NULL)
-                    *silentMask |= SILENT_SKIP_FILE_NAMEUSED;
-                // no break here
-            case DIALOG_SKIP:
-            sally::operations::OutcomeScope::Omitted();
-                if (skipped != NULL)
-                    *skipped = TRUE;
-                return INVALID_HANDLE_VALUE;
-            case DIALOG_CANCEL:
-            case DIALOG_FAIL:
-                return INVALID_HANDLE_VALUE;
-            }
-        }
-        else
-        {
-            int ret;
-            // it is a file, check whether it can be overwritten
-            if (isDir)
-            {
-                // we are trying to create a directory, but there is already a file with the same name in the place -- report an error
-                if (silentMask != NULL && (*silentMask & SILENT_SKIP_DIR_NAMEUSED) && allowSkip)
-                    ret = DIALOG_SKIP;
-                else
+                using sally::safe_file::ExistingQuestion;
+                switch (question)
                 {
-                    // ERROR: filename+error, buttons retry/skip/skip all/cancel
-                    ret = DialogError(hParent, allowSkip ? BUTTONS_RETRYSKIPCANCEL : BUTTONS_RETRYCANCEL,
-                                      path.WideNameW(), LoadStrW(IDS_NAMEALREADYUSED), LoadStrW(IDS_ERRORCREATINGDIR));
-                }
-                switch (ret)
-                {
-                case DIALOG_SKIPALL:
-                    if (silentMask != NULL)
-                        *silentMask |= SILENT_SKIP_DIR_NAMEUSED;
-                    // no break here
-                case DIALOG_SKIP:
-            sally::operations::OutcomeScope::Omitted();
-                    if (skipped != NULL)
-                        *skipped = TRUE;
-                    if (skipPath != NULL)
-                        lstrcpynW(skipPath, path.WideNameW(), skipPathMax); // the user wants to return the skipped path
-                    return INVALID_HANDLE_VALUE;
-                case DIALOG_CANCEL:
-                case DIALOG_FAIL:
-                    return INVALID_HANDLE_VALUE;
-                    // else retry
-                }
-            }
-            else
-            {
-                // ask whether to overwrite
-                if ((srcFileName != NULL && !Configuration.CnfrmFileOver) || (silentMask != NULL && (*silentMask & SILENT_OVERWRITE_FILE_EXIST)))
-                    ret = DIALOG_YES;
-                else if (silentMask != NULL && (*silentMask & SILENT_SKIP_FILE_EXIST) && allowSkip)
-                    ret = DIALOG_SKIP;
-                else
-                {
-                    wchar_t fibuffer[500];
-                    HANDLE file2 = gFileSystem->CreateFile(path.WideNameW(), 0,
-                                                           FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
-                                                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-                    if (file2 != INVALID_HANDLE_VALUE)
-                    {
-                        GetFileOverwriteInfoW(fibuffer, _countof(fibuffer), file2, path.WideNameW());
-                        gFileSystem->CloseFileHandle(file2);
-                    }
-                    else
-                        wcscpy_s(fibuffer, LoadStrW(IDS_ERR_FILEOPEN));
-                    if (srcFileName != NULL)
-                    {
-                        // CONFIRM FILE OVERWRITE: filename1+filedata1+filename2+filedata2, buttons yes/all/skip/skip all/cancel
-                        // srcFileName/srcFileInfo are now wide at both
-                        // SafeFileCreate entry points (the earlier comment describing them as
-                        // "narrow BY CONSTRUCTION" is stale - both the ANSI and wide entry points
-                        // now supply wide directly).
-                        ret = DialogOverwrite(hParent, allowSkip ? BUTTONS_YESALLSKIPCANCEL : BUTTONS_YESNOCANCEL,
-                                              path.WideNameW(), fibuffer,
-                                              srcFileName, srcFileInfo);
-                    }
-                    else
-                    {
-                        // CONFIRM FILE OVERWRITE: filename1+filedata1+a newly created file, buttons yes/all/skip/skip all/cancel
-                        ret = DialogQuestion(hParent, allowSkip ? BUTTONS_YESALLSKIPCANCEL : BUTTONS_YESNOCANCEL,
-                                             path.WideNameW(), LoadStrW(IDS_NEWLYCREATEDFILE), LoadStrW(IDS_CONFIRMFILEOVERWRITING));
-                    }
-                }
-                switch (ret)
-                {
-                case DIALOG_SKIPALL:
-                    if (silentMask != NULL)
-                        *silentMask |= SILENT_SKIP_FILE_EXIST;
-                    // no break here
-                case DIALOG_SKIP:
-            sally::operations::OutcomeScope::Omitted();
-                    if (skipped != NULL)
-                        *skipped = TRUE;
-                    return INVALID_HANDLE_VALUE;
-                case DIALOG_CANCEL:
-                case DIALOG_NO:
-                case DIALOG_FAIL:
-                    return INVALID_HANDLE_VALUE;
-                case DIALOG_ALL:
-                    ret = DIALOG_YES;
-                    if (silentMask != NULL)
-                        *silentMask |= SILENT_OVERWRITE_FILE_EXIST;
+                case ExistingQuestion::FolderInTheWay:
+                    return DialogError(hParent, buttons, path.WideNameW(), LoadStrW(IDS_NAMEALREADYUSEDFORDIR), LoadStrW(IDS_ERRORCREATINGFILE));
+                case ExistingQuestion::FileInTheWay:
+                    return DialogError(hParent, buttons, path.WideNameW(), LoadStrW(IDS_NAMEALREADYUSED), LoadStrW(IDS_ERRORCREATINGDIR));
+                case ExistingQuestion::OverwriteHidden:
+                    return DialogQuestion(hParent, buttons, path.WideNameW(), LoadStrW(IDS_WANTOVERWRITESHFILE), LoadStrW(IDS_CONFIRMFILEOVERWRITING));
+                case ExistingQuestion::Overwrite:
                     break;
                 }
-                if (ret == DIALOG_YES)
+                if (srcFileName == NULL) // CONFIRM FILE OVERWRITE: the file and "a newly created file"
+                    return DialogQuestion(hParent, buttons, path.WideNameW(), LoadStrW(IDS_NEWLYCREATEDFILE), LoadStrW(IDS_CONFIRMFILEOVERWRITING));
+                wchar_t fibuffer[500];
+                HANDLE file2 = gFileSystem->CreateFile(path.WideNameW(), 0,
+                                                       FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                                                       OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+                if (file2 != INVALID_HANDLE_VALUE)
                 {
-                    // we will overwrite - clear the attributes
-                    if (attrs & FILE_ATTRIBUTE_HIDDEN ||
-                        attrs & FILE_ATTRIBUTE_SYSTEM ||
-                        attrs & FILE_ATTRIBUTE_READONLY)
-                    {
-                        // for files without hidden and system attributes, the second (hidden+system) confirmation is not shown
-                        if (srcFileName == NULL || !Configuration.CnfrmSHFileOver ||
-                            (silentMask != NULL && (*silentMask & SILENT_OVERWRITE_FILE_SYSHID)) ||
-                            ((attrs & FILE_ATTRIBUTE_HIDDEN) == 0 && (attrs & FILE_ATTRIBUTE_SYSTEM) == 0))
-                            ret = DIALOG_YES;
-                        else if (silentMask != NULL && (*silentMask & SILENT_SKIP_FILE_SYSHID) && allowSkip)
-                            ret = DIALOG_SKIP;
-                        else
-                            // QUESTION: filename+question, buttons yes/all/skip/skip all/cancel
-                            ret = DialogQuestion(hParent, allowSkip ? BUTTONS_YESALLSKIPCANCEL : BUTTONS_YESALLCANCEL,
-                                                 path.WideNameW(), LoadStrW(IDS_WANTOVERWRITESHFILE), LoadStrW(IDS_CONFIRMFILEOVERWRITING));
-                        switch (ret)
-                        {
-                        case DIALOG_SKIPALL:
-                            if (silentMask != NULL)
-                                *silentMask |= SILENT_SKIP_FILE_SYSHID;
-                            // no break here
-                        case DIALOG_SKIP:
-            sally::operations::OutcomeScope::Omitted();
-                            if (skipped != NULL)
-                                *skipped = TRUE;
-                            return INVALID_HANDLE_VALUE;
-                        case DIALOG_CANCEL:
-                        case DIALOG_FAIL:
-                            return INVALID_HANDLE_VALUE;
-                        case DIALOG_ALL:
-                            ret = DIALOG_YES;
-                            if (silentMask != NULL)
-                                *silentMask |= SILENT_OVERWRITE_FILE_SYSHID;
-                            break;
-                        }
-                        if (ret == DIALOG_YES)
-                        {
-                            sally::safe_file::SetFileAttributesExact(path, FILE_ATTRIBUTE_NORMAL);
-                            break;
-                        }
-                    }
-                    else
-                        break;
+                    GetFileOverwriteInfoW(fibuffer, _countof(fibuffer), file2, path.WideNameW());
+                    gFileSystem->CloseFileHandle(file2);
                 }
-            }
+                else
+                    wcscpy_s(fibuffer, LoadStrW(IDS_ERR_FILEOPEN));
+                return DialogOverwrite(hParent, buttons, path.WideNameW(), fibuffer, srcFileName, srcFileInfo);
+            });
+        using sally::safe_file::ExistingOutcome;
+        if (outcome == ExistingOutcome::UseFolder)
+            return (void*)1; // anything other than INVALID_HANDLE_VALUE
+        if (outcome == ExistingOutcome::Skipped)
+        {
+            sally::operations::OutcomeScope::Omitted();
+            if (skipped != NULL)
+                *skipped = TRUE;
+            if (isDir && skipPath != NULL)
+                SalStrCopyN(skipPath, path.WideNameW(), skipPathMax); // the user wants to return the skipped path
+            return INVALID_HANDLE_VALUE;
         }
+        if (outcome == ExistingOutcome::Refused)
+            return INVALID_HANDLE_VALUE;
+        if (outcome == ExistingOutcome::LookAgain)
+            continue;
+        if (clearAttributes)
+            sally::safe_file::SetFileAttributesExact(path, FILE_ATTRIBUTE_NORMAL);
+        break;
     }
 
     if (attrs == 0xFFFFFFFF &&

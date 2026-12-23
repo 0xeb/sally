@@ -20,8 +20,6 @@ enum class PakTextStatus
     OutOfMemory,
 };
 
-// PAK's SPL/DLL interface predates Unicode and writes archive-entry bytes into a
-// caller-owned 256-byte record. Keep that frozen capacity confined to this adapter.
 constexpr size_t PAK_INTERFACE_NAME_CAPACITY = 256;
 
 PakTextStatus EncodePakText(std::wstring_view text, std::string& bytes) noexcept;

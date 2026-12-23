@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 class CMappedFont;
 
 class CMappedFontFactory
@@ -24,7 +26,7 @@ public:
 
 private:
     bool bInited; // Is hCritSect valid?
-    CRITICAL_SECTION hCritSect;
+    CSalLock hCritSect;
     CMappedFont* pFonts;
 
     void ReleaseFonts();
@@ -62,7 +64,7 @@ public:
             {
                 Buffer.resize(cbCount);
                 for (size_t i = 0; i < cbCount; ++i)
-                    Buffer[i] = ViewerFontMapping[TCharSpecific<CChar>::Unsigned(lpString[i])];
+                    Buffer[i] = ViewerFontMapping[typename TCharSpecific<CChar>::Unsigned(lpString[i])];
             }
             catch (...)
             {
@@ -79,7 +81,7 @@ public:
     bool NeedMapping() { return ViewerFontNeedsMapping; }
 
     // remap the character; may be called only when NeedMapping returns true!!!
-    CChar MapChar(CChar c) { return ViewerFontMapping[TCharSpecific<CChar>::Unsigned(c)]; }
+    CChar MapChar(CChar c) { return ViewerFontMapping[typename TCharSpecific<CChar>::Unsigned(c)]; }
 
     // may be called only when NeedMapping returns true!!!
     void CalcMappingIfNeeded(HDC hDC, const CChar* buf, int len);

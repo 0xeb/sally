@@ -1,13 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Plugins write CALL_STACK_MESSAGE formats as narrow (ACP) printf strings; the call stack
-// records them through the wide formatter. This converts such a format once, keeping its
-// va_list meaning.
-
 #pragma once
 
 #include <windows.h>
+#include "../../common/SalCodePage.h"
 
 #include <cstring>
 #include <string>
@@ -32,7 +29,7 @@ inline bool WidenNarrowPrintfText(const char* text, int length,
     if (length == 0)
         return true;
     const DWORD flags = 0;
-    const int needed = MultiByteToWideChar(CP_ACP, flags, text, length,
+    const int needed = SalMultiByteToWideChar(CP_ACP, flags, text, length,
                                            nullptr, 0);
     if (needed <= 0)
     {
@@ -53,7 +50,7 @@ inline bool WidenNarrowPrintfText(const char* text, int length,
         SetLastError(ERROR_INSUFFICIENT_BUFFER);
         return false;
     }
-    if (MultiByteToWideChar(CP_ACP, flags, text, length, result.data(),
+    if (SalMultiByteToWideChar(CP_ACP, flags, text, length, result.data(),
                             needed) != needed)
     {
         result.clear();
@@ -63,10 +60,6 @@ inline bool WidenNarrowPrintfText(const char* text, int length,
     return true;
 }
 
-// Translate a narrow printf format for a wide formatter while preserving
-// its va_list. Microsoft wide printf reverses the implicit character/string
-// widths, so only unmodified c/C/s/S conversions change case. Explicit h/l/w
-// modifiers retain their original meaning.
 inline bool WidenNarrowPrintfFormat(const char* format, std::wstring& result)
 {
     result.clear();
@@ -181,4 +174,4 @@ inline std::wstring WidenNarrowPrintfFormat(const char* format)
     return result;
 }
 
-} // namespace sally::debug
+}

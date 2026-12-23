@@ -59,8 +59,6 @@ bool EndsWithNoCase(const std::wstring& text, const std::wstring& suffix)
                                 suffix.data(), static_cast<int>(suffix.size()), TRUE) == CSTR_EQUAL;
 }
 
-// The renamed-aside files a finished update could not delete, relative to the install folder.
-// Only names that end in the leftover suffix and stay inside the folder are taken.
 std::vector<std::wstring> ReadLeftoverList(const std::wstring& list, IUpdateFileOps& ops)
 {
     std::vector<std::wstring> leftovers;
@@ -96,7 +94,6 @@ std::vector<std::wstring> ReadLeftoverList(const std::wstring& list, IUpdateFile
     return leftovers;
 }
 
-// Adds renamed-aside files (relative) to the leftover list, once each.
 void ListLeftovers(const std::wstring& installRoot, const std::vector<std::wstring>& leftovers, IUpdateFileOps& ops)
 {
     if (leftovers.empty())
@@ -116,7 +113,6 @@ void ListLeftovers(const std::wstring& installRoot, const std::vector<std::wstri
     }
 }
 
-// Folders deepest first, so that a parent comes after the folders inside it.
 void SortDeepestFirst(std::vector<std::wstring>& folders)
 {
     std::stable_sort(folders.begin(), folders.end(), [](const std::wstring& a, const std::wstring& b) {
@@ -124,13 +120,11 @@ void SortDeepestFirst(std::vector<std::wstring>& folders)
     });
 }
 
-// One step of the journal: F (folder created), N (new file copied in), R (installed file
-// renamed aside to Backup, new file copied in).
 struct Step
 {
     char Kind = 0;
     std::wstring Relative;
-    std::wstring Backup; // relative, R only
+    std::wstring Backup;
 };
 
 std::string FormatStep(const Step& step)
@@ -224,7 +218,7 @@ bool UndoStep(const std::wstring& installRoot, const Step& step, IUpdateFileOps&
     {
         const std::wstring backup = Join(installRoot, step.Backup);
         if (ops.Query(backup) != PathKind::File)
-            return true; // the installed file was never renamed aside
+            return true;
         if (ops.Query(target) == PathKind::File && !ops.RemoveFile(target, error))
         {
             failure = {target, error, L"Cannot remove the new file"};
@@ -270,15 +264,13 @@ std::wstring ChooseBackupName(const std::wstring& installRoot, const std::wstrin
         if (kind == PathKind::Missing)
             return candidate;
         DWORD error = 0;
-        if (kind == PathKind::File && ops.RemoveFile(path, error)) // a leftover that is no longer in use
+        if (kind == PathKind::File && ops.RemoveFile(path, error))
             return candidate;
     }
     return std::wstring();
 }
 
-} // namespace
-
-// ---------------------------------------------------------------------------------------------
+}
 
 bool BuildUpdatePlan(const std::wstring& sourceRoot, const std::wstring& installRoot, IUpdateFileOps& ops,
                      UpdatePlan& plan, UpdateFailure& failure)
@@ -334,7 +326,6 @@ bool BuildUpdatePlan(const std::wstring& sourceRoot, const std::wstring& install
         plan.Files.push_back(file);
     }
 
-    // The files earlier releases installed and this one retired.
     ObsoleteManifest manifest;
     if (ReadObsoleteManifest(sourceRoot, ops, manifest))
     {
@@ -428,8 +419,6 @@ ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops)
         if (!ops.Copy(Join(plan.SourceRoot, file), target, error))
             return fail(target, error, L"Cannot copy the new file");
     }
-    // A retired file is renamed aside like a replaced one, without a new file taking its name:
-    // undoing the step (any updater since 1.0.36 can) renames it back.
     for (const std::wstring& file : plan.Removals)
     {
         const std::wstring target = Join(plan.InstallRoot, file);
@@ -463,12 +452,9 @@ ApplyOutcome ApplyUpdate(const UpdatePlan& plan, IUpdateFileOps& ops)
             leftovers.push_back(step.Backup);
         }
     }
-    // The files still in use are listed, so that a later start can delete just those.
     ListLeftovers(plan.InstallRoot, leftovers, ops);
     DWORD ignored = 0;
     ops.RemoveFile(journal, ignored);
-    // A retired plugin's folder goes once it is empty (a loaded leftover keeps it until a later
-    // start removes both).
     for (const std::wstring& folder : plan.EmptyFolders)
         ops.RemoveFolder(Join(plan.InstallRoot, folder), ignored);
     return outcome;
@@ -495,7 +481,6 @@ bool RecoverInterruptedUpdate(const std::wstring& installRoot, IUpdateFileOps& o
     }
     if (committed)
     {
-        // Every new file was in place; only the renamed-aside files may remain.
         for (const Step& step : steps)
         {
             if (step.Kind == 'R')
@@ -536,8 +521,6 @@ bool IsRetirablePath(const std::wstring& relative)
         if (end == std::wstring::npos)
             end = relative.size();
         const std::wstring part = relative.substr(start, end - start);
-        // No empty part (a doubled or trailing backslash), no "." or "..", and no name Windows
-        // would read differently (a trailing dot or space).
         if (part.empty() || part == L"." || part == L".." || part.back() == L'.' || part.back() == L' ')
             return false;
         start = end + 1;
@@ -625,7 +608,6 @@ ObsoleteSweep RemoveObsoleteFiles(const std::wstring& installRoot, const Obsolet
             ++sweep.Removed;
             continue;
         }
-        // Loaded somewhere (a DLL): it can still be renamed aside, and deleted once it is free.
         const std::wstring backup = ChooseBackupName(installRoot, file, ops);
         if (backup.empty() || !ops.Rename(target, Join(installRoot, backup), error))
         {
@@ -647,7 +629,7 @@ ObsoleteSweep RemoveObsoleteFiles(const std::wstring& installRoot, const Obsolet
         DWORD ignored = 0;
         const std::wstring target = Join(installRoot, folder);
         if (ops.Query(target) == PathKind::Folder)
-            ops.RemoveFolder(target, ignored); // only an empty one goes
+            ops.RemoveFolder(target, ignored);
     }
     return sweep;
 }
@@ -680,4 +662,4 @@ std::vector<std::wstring> CleanUpdateLeftovers(const std::wstring& installRoot, 
     return remaining;
 }
 
-} // namespace Sally::Update
+}

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "PanelSynchronization.h"
@@ -9,8 +10,6 @@
 
 namespace sally::tabs
 {
-// Transport identity is independent of link keys and endpoint demand generations.
-// Prepare owns all bookkeeping before the caller admits work to the service.
 class PanelReadCoordinator
 {
 public:

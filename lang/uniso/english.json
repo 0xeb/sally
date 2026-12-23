@@ -1,0 +1,177 @@
+{
+  "format": "sally-lang/1",
+  "module": "uniso",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1000, "text": "UnISO"},
+    "IDS_CANT_OPEN": {"id": 1001, "text": "Cannot open file."},
+    "IDS_UNKNOW_ERROR": {"id": 1002, "text": "Unspecified error."},
+    "IDS_UNPACKING_ARCHIVE": {"id": 1003, "text": "Unpacking ISO Archive"},
+    "IDS_ERROR_UNPACKING": {"id": 1004, "text": "Error unpacking archive."},
+    "IDS_CANT_HANDLE_FILE": {"id": 1005, "text": "Cannot handle this file."},
+    "IDS_INSUFFICIENT_MEMORY": {"id": 1006, "text": "Insufficient memory."},
+    "IDS_ABOUT": {"id": 1007, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1009, "text": "Browse and extract CD/DVD ISO image files."},
+    "IDS_CANT_CREATE_TEMP": {"id": 1010, "text": "Cannot create temporary directory."},
+    "IDS_CANT_DELETE_TEMP_FILE": {"id": 1011, "text": "Cannot delete temporary file."},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "id": 1012,
+      "text": "Unknown file format or not a valid ISO image.\n\nIf you are sure this is a valid ISO image, please open an issue at https://github.com/0xeb/sally/issues and help us support this format."
+    },
+    "IDS_CANT_OPEN_FILE": {"id": 1013, "text": "Cannot open file '%s'."},
+    "IDS_ERR_TMP": {"id": 1014, "text": "Creation of temporary file has failed."},
+    "IDS_CANT_SET_ATTRS": {"id": 1015, "text": "Cannot set file attributes."},
+    "IDS_CANT_CREATE_DIR": {"id": 1016, "text": "Cannot create directory '%s'."},
+    "IDS_YES": {"id": 1020, "text": "Yes"},
+    "IDS_NO": {"id": 1021, "text": "No"},
+    "IDS_ERROR": {"id": 1022, "text": "Error"},
+    "IDS_WARNING": {"id": 1023, "text": "Warning"},
+    "IDS_ERROR_OPENING_MULTISESSION": {
+      "id": 1024,
+      "text": "Some error(s) occured while reading multisession image.\n\nShowing only correctly read sessions."
+    },
+    "IDS_UNKNOWN_TRACK_TYPE": {"id": 1025, "text": "Unknown track type."},
+    "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": {
+      "id": 1026,
+      "text": "Unknown allocation strategy (%d).\n\nPlease open an issue at https://github.com/0xeb/sally/issues and help us fix this problem."
+    },
+    "IDS_CCD_BAD_FORMAT": {"id": 1027, "text": "Bad format of .CCD file.\n\nDisplayed image could be incomplete."},
+    "IDS_CCD_MISSING": {"id": 1028, "text": "Missing .CCD file.\n\nDisplayed image could be incomplete."},
+    "IDS_ERROR_READING_SECTOR": {"id": 1029, "text": "Cannot read sector #%08X."},
+    "IDS_UDF_INVALID_TAG_ID": {"id": 1030, "text": "Invalid UDF Tag ID."},
+    "IDS_ERROR_LISTING_IMAGE": {"id": 1031, "text": "Error reading directory structure at sector #%08X.\n\nIncomplete content of ISO image."},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"id": 1032, "text": "Internal plugin error."},
+    "IDS_UDF_ERROR_READING_VAT": {"id": 1033, "text": "Error reading virtual allocation table at sector #%08X."},
+    "IDS_UDF_MISSING_VAT": {"id": 1034, "text": "Missing virtual allocation table."},
+    "IDS_UDF_BAD_ROOT_ICB": {"id": 1035, "text": "Bad root ICB.\n\nCannot read directory structure."},
+    "IDS_UDF_ICB_AND_FILESIZE_MISMATCH": {"id": 1036, "text": "File \"%s\" cannot be extracted.\n\nMismatch between file size and ICB blocks."},
+    "IDS_CANT_OPEN_TRACK": {"id": 1037, "text": "Cannot open track #%d."},
+    "IDS_BOOT_OR_MBR": {
+      "id": 1038,
+      "text": "This file appears to be a floppy disk or hard disk or hard disk partition image.\nTry renaming the file to .ima to activate the UnFAT plugin."
+    },
+    "IDS_UNSUPPORTED_APFS": {"id": 1039, "text": "This disk image contains the APFS file system.\nThis file system is not supported yet."},
+    "IDS_ERR_HFS_READ": {"id": 1050, "text": "Could not read partition header. File too small."},
+    "IDS_ERR_HFS_INVALID_PARTITION": {"id": 1051, "text": "Corrupted Partition Manager structures."},
+    "IDS_ERR_HFS_UNRECOGNIZED": {"id": 1052, "text": "This disk image does not contain a HFS Plus partition."},
+    "IDS_ERR_HFS_ORIGINAL_HFS": {"id": 1053, "text": "This disk image contains HFS and not HFS Plus file system.\nHFS is not supported."},
+    "IDS_ERR_HFS_SEEK_BLOCK_EXTR": {"id": 1054, "text": "Cannot seek to block #%08X.\nFile %s will not be extracted."},
+    "IDS_ERR_HFS_SEEK": {"id": 1055, "text": "Cannot seek to block #%08X."},
+    "IDS_ERR_HFS_BTREE_NODETYPE": {"id": 1056, "text": "Unsupported BTree root node type in the Catalog file."},
+    "IDS_ERR_HFS_BTREE_FRAGMENTED": {"id": 1057, "text": "The Catalog file is fragmented into more than 8 fragments which is not supported."},
+    "IDS_ERR_HFS_FILE_FRAGMENTED": {
+      "id": 1058,
+      "text": "The file '%s' is fragmented into more than 8 fragments which is not supported.\nThe file will not be extracted."
+    },
+    "IDS_ERR_TOO_LONG_PATH": {"id": 1059, "text": "This disk image contains a too long path that Sally cannot handle."},
+    "IDS_ERR_TOO_LONG_NAME": {"id": 1060, "text": "Cannot finish operation because of too long name."},
+    "IDS_ERR_DMG_READ_HDR": {"id": 1070, "text": "Cannot read package header. File too small."},
+    "IDS_ERR_DMG_ENCRYPTED": {"id": 1071, "text": "This package is encrypted.\nEncrypted packages are not supported."},
+    "IDS_ERR_DMG_NO_FOOTER": {
+      "id": 1072,
+      "text": "This file does not appear to be a DMG package or is incomplete.\nIt does not contain a valid DMG footer."
+    },
+    "IDS_ERR_DMG_PLIST": {
+      "id": 1073,
+      "text": "This file does not appear to be a valid DMG package or is incomplete.\nIt does not contain a valid Property List."
+    },
+    "IDS_ERR_DMG_BLOCK_UNDEFINED": {
+      "id": 1074,
+      "text": "This package does not contain a data block of HFS Plus partition starting at %I64u.\nThe block is needed for proper handling of the package."
+    },
+    "IDS_ERR_BF_READ": {"id": 1075, "text": "Cannot read data from the disk image at position %I64u."},
+    "IDS_ERR_BF_SEEK": {"id": 1076, "text": "Cannot seek in the disk image to position %I64u."},
+    "IDS_ERR_BF_UNSUPPORTED_SEEK_METHOD": {"id": 1077, "text": "Internal error: Unsupported seek method."},
+    "IDS_ERR_BF_BLOCK_UNK_TYPE": {
+      "id": 1078,
+      "text": "This disk image contains a block compressed with an unknown method.\nSuch disk images are not supported."
+    },
+    "IDS_ERR_BF_ZLIB": {"id": 1079, "text": "Unpacking a ZLIB-compressed block failed. The disk image seems corrupted."},
+    "IDS_ERR_BF_BZIP2": {"id": 1080, "text": "Unpacking a BZIP2-compressed block failed. The disk image seems corrupted."},
+    "IDS_ERR_ISZ_NO_HEADER": {
+      "id": 1085,
+      "text": "This file does not appear to be a compressed ISZ image or is incomplete.\nIt does not contain a valid ISZ header."
+    },
+    "IDS_ERR_ISZ_READ_HDR": {"id": 1086, "text": "Cannot read compressed image header. File too small."},
+    "IDS_ERR_ISZ_SEGMENTED": {"id": 1087, "text": "This image is segmented.\nSegmented images are not supported."},
+    "IDS_ERR_ISZ_ENCRYPTED": {"id": 1088, "text": "This image is encrypted.\nEncrypted images are not supported."},
+    "IDS_READERROR": {"id": 1100, "text": "Read error"},
+    "IDS_WRITEERROR": {"id": 1101, "text": "Write error"},
+    "IDS_AUDIO_NOT_EXTRACTABLE": {"id": 1102, "text": "Audio tracks cannot be extracted."},
+    "IDS_CANCELING_OPERATION": {"id": 1103, "text": "Canceling operation, please wait..."},
+    "IDS_INFO_LABEL": {"id": 1150, "text": "Information on image\n\n"},
+    "IDS_INFO_LABEL_LABEL": {"id": 1151, "text": "Information on image \"%s\"\n\n"},
+    "IDS_INFO_CNT_SESSIONS": {"id": 1152, "text": "Number of sessions: %d"},
+    "IDS_INFO_SESSION_NUM": {"id": 1153, "text": "\nSession %d\n"},
+    "IDS_INFO_CNT_TRACKS": {"id": 1154, "text": "  Number of tracks: %d\n"},
+    "IDS_INFO_TRACK_TYPE_SIZE": {"id": 1155, "text": "  Track: %d, %s, Size: %d KBytes\n"},
+    "IDS_INFO_TRACK_TYPE_SIZE_LABEL": {"id": 1156, "text": "  Track: %d, %s, Size: %d KBytes - \"%s\"\n"}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "id": 1200,
+      "rect": [22, 38, 220, 83],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "UnISO Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_CFG_READONLY",
+          "id": 1201,
+          "class": "Button",
+          "text": "&Clear read-only attribute when copying from archive",
+          "rect": [8, 11, 188, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SESSIONASDIR",
+          "id": 1202,
+          "class": "Button",
+          "text": "&Show session as directory (allow access to all sessions)",
+          "rect": [8, 23, 198, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_BOOTIMAGEASFILE",
+          "id": 1203,
+          "class": "Button",
+          "text": "S&how boot image disk as file",
+          "rect": [8, 35, 108, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "",
+          "rect": [2, 58, 216, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [108, 64, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [163, 64, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

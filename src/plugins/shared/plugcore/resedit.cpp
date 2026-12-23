@@ -3,6 +3,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+
+// Platform wrappers (sal_platform): file, path and environment access go
+// through the same interfaces as sally.exe.
+#include "common/IFileSystem.h"
+#include "common/IPathService.h"
+#include "common/LegacyFileApi.h"
+#include "common/IEnvironment.h"
 #include <crtdbg.h>
 #include <ostream>
 //#include <winioctl.h>
@@ -31,7 +38,7 @@ BOOL CResEditRoot::Seek(DWORD offset)
 {
     CALL_STACK_MESSAGE_NONE
     LONG dummy = 0;
-    if (SetFilePointer(File, offset, &dummy, FILE_BEGIN) == 0xFFFFFFFF)
+    if (SalSetFilePointerCompat(File, offset, &dummy, FILE_BEGIN) == 0xFFFFFFFF)
         return FALSE;
     return TRUE;
 }
@@ -40,7 +47,7 @@ BOOL CResEditRoot::Read(void* buffer, DWORD size, DWORD* lastError)
 {
     CALL_STACK_MESSAGE2("CResEditRoot::Read(, 0x%X)", size);
     DWORD read;
-    if (!ReadFile(File, buffer, size, &read, NULL) || read != size)
+    if (!gFileSystem->ReadFromHandle(File, buffer, size, &read).success || read != size)
     {
         if (lastError)
             *lastError = GetLastError();
@@ -53,7 +60,7 @@ BOOL CResEditRoot::Write(void* buffer, DWORD size)
 {
     CALL_STACK_MESSAGE2("CResEditRoot::Write(, 0x%X)", size);
     DWORD written;
-    if (!WriteFile(File, buffer, size, &written, NULL))
+    if (!gFileSystem->WriteToHandle(File, buffer, size, &written).success)
         return FALSE;
     return TRUE;
 }
@@ -72,7 +79,7 @@ BOOL CResEdit::BeginUpdateResource(LPCWSTR pFileName, BOOL bDeleteExistingResour
     int num_of_retries = 0;
 
 try_again:
-    File = CreateFileW(pFileName, GENERIC_WRITE | GENERIC_READ, 0, NULL, OPEN_EXISTING,
+    File = gFileSystem->CreateFile(pFileName, GENERIC_WRITE | GENERIC_READ, 0, NULL, OPEN_EXISTING,
                        FILE_ATTRIBUTE_NORMAL, NULL);
 
     if (!File)
@@ -92,8 +99,8 @@ try_again:
     {
         if (lastError == ERROR_INVALID_HANDLE && ++num_of_retries <= 10)
         {
-            CloseHandle(File);
-            Sleep(100); // wait 10x 100ms for handle "validation" (maybe antivirus interferes?)
+            gFileSystem->CloseFileHandle(File);
+            SalSleep(100); // wait 10x 100ms for handle "validation" (maybe antivirus interferes?)
             goto try_again;
         }
         TRACE_E("Error reading headers.");
@@ -167,7 +174,7 @@ try_again:
         return TRUE;
 
 error:
-    CloseHandle(File);
+    gFileSystem->CloseFileHandle(File);
     File = NULL;
     if (Sections)
     {
@@ -241,7 +248,7 @@ BOOL CResEdit::EndUpdateResource(BOOL fDiscard)
     if (!fDiscard)
         ret = SaveResourceTree();
 
-    if (!CloseHandle(File))
+    if (!gFileSystem->CloseFileHandle(File).success)
         ret = FALSE;
     File = NULL;
 
@@ -357,7 +364,7 @@ BOOL CResEdit::SaveResourceTree()
 
     if (!Seek(end))
         return FALSE;
-    if (!SetEndOfFile(File))
+    if (!gFileSystem->SetHandleEnd(File).success)
         return FALSE;
 
     return TRUE;
@@ -455,7 +462,7 @@ DWORD CSaveRes::AddString(WCHAR* string)
 {
     CALL_STACK_MESSAGE1("CSaveRes::AddString()");
     DWORD ret = StringsPos + DirectorySize;
-    USHORT len = lstrlenW(string);
+    USHORT len = SalStrLen(string);
     *((USHORT*)(Strings + StringsPos)) = len;
     memcpy(Strings + StringsPos + 2, string, len * 2);
     StringsPos += ((2 + len * 2 + 3) / 4) * 4;
@@ -492,7 +499,7 @@ CDirEntry::CDirEntry(CDirEntry* entry)
     ID = entry->ID;
     if (ID == -1)
     {
-        int len = lstrlenW(entry->Name);
+        int len = SalStrLen(entry->Name);
         Name = (WCHAR*)malloc((len + 1) * sizeof(WCHAR));
         ;
         if (!Name)
@@ -500,7 +507,7 @@ CDirEntry::CDirEntry(CDirEntry* entry)
             State = FALSE;
             return; // low memory
         }
-        lstrcpyW(Name, entry->Name);
+        SalStrCopy(Name, entry->Name);
     }
     else
         Name = NULL;
@@ -665,7 +672,7 @@ int CompareEntries(CDirEntry* entry1, CDirEntry* entry2)
     if (entry1->ID == -1)
     {
         if (entry2->ID == -1)
-            return lstrcmpW(entry1->Name, entry2->Name);
+            return SalStrCmp(entry1->Name, entry2->Name);
         else
             return -1;
     }
@@ -790,7 +797,7 @@ BOOL CResDir::AddResource(LPCWSTR type, LPCWSTR name, WORD language, void* data,
 
         if (!IS_INTRESOURCE(n) && entry->ID == -1)
         {
-            if (lstrcmpiW(buf, entry->Name) == 0)
+            if (SalStrCmpI(buf, entry->Name) == 0)
             {
                 free(buf);
                 buf = NULL;

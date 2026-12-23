@@ -60,7 +60,7 @@ void SortUnique(std::vector<std::wstring>& values)
     values.erase(std::unique(values.begin(), values.end()), values.end());
 }
 
-} // namespace
+}
 
 std::vector<std::wstring> ParseDecoderExtensions(const std::vector<std::wstring>& extensionLists)
 {
@@ -171,4 +171,4 @@ std::vector<std::wstring> ExtensionsNotOffered(const std::vector<std::wstring>& 
     return result;
 }
 
-} // namespace pictview
+}

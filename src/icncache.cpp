@@ -10,6 +10,7 @@
 #include "common/text/CaseFolding.h"
 #include "common/IEnvironment.h"
 #include "common/IRegistry.h"
+#include "common/PaneAssociationIcon.h"
 #include "dialogs.h"
 #include "mainwnd.h"
 #include "plugins.h"
@@ -248,40 +249,8 @@ BOOL CIconCache::GetIndex(const wchar_t* name, int& index, CPluginDataInterfaceE
             }
         }
     }
-    else // classic search by name
-    {
-        int length = (int)(wcslen(name) * sizeof(wchar_t));
-        int l = 0, r = Count - 1, m;
-        int res;
-        while (1)
-        {
-            m = (l + r) / 2;
-            res = CompareDWORDS(At(m).NameAndData, name, length);
-            if (res == 0) // found
-            {
-                index = m;
-                return TRUE;
-            }
-            else if (res > 0)
-            {
-                if (l == r || l > m - 1) // not found
-                {
-                    index = m; // should be at this position
-                    return FALSE;
-                }
-                r = m - 1;
-            }
-            else
-            {
-                if (l == r) // not found
-                {
-                    index = m + 1; // should be after this position
-                    return FALSE;
-                }
-                l = m + 1;
-            }
-        }
-    }
+    // classic search by name: the key padded for CompareDWORDS inside, whatever the caller passed
+    return FindDwordCompareKey(Count, [this](int i) { return At(i).NameAndData; }, name, index) ? TRUE : FALSE;
 }
 
 void CIconCache::Release()
@@ -628,7 +597,7 @@ void CIconCache::GetIconsAndThumbsFrom(CIconCache* icons, CPluginDataInterfaceEn
                                 BYTE* raw1 = (BYTE*)name1;
                                 BYTE* raw2 = (BYTE*)name2;
                                 if (*(CQuadWord*)(raw1 + offset) == *(CQuadWord*)(raw2 + offset) &&
-                                    CompareFileTime((FILETIME*)(raw1 + offset + sizeof(CQuadWord)),
+                                    SalCompareFileTime((FILETIME*)(raw1 + offset + sizeof(CQuadWord)),
                                                     (FILETIME*)(raw2 + offset + sizeof(CQuadWord))) == 0)
                                 {
                                     newFlag = 5;
@@ -697,7 +666,7 @@ static BOOL ReadDirectoryIconAndTypeSEH(const wchar_t* systemDir, CIconList* ico
 {
     SHFILEINFOW shi;
     HICON hIcon;
-    __try
+    SAL_TRY
     {
         if (GetFileIcon(systemDir, &hIcon, iconSize, TRUE, TRUE))
         {
@@ -706,12 +675,12 @@ static BOOL ReadDirectoryIconAndTypeSEH(const wchar_t* systemDir, CIconList* ico
         }
         if (SHGetFileInfoW(systemDir, 0, &shi, sizeof(shi), SHGFI_TYPENAME) != 0)
         {
-            lstrcpynW(FolderTypeName, shi.szTypeName, _countof(FolderTypeName));
+            SalStrCopyN(FolderTypeName, shi.szTypeName, _countof(FolderTypeName));
             FolderTypeNameLen = (int)wcslen(FolderTypeName);
         }
         return TRUE;
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 10))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 10))
     {
         FGIExceptionHasOccured++;
     }
@@ -815,47 +784,9 @@ BOOL GetIconFromAssocAux(BOOL initFlagAndIndexes, HKEY root, const wchar_t* keyN
             else
                 iconLocation = iconText;
 
-            // remove quotes in case "\"filename\",icon_number" (e.g. "\"C:\\Program Files\\VideoLAN\\VLC\\vlc.exe\",0")
-            const size_t comma = iconLocation.rfind(L',');
-            if (comma != std::wstring::npos)
-            {
-                size_t number = comma + 1;
-                while (number < iconLocation.length() && iconLocation[number] == L' ')
-                    ++number;
-                if (number < iconLocation.length() && iconLocation[number] == L'-')
-                    ++number;
-                if (number < iconLocation.length() && iconLocation[number] == L'+')
-                    ++number;
-                const size_t digits = number;
-                while (number < iconLocation.length() && iconLocation[number] >= L'0' && iconLocation[number] <= L'9')
-                    ++number;
-                if (digits < number && number == iconLocation.length() &&
-                    iconLocation.front() == L'"' && comma > 1 && iconLocation[comma - 1] == L'"')
-                {
-                    iconLocation.erase(comma - 1, 1);
-                    iconLocation.erase(0, 1);
-                }
-            }
-
-            const wchar_t* s = iconText.c_str(); // distinguish type "%1" from "...%variable%..."
-            while (*s != 0)
-            {
-                if (*s == L'%')
-                {
-                    s++;
-                    if (*s != L'%')
-                    {
-                        while (*s != 0 && *s != L' ' && *s != L'%')
-                            s++;
-                        if (*s != '%') // not an env. variable -> dynamic type
-                        {
-                            data.SetIndexAll(-2);
-                            break;
-                        }
-                    }
-                }
-                s++;
-            }
+            iconLocation = PaneAssociationIconLocation(std::move(iconLocation));
+            if (PaneAssociationDynamicIcon(iconText))
+                data.SetIndexAll(-2);
         }
         gRegistry->CloseKey(openKey);
     }
@@ -925,43 +856,9 @@ void CAssociations::ColorsChanged()
 
 BOOL CAssociations::GetIndex(const wchar_t* name, int& index)
 {
-    if (Count == 0)
-    {
-        index = 0;
-        return FALSE;
-    }
-
-    int length = (int)(wcslen(name) * sizeof(wchar_t));
-    int l = 0, r = Count - 1, m;
-    int res;
-    while (1)
-    {
-        m = (l + r) / 2;
-        res = CompareDWORDS(At(m).ExtensionAndData, name, length);
-        if (res == 0) // found
-        {
-            index = m;
-            return TRUE;
-        }
-        else if (res > 0)
-        {
-            if (l == r || l > m - 1) // not found
-            {
-                index = m; // should be at this position
-                return FALSE;
-            }
-            r = m - 1;
-        }
-        else
-        {
-            if (l == r) // not found
-            {
-                index = m + 1; // should be after this position
-                return FALSE;
-            }
-            l = m + 1;
-        }
-    }
+    // the extension's key padded for CompareDWORDS inside, whatever the caller passed (the directory
+    // read passes a plain folded std::wstring)
+    return FindDwordCompareKey(Count, [this](int i) { return At(i).ExtensionAndData; }, name, index) ? TRUE : FALSE;
 }
 
 int CAssociations::AllocIcon(CIconList** iconList, int* iconListIndex, CIconSizeEnum iconSize)
@@ -1376,7 +1273,7 @@ void CAssociations::ReadAssociations(BOOL showWaitWnd)
     int iconSize;
     for (iconSize = 0; iconSize < ICONSIZE_COUNT; iconSize++)
     {
-        int resID, vistaResID;
+        StockIcon stockIcon;
         CIconList* iconList;
         int iconListIndex;
         int j;
@@ -1394,20 +1291,17 @@ void CAssociations::ReadAssociations(BOOL showWaitWnd)
                 }
 
                 case ASSOC_ICON_SOME_FILE:
-                    resID = 2;
-                    vistaResID = 90;
+                    stockIcon = PaneAssociationStockIcon(ASSOC_ICON_SOME_FILE);
                     break;
                 case ASSOC_ICON_SOME_EXE:
-                    resID = 3;
-                    vistaResID = 15;
+                    stockIcon = PaneAssociationStockIcon(ASSOC_ICON_SOME_EXE);
                     break;
                 default:
-                    resID = 1;
-                    vistaResID = 2;
+                    stockIcon = PaneAssociationStockIcon(ASSOC_ICON_NO_ASSOC);
                     break;
                 }
                 int iconWidth = GetIconSizePx(iconSize);
-                HICON smallIcon = SalLoadImage(vistaResID, resID, iconWidth, iconWidth, IconLRFlags);
+                HICON smallIcon = SalLoadImage(stockIcon, iconWidth, iconWidth, IconLRFlags);
                 if (smallIcon != NULL)
                 {
                     iconList->ReplaceIcon(iconListIndex, smallIcon);

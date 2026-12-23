@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "PanelSynchronization.h"
 #include <algorithm>
 #include <new>
@@ -22,8 +23,6 @@ bool PanelEndpoint::operator<(const PanelEndpoint& other) const
 
 bool SameNavigationLocation(const PanelLocation& first, const PanelLocation& second)
 {
-    // Exact equality is safe on case-sensitive filesystems too. Adapters may
-    // canonicalize with provider-confirmed case policy before supplying values.
     return first.Kind == second.Kind && first.Primary == second.Primary && first.Secondary == second.Secondary;
 }
 
@@ -37,7 +36,7 @@ try
     {
         found->second.Presentation = presentation;
         if (!found->second.Link) found->second.Accepted = std::move(accepted);
-        return Result::Ok; // activation/refresh cannot overwrite a pending demand
+        return Result::Ok;
     }
     SynchronizationEndpoint value;
     value.Identity = identity; value.Presentation = presentation; value.Accepted = std::move(accepted);
@@ -75,6 +74,19 @@ unsigned PanelSynchronization::AvailableMarker(unsigned preferred) const
     if (preferred >= 1 && preferred <= 32 && !used(preferred)) return preferred;
     for (unsigned marker = 1; marker <= 32; ++marker) if (!used(marker)) return marker;
     return 0;
+}
+
+SynchronizationState PanelSynchronization::RelationshipState(PanelEndpoint id) const
+{
+    const auto* endpoint = Find(id);
+    if (!endpoint) return SynchronizationState::Unlinked;
+    const auto other = Partner(id);
+    const auto* peer = other ? Find(*other) : nullptr;
+    const auto rank = [](SynchronizationState state) {
+        return state == SynchronizationState::Unavailable ? 4 : state == SynchronizationState::Paused ? 3 :
+               state == SynchronizationState::Following ? 2 : state == SynchronizationState::Ready ? 1 : 0;
+    };
+    return peer && rank(peer->State) > rank(endpoint->State) ? peer->State : endpoint->State;
 }
 
 void PanelSynchronization::DropLink(std::uint64_t key)
@@ -153,7 +165,6 @@ bool PanelSynchronization::Committed(PanelEndpoint source, PanelLocation locatio
     if (sequence < at->second.CommittedSequence || (link && sequence < link->Sequence)) return false;
     const auto partner = Partner(source);
     if (partner && Endpoints.at(*partner).Generation == UINT64_MAX) return false;
-    // Allocate both copies before changing either accepted or desired ownership.
     auto accepted = location;
     at->second.Accepted = std::move(accepted); at->second.CommittedSequence = sequence; at->second.Desired.reset();
     at->second.Failure = SynchronizationFailure::None;
@@ -256,8 +267,6 @@ bool PanelSynchronization::ReturnToAccepted(PanelEndpoint endpoint, std::uint64_
 {
     const auto* value = Find(endpoint);
     if (!value || !value->HasFailedListing()) return false;
-    // Explicit navigation, unlike an acknowledgement of the failed request.
-    // A fresh link sequence also invalidates completions from an in-flight Retry.
     return Committed(endpoint, value->Accepted, now, receiverCompatible);
 }
 

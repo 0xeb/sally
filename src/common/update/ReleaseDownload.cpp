@@ -37,7 +37,6 @@ bool NetworkFailure(ReleaseFailure& failure, const HttpsFailure& network)
     return false;
 }
 
-// Collects a small body (the feed, the checksums) in memory.
 HttpsSink Collect(std::string& text)
 {
     return [&text](const BYTE* data, DWORD size, DWORD&) {
@@ -46,7 +45,7 @@ HttpsSink Collect(std::string& text)
     };
 }
 
-} // namespace
+}
 
 bool FetchLatestRelease(IHttpsClient& client, const std::wstring& feedUrl, const std::string& installedVersion,
                         GitHubAssetPlatform platform, ReleaseCheckResult& release, ReleaseFailure& failure)
@@ -78,8 +77,6 @@ bool DownloadReleasePackage(IHttpsClient& client, const ReleaseCheckResult& rele
     if (!release.CanInstall)
         return refuse(ReleaseFailure::Kind::NoChecksum);
 
-    // The checksums the release publishes; the package must match its line, and GitHub's
-    // digest for the package must say the same.
     std::string sumsText;
     HttpsFailure network;
     if (!client.Get(Widen(release.ChecksumsUrl), NULL, kMaxChecksumsBytes, Collect(sumsText), network))
@@ -145,4 +142,4 @@ bool DownloadReleasePackage(IHttpsClient& client, const ReleaseCheckResult& rele
     return true;
 }
 
-} // namespace Sally::Update
+}

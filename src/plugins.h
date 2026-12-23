@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include <memory>
 #include <deque>
 #include <string>
@@ -2897,7 +2899,7 @@ protected:
     const std::shared_ptr<sally::commands::PluginServiceQueue> ServiceQueueOwner =
         std::make_shared<sally::commands::PluginServiceQueue>();
     TIndirectArray<CPluginData> Data;
-    CRITICAL_SECTION DataCS; // critical section used only to synchronize data accessed by GetIndex() method
+    CSalLock DataCS; // critical section used only to synchronize data accessed by GetIndex() method
 
     std::vector<CPluginOrder> Order; // order in which plugins are displayed
 
@@ -2934,7 +2936,6 @@ public:
         LastSUID = -1;
         RootMenuItemsCount = -1;
         DefaultConfiguration = FALSE;
-        HANDLES(InitializeCriticalSection(&DataCS));
         Load(NULL, NULL);
         StateCache.Clean();
         LoadInfoBase = 0;
@@ -2946,8 +2947,8 @@ public:
     }
     ~CPlugins();
 
-    void EnterDataCS() { HANDLES(EnterCriticalSection(&DataCS)); }
-    void LeaveDataCS() { HANDLES(LeaveCriticalSection(&DataCS)); }
+    void EnterDataCS() { DataCS.Enter(); }
+    void LeaveDataCS() { DataCS.Leave(); }
 
     // Explicitly releases all plugin data; called during shutdown before the heap
     // leak checker runs (global destruction order is unpredictable).

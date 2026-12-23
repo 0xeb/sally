@@ -29,8 +29,6 @@ std::shared_ptr<const EncodingSnapshot> EncodingCatalog::Replace(const std::vect
         std::set<std::wstring> identities;
         for (const auto& input : inputs)
         {
-            // The historical reader resolves names through the SDK. A name
-            // with multiple byte maps cannot identify an executable choice.
             if (std::any_of(inputs.begin(), inputs.end(), [&](const auto& other) {
                 return !_wcsicmp(input.Name.c_str(), other.Name.c_str()) && input.Table != other.Table;
             })) continue;

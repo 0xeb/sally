@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Writes a ZIP archive of whole files, deflated, with UTF-8 names. Classic ZIP only:
-// a file or an archive that would need ZIP64 (4 GB) is refused.
-
 #pragma once
 
 #include <windows.h>
@@ -20,15 +17,12 @@ public:
     ZipWriter() = default;
     ZipWriter(const ZipWriter&) = delete;
     ZipWriter& operator=(const ZipWriter&) = delete;
-    // An archive that was created but not finished is deleted.
     ~ZipWriter();
 
     bool Create(const std::wstring& archivePath);
-    // entryName is the path inside the archive; '\' and '/' both separate folders.
     bool AddFile(const std::wstring& sourcePath, const std::wstring& entryName);
     bool Finish();
 
-    // English diagnostics of the first failure, and its Win32 error code (0 if none).
     const std::wstring& ErrorText() const { return m_errorText; }
     DWORD ErrorCode() const { return m_errorCode; }
 
@@ -46,4 +40,4 @@ private:
     DWORD m_errorCode = 0;
 };
 
-} // namespace Sally::Zip
+}

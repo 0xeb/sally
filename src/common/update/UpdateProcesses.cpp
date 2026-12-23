@@ -11,8 +11,6 @@ namespace Sally::Update
 namespace
 {
 
-// Calls fill(buffer, capacity) with a growing buffer until the text fits. fill returns the
-// length written, or 0 on failure; a result that fills the whole buffer may be truncated.
 template <typename Fill> bool QueryGrowing(std::wstring& text, Fill fill)
 {
     DWORD capacity = 256;
@@ -34,8 +32,7 @@ template <typename Fill> bool QueryGrowing(std::wstring& text, Fill fill)
     return false;
 }
 
-} // namespace
-
+}
 
 bool IsPathInsideFolder(const std::wstring& path, const std::wstring& folder)
 {
@@ -95,7 +92,7 @@ bool WaitForProcessesToExit(const std::vector<DWORD>& pids, DWORD timeoutMs)
     {
         HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, pid);
         if (process == NULL)
-            continue; // already gone
+            continue;
         const ULONGLONG now = GetTickCount64();
         const DWORD remaining = now >= deadline ? 0 : static_cast<DWORD>(deadline - now);
         const DWORD wait = WaitForSingleObject(process, remaining);
@@ -106,4 +103,4 @@ bool WaitForProcessesToExit(const std::vector<DWORD>& pids, DWORD timeoutMs)
     return true;
 }
 
-} // namespace Sally::Update
+}

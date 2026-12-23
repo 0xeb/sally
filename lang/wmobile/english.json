@@ -1,0 +1,414 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "english",
+  "langid": 1033,
+  "author": "Juraj Rojko",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 2000, "text": "Windows Mobile"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 2001, "text": "Access files on your Windows Mobile device."},
+    "IDS_ABOUT": {"id": 2002, "text": "About Plugin"},
+    "IDS_WMPLUGINTITLE": {"id": 3000, "text": "Windows Mobile Plugin"},
+    "IDS_WMPLUGINTITLE_ERROR": {"id": 3001, "text": "Windows Mobile Plugin Error"},
+    "IDS_WMPLUGINTITLE_QUESTION": {"id": 3002, "text": "Windows Mobile Plugin Question"},
+    "IDS_ERR_CONNECTION": {
+      "id": 3003,
+      "text": "Unable to connect to the device.\n\nPlease make sure you have installed the underlying transport (e.g., ActiveSync) and have a device connected."
+    },
+    "IDS_CONNECTING": {"id": 3004, "text": "Connecting to device, please wait..."},
+    "IDS_PATH_ERROR": {"id": 3005, "text": "Path: %s\nError: %s"},
+    "IDS_YESNO_CANCEL": {"id": 3006, "text": "Do you want to cancel this operation?"},
+    "IDS_ERR_MEMORYLOW": {"id": 3007, "text": "Out of memory."},
+    "IDS_ERR_PATHTOOLONG": {"id": 3008, "text": "Unable to finish operation because of too long path."},
+    "IDS_ERR_CREATEDIR": {"id": 3009, "text": "Unable to create the directory \"%s\"."},
+    "IDS_YESNO_CREATEDIR": {"id": 3010, "text": "The directory \"%s\" doesn't exist.\n\nDo you want to create it?"},
+    "IDS_ERR_DIRNAMEISFILE": {"id": 3011, "text": "The name \"%s\" has already been used for a file."},
+    "IDS_ERR_INVALIDDATEFORMAT": {"id": 3012, "text": "Date has invalid format."},
+    "IDS_ERR_NAMETOOLONG": {"id": 3013, "text": "Can't finish operation because of too long name."},
+    "IDS_ERR_FILEINPATH": {"id": 3014, "text": "The path specified contains path to a file. Unable to open file."},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"id": 3015, "text": "Cannot connect to the device.\r\n\r\nDo you want to close the plugin?"},
+    "IDS_SORRY_CREATEDIR1": {"id": 3016, "text": "Sorry, but this plugin is not able to create directory on disk or archive path."},
+    "IDS_SORRY_CREATEDIR2": {"id": 3017, "text": "Sorry, but this plugin is not able to create directory on specified file-system."},
+    "IDS_SORRY_CREATEDIR3": {"id": 3018, "text": "Sorry, but this plugin is not able to create directory outside of currently opened drive."},
+    "IDS_ERR_INVALIDPATH": {"id": 3019, "text": "The path specified is invalid."},
+    "IDS_READ": {"id": 3020, "text": "Read"},
+    "IDS_READING": {"id": 3021, "text": "Reading"},
+    "IDS_WAIT_READINGDIRTREE": {"id": 3022, "text": "Reading directory tree, please wait..."},
+    "IDS_DELETE": {"id": 3023, "text": "Delete"},
+    "IDS_DELETING": {"id": 3024, "text": "Deleting"},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"id": 3025, "text": "The directory \"%s\" is not empty\nDo you want to delete it?"},
+    "IDS_YESNO_DELETEHIDDENFILE": {"id": 3026, "text": "Do you want to delete the file with SYSTEM or HIDDEN attribute?"},
+    "IDS_YESNO_DELETEHIDDENDIR": {"id": 3027, "text": "Do you want to delete the directory with SYSTEM or HIDDEN attribute?"},
+    "IDS_ERR_TARGETPATHNOEXISTS": {"id": 3028, "text": "Target path doesn't exist. Windows Mobile plugin doesn't support creating of target path."},
+    "IDS_ERR_COPYTOOTHERFS": {"id": 3029, "text": "Windows Mobile plugin doesn't support copying nor moving to other plugin file-systems."},
+    "IDS_ERR_COPYTOARCHIVES": {"id": 3030, "text": "Windows Mobile plugin doesn't support copying nor moving to archives."},
+    "IDS_COPY": {"id": 3031, "text": "Copy"},
+    "IDS_COPYING": {"id": 3032, "text": "Copying"},
+    "IDS_MOVE": {"id": 3033, "text": "Move"},
+    "IDS_MOVING": {"id": 3034, "text": "Moving"},
+    "IDS_TO": {"id": 3035, "text": "to"},
+    "IDS_ERR_COPYDIRTOITSELF": {"id": 3036, "text": "Can't copy a directory to itself."},
+    "IDS_ERR_COPYFILETOITSELF": {"id": 3037, "text": "Can't copy a file to itself."},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"id": 3038, "text": "Do you want to overwrite the file with SYSTEM or HIDDEN attribute?"},
+    "IDS_ERR_MOVEDIRTOITSELF": {"id": 3039, "text": "Can't move a directory to itself."},
+    "IDS_ERR_MOVEFILETOITSELF": {"id": 3040, "text": "Can't move a file to itself."},
+    "IDS_ATTRIBUTES": {"id": 3041, "text": "Attributes"},
+    "IDS_CHANGING": {"id": 3042, "text": "Changing"},
+    "4000": {"id": 4000, "text": "Set current date and time"},
+    "4090": {"id": 4090, "text": "Command palette"}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "id": 500,
+      "rect": [18, 80, 353, 77],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDT_OPERATION",
+          "id": 501,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 11, 32, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDT_FILENAME",
+          "id": 502,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 11, 305, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 900,
+          "class": "Static",
+          "text": "Total:",
+          "rect": [11, 35, 24, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDP_PROGRESSBAR",
+          "id": 503,
+          "class": "Static",
+          "text": "",
+          "rect": [39, 34, 301, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "classAtom": false
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [151, 57, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_PROGRESS2DLG": {
+      "id": 510,
+      "rect": [10, 30, 353, 102],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDT_OPERATION",
+          "id": 501,
+          "class": "Static",
+          "text": "",
+          "rect": [3, 11, 37, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDT_FILENAME",
+          "id": 502,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 11, 305, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDT_OPERATION2",
+          "id": 511,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 23, 32, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDT_FILENAME2",
+          "id": 512,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 23, 305, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 900,
+          "class": "Static",
+          "text": "File:",
+          "rect": [22, 41, 18, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDP_PROGRESSBAR2",
+          "id": 513,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 40, 297, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 901,
+          "class": "Static",
+          "text": "Total:",
+          "rect": [16, 56, 24, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDP_PROGRESSBAR",
+          "id": 503,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 55, 297, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "classAtom": false
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [155, 78, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_ATTRIBUTES": {
+      "id": 520,
+      "rect": [30, 29, 199, 203],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Change Attributes",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 900,
+          "class": "Static",
+          "text": "",
+          "rect": [59, 12, 134, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 901,
+          "class": "Static",
+          "text": "Set Attributes",
+          "rect": [9, 8, 48, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ARCHIVE",
+          "id": 521,
+          "class": "Button",
+          "text": "&Archive",
+          "rect": [16, 18, 41, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTO3STATE"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_HIDDEN",
+          "id": 522,
+          "class": "Button",
+          "text": "&Hidden",
+          "rect": [75, 18, 40, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTO3STATE"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_READONLY",
+          "id": 523,
+          "class": "Button",
+          "text": "&Read-only",
+          "rect": [16, 30, 49, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTO3STATE"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SYSTEM",
+          "id": 524,
+          "class": "Button",
+          "text": "S&ystem",
+          "rect": [75, 30, 40, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTO3STATE"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 902,
+          "class": "Static",
+          "text": "",
+          "rect": [91, 58, 102, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 903,
+          "class": "Static",
+          "text": "Change Date and Time",
+          "rect": [9, 54, 80, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 904,
+          "class": "Static",
+          "text": "&Modified",
+          "rect": [16, 71, 33, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ATTR_MODIFIED_DATE",
+          "id": 526,
+          "class": "SysDateTimePick32",
+          "text": "",
+          "rect": [57, 69, 66, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "DTS_SHOWNONE"]
+        },
+        {
+          "name": "IDC_ATTR_MODIFIED_TIME",
+          "id": 527,
+          "class": "SysDateTimePick32",
+          "text": "",
+          "rect": [129, 69, 62, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "DTS_TIMEFORMAT"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 905,
+          "class": "Static",
+          "text": "Crea&ted",
+          "rect": [16, 87, 30, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ATTR_CREATED_DATE",
+          "id": 528,
+          "class": "SysDateTimePick32",
+          "text": "",
+          "rect": [57, 85, 66, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "DTS_SHOWNONE"]
+        },
+        {
+          "name": "IDC_ATTR_CREATED_TIME",
+          "id": 529,
+          "class": "SysDateTimePick32",
+          "text": "",
+          "rect": [129, 85, 62, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "DTS_TIMEFORMAT"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 906,
+          "class": "Static",
+          "text": "Accesse&d",
+          "rect": [16, 103, 37, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ATTR_ACCESSED_DATE",
+          "id": 530,
+          "class": "SysDateTimePick32",
+          "text": "",
+          "rect": [57, 101, 66, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "DTS_SHOWNONE"]
+        },
+        {
+          "name": "IDC_ATTR_ACCESSED_TIME",
+          "id": 531,
+          "class": "SysDateTimePick32",
+          "text": "",
+          "rect": [129, 101, 62, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "DTS_TIMEFORMAT"]
+        },
+        {
+          "name": "IDC_ATTR_CURRENT",
+          "id": 532,
+          "class": "Button",
+          "text": "Set C&urrent",
+          "rect": [134, 118, 57, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 907,
+          "class": "Static",
+          "text": "",
+          "rect": [39, 141, 154, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 908,
+          "class": "Static",
+          "text": "Options",
+          "rect": [9, 137, 28, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_RECURSESUBDIRS",
+          "id": 533,
+          "class": "Button",
+          "text": "Include &subdirectories",
+          "rect": [16, 147, 87, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 909,
+          "class": "Static",
+          "text": "",
+          "rect": [9, 172, 184, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [19, 181, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [75, 181, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [131, 181, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

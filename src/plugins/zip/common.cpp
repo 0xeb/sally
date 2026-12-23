@@ -35,7 +35,7 @@
 #ifndef SSZIP
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "dialogs.h"
 #else //SSZIP
 #include "sszip/dialogs.h"
@@ -192,7 +192,7 @@ CZipCommon::CZipCommon(const wchar_t* zipName, const char* zipRoot,
     ZipFile = 0;
     ZipName = zipName != NULL ? zipName : L"";
     ZipRoot = zipRoot;
-    RootLen = lstrlenA(ZipRoot);
+    RootLen = SalStrLen(ZipRoot);
     ZeroZip = false;
     Zip64 = false;
     Salamander = salamander;
@@ -260,8 +260,8 @@ int CZipCommon::Read(CFile* file, void* buffer, unsigned bytesToRead,
 {
     CALL_STACK_MESSAGE_NONE // time-critical method
                             //  CALL_STACK_MESSAGE3("CZipCommon::Read(, , 0x%X, , ) file: %s", bytesToRead, file->FileName);
-        unsigned long read; //number of butes read by ReadFile()
-    unsigned long toRead;   //number of butes read by ReadFile()
+        DWORD read; //number of butes read by ReadFile()
+    DWORD toRead;   //number of butes read by ReadFile()
     int result;             //temp variable
     int errorID;            //error string identifier
     int lastError;          //value returned by GetLastError()
@@ -299,12 +299,12 @@ int CZipCommon::Read(CFile* file, void* buffer, unsigned bytesToRead,
             while (1)
             {
                 LONG distHi = HIDWORD(file->FilePointer);
-                if (SetFilePointer(file->File, LODWORD((DWORD)(file->FilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) != 0xFFFFFFFF ||
+                if (SalSetFilePointerCompat(file->File, LODWORD((DWORD)(file->FilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) != 0xFFFFFFFF ||
                     GetLastError() == NO_ERROR)
                 {
                     file->RealFilePointer = file->FilePointer;
-                    unsigned long myToRead = max(toRead, INPUT_BUFFER_SIZE);
-                    if ((result = ReadFile(file->File, file->InputBuffer, myToRead, &read, NULL)) != 0 && toRead <= read)
+                    DWORD myToRead = max(toRead, (DWORD)INPUT_BUFFER_SIZE);
+                    if ((result = gFileSystem->ReadFromHandle(file->File, file->InputBuffer, myToRead, &read).success) != 0 && toRead <= read)
                     {
                         file->BufferPosition = read;
                         memcpy(buffer, file->InputBuffer, toRead);
@@ -337,10 +337,10 @@ int CZipCommon::Read(CFile* file, void* buffer, unsigned bytesToRead,
             while (1)
             {
                 LONG distHi = HIDWORD(file->FilePointer);
-                if (SetFilePointer(file->File, LODWORD((DWORD)(file->FilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) != 0xFFFFFFFF ||
+                if (SalSetFilePointerCompat(file->File, LODWORD((DWORD)(file->FilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) != 0xFFFFFFFF ||
                     GetLastError() == NO_ERROR)
                 {
-                    if ((result = ReadFile(file->File, buffer, toRead, &read, NULL)) != 0 && toRead == read)
+                    if ((result = gFileSystem->ReadFromHandle(file->File, buffer, toRead, &read).success) != 0 && toRead == read)
                     {
                         file->FilePointer += toRead;
                         if (bytesRead)
@@ -391,7 +391,7 @@ int CZipCommon::Write(CFile* file, const void* buffer, unsigned bytesToWrite,
         while (1)
         {
             LONG distHi = HIDWORD(file->FilePointer);
-            if (SetFilePointer(file->File, LODWORD((DWORD)(file->FilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) == 0xFFFFFFFF &&
+            if (SalSetFilePointerCompat(file->File, LODWORD((DWORD)(file->FilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) == 0xFFFFFFFF &&
                 GetLastError() != NO_ERROR)
             {
                 result = ProcessError(IDS_ERRACCESS, GetLastError(), file->FileName.c_str(), file->Flags, skipAll);
@@ -407,7 +407,8 @@ int CZipCommon::Write(CFile* file, const void* buffer, unsigned bytesToWrite,
     }
     if (file->BufferPosition + bytesToWrite <= OUTPUT_BUFFER_SIZE)
     {
-        memcpy(file->OutputBuffer + file->BufferPosition, buffer, bytesToWrite);
+        if (bytesToWrite)
+            memcpy(file->OutputBuffer + file->BufferPosition, buffer, bytesToWrite);
         file->BufferPosition += bytesToWrite;
     }
     else
@@ -446,7 +447,7 @@ int CZipCommon::Flush(CFile* file, const void* buffer, unsigned bytesToWrite,
                       bool* skipAll)
 {
     CALL_STACK_MESSAGE3("CZipCommon::Flush(, , 0x%X, ) file: %ls", bytesToWrite, file->FileName.c_str());
-    unsigned long bytesWritten; // bytes accepted by WriteFile()
+    DWORD bytesWritten; // bytes accepted by WriteFile()
     int result;                 //temp variable
 
     if (!bytesToWrite)
@@ -459,7 +460,7 @@ int CZipCommon::Flush(CFile* file, const void* buffer, unsigned bytesToWrite,
     while (1)
     {
         LONG distHi = HIDWORD(file->RealFilePointer);
-        if (SetFilePointer(file->File, LODWORD((DWORD)(file->RealFilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) == 0xFFFFFFFF &&
+        if (SalSetFilePointerCompat(file->File, LODWORD((DWORD)(file->RealFilePointer & 0x00000000FFFFFFFF)), &distHi, FILE_BEGIN) == 0xFFFFFFFF &&
             GetLastError() != NO_ERROR)
         {
             result = ProcessError(IDS_ERRACCESS, GetLastError(), file->FileName.c_str(), file->Flags, skipAll);
@@ -468,7 +469,7 @@ int CZipCommon::Flush(CFile* file, const void* buffer, unsigned bytesToWrite,
         }
         else
         {
-            if (WriteFile(file->File, buffer, bytesToWrite, &bytesWritten, NULL))
+            if (gFileSystem->WriteToHandle(file->File, buffer, bytesToWrite, &bytesWritten).success)
             {
                 if (bytesWritten != 0)
                 {
@@ -545,7 +546,7 @@ int CZipCommon::CreateCFile(CFile** file, const wchar_t* fileName, unsigned int 
         for (;;)
         {
             flagsNoRetry = 0;
-            (*file)->File = CreateFileW(ioPath.c_str(), access, share, NULL,
+            (*file)->File = gFileSystem->CreateFile(ioPath.c_str(), access, share, NULL,
                                         creation, attributes, NULL);
             if ((*file)->File != INVALID_HANDLE_VALUE)
             {
@@ -569,7 +570,7 @@ int CZipCommon::CreateCFile(CFile** file, const wchar_t* fileName, unsigned int 
                 }
                 else
                     errorID = IDS_ERRACCESS;
-                CloseHandle((*file)->File);
+                gFileSystem->CloseFileHandle((*file)->File);
             }
             else
             {
@@ -594,7 +595,7 @@ int CZipCommon::CreateCFile(CFile** file, const wchar_t* fileName, unsigned int 
 int CZipCommon::CloseCFile(CFile* file)
 {
     CALL_STACK_MESSAGE1("CZipCommon::CloseCFile()");
-    CloseHandle(file->File);
+    gFileSystem->CloseFileHandle(file->File);
     if (file->OutputBuffer)
         free(file->OutputBuffer);
     if (file->InputBuffer)
@@ -719,7 +720,7 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
     const int bufSize = 1024;
     char buffer[bufSize];
     QWORD position;
-    __UINT32* signature;
+    const char* signature;
     int error = 0;
     int found = 0;
     QWORD i;
@@ -751,10 +752,9 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
             }
             else
             {
-                for (signature = (__UINT32*)(buffer + bufSize - 4);
-                     signature >= (__UINT32*)buffer;
-                     signature = (__UINT32*)((char*)signature - 1))
-                    if (*signature == SIG_EOCENTRDIR &&
+                for (int offset = bufSize - 4; offset >= 0; --offset)
+                    if ((signature = buffer + offset,
+                         memcmp(signature, "PK\005\006", 4) == 0) &&
                         position + ((char*)signature - buffer) < ZipFile->Size - 21)
                     {
                         EOCentrDirOffs = position + ((char*)signature - buffer);
@@ -814,10 +814,9 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
                 }
                 else
                 {
-                    for (signature = (__UINT32*)(buffer + size - 4);
-                         signature >= (__UINT32*)buffer;
-                         signature = (__UINT32*)((char*)signature - 1))
-                        if (*signature == SIG_EOCENTRDIR &&
+                    for (int offset = int(size) - 4; offset >= 0; --offset)
+                        if ((signature = buffer + offset,
+                             memcmp(signature, "PK\005\006", 4) == 0) &&
                             (unsigned int)((char*)signature - buffer) < ZipFile->Size - 21)
                         {
                             EOCentrDirOffs = ((char*)signature - buffer);
@@ -874,7 +873,7 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
                 {
                     lastFile = FindLastFile();
                     if (!lastFile.empty() &&
-                        CompareStringOrdinal(lastFile.c_str(), -1, ZipName.c_str(), -1, TRUE) != CSTR_EQUAL)
+                        SalCompareStringOrdinal(lastFile.c_str(), -1, ZipName.c_str(), -1, TRUE) != CSTR_EQUAL)
                     {
                         ZipName = lastFile;
                     }
@@ -945,13 +944,14 @@ int CZipCommon::FindEOCentrDirSig(BOOL* success)
                 CHDiskFlags = CHD_FIRST | (Removable ? 0 : CHD_SEQNAMES);
 
                 // small heuristic to see if this might be a WinZip-style name
-                const wchar_t* arcName = wcsrchr(ZipFile->FileName.c_str(), L'\\');
+                const size_t arcSlash = ZipFile->FileName.find_last_of(L"\\/"); // the platform's separator too (the archive's own path)
+                const wchar_t* arcName = arcSlash != std::wstring::npos ? ZipFile->FileName.c_str() + arcSlash : NULL;
                 if (arcName != NULL)
                     arcName++;
                 else
                     arcName = ZipFile->FileName.c_str();
                 const wchar_t* ext = wcsrchr(arcName, L'.');
-                if (ext != NULL && lstrcmpiW(ext, L".zip") == 0) // in Windows ".cvspass" is treated as an extension
+                if (ext != NULL && SalStrCmpI(ext, L".zip") == 0) // in Windows ".cvspass" is treated as an extension
                 {
                     while (ext - 1 > arcName && iswdigit(ext[-1]))
                         ext--;
@@ -1204,11 +1204,11 @@ void CZipCommon::ProcessHeader(CFileHeader* fileHeader, CFileInfo* fileInfo)
           " ExternAttr " << fileHeader->ExternAttr <<
           " LocHeaderOffs " << fileHeader->LocHeaderOffs); 
           */
-    if (!DosDateTimeToFileTime(fileHeader->Date, fileHeader->Time, &ft))
+    if (!SalDosDateTimeToFileTime(fileHeader->Date, fileHeader->Time, &ft))
     {
-        SystemTimeToFileTime(&MinZipTime, &ft);
+        SalSystemTimeToFileTime(&MinZipTime, &ft);
     }
-    LocalFileTimeToFileTime(&ft, &fileInfo->LastWrite);
+    SalLocalFileTimeToFileTime(&ft, &fileInfo->LastWrite);
     fileInfo->Flag = fileHeader->Flag;         //general purpose bit flag
     fileInfo->Method = fileHeader->Method;     //compression method
     fileInfo->Crc = fileHeader->Crc;           //crc-32
@@ -1353,7 +1353,7 @@ int CZipCommon::ProcessName(CFileHeader* fileHeader, char* outputName)
                                            ((fileHeader->Version >> 8 == HS_NTFS /*11*/) && (((fileHeader->Version & 0xFF) <= 20) || ((fileHeader->Version & 0xFF) >= 25)))))
         // ZIP built-in to WinXP writes Version 0x0b14 and uses OEM
         // AS writes version 0x0016 and uses OEM
-        OemToCharA(outputName, outputName);
+        SalOemToCharA(outputName, outputName);
 
     int result = (int)(dest - outputName);
     if (!nameIsUtf8)
@@ -1454,13 +1454,16 @@ void CZipCommon::ProcessLocalHeader(CLocalFileHeader* fileHeader,
         while (offset + sizeof(CAESExtraField) <=
                sizeof(CLocalFileHeader) + fileHeader->NameLen + fileHeader->ExtraLen)
         {
-            if (*LPWORD(LPBYTE(fileHeader) + offset) == AES_HEADER_ID)
+            const BYTE* field = reinterpret_cast<const BYTE*>(fileHeader) + offset;
+            const unsigned id = unsigned(field[0]) | (unsigned(field[1]) << 8);
+            const unsigned length = unsigned(field[2]) | (unsigned(field[3]) << 8);
+            if (id == AES_HEADER_ID)
             {
-                memcpy(aesExtraField, LPBYTE(fileHeader) + offset, sizeof(CAESExtraField));
+                memcpy(aesExtraField, field, sizeof(CAESExtraField));
                 break;
             }
 
-            offset += *LPWORD(LPBYTE(fileHeader) + offset + 2) + 4;
+            offset += length + 4;
         }
     }
 }
@@ -1876,12 +1879,12 @@ int CZipCommon::TestIfExist(const wchar_t* name)
             else
                 return ErrorID = IDS_NODISPLAY;
         }
-        GetFileTime(file->File, NULL, NULL, &ft);
+        gFileSystem->GetHandleFileTime(file->File, NULL, NULL, &ft);
         const std::wstring attr = GetInfo(&ft, file->Size);
         CloseCFile(file);
         if (OverwriteDialog2(SalamanderGeneral->GetMsgBoxParent(), name, attr.c_str()) != IDC_YES)
             return ErrorID = IDS_NODISPLAY;
-        SetFileAttributesW(name, FILE_ATTRIBUTE_NORMAL);
+        gFileSystem->SetFileAttributes(name, FILE_ATTRIBUTE_NORMAL);
     }
     return 0;
 }
@@ -1890,7 +1893,7 @@ BOOL Read(HANDLE file, void* buffer, DWORD size)
 {
     CALL_STACK_MESSAGE2("Read(, , 0x%X)", size);
     DWORD read;
-    if (!ReadFile(file, buffer, size, &read, NULL) || read != size)
+    if (!gFileSystem->ReadFromHandle(file, buffer, size, &read).success || read != size)
         return FALSE;
     return TRUE;
 }
@@ -1982,7 +1985,7 @@ FAIL:
 int LoadSfxFileData(const wchar_t* fileName, CSfxLang** lang)
 {
     CALL_STACK_MESSAGE1("LoadSfxFileData(, )");
-    HANDLE file = CreateFileW(fileName, GENERIC_READ, 0, NULL,
+    HANDLE file = gFileSystem->CreateFile(fileName, GENERIC_READ, 0, NULL,
                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
         return IDS_UNABLEREADSFX;
@@ -1990,7 +1993,7 @@ int LoadSfxFileData(const wchar_t* fileName, CSfxLang** lang)
     *lang = new CSfxLang;
     if (!*lang)
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return IDS_LOWMEM;
     }
 
@@ -2087,7 +2090,7 @@ int LoadSfxFileData(const wchar_t* fileName, CSfxLang** lang)
 
 FAIL:
 
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
     if (buf1)
         free(buf1);
     if (buf2)
@@ -2106,15 +2109,15 @@ std::wstring GetInfo(FILETIME* lastWrite, QWORD size)
     CALL_STACK_MESSAGE1("GetInfo(, , )");
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     std::wstring time;
-    int needed = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
+    int needed = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
     if (needed > 0)
     {
         std::vector<wchar_t> buffer(static_cast<size_t>(needed));
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer.data(), needed) > 0)
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer.data(), needed) > 0)
             time.assign(buffer.data());
     }
     if (time.empty())
@@ -2123,11 +2126,11 @@ std::wstring GetInfo(FILETIME* lastWrite, QWORD size)
                (st.wSecond < 10 ? L"0" : L"") + std::to_wstring(st.wSecond);
 
     std::wstring date;
-    needed = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
+    needed = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
     if (needed > 0)
     {
         std::vector<wchar_t> buffer(static_cast<size_t>(needed));
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer.data(), needed) > 0)
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer.data(), needed) > 0)
             date.assign(buffer.data());
     }
     if (date.empty())
@@ -2288,7 +2291,7 @@ DWORD ExpandSfxSettings(CSfxSettings* settings, void* buffer, DWORD size)
     }
 #define PUT_STRING(str) \
     { \
-        DWORD s = lstrlenA(str); \
+        DWORD s = SalStrLen(str); \
         PUT_DWORD(s); \
         if (stored + s > size) \
             buffer = (char*)realloc(buffer, (size = max(size * 2, size + s))); \
@@ -2333,7 +2336,7 @@ StrNChr(const char* lpStart, int nChar, char wMatch)
     CALL_STACK_MESSAGE_NONE
     if (lpStart == NULL)
         return NULL;
-    int i = lstrlenA(lpStart);
+    int i = SalStrLen(lpStart);
     if (i > nChar)
         i = nChar;
     const char* lpEnd = lpStart + nChar;
@@ -2364,7 +2367,7 @@ char* TrimTralingSpaces(char* lpString)
     CALL_STACK_MESSAGE_NONE
     if (lpString)
     {
-        char* sour = lpString + lstrlenA(lpString);
+        char* sour = lpString + SalStrLen(lpString);
         while (--sour >= lpString && *sour == ' ')
             ;
         sour[1] = 0;

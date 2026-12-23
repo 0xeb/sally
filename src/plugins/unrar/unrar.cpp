@@ -7,6 +7,7 @@
 #include "SallyUrls.h"
 
 #include <stdlib.h>
+#include <new>
 #include "unicode/helpers.h"
 #include "unrar_callback_contract.h"
 #include "unrar_name_narrow.h"
@@ -48,7 +49,7 @@ static WCHAR* DupWideStringLocal(const WCHAR* text)
     if (text == NULL || *text == L'\0')
         return NULL;
 
-    int chars = lstrlenW(text) + 1;
+    int chars = SalStrLen(text) + 1;
     WCHAR* result = (WCHAR*)malloc((size_t)chars * sizeof(WCHAR));
     if (result == NULL)
         return NULL;
@@ -60,12 +61,12 @@ static WCHAR* DupWideStringLocal(const WCHAR* text)
 static int CompareArchiveName(const WCHAR* leftW, const char* rightA, const WCHAR* rightW)
 {
     if (rightW != NULL && *rightW != L'\0')
-        return CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE, leftW, -1, rightW, -1);
+        return SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE, leftW, -1, rightW, -1);
 
     std::wstring rightFallbackW;
     if (!DecodeRarLegacyName(rightA, rightFallbackW))
         return 0;
-    return CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE, leftW, -1, rightFallbackW.c_str(), -1);
+    return SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE, leftW, -1, rightFallbackW.c_str(), -1);
 }
 
 CRARFileData::CRARFileData(QWORD qwPackedSize, int nItem, const WCHAR* fileNameW)
@@ -291,7 +292,7 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
             }
             else
                 path = L"";
-            fileData.NameLen = lstrlenW(name);
+            fileData.NameLen = SalStrLen(name);
             fileData.Name = (wchar_t*)SalamanderGeneral->Alloc((fileData.NameLen + 1) * sizeof(wchar_t));
             if (!fileData.Name)
             {
@@ -299,7 +300,7 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
                 ret = FALSE;
                 break;
             }
-            lstrcpyW(fileData.Name, name);
+            SalStrCopy(fileData.Name, name);
             fileData.Ext = wcsrchr(fileData.Name, L'.');
             if (fileData.Ext)
                 fileData.Ext++; // ".cvspass" is considered an extension on Windows
@@ -419,7 +420,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
     ArcRoot = archiveRoot ? archiveRoot : L"";
     if (*ArcRoot == L'\\')
         ArcRoot++;
-    RootLenW = lstrlenW(ArcRoot);
+    RootLenW = SalStrLen(ArcRoot);
     TIndirectArray2<CRARExtractInfo> files(256);
     PluginData = (CPluginDataInterface*)pluginDataPar;
 
@@ -491,7 +492,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                 for (i = 0; i < files.Count; i++)
                 {
                     if (!(header.Flags & RHDF_DIRECTORY) &&
-                        (CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE, header.FileNameW, -1, files[i]->FileNameW.c_str(), -1) == CSTR_EQUAL) &&
+                        (SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE, header.FileNameW, -1, files[i]->FileNameW.c_str(), -1) == CSTR_EQUAL) &&
                         (files[i]->ItemNumber == count))
                     {
                         match = TRUE;
@@ -512,8 +513,8 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                 ret = ProcessFile(op, header.FileNameW);
                 if (op == RAR_TEST)
                 {
-                    SetFileTime(TargetFile, NULL, NULL, &header.Time);
-                    CloseHandle(TargetFile);
+                    gFileSystem->SetHandleFileTime(TargetFile, NULL, NULL, &header.Time);
+                    gFileSystem->CloseFileHandle(TargetFile);
                     if (!ret)
                         DeleteTargetFile();
                     else
@@ -584,12 +585,12 @@ HANDLE CPluginInterfaceForArchiver::CreateTargetFile(DWORD desiredAccess, DWORD 
 
 void CPluginInterfaceForArchiver::DeleteTargetFile()
 {
-    DeleteFileW(TargetName.c_str());
+    gFileSystem->DeleteFile(TargetName.c_str());
 }
 
 void CPluginInterfaceForArchiver::SetTargetAttributes(DWORD attributes)
 {
-    SetFileAttributesW(TargetName.c_str(), attributes);
+    gFileSystem->SetFileAttributes(TargetName.c_str(), attributes);
 }
 
 BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract* salamander,
@@ -734,8 +735,8 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
             r = ProcessFile(op, header.FileNameW);
             if (op == RAR_TEST)
             {
-                SetFileTime(TargetFile, NULL, NULL, &header.Time);
-                CloseHandle(TargetFile);
+                gFileSystem->SetHandleFileTime(TargetFile, NULL, NULL, &header.Time);
+                gFileSystem->CloseFileHandle(TargetFile);
                 if (r)
                 {
                     SetTargetAttributes(header.Attr);
@@ -780,9 +781,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
     Abort = FALSE;
     ArcRoot = L"";
     RootLenW = 0;
-    TIndirectArray2<wchar_t> masks(16);
+    std::vector<std::wstring> masks;
 
-    if (!ConstructMaskArray(masks, mask) || masks.Count == 0)
+    if (!ConstructMaskArray(masks, mask) || masks.empty())
         return FALSE;
 
     // extract files
@@ -878,10 +879,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
             const wchar_t* name = SalamanderGeneral->SalPathFindFileName(headerNameW);
             BOOL nameHasExt = wcsrchr(name, L'.') != NULL; // ".cvspass" is considered an extension on Windows
 
-            int i;
-            for (i = 0; i < masks.Count; i++)
+            for (const std::wstring& mask : masks)
             {
-                if (SalamanderGeneral->AgreeMask(name, masks[i], nameHasExt))
+                if (SalamanderGeneral->AgreeMask(name, mask.c_str(), nameHasExt))
                 {
                     match = TRUE;
                     Salamander->ProgressSetTotalSize(header.Size, CQuadWord(-1, -1));
@@ -905,8 +905,8 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
             ret = ProcessFile(op, header.FileNameW);
             if (op == RAR_TEST)
             {
-                SetFileTime(TargetFile, NULL, NULL, &header.Time);
-                CloseHandle(TargetFile);
+                gFileSystem->SetHandleFileTime(TargetFile, NULL, NULL, &header.Time);
+                gFileSystem->CloseFileHandle(TargetFile);
                 if (!ret)
                     DeleteTargetFile();
                 else
@@ -957,7 +957,7 @@ BOOL CPluginInterfaceForArchiver::Error(int error, ...)
     va_end(arglist);
     if (lastErr != ERROR_SUCCESS)
     {
-        int l = lstrlenW(buf);
+        int l = SalStrLen(buf);
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastErr,
                        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, _countof(buf) - l, NULL);
     }
@@ -1114,7 +1114,13 @@ BOOL CPluginInterfaceForArchiver::ReadHeader(CFileHeader* header)
         if (headerFileNameW[0] == L'\\')
             headerFileNameW++;
         header->FileNameW[0] = L'\0';
-        lstrcpynW(header->FileNameW, headerFileNameW, _countof(header->FileNameW));
+        SalStrCopyN(header->FileNameW, headerFileNameW, _countof(header->FileNameW));
+#ifndef _WIN32
+        // the engine's POSIX build names an item with '/' (its platform's separator); the SDK's names use '\\'
+        for (wchar_t* c = header->FileNameW; *c != L'\0'; c++)
+            if (*c == L'/')
+                *c = L'\\';
+#endif
 
         // Not every char representable in ANSI page can be reprsented in OEM page used by RAR files
         // e.g. the Ellipsis character 0x2026
@@ -1124,24 +1130,24 @@ BOOL CPluginInterfaceForArchiver::ReadHeader(CFileHeader* header)
             // unrar_name_narrow.h. Also matches header->FileNameW's own leading-backslash strip
             // (headerFileNameW) instead of headerData.FileNameW directly, so both mirrors agree.
             const std::string narrowName = ProjectRarFileNameToAnsiExactOrPlaceholder(headerFileNameW);
-            lstrcpynA(header->FileName, narrowName.c_str(), sizeof(header->FileName));
+            SalStrCopyN(header->FileName, narrowName.c_str(), sizeof(header->FileName));
         }
         else
         {
-            lstrcpyA(header->FileName, headerData.FileName + (headerData.FileName[0] == '\\' ? 1 : 0));
-            OemToCharA(header->FileName, header->FileName);
+            SalStrCopy(header->FileName, headerData.FileName + (headerData.FileName[0] == '\\' ? 1 : 0));
+            SalOemToCharA(header->FileName, header->FileName);
             CopyRarLegacyNameToWideExact(header->FileName, header->FileNameW,
                                          _countof(header->FileNameW));
         }
         header->Size = CQuadWord(headerData.UnpSize, headerData.UnpSizeHigh);
         header->CompSize = CQuadWord(headerData.PackSize, headerData.PackSizeHigh);
         FILETIME ft;
-        if (!DosDateTimeToFileTime(HIWORD(headerData.FileTime),
+        if (!SalDosDateTimeToFileTime(HIWORD(headerData.FileTime),
                                    LOWORD(headerData.FileTime), &ft))
         {
-            SystemTimeToFileTime(&MinTime, &ft);
+            SalSystemTimeToFileTime(&MinTime, &ft);
         }
-        LocalFileTimeToFileTime(&ft, &header->Time);
+        SalLocalFileTimeToFileTime(&ft, &header->Time);
 
         // adjust attributes from archives originating on Unix and other systems incompatible with Win32
         header->Attr = headerData.FileAttr & FILE_ATTRIBUTE_MASK;
@@ -1310,12 +1316,12 @@ BOOL CPluginInterfaceForArchiver::SafeSeek(CQuadWord position)
     while (1)
     {
         CQuadWord pos = position;
-        if (SetFilePointer(TargetFile, pos.LoDWord, LPLONG(&pos.HiDWord), FILE_BEGIN) != 0xFFFFFFFF ||
+        if (SalSetFilePointerCompat(TargetFile, pos.LoDWord, LPLONG(&pos.HiDWord), FILE_BEGIN) != 0xFFFFFFFF ||
             GetLastError() == NO_ERROR)
             return TRUE; // success
-        lstrcpyW(buf, LangStr(IDS_UNABLESEEK).c_str());
+        SalStrCopy(buf, LangStr(IDS_UNABLESEEK).c_str());
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                       GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlenW(buf), 1024 - lstrlenW(buf), NULL);
+                       GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + SalStrLen(buf), 1024 - SalStrLen(buf), NULL);
 
         if (PluginData->Silent & SF_IOERRORS)
             return FALSE;
@@ -1349,12 +1355,12 @@ int CPluginInterfaceForArchiver::ProcessDataProc(unsigned char* addr, int size)
     CQuadWord pos = CQuadWord(0, 0);
     while (1)
     {
-        pos.LoDWord = SetFilePointer(TargetFile, 0, LPLONG(&pos.HiDWord), FILE_CURRENT);
+        pos.LoDWord = SalSetFilePointerCompat(TargetFile, 0, LPLONG(&pos.HiDWord), FILE_CURRENT);
         if (pos.LoDWord != 0xFFFFFFFF || GetLastError() == NO_ERROR)
             break;
-        lstrcpyW(buf, LangStr(IDS_UNABLEGETFIELPOS).c_str());
+        SalStrCopy(buf, LangStr(IDS_UNABLEGETFIELPOS).c_str());
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                       GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlenW(buf), 1024 - lstrlenW(buf), NULL);
+                       GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + SalStrLen(buf), 1024 - SalStrLen(buf), NULL);
 
         if (PluginData->Silent & SF_IOERRORS)
             return -1;
@@ -1374,7 +1380,7 @@ int CPluginInterfaceForArchiver::ProcessDataProc(unsigned char* addr, int size)
     DWORD written;
     while (1)
     {
-        if (WriteFile(TargetFile, addr, size, &written, NULL))
+        if (gFileSystem->WriteToHandle(TargetFile, addr, size, &written).success)
         {
             if (!Salamander->ProgressAddSize(size, TRUE))
             {
@@ -1384,9 +1390,9 @@ int CPluginInterfaceForArchiver::ProcessDataProc(unsigned char* addr, int size)
             Success = TRUE;
             return 1; // sucess
         }
-        lstrcpyW(buf, LangStr(IDS_UNABLEWRITE).c_str());
+        SalStrCopy(buf, LangStr(IDS_UNABLEWRITE).c_str());
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-                       GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + lstrlenW(buf), 1024 - lstrlenW(buf), NULL);
+                       GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + SalStrLen(buf), 1024 - SalStrLen(buf), NULL);
 
         if (PluginData->Silent & SF_IOERRORS)
             return -1;
@@ -1431,7 +1437,7 @@ int CPluginInterfaceForArchiver::NeedPassword(wchar_t* password, int size)
             return -1;
         }
     }
-    lstrcpynW(password, PluginData->Password, size);
+    SalStrCopyN(password, PluginData->Password, size);
     return 1;
 }
 
@@ -1466,7 +1472,7 @@ BOOL CPluginInterfaceForArchiver::SwitchToFirstVol(const wchar_t* arcName, BOOL*
         ArcFileName = candidate;
         return TRUE;
     }
-    if (lstrlenW(ext) > 3 &&
+    if (SalStrLen(ext) > 3 &&
         iswdigit(ext[2]) && iswdigit(ext[3]))
     {
         if (IsStandaloneRarArchive(candidate))
@@ -1477,11 +1483,11 @@ BOOL CPluginInterfaceForArchiver::SwitchToFirstVol(const wchar_t* arcName, BOOL*
         std::wstring oldExt(ext);
         if (iswdigit(ext[1]))
         {
-            lstrcpyW(ext, L".001"); // .001, .002, .003, etc.
+            SalStrCopy(ext, L".001"); // .001, .002, .003, etc.
         }
         else
         {
-            lstrcpyW(ext, L".rar"); // .rar, .r00, .r01, etc.
+            SalStrCopy(ext, L".rar"); // .rar, .r00, .r01, etc.
         }
         DWORD attr = SalamanderGeneral->SalGetFileAttributes(candidate.c_str());
         if (attr == -1 || attr & FILE_ATTRIBUTE_DIRECTORY)
@@ -1497,7 +1503,7 @@ BOOL CPluginInterfaceForArchiver::SwitchToFirstVol(const wchar_t* arcName, BOOL*
             }
             else
             {
-                lstrcpyW(ext, oldExt.c_str());
+                SalStrCopy(ext, oldExt.c_str());
                 return FALSE;
             }
         }
@@ -1581,7 +1587,7 @@ BOOL CPluginInterfaceForArchiver::MakeFilesList(TIndirectArray2<CRARExtractInfo>
                                                    &PluginData->Silent, TRUE, &skip, NULL, 0, NULL, NULL) == INVALID_HANDLE_VALUE &&
                 !skip)
                 return FALSE;
-            SetFileAttributesW(directoryPath.c_str(), pFileData->Attr);
+            gFileSystem->SetFileAttributes(directoryPath.c_str(), pFileData->Attr);
         }
         else
         {
@@ -1658,7 +1664,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
     if (header->FileNameW[0] != L'\0')
     {
         relativeName = header->FileNameW;
-        if (RootLenW < (DWORD)lstrlenW(header->FileNameW))
+        if (RootLenW < (DWORD)SalStrLen(header->FileNameW))
             relativeName += RootLenW;
     }
     else
@@ -1727,7 +1733,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
     }
     if (!Salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE))
     {
-        CloseHandle(TargetFile);
+        gFileSystem->CloseFileHandle(TargetFile);
         Abort = TRUE;
         return FALSE;
     }
@@ -1736,52 +1742,49 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CFileHeader* header, const wchar_t*
     return TRUE;
 }
 
-BOOL CPluginInterfaceForArchiver::ConstructMaskArray(TIndirectArray2<wchar_t>& maskArray, const wchar_t* masks)
+BOOL CPluginInterfaceForArchiver::ConstructMaskArray(std::vector<std::wstring>& maskArray, const wchar_t* masks)
 {
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::ConstructMaskArray()");
-    const wchar_t* sour = masks;
-    while (*sour)
+    try
     {
-        std::wstring buffer;
+        const wchar_t* sour = masks;
         while (*sour)
         {
-            if (*sour == L';')
+            std::wstring buffer;
+            while (*sour)
             {
-                if (*(sour + 1) == L';')
-                    sour++;
-                else
-                    break;
+                if (*sour == L';')
+                {
+                    if (*(sour + 1) == L';')
+                        sour++;
+                    else
+                        break;
+                }
+                buffer.push_back(*sour++);
             }
-            buffer.push_back(*sour++);
+            const size_t first = buffer.find_first_not_of(L" \t\r\n");
+            if (first != std::wstring::npos)
+            {
+                const size_t last = buffer.find_last_not_of(L" \t\r\n");
+                const std::wstring mask = buffer.substr(first, last - first + 1);
+                const std::wstring preparedMask =
+                    SPLPrepareMaskOwned(SalamanderGeneral, mask.c_str());
+                maskArray.push_back(preparedMask);
+            }
+            if (*sour)
+                sour++;
         }
-        const size_t first = buffer.find_first_not_of(L" \t\r\n");
-        if (first != std::wstring::npos)
-        {
-            const size_t last = buffer.find_last_not_of(L" \t\r\n");
-            const std::wstring mask = buffer.substr(first, last - first + 1);
-            const std::wstring preparedMask =
-                SPLPrepareMaskOwned(SalamanderGeneral, mask.c_str());
-            wchar_t* newMask = new wchar_t[preparedMask.size() + 1];
-            if (!newMask)
-            {
-                SalamanderGeneral->ShowMessageBox(LangStr(IDS_LOWMEM).c_str(), LangStr(IDS_PLUGINNAME).c_str(), MSGBOX_ERROR);
-                return FALSE;
-            }
-            wcscpy(newMask, preparedMask.c_str());
-            if (!maskArray.Add(newMask))
-            {
-                delete newMask;
-                SalamanderGeneral->ShowMessageBox(LangStr(IDS_LOWMEM).c_str(), LangStr(IDS_PLUGINNAME).c_str(), MSGBOX_ERROR);
-                return FALSE;
-            }
-        }
-        if (*sour)
-            sour++;
+    }
+    catch (const std::bad_alloc&)
+    {
+        maskArray.clear();
+        SalamanderGeneral->ShowMessageBox(LangStr(IDS_LOWMEM).c_str(), LangStr(IDS_PLUGINNAME).c_str(), MSGBOX_ERROR);
+        return FALSE;
     }
     return TRUE;
 }
 
-BOOL CPluginInterfaceForArchiver::UnpackWholeArchiveCalculateProgress(TIndirectArray2<wchar_t>& masks)
+BOOL CPluginInterfaceForArchiver::UnpackWholeArchiveCalculateProgress(std::vector<std::wstring>& masks)
 {
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::UnpackWholeArchiveCalculateProgress()");
     List = TRUE;
@@ -1820,10 +1823,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchiveCalculateProgress(TIndirectA
                                                  : headerNameFallbackW.c_str();
                 const wchar_t* name = SalamanderGeneral->SalPathFindFileName(headerNameW);
                 BOOL nameHasExt = wcsrchr(name, L'.') != NULL; // ".cvspass" is considered an extension on Windows
-                int i;
-                for (i = 0; i < masks.Count; i++)
+                for (const std::wstring& mask : masks)
                 {
-                    if (SalamanderGeneral->AgreeMask(name, masks[i], nameHasExt))
+                    if (SalamanderGeneral->AgreeMask(name, mask.c_str(), nameHasExt))
                     {
                         ProgressTotal += header.Size;
                         break;
@@ -1857,13 +1859,13 @@ void GetInfo(wchar_t* buffer, size_t bufferCount, const FILETIME* lastWrite, con
     CALL_STACK_MESSAGE2("GetInfo(, , 0x%I64X)", size.Value);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     wchar_t date[50], time[50];
-    if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, time, _countof(time)) == 0)
+    if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, _countof(time)) == 0)
         _snwprintf_s(time, _countof(time), _TRUNCATE, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, _countof(date)) == 0)
+    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, _countof(date)) == 0)
         _snwprintf_s(date, _countof(date), _TRUNCATE, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     const std::wstring number = SPLNumberToStrOwned(SalamanderGeneral, size);
     _snwprintf_s(buffer, bufferCount, _TRUNCATE, L"%ls, %ls, %ls", number.c_str(), date, time);
@@ -1885,7 +1887,7 @@ wchar_t* PathFindExtensionW(wchar_t* pszPath)
         TRACE_E("pszPath == NULL");
         return NULL;
     }
-    int len = lstrlenW(pszPath);
+    int len = SalStrLen(pszPath);
     wchar_t* iterator = pszPath + len - 1;
     while (iterator >= pszPath)
     {
@@ -1967,8 +1969,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
                     break;
                 }
 
-            lstrcpynW(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE).c_str(), _countof(column.Name));
-            lstrcpynW(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE_DESC).c_str(), _countof(column.Description));
+            SalStrCopyN(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE).c_str(), _countof(column.Name));
+            SalStrCopyN(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LISTINFO_PAKEDSIZE_DESC).c_str(), _countof(column.Description));
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;

@@ -1,0 +1,25 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 10100, "text": "Web Viewer"},
+    "IDS_UNABLETOOPENIE": {"id": 10101, "text": "Unable to open Web Viewer.\nPlease ensure the Microsoft Edge WebView2 Runtime is installed."},
+    "IDS_ERRORTITLE": {"id": 10102, "text": "Error"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 10103, "text": "Lightweight HTML, XML, and Markdown viewer based on Microsoft Edge WebView2."},
+    "IDS_ABOUT": {"id": 10105, "text": "About Plugin"},
+    "IDS_NAVIGATIONFAILED": {"id": 10106, "text": "Web Viewer could not show this file."},
+    "IDS_VIEW": {"id": 10107, "text": "&View"},
+    "IDS_SVG_BACKGROUND": {"id": 10108, "text": "&Background"},
+    "IDS_SVG_CHECKERBOARD": {"id": 10109, "text": "&Checkerboard"},
+    "IDS_SVG_LIGHT": {"id": 10110, "text": "&Light"},
+    "IDS_SVG_DARK": {"id": 10111, "text": "&Dark"},
+    "IDS_COMMAND_PALETTE": {"id": 10112, "text": "Command palette"},
+    "IDS_COMMAND_REFRESH": {"id": 10113, "text": "&Refresh"},
+    "IDS_COMMAND_CLOSE": {"id": 10114, "text": "E&xit"}
+  }
+}

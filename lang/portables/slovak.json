@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\portables.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}%d vybran{ých zariadení|0|é zariadenie|1|é zariadenia|4|ých zariadení}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "Žiadne zariadenia", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "Prenosné zariadenia", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "Správa prenosných zariadení.", "translated": true}
+  }
+}

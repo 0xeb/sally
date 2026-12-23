@@ -8,9 +8,6 @@
 #include <mutex>
 namespace sally::commands
 {
-// UI-free epochs: viewer readers never touch a panel/list or borrow a callback.
-// Busy mutations return UINT64_MAX; completion publishes a fresh epoch. A scope
-// pins the original window record across source replacement and HWND reuse.
 class ViewerEnumerationSources
 {
     struct Source;

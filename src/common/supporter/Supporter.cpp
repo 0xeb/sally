@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Supporter.h"
 #include <sodium.h>
 #include <algorithm>
@@ -42,7 +43,7 @@ namespace Sally::Supporter
         {
             return cp <= 32 || cp == 0x85 || cp == 0xa0 || cp == 0x1680 || (cp >= 0x2000 && cp <= 0x200a) || cp == 0x2028 || cp == 0x2029 || cp == 0x202f || cp == 0x205f || cp == 0x3000;
         }
-    } // namespace
+    }
     bool ValidUtf8(std::string_view text, bool holder)
     {
         size_t pos = 0;
@@ -242,4 +243,4 @@ namespace Sally::Supporter
         }
         return count <= 40 ? std::string(holder) : std::string(holder.substr(0, limit)) + "\xe2\x80\xa6";
     }
-} // namespace Sally::Supporter
+}

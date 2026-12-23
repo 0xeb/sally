@@ -1,0 +1,104 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automatización", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Automatiza tareas comunes por medio de scripts.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Error de script de automatización", "translated": true},
+    "IDS_LINE": {"text": "Línea:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Columna:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Error:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Ejecutar script resaltado", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Progreso de la operación", "translated": true},
+    "IDS_SOURCE": {"text": "Fuente:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Abrir menú de script", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(no hay script)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Fallo al ejecutar script '%s'.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Error desconocido.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Interrumpir", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t&Depurar\t2\t&Interrumpir", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Directorio de script", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Seleccione directorio de almacén de scripts.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Interrumpir script", "translated": true},
+    "IDS_ABORTTIP": {"text": "Interrumpir script en ejecución\tCtrl+Pausa", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {
+      "text": "La ventana de Sally está bloqueada por el plugin de automatización. Finalice el script en ejecución.",
+      "translated": true
+    },
+    "IDS_ENGINECREATEFAIL": {"text": "No se pudo inicializar el motor de scripting.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Archivo incorrecto.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "La ruta actual no puede ser cerrada.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "La ruta fue truncada.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {
+      "text": "Imposible cambiar la propiedad o llamar al método %s mientras se muestra la pantalla.",
+      "translated": true
+    },
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {
+      "text": "Imposible cambiar la propiedad o llamar al método %s mientras la ventana está oculta.",
+      "translated": true
+    },
+    "IDS_E_PLUGLOADFAIL": {"text": "Fallo al cargar el plugin.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Fallo del plugin.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Fallo al trasladar el fichero al caché de disco.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Error de sintaxis en la plantilla de ficheros.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Sólo pueden añadirse componentes al contenedor.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "No pueden añadirse formularios al contenedor.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "La ejecución del script fue interrumpida por el usuario.", "translated": true},
+    "4000": {"text": "Añadir directorio de scripts", "translated": true},
+    "4001": {"text": "Editar directorio de scripts", "translated": true},
+    "4002": {"text": "Quitar directorio de scripts de la lista", "translated": true},
+    "4003": {"text": "Subir directorio de scripts", "translated": true},
+    "4004": {"text": "Bajar directorio de scripts", "translated": true},
+    "4005": {"text": "Buscar directorio de scripts", "translated": true},
+    "4006": {"text": "Insertar variable del directorio de Sally", "translated": true},
+    "4007": {"text": "Insertar variable de entorno", "translated": true},
+    "4090": {"text": "Paleta de comandos", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Cuadro de entrada",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Línea de comando:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "Aceptar", "translated": true},
+        "2": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuración de automatización",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "Directorios del &script:", "translated": true, "rect": [8, 9, 74, 8]},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Habilitar &depuración de scripts", "translated": true, "rect": [8, 102, 114, 10]},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true},
+        "IDHELP": {"text": "&Ayuda", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Hojear…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Directorio de Sally", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Variable de entorno", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

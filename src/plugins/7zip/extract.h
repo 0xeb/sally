@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include <map>
 
 #include "7za/CPP/Common/MyCom.h"
@@ -40,21 +42,21 @@ public:
 
     // IProgress
     STDMETHOD(SetTotal)
-    (UINT64 size);
+    (UINT64 size) Z7_COM7F_E;
     STDMETHOD(SetCompleted)
-    (const UINT64* completeValue);
+    (const UINT64* completeValue) Z7_COM7F_E;
 
     // IExtractCallback200
     STDMETHOD(GetStream)
-    (UINT32 index, ISequentialOutStream** outStream, INT32 askExtractMode);
+    (UINT32 index, ISequentialOutStream** outStream, INT32 askExtractMode) Z7_COM7F_E;
     STDMETHOD(PrepareOperation)
-    (INT32 askExtractMode);
+    (INT32 askExtractMode) Z7_COM7F_E;
     STDMETHOD(SetOperationResult)
-    (INT32 resultEOperationResult);
+    (INT32 resultEOperationResult) Z7_COM7F_E;
 
     // ICryptoGetTextPassword
     STDMETHOD(CryptoGetTextPassword)
-    (BSTR* password);
+    (BSTR* password) Z7_COM7F_E;
 
 private:
     CQuadWord Total;
@@ -89,7 +91,7 @@ private:
     //  bool Silent;  // Silent is for skip, which is not implemented in 7za.dll
 
     // synchronization for calls
-    CRITICAL_SECTION CSExtract;
+    CSalLock CSExtract;
 
     enum EOperationMode
     {
@@ -113,6 +115,8 @@ private:
     BOOL OverwriteCancel;
 
     BOOL WholeFile;
+    BOOL TestOperation;       // InitTest: Test Archive, not an extraction
+    bool DamagedBeforeOutput; // the engine asked for the file to be verified without writing: its data is damaged
 
     HWND hProgWnd;
 

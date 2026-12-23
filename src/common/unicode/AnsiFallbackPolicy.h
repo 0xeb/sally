@@ -14,4 +14,4 @@ inline bool WideStringRequiresWidePath(const std::wstring& value)
     std::string ansi;
     return !Win32EncodeAcpExact(value, ansi);
 }
-} // namespace sally::unicode
+}

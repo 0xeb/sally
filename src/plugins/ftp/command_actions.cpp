@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "command_actions.h"
 #include <cwchar>
 #include <limits>
@@ -310,7 +312,6 @@ namespace
 {
 constexpr unsigned FirstFilesystemCommand = 920000, LastFilesystemCommand = 929999;
 unsigned NextFilesystemCommand = FirstFilesystemCommand;
-// Erased ownership keeps the private implementation out of the public helper.
 std::map<unsigned, std::pair<std::uint64_t, std::function<void()>>> PendingFilesystemCommands;
 }
 void ReapFilesystemCommands(std::uint64_t now)
@@ -328,9 +329,6 @@ FilesystemMenu::FilesystemMenu(CPluginFSInterface* fs, int panel)
     else if (panel == PANEL_TARGET) panel = SalamanderGeneral->GetSourcePanel() == PANEL_LEFT ? PANEL_RIGHT : PANEL_LEFT;
     frame->Panel = panel;
     if (fs) frame->Current = fs->CaptureCommandOrigin();
-    // Source-panel commands use the very same named identities/availability as
-    // the plugin menu, keys and main palette. Detached/inactive targets retain
-    // their explicit native adapter, guarded by the exact panel and session.
     int attachedPanel = -1;
     const auto connection = plugin_actions::GetConnection();
     if ((!connection || !connection->Host.InvokeMainPanelCommand) && panel == SalamanderGeneral->GetSourcePanel() &&
@@ -363,7 +361,7 @@ void FilesystemMenu::Labels(HMENU menu) const
                 reinterpret_cast<std::uint16_t*>(shortcut.data()), required, &required, &generation);
             if (generation != originalGeneration) continue;
         }
-        if (status != SALLY_ACTION_OK) continue; // older hosts retain their labels
+        if (status != SALLY_ACTION_OK) continue;
         const auto length = GetMenuStringW(menu, index, nullptr, 0, MF_BYPOSITION);
         if (!length) continue;
         std::wstring text(static_cast<std::size_t>(length) + 1, L'\0');
@@ -377,8 +375,6 @@ void FilesystemMenu::Labels(HMENU menu) const
 }
 bool FilesystemMenu::ApplyTransferMode(unsigned command)
 {
-    // Preserve the outer Drive menu while dispatching the selected native radio
-    // command. The host permits only that exact captured menu/cookie to remain.
     const auto frame = std::move(State);
     plugin_actions::ActionCallGate::Lease admission(Calls());
     if (!admission || !frame || !frame->Filesystem || !frame->Current || !frame->Current() ||
@@ -390,7 +386,7 @@ bool FilesystemMenu::ApplyTransferMode(unsigned command)
             SALLY_ACTION_PANEL_COMMAND_MENU_SELECTION, Frame::Query, Frame::Run, frame.get()};
         return frame->Destination.InvokeCommand(request);
     }
-    frame->Filesystem->SetTransferModeByMenuCmd(command); // historical hosts
+    frame->Filesystem->SetTransferModeByMenuCmd(command);
     return true;
 }
 int FilesystemMenu::Defer(unsigned command) try
@@ -410,7 +406,7 @@ int FilesystemMenu::Defer(unsigned command) try
             frame->Destination.InvokeCommand(command);
         }
         else if (frame->Destination.Guarded()) frame->Destination.Invoke(Frame::Run, frame.get());
-        else Frame::Run(frame.get(), frame->Panel); // older SDK109 hosts
+        else Frame::Run(frame.get(), frame->Panel);
     }));
     return static_cast<int>(ticket);
 }
@@ -470,12 +466,10 @@ struct DialogActions::Frame
         plugin_actions::ActionState::Fields fields{{0, Revision, {}}};
         if (Resource == IDD_LOGSDLG)
             for (const auto uid : Logs.GetActionLogUIDs()) fields.push_back({IDC_LISTOFLOGS, static_cast<std::uint64_t>(uid), {}});
-        // Observe target identities and owned UI values. Password edits are
-        // revision-tracked but their contents are never copied into snapshots.
         for (HWND child = GetWindow(Window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
         {
             const auto id = static_cast<unsigned>(GetDlgCtrlID(child));
-            if (Resource == IDD_LOGSDLG && id == IDE_SERVERLOG) continue; // live content is not the selected log's identity
+            if (Resource == IDD_LOGSDLG && id == IDE_SERVERLOG) continue;
             wchar_t type[32]{}; GetClassNameW(child, type, 32);
             const auto style = GetWindowLongPtrW(child, GWL_STYLE);
             std::uint64_t state = (IsWindowEnabled(child) ? 1ull : 0ull) | (IsWindowVisible(child) ? 2ull : 0ull);
@@ -590,7 +584,7 @@ struct DialogActions::Frame
         if (MenuResource)
         {
             const auto resource = MenuResource();
-            const auto menu = resource ? LoadMenuW(HLanguage, MAKEINTRESOURCEW(resource)) : nullptr;
+            const auto menu = resource ? SalLoadMenu(HLanguage, resource) : nullptr;
             if (!menu) return false;
             const auto flags = GetMenuState(menu, command, MF_BYCOMMAND);
             DestroyMenu(menu);
@@ -637,9 +631,6 @@ bool DialogActions::Attach(HWND window, unsigned resource, bool page)
     if (!SetPropW(window, OwnerProperty, this)) return false;
     if (SetWindowSubclass(window, Input, Subclass, reinterpret_cast<DWORD_PTR>(this)))
     {
-        // WinLib calls NotifDlgJustCreated from inside the initial WM_INITDIALOG.
-        // A subclass installed there cannot observe that in-flight message.
-        // Finish after native control controllers and transfers are installed.
         State->InitializationCookie = NextInitializationCookie.fetch_add(1);
         if (!State->InitializationCookie || State->InitializationCookie == UINTPTR_MAX ||
             !PostMessageW(window, InitializeMessage, State->InitializationCookie, 0)) State->TrackingComplete = false;
@@ -755,7 +746,8 @@ bool DialogActions::Continuation::Valid()
 BOOL CALLBACK DialogActions::AttachChild(HWND child, LPARAM owner)
 {
     auto& self = *reinterpret_cast<DialogActions*>(owner);
-    if (!SetWindowSubclass(child, Input, Subclass, static_cast<DWORD_PTR>(owner))) self.State->TrackingComplete = false;
+    if (plugin_actions::DialogActionWindow::OnThisThread(child) &&
+        !SetWindowSubclass(child, Input, Subclass, static_cast<DWORD_PTR>(owner))) self.State->TrackingComplete = false;
     return TRUE;
 }
 BOOL CALLBACK DialogActions::DetachChild(HWND child, LPARAM)
@@ -886,9 +878,6 @@ LRESULT CALLBACK DialogActions::Input(HWND window, UINT message, WPARAM command,
             {
                 frame->NativeMenuPending = frame->NativeMenuConsumed = false;
                 frame->NativeMenuCaptured = frame->Commands->CaptureMenu(frame->NativeMenuOrigin);
-                // Keep the native opening guard and origin, but release the
-                // shared popup guard: this may turn out to be a system menu,
-                // whose own subclass must be able to capture its palette row.
                 frame->Commands->EndMenu();
                 frame->NativeMenuLoop = true; frame->MenuActive = true;
             }

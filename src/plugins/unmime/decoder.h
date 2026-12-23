@@ -19,6 +19,7 @@ extern int iErrorStr;
 class CDecoder
 {
 public:
+    virtual ~CDecoder() = default;
     virtual BOOL Start(HANDLE hFile, const wchar_t* fileName, BOOL bJustCalcSize = FALSE);
     virtual BOOL DecodeLine(LPSTR pszLine, BOOL bLastLine) { return TRUE; };
     virtual BOOL End();

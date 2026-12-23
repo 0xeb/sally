@@ -9,7 +9,7 @@
 #include "uniso.h"
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #define PLIST_START "<?xml version="
 #define PLIST_ARRAY "<array>"
@@ -74,7 +74,7 @@ static int UnBase64(char* s)
 
 #pragma runtime_checks("", restore)
 
-static int DMG2BF_BlockType(int bt)
+static int DMG2BF_BlockType(DWORD bt) // DMG block types are 32-bit unsigned (0x8000000x)
 {
     switch (bt)
     {
@@ -112,8 +112,8 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
     CurrentPos = FileSize = 0;
     MRUCachedBlock = 0;
 
-    posLo = SetFilePointer(hFile, -512, &posHi, FILE_END);
-    if (!ReadFile(hFile, &footer, sizeof(footer), &dwBytesRead, NULL) || (sizeof(footer) != dwBytesRead))
+    posLo = SalSetFilePointerCompat(hFile, -512, &posHi, FILE_END);
+    if (!gFileSystem->ReadFromHandle(hFile, &footer, sizeof(footer), &dwBytesRead).success || (sizeof(footer) != dwBytesRead))
     {
         // Too short file
         Error(IDS_ERR_DMG_READ_HDR, FALSE);
@@ -127,8 +127,8 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
             char cdsaencr[8];
 
             posHi = -1;
-            SetFilePointer(hFile, -8, &posHi, FILE_END);
-            ReadFile(hFile, cdsaencr, sizeof(cdsaencr), &dwBytesRead, NULL);
+            SalSetFilePointerCompat(hFile, -8, &posHi, FILE_END);
+            gFileSystem->ReadFromHandle(hFile, cdsaencr, sizeof(cdsaencr), &dwBytesRead);
             if (!memcmp(cdsaencr, "cdsaencr", sizeof("cdsaencr") - 1))
             {
                 Error(IDS_ERR_DMG_ENCRYPTED, quiet);
@@ -156,8 +156,8 @@ CDMGFile::CDMGFile(HANDLE hFile, BOOL quiet)
         return;
     }
     posHi = (LONG)(ofs >> 32);
-    SetFilePointer(hFile, (DWORD)(ofs & 0xffffffff), &posHi, FILE_BEGIN);
-    if (!ReadFile(hFile, plist, (DWORD)plistSize, &dwBytesRead, NULL) || (plistSize != dwBytesRead))
+    SalSetFilePointerCompat(hFile, (DWORD)(ofs & 0xffffffff), &posHi, FILE_BEGIN);
+    if (!gFileSystem->ReadFromHandle(hFile, plist, (DWORD)plistSize, &dwBytesRead).success || (plistSize != dwBytesRead))
     {
         free(plist);
         Error(IDS_ERR_DMG_PLIST, quiet);
@@ -331,7 +331,7 @@ CDMGFile::CADCBlock::CADCBlock(BlockInfo* blockInfo, HANDLE hFile)
     }
     size = (int)blockInfo->inSize;
     posHi = (LONG)(blockInfo->inPos >> 32);
-    if ((0xFFFFFFFF == SetFilePointer(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !ReadFile(hFile, inBuf, size, &dwBytesRead, NULL) || (blockInfo->inSize != dwBytesRead))
+    if ((0xFFFFFFFF == SalSetFilePointerCompat(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !gFileSystem->ReadFromHandle(hFile, inBuf, size, &dwBytesRead).success || (blockInfo->inSize != dwBytesRead))
     {
         free(inBuf);
         free(Buffer);

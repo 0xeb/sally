@@ -1,4 +1,4 @@
-﻿// Used by DiskMapPlugin.rc2 and lang.rc2
+﻿// Used by DiskMapPlugin.rc2 and the diskmap language catalog (sally/lang/diskmap)
 //
 
 // WARNING: cannot be replaced by "#pragma once" because it is included from .rc file and it seems resource compiler does not support "#pragma once"
@@ -121,9 +121,15 @@
 #define IDS_DISKMAP_EMPTY_TITLE         80
 #define IDS_DISKMAP_EMPTY_FOOTER        81
 
+//The desktop's rows of the right-click menu on Linux and macOS (rule/plugin-diskmap/posix-menu)
+#define IDS_DISKMAP_SHELL_OPENDEFAULT   82
+#define IDS_DISKMAP_SHELL_REVEAL        83
+#define IDS_DISKMAP_SHELL_REVEALMAC     84
+#define IDS_DISKMAP_SHELL_COPYPATH      85
+
 // CZLocalizer preloads the contiguous range [FIRST, LAST] into one buffer, so an ID past LAST
 // resolves to "WRONG STRING ID". Always extend this when adding a string above.
-#define IDS_DISKMAP_LAST                81
+#define IDS_DISKMAP_LAST                85
 
 
 #define IDR_CUSHIONDATA_LEGACY          1

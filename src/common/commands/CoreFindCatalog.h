@@ -19,6 +19,5 @@ struct CoreFindDialogAction
     unsigned Command, Label, Category;
 };
 const CoreFindDialogAction* CoreFindDialogCommand(std::wstring_view context, unsigned command);
-// Only standard Find operations converge here; extension verbs remain external.
 const wchar_t* CoreFindShellAction(std::wstring_view canonicalVerb);
 }

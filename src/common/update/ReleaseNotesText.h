@@ -1,10 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// A release's notes, written in Markdown on GitHub, as plain text for the update window's
-// read-only edit box: headings lose their #, list items get a bullet, emphasis and code marks
-// go, a link keeps its text and shows its address. Lines end with CR LF, as the edit box needs.
-
 #pragma once
 
 #include <string>
@@ -40,7 +36,7 @@ inline std::wstring PlainMarkdownLine(const std::wstring& line)
         const wchar_t ch = rest[i];
         if ((ch == L'*' || ch == L'_') && i + 1 < rest.size() && rest[i + 1] == ch)
         {
-            i += 2; // **strong** / __strong__
+            i += 2;
             continue;
         }
         if (ch == L'`')
@@ -48,7 +44,6 @@ inline std::wstring PlainMarkdownLine(const std::wstring& line)
             ++i;
             continue;
         }
-        // [text](address) and ![alt](address)
         const bool image = ch == L'!' && i + 1 < rest.size() && rest[i + 1] == L'[';
         if (ch == L'[' || image)
         {
@@ -75,9 +70,8 @@ inline std::wstring PlainMarkdownLine(const std::wstring& line)
     return prefix + out;
 }
 
-} // namespace detail
+}
 
-// At most maxChars characters; longer notes are cut at a line end and marked with an ellipsis.
 inline std::wstring ReleaseNotesForDisplay(const std::wstring& markdown, size_t maxChars)
 {
     std::wstring out;
@@ -109,4 +103,4 @@ inline std::wstring ReleaseNotesForDisplay(const std::wstring& markdown, size_t 
     return out;
 }
 
-} // namespace Sally::Update
+}

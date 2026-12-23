@@ -1020,11 +1020,11 @@ void CFTPWorker::HandleEventInWorkingState4(CFTPWorkerEvent event, BOOL& sendQui
                                 reportWorkerChange = TRUE;
 
                                 // notify all potentially sleeping workers that new work has appeared
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 // since we are already in CSocketsThread::CritSect, this call is also possible
                                 // from within CSocket::SocketCritSect (no deadlock threat)
                                 Oper->PostNewWorkAvailable(FALSE);
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                             }
                             else
                             {

@@ -16,8 +16,6 @@ const ActionDefinition* ActionForCommand(unsigned command);
 const ActionDefinition* ActionForAdapter(std::uint64_t adapter);
 bool EligibleKey(unsigned key, bool control, bool alt, bool rightAlt, bool composing);
 
-// UI-thread-owned adapter. Browser accelerator callbacks only enqueue owned
-// origins; SDK revalidation happens again outside the WebView2 callback.
 class ViewerActions
 {
 public:

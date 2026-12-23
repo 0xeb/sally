@@ -11,7 +11,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #include "audio.h"
 #include "iso9660.h"
@@ -55,7 +55,7 @@ void ISODateTimeToFileTime(BYTE isodt[], FILETIME* ft)
     st.wSecond = isodt[5];
     st.wMilliseconds = 0;
 
-    SystemTimeToFileTime(&st, ft);
+    SalSystemTimeToFileTime(&st, ft);
     // idodt[6] Offset from Greenwich Mean Time in number of 15 minute intervals from -48(West) to +52(East)
     newtime = ft->dwLowDateTime + (((__int64)ft->dwHighDateTime) << 32);
     newtime -= ((__int64)(signed char)isodt[6]) * 15 * 60 * 1000 * 1000 * 10; // from 15min units to 100ns units
@@ -72,7 +72,7 @@ void ISODateTimeStrToSystemTime(BYTE isodt[], SYSTEMTIME* st)
     ZeroMemory(strdate, 16); \
     memcpy(strdate, isodt + Ofs, N); \
     strdate[N] = '\0'; \
-    sscanf(strdate, "%hu", &(st->##Var));
+    sscanf(strdate, "%hu", &(st->Var));
 
     char strdate[16];
 
@@ -88,13 +88,13 @@ void ISODateTimeStrToSystemTime(BYTE isodt[], SYSTEMTIME* st)
 
 static std::wstring FormatUnisoLocalDateOrTime(const SYSTEMTIME& value, bool date)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
     if (required > 1)
     {
         std::wstring text(static_cast<size_t>(required), L'\0');
-        const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, text.data(), required)
-                                 : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, text.data(), required);
+        const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, text.data(), required)
+                                 : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, text.data(), required);
         if (written == required)
         {
             text.resize(static_cast<size_t>(written - 1));
@@ -112,8 +112,8 @@ std::wstring GetInfo(FILETIME* lastWrite, CQuadWord size)
 
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatUnisoLocalDateOrTime(st, true);
     const std::wstring time = FormatUnisoLocalDateOrTime(st, false);
@@ -125,7 +125,7 @@ void SetFileAttrs(const wchar_t* name, DWORD attrs, BOOL quiet)
 {
     if (Options.ClearReadOnly)
         attrs &= ~FILE_ATTRIBUTE_READONLY;
-    if (!SetFileAttributesW(name, attrs))
+    if (!gFileSystem->SetFileAttributes(name, attrs).success)
     { // set attributes - always clear Archive attribute, clearing of Read-Only attribute depends on settings
         DWORD err = GetLastError();
         Error(LangStr(IDS_CANT_SET_ATTRS).c_str(), err, quiet);
@@ -189,6 +189,7 @@ CISOImage::CISOImage() : Session(10, 5),
     DisplayMissingCCDWarning = TRUE;
 
     // default
+    SectorType = stISO;
     SectorHeaderSize = 0;
     SectorRawSize = 2048;
     SectorUserSize = 2048;
@@ -292,12 +293,13 @@ void CISOImage::DetectSectorType()
 {
     CALL_STACK_MESSAGE1("CISOImage::DetectSectorType()");
 
+    SectorType = stISO;
     if (File->Seek(0, FILE_BEGIN) == -1)
         return;
 
     char buffer[2352];
-    DWORD read;
-    ESectorType type;
+    DWORD read = 0;
+    ESectorType type = stISO;
 
     if (!File->Read(buffer, 2352, &read, FileName, SalamanderGeneral->GetMainWindowHWND()))
         return;
@@ -305,7 +307,7 @@ void CISOImage::DetectSectorType()
     if (File->Seek(0, FILE_BEGIN) == -1)
         return;
 
-    if (!memcmp(buffer, "\0\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\0", 12))
+    if (read >= 19 && !memcmp(buffer, "\0\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\0", 12))
     {
         if (buffer[15] == 1)
             type = stMode1;
@@ -852,7 +854,7 @@ BOOL CISOImage::Open(const wchar_t* fileName, BOOL quiet /* = FALSE*/)
 
     wcscpy(FileName, fileName);
 
-    HANDLE hFile = CreateFileW(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hFile = gFileSystem->CreateFile(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (hFile == INVALID_HANDLE_VALUE)
     {
         std::wstring errStr(LangStr(IDS_CANT_OPEN_FILE).c_str());
@@ -867,14 +869,14 @@ BOOL CISOImage::Open(const wchar_t* fileName, BOOL quiet /* = FALSE*/)
 
     // NOTE: DMG might be uncompressed disk image not containing some (zero-filled) blocks
     // -> It is wrong to parse files starting with 'ER' as HFS+, we must check for DMG footer!
-    SetFilePointer(hFile, -512, &posHi, FILE_END);
-    ReadFile(hFile, &l, 4, &dwBytesRead, NULL);
-    SetFilePointer(hFile, 0, NULL, FILE_BEGIN);
+    SalSetFilePointerCompat(hFile, -512, &posHi, FILE_END);
+    gFileSystem->ReadFromHandle(hFile, &l, 4, &dwBytesRead);
+    SalSetFilePointerCompat(hFile, 0, NULL, FILE_BEGIN);
     if (DMG_FOOTER_MAGIC != l)
     {
         posHi = -1;
-        SetFilePointer(hFile, -4, &posHi, FILE_END);
-        ReadFile(hFile, &l, 4, &dwBytesRead, NULL);
+        SalSetFilePointerCompat(hFile, -4, &posHi, FILE_END);
+        gFileSystem->ReadFromHandle(hFile, &l, 4, &dwBytesRead);
     }
     if ((DMG_FOOTER_MAGIC == l) || (DMG_FOOTER_ENCR == l))
     {
@@ -889,8 +891,8 @@ BOOL CISOImage::Open(const wchar_t* fileName, BOOL quiet /* = FALSE*/)
     }
     else
     {
-        SetFilePointer(hFile, 0, NULL, FILE_BEGIN);
-        ReadFile(hFile, &l, 4, &dwBytesRead, NULL);
+        SalSetFilePointerCompat(hFile, 0, NULL, FILE_BEGIN);
+        gFileSystem->ReadFromHandle(hFile, &l, 4, &dwBytesRead);
         if (ISZ_HEADER_MAGIC == l)
         {
             CISZFile* ISZFile = new CISZFile(hFile, quiet);
@@ -1512,7 +1514,7 @@ BOOL CISOImage::UnpackDir(const wchar_t* dirName, const CFileData* fileData)
     if (Options.ClearReadOnly) // clear ReadOnly Attribute if needed
         attrs &= ~FILE_ATTRIBUTE_READONLY;
 
-    if (!SetFileAttributesW(dirName, attrs))
+    if (!gFileSystem->SetFileAttributes(dirName, attrs).success)
     {
         DWORD err = GetLastError();
         Error(LangStr(IDS_CANT_SET_ATTRS).c_str(), err);

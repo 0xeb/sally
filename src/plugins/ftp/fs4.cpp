@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 
 //
 // ****************************************************************************
@@ -44,7 +46,7 @@ void WINAPI GetTextFromGeneralDateColumn()
         GlobalGeneralDateTimeStruct.wMonth = date->Month;
         GlobalGeneralDateTimeStruct.wYear = date->Year;
         int len;
-        if ((len = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &GlobalGeneralDateTimeStruct,
+        if ((len = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &GlobalGeneralDateTimeStruct,
                                   NULL, TransferBuffer, TRANSFER_BUFFER_MAX)) == 0)
         {
             len = 1 + swprintf(TransferBuffer, TRANSFER_BUFFER_MAX, L"%u.%u.%u", GlobalGeneralDateTimeStruct.wDay,
@@ -66,7 +68,7 @@ void WINAPI GetTextFromGeneralTimeColumn()
         GlobalGeneralDateTimeStruct.wSecond = time->Second;
         GlobalGeneralDateTimeStruct.wMilliseconds = time->Millisecond;
         int len;
-        if ((len = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &GlobalGeneralDateTimeStruct,
+        if ((len = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &GlobalGeneralDateTimeStruct,
                                   NULL, TransferBuffer, TRANSFER_BUFFER_MAX)) == 0)
         {
             len = 1 + swprintf(TransferBuffer, TRANSFER_BUFFER_MAX, L"%u:%02u:%02u", GlobalGeneralDateTimeStruct.wHour,
@@ -210,8 +212,8 @@ void CFTPListingPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAb
                 case stctGeneralNumber:
                 {
                     CColumn column;
-                    lstrcpynW(column.Name, colName, COLUMN_NAME_MAX);
-                    lstrcpynW(column.Description, colDescr, COLUMN_DESCRIPTION_MAX);
+                    SalStrCopyN(column.Name, colName, COLUMN_NAME_MAX);
+                    SalStrCopyN(column.Description, colDescr, COLUMN_DESCRIPTION_MAX);
                     switch (col->Type)
                     {
                     case stctGeneralText:
@@ -290,12 +292,12 @@ void CFTPListingPluginDataInterface::ColumnWidthWasChanged(BOOL leftPanel, const
 
 static std::wstring FormatDateOwned(const SYSTEMTIME& value)
 {
-    const int required = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
+    const int required = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
                                         &value, NULL, NULL, 0);
     if (required > 0)
     {
         std::vector<wchar_t> buffer(static_cast<size_t>(required), L'\0');
-        const int written = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
+        const int written = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
                                            &value, NULL, buffer.data(), required);
         if (written > 0)
             return std::wstring(buffer.data(), static_cast<size_t>(written - 1));
@@ -306,12 +308,12 @@ static std::wstring FormatDateOwned(const SYSTEMTIME& value)
 
 static std::wstring FormatTimeOwned(const SYSTEMTIME& value)
 {
-    const int required = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value,
+    const int required = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value,
                                         NULL, NULL, 0);
     if (required > 0)
     {
         std::vector<wchar_t> buffer(static_cast<size_t>(required), L'\0');
-        const int written = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value,
+        const int written = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value,
                                            NULL, buffer.data(), required);
         if (written > 0)
             return std::wstring(buffer.data(), static_cast<size_t>(written - 1));
@@ -446,8 +448,8 @@ BOOL CFTPListingPluginDataInterface::GetInfoLineContent(int panel, const CFileDa
             {
                 if (stEmpty)
                 {
-                    FileTimeToLocalFileTime(&file->LastWrite, &ft);
-                    FileTimeToSystemTime(&ft, &st);
+                    SalFileTimeToLocalFileTime(&file->LastWrite, &ft);
+                    SalFileTimeToSystemTime(&ft, &st);
                     stEmpty = FALSE;
                 }
                 appendSeparator();
@@ -663,19 +665,12 @@ BOOL CPluginFSInterface::Delete(const wchar_t* fsName, int mode, HWND parent, in
                 subjectSrcW.c_str());
 
             // open a message box asking about the delete
-            HINSTANCE Shell32DLL;
-            Shell32DLL = HANDLES(LoadLibraryExW(L"shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
-            HICON hIcon = NULL;
-            if (Shell32DLL != NULL)
-            {
-                hIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 16777 : 161), // delete icon
-                                                 IMAGE_ICON, 32, 32, SalamanderGeneral->GetIconLRFlags()));
-                HANDLES(FreeLibrary(Shell32DLL));
-            }
+            // the bundled delete icon (StockIconTable.h)
+            HICON hIcon = LoadStockIconFromModule(DLLInstance, StockIconTable, StockIcon::Delete, 32);
             INT_PTR res = CConfirmDeleteDlg(parent, subject.c_str(), hIcon).Execute();
             UpdateWindow(SalamanderGeneral->GetMainWindowHWND()); // so the user does not have to watch the rest of the dialog for the whole operation
             if (hIcon != NULL)
-                HANDLES(DestroyIcon(hIcon));
+                DestroyIcon(hIcon);
 
             if (res != IDOK)
             {

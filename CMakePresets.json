@@ -75,6 +75,53 @@
       "description": "UNICODE/_UNICODE is the DEFAULT build since endgame:P4.2 - this preset now only differs from `msvc` by using its own binaryDir, which keeps a second set of artifacts available for side-by-side comparison. It is no longer expected to fail: the whole solution builds at 0 errors with the define and the private gate is 188/188. There is no narrow configuration to build: UNICODE/_UNICODE are set unconditionally in CMakeLists.txt and no option disables them.",
       "inherits": "msvc",
       "binaryDir": "${sourceDir}/build-unicode-canary"
+    },
+    {
+      "name": "qt-base",
+      "hidden": true,
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SALLY_BUILD_QT_FRONTEND": "ON",
+        "SAL_BUILD_DEMOPLUG": "OFF"
+      }
+    },
+    {
+      "name": "qt-win-x64",
+      "displayName": "Sally Qt Windows x64 (Ninja + MSVC)",
+      "description": "64-bit Windows Qt frontend using Ninja and MSVC (prebuilt Qt via CMAKE_PREFIX_PATH)",
+      "inherits": "qt-base",
+      "cacheVariables": {
+        "SALLY_QT_DEPLOY": "OFF"
+      }
+    },
+    {
+      "name": "qt-win-arm64",
+      "displayName": "Sally Qt Windows ARM64 (Ninja + MSVC)",
+      "description": "64-bit Windows ARM64 Qt frontend using Ninja and MSVC (prebuilt Qt via CMAKE_PREFIX_PATH)",
+      "inherits": "qt-base",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Windows",
+        "CMAKE_SYSTEM_PROCESSOR": "ARM64",
+        "SALLY_QT_DEPLOY": "OFF"
+      }
+    },
+    {
+      "name": "qt-linux",
+      "displayName": "Sally Qt Linux x64/ARM64 (Ninja)",
+      "description": "64-bit Linux Qt frontend + POSIX plugins using Ninja (pass Qt via CMAKE_PREFIX_PATH)",
+      "inherits": "qt-base"
+    },
+    {
+      "name": "qt-macos",
+      "displayName": "Sally Qt macOS Apple Silicon (Ninja)",
+      "description": "64-bit macOS ARM64 Qt frontend + POSIX plugins + Sally.app using Ninja (pass Qt via CMAKE_PREFIX_PATH)",
+      "inherits": "qt-base",
+      "cacheVariables": {
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "WrapOpenGL_AGL": "/System/Library/Frameworks/OpenGL.framework"
+      }
     }
   ],
   "buildPresets": [
@@ -118,6 +165,36 @@
       "name": "msvc-unicode-canary",
       "configurePreset": "msvc-unicode-canary",
       "configuration": "Release"
+    },
+    {
+      "name": "qt-win-x64",
+      "configurePreset": "qt-win-x64",
+      "targets": [
+        "sally_qt"
+      ]
+    },
+    {
+      "name": "qt-win-arm64",
+      "configurePreset": "qt-win-arm64",
+      "targets": [
+        "sally_qt"
+      ]
+    },
+    {
+      "name": "qt-linux",
+      "configurePreset": "qt-linux",
+      "targets": [
+        "sally_qt",
+        "sally_qt_bundle"
+      ]
+    },
+    {
+      "name": "qt-macos",
+      "configurePreset": "qt-macos",
+      "targets": [
+        "sally_qt",
+        "sally_qt_app"
+      ]
     }
   ]
 }

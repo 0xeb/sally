@@ -186,7 +186,7 @@ BOOL CHexFileViewWindow::SetData(QWORD firstDiff, const wchar_t* path, QWORD sib
     const PathResult prepared = gPathService->PrepareForIo(path, ioName);
     if (!prepared.success)
         return ErrorL(prepared.errorCode, GetParent(HWindow), IDS_OPEN, path);
-    HANDLE hFile = CreateFileW(ioName.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hFile = gFileSystem->CreateFile(ioName.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if (hFile == INVALID_HANDLE_VALUE)
         return Error(GetParent(HWindow), IDS_OPEN, path);
 
@@ -290,7 +290,7 @@ void CHexFileViewWindow::Paint()
             siblinkSize = 0;
     }
 
-    __try
+    SAL_TRY
     {
         int i;
         // draw the spacing between the offset and the text
@@ -424,7 +424,7 @@ void CHexFileViewWindow::Paint()
             }
         }
     }
-    __except (HandleFileException(GetExceptionInformation()))
+    SAL_EXCEPT(HandleFileException(GetExceptionInformation()))
     {
         // file error
         goto LERASE_WINDOW;
@@ -518,7 +518,7 @@ CHexFileViewWindow::FindDifference(int cmd, QWORD* pOffset)
     if (cmd == 0)
         return 0;
 
-    __try
+    SAL_TRY
     {
         unsigned int blokSize = Mapping.GetMinViewSize();
         DWORD size;
@@ -784,7 +784,7 @@ CHexFileViewWindow::FindDifference(int cmd, QWORD* pOffset)
             return diffEnd - *pOffset;
         }
     }
-    __except (HandleFileException(GetExceptionInformation()))
+    SAL_EXCEPT(HandleFileException(GetExceptionInformation()))
     {
         return 0;
     }
@@ -1058,7 +1058,7 @@ CHexFileViewWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             si.cbSize = sizeof(SCROLLINFO);
             si.fMask = SIF_TRACKPOS;
             GetScrollInfo(HWindow, SB_VERT, &si);
-            pos = __int64(((double)si.nTrackPos + 0.5) / ScrollScale);
+            pos = (__int64)(((double)si.nTrackPos + 0.5) / ScrollScale);
             //          lParam = si.nTrackPos;
             //          pos = __int64 (((double)lParam + 0.5)/ScrollScale);
             break;

@@ -34,8 +34,6 @@ LRESULT CALLBACK CMainWindow::ComboSelectionInput(HWND window, UINT message, WPA
     const bool write = message == EM_SETSEL || message == CB_SETEDITSEL;
     if (transition)
     {
-        // Capture before the combo's own focus-loss processing collapses the
-        // edit range. Nested focus messages belong to the same native change.
         if (!self.NamedSelectionTransition && message == WM_KILLFOCUS && !self.NamedRestoringFocus)
             self.CaptureComboSelection();
         ++self.NamedSelectionTransition;
@@ -64,16 +62,11 @@ bool CMainWindow::InitializeActions()
         sally::filecomp::PaletteCommand, sally::filecomp::ContextCommand, sally::filecomp::ContextAdapter,
         [this] {
             const auto focus = GetFocus();
-            // Re-enabling a modal owner can transiently focus the root before
-            // its captured child is restored. That is not a new command target.
             if (focus != HWindow && IsChild(HWindow, focus)) NamedFocus = focus;
             DWORD first = 0, last = 0;
             COMBOBOXINFO combo{sizeof(combo)};
             if (ComboBox && GetComboBoxInfo(ComboBox->HWindow, &combo) && NamedFocus == combo.hwndItem)
             {
-                // A native combo collapses its selection while its modal owner
-                // is disabled. Preserve the actual editing origin until focus
-                // returns, rather than treating that transition as a user edit.
                 if (NamedSelectionFocus != NamedFocus && focus == NamedFocus && !NamedSelectionTransition && !NamedRestoringFocus)
                     CaptureComboSelection();
                 if (NamedSelectionFocus == NamedFocus) { first = NamedSelectionFirst; last = NamedSelectionLast; }
@@ -143,7 +136,6 @@ bool CMainWindow::ActionAvailable(unsigned command) const
 
 bool CMainWindow::RouteAction(unsigned command)
 {
-    // Shutdown cancellation must work while the host action service is paused.
     if (command == CM_EXIT && FilecompReleaseInProgress.load()) return false;
     if (!sally::plugin_actions::GetConnection() || !sally::filecomp::ActionForCommand(command)) return false;
     if (NamedForwardPending && NamedForwardCommand == command) { NamedForwardPending = false; return false; }
@@ -228,8 +220,6 @@ void CMainWindow::RefreshActionLabels(HMENU menu)
     if (!NamedActions.Connected()) return;
     if (!menu) menu = GetMenu(HWindow);
     const auto focus = GetFocus();
-    // Re-enabling a modal owner can transiently focus the root before
-            // its captured child is restored. That is not a new command target.
             if (focus != HWindow && IsChild(HWindow, focus)) NamedFocus = focus;
     for (int index = 0; index < GetMenuItemCount(menu); ++index)
     {
@@ -242,8 +232,8 @@ void CMainWindow::RefreshActionLabels(HMENU menu)
         if (command == CM_MAXLEFTVIEW) original = LangStr(SplitBar->GetType() == sbHorizontal ? IDS_MAXTOPVIEW : IDS_MAXLEFTVIEW);
         if (command == CM_MAXRIGHTVIEW) original = LangStr(SplitBar->GetType() == sbHorizontal ? IDS_MAXBOTTOMVIEW : IDS_MAXRIGHTVIEW);
         auto label = NamedActions.MenuLabel(action->Command, original.c_str());
-        if (command == CM_HELP && label.find(L'\t') == std::wstring::npos) label += L"\tF1"; // protected native help
-        if (command == CM_EXIT) label += L"\tAlt+F4"; // protected native window close
+        if (command == CM_HELP && label.find(L'\t') == std::wstring::npos) label += L"\tF1";
+        if (command == CM_EXIT) label += L"\tAlt+F4";
         MENUITEMINFOW item{sizeof(item)};
         item.fMask = MIIM_STRING; item.dwTypeData = label.data();
         SetMenuItemInfoW(menu, command, FALSE, &item);

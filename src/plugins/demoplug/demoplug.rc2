@@ -26,3 +26,5 @@ IDI_FS ICON "res\\fs.ico"
 IDB_TOOLBAR16_PNG RCDATA "res\\tb16.png"
 IDB_TOOLBAR256_PNG RCDATA "res\\tb256.png"
 IDB_GRAYALPHA_PNG RCDATA "res\\grayalph.png"
+
+#include "stock_icons.rc2" // bundled stock icons (StockIconTable.h)

@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
+#include "common/DisconnectRows.h"
 #include "common/artwork/IdentityStyle.h"
 #include "common/UnpackDestination.h"
+
+#include "common/SalLock.h"
 
 #include <string>
 #include <cstdint>
@@ -276,7 +279,7 @@ struct CProgressDlgArrItem
 class CProgressDlgArray
 {
 protected:
-    CRITICAL_SECTION Monitor;                 // section used to synchronize this object (behaves like a monitor)
+    CSalLock Monitor;                 // section used to synchronize this object (behaves like a monitor)
     TIndirectArray<CProgressDlgArrItem> Dlgs; // array of operation dialogs (only those running in their own threads)
 
 public:
@@ -1398,31 +1401,10 @@ protected:
 // CDisconnectDialog
 //
 
-// types for CConnectionItem
-enum CConnectionItemType
-{
-    citGroup,   // marks the following group (network resources, plugins, ...)
-    citNetwork, // a network resource
-    citPlugin   // a plugin connection
-};
-
 #define CONNECTION_ICON_NETWORK 0
 #define CONNECTION_ICON_PLUGIN 1
 #define CONNECTION_ICON_ACCESSIBLE 2
 #define CONNECTION_ICON_INACCESSIBLE 3
-
-// individual items displayed in the Disconnect dialog; filled by EnumConnections()
-struct CConnectionItem
-{
-    CConnectionItemType Type;
-    int IconIndex; // icon index in HImageList (CONNECTION_ICON_xxx)
-    wchar_t* Name;    // Name column
-    wchar_t* Path;    // Path column
-    BOOL Default;  // if TRUE, the item is FOCUSED+SELECTED after the listview is filled; only one item in the array should have Default == TRUE
-
-    // only for Type == citPlugin: FS interface (might not be valid, verify)
-    CPluginFSInterfaceAbstract* PluginFS;
-};
 
 class CDisconnectDialog : public CCommonDialog
 {
@@ -1431,7 +1413,8 @@ protected:
     HWND HListView;
     HIMAGELIST HImageList;
     BOOL NoConncection;
-    TDirectArray<CConnectionItem> Connections;
+    // the rows in the list, filled by EnumConnections(); 'icon' is an index in HImageList (CONNECTION_ICON_xxx)
+    std::vector<sally::disconnect::Row> Connections;
 
 public:
     CDisconnectDialog(CFilesWindow* panel);
@@ -1458,15 +1441,6 @@ protected:
     BOOL OnDisconnect();
 
     void EnableControls(); // button enabler
-
-    // inserts a new item into the Connections array
-    // if index == -1 the item is appended to the end of the list
-    // if ignoreDuplicate is set, the array is searched first and the item is skipped if already present
-    BOOL InsertItem(int index, BOOL ignoreDuplicate, CConnectionItemType type, int iconIndex,
-                    const wchar_t* name, const wchar_t* path, BOOL defaultItem,
-                    CPluginFSInterfaceAbstract* pluginFS);
-
-    void DestroyConnections(); // empties/frees the Connections array
 };
 
 //****************************************************************************

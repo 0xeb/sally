@@ -16,12 +16,9 @@
 namespace sally::legacy_config
 {
 
-// Pre-Unicode Sally configuration stored some REG_SZ payloads as process-ACP bytes even though
-// the registry type itself was textual. Keep that malformed historical representation confined
-// to this import adapter; current semantic ownership and newly written values are UTF-16.
 inline bool DecodeAcp(const char* bytes, size_t length, std::wstring& text) noexcept
 {
-    return static_cast<bool>(Win32DecodeTextPermissive(GetACP(), bytes, length, text));
+    return static_cast<bool>(Win32DecodeTextPermissive(SalGetACP(), bytes, length, text));
 }
 
 inline bool ParseDecimal(std::wstring_view token, long& value) noexcept
@@ -151,4 +148,4 @@ inline bool FormatLogFont(const LOGFONTW& font, std::wstring& text) noexcept
     }
 }
 
-} // namespace sally::legacy_config
+}

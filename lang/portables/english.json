@@ -1,0 +1,15 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"id": 128, "text": "{!}%d selected device{s|0||1|s}"},
+    "IDS_NODEVICEINFOLINE": {"id": 129, "text": "No devices"},
+    "IDS_FX_PLUGIN_NAME": {"id": 8192, "text": "Portable Devices"},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"id": 8193, "text": "Manage portable devices."}
+  }
+}

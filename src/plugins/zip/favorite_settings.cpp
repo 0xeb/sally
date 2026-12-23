@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "favorite_settings.h"
 #include "../shared/actions/StableActionId.h"
@@ -32,8 +33,7 @@ bool FavoriteSettings::Commit(std::uint64_t expected, std::vector<Favorite> valu
 {
     try
     {
-        // Hashing, allocation and imported-record validation precede the lock.
-        if (values.size() > 30000) return false; // Native menu command range 30000..59999.
+        if (values.size() > 30000) return false;
         std::set<std::wstring> ids;
         for (auto& row : values)
         {
@@ -103,7 +103,6 @@ FavoriteSnapshot SortedFavorites()
         }
         return label;
     };
-    // Host collation is a presentation operation and never runs under the store lock.
     std::stable_sort(values.begin(), values.end(), [&](const Favorite& left, const Favorite& right) {
         const auto a = name(left), b = name(right);
         const auto order = SalamanderGeneral->StrICmp(a.c_str(), b.c_str());

@@ -78,7 +78,7 @@ BOOL InitLCUtils(CSalamanderPluginEntryAbstract* salamander, const wchar_t* plug
     WindowsXP64AndLater = SalIsWindowsVersionOrGreater(5, 2, 0);
     WindowsVistaAndLater = SalIsWindowsVersionOrGreater(6, 0, 0);
 
-    MainThreadID = GetCurrentThreadId();
+    MainThreadID = SalGetCurrentThreadId();
 
     return TRUE;
 }
@@ -105,14 +105,14 @@ BOOL ErrorHelper(HWND parent, const wchar_t* message, int lastError, va_list arg
     _vsnwprintf_s(buf, _countof(buf), _TRUNCATE, message, arglist);
     if (lastError != ERROR_SUCCESS)
     {
-        int l = lstrlenW(buf);
+        int l = SalStrLen(buf);
         FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, lastError,
                        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf + l, _countof(buf) - l, NULL);
     }
     if (SG)
     {
         if (parent == HWND(-1))
-            parent = GetCurrentThreadId() == MainThreadID ? SG->GetMsgBoxParent() : NULL;
+            parent = SalGetCurrentThreadId() == MainThreadID ? SG->GetMsgBoxParent() : NULL;
         SG->SalMessageBox(parent, buf, SPLLoadStrOwned(SG, HLanguage, IDS_SPLERROR).c_str(), MB_OK | MB_ICONERROR | (parent == NULL && AlwaysOnTop ? MB_TOPMOST : 0));
     }
     else
@@ -221,8 +221,8 @@ Concatenate(const char* string1, const char* string2)
     static char buffer[5120];
     static int iterator = 0;
 
-    int len1 = lstrlenA(string1);
-    int len2 = lstrlenA(string2);
+    int len1 = SalStrLen(string1);
+    int len2 = SalStrLen(string2);
 
     if (len1 + len2 >= 5120)
         return "STRING TOO LONG";
@@ -249,7 +249,7 @@ void CDialogStack::Push(HWND hWindow)
     CALL_STACK_MESSAGE1("CDialogStack::Push()");
     CS.Enter();
     Stack.Add(uintptr_t(hWindow));
-    Stack.Add(GetCurrentThreadId());
+    Stack.Add(SalGetCurrentThreadId());
     CS.Leave();
 }
 
@@ -260,7 +260,7 @@ void CDialogStack::Pop()
     int i = Stack.Count - 1;
     while (i > 0)
     {
-        if (Stack[i] == GetCurrentThreadId())
+        if (Stack[i] == SalGetCurrentThreadId())
         {
             Stack.Delete(i--);
             Stack.Delete(i);
@@ -279,7 +279,7 @@ HWND CDialogStack::Peek()
     int i = Stack.Count - 1;
     while (i > 0)
     {
-        if (Stack[i] == GetCurrentThreadId())
+        if (Stack[i] == SalGetCurrentThreadId())
         {
             ret = HWND(Stack[--i]);
             break;
@@ -295,6 +295,6 @@ HWND CDialogStack::GetParent()
     CALL_STACK_MESSAGE1("CDialogStack::GetParent()");
     HWND ret = Peek();
     if (ret == (HWND)-1)
-        ret = GetCurrentThreadId() == MainThreadID ? SG->GetMsgBoxParent() : NULL;
+        ret = SalGetCurrentThreadId() == MainThreadID ? SG->GetMsgBoxParent() : NULL;
     return ret;
 }

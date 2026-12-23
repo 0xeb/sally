@@ -12,6 +12,8 @@ namespace sally::commands { struct ActionGeneration; }
 
 #include "common/UserMenuConditions.h"
 
+#include "common/ui/AccessibleSpec.h"
+
 //*****************************************************************************
 //
 // CToolBarItem
@@ -190,6 +192,20 @@ protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     virtual void PostItemCommand(int index);
 
+    // What assistive technology needs of item 'index': its text, custom data,
+    // command, whether it is greyed, and its rectangle as DrawItem paints it; false if none.
+    struct ItemFacts
+    {
+        std::wstring text;
+        DWORD customData = 0;
+        DWORD id = 0;
+        bool grayed = false;
+        bool separator = false;
+        bool checked = false;
+        SalAccessibleRect rect;
+    };
+    bool GetItemFacts(int index, ItemFacts& facts) const;
+
     void DrawDropDown(HDC hDC, int x, int y, BOOL grayed);
     void DrawItem(int index);
     void DrawItem(HDC hDC, int index);
@@ -273,7 +289,7 @@ enum CMainToolBarType
     mtbtRight,
 };
 
-class CMainToolBar : public CToolBar
+class CMainToolBar : public CToolBar, public SalAccessibleProvider
 {
 protected:
     CMainToolBarType Type;
@@ -293,7 +309,17 @@ public:
 
     void SetType(CMainToolBarType type);
 
+    // accessibility, the top toolbar: its buttons named by their tooltips,
+    // unavailable when greyed (the panels' toolbars and the middle one come with their tasks)
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
 protected:
+    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    int AccessibleItem(int index) const; // the item of accessible child 'index' (buttons only)
+
     // fills 'tii' with data for item 'tbbeIndex' and returns TRUE
     // if the item is incomplete (command removed), returns FALSE
     BOOL FillTII(int tbbeIndex, TLBI_ITEM_INFO2* tii, BOOL fillName); // 'buttonIndex' is from TBBE_xxxx family; -1 = separator
@@ -321,7 +347,7 @@ enum CBottomTBStateEnum
     btbsCount
 };
 
-class CBottomToolBar : public CToolBar
+class CBottomToolBar : public CToolBar, public SalAccessibleProvider
 {
 public:
     CBottomToolBar(HWND hNotifyWindow, CObjectOrigin origin = ooStatic);
@@ -339,7 +365,18 @@ public:
 
     virtual void WINAPI SetFont();
 
+    // accessibility: a toolbar whose buttons are the keys with a command, named
+    // by their labels, unavailable when greyed
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
 protected:
+    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    // the item of accessible child 'index' (the keys with a command, in order); -1 if none
+    int AccessibleItem(int index) const;
+
     CBottomTBStateEnum State;
     std::shared_ptr<const sally::commands::ActionGeneration> HintGeneration;
     std::wstring HintContext;
@@ -366,7 +403,7 @@ protected:
 // CUserMenuBar
 //
 
-class CUserMenuBar : public CToolBar
+class CUserMenuBar : public CToolBar, public SalAccessibleProvider
 {
 public:
     CUserMenuBar(HWND hNotifyWindow, CObjectOrigin origin = ooStatic);
@@ -390,8 +427,16 @@ public:
 
     void OnGetToolTip(LPARAM lParam);
 
+    // accessibility: a toolbar named "User menu bar"; each top-level item a button
+    // named by its name, the command it runs its description; a click runs it (a submenu opens)
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    int AccessibleItem(int index) const; // the item of accessible child 'index' (not separators)
 
     std::vector<size_t> ShownEntries; // User Menu indexes of the current buttons and separators
 };
@@ -401,7 +446,7 @@ protected:
 // CHotPathsBar
 //
 
-class CHotPathsBar : public CToolBar
+class CHotPathsBar : public CToolBar, public SalAccessibleProvider
 {
 public:
     CHotPathsBar(HWND hNotifyWindow, CObjectOrigin origin = ooStatic);
@@ -419,8 +464,16 @@ public:
 
     void OnGetToolTip(LPARAM lParam);
 
+    // accessibility: a toolbar named "Hot path bar"; each hot path a button named
+    // by its name, its path the description; a click goes there
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    int AccessibleItem(int index) const; // the item of accessible child 'index'
 };
 
 //*****************************************************************************
@@ -430,7 +483,7 @@ protected:
 
 class CDrivesList;
 
-class CDriveBar : public CToolBar
+class CDriveBar : public CToolBar, public SalAccessibleProvider
 {
 protected:
     // return values for List
@@ -464,6 +517,13 @@ public:
 
     void OnGetToolTip(LPARAM lParam);
 
+    // accessibility: a toolbar whose buttons are the drives (by their letters)
+    // and the other places (by their tooltips), the current one checked
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
     // user clicked the button with command id
     void Execute(DWORD id);
 
@@ -492,6 +552,8 @@ public:
 
 protected:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    std::wstring ToolTipOf(DWORD id) const; // the tooltip of the button with command 'id'
+    int AccessibleItem(int index) const;    // the item of accessible child 'index' (not separators)
 };
 
 //*****************************************************************************
@@ -499,7 +561,7 @@ protected:
 // CPluginsBar
 //
 
-class CPluginsBar : public CToolBar
+class CPluginsBar : public CToolBar, public SalAccessibleProvider
 {
 protected:
     // icons representing plugins, created using CPlugins::CreateIconsList
@@ -521,8 +583,16 @@ public:
 
     void OnGetToolTip(LPARAM lParam);
 
-    //  protected:
-    //    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    // accessibility: a toolbar named "Plugin bar"; each plugin a button named
+    // by its tooltip (the plugin's name), which opens the plugin's menu as a click does
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
+
+protected:
+    virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    int AccessibleItem(int index) const; // the item of accessible child 'index' (not separators)
 };
 
 BOOL PrepareToolTipText(std::wstring& text, BOOL stripHotKey) noexcept;

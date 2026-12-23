@@ -15,3 +15,5 @@
 IDI_FS      ICON   "res/fs.ico"
 IDB_FS      BITMAP "res/fs.bmp"
 IDI_DELETED ICON   "res/deleted.ico"
+
+#include "stock_icons.rc2" // bundled stock icons (StockIconTable.h)

@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalStr.h"
+#include "common/IModuleLoader.h"
+#include "common/SalLanguageUi.h"
 
 #include <windows.h>
 #include <crtdbg.h>
@@ -282,9 +285,11 @@ CPropSheetPage::CreatePropSheetPage()
 {
     PROPSHEETPAGE psp;
     psp.dwSize = sizeof(PROPSHEETPAGE);
-    psp.dwFlags = Flags;
-    psp.hInstance = Modul;
-    psp.pszTemplate = MAKEINTRESOURCE(ResID);
+    psp.dwFlags = Flags | PSP_DLGINDIRECT; // the template as the module loader serves it
+    psp.hInstance = gModuleLoader->ResourceInstance(Modul);
+    psp.pResource = SalDialogTemplate(Modul, ResID);
+    if (psp.pResource == NULL)
+        return NULL;
     psp.hIcon = Icon;
     psp.pszTitle = Title;
     psp.pfnDlgProc = CPropSheetPage::CPropSheetPageProc;
@@ -826,7 +831,7 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             auto* viewport = new CTPHPageViewport(this);
             PageViewport = viewport->CreateEx(WS_EX_CONTROLPARENT | WS_EX_COMPOSITED, CWINDOW_CLASSNAME2, L"",
                 WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, p.x, p.y, w, h, HWindow,
-                reinterpret_cast<HMENU>(_TPD_IDC_RECT), TPD->Modul, viewport);
+                reinterpret_cast<HMENU>(_TPD_IDC_RECT), gModuleLoader->ResourceInstance(TPD->Modul), viewport);
             if (PageViewport == NULL)
             {
                 delete viewport;
@@ -852,7 +857,7 @@ CTreePropHolderDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             RECT rect = {0, 0, 4, 8};
             MapDialogRect(HWindow, &rect); // get baseUnitX and baseUnitY to convert dlg-units to pixels
-            treeIndent = MulDiv(9 /* indent in dlg-units */, rect.right /* baseUnitX */, 4);
+            treeIndent = SalMulDiv(9 /* indent in dlg-units */, rect.right /* baseUnitX */, 4);
             TreeView_SetIndent(HTreeView, treeIndent);
         }
 
@@ -1758,11 +1763,11 @@ BOOL CTreePropHolderDlg::SelectPage(int pageIndex)
         if (ChildDialog->HWindow == NULL)
         {
             ChildDialog->SetParent(PageViewport != NULL ? PageViewport : HWindow);
-            HRSRC resource = FindResourceW(TPD->Modul, MAKEINTRESOURCEW(ChildDialog->ResID), RT_DIALOG);
-            HGLOBAL loaded = resource != NULL ? LoadResource(TPD->Modul, resource) : NULL;
-            const void* source = loaded != NULL ? LockResource(loaded) : NULL;
+            const void* source = NULL;
+            DWORD resourceSize = 0;
             std::vector<BYTE> prepared;
-            if (source != NULL && TPD->PrepareDialogTemplate(source, SizeofResource(TPD->Modul, resource), prepared))
+            if (gModuleLoader->GetResourceData(TPD->Modul, MAKEINTRESOURCEW(ChildDialog->ResID), RT_DIALOG, source, resourceSize) &&
+                source != NULL && TPD->PrepareDialogTemplate(source, resourceSize, prepared))
                 ChildDialog->CreateFromTemplate(reinterpret_cast<const DLGTEMPLATE*>(prepared.data()));
             else
                 ChildDialog->Create();
@@ -1874,7 +1879,7 @@ int CTreePropHolderDlg::ExecuteIndirect(LPCDLGTEMPLATE hDialogTemplate)
 {
     HWND hOldFocus = GetFocus();
     EnableWindow(Parent, FALSE);
-    CreateDialogIndirectParam(Modul, hDialogTemplate, Parent,
+    CreateDialogIndirectParam(gModuleLoader->ResourceInstance(Modul), hDialogTemplate, Parent,
                               (DLGPROC)CDialog::CDialogProc, (LPARAM)this);
     MSG msg;
     while (ExitButton == -1 && GetMessageW(&msg, NULL, 0, 0))
@@ -1913,7 +1918,7 @@ WORD* CTreePropDialog::lpdwAlign(WORD* lpIn)
 
 int WinLibCopyText(WCHAR* buf, const wchar_t* text, int bufLen)
 {
-    lstrcpynW(buf, text, bufLen);
+    SalStrCopyN(buf, text, bufLen);
     return (int)wcslen(buf) + 1;
 }
 
@@ -1965,20 +1970,20 @@ int CTreePropDialog::Execute(const WCHAR* buttonOK,
         for (int i = 0; i < Count; i++)
         {
             At(i)->ParentDialog = this;
-            HRSRC hrsrc = FindResource(Modul, MAKEINTRESOURCE(At(i)->ResID), RT_DIALOG);
-            if (hrsrc == NULL)
+            const void* resourceData = NULL;
+            DWORD resourceSize = 0;
+            if (!gModuleLoader->GetResourceData(Modul, MAKEINTRESOURCE(At(i)->ResID), RT_DIALOG, resourceData, resourceSize))
             {
                 TRACE_ET(L"Unable to find resource for page number: " << i);
                 return 0;
             }
-            HGLOBAL hglb = LoadResource(Modul, hrsrc);
-            WORD* pageTemplate = (WORD*)LockResource(hglb);
+            WORD* pageTemplate = (WORD*)resourceData;
             if (pageTemplate == NULL)
             {
                 TRACE_ET(L"Unable to find resource for page number: " << i);
                 return 0;
             }
-            IndexPageResource(i, pageTemplate, SizeofResource(Modul, hrsrc));
+            IndexPageResource(i, pageTemplate, resourceSize);
             BOOL dlgEx = *pageTemplate /*dlgVer*/ == 1 && *(pageTemplate + 1) /*signature*/ == 0xffff; // DLGEX
             if (!dlgEx)
                 TRACE_CT(L"CTreePropDialog::Execute(): DLG is no longer supported! PageResID=" << At(i)->ResID);
@@ -2021,7 +2026,7 @@ int CTreePropDialog::Execute(const WCHAR* buttonOK,
                 At(i)->Title = new wchar_t[len];
                 if (len > 1)
                 {
-                    lstrcpynW(At(i)->Title, dlgTitle, len);
+                    SalStrCopyN(At(i)->Title, dlgTitle, len);
                 }
                 At(i)->Title[len - 1] = 0;
 

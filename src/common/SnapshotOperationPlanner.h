@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// SnapshotOperationPlanner — UI-free operation DTOs from CSelectionSnapshot.
-//
-// This is the planning seam between the panel/UI snapshot and the legacy
-// COperations worker script. Tests can exercise the same path/name decisions
-// that production uses without linking the full worker/UI surface.
-
 #pragma once
 
 #include "CBuildConfig.h"
@@ -28,10 +22,10 @@ enum class PlannedOperationKind
     MoveDirectory,
     DeleteDirectory,
     ConvertDirectory,
-    ChangeAttrsFile,      // P5
-    ChangeAttrsDirectory, // P5
-    ChangeCaseFile,       // P5
-    ChangeCaseDirectory,  // P5
+    ChangeAttrsFile,
+    ChangeAttrsDirectory,
+    ChangeCaseFile,
+    ChangeCaseDirectory,
     CountSizeFile,
     CountSizeDirectory,
 };
@@ -42,7 +36,6 @@ struct CPlannedSnapshotItem
     PlannedOperationKind Kind = PlannedOperationKind::CopyFile;
     bool IsDir = false;
 
-    // Operation paths and leaf names are Unicode-only.
     std::wstring SourceParentW;
     std::wstring TargetParentW;
 
@@ -124,8 +117,8 @@ inline bool TryPlanChildItem(EActionType action,
         action != EActionType::Delete &&
         action != EActionType::Convert &&
         action != EActionType::RecursiveConvert &&
-        action != EActionType::ChangeAttrs && // P5
-        action != EActionType::ChangeCase &&  // P5
+        action != EActionType::ChangeAttrs &&
+        action != EActionType::ChangeCase &&
         action != EActionType::CountSize)
     {
         return false;
@@ -173,8 +166,8 @@ inline bool TryPlanSnapshotItem(const CSelectionSnapshot& snapshot,
         snapshot.Action != EActionType::Delete &&
         snapshot.Action != EActionType::Convert &&
         snapshot.Action != EActionType::RecursiveConvert &&
-        snapshot.Action != EActionType::ChangeAttrs && // P5 (file-only)
-        snapshot.Action != EActionType::ChangeCase &&  // P5 (file-only)
+        snapshot.Action != EActionType::ChangeAttrs &&
+        snapshot.Action != EActionType::ChangeCase &&
         snapshot.Action != EActionType::CountSize)
     {
         return false;
@@ -184,8 +177,6 @@ inline bool TryPlanSnapshotItem(const CSelectionSnapshot& snapshot,
     if (sourcePathW.empty())
         return false;
 
-    // Main2 absorption: a top-level item may live under its own
-    // parent (multi-directory drops). Empty = inherit the snapshot source.
     if (!item.SourceParentW.empty())
     {
         sourcePathW = item.SourceParentW;
@@ -241,4 +232,4 @@ inline bool TryPlanFileOperation(const CSelectionSnapshot& snapshot,
     return true;
 }
 
-} // namespace sally::operation_planner
+}

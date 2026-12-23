@@ -132,6 +132,8 @@ set(CLANG_CL_FLAGS "${CLANG_CL_FLAGS} /imsvc \"${XWIN_DIR}/crt/include\"")
 set(CLANG_CL_FLAGS "${CLANG_CL_FLAGS} /imsvc \"${XWIN_DIR}/sdk/include/ucrt\"")
 set(CLANG_CL_FLAGS "${CLANG_CL_FLAGS} /imsvc \"${XWIN_DIR}/sdk/include/um\"")
 set(CLANG_CL_FLAGS "${CLANG_CL_FLAGS} /imsvc \"${XWIN_DIR}/sdk/include/shared\"")
+# winrt (WRL, e.g. <wrl.h> for WebView2) is on MSVC's default SDK include path too.
+set(CLANG_CL_FLAGS "${CLANG_CL_FLAGS} /imsvc \"${XWIN_DIR}/sdk/include/winrt\"")
 # Use MSVC-style exceptions
 set(CLANG_CL_FLAGS "${CLANG_CL_FLAGS} /EHsc")
 # Allow building with Clang 18 against newer MSVC STL (which expects Clang 19+)
@@ -165,8 +167,6 @@ set(CMAKE_RC_COMPILER "${LLVM_RC_COMPILER}")
 set(CMAKE_RC_FLAGS "/C 65001 /I \"${XWIN_DIR}/sdk/include/um\" /I \"${XWIN_DIR}/sdk/include/shared\" /I \"${XWIN_DIR}/sdk/include/ucrt\"")
 # Tell CMake how to compile RC files
 set(CMAKE_RC_COMPILE_OBJECT "<CMAKE_RC_COMPILER> <DEFINES> <INCLUDES> <FLAGS> /fo <OBJECT> <SOURCE>")
-# RC doesn't create libraries directly - this is just for CMake internals
-set(CMAKE_RC_CREATE_SHARED_LIBRARY "")
 
 # Don't search host paths for libraries
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)

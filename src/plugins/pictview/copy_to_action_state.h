@@ -11,8 +11,6 @@
 
 namespace pictview
 {
-// Native controls synchronize their exact text/selection into this UI-free
-// model. A folder picker owns one slot and may never commit into a later one.
 class CopyToActionState
 {
 public:

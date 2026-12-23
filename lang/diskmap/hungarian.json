@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "DiskMap", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "A lemez fájljainak faszerkezetét jeleníti meg.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "Sally DiskMap Plugin névjegy", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "&DiskMap megjelenítése", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Be akarja zárni a DiskMap-ot?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Ne mutassa ezt az üzenetet és kérdés nélkül zárja be a DiskMap-ot", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "DiskMap", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "DiskMap - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Fájlok keresése...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...megszakításhoz ESC gomb", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Méret:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Fájlok:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Mappák:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Fájlkeresés megszakítva...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...a nézet frissítéséhez Ctrl+R", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Napló", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Típus", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Szöveg", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Fájl vagy mappa", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Információ", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Figyelem", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Hiba", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Fájlra ugrás a panelen", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "&Nagyítás", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "&Kicsinyítés", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "&Megnyitás a panelen", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "&Mappa váltása", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Létrehozva:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Módosítva:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Hozzáférve:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Adatméret:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Tényleges méret:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Lemezméret:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Fájlok:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Mappák:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "bájt", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "bájt", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "bájt", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Nincs mit megjeleníteni...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...ez a mappa nem tartalmaz leképezhető fájlokat", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Me&gnyitás", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Megjelenítés a fájlkezelő&ben", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Megjelenítés a Finder&ben", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "&Elérési út másolása", "translated": true},
+    "4000": {"text": "Fájl megnyitása", "translated": true},
+    "4001": {"text": "Kikeresés a panelen", "translated": true},
+    "4002": {"text": "Megszakítás", "translated": true},
+    "4003": {"text": "Frissítés", "translated": true},
+    "4004": {"text": "Bezárás", "translated": true},
+    "4005": {"text": "Nagyítás", "translated": true},
+    "4006": {"text": "Kicsinyítés", "translated": true},
+    "4007": {"text": "Alaphelyzet", "translated": true},
+    "4008": {"text": "Naplózási ablak...", "translated": true},
+    "4009": {"text": "Névjegy...", "translated": true},
+    "4010": {"text": "ESC gombos bezárás megerősítése", "translated": true},
+    "4011": {"text": "Mappák kiemelése", "translated": true},
+    "4012": {"text": "Eszköztipp mutatása", "translated": true},
+    "4013": {"text": "Eszköztipp elérési útja: Abszolút", "translated": true},
+    "4014": {"text": "Eszköztipp elérési útja: Relatív", "translated": true},
+    "4015": {"text": "Eszköztipp elérési útja: Fájlnév", "translated": true},
+    "4016": {"text": "Megnyitás a panelen", "translated": true},
+    "4017": {"text": "Mappa váltása", "translated": true},
+    "4090": {"text": "Parancspaletta", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Fájl",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "&Fájl megnyitása", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Kikeresés a panelen\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "Megsz&akítás\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "F&rissítés\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "&Bezárás\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Nézet",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "&Nagyítás\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "&Kicsinyítés\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "&Alaphelyzet\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "Nap&lózási ablak...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "Beállítás&ok",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Mappák kiemelése", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "Esz&köztipp mutatása\tCtrl+D", "translated": true},
+            {
+              "text": "Eszköztipp &elérési útja",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Fájlnév", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relatív", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Abszolút", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "ES&C gombos bezárás megerősítése", "translated": true}
+          ]
+        },
+        {
+          "text": "&Súgó",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&Névjegy...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

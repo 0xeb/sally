@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <cwchar>
 
-
 namespace pictview
 {
 namespace

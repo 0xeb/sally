@@ -12,6 +12,10 @@
 
 #pragma once
 
+#include "common/SalThread.h"
+
+#include "common/SalLock.h"
+
 #include "narrow_printf_format.h"
 
 #include <string>
@@ -140,7 +144,7 @@ protected:
             // copy data and dealocate old buffer, if neccessary
             if (pbase())
             {
-#ifdef __BORLANDC__
+#if defined(__BORLANDC__) || !defined(_MSC_VER)
                 traits_type::copy(ptr, pbase(), oldsize);
 #else  // __BORLANDC__
                 traits_type::_Copy_s(ptr, newsize, pbase(), oldsize);
@@ -249,7 +253,7 @@ protected:
             // copy data and dealocate old buffer, if neccessary
             if (pbase())
             {
-#ifdef __BORLANDC__
+#if defined(__BORLANDC__) || !defined(_MSC_VER)
                 traits_type::copy(ptr, pbase(), oldsize);
 #else  // __BORLANDC__
                 traits_type::_Copy_s(ptr, newsize, pbase(), oldsize);
@@ -293,8 +297,8 @@ public:
     std::ostream& operator<<(unsigned int v) { return static_cast<std::ostream&>(*this) << v; }
     std::ostream& operator<<(long v) { return static_cast<std::ostream&>(*this) << v; }
     std::ostream& operator<<(unsigned long v) { return static_cast<std::ostream&>(*this) << v; }
-    std::ostream& operator<<(__int64 v) { return static_cast<std::ostream&>(*this) << v; }
-    std::ostream& operator<<(unsigned __int64 v) { return static_cast<std::ostream&>(*this) << v; }
+    std::ostream& operator<<(long long v) { return static_cast<std::ostream&>(*this) << v; }
+    std::ostream& operator<<(unsigned long long v) { return static_cast<std::ostream&>(*this) << v; }
     std::ostream& operator<<(float v) { return static_cast<std::ostream&>(*this) << v; }
     std::ostream& operator<<(double v) { return static_cast<std::ostream&>(*this) << v; }
     std::ostream& operator<<(long double v) { return static_cast<std::ostream&>(*this) << v; }
@@ -325,8 +329,8 @@ public:
     std::wostream& operator<<(unsigned int v) { return static_cast<std::wostream&>(*this) << v; }
     std::wostream& operator<<(long v) { return static_cast<std::wostream&>(*this) << v; }
     std::wostream& operator<<(unsigned long v) { return static_cast<std::wostream&>(*this) << v; }
-    std::wostream& operator<<(__int64 v) { return static_cast<std::wostream&>(*this) << v; }
-    std::wostream& operator<<(unsigned __int64 v) { return static_cast<std::wostream&>(*this) << v; }
+    std::wostream& operator<<(long long v) { return static_cast<std::wostream&>(*this) << v; }
+    std::wostream& operator<<(unsigned long long v) { return static_cast<std::wostream&>(*this) << v; }
     std::wostream& operator<<(float v) { return static_cast<std::wostream&>(*this) << v; }
     std::wostream& operator<<(double v) { return static_cast<std::wostream&>(*this) << v; }
     std::wostream& operator<<(long double v) { return static_cast<std::wostream&>(*this) << v; }
@@ -404,10 +408,17 @@ inline void __TraceEmptyFunction() {}
 //#define TRACE_MCW(file, line, str) DebugBreak()
 //#define TRACE_C(str) DebugBreak()
 //#define TRACE_CW(str) DebugBreak()
+#ifdef _WIN32
 #define TRACE_MC(file, line, str) (*((int*)NULL) = 0x666)
 #define TRACE_MCW(file, line, str) (*((int*)NULL) = 0x666)
 #define TRACE_C(str) (*((int*)NULL) = 0x666)
 #define TRACE_CW(str) (*((int*)NULL) = 0x666)
+#else // POSIX: the same stop at the caller's place, without a write through null (undefined behaviour)
+#define TRACE_MC(file, line, str) __builtin_trap()
+#define TRACE_MCW(file, line, str) __builtin_trap()
+#define TRACE_C(str) __builtin_trap()
+#define TRACE_CW(str) __builtin_trap()
+#endif
 #define ConnectToTraceServer() __TraceEmptyFunction()
 #define SetTraceThreadName(name) __TraceEmptyFunction()
 #define SetTraceThreadNameW(name) __TraceEmptyFunction()
@@ -423,14 +434,14 @@ inline bool IsTraceAlive() { return false; }
 // potentially any thread in this plugin's own DLL - still calls TRACE_I/TRACE_E). Every real call
 // site discards the result already, so folding both branches to (void) is safe.
 #define TRACE_MI(file, line, str) \
-    (IsTraceAlive() ? (void)((::EnterCriticalSection(&GetTrace().CriticalSection), GetTrace().OStream() << str, \
+    (IsTraceAlive() ? (void)((GetTrace().CriticalSection.Enter(), GetTrace().OStream() << str, \
                              GetTrace()) \
                                 .SetInfo(file, line) \
                                 .SendMessageToServer(TRUE)) \
                     : (void)0)
 
 #define TRACE_MIW(file, line, str) \
-    (IsTraceAlive() ? (void)((::EnterCriticalSection(&GetTrace().CriticalSection), GetTrace().OStreamW() << str, \
+    (IsTraceAlive() ? (void)((GetTrace().CriticalSection.Enter(), GetTrace().OStreamW() << str, \
                              GetTrace()) \
                                 .SetInfoW(file, line) \
                                 .SendMessageToServer(TRUE, TRUE)) \
@@ -447,14 +458,14 @@ inline bool IsTraceAlive() { return false; }
 // error-trace, manually specified position in the file
 // Same IsTraceAlive() guard as TRACE_MI/TRACE_MIW above.
 #define TRACE_ME(file, line, str) \
-    (IsTraceAlive() ? (void)((::EnterCriticalSection(&GetTrace().CriticalSection), GetTrace().OStream() << str, \
+    (IsTraceAlive() ? (void)((GetTrace().CriticalSection.Enter(), GetTrace().OStream() << str, \
                              GetTrace()) \
                                 .SetInfo(file, line) \
                                 .SendMessageToServer(FALSE)) \
                     : (void)0)
 
 #define TRACE_MEW(file, line, str) \
-    (IsTraceAlive() ? (void)((::EnterCriticalSection(&GetTrace().CriticalSection), GetTrace().OStreamW() << str, \
+    (IsTraceAlive() ? (void)((GetTrace().CriticalSection.Enter(), GetTrace().OStreamW() << str, \
                              GetTrace()) \
                                 .SetInfoW(file, line) \
                                 .SendMessageToServer(FALSE, TRUE)) \
@@ -474,14 +485,14 @@ inline bool IsTraceAlive() { return false; }
 // and working with EBP/ESP (this depends on the compiler and optimization settings), so
 // for now we use the old primitive crash method by writing to NULL
 #define TRACE_MC(file, line, str) \
-    ((::EnterCriticalSection(&GetTrace().CriticalSection), GetTrace().OStream() << str, \
+    ((GetTrace().CriticalSection.Enter(), GetTrace().OStream() << str, \
       GetTrace()) \
          .SetInfo(file, line) \
          .SendMessageToServer(FALSE, FALSE, TRUE), \
      *((int*)NULL) = 0x666)
 
 #define TRACE_MCW(file, line, str) \
-    ((::EnterCriticalSection(&GetTrace().CriticalSection), GetTrace().OStreamW() << str, \
+    ((GetTrace().CriticalSection.Enter(), GetTrace().OStreamW() << str, \
       GetTrace()) \
          .SetInfoW(file, line) \
          .SendMessageToServer(FALSE, TRUE, TRUE), \
@@ -499,7 +510,7 @@ inline bool IsTraceAlive() { return false; }
 class C__Trace
 {
 public:
-    CRITICAL_SECTION CriticalSection;
+    CSalLock CriticalSection;
 
 protected:
     const char* File;                    // helper variables for passing file name (ANSI)
@@ -845,6 +856,6 @@ extern BOOL __CallStk_T; // always TRUE - just to check format string and type o
 
 // do not use if SalamanderDebug->TraceAttachThread was already called for this thread (directly
 // or e.g. when starting a thread via CThreadQueue::StartThread)
-inline void TraceAttachCurrentThread() { SalamanderDebug->TraceAttachThread(GetCurrentThread(), GetCurrentThreadId()); }
+inline void TraceAttachCurrentThread() { SalamanderDebug->TraceAttachThread(GetCurrentThread(), SalGetCurrentThreadId()); }
 
 inline void SetThreadNameInVCAndTrace(const wchar_t* name) { SalamanderDebug->SetThreadNameInVCAndTrace(name); }

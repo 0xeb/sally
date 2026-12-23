@@ -318,7 +318,7 @@ BOOL MapFileToMemory(const wchar_t* name, HANDLE& hFile, HANDLE& hFileMapping,
         }
     };
 
-    hFile = CreateFileW(name, GENERIC_READ, FILE_SHARE_READ, NULL,
+    hFile = gFileSystem->CreateFile(name, GENERIC_READ, FILE_SHARE_READ, NULL,
                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
 
     if (hFile == INVALID_HANDLE_VALUE)
@@ -336,30 +336,28 @@ BOOL MapFileToMemory(const wchar_t* name, HANDLE& hFile, HANDLE& hFileMapping,
         {
             showOpenError();
         }
-        CloseHandle(hFile);
+        gFileSystem->CloseFileHandle(hFile);
         return FALSE;
     }
 
-    hFileMapping = CreateFileMapping(hFile, NULL, PAGE_READONLY, 0, 0, NULL);
-    if (hFileMapping == 0)
+    if (!gFileSystem->CreateFileMapObject(hFile, FileMapAccess::Read, hFileMapping).success)
     {
         if (!quietMode)
         {
             showOpenError();
         }
-        CloseHandle(hFile);
+        gFileSystem->CloseFileHandle(hFile);
         return FALSE;
     }
 
-    lpFileBase = MapViewOfFile(hFileMapping, FILE_MAP_READ, 0, 0, 0);
-    if (lpFileBase == 0)
+    if (!gFileSystem->MapFileView(hFileMapping, FileMapAccess::Read, 0, 0, lpFileBase).success)
     {
         if (!quietMode)
         {
             showOpenError();
         }
-        CloseHandle(hFileMapping);
-        CloseHandle(hFile);
+        gFileSystem->CloseFileMapObject(hFileMapping);
+        gFileSystem->CloseFileHandle(hFile);
         return FALSE;
     }
     return TRUE;
@@ -367,9 +365,9 @@ BOOL MapFileToMemory(const wchar_t* name, HANDLE& hFile, HANDLE& hFileMapping,
 
 void UnmapFileFromMemory(HANDLE& hFile, HANDLE& hFileMapping, LPVOID& lpFileBase)
 {
-    UnmapViewOfFile(lpFileBase);
-    CloseHandle(hFileMapping);
-    CloseHandle(hFile);
+    gFileSystem->UnmapFileView(lpFileBase);
+    gFileSystem->CloseFileMapObject(hFileMapping);
+    gFileSystem->CloseFileHandle(hFile);
 }
 
 namespace
@@ -429,7 +427,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         _wfopen_s(&outStream, tempFileName.c_str(), L"w");
         if (outStream == NULL)
         {
-            DeleteFileW(tempFileName.c_str());
+            gFileSystem->DeleteFile(tempFileName.c_str());
             SetCursor(hOldCur);
             SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), LangStr(IDS_ERR_TMP).c_str(),
                                       LangStr(IDS_PLUGIN_NAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
@@ -450,7 +448,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         {
             SetCursor(hOldCur);
             ShowPeviewerFileMessage(IDS_EXCEPTION, name);
-            DeleteFileW(tempFileName.c_str());
+            gFileSystem->DeleteFile(tempFileName.c_str());
             UnmapFileFromMemory(hFile, hFileMapping, lpFileBase);
             return FALSE;
         }
@@ -481,7 +479,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     else
     {
         if (!tempFileName.empty())
-            DeleteFileW(tempFileName.c_str());
+            gFileSystem->DeleteFile(tempFileName.c_str());
         SetCursor(hOldCur);
         SalGeneral->SalMessageBox(SalGeneral->GetMsgBoxParent(), LangStr(IDS_ERR_TMP).c_str(),
                                   LangStr(IDS_PLUGIN_NAME).c_str(), MB_OK | MB_ICONEXCLAMATION);

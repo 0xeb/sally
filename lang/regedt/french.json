@@ -1,0 +1,391 @@
+{
+  "format": "sally-lang/1",
+  "module": "regedt",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\regedt.atp", "textVersion": "1.14", "version": "1,1,4,180"},
+  "strings": {
+    "IDS_NOTDWORD": {"text": "Nombre trop grand pour être enregistré en DWORD.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "Editeur de registre", "translated": true},
+    "IDS_LOWMEM": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_DRIVEMENUTEXT": {"text": "\tRegistre Windows", "translated": true},
+    "IDS_DEFAULTVALUE": {"text": "(Défaut)", "translated": true},
+    "IDS_TYPE": {"text": "Type/Date", "translated": true},
+    "IDS_DATA": {"text": "Data/Heure", "translated": true},
+    "IDS_SIZE": {"text": "Taille", "translated": true},
+    "IDS_KEY": {"text": "CLE", "translated": true},
+    "IDS_EMPTY": {"text": "Une chaîne vide n'est pas autorisée ici.", "translated": true},
+    "IDS_ERROR": {"text": "Erreur", "translated": true},
+    "IDS_NEWKEYINROOT": {"text": "La création de nouvelles clés à la racine du registre n'est pas possible.", "translated": true},
+    "IDS_LONGNAME": {"text": "Impossible de terminer l'opération en raison d'un nom de chemin trop long.", "translated": true},
+    "IDS_NEWKEY": {"text": "Impossible de créer une nouvelle clé: ", "translated": true},
+    "IDS_KEYEXISTS": {"text": "La clé existe déjà.", "translated": true},
+    "IDS_DELVAL": {"text": "Erreur à la suppression de la valeur de registre", "translated": true},
+    "IDS_DELKEY": {"text": "Erreur à la suppression de la clé de registre", "translated": true},
+    "IDS_CONFIRNNONEMPTYDELETE": {"text": "La clé \"%s\" n'est pas vide.\nVoulez-vous la supprimer?", "translated": true},
+    "IDS_QUESTION": {"text": "Question", "translated": true},
+    "IDS_DELKEYINROOT": {"text": "La suppression de clés à la racine du registre n'est pas possible.", "translated": true},
+    "IDS_MENUNEWKEY": {"text": "Nouvelle &clé...", "translated": true},
+    "IDS_MENUNEWVAL": {"text": "Nouvelle &valeur...", "translated": true},
+    "IDS_EDIT": {"text": "&Edition...", "translated": true},
+    "IDS_NEWVAL": {"text": "Impossible de créer une nouvelle valeur: ", "translated": true},
+    "IDS_REPLACEVAL": {"text": "La valeur \"%s\" existe déjà.\nVoulez-vous la remplacer?", "translated": true},
+    "IDS_INVALIDHEXVALUE": {"text": "Valeur hexadécimale invalide.", "translated": true},
+    "IDS_INVALIDDECVALUE": {"text": "Valeur décimale invalide.", "translated": true},
+    "IDS_REGEDTERR": {"text": "Editeur de registre - Erreur", "translated": true},
+    "IDS_QUERYVAL": {"text": "Impossible de rechercher la valeur: ", "translated": true},
+    "IDS_SETVAL": {"text": "Impossible de définir la valeur: ", "translated": true},
+    "IDS_BADPATH": {"text": "Nom de chemin invalide. ", "translated": true},
+    "IDS_OPENKEY": {"text": "Impossible d'ouvrir la clé de registre \"%ls\". ", "translated": true},
+    "IDS_ENUMKEY": {
+      "text": "Une ou plusieurs sous-clés ou valeurs ne peuvent être listées - %s\nContinuer le listing?",
+      "translated": true
+    },
+    "IDS_EXPORT": {"text": "&Exporter...", "translated": true},
+    "IDS_SEARCH": {"text": "&Rechercher...", "translated": true},
+    "IDS_QUICKRENAMEKEY": {"text": "Renommer la clé \"%s\" en", "translated": true},
+    "IDS_QUICKRENAMEVAL": {"text": "Renommer la valeur \"%s\" en", "translated": true},
+    "IDS_QUICKRENAME": {"text": "Renommage rapide", "translated": true},
+    "IDS_COPY": {"text": "Copier", "translated": true},
+    "IDS_MOVE": {"text": "Déplacer", "translated": true},
+    "IDS_SAMETARGET": {
+      "text": "Cette opération n'a aucun sens. Tous les fichiers et répertoires sélectionnés ont le même nom cible (ils vont s'écraser les uns les autres).",
+      "translated": true
+    },
+    "IDS_OPENKEY2": {"text": "Impossible d'ouvrir la clé de registre \"%ls\\%ls\". ", "translated": true},
+    "IDS_ACCESS": {"text": "Impossible d'accéder à la clé de registre \"%ls\\%ls\". ", "translated": true},
+    "IDS_CANTCOPYTOITSELF": {"text": "Impossible de copier une clé ou une valeur sur elle-même.", "translated": true},
+    "IDS_CREATE": {"text": "Impossible de créer une clé de registre. ", "translated": true},
+    "IDS_OPEN": {"text": "Impossible d'ouvrir une clé de registre. ", "translated": true},
+    "IDS_ACCESS2": {"text": "Impossible d'accéder à une clé de registre. ", "translated": true},
+    "IDS_DELETE": {"text": "Impossible de supprimer une clé de registre. ", "translated": true},
+    "IDS_COPYKEY": {"text": "Erreur de copie d'une clé de registre", "translated": true},
+    "IDS_MOVEKEY": {"text": "Erreur de déplacement d'une clé de registre", "translated": true},
+    "IDS_SETVAL2": {"text": "Impossible de définir une valeur de clé de registre. ", "translated": true},
+    "IDS_REMOVESOURCE": {"text": "Impossible de supprimer la clé de registre originale. ", "translated": true},
+    "IDS_COPYVALUE": {"text": "Erreur de copie d'une valeur de clé de registre", "translated": true},
+    "IDS_MOVEVALUE": {"text": "Erreur de déplacement d'une valeur de clé de registre", "translated": true},
+    "IDS_REMOVESOURCE2": {"text": "Impossible de supprimer la valeur de la clé source. ", "translated": true},
+    "IDS_CANTCOPYTOITSELF2": {"text": "Nom:\t%ls\n\nErreur:\tImpossible de copier une clé sur elle-même.", "translated": true},
+    "IDS_CANTMOVETOITSELF": {"text": "Impossible de déplacer une clé ou une valeur sur elle-même.", "translated": true},
+    "IDS_CANTMOVETOITSELF2": {"text": "Nom:\t%ls\n\nErreur:\tImpossible de déplacer une clé sur elle-même.", "translated": true},
+    "IDS_COPYCLASSNAME": {
+      "text": "Le nom de classe de la clé ne peut être copié sur la clé cible.\nVoulez-vous poursuivre?",
+      "translated": true
+    },
+    "IDS_WARNING": {"text": "Avertissement", "translated": true},
+    "IDS_CANNOTRENAME": {"text": "Impossible de renommer la clé. Le nom de clé spécifié est déjà utilisé.", "translated": true},
+    "IDS_RENAMEKEY": {"text": "Erreur de renommage de la clé de registre", "translated": true},
+    "IDS_RENAMEVAL": {"text": "Erreur de renommage de la clé de registre", "translated": true},
+    "IDS_SAMECASEKEY": {
+      "text": "Impossible de renommer la clé. Le nouveau nom et l'original diffèrent seulement par la casse.",
+      "translated": true
+    },
+    "IDS_SAMECASEVAL": {
+      "text": "Impossible de renommer la valeur. Le nouveau nom et l'original diffèrent seulement par la casse.",
+      "translated": true
+    },
+    "IDS_SYNTAX": {"text": "La syntaxe du nom de clé est incorrecte.", "translated": true},
+    "IDS_CREATETARGET": {"text": "La clé cible \"%ls\\%ls\" n'existe pas. Voulez-vous la créer?", "translated": true},
+    "IDS_COPYORMOVE1": {"text": "%s valeur \"%s\" en", "translated": true},
+    "IDS_COPYORMOVE2": {"text": "%s clé \"%s\" en", "translated": true},
+    "IDS_COPYORMOVE3": {"text": "{!}%s %d valeurs{} en", "translated": true},
+    "IDS_COPYORMOVE4": {"text": "{!}%s %d clés{} en", "translated": true},
+    "IDS_COPYORMOVE5": {"text": "{!}%s %d valeur{|1|s} et %d clé{|1|s} en", "translated": true},
+    "IDS_MOVERENAME": {"text": "Déplacer/Renommer", "translated": true},
+    "IDS_COPYPROGRESS": {
+      "text": "Copie des entrées du regisre en cours, veuillez patienter (appuyez sur Echap pour annuler)...",
+      "translated": true
+    },
+    "IDS_MOVEPROGRESS": {
+      "text": "Déplacement des entrées du registre en cours, veuillez patienter (press ESC to cancel)...",
+      "translated": true
+    },
+    "IDS_DELETEPROGRESS": {
+      "text": "Suppression des entrées du registre en cours, veuillez patienter (appuyez sur Echap pour annuler)...",
+      "translated": true
+    },
+    "IDS_CANCEL": {"text": "Voulez-vous annuler cette opération?", "translated": true},
+    "IDS_COPYTOTROOT": {"text": "La copie des clés à la racine du registre n'est pas possible.", "translated": true},
+    "IDS_STOP": {"text": "&Arrêt", "translated": true},
+    "IDS_START": {"text": "&Trouver maintenant", "translated": true},
+    "IDS_FOUNDITEMS1": {"text": "&Eléments trouvés:", "translated": true},
+    "IDS_FOUNDITEMS2": {"text": "&Eléments trouvés (%d):", "translated": true},
+    "IDS_NOFILESFOUND": {"text": "Aucun fichierf trouvé", "translated": true},
+    "IDS_STOPPED": {"text": "Recherche interrompue", "translated": true},
+    "IDS_NAME_COLUMN": {"text": "Nom", "translated": true},
+    "IDS_TYPE_COLUMN": {"text": "Type", "translated": true},
+    "IDS_DATA_COLUMN": {"text": "Data", "translated": true},
+    "IDS_PATH_COLUMN": {"text": "Chemin", "translated": true},
+    "IDS_SIZE_COLUMN": {"text": "Taille", "translated": true},
+    "IDS_DATE_COLUMN": {"text": "Date", "translated": true},
+    "IDS_TIME_COLUMN": {"text": "Heure", "translated": true},
+    "IDS_FIND": {"text": "&Rechercher dans le registre Windows...", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Parcourir, voir et modifier le registre Windows.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_SEARCHERROR": {"text": "Erreur de recherche dans le registre Windows", "translated": true},
+    "IDS_BADHEXSTRING": {"text": "La chaîne n'est pas un modèle hexadécimal valide.", "translated": true},
+    "IDS_REGEXPERR": {"text": "Erreur de classe d'expression régulière: %s", "translated": true},
+    "IDS_SEARCHING": {"text": "Recherche de: %s\\", "translated": true},
+    "IDS_SUBSTRINGHELP": {
+      "text": "Entrez une chaîne, un nombre décimal ou hexadécimal préfixé par 0x. Une chaîne vide correspond à toutes les entrées.",
+      "translated": true
+    },
+    "IDS_HEXHELP": {
+      "text": "Entrez un modèle hexadécimal du format: 1a 2b \"foo\" 3c. Utilisez \" pour des modèles de chaîne en unicode et ' pour les modèles en ASCII.",
+      "translated": true
+    },
+    "IDS_REGEXPHELP": {
+      "text": "Entrez une expression régulière. Pour plus de détails sur les expressions régulières, voir la documentation d'Sally.",
+      "translated": true
+    },
+    "IDS_LONGDATA": {"text": "Impossible de terminer l'opération car la donnée est trop longue.", "translated": true},
+    "IDS_BADTIMEFORMAT": {
+      "text": "Format date/heure invalide. Veuillez saisir la date au format jj.mm.aaaa ou la date et l'heure au format hh:mm:ss jj.mm.aaaa.",
+      "translated": true
+    },
+    "IDS_CREATETEMP": {"text": "Impossible de créer un fichier temporaire. ", "translated": true},
+    "IDS_WRITETEMP": {"text": "Impossible d'écrire vers le fichier temporaire. ", "translated": true},
+    "IDS_RAWEDIT": {"text": "Edition &brute...", "translated": true},
+    "IDS_EXP_FULLNAME": {"text": "Nom complet", "translated": true},
+    "IDS_EXP_DRIVE": {"text": "Lecteur", "translated": true},
+    "IDS_EXP_PATH": {"text": "Chemin", "translated": true},
+    "IDS_EXP_NAME": {"text": "Nom", "translated": true},
+    "IDS_EXP_NAMEPART": {"text": "Partie du nom", "translated": true},
+    "IDS_EXP_EXTPART": {"text": "Partie de l’extension", "translated": true},
+    "IDS_EXP_FULLPATH": {"text": "Chemin complet", "translated": true},
+    "IDS_EXP_WINDIR": {"text": "Répertoire Windows", "translated": true},
+    "IDS_EXP_SYSDIR": {"text": "Répertoire système", "translated": true},
+    "IDS_EXP_DOSFULLNAME": {"text": "Nom DOS complet", "translated": true},
+    "IDS_EXP_DOSDRIVE": {"text": "Lecteur DOS", "translated": true},
+    "IDS_EXP_DOSPATH": {"text": "Chemin DOS", "translated": true},
+    "IDS_EXP_DOSNAME": {"text": "Nom DOS", "translated": true},
+    "IDS_EXP_DOSNAMEPART": {"text": "Partie du nom DOS", "translated": true},
+    "IDS_EXP_DOSEXTPART": {"text": "Partie de l’extension DOS", "translated": true},
+    "IDS_EXP_DOSFULLPATH": {"text": "Chemin DOS complet", "translated": true},
+    "IDS_EXP_DOSWINDIR": {"text": "Répertoire DOS Windows", "translated": true},
+    "IDS_EXP_DOSSYSDIR": {"text": "Répertoire système DOS", "translated": true},
+    "IDS_EXP_ENVVAR": {"text": "Variable d'environnement", "translated": true},
+    "IDS_EXEFILES": {
+      "text": "Exécutables (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tTous les fichiers (*.*)\t*.*\t\t",
+      "translated": true
+    },
+    "IDS_OPENTEMP": {"text": "Impossible d'ouvrir le fichier temporaire. ", "translated": true},
+    "IDS_READTEMP": {"text": "Impossible de lire le fichier temporaire. ", "translated": true},
+    "IDS_SIZEOFTEMP": {"text": "Impossible d'obtenir la taille du fichier temporaire. ", "translated": true},
+    "IDS_PROCESS": {
+      "text": "Impossible de lancer l'éditeur externe. Vérifier les paramètres de l'éditeur externe dans la configuration de l'Editeur de registre.\n",
+      "translated": true
+    },
+    "IDS_REGFILES": {"text": "Fichiers d'enregistrement (*.reg)\t*.reg\tTous les fichiers (*.*)\t*.*\t\t", "translated": true},
+    "IDS_FILENAMEISDIR": {"text": "Le nom du fichier cible est déjà utilisé pour un répertoire.", "translated": true},
+    "IDS_OVERWRITE": {"text": "Le fichier cible existe déjà. Voulez-vous remplacer le fichier existant?", "translated": true},
+    "IDS_OVERWRITETITLE": {"text": "Confirmez l'écrasement du fichier", "translated": true},
+    "IDS_REPLACEERROR": {"text": "Impossible de remplacer le fichier existant.", "translated": true},
+    "IDS_PROCESS2": {"text": "Impossible de lancer %s.", "translated": true},
+    "IDS_BADEXPORT": {"text": "Une erreur s'est produite à l'exportation des données du registre.", "translated": true},
+    "IDS_EXPORTING": {"text": "Exportation des données du registre, veuillez patienter...", "translated": true},
+    "IDS_SELECTED1": {"text": "{!}%d valeur{|1|s} sélectionnée{1:|1|s}", "translated": true},
+    "IDS_SELECTED2": {"text": "{!}%d clé{|1|s} sélectionnée{1:|1|s}", "translated": true},
+    "IDS_SELECTED3": {"text": "{!}%d valeur{|1|s} sélectionnée{1:|1|s} et %d clé{|1|s} sélectionnée{2:|1|s}", "translated": true},
+    "IDS_SELECTEDSIZE": {"text": "{!}<%d> octet{s|0||1|s} dans ", "translated": true},
+    "IDS_CANNOTRENAMEDEFVAL": {"text": "Impossible de renommer la valeur par défaut. La valeur n'est pas définie.", "translated": true},
+    "IDS_COPYNAME": {"text": "Copier le nom comme texte", "translated": true},
+    "IDS_COPYFULLNAME": {"text": "Copier le nom complet comme texte", "translated": true},
+    "IDS_COPYPATH": {"text": "Copier le chemin complet comme texte", "translated": true},
+    "IDS_BUSY": {
+      "text": "Sally est occupé. La commande appelée ne peut être exécutée, veuillez réessayer plus tard.",
+      "translated": true
+    },
+    "IDS_NOTREGEDTPATH": {"text": "Les chemins vers d'autres systèmes de fichier ne sont pas supportés ici.", "translated": true},
+    "IDS_EXP_BROWSE": {"text": "Parcourir...", "translated": true},
+    "IDS_EXP_SALDIR": {"text": "Répertoire Sally", "translated": true},
+    "4000": {"text": "Lancer l'éditeur", "translated": true},
+    "4001": {"text": "Afficher dans la fenêtre principale", "translated": true},
+    "4002": {"text": "Commande: Parcourir...", "translated": true},
+    "4003": {"text": "Commande: Répertoire Windows", "translated": true},
+    "4004": {"text": "Commande: Répertoire système", "translated": true},
+    "4005": {"text": "Commande: Répertoire Sally", "translated": true},
+    "4006": {"text": "Commande: Variable d'environnement", "translated": true},
+    "4007": {"text": "Arguments: Nom complet", "translated": true},
+    "4008": {"text": "Arguments: Lecteur", "translated": true},
+    "4009": {"text": "Arguments: Chemin", "translated": true},
+    "4010": {"text": "Arguments: Nom", "translated": true},
+    "4011": {"text": "Arguments: Partie du nom", "translated": true},
+    "4012": {"text": "Arguments: Partie de l’extension", "translated": true},
+    "4013": {"text": "Arguments: Chemin complet", "translated": true},
+    "4014": {"text": "Arguments: Répertoire Windows", "translated": true},
+    "4015": {"text": "Arguments: Répertoire système", "translated": true},
+    "4016": {"text": "Arguments: Nom DOS complet", "translated": true},
+    "4017": {"text": "Arguments: Lecteur DOS", "translated": true},
+    "4018": {"text": "Arguments: Chemin DOS", "translated": true},
+    "4019": {"text": "Arguments: Nom DOS", "translated": true},
+    "4020": {"text": "Arguments: Partie du nom DOS", "translated": true},
+    "4021": {"text": "Arguments: Partie de l’extension DOS", "translated": true},
+    "4022": {"text": "Arguments: Chemin DOS complet", "translated": true},
+    "4023": {"text": "Arguments: Répertoire DOS Windows", "translated": true},
+    "4024": {"text": "Arguments: Répertoire système DOS", "translated": true},
+    "4025": {"text": "Arguments: Variable d'environnement", "translated": true},
+    "4026": {"text": "Répertoire initial: Lecteur", "translated": true},
+    "4027": {"text": "Répertoire initial: Chemin", "translated": true},
+    "4028": {"text": "Répertoire initial: Chemin complet", "translated": true},
+    "4029": {"text": "Répertoire initial: Répertoire Windows", "translated": true},
+    "4030": {"text": "Répertoire initial: Répertoire système", "translated": true},
+    "4031": {"text": "Répertoire initial: Variable d'environnement", "translated": true},
+    "4090": {"text": "Palette de commandes", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CREATEKEY": {
+      "caption": "Création de clé",
+      "translated": true,
+      "controls": {
+        "IDS_TEXT": {"text": "Nom de la &clé:", "translated": true},
+        "IDE_NAME": {"text": "", "translated": true},
+        "IDC_DIRECT": {"text": "&Envoyer le chemin directement au module", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_NEWVALUE": {
+      "caption": "Nouvelle valeur",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nom de la &valeur:", "translated": true, "rect": [10, 10, 62, 8]},
+        "IDE_NAME": {"text": "", "translated": true},
+        "IDC_DIRECT": {"text": "&Envoyer le chemin directement au module", "translated": true},
+        "IDC_STATIC_2": {"text": "&Type de valeur:", "translated": true},
+        "IDC_TYPE": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_EDITVAL": {
+      "caption": "Edition de la valeur",
+      "translated": true,
+      "controls": {
+        "IDE_DATA": {"text": "", "translated": true},
+        "IDS_BASE": {"text": "Base:", "translated": true},
+        "IDR_HEX": {"text": "&Hexadécimale", "translated": true},
+        "IDR_DEC": {"text": "Dé&cimale", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true},
+        "IDC_STATIC_1": {"text": "Nom de la valeur:", "translated": true, "rect": [10, 10, 62, 8]},
+        "IDE_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "&Type de valeur:", "translated": true},
+        "IDC_TYPE": {"text": "", "translated": true},
+        "IDC_STATIC_3": {"text": "&Donnée de la valeur:", "translated": true, "rect": [10, 69, 73, 8]}
+      }
+    },
+    "IDD_COPY": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDS_TEXT": {"text": "", "translated": true},
+        "IDE_NAME": {"text": "", "translated": true},
+        "IDC_DIRECT": {"text": "&Envoyer le chemin directement au module", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_SEARCH": {
+      "caption": "Recherche dans le registre Windows",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Rec&hercher:", "translated": true, "rect": [6, 10, 44, 8]},
+        "IDC_PATTERN": {"text": "", "translated": true, "rect": [62, 8, 176, 132]},
+        "IDOK": {"text": "&Trouver maintenant", "translated": true, "rect": [243, 7, 75, 14]},
+        "IDC_STATIC_2": {"text": "Re&garder dans:", "translated": true, "rect": [6, 27, 55, 8]},
+        "IDC_LOOKIN": {"text": "", "translated": true, "rect": [62, 25, 176, 132]},
+        "IDHELP": {"text": "A&ide", "translated": true, "rect": [243, 24, 75, 14]},
+        "IDC_OPTIONS": {"text": "Voir les &Options", "translated": true, "rect": [252, 42, 66, 12]},
+        "IDC_SUBDIRS": {"text": "Inclure les &sous-clés", "translated": true, "rect": [62, 42, 86, 12]},
+        "IDS_LOOKAT": {"text": "Chercher:", "translated": true},
+        "IDC_KEYS": {"text": "&Clés", "translated": true, "rect": [62, 58, 55, 12]},
+        "IDC_VALUES": {"text": "&Valeurs", "translated": true, "rect": [140, 58, 55, 12]},
+        "IDC_DATA": {"text": "&Données", "translated": true, "rect": [218, 58, 55, 12]},
+        "IDS_OPTIONS": {"text": "Options:", "translated": true},
+        "IDC_HEX": {"text": "Mode HE&X", "translated": true, "rect": [62, 74, 60, 12]},
+        "IDC_CASE": {"text": "Sensi&ble à la casse", "translated": true, "rect": [140, 74, 84, 12]},
+        "IDC_WHOLEWORDS": {"text": "&Mots entiers", "translated": true, "rect": [62, 87, 60, 12]},
+        "IDC_REGEXP": {"text": "Ex&pression régulière", "translated": true, "rect": [140, 87, 80, 12]},
+        "IDS_NEWER": {"text": "Plus &récent ou égal à:", "translated": true, "rect": [62, 105, 76, 8]},
+        "IDC_MINTIME": {"text": "", "translated": true, "rect": [140, 103, 80, 12]},
+        "IDS_FORMAT1": {"text": "hh:mm:ss jj.mm.aaaa", "translated": true, "rect": [226, 105, 81, 8]},
+        "IDS_OLDER": {"text": "Plus &ancien ou égal à:", "translated": true, "rect": [62, 121, 76, 8]},
+        "IDC_MAXTIME": {"text": "", "translated": true, "rect": [140, 119, 80, 12]},
+        "IDS_FORMAT2": {"text": "hh:mm:ss jj.mm.aaaa", "translated": true, "rect": [226, 121, 81, 8]},
+        "IDC_FOUND_FILES": {"text": "&Eléments trouvés:", "translated": true},
+        "IDC_RESULTS": {"text": "", "translated": true}
+      }
+    },
+    "IDD_RAWEDITVAL": {
+      "caption": "Valeur d'édition brute",
+      "translated": true,
+      "size": [253, 145],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nom de la valeur:", "translated": true, "rect": [10, 10, 62, 8]},
+        "IDE_NAME": {"text": "", "translated": true, "rect": [10, 20, 234, 12]},
+        "IDC_STATIC_2": {"text": "&Type de valeur:", "translated": true},
+        "IDC_TYPE": {"text": "", "translated": true, "rect": [10, 49, 234, 115]},
+        "IDB_EDIT": {"text": "&Lancer l'éditeur", "translated": true},
+        "IDS_MESSAGE": {
+          "text": "Une fois que vous avez fini d'éditer et enregistré vos modifications dans l'éditeur externe, cliquez OK pour enregistrer les modifications dans le registre ou choisissez Annuler pour quitter sans sauvegarder.",
+          "translated": true,
+          "rect": [10, 89, 232, 24]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [71, 123, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [131, 123, 50, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuration de l'éditeur de registre",
+      "translated": true,
+      "size": [340, 102],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Paramètres de l'éditeur externe. L'éditeur externe sert à l'édition brute des valeurs du registre.",
+          "translated": true,
+          "rect": [10, 10, 320, 8]
+        },
+        "IDC_STATIC_2": {"text": "&Commande:", "translated": true, "rect": [20, 27, 60, 8]},
+        "IDE_COMMAND": {"text": "", "translated": true, "rect": [82, 25, 231, 12]},
+        "IDB_BROWSE": {"text": "", "translated": true, "rect": [317, 25, 13, 12]},
+        "IDC_STATIC_3": {"text": "&Arguments:", "translated": true, "rect": [20, 43, 60, 8]},
+        "IDE_ARGUMENTS": {"text": "", "translated": true, "rect": [82, 41, 231, 12]},
+        "IDB_ARGHELP": {"text": "", "translated": true, "rect": [317, 41, 13, 12]},
+        "IDC_STATIC_4": {"text": "Répertoire &initial:", "translated": true, "rect": [20, 59, 60, 8]},
+        "IDE_INITDIR": {"text": "", "translated": true, "rect": [82, 57, 231, 12]},
+        "IDB_INITDIRHELP": {"text": "", "translated": true, "rect": [317, 57, 13, 12]},
+        "IDC_STATIC_5": {"text": "", "translated": true, "rect": [10, 79, 320, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [226, 84, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [280, 84, 50, 14]}
+      }
+    },
+    "IDD_RENAME": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDS_TEXT": {"text": "", "translated": true},
+        "IDE_NAME": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_EXPORT": {
+      "caption": "Exporter",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Chemin d'&exportation:", "translated": true},
+        "IDE_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "&vers le fichier:", "translated": true},
+        "IDE_FILE": {"text": "", "translated": true},
+        "IDB_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "format": "sally-lang/1",
+  "module": "unrar",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\unrar.atp", "textVersion": "3.01", "version": "3,0,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnRAR", "translated": true},
+    "IDS_LOWMEM": {"text": "Memoria insuficiente.", "translated": true},
+    "IDS_ERRMODULEFN": {"text": "Imposible conseguir nombre del módulo.", "translated": true},
+    "IDS_ERRLOADLIB": {"text": "Imposible cargar biblioteca '%s'.", "translated": true},
+    "IDS_ERRGETPROCADDR": {"text": "Imposible conseguir dirección de procedimiento.", "translated": true},
+    "IDS_BADDATA": {"text": "Archivo corrupto. (¿Contraseña equivocada?)", "translated": true},
+    "IDS_BADARC": {
+      "text": "Fichero con formato desconocido o no es un archivo RAR válido. (¿Contraseña equivocada?)",
+      "translated": true
+    },
+    "IDS_ERROPENARC": {"text": "Imposible abrir el fichero archivo.", "translated": true},
+    "IDS_UNKNOWN": {"text": "Ocurrió un error desconocido.", "translated": true},
+    "IDS_VOLUMEERR": {"text": "Imposible abrir volumen del archivo.", "translated": true},
+    "IDS_ERRREADARC": {"text": "Imposible leer el fichero archivo.", "translated": true},
+    "IDS_RARARCHIVES": {"text": "Archivos RAR (*.R*)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Seleccione el archivo comprimido", "translated": true},
+    "IDS_CRC": {"text": "Error en datos comprimidos. No concuerda el CRC. (¿Contraseña equivocada?)", "translated": true},
+    "IDS_LIST": {"text": "Imposible añadir entrada de archivo a la lista de ficheros.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Desempaquetando archivo RAR - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "preparando y creando directorios...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "desempaquetando...", "translated": true},
+    "IDS_EXTRACTING": {"text": "desempaquetando: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Imposible conseguir puntero de fichero: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Imposible escribir al fichero:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Imposible disponer puntero a fichero: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Imposible terminar la operación por nombre de ruta muy larga.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Imposible terminar la operación por máscara muy larga.", "translated": true},
+    "IDS_ENTERPWD": {"text": "Escriba al menos un caracter.", "translated": true},
+    "IDS_ALLFILES": {"text": "Todos los ficheros (*.*)", "translated": true},
+    "IDS_ERROR": {"text": "Error", "translated": true},
+    "IDS_NOTFOUND": {"text": "Fichero no encontrado", "translated": true},
+    "IDS_BADDLL": {"text": "Versión incorrecta de unrar.dll. Reinstale el plugin UnRAR.", "translated": true},
+    "IDS_SELECTFIRST": {
+      "text": "Seleccione el primer volumen del archivo para continuar. Pulse Cancelar para detener la operación.",
+      "translated": true
+    },
+    "IDS_SELECTFIRSTTITLE": {"text": "Seleccione el primer volumen", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Hojear y extraer archivos RAR.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_FILENOTFOUND": {"text": "Fichero no encontrado en el archivo.", "translated": true},
+    "IDS_BADPASSWORD": {
+      "text": "La contraseña es incorrecta. Las letras de la contraseña deben teclearse respetando mayúsculas. Asegúrese de que BloqMayús no está activado por error.",
+      "translated": true
+    },
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Comprimido", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Tamaño comprimido del fichero", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paleta de comandos", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Siguiente volumen de archivo",
+      "translated": true,
+      "size": [202, 95],
+      "controls": {
+        "IDS_NEXTDISK": {
+          "text": "Por favor, inserte un disco con el siguiente volumen del archivo o localice el fichero apropiado en el disco.\n\nPulse Aceptar cuando esté preparado.",
+          "translated": true,
+          "rect": [12, 9, 182, 32]
+        },
+        "IDC_STATIC_1": {"text": "&Nombre de fichero:", "translated": true, "rect": [12, 48, 68, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 58, 163, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [178, 58, 13, 12]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [44, 76, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [107, 76, 50, 14]}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Error",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nombre:", "translated": true, "rect": [6, 10, 32, 8]},
+        "IDS_FILENAME": {"text": "", "translated": true, "rect": [42, 10, 303, 8]},
+        "IDC_STATIC_2": {"text": "Error:", "translated": true, "rect": [6, 23, 32, 8]},
+        "IDC_STATIC_3": {
+          "text": "El fichero no puede ser extraido porque continúa desde un volumen anterior. Para extraer este fichero debe empezar con el volumen donde comienza el fichero.",
+          "translated": true,
+          "rect": [42, 23, 303, 16]
+        },
+        "IDC_DONTSHOW": {"text": "&No mostrar este mensaje en lo sucesivo.", "translated": true, "rect": [42, 44, 177, 12]},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuración de UnRAR",
+      "translated": true,
+      "controls": {
+        "IDC_SKIPCONTINUED": {"text": "&Automáticamente saltar ficheros que continúan desde", "translated": true, "rect": [12, 10, 195, 12]},
+        "IDC_NOVOLATTENTION": {
+          "text": "&No mostrar aviso cuando todo el contenido del archivo",
+          "translated": true,
+          "rect": [12, 32, 195, 12]
+        },
+        "IDC_STATIC_1": {"text": "volúmenes anteriores al desempaquetar.", "translated": true},
+        "IDC_STATIC_2": {"text": "no pueda ser listado.", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "Mostrar columna \"&Comprimido\" al listar el archivo", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "Escriba la contraseña",
+      "translated": true,
+      "controls": {
+        "IDC_LOCK_ICON": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Este fichero está encriptado. Escriba la contraseña para su desencriptación.",
+          "translated": true,
+          "rect": [57, 10, 256, 8]
+        },
+        "IDC_STATIC_2": {"text": "Fichero:", "translated": true, "rect": [57, 25, 30, 8]},
+        "IDS_FILENAME": {"text": "", "translated": true, "rect": [100, 25, 240, 8]},
+        "IDC_STATIC_3": {"text": "&Contraseña:", "translated": true, "rect": [57, 38, 42, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [100, 36, 157, 12]},
+        "IDOK": {"text": "C&orrecto", "translated": true},
+        "IDALL": {"text": "&Todos", "translated": true},
+        "IDSKIP": {"text": "&Saltar", "translated": true},
+        "IDSKIPALL": {"text": "S&altar todos", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnRAR - Aviso",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "No todos los ficheros del archivo multivolumen pueden listarse (y verse en el panel), porque algunos de los volúmenes del archivo no se encontraron.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {
+          "text": "Para listar todo el contenido del archivo copie todos los volúmenes del archivo al mismo directorio.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "&No mostrar este mensaje en lo sucesivo", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true}
+      }
+    }
+  }
+}

@@ -17,7 +17,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "../SalWinTypes.h" // <windows.h> on Windows
 #include <string>
 
 #ifdef SALLY_PLURAL_EXPANDER_STANDALONE_TEST
@@ -56,3 +56,14 @@ int ExpandPluralStringW(wchar_t* lpOut, int nOutMax, const wchar_t* lpFmt, int n
 // compatibility projections whose caller supplies a fixed destination.
 std::wstring ExpandPluralStringOwnedW(const wchar_t* format, int parameterCount,
                                       const CQuadWord* parameters);
+
+// A count text: the files, the directories or the both template (the language's), chosen by the
+// counts, expanded and filled with them
+std::wstring ExpandPluralCountsW(int files, int dirs, const wchar_t* filesFormat, const wchar_t* dirsFormat,
+                                 const wchar_t* bothFormat);
+// A size's text (PrintDiskSize's first part, IDS_PLURAL_X_BYTES): the template expanded for the
+// size, 'bytesText' (the size grouped) for its %s
+std::wstring ExpandPluralBytesW(unsigned __int64 bytes, const std::wstring& bytesText, const wchar_t* format);
+// The same with a size first: 'bytesText' (the size as shown, grouped) for its %s
+std::wstring ExpandPluralBytesCountsW(unsigned __int64 bytes, const std::wstring& bytesText, int files, int dirs,
+                                      const wchar_t* filesFormat, const wchar_t* dirsFormat, const wchar_t* bothFormat);

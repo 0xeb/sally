@@ -9,6 +9,10 @@
 #include "menu.h"
 #include "menu_item_text.h"
 #include "darkmode.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/MenuHotKeys.h"
+#include "common/ui/MenuPopupSpec.h"
+#include "common/ui/MenuKeys.h"
 #include "windows_terminal_ui.h"
 
 #define UPDOWN_TIMER_ID 1  // timer id
@@ -37,14 +41,14 @@ static COLORREF GetMenuPopupBkColor(const CMenuSharedResources* sharedRes)
     if (sharedRes != NULL)
         return sharedRes->NormalBkColor;
     if (DarkMode_ShouldUseDark())
-        return RGB(45, 45, 48);
+        return RGB(MenuPopupDarkPalette.NormalBk.R, MenuPopupDarkPalette.NormalBk.G, MenuPopupDarkPalette.NormalBk.B);
     return GetSysColor(COLOR_BTNFACE);
 }
 
 static COLORREF GetMenuPopupBorderColor()
 {
     if (DarkMode_ShouldUseDark())
-        return RGB(80, 80, 80);
+        return RGB(MenuPopupDarkPalette.Border.R, MenuPopupDarkPalette.Border.G, MenuPopupDarkPalette.Border.B);
     return GetSysColor(COLOR_3DSHADOW);
 }
 
@@ -54,7 +58,7 @@ static COLORREF GetMenuPopupBorderColor()
 //
 
 CMenuPopup::CMenuPopup(DWORD id)
-    : CWindow(ooStatic), Items(40, 20)
+    : CWindow(ooStatic), Items(40, 20), Accessible(this)
 {
     CALL_STACK_MESSAGE_NONE
     HWindowsMenu = NULL;
@@ -151,102 +155,30 @@ CMenuPopup::GetPopupID()
 void CMenuPopup::AssignHotKeys()
 {
     CALL_STACK_MESSAGE1("CMenuPopup::AssignHotKeys()");
-
-    // indicates whether the respective character is already assigned
-    BOOL assigned[256];
-
-    // only provide suitable characters
+    // common/ui/MenuHotKeys.h: the rule the Qt frontend shares
+    std::vector<MenuHotKeyRow> rows((size_t)Items.Count);
     int i;
-    for (i = 0; i < 256; i++)
-        assigned[i] = !IsCharAlpha(i);
-
-    // in the first round, walk through all menu items and detect already used hotkeys
     for (i = 0; i < Items.Count; i++)
     {
-        CMenuItem* item = Items[i];
-        item->Temp = FALSE;
-        if (!(item->Type & MENU_TYPE_STRING) || (item->Type & MENU_TYPE_OWNERDRAW))
-            continue;
-
-        const wchar_t* p = item->String;
-        if (p == NULL || *p == 0)
-            continue;
-
-        BOOL hasHotKey = FALSE;
-        while (*p != 0)
-        {
-            if (*p == L'&' && *(p + 1) != L'&' && *(p + 1) != 0)
-            {
-                // Only an ASCII letter can be typed as an accelerator here; the
-                // 'assigned' table is indexed by byte and anything above it is not a
-                // candidate in the first place.
-                if ((unsigned)*(p + 1) < 256)
-                    assigned[UpperCase[(unsigned char)*(p + 1)]] = TRUE;
-                hasHotKey = TRUE;
-                break;
-            }
-            p++;
-        }
-        if (!hasHotKey)
-            item->Temp = TRUE;
+        const CMenuItem* item = Items[i];
+        rows[(size_t)i].textRow = (item->Type & MENU_TYPE_STRING) && !(item->Type & MENU_TYPE_OWNERDRAW) &&
+                                  item->String != NULL;
+        if (rows[(size_t)i].textRow)
+            rows[(size_t)i].text = item->String;
+        rows[(size_t)i].noHotKey = (item->Flags & MENU_FLAG_NOHOTKEY) != 0;
     }
-
-    // for items without a hotkey, we try to assign one
+    AssignMenuHotKeys(
+        rows, [](wchar_t c) { return SalIsCharAlpha((unsigned char)c) != FALSE; },
+        [](wchar_t c) { return (wchar_t)(unsigned char)UpperCase[(unsigned char)c]; },
+        [](wchar_t c) {
+            // "á" -> "a´": a character that decomposes has a diacritic
+            WCHAR one[2] = {c, 0};
+            WCHAR folded[10];
+            return SalFoldString(MAP_COMPOSITE, one, -1, folded, 10) != 0 && folded[1] != 0;
+        });
     for (i = 0; i < Items.Count; i++)
-    {
-        CMenuItem* item = Items[i];
-        if (!item->Temp || (item->Flags & MENU_FLAG_NOHOTKEY) != 0)
-            continue;
-
-        BOOL keyAssigned = FALSE;
-        int i2;
-        for (i2 = 0; !keyAssigned && i2 < 2; i2++)
-        {
-            const wchar_t* p = item->String;
-            if (p == NULL || *p == 0)
-                continue;
-            while (*p != 0)
-            {
-                // Characters the accelerator table cannot index are not candidates. This
-                // is not a new restriction - the byte-indexed table always had it - but
-                // it is now the only place the wide text is narrowed, and it narrows a
-                // decision rather than the text itself.
-                if ((unsigned)*p >= 256)
-                {
-                    p++;
-                    continue;
-                }
-
-                // During the first round, we try to avoid characters with diacritics so the user
-                // does not have to switch from an English keyboard
-                WCHAR buffw[10];
-                buffw[1] = 0; // so that we pass in the second round
-
-                if (i2 == 0)
-                {
-                    WCHAR one[2];
-                    one[0] = *p;
-                    one[1] = 0;
-                    // "á" -> "a´"; a character that decomposes is one we skip this round
-                    if (FoldStringW(MAP_COMPOSITE, one, -1, buffw, 10) == 0)
-                        buffw[1] = 0;
-                }
-
-                char upper = UpperCase[(unsigned char)*p];
-                if (buffw[1] == 0 && !assigned[upper])
-                {
-                    std::wstring text = item->String;
-                    text.insert((size_t)(p - item->String), 1, L'&');
-                    // if the hot key was successfully inserted, we mark the assigned array
-                    if (item->SetText(text.c_str(), (int)text.size()))
-                        assigned[upper] = TRUE;
-                    keyAssigned = TRUE;
-                    break;
-                }
-                p++;
-            }
-        }
-    }
+        if (rows[(size_t)i].textRow && rows[(size_t)i].text != Items[i]->String)
+            Items[i]->SetText(rows[(size_t)i].text.c_str(), (int)rows[(size_t)i].text.size());
 }
 
 void CMenuPopup::SetSelectedItemIndex(int index)
@@ -754,9 +686,9 @@ BOOL CMenuPopup::GetItemInfo(DWORD position, BOOL byPosition, MENU_ITEM_INFO* mi
     if (mii->Mask & MENU_MASK_STRING)
     {
         if (mii->String == NULL && item->String != NULL)
-            mii->StringLen = lstrlenW(item->String);
+            mii->StringLen = SalStrLen(item->String);
         else
-            lstrcpynW(mii->String, item->String, mii->StringLen);
+            SalStrCopyN(mii->String, item->String, mii->StringLen);
     }
 
     if (mii->Mask & MENU_MASK_BITMAP)
@@ -1588,6 +1520,7 @@ void CMenuPopup::OnKeyRight(BOOL* leaveMenu)
             selectedItem->SubMenu->TrackFlags = MENU_TRACK_SELECT;
             selectedItem->SubMenu->SetSelectedItemIndex(0);
             selectedItem->SubMenu->SelectedByMouse = FALSE;
+            selectedItem->SubMenu->AccessibleName = selectedItem->String != NULL ? selectedItem->String : L"";
             if (selectedItem->SubMenu->CreatePopupWindow(FirstPopup, itemRect.right, itemRect.top - 3,
                                                          SelectedItemIndex, &itemRect))
                 OpenedSubMenu = selectedItem->SubMenu;
@@ -1655,62 +1588,20 @@ void CMenuPopup::OnKeyReturn(BOOL* leaveMenu, DWORD* retValue)
 int CMenuPopup::FindNextItemIndex(int firstIndex, wchar_t key)
 {
     CALL_STACK_MESSAGE3("CMenuPopup::FindNextItemIndex(%d, %u)", firstIndex, key);
-    // Case folding now happens inside MatchMenuItemKeyW, which does it for both sides.
-    if (firstIndex == -1)
-        firstIndex = 0;
-    else
-        firstIndex++;
-    if (firstIndex > Items.Count - 1)
-        firstIndex = 0;
-
-    int prefixIndexFirst = -1; // the first occurrence of the variant with the prefix
-    int charIndexFirst = -1;   // the first occurrence of the variant without prefix
-    int prefixIndex = -1;      // the last occurrence of the variant with the prefix
-    int charIndex = -1;        // the last occurrence of the variant without prefix
-    int i;
-    for (i = 0; i < Items.Count; i++)
+    // the rows that can answer a letter: shown, strings, not greyed, not owner-drawn; the search
+    // is shared with the Qt frontend (common/ui/MenuKeys.h)
+    std::vector<const wchar_t*> texts(static_cast<size_t>(Items.Count), nullptr);
+    for (int i = 0; i < Items.Count; i++)
     {
-        CMenuItem* item = Items[i];
-        if (!(SharedRes->SkillLevel & item->SkillLevel))
-            continue;
-        if (item->Type & MENU_TYPE_STRING && !(item->State & MENU_STATE_GRAYED) && !(item->Type & MENU_TYPE_OWNERDRAW))
-        {
-            CMenuItemKeyMatch match = MatchMenuItemKeyW(item->String, key);
-            BOOL prefixFound = (match == mikmPrefix);
-            BOOL firstCharFound = (match == mikmFirstChar);
-            if (prefixFound)
-            {
-                if (prefixIndexFirst == -1)
-                    prefixIndexFirst = i;
-                if (prefixIndex < firstIndex)
-                    prefixIndex = i;
-            }
-            if (firstCharFound)
-            {
-                if (charIndexFirst == -1)
-                    charIndexFirst = i;
-                if (charIndex < firstIndex)
-                    charIndex = i;
-            }
-        }
+        const CMenuItem* item = Items[i];
+        if ((SharedRes->SkillLevel & item->SkillLevel) && (item->Type & MENU_TYPE_STRING) &&
+            !(item->State & MENU_STATE_GRAYED) && !(item->Type & MENU_TYPE_OWNERDRAW))
+            texts[static_cast<size_t>(i)] = item->String;
     }
-    // prefixes have priority
-    if (prefixIndexFirst != -1)
-    {
-        if (prefixIndex >= firstIndex)
-            return prefixIndex;
-        else
-            return prefixIndexFirst;
-    }
-    // then the first characters
-    if (charIndexFirst != -1)
-    {
-        if (charIndex >= firstIndex)
-            return charIndex;
-        else
-            return charIndexFirst;
-    }
-    return -1;
+    return FindMenuRowByKey(texts, firstIndex, key, [](wchar_t c) {
+        SalCharUpperBuff(&c, 1);
+        return c;
+    });
 }
 
 void CMenuPopup::OnChar(wchar_t key, BOOL* leaveMenu, DWORD* retValue)
@@ -2086,7 +1977,7 @@ void CMenuPopup::OnMouseWheel(WPARAM wParam, LPARAM lParam)
             myMsg.wParam = 0;
             myMsg.lParam = MAKELPARAM(cursorPos.x, cursorPos.y);
             myMsg.message = WM_MOUSEMOVE;
-            myMsg.time = GetTickCount();
+            myMsg.time = SalGetTickCount();
             myMsg.pt = cursorPos;
             SharedRes->LastMouseMove.x = cursorPos.x - 1; // so we pass the initial test
 
@@ -2369,6 +2260,7 @@ void CMenuPopup::DoDispatchMessage(MSG* msg, BOOL* leaveMenu, DWORD* retValue, B
                     popup->GetItemRect(popup->SelectedItemIndex, &itemRect);
                     item->SubMenu->SharedRes = SharedRes;
                     item->SubMenu->TrackFlags = 0;
+                    item->SubMenu->AccessibleName = item->String != NULL ? item->String : L"";
                     if (item->SubMenu->CreatePopupWindow(FirstPopup, itemRect.right, itemRect.top - 3,
                                                          popup->SelectedItemIndex, &itemRect))
                     {
@@ -2514,7 +2406,7 @@ void CMenuPopup::DoDispatchMessage(MSG* msg, BOOL* leaveMenu, DWORD* retValue, B
           SharedRes->ChangeTickCount = GetTickCount();
         */
             // John: classic menu behaves like this.
-            SharedRes->ChangeTickCount = GetTickCount();
+            SharedRes->ChangeTickCount = SalGetTickCount();
         }
         return;
     }
@@ -2913,6 +2805,7 @@ void CMenuPopup::OnTimerTimeout()
             GetItemRect(SelectedItemIndex, &itemRect);
             selectedItem->SubMenu->SharedRes = SharedRes;
             selectedItem->SubMenu->TrackFlags = 0;
+            selectedItem->SubMenu->AccessibleName = selectedItem->String != NULL ? selectedItem->String : L"";
             if (selectedItem->SubMenu->CreatePopupWindow(FirstPopup, itemRect.right, itemRect.top - 3,
                                                          SelectedItemIndex, &itemRect))
                 OpenedSubMenu = selectedItem->SubMenu;
@@ -2970,6 +2863,15 @@ LRESULT
 CMenuPopup::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE4("CMenuPopup::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, &Accessible, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+        SalAccessibleWindowGone(HWindow);
     switch (uMsg)
     {
     case WM_SETCURSOR:
@@ -2985,7 +2887,7 @@ CMenuPopup::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_CLOSEMENU:
     {
         Closing = TRUE;
-        SetEvent(SharedRes->HCloseEvent); // let the message queue run
+        SalSetEvent(SharedRes->HCloseEvent); // let the message queue run
         HideAll();
         return 0;
     }
@@ -3187,7 +3089,7 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
     // we had crashes with an exception after deploying Microsoft Application Verifier
     // the event might not exist yet
     if (SharedRes->HCloseEvent != NULL)
-        ResetEvent(SharedRes->HCloseEvent);
+        SalResetEvent(SharedRes->HCloseEvent);
 
     TrackFlags = trackFlags;
 
@@ -3268,7 +3170,7 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
                     DWORD timeOut = INFINITE;
                     if (SharedRes->ChangeTickCount != INFINITE)
                     {
-                        DWORD delta = GetTickCount() - SharedRes->ChangeTickCount;
+                        DWORD delta = SalGetTickCount() - SharedRes->ChangeTickCount;
                         DWORD delay;
                         if (SystemParametersInfo(SPI_GETMENUSHOWDELAY, 0, &delay, FALSE) == 0)
                             delay = 400;
@@ -3282,7 +3184,7 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
                     if (ret != 0xFFFFFFFF)
                     {
                         if (timeOut != INFINITE &&
-                            (ret == WAIT_TIMEOUT || GetTickCount() - SharedRes->ChangeTickCount > timeOut))
+                            (ret == WAIT_TIMEOUT || SalGetTickCount() - SharedRes->ChangeTickCount > timeOut))
                         {
                             SharedRes->ChangeTickCount = INFINITE;
                             OnTimerTimeout();
@@ -3307,4 +3209,60 @@ CMenuPopup::TrackInternal(DWORD trackFlags, int x, int y, HWND hwnd, const RECT*
     SharedRes = NULL;
     //  TRACE_I("CMenuPopup::TrackInternal end");
     return retValue;
+}
+
+//
+// accessibility: the popup and the rows it shows (the items of the skill level
+// it was opened with), each in the popup's client coordinates
+//
+
+int CMenuPopupAccessible::ItemIndex(int child) const
+{
+    if (Popup->SharedRes == NULL)
+        return -1;
+    for (int i = 0; i < Popup->Items.Count; i++)
+        if ((Popup->SharedRes->SkillLevel & Popup->Items[i]->SkillLevel) && child-- == 0)
+            return i;
+    return -1;
+}
+
+SalAccessibleNode CMenuPopupAccessible::AccessibleSelf() const
+{
+    return AccessibleMenuPopup(Popup->AccessibleName, SalAccessibleClientRect(Popup->HWindow));
+}
+
+int CMenuPopupAccessible::AccessibleChildCount() const
+{
+    int count = 0;
+    while (ItemIndex(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CMenuPopupAccessible::AccessibleChild(int index) const
+{
+    const int i = ItemIndex(index);
+    if (i == -1)
+        return SalAccessibleNode();
+    const CMenuItem* item = Popup->Items[i];
+    const int top = Popup->TopItemY + item->YOffset;
+    return AccessiblePopupMenuItem(item->String != NULL ? item->String : L"", (item->Type & MENU_TYPE_SEPARATOR) != 0,
+                                   item->SubMenu != NULL, LoadStrW(IDS_ACC_OPEN), LoadStrW(IDS_ACC_EXECUTE),
+                                   {0, top, Popup->Width, top + item->Height}, Popup->SelectedItemIndex == i,
+                                   (item->State & MENU_STATE_GRAYED) != 0, (item->State & MENU_STATE_CHECKED) != 0,
+                                   (Popup->Style & MENU_POPUP_THREECOLUMNS) != 0);
+}
+
+bool CMenuPopupAccessible::AccessibleDoDefaultAction(int index)
+{
+    // the row's Open or Execute, as the keyboard gives it: the row selected, then Return
+    // (OnKeyReturn: a submenu opens, a command runs); posted, because the menu loop runs modally
+    const int i = ItemIndex(index);
+    if (i == -1 || (Popup->Items[i]->Type & MENU_TYPE_SEPARATOR) || (Popup->Items[i]->State & MENU_STATE_GRAYED))
+        return false;
+    if (Popup->OpenedSubMenu != NULL && Popup->SelectedItemIndex != i)
+        Popup->CloseOpenedSubmenu(); // the loop's keys go to the deepest popup: this one again
+    Popup->SelectNewItemIndex(i, FALSE);
+    PostMessage(Popup->HWindow, WM_KEYDOWN, VK_RETURN, 0);
+    return true;
 }

@@ -8,10 +8,6 @@
 
 bool DecodeTarLegacyName(const char* bytes, std::wstring& name)
 {
-    // Lenient, like every other member name in this plugin (untar.cpp uses the lenient variant
-    // for real tar members). A .gz ORIG_NAME records no encoding, and the strict variant returned
-    // an EMPTY name for bytes the active code page disliked - the entry then had no usable name
-    // at all. pre-unicode passed the stored bytes through unconverted.
     return DecodeArchiveMemberNameLenient(bytes, false, name);
 }
 

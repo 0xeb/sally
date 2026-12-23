@@ -12,9 +12,6 @@ namespace pictview
 {
 enum class CanceledLoadDisposition { CloseViewer, RestoreImage };
 
-// This is the actual viewer's loading/availability state, shared by the UI
-// adapter and the loader. User cancellation must finish on the owner thread;
-// abandoning a worker for replacement/destruction must not finish a newer load.
 struct ViewerLoadOwnerState
 {
     bool Loading = false;
@@ -29,9 +26,6 @@ struct ViewerLoadOwnerState
     }
 };
 
-// Workers retain this state, never a viewer pointer or HWND. The owner's timer
-// takes updates on its UI thread; closing/replacing an owner cannot redirect an
-// old completion to another window, even when its handle/path/sequence is reused.
 template<class Result>
 class ViewerLoadMailbox
 {
@@ -113,7 +107,6 @@ private:
             ProgressChanged = false;
             retired = std::move(Completion);
         }
-        // Result destructors and their allocators never run under our lock.
     }
 
     std::mutex Mutex;

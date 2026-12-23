@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Zpřístupní soubory na Vašem Windows Mobile zařízení.", "translated": true},
+    "IDS_ABOUT": {"text": "O pluginu", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Windows Mobile plugin", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Chyba Windows Mobile pluginu", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Dotaz Windows Mobile pluginu", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Nelze připojit zařízení.\n\nProsím ověřte si zda jste nainstalovaly základní přenašeč (např.: ActiveSync) a zda máte zařízení připojeno.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Připojování zařízení, čekejte prosím...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Cesta: %s\nChyba: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "Chcete přerušit tuto operaci?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Mimo paměť.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Nelze dokončit operaci kvůli příliš dlouhé cestě.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Nelze vytvořit adresář \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "Adresář \"%s\" neexistuje.\n\nChcete adresář vytvořit?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "Název \"%s\" již byl použit pro soubor.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "Datum má neplatný formát.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Nelze dokončit operaci kvůli příliš dlouhému názvu.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "Zadaná cesta obsahuje cestu k souboru. Nelze otevřít tento soubor.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "Nelze připojit zařízení.\r\n\r\nChcete ukončit plugin?", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {"text": "Promiňte, ale tento plugin není schopen vytvořit adresář na disku nebo v archivu.", "translated": true},
+    "IDS_SORRY_CREATEDIR2": {
+      "text": "Promiňte, ale tento plugin není schopen vytvořit adresář na stanoveném systému souborů.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR3": {
+      "text": "Promiňte, ale tento plugin není schopen vytvořit adresář uvnitř aktuálně otevřené jednotky.",
+      "translated": true
+    },
+    "IDS_ERR_INVALIDPATH": {"text": "Zadaná cesta je neplatná.", "translated": true},
+    "IDS_READ": {"text": "Načíst", "translated": true},
+    "IDS_READING": {"text": "Čtení", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Čtení struktury adresáře, čekejte prosím...", "translated": true},
+    "IDS_DELETE": {"text": "Odstranit", "translated": true},
+    "IDS_DELETING": {"text": "Odstraňuji", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "Adresář \"%s\" není prázdný\nChcete adresář odstranit?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "Chcete odstranit soubor se SYSTÉMOVÝM nebo SKRYTÝM atributem?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "Chcete odstranit adresář se SYSTÉMOVÝM nebo SKRYTÝM atributem?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {"text": "Cílová cesta neexistuje. Windows Mobile plugin nepodporuje vytvoření cílové cesty.", "translated": true},
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "Windows Mobile plugin nepodporuje kopírování ani přesun do jiných pluginů systému souborů.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {"text": "Windows Mobile plugin nepodporuje kopírování ani přesun do archivů.", "translated": true},
+    "IDS_COPY": {"text": "Kopírovat", "translated": true},
+    "IDS_COPYING": {"text": "Kopíruji", "translated": true},
+    "IDS_MOVE": {"text": "Přesunout", "translated": true},
+    "IDS_MOVING": {"text": "Přesunuji", "translated": true},
+    "IDS_TO": {"text": "do", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Nelze kopírovat adresář do sebe.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Nelze kopírovat soubor do sebe.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "Chcete přepsat soubor se SYSTÉMOVÝM nebo SKRYTÝM atributem?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Nelze přesunout adresář do sebe.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Nelze přesunout soubor do sebe.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Atributy", "translated": true},
+    "IDS_CHANGING": {"text": "Měním", "translated": true},
+    "4000": {"text": "Nastavit aktuální datum a čas", "translated": true},
+    "4090": {"text": "Paleta příkazů", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Celkem:", "translated": true, "rect": [7, 35, 28, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDT_OPERATION2": {"text": "", "translated": true},
+        "IDT_FILENAME2": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Soubor:", "translated": true, "rect": [11, 41, 29, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Celkem:", "translated": true, "rect": [11, 56, 29, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Změna atributů",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [75, 12, 118, 1]},
+        "IDC_STATIC_2": {"text": "Nastavení atributů", "translated": true, "rect": [9, 8, 64, 8]},
+        "IDC_ARCHIVE": {"text": "&Archivovat", "translated": true, "rect": [16, 18, 48, 12]},
+        "IDC_HIDDEN": {"text": "&Skrytý", "translated": true, "rect": [78, 18, 34, 12]},
+        "IDC_READONLY": {"text": "&Jen pro čtení", "translated": true, "rect": [16, 30, 56, 12]},
+        "IDC_SYSTEM": {"text": "S&ystémový", "translated": true, "rect": [78, 30, 48, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [78, 58, 115, 1]},
+        "IDC_STATIC_4": {"text": "Změna data a času", "translated": true, "rect": [9, 54, 67, 8]},
+        "IDC_STATIC_5": {"text": "&Změněno", "translated": true},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "Vy&tvořeno", "translated": true, "rect": [16, 87, 36, 8]},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "&Otevřeno", "translated": true},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "Nastavit akt&uální", "translated": true, "rect": [121, 118, 70, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [43, 141, 150, 1]},
+        "IDC_STATIC_9": {"text": "Možnosti", "translated": true, "rect": [9, 137, 32, 8]},
+        "IDC_RECURSESUBDIRS": {"text": "&Včetně podadresářů", "translated": true},
+        "IDC_STATIC_10": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true},
+        "IDHELP": {"text": "Nápověda", "translated": true}
+      }
+    }
+  }
+}

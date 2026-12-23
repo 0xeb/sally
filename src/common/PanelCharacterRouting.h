@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SurrogateAssembler.h"
 
@@ -12,4 +13,4 @@ namespace sally::input
                character != L' ' && SurrogateAssembler::IsUsableInput(character) &&
                enterQuickSearchWithAlt;
     }
-} // namespace sally::input
+}

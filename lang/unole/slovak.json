@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Nie je možné otvoriť zložený súbor %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Nie je možné získať alokátor pamäti.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Nie je možné zapisovať do súboru.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Nie je možné vytvoriť súbor %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Nie je možné otvoriť dátový prúd %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Nie je možné čítať zo súboru.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Vyskytla sa neznáma chyba.", "translated": true},
+    "IDS_LIST": {"text": "Nie je možné pridať záznam archívu do výpisu súborov.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahovanie zloženého súboru", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahujem...", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahujem: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ľutujeme, platnosť pluginu vypršala. Novšiu verziu prosím hľadajte na našej webstránke.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prehliada a extrahuje zložené súbory OLE.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true}
+  }
+}

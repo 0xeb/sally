@@ -1,0 +1,109 @@
+{
+  "format": "sally-lang/1",
+  "module": "uncab",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\uncab.atp",
+    "textVersion": "1.27",
+    "version": "1,2,7,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCAB", "translated": true},
+    "IDS_LOWMEM": {"text": "内存不足。", "translated": true},
+    "IDS_UNKNOWN": {"text": "发生未知错误。", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "选择文件夹", "translated": true},
+    "IDS_LIST": {"text": "无法添加压缩条目到文件列表。", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "正在解压 CAB 压缩包 - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "正在准备数据并创建目录...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "正在解压...", "translated": true},
+    "IDS_EXTRACTING": {"text": "正在解压: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "无法获取文件指针: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "无法写入文件:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "无法设置文件指针: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "不能完成操作，因为路径名太长。", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "不能完成操作，因为掩码太长。", "translated": true},
+    "IDS_EXPIRE": {"text": "抱歉，插件已经过期。请检查我们的网站获取新版本。", "translated": true},
+    "IDS_UNABLECREATE": {"text": "无法创建或打开文件。", "translated": true},
+    "IDS_UNABLEREAD": {"text": "无法读取文件。", "translated": true},
+    "IDS_CABINET_NOT_FOUND": {"text": "未找到 Cabinet.", "translated": true},
+    "IDS_NOT_A_CABINET": {"text": "Cabinet 文件没有正确的格式。", "translated": true},
+    "IDS_UNKNOWN_CABINET_VERSION": {"text": "Cabinet 文件有未知的版本号。", "translated": true},
+    "IDS_CORRUPT_CABINET": {"text": "Cabinet 已经损坏。", "translated": true},
+    "IDS_BAD_COMPR_TYPE": {"text": "在 cabinet 文件夹中有未知的压缩。", "translated": true},
+    "IDS_MDI_FAIL": {"text": "从 cabinet 文件中解压缩失败。", "translated": true},
+    "IDS_RESERVE_MISMATCH": {"text": "集合中的 cabinet 文件没有相同的保留大小。", "translated": true},
+    "IDS_USER_ABORT": {"text": "用户中断。", "translated": true},
+    "IDS_BROWSEFOLDERTEXT": {"text": "选择包含 '%s' 的文件夹。", "translated": true},
+    "IDS_WRONG_CABINET": {"text": "错误的 cabinet 文件。", "translated": true},
+    "IDS_NOTFOUND": {"text": "文件未找到。", "translated": true},
+    "IDS_SKIPPING": {"text": "跳过文件", "translated": true},
+    "IDS_NEXTVOLTEXT": {"text": "请插入含有 cabinet 卷编号 %d 的磁盘或在磁盘上定位合适的 cabinet 文件。\n\n当准备好时点击\"确定\"。", "translated": true},
+    "IDS_ERROR": {"text": "错误", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览并提取 CAB 压缩包。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "命令面板", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "下一个 cabinet 卷",
+      "translated": true,
+      "controls": {
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "磁盘名称:", "translated": true, "rect": [12, 48, 39, 8]},
+        "IDC_DISKNAME": {"text": "", "translated": true, "rect": [53, 48, 157, 8]},
+        "IDC_STATIC_2": {"text": "CAB 名称:", "translated": true, "rect": [12, 59, 39, 8]},
+        "IDC_CABNAME": {"text": "", "translated": true, "rect": [53, 59, 157, 8]},
+        "IDC_STATIC_3": {"text": "路径(&P):", "translated": true, "rect": [12, 70, 32, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "错误",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "名称:", "translated": true},
+        "IDS_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "错误:", "translated": true},
+        "IDC_STATIC_3": {"text": "无法解压文件，因为它是从上一个卷继续的。要提取这个文件，你必须从文件开头的卷开始解压。", "translated": true},
+        "IDC_DONTSHOW": {"text": "将来不再显示此消息(&D)。", "translated": true},
+        "IDSKIP": {"text": "跳过(&S)", "translated": true, "rect": [89, 63, 54, 14]},
+        "IDALL": {"text": "跳过所有(&A)", "translated": true, "rect": [149, 63, 54, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [209, 63, 54, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "UnCAB 配置",
+      "translated": true,
+      "size": [167, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "继续的文件。", "translated": true, "rect": [23, 22, 61, 8]},
+        "IDC_SKIPCONTINUED": {"text": "当解压缩时自动跳过从上一个卷(&A)", "translated": true, "rect": [12, 10, 144, 12]},
+        "IDC_STATIC_2": {"text": "不显示注意。", "translated": true, "rect": [23, 44, 61, 8]},
+        "IDC_NOVOLATTENTION": {"text": "当无法列出整个压缩包内容时(&D)", "translated": true, "rect": [12, 32, 136, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 155, 1]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [31, 66, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [86, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnCAB - 注意",
+      "translated": true,
+      "size": [213, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "不是所有多卷压缩包中的文件都能被列出(并显示在面板中)，因为一些压缩包卷无法找到。", "translated": true, "rect": [11, 9, 193, 16]},
+        "IDC_STATIC_2": {"text": "要列出整个压缩包内容，复制所有压缩卷到相同的目录并打开第一个压缩卷。", "translated": true, "rect": [11, 32, 193, 16]},
+        "IDC_DONTSHOW": {"text": "将来不再显示此消息(&D)", "translated": true, "rect": [11, 57, 157, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [5, 75, 202, 1]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [154, 82, 50, 14]}
+      }
+    }
+  }
+}

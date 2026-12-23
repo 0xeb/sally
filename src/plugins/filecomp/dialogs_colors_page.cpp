@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 CColorsCfgButton CommonColors[2] =
     {
@@ -190,13 +191,13 @@ void CPropPageColors::ChooseColor(int item, int colorFG, int colorBK, const RECT
     if (colorFG == -1)
     {
         // pick only one color
-        hMenu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_CTX_1COLOR_MENU));
+        hMenu = SalLoadMenu(HLanguage, IDM_CTX_1COLOR_MENU);
         hSubMenu = GetSubMenu(hMenu, 0);
     }
     else
     {
         // pick two colors
-        hMenu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_CTX_2COLOR_MENU));
+        hMenu = SalLoadMenu(HLanguage, IDM_CTX_2COLOR_MENU);
         hSubMenu = GetSubMenu(hMenu, 0);
         automatic = GetFValue(TempColors[colorFG]) & SCF_DEFAULT;
         CheckMenuItem(hSubMenu, CM_CUSTOMTEXT, MF_BYCOMMAND | (automatic ? MF_UNCHECKED : MF_CHECKED));

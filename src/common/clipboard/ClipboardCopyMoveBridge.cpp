@@ -34,8 +34,6 @@ namespace sally
                 FileInfo info{};
                 if (!files.GetFileInfo(target.c_str(), info).success || !info.isDirectory)
                     return MovePreparation::Unchanged;
-                // Validate the entire selection before accepting any no-op. Failures
-                // retain the ordinary builder's reporting and clipboard ownership.
                 for (const auto& source : transfer.SourcePaths)
                     if (!files.GetFileInfo(source.c_str(), info).success)
                         return MovePreparation::Unchanged;
@@ -124,5 +122,5 @@ namespace sally
             *data = records;
             return true;
         }
-    } // namespace clipboard
-} // namespace sally
+    }
+}

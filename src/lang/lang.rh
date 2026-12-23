@@ -1,6 +1,5 @@
 ﻿//{{NO_DEPENDENCIES}}
-// Microsoft Visual C++ generated include file.
-// Used by lang.rc
+// The ids of this module's language catalog (sally/lang/<module>/*.json).
 //
 #define IDD_SELECTMASK                  100
 #define IDE_FILEMASK                    101

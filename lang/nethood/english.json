@@ -1,0 +1,121 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGIN_NAME": {"id": 128, "text": "Network"},
+    "IDS_DESCRIPTION": {"id": 129, "text": "Provides access to computers on the network."},
+    "IDS_COLUMN_COMMENTS": {"id": 1024, "text": "Comment"},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"id": 1025, "text": "{!}<%d> selected object{|1|s}"},
+    "IDS_MENUITEM": {"id": 1026, "text": "Network"},
+    "IDS_REFRESHING": {"id": 1027, "text": "Scanning network…"},
+    "IDS_NETWORK_UNAVAILABLE": {"id": 1028, "text": "Network is not available."},
+    "IDS_ABOUT": {"id": 1029, "text": "About Plugin"},
+    "IDS_TSCLIENT": {"id": 1030, "text": "%1 on %2"},
+    "IDS_TSFOLDER": {"id": 1031, "text": "Local Computer"},
+    "IDS_TSHOST": {"id": 1032, "text": "Host Computer"},
+    "IDS_TSFOLDERCOMMENT": {"id": 1033, "text": "Disks from %s"}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "id": 102,
+      "rect": [22, 38, 220, 127],
+      "style": ["WS_POPUP", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Network Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_SYSSHARES",
+          "id": 1201,
+          "class": "Button",
+          "text": "Show &administrative shares",
+          "rect": [7, 7, 106, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_HIDESYSSHARES",
+          "id": 1203,
+          "class": "Button",
+          "text": "Show administrative shares as &hidden items",
+          "rect": [13, 22, 159, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NETSHORTCUTS",
+          "id": 1202,
+          "class": "Button",
+          "text": "Show items from &My Network Places at top level directory",
+          "rect": [7, 37, 204, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SHOWWORKGRP",
+          "id": 1204,
+          "class": "Button",
+          "text": "Show network &computers at top level directory",
+          "rect": [7, 52, 168, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SHOWTSC",
+          "id": 1206,
+          "class": "Button",
+          "text": "Show &disks connected via Remote Desktop",
+          "rect": [7, 67, 155, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_PRELOAD",
+          "id": 1205,
+          "class": "Button",
+          "text": "&Scan network on start of Sally",
+          "rect": [7, 82, 137, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "",
+          "rect": [7, 99, 206, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [30, 106, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [85, 106, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [140, 106, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

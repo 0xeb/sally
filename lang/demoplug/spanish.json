@@ -1,0 +1,184 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoplug",
+  "language": "spanish",
+  "langid": 3082,
+  "strings": {
+    "IDS_ABOUT": {"text": "Acerca del plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Este plugin le ayuda a crear sus propios plugins.", "translated": true},
+    "IDS_PLUGIN_BUGREP": {
+      "text": "Se ha producido una excepción en DemoPlug. ¡Informe a los autores!\nSi estaba trabajando con un archivo .dop,\nintente reproducir el error con ese archivo.\nSi vuelve a ocurrir, envíenos el archivo para corregir el error.\n¡Gracias!",
+      "translated": true
+    },
+    "IDS_CFG_ALREADY_OPENED": {"text": "La configuración ya está abierta.", "translated": true},
+    "IDS_VIEWER_OPENWNDS": {"text": "Hay ventanas del visor DemoPlug abiertas. ¿Desea cerrarlas?", "translated": true},
+    "IDS_CFG_TITLE": {"text": "Configuración de DemoPlug", "translated": true},
+    "IDS_INVALID_NUM": {"text": "¡Número no válido!", "translated": true},
+    "IDS_DOP_FILES_FILTER": {"text": "Archivos de DemoPlug (*.dop)|*.dop|Todos los archivos (*.*)|*.*|", "translated": true},
+    "IDS_MENU_FILES": {"text": "&Archivos", "translated": true},
+    "IDS_MENU_FILES_OPEN": {"text": "&Abrir\tCtrl+O", "translated": true},
+    "IDS_MENU_FILES_EXIT": {"text": "&Salir", "translated": true},
+    "IDS_MENU_EDIT": {"text": "&Editar", "translated": true},
+    "IDS_MENU_EDIT_CUT": {"text": "Cor&tar\tCtrl+X", "translated": true},
+    "IDS_MENU_EDIT_COPY": {"text": "&Copiar\tCtrl+C", "translated": true},
+    "IDS_MENU_EDIT_PASTE": {"text": "&Pegar\tCtrl+V", "translated": true},
+    "IDS_MENU_VIEW": {"text": "&Ver", "translated": true},
+    "IDS_MENU_FILTER": {"text": "&Filtro", "translated": true},
+    "IDS_FILTER": {"text": "Filtro", "translated": true},
+    "IDS_MENU_OPTIONS": {"text": "&Opciones", "translated": true},
+    "IDS_MENU_OPTIONS_CFG": {"text": "&Configuración...", "translated": true},
+    "IDS_MENU_HELP": {"text": "A&yuda", "translated": true},
+    "IDS_MENU_HELP_ABOUT": {"text": "&Acerca de", "translated": true},
+    "IDS_TBTT_CUT": {"text": "Cortar\tCtrl+X", "translated": true},
+    "IDS_TBTT_COPY": {"text": "Copiar\tCtrl+C", "translated": true},
+    "IDS_TBTT_PASTE": {"text": "Pegar\tCtrl+V", "translated": true},
+    "IDS_TBTT_FILTER": {"text": "Filtro", "translated": true},
+    "4000": {"text": "Archivo siguiente", "translated": true},
+    "4001": {"text": "Archivo anterior", "translated": true},
+    "4002": {"text": "Abrir el sitio web del proyecto", "translated": true},
+    "4003": {"text": "Mostrar mensaje de demostración", "translated": true},
+    "4010": {"text": "Demostración: Filtro 1", "translated": true},
+    "4011": {"text": "Demostración: Filtro 2", "translated": true},
+    "4012": {"text": "Demostración: Filtro 3", "translated": true},
+    "4013": {"text": "Demostración: Filtro 4", "translated": true},
+    "4014": {"text": "Demostración: Filtro 5", "translated": true},
+    "4015": {"text": "Demostración: Filtro 6", "translated": true},
+    "4016": {"text": "Demostración: Filtro 7", "translated": true},
+    "4017": {"text": "Demostración: Filtro 8", "translated": true},
+    "4018": {"text": "Demostración: Filtro 9", "translated": true},
+    "4019": {"text": "Demostración: Filtro 10", "translated": true},
+    "4020": {"text": "Abrir...", "translated": true},
+    "4021": {"text": "Cerrar", "translated": true},
+    "4022": {"text": "Demostración: Cortar", "translated": true},
+    "4023": {"text": "Demostración: Copiar", "translated": true},
+    "4024": {"text": "Demostración: Pegar", "translated": true},
+    "4025": {"text": "Configuración...", "translated": true},
+    "4026": {"text": "Acerca de", "translated": true},
+    "4030": {"text": "Demostración: Modificar", "translated": true},
+    "4031": {"text": "Demostración: Subir", "translated": true},
+    "4032": {"text": "Demostración: Bajar", "translated": true},
+    "4090": {"text": "Paleta de comandos", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "caption": "Visor",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Posición de la ventana", "translated": true, "rect": [4, 6, 232, 41]},
+        "IDC_CFG_SAVEPOSONCLOSE": {"text": "&Guardar al cerrar", "translated": true, "rect": [11, 17, 220, 12]},
+        "IDC_CFG_SETBYMAINWINDOW": {"text": "&Usar la posición de Sally", "translated": true, "rect": [11, 29, 220, 12]}
+      }
+    },
+    "IDD_CFGPAGEFIRST": {
+      "caption": "Primera página",
+      "translated": true,
+      "size": [240, 84],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Texto de prueba:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_TESTSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_STATIC_2": {"text": "Número de prueba:", "translated": true, "rect": [7, 25, 80, 8]},
+        "IDC_TESTNUMBER": {"text": "", "translated": false, "rect": [94, 23, 54, 12]},
+        "IDC_STATIC_3": {"text": "debe ser menor que 10", "translated": true, "rect": [154, 25, 80, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [80, 53, 155, 1]},
+        "IDC_STATIC_5": {"text": "Lista desplegable", "translated": true, "rect": [5, 49, 70, 8]},
+        "IDC_STATIC_6": {"text": "Lista de prueba:", "translated": true, "rect": [15, 62, 76, 8]},
+        "IDC_COMBO": {"text": "", "translated": false, "rect": [94, 60, 138, 50]}
+      }
+    },
+    "IDD_CFGPAGESECOND": {
+      "caption": "Segunda página",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_CHECK": {"text": "Casilla de verificación", "translated": true, "rect": [5, 5, 225, 12]},
+        "IDC_RADIO1": {"text": "Opción 1", "translated": true, "rect": [5, 20, 225, 12]},
+        "IDC_RADIO2": {"text": "Opción 2", "translated": true, "rect": [5, 32, 225, 12]},
+        "IDC_RADIO3": {"text": "Opción 3", "translated": true, "rect": [5, 44, 225, 12]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Ruta de conexión",
+      "translated": true,
+      "size": [240, 68],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Ruta de conexión:", "translated": true, "rect": [7, 10, 225, 8]},
+        "IDC_PATH": {"text": "", "translated": false, "rect": [7, 20, 225, 80]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [66, 45, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [125, 45, 50, 14]}
+      }
+    },
+    "IDD_PATHDLG": {
+      "caption": "Introducir ruta de disco",
+      "translated": true,
+      "size": [240, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ruta:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_PATHSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_FILECHECK": {"text": "Ruta a archivo (si no, a carpeta)", "translated": true, "rect": [9, 31, 225, 12]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [36, 55, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [95, 55, 50, 14]},
+        "IDHELP": {"text": "Ayuda", "translated": true, "rect": [154, 55, 50, 14]}
+      }
+    },
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Eliminando", "translated": true, "rect": [3, 11, 55, 8]},
+        "IDT_FILENAME": {"text": "", "translated": false, "rect": [61, 11, 287, 8]},
+        "IDC_STATIC_2": {"text": "Total:", "translated": false, "rect": [3, 35, 55, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": false, "rect": [61, 34, 279, 12]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_CTRLEXAMPLE": {
+      "caption": "Controles de Sally",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "CGUIStaticTextAbstract", "translated": false},
+        "IDC_STATIC_2": {"text": "Texto estático no asociado", "translated": true, "rect": [14, 17, 88, 8]},
+        "IDC_CE_ST": {"text": "El sistema se inició hace %d ms.", "translated": true, "rect": [110, 17, 144, 8]},
+        "IDC_STATIC_3": {"text": "0 (sin indicadores)", "translated": true},
+        "IDC_CE_STNONE": {"text": "ejemplo", "translated": true},
+        "IDC_STATIC_4": {"text": "STF_CACHED_PAINT", "translated": false},
+        "IDC_CE_STCACHE": {"text": "ejemplo", "translated": true},
+        "IDC_STATIC_5": {"text": "STF_BOLD", "translated": false},
+        "IDC_CE_STBOLD": {"text": "&Texto en negrita", "translated": true},
+        "IDC_STATIC_6": {"text": "STF_UNDERLINE", "translated": false},
+        "IDC_CE_STUNDERLINE": {"text": "Texto subrayado", "translated": true},
+        "IDC_STATIC_7": {"text": "STF_END_ELLIPSIS", "translated": false},
+        "IDC_CE_STEND": {"text": "Una cadena de texto muy muy muy muy muy muy muy larga.", "translated": true},
+        "IDC_STATIC_8": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH": {"text": "C:\\Program Files\\Some Application With Long Path\\example.exe", "translated": false},
+        "IDC_STATIC_9": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH2": {"text": "https://github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_10": {"text": "Arrastre los textos para cambiar su tamaño.", "translated": true, "rect": [100, 97, 154, 8]},
+        "IDC_STATIC_11": {"text": "CGUIProgressBarAbstract", "translated": false},
+        "IDC_STATIC_12": {"text": "Etiqueta de progreso", "translated": true, "rect": [15, 129, 100, 8]},
+        "IDC_CE_PROGRESS": {"text": "", "translated": false},
+        "IDC_STATIC_13": {"text": "Progreso desconocido", "translated": true, "rect": [15, 154, 110, 8]},
+        "IDC_CE_PROGRESS2": {"text": "", "translated": false},
+        "IDC_STATIC_14": {"text": "Button, CGUITextArrowButtonAbstract, CGUIColorArrowButtonAbstract", "translated": false},
+        "IDC_CE_PB2": {"text": "...", "translated": false},
+        "IDC_CE_PB": {"text": "", "translated": false},
+        "IDC_CE_PBTEXT": {"text": "&Elegir", "translated": true},
+        "IDC_CE_PBDROP": {"text": "&Desplegar", "translated": true},
+        "IDC_CE_PBCOLOR": {"text": "", "translated": false},
+        "IDC_CE_PBCOLOR2": {"text": "Texto", "translated": true},
+        "IDC_STATIC_15": {"text": "CGUIHyperLinkAbstract", "translated": false},
+        "IDC_STATIC_16": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLOPEN": {"text": "github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_17": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLCOMMAND": {"text": "¡Diga algo!", "translated": true, "rect": [365, 27, 82, 8]},
+        "IDC_STATIC_18": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLHINT": {"text": "ayuda sobre máscaras", "translated": true, "rect": [365, 37, 82, 8]},
+        "IDC_STATIC_19": {"text": "SetCurrentToolTip", "translated": false},
+        "IDC_CE_TOOLTIP": {"text": "Deje el puntero del ratón sobre este texto.", "translated": true, "rect": [278, 70, 170, 16]},
+        "IDC_LIST_HEADER": {"text": "CGUIToolbarHeaderAbstract", "translated": false},
+        "IDC_LIST": {"text": "", "translated": false},
+        "IDOK": {"text": "Cerrar", "translated": true}
+      }
+    }
+  }
+}

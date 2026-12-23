@@ -8,7 +8,7 @@
 #include "dialogs.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 //****************************************************************************
 //

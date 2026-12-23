@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\folders.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Папки", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Просмотр таких папок, как Рабочий стол, Панель управления, Корзина и т.д.", "translated": true},
+    "IDS_DRIVEMENUTEXT": {"text": "'\tРабочий стол", "translated": true}
+  }
+}

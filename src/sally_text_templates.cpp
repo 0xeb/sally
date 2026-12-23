@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+
+#include "common/unicode/TextMarkers.h"
 #include "common/PathNameComparison.h"
 
 #include "cfgdlg.h"
@@ -19,6 +21,9 @@
 #include "common/ExternalToolRunner.h"
 #include "common/unicode/helpers.h"
 #include "common/unicode/WideTextRange.h"
+#include "common/ui/ViewModeMenu.h"
+#include "common/ui/StaticTextFit.h"
+#include "common/PaneColumnText.h"
 
 //****************************************************************************
 //
@@ -210,31 +215,10 @@ BOOL CTruncatedString::TruncateText(HWND hWindow, BOOL forMessageBox)
                 textLen = 7999;
             }
             GetTextExtentExPointW(hDC, TextW.c_str(), textLen, 0, NULL, alpDx, &sz);
-            if (sz.cx > maxWidth)
-            {
-                int width = sz.cx;
-
-                GetTextExtentPoint32W(hDC, L"...", 3, &sz);
-                int ellipsisWidth = sz.cx;
-
-                int keepEnd = SubStrIndex + SubStrLen;
-                maxWidth -= ellipsisWidth;
-                while (width > maxWidth && keepEnd > SubStrIndex)
-                {
-                    int charIndex = keepEnd - 1;
-                    int prevWidth = charIndex > 0 ? alpDx[charIndex - 1] : 0;
-                    width -= alpDx[charIndex] - prevWidth;
-                    keepEnd--;
-                }
-
-                TruncatedTextW.assign(TextW.c_str(), keepEnd);
-                TruncatedTextW += L"...";
-                TruncatedTextW += TextW.c_str() + SubStrIndex + SubStrLen;
-            }
-            else
-            {
-                TruncatedTextW = TextW;
-            }
+            const int totalWidth = sz.cx;
+            GetTextExtentPoint32W(hDC, L"...", 3, &sz);
+            TruncatedTextW = StaticTextInsertionEllipsis(TextW, SubStrIndex, SubStrLen, alpDx,
+                                                       totalWidth, maxWidth, sz.cx);
         }
 
     }
@@ -329,23 +313,11 @@ std::wstring ExpandPluralFilesDirsTextW(int files, int dirs, int mode, BOOL forD
              {IDS_DLG_PLURAL_X_HID_FILES, IDS_DLG_PLURAL_X_HID_DIRS, IDS_DLG_PLURAL_X_HID_FILES_Y_HID_DIRS}},
         };
     const int captionIndex = forDlgCaption ? 1 : 0;
-
-    if (files > 0 && dirs == 0)
-    {
-        const CQuadWord parameters[] = {CQuadWord(files, 0)};
-        const std::wstring expanded = ExpandPluralStringOwnedW(LoadStrW(form[captionIndex][mode][0]), 1, parameters);
-        return FormatStrW(expanded.c_str(), files);
-    }
-    if (files == 0 && dirs > 0)
-    {
-        const CQuadWord parameters[] = {CQuadWord(dirs, 0)};
-        const std::wstring expanded = ExpandPluralStringOwnedW(LoadStrW(form[captionIndex][mode][1]), 1, parameters);
-        return FormatStrW(expanded.c_str(), dirs);
-    }
-
-    const CQuadWord parameters[] = {CQuadWord(files, 0), CQuadWord(dirs, 0)};
-    const std::wstring expanded = ExpandPluralStringOwnedW(LoadStrW(form[captionIndex][mode][2]), 2, parameters);
-    return FormatStrW(expanded.c_str(), files, dirs);
+    // the shared count text (common/text/PluralExpander.h), with the Qt panes
+    const std::wstring filesFormat = LoadStrW(form[captionIndex][mode][0]);
+    const std::wstring dirsFormat = LoadStrW(form[captionIndex][mode][1]);
+    const std::wstring bothFormat = LoadStrW(form[captionIndex][mode][2]);
+    return ExpandPluralCountsW(files, dirs, filesFormat.c_str(), dirsFormat.c_str(), bothFormat.c_str());
 }
 
 int ExpandPluralBytesFilesDirsW(wchar_t* lpOut, int nOutMax, const CQuadWord& selectedBytes, int files, int dirs, BOOL useSubTexts)
@@ -391,30 +363,13 @@ int ExpandPluralBytesFilesDirsW(wchar_t* lpOut, int nOutMax, const CQuadWord& se
 std::wstring ExpandPluralBytesFilesDirsTextW(const CQuadWord& selectedBytes, int files, int dirs,
                                              BOOL useSubTexts)
 {
-    const std::wstring number = NumberToStr(selectedBytes);
-
-    if (files > 0 && dirs == 0)
-    {
-        const CQuadWord parameters[] = {selectedBytes, CQuadWord(files, 0)};
-        const std::wstring expanded = ExpandPluralStringOwnedW(
-            LoadStrW(useSubTexts ? IDS_PLURAL_X_BYTES_Y_SEL_FILES2 : IDS_PLURAL_X_BYTES_Y_SEL_FILES),
-            2, parameters);
-        return FormatStrW(expanded.c_str(), number.c_str(), files);
-    }
-    if (files == 0 && dirs > 0)
-    {
-        const CQuadWord parameters[] = {selectedBytes, CQuadWord(dirs, 0)};
-        const std::wstring expanded = ExpandPluralStringOwnedW(
-            LoadStrW(useSubTexts ? IDS_PLURAL_X_BYTES_Y_SEL_DIRS2 : IDS_PLURAL_X_BYTES_Y_SEL_DIRS),
-            2, parameters);
-        return FormatStrW(expanded.c_str(), number.c_str(), dirs);
-    }
-
-    const CQuadWord parameters[] = {selectedBytes, CQuadWord(files, 0), CQuadWord(dirs, 0)};
-    const std::wstring expanded = ExpandPluralStringOwnedW(
-        LoadStrW(useSubTexts ? IDS_PLURAL_X_BYTES_Y_SEL_FILES_Z_SEL_DIRS2 : IDS_PLURAL_X_BYTES_Y_SEL_FILES_Z_SEL_DIRS),
-        3, parameters);
-    return FormatStrW(expanded.c_str(), number.c_str(), files, dirs);
+    // the shared count text (common/text/PluralExpander.h), with the Qt panes
+    const std::wstring filesFormat = LoadStrW(useSubTexts ? IDS_PLURAL_X_BYTES_Y_SEL_FILES2 : IDS_PLURAL_X_BYTES_Y_SEL_FILES);
+    const std::wstring dirsFormat = LoadStrW(useSubTexts ? IDS_PLURAL_X_BYTES_Y_SEL_DIRS2 : IDS_PLURAL_X_BYTES_Y_SEL_DIRS);
+    const std::wstring bothFormat =
+        LoadStrW(useSubTexts ? IDS_PLURAL_X_BYTES_Y_SEL_FILES_Z_SEL_DIRS2 : IDS_PLURAL_X_BYTES_Y_SEL_FILES_Z_SEL_DIRS);
+    return ExpandPluralBytesCountsW(selectedBytes.Value, NumberToStr(selectedBytes), files, dirs, filesFormat.c_str(),
+                                    dirsFormat.c_str(), bothFormat.c_str());
 }
 
 BOOL LookForSubTexts(std::wstring& text,
@@ -422,52 +377,11 @@ BOOL LookForSubTexts(std::wstring& text,
 {
     try
     {
-        std::wstring parsed;
-        parsed.reserve(text.size());
-        std::vector<sally::unicode::WideTextRange> parsedPlacements;
-        std::size_t variableStart = std::wstring::npos;
-
-        for (std::size_t source = 0; source < text.size(); ++source)
+        if (!sally::unicode::TakeTextMarkers(text, varPlacements))
         {
-            wchar_t character = text[source];
-            if (character == L'\\' && source + 1 < text.size() &&
-                (text[source + 1] == L'<' || text[source + 1] == L'>' ||
-                 text[source + 1] == L'\\'))
-            {
-                character = text[++source];
-            }
-            else if (character == L'<')
-            {
-                if (variableStart != std::wstring::npos)
-                {
-                    TRACE_E("LookForSubTexts: nested opening marker");
-                    return FALSE;
-                }
-                variableStart = parsed.size();
-                continue;
-            }
-            else if (character == L'>')
-            {
-                if (variableStart == std::wstring::npos)
-                {
-                    TRACE_E("LookForSubTexts: unmatched closing marker");
-                    return FALSE;
-                }
-                parsedPlacements.push_back(
-                    {variableStart, parsed.size() - variableStart});
-                variableStart = std::wstring::npos;
-                continue;
-            }
-            parsed.push_back(character);
-        }
-
-        if (variableStart != std::wstring::npos)
-        {
-            TRACE_E("LookForSubTexts: unmatched opening marker");
+            TRACE_E("LookForSubTexts: a marker without its pair");
             return FALSE;
         }
-        text.swap(parsed);
-        varPlacements.swap(parsedPlacements);
         return TRUE;
     }
     catch (const std::bad_alloc&)
@@ -498,12 +412,15 @@ CViewTemplates::CViewTemplates()
 {
     // default values
     Set(0, VIEW_MODE_TREE, LoadStrW(IDS_TREE_VIEW), 0, TRUE, TRUE);
-    Set(1, VIEW_MODE_BRIEF, LoadStrW(IDS_BRIEF_VIEW), 0, TRUE, TRUE);
-    Set(2, VIEW_MODE_DETAILED, LoadStrW(IDS_DETAILED_VIEW), VIEW_SHOW_SIZE | VIEW_SHOW_DATE | VIEW_SHOW_TIME | VIEW_SHOW_ATTRIBUTES, TRUE, TRUE);
-    Set(3, VIEW_MODE_ICONS, LoadStrW(IDS_ICONS_VIEW), 0, TRUE, TRUE);
-    Set(4, VIEW_MODE_THUMBNAILS, LoadStrW(IDS_THUMBNAILS_VIEW), 0, TRUE, TRUE);
-    Set(5, VIEW_MODE_TILES, LoadStrW(IDS_TILES_VIEW), 0, TRUE, TRUE);
-    Set(6, VIEW_MODE_DETAILED, LoadStrW(IDS_TYPES_VIEW), VIEW_SHOW_SIZE | VIEW_SHOW_TYPE | VIEW_SHOW_DATE | VIEW_SHOW_TIME | VIEW_SHOW_ATTRIBUTES, TRUE, TRUE);
+    // the names shared with the Qt frontend's menus (common/ui/ViewModeMenu.h)
+    const int* names = ViewTemplateDefaultNameIds;
+    static_assert(ViewTemplateCount == VIEW_TEMPLATES_COUNT, "the shared view templates' count");
+    Set(1, VIEW_MODE_BRIEF, LoadStrW(names[0]), 0, TRUE, TRUE);
+    Set(2, VIEW_MODE_DETAILED, LoadStrW(names[1]), VIEW_SHOW_SIZE | VIEW_SHOW_DATE | VIEW_SHOW_TIME | VIEW_SHOW_ATTRIBUTES, TRUE, TRUE);
+    Set(3, VIEW_MODE_ICONS, LoadStrW(names[2]), 0, TRUE, TRUE);
+    Set(4, VIEW_MODE_THUMBNAILS, LoadStrW(names[3]), 0, TRUE, TRUE);
+    Set(5, VIEW_MODE_TILES, LoadStrW(names[4]), 0, TRUE, TRUE);
+    Set(6, VIEW_MODE_DETAILED, LoadStrW(names[5]), VIEW_SHOW_SIZE | VIEW_SHOW_TYPE | VIEW_SHOW_DATE | VIEW_SHOW_TIME | VIEW_SHOW_ATTRIBUTES, TRUE, TRUE);
     //  Set(4, VIEW_MODE_DETAILED, LoadStr(IDS_DESCRIPTIONS_VIEW), VIEW_SHOW_SIZE | VIEW_SHOW_DESCRIPTION, TRUE, TRUE);
     int i;
     for (i = 7; i < VIEW_TEMPLATES_COUNT; i++)
@@ -721,73 +638,6 @@ BOOL CViewTemplates::Load(HKEY hKey)
 
 // ****************************************************************************
 
-DWORD AddAcpTextToClipboard(const char* bytes, int byteCount)
-{
-    std::wstring text;
-    const Win32TextConversionResult conversion =
-        Win32DecodeText(CP_ACP, bytes, static_cast<size_t>(byteCount), text);
-    DWORD err = conversion.Succeeded() ? ERROR_SUCCESS : conversion.Win32Error;
-    if (err == ERROR_SUCCESS)
-    {
-        HGLOBAL unicode = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,
-                                                sizeof(WCHAR) * (text.size() + 1)));
-        if (unicode != NULL)
-        {
-            WCHAR* unicodeStr = (WCHAR*)HANDLES(GlobalLock(unicode));
-            if (unicodeStr != NULL)
-            {
-                memcpy(unicodeStr, text.c_str(), sizeof(WCHAR) * (text.size() + 1));
-                HANDLES(GlobalUnlock(unicode));
-                if (err == ERROR_SUCCESS && SetClipboardData(CF_UNICODETEXT, unicode) == NULL)
-                    err = GetLastError();
-            }
-            else
-                err = GetLastError();
-            if (err != ERROR_SUCCESS)
-                NOHANDLES(GlobalFree(unicode));
-        }
-        else
-            err = GetLastError();
-    }
-    if (err != ERROR_SUCCESS)
-        TRACE_EW(L"SetClipboardData failed for Unicode version of text. Error: " << GetErrorTextOwned(err).c_str());
-    return err;
-}
-
-BOOL CopyHTextToClipboardW(HGLOBAL hGlobalText, int textLen)
-{
-    if (hGlobalText == NULL)
-    {
-        TRACE_E("hGlobalText == NULL");
-        return FALSE;
-    }
-
-    DWORD err = ERROR_SUCCESS;
-
-    if (OpenClipboard(NULL))
-    {
-        if (EmptyClipboard())
-        {
-            // CF_UNICODETEXT is authoritative. Windows synthesizes CF_TEXT for legacy consumers.
-            if (SetClipboardData(CF_UNICODETEXT, hGlobalText) == NULL)
-                err = GetLastError();
-        }
-        else
-            err = GetLastError();
-        CloseClipboard();
-
-        IdleRefreshStates = TRUE;  // on the next idle force a check of the status variables
-        IdleCheckClipboard = TRUE; // also let it check the clipboard
-    }
-    else
-    {
-        err = GetLastError();
-        TRACE_E("OpenClipboard() has failed!");
-    }
-
-    return err == ERROR_SUCCESS;
-}
-
 // ****************************************************************************
 
 BOOL CopyTextToClipboardW(const wchar_t* text, int textLen, BOOL showEcho, HWND hEchoParent)
@@ -839,55 +689,27 @@ BOOL CopyAcpTextToClipboard(const char* bytes, int byteCount, BOOL showEcho, HWN
 
 // ****************************************************************************
 
-BOOL CopyAcpHTextToClipboard(HGLOBAL hGlobalBytes, int byteCount, BOOL showEcho, HWND hEchoParent)
+BOOL CopyAcpBytesToClipboard(const std::string& bytes)
 {
-    if (hGlobalBytes == NULL)
+    // The decoded text (CF_UNICODETEXT) is authoritative; the original ACP bytes (CF_TEXT)
+    // go along for byte-oriented consumers.
+    std::wstring text;
+    const Win32TextConversionResult conversion = Win32DecodeText(CP_ACP, bytes.data(), bytes.size(), text);
+    ClipboardResult result = conversion.Succeeded() ? gClipboard->Clear()
+                                                    : ClipboardResult::Error(conversion.Win32Error);
+    if (result.success)
     {
-        TRACE_E("hGlobalText == NULL");
-        return FALSE;
-    }
-
-    DWORD err = ERROR_SUCCESS;
-
-    if (OpenClipboard(NULL))
-    {
-        if (EmptyClipboard())
-        {
-            char* bytes = (char*)HANDLES(GlobalLock(hGlobalBytes));
-            if (bytes != NULL)
-            {
-                if (byteCount == -1)
-                    byteCount = lstrlenA(bytes);
-                err = AddAcpTextToClipboard(bytes, byteCount);
-                HANDLES(GlobalUnlock(hGlobalBytes));
-            }
-            else
-                err = GetLastError();
-
-            if (SetClipboardData(CF_TEXT, hGlobalBytes) == NULL) // then publish the original ACP bytes
-                err = GetLastError();
-        }
-        else
-            err = GetLastError();
-        CloseClipboard();
-
+        const ClipboardRawData entries[] = {
+            {CF_UNICODETEXT, text.c_str(), (text.size() + 1) * sizeof(wchar_t)},
+            {CF_TEXT, bytes.c_str(), bytes.size() + 1},
+        };
+        result = gClipboard->SetRawDataBatch(entries, _countof(entries));
         IdleRefreshStates = TRUE;  // on the next idle force a check of the status variables
         IdleCheckClipboard = TRUE; // also let it check the clipboard
     }
-    else
-    {
-        err = GetLastError();
-        TRACE_E("OpenClipboard() has failed!");
-    }
-
-    if (showEcho)
-    {
-        if (err != ERROR_SUCCESS)
-            gPrompter->ShowError(LoadStrW(IDS_COPYTOCLIPBOARD), GetErrorTextOwned(err).c_str());
-        else
-            gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_TEXTCOPIED));
-    }
-    return err == ERROR_SUCCESS;
+    if (!result.success)
+        TRACE_EW(L"CopyAcpBytesToClipboard failed. Error: " << GetErrorTextOwned(result.errorCode).c_str());
+    return result.success ? TRUE : FALSE;
 }
 
 //****************************************************************************
@@ -910,7 +732,7 @@ void WINAPI InternalGetDosName()
 {
     if (TransferFileData->DosName != NULL)
     {
-        TransferLen = lstrlenW(TransferFileData->DosName);
+        TransferLen = SalStrLen(TransferFileData->DosName);
         // wmemcpy: TransferLen came from lstrlenW so it counts CHARACTERS
         // (sally.h:321 says so), and both buffers are wchar_t. CopyMemory counts bytes, so
         // this copied half the DOS name into the panel column.
@@ -1014,15 +836,15 @@ void WINAPI InternalGetDate()
 {
     if ((TransferRowData & 0x00000001) == 0)
     {
-        if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
-            !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
+        if (!SalFileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
+            !SalFileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
             TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%s", LoadStrW(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
     }
-    TransferLen = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
+    TransferLen = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
     if (TransferLen < 0)
         TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%u.%u.%u", InternalColumnST.wDay, InternalColumnST.wMonth, InternalColumnST.wYear);
 }
@@ -1031,23 +853,20 @@ void WINAPI InternalGetDateOnlyForDisk()
 {
     if ((TransferRowData & 0x00000001) == 0)
     {
-        if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
-            !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
+        if (!SalFileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
+            !SalFileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
             TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%s", LoadStrW(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
     }
-    if (TransferIsDir == 2 /* UP-DIR */ &&
-        InternalColumnST.wYear == 1602 && InternalColumnST.wMonth == 1 && InternalColumnST.wDay == 1 &&
-        InternalColumnST.wHour == 0 && InternalColumnST.wMinute == 0 && InternalColumnST.wSecond == 0 &&
-        InternalColumnST.wMilliseconds == 0)
+    if (PaneIsBlankUpDirTime(TransferIsDir == 2 /* UP-DIR */, InternalColumnST))
     {
         TransferLen = 0;
         return;
     }
-    TransferLen = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
+    TransferLen = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
     if (TransferLen < 0)
         TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%u.%u.%u", InternalColumnST.wDay, InternalColumnST.wMonth, InternalColumnST.wYear);
 }
@@ -1056,15 +875,15 @@ void WINAPI InternalGetTime()
 {
     if ((TransferRowData & 0x00000001) == 0)
     {
-        if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
-            !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
+        if (!SalFileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
+            !SalFileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
             TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%s", LoadStrW(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
     }
-    TransferLen = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
+    TransferLen = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
     if (TransferLen < 0)
         TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%u:%02u:%02u", InternalColumnST.wHour, InternalColumnST.wMinute, InternalColumnST.wSecond);
 }
@@ -1073,47 +892,31 @@ void WINAPI InternalGetTimeOnlyForDisk()
 {
     if ((TransferRowData & 0x00000001) == 0)
     {
-        if (!FileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
-            !FileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
+        if (!SalFileTimeToLocalFileTime(&TransferFileData->LastWrite, &InternalColumnFT) ||
+            !SalFileTimeToSystemTime(&InternalColumnFT, &InternalColumnST))
         {
             TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%s", LoadStrW(IDS_INVALID_DATEORTIME));
             return;
         }
         TransferRowData |= 0x00000001;
     }
-    if (TransferIsDir == 2 /* UP-DIR */ &&
-        InternalColumnST.wYear == 1602 && InternalColumnST.wMonth == 1 && InternalColumnST.wDay == 1 &&
-        InternalColumnST.wHour == 0 && InternalColumnST.wMinute == 0 && InternalColumnST.wSecond == 0 &&
-        InternalColumnST.wMilliseconds == 0)
+    if (PaneIsBlankUpDirTime(TransferIsDir == 2 /* UP-DIR */, InternalColumnST))
     {
         TransferLen = 0;
         return;
     }
-    TransferLen = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
+    TransferLen = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &InternalColumnST, NULL, TransferBuffer, TRANSFER_BUFFER_MAX) - 1;
     if (TransferLen < 0)
         TransferLen = swprintf_s(TransferBuffer, TRANSFER_BUFFER_MAX, L"%u:%02u:%02u", InternalColumnST.wHour, InternalColumnST.wMinute, InternalColumnST.wSecond);
 }
 
 void WINAPI InternalGetAttr()
 {
-    TransferLen = 0;
-    // WARNING: if we want to display more attributes, we must rework GetAttrsStringW() and the DISPLAYED_ATTRIBUTES mask!!!
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_READONLY)
-        TransferBuffer[TransferLen++] = 'R';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_HIDDEN)
-        TransferBuffer[TransferLen++] = 'H';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_SYSTEM)
-        TransferBuffer[TransferLen++] = 'S';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_ARCHIVE)
-        TransferBuffer[TransferLen++] = 'A';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_TEMPORARY)
-        TransferBuffer[TransferLen++] = 'T';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_COMPRESSED)
-        TransferBuffer[TransferLen++] = 'C';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_ENCRYPTED)
-        TransferBuffer[TransferLen++] = 'E';
-    if (TransferFileData->Attr & FILE_ATTRIBUTE_OFFLINE)
-        TransferBuffer[TransferLen++] = 'O';
+    // the letters (common/PaneColumnText.h, shared with the Qt panes); more attributes need the
+    // DISPLAYED_ATTRIBUTES mask extended too
+    const std::wstring text = PaneAttrText(TransferFileData->Attr);
+    TransferLen = static_cast<int>(text.size());
+    wmemcpy(TransferBuffer, text.data(), text.size());
 }
 
 void WINAPI InternalGetDescr()
@@ -1284,8 +1087,8 @@ BOOL CSalamanderView::InsertStandardColumn(int index, DWORD id)
     {
         CColumn column;
         column.CustomData = 0;
-        lstrcpyW(column.Name, LoadStrW(item->NameResID));
-        lstrcpyW(column.Description, LoadStrW(item->DescResID));
+        SalStrCopy(column.Name, LoadStrW(item->NameResID));
+        SalStrCopy(column.Description, LoadStrW(item->DescResID));
         column.GetText = item->GetText;
         column.SupportSorting = item->SupportSorting;
         column.LeftAlignment = item->LeftAlignment;
@@ -1372,8 +1175,8 @@ BOOL CSalamanderView::SetColumnName(int index, const wchar_t* name,
     }
     else
     {
-        lstrcpynW(ViewColumns()[index].Name, name, COLUMN_NAME_MAX);
-        lstrcpynW(ViewColumns()[index].Description, description, COLUMN_DESCRIPTION_MAX);
+        SalStrCopyN(ViewColumns()[index].Name, name, COLUMN_NAME_MAX);
+        SalStrCopyN(ViewColumns()[index].Description, description, COLUMN_DESCRIPTION_MAX);
     }
     return TRUE;
 }

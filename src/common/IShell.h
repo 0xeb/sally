@@ -1,16 +1,43 @@
 ﻿// SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <functional>
 #include <string>
 #include <vector>
 #include <cstdint>
-#include <windows.h>
+#include "SalWinTypes.h"
+#ifdef _WIN32
 #include <shellapi.h>
 #include <shlobj.h>
+#else
+#define FO_MOVE 0x0001
+#define FO_COPY 0x0002
+#define FO_DELETE 0x0003
+#define FO_RENAME 0x0004
+#define FOF_SILENT 0x0004
+#define FOF_NOCONFIRMATION 0x0010
+#define FOF_ALLOWUNDO 0x0040
+#define FOF_FILESONLY 0x0080
+#define FOF_NOCONFIRMMKDIR 0x0200
+#define FOF_NOERRORUI 0x0400
+#define FOF_NORECURSION 0x1000
+struct _ITEMIDLIST;
+typedef const _ITEMIDLIST* LPCITEMIDLIST;
+#ifndef SAL_SHFILEINFOW_DEFINED
+#define SAL_SHFILEINFOW_DEFINED
+typedef struct _SHFILEINFOW
+{
+    HICON hIcon;
+    int iIcon;
+    DWORD dwAttributes;
+    wchar_t szDisplayName[MAX_PATH];
+    wchar_t szTypeName[80];
+} SHFILEINFOW;
+#endif
+#endif
 
-// Result of shell operations
 struct ShellResult
 {
     bool success;
@@ -20,7 +47,6 @@ struct ShellResult
     static ShellResult Error(DWORD err) { return {false, err}; }
 };
 
-// File operation type for SHFileOperation
 enum class ShellFileOp
 {
     Move = FO_MOVE,
@@ -29,7 +55,6 @@ enum class ShellFileOp
     Rename = FO_RENAME
 };
 
-// Flags for file operations
 enum ShellFileOpFlags : DWORD
 {
     OpNoConfirmation = FOF_NOCONFIRMATION,
@@ -41,26 +66,25 @@ enum ShellFileOpFlags : DWORD
     OpNoConfirmMkDir = FOF_NOCONFIRMMKDIR
 };
 
-// Result of ShellExecute
 struct ShellExecResult
 {
     bool success;
-    HINSTANCE hInstance;  // > 32 on success
+    HINSTANCE hInstance;
     DWORD errorCode;
 
     static ShellExecResult Ok(HINSTANCE h) { return {true, h, ERROR_SUCCESS}; }
     static ShellExecResult Error(DWORD err) { return {false, nullptr, err}; }
 };
 
-// Options for ShellExecute
 struct ShellExecInfo
 {
-    const wchar_t* file;         // File to execute
-    const wchar_t* parameters;   // Command line parameters (optional)
-    const wchar_t* verb;         // Operation: "open", "edit", "print", etc. (optional)
-    const wchar_t* directory;    // Working directory (optional)
-    int showCommand;             // SW_SHOW, SW_HIDE, etc.
-    HWND hwnd;                   // Parent window for error dialogs
+    const wchar_t* file;
+    const wchar_t* parameters;
+    const wchar_t* verb;
+    const wchar_t* directory;
+    int showCommand;
+    HWND hwnd;
+    bool noErrorUi;
 
     ShellExecInfo()
         : file(nullptr)
@@ -69,8 +93,16 @@ struct ShellExecInfo
         , directory(nullptr)
         , showCommand(SW_SHOWNORMAL)
         , hwnd(nullptr)
+        , noErrorUi(false)
     {
     }
+};
+
+struct ShortcutInfo
+{
+    std::wstring target;
+    std::wstring rawTarget;
+    std::wstring itemName;
 };
 
 struct FolderPickerOptions
@@ -79,17 +111,9 @@ struct FolderPickerOptions
     const wchar_t* title = nullptr;
     const wchar_t* instruction = nullptr;
     const wchar_t* initialDirectory = nullptr;
-    // Start the picker AT Network (the drive bar's Network Neighborhood button). It biases where
-    // the dialog opens; it does not restrict what the user may pick. The BIF_RETURNONLYFSDIRS
-    // browse tree it replaces was ROOTED at Network so navigating out was impossible, and an
-    // IFileOpenDialog cannot be rooted that way - rejecting a non-UNC choice afterwards only made
-    // the Select button behave like Cancel, with nothing shown. Every caller navigates the panel
-    // to whatever comes back, and a local path is perfectly valid there.
     bool networkOnly = false;
 };
 
-// Abstract interface for shell operations
-// Enables mocking for tests and centralized shell interaction
 struct ShellUndoState
 {
     bool available = false;
@@ -101,75 +125,73 @@ class IShell
 public:
     virtual ~IShell() = default;
 
-    // Execute a file/URL using shell
     virtual ShellExecResult Execute(const ShellExecInfo& info) = 0;
 
-    // Perform file operations with typed shell items. Semantic paths stay dynamically owned;
-    // the adapter creates the shell items and owns all COM lifetimes.
     virtual ShellResult FileOperation(ShellFileOp operation,
                                       const std::vector<std::wstring>& sourcePaths,
                                       const std::wstring& destPath,
                                       DWORD flags,
                                       HWND hwnd = nullptr) = 0;
 
-    // Get file info (icon, type name, etc.)
     virtual ShellResult GetFileInfo(const wchar_t* path,
                                     DWORD attributes,
                                     SHFILEINFOW& info,
                                     UINT flags) = 0;
 
-    // Pick a filesystem folder with IFileDialog/IShellItem. The selected value is published only
-    // after the shell returns a complete filesystem path.
     virtual ShellResult PickFolder(const FolderPickerOptions& options,
                                    std::wstring& selectedPath) = 0;
 
-    // Resolve a KNOWNFOLDERID into its dynamically allocated filesystem path. The default keeps
-    // existing test/fake shells source-compatible; the Win32 adapter loads the Vista API at
-    // runtime so this interface does not raise Sally's minimum-OS import floor.
     virtual ShellResult GetKnownFolderPath(const GUID& folderId, std::wstring& path)
     { (void)folderId; (void)path; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 
-    // Resolves a shell item identifier to its exact filesystem path. The owner is
-    // dynamic because PIDLs can identify paths beyond the legacy MAX_PATH contract.
     virtual ShellResult GetFileSystemPathFromIdList(LPCITEMIDLIST itemId, std::wstring& path)
     { (void)itemId; (void)path; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 
-    // Open a legacy CSIDL namespace folder, including non-filesystem locations.
-    // Native dispatch suppresses its error UI; the caller owns error reporting.
     virtual ShellResult OpenSpecialFolder(int folderId, HWND owner)
     { (void)folderId; (void)owner; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 
-    // Prefer selecting the named child; otherwise retain the legacy fallback of
-    // opening the folder itself. An empty/null item just opens the folder.
     virtual ShellResult OpenFolderAndSelectItem(const wchar_t* directory, const wchar_t* item, HWND owner)
     { (void)directory; (void)item; (void)owner; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 
-    // Move files/dirs to the Recycle Bin. Silent (no shell UI/confirm);
-    // the caller owns confirmation and error display. parentWnd parents any
-    // shell-internal window (the worker passes its CShellExecuteWnd).
-    // On failure errorCode may be a shell DE_* code (0x71-0x88) rather than a
-    // Win32 error - display-only; do not feed it to FormatMessage-style APIs.
-    // A user abort maps to ERROR_CANCELLED.
-    // Default fails with CALL_NOT_IMPLEMENTED so mocks need not override.
     virtual ShellResult MoveToRecycleBin(const std::vector<std::wstring>& paths,
                                          HWND parentWnd = NULL)
     { (void)paths; (void)parentWnd; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 
-    // Undoes the last operation of the shell's undo history (the Desktop background menu's
-    // "undo" command) if 'decide' approves. The menu is built once: 'decide' receives what it
-    // offers (available, and Windows' own caption such as "Undo Delete"), also when there is
-    // nothing to undo, and returns whether to run it. The shell undoes its newest entry when the
-    // command runs, which another program may have changed while 'decide' waited. UI STA only: the Windows adapter retains a
-    // windowed view until ReleaseShellUndoState.
+    virtual void NotifyDirectoryChanged(const wchar_t* path) { (void)path; }
+
+    virtual ShellResult ReadShortcut(const wchar_t* shortcutPath, ShortcutInfo& info)
+    { (void)shortcutPath; info = ShortcutInfo(); return ShellResult::Error(ERROR_NOT_SUPPORTED); }
+
+    virtual ShellResult ResolveShortcut(const wchar_t* shortcutPath, HWND owner, ShortcutInfo& info)
+    { (void)shortcutPath; (void)owner; info = ShortcutInfo(); return ShellResult::Error(ERROR_NOT_SUPPORTED); }
+
+    virtual ShellResult GetShellUndoState(HWND owner, ShellUndoState& state)
+    { (void)owner; state = {}; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
+
+    virtual ShellResult UndoLastShellOperation(HWND owner)
+    { (void)owner; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
+
     virtual ShellResult UndoLastShellOperation(HWND owner, const std::function<bool(const ShellUndoState&)>& decide)
     { (void)owner; (void)decide; return ShellResult::Error(ERROR_CALL_NOT_IMPLEMENTED); }
 
-    // Release windowed COM resources before the UI thread calls OleUninitialize.
     virtual void ReleaseShellUndoState() {}
 };
 
-// Global shell interface - default is Win32 implementation
 extern IShell* gShell;
 
-// Returns the default Win32 implementation
+inline ShellExecResult SalShellExecute(HWND hwnd, const wchar_t* verb, const wchar_t* file,
+                                       const wchar_t* parameters = nullptr, const wchar_t* directory = nullptr,
+                                       int showCommand = SW_SHOWNORMAL, bool noErrorUi = false)
+{
+    ShellExecInfo info;
+    info.hwnd = hwnd;
+    info.verb = verb;
+    info.file = file;
+    info.parameters = parameters;
+    info.directory = directory;
+    info.showCommand = showCommand;
+    info.noErrorUi = noErrorUi;
+    return gShell->Execute(info);
+}
+
 IShell* GetWin32Shell();

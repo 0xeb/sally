@@ -360,14 +360,12 @@ void ProbeFrameMetadataDetails(IWICBitmapFrameDecode* frame,
         TryAppendMetadataQuery(reader.Get(), query.Name, query.Query, details);
 }
 
-// Appends the comment blocks a metadata reader exposes. WIC puts JPEG and PNG comments on the
-// frame and GIF comment extensions on the container.
 void AppendComments(IWICMetadataQueryReader* reader, std::wstring& comment)
 {
     const wchar_t* const queries[] = {
-        L"/com/TextEntry",        // JPEG COM
-        L"/commentext/TextEntry", // GIF comment extension
-        L"/tEXt/{str=Comment}",   // PNG
+        L"/com/TextEntry",
+        L"/commentext/TextEntry",
+        L"/tEXt/{str=Comment}",
         L"/tEXt/{str=Description}",
         L"/iTXt/TextEntry",
     };
@@ -445,7 +443,6 @@ void ProbeGifFrameMetadata(IWICBitmapFrameDecode* frame, ImageFrameInfo& info)
         info.OffsetTop = top;
 }
 
-// The GIF logical screen (the canvas frames are placed on).
 void ProbeGifCanvas(IWICBitmapDecoder* decoder, ImageMetadata& metadata)
 {
     Microsoft::WRL::ComPtr<IWICMetadataQueryReader> reader;
@@ -463,17 +460,12 @@ void ProbeGifCanvas(IWICBitmapDecoder* decoder, ImageMetadata& metadata)
         AppendComments(reader.Get(), metadata.Frames[0].Comment);
 }
 
-
-// ---------------------------------------------------------------------------------------------
-// EXIF enumeration
-
 struct ExifTagName
 {
     uint16_t Tag;
     const wchar_t* Name;
 };
 
-// TIFF 6.0, EXIF 2.32 and GPS tags (names as in the EXIF specification).
 const ExifTagName ExifTagNames[] = {
     {0x0001, L"InteroperabilityIndex"}, {0x0002, L"InteroperabilityVersion"},
     {0x00FE, L"NewSubfileType"}, {0x0100, L"ImageWidth"}, {0x0101, L"ImageLength"},
@@ -544,7 +536,6 @@ std::wstring ExifTagDisplayName(const std::wstring& group, uint16_t tag)
     return text;
 }
 
-// "/{ushort=271}" -> 271.
 bool ParseExifTagQuery(const std::wstring& item, uint16_t& tag)
 {
     const std::size_t equals = item.find(L"ushort=");
@@ -559,7 +550,6 @@ bool ParseExifTagQuery(const std::wstring& item, uint16_t& tag)
 
 std::wstring FormatRational(uint64_t packed, bool isSigned)
 {
-    // WIC packs EXIF rationals with the numerator in the low DWORD and the denominator in the high.
     const uint32_t numerator = static_cast<uint32_t>(packed & 0xFFFFFFFFull);
     const uint32_t denominator = static_cast<uint32_t>(packed >> 32);
     std::wstring text = isSigned ? std::to_wstring(static_cast<int32_t>(numerator)) : std::to_wstring(numerator);
@@ -576,14 +566,12 @@ std::wstring FormatExifBytes(uint16_t tag, const BYTE* bytes, ULONG count)
     if (bytes == nullptr || count == 0)
         return std::wstring();
 
-    // XPTitle..XPSubject: UTF-16LE text.
     if (tag >= 0x9C9B && tag <= 0x9C9F)
     {
         std::wstring text(reinterpret_cast<const wchar_t*>(bytes), count / sizeof(wchar_t));
         TrimMetadataValue(text);
         return text;
     }
-    // UserComment: an 8-byte character code, then the text.
     if (tag == 0x9286 && count > 8)
     {
         if (memcmp(bytes, "UNICODE\0", 8) == 0)
@@ -601,7 +589,6 @@ std::wstring FormatExifBytes(uint16_t tag, const BYTE* bytes, ULONG count)
             return text;
         }
     }
-    // Version tags ("0232") and other short printable runs.
     bool printable = count <= 64;
     for (ULONG i = 0; printable && i < count; ++i)
         printable = bytes[i] == 0 || (bytes[i] >= 0x20 && bytes[i] < 0x7F);
@@ -735,7 +722,6 @@ void CollectExifTags(IWICMetadataQueryReader* reader, const wchar_t* group, std:
     }
 }
 
-// The IFD tree of a JPEG (APP1) or TIFF frame.
 void ProbeFrameExif(IWICBitmapFrameDecode* frame, std::vector<ImageExifEntry>& entries)
 {
     Microsoft::WRL::ComPtr<IWICMetadataQueryReader> reader;
@@ -872,8 +858,6 @@ bool SourceIsSmallerThanFrame(IWICBitmapSource* source, const ImageFrameInfo& fr
     return sourcePixels > 0 && sourcePixels < framePixels;
 }
 
-// The source's own pixels when it is a palette image of at most 8 bits per pixel; on any failure
-// 'indices' stays empty (the pipette then shows the colour only).
 void ReadPaletteIndices(IWICBitmapSource* source, uint32_t width, uint32_t height, std::vector<uint8_t>& indices)
 {
     indices.clear();
@@ -979,7 +963,6 @@ DecodeFrameResult DecodeBitmapSourceToBgra(IWICImagingFactory* factory,
         return result;
     }
 
-    // Large images are copied in bands, so the load can show progress and stop when cancelled.
     const uint32_t bandRows = DecodeBandRows(result.Surface.Stride, height);
     for (uint32_t top = 0; top < height; top += bandRows)
     {
@@ -994,9 +977,9 @@ DecodeFrameResult DecodeBitmapSourceToBgra(IWICImagingFactory* factory,
             return result;
         }
         if (rows == height)
-            break; // one band: nothing to report
+            break;
         if (IsCanceled(cancellation))
-            break; // reported below
+            break;
         if (options.Progress)
             options.Progress(static_cast<uint32_t>((static_cast<uint64_t>(top + rows) * 100u) / height));
     }
@@ -1236,7 +1219,7 @@ ImageError MakeSaveError(HRESULT hr, const wchar_t* message)
     return MakeError(ImageErrorCode::SaveFailed, hr, message);
 }
 
-} // namespace
+}
 
 ImageError ImageError::Ok()
 {
@@ -1710,7 +1693,6 @@ std::wstring DecodeCommentBytes(const char* bytes)
     const unsigned char* const begin = reinterpret_cast<const unsigned char*>(bytes);
     const size_t length = strnlen(bytes, 1u << 20);
 
-    // Strict UTF-8 (no overlong forms, surrogates or values past U+10FFFF).
     bool utf8 = true;
     for (size_t i = 0; i < length && utf8;)
     {
@@ -1760,7 +1742,6 @@ std::wstring DecodeCommentBytes(const char* bytes)
     if (utf8)
         return text;
 
-    // ISO 8859-1: each byte is its own code point.
     text.assign(begin, begin + length);
     return text;
 }
@@ -1830,7 +1811,7 @@ RECT ClipToCanvas(const ImageSurface& canvas, int left, int top, uint32_t width,
     return rect;
 }
 
-} // namespace
+}
 
 void ComposeAnimationFrame(AnimationCanvas& canvas, const ImageSurface& frame, int left, int top, uint8_t disposal)
 {
@@ -1838,7 +1819,6 @@ void ComposeAnimationFrame(AnimationCanvas& canvas, const ImageSurface& frame, i
     if (target.Pixels.empty())
         return;
 
-    // The previous frame's disposal first.
     if (canvas.HasFrame && (canvas.LastDisposal == 2 || canvas.LastDisposal == 3))
     {
         const RECT& r = canvas.LastFrameRect;
@@ -1930,8 +1910,6 @@ OpenDocumentResult ImageEngine::OpenPath(const wchar_t* path,
     }
 
     Microsoft::WRL::ComPtr<IWICBitmapDecoder> decoder;
-    // Callers pass plain paths (the panel's thumbnail requests among them); the "\\?\" form opens
-    // a file at any length, whether or not Windows has long paths turned on.
     const std::wstring openPath = Sally::ToExtendedLengthPath(path);
     HRESULT hr = m_factory->CreateDecoderFromFilename(openPath.c_str(), nullptr, GENERIC_READ,
                                                       WICDecodeMetadataCacheOnDemand,
@@ -2037,7 +2015,7 @@ OpenDocumentResult ImageEngine::OpenDecoder(Microsoft::WRL::ComPtr<IWICBitmapDec
     }
     if (IsEqualGUID(metadata.ContainerFormat, GUID_ContainerFormatGif))
         ProbeGifCanvas(decoder.Get(), metadata);
-    metadata.Exif = metadata.Frames[0].Exif; // the first page's, for callers that show one set
+    metadata.Exif = metadata.Frames[0].Exif;
 
     result.Document.reset(new ImageDocument(m_factory, decoder, std::move(metadata)));
     result.Error = ImageError::Ok();
@@ -2319,4 +2297,4 @@ SaveImageResult ImageEngine::EncodeSurface(const ImageSurface& surface, IStream*
     return result;
 }
 
-} // namespace pictview
+}

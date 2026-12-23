@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// The update's file operations on the real file system, with long paths.
-
 #pragma once
 
 #include "update/UpdateFiles.h"
@@ -25,4 +23,4 @@ public:
     bool ReadText(const std::wstring& path, std::string& utf8, DWORD& error) override;
 };
 
-} // namespace Sally::Update
+}

@@ -33,7 +33,7 @@
 #ifndef SSZIP
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "dialogs.h"
 #else //SSZIP
 #include "sszip/dialogs.h"
@@ -47,16 +47,9 @@
 
 void* LoadRCData(int id, DWORD& size)
 {
-    HRSRC hRsrc = FindResource(DLLInstance, MAKEINTRESOURCE(id), RT_RCDATA);
-    if (hRsrc)
-    {
-        void* data = LoadResource(DLLInstance, hRsrc);
-        if (data)
-        {
-            size = SizeofResource(DLLInstance, hRsrc);
-            return data;
-        }
-    }
+    const void* data = NULL;
+    if (gModuleLoader->GetResourceData(DLLInstance, MAKEINTRESOURCE(id), RT_RCDATA, data, size))
+        return (void*)data;
     return NULL;
 }
 
@@ -164,7 +157,7 @@ int CZipPack::PackNormal(SalEnumSelection2 next, void* param)
                 if (ErrorID || UserBreak || NothingToDo)
                 {
                     CloseCFile(TempFile);
-                    DeleteFileW(TempName.c_str());
+                    gFileSystem->DeleteFile(TempName.c_str());
                 }
                 else
                 {
@@ -178,14 +171,14 @@ int CZipPack::PackNormal(SalEnumSelection2 next, void* param)
 
                     if (Config.TimeToNewestFile &&
                         NewestFileTime.dwLowDateTime != 0 && NewestFileTime.dwHighDateTime != 0)
-                        SetFileTime(TempFile->File, NULL, NULL, &NewestFileTime);
+                        gFileSystem->SetHandleFileTime(TempFile->File, NULL, NULL, &NewestFileTime);
 
                     CloseCFile(TempFile);
                     SalamanderGeneral->ClearReadOnlyAttr(ZipName.c_str());
-                    if (!DeleteFileW(ZipName.c_str()) ||
-                        !MoveFileW(TempName.c_str(), ZipName.c_str()))
+                    if (!gFileSystem->DeleteFile(ZipName.c_str()).success ||
+                        !gFileSystem->MoveFile(TempName.c_str(), ZipName.c_str()).success)
                         ErrorID = IDS_ERRRESTORE;
-                    SetFileAttributesW(ZipName.c_str(), ZipAttr | FILE_ATTRIBUTE_ARCHIVE);
+                    gFileSystem->SetFileAttributes(ZipName.c_str(), ZipAttr | FILE_ATTRIBUTE_ARCHIVE);
                 }
             }
             else
@@ -194,13 +187,13 @@ int CZipPack::PackNormal(SalEnumSelection2 next, void* param)
                 {
                     CloseCFile(ZipFile);
                     ZipFile = NULL;
-                    DeleteFileW(ZipName.c_str());
+                    gFileSystem->DeleteFile(ZipName.c_str());
                 }
                 else
                 {
                     if (Config.TimeToNewestFile &&
                         NewestFileTime.dwLowDateTime != 0 && NewestFileTime.dwHighDateTime != 0)
-                        SetFileTime(ZipFile->File, NULL, NULL, &NewestFileTime);
+                        gFileSystem->SetHandleFileTime(ZipFile->File, NULL, NULL, &NewestFileTime);
                 }
             }
             if (Move && !ErrorID && !UserBreak)
@@ -385,7 +378,7 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
                                         const std::wstring name = TempFile->FileName;
                                         CloseCFile(TempFile);
                                         TempFile = NULL;
-                                        MoveFileW(name.c_str(), ZipName.c_str());
+                                        gFileSystem->MoveFile(name.c_str(), ZipName.c_str());
                                     }
                                 }
                             }
@@ -421,7 +414,7 @@ int CZipPack::PackMultiVol(SalEnumSelection2 next, void* param)
             CloseCFile(TempFile);
         }
         if (ErrorID || UserBreak || NothingToDo)
-            DeleteFileW(TempName.c_str());
+            gFileSystem->DeleteFile(TempName.c_str());
     }
     Salamander->CloseProgressDialog();
     return ErrorID;
@@ -502,7 +495,7 @@ int CZipPack::PackSelfExtract(SalEnumSelection2 next, void* param)
         }
         if (ErrorID || UserBreak || NothingToDo)
         {
-            DeleteFileW(ZipName.c_str());
+            gFileSystem->DeleteFile(ZipName.c_str());
         }
     }
     Salamander->CloseProgressDialog();
@@ -621,9 +614,9 @@ int CZipPack::ExportLocalHeader(CFileInfo* fileInfo, char* buffer)
     //localHeader->VersionExtr |= HS_FAT << 8;
     localHeader->Method = fileInfo->Method;
     localHeader->Flag = fileInfo->Flag;
-    FileTimeToLocalFileTime(&fileInfo->LastWrite, &ft);
+    SalFileTimeToLocalFileTime(&fileInfo->LastWrite, &ft);
     //Y2K
-    if (FileTimeToSystemTime(&ft, &st))
+    if (SalFileTimeToSystemTime(&ft, &st))
         if (st.wYear > MaxZipTime.wYear ||
             st.wYear == MaxZipTime.wYear &&
                 st.wMonth == MaxZipTime.wMonth &&
@@ -639,8 +632,8 @@ int CZipPack::ExportLocalHeader(CFileInfo* fileInfo, char* buffer)
         }
     else
         st = MaxZipTime;
-    SystemTimeToFileTime(&st, &ft);
-    FileTimeToDosDateTime(&ft, (unsigned short*)&localHeader->Date,
+    SalSystemTimeToFileTime(&st, &ft);
+    SalFileTimeToDosDateTime(&ft, (unsigned short*)&localHeader->Date,
                           (unsigned short*)&localHeader->Time);
     localHeader->Crc = fileInfo->Crc;
     int Zip64Size = 0;
@@ -740,9 +733,9 @@ int CZipPack::WriteCentralHeader(CFileInfo* fileInfo, char* buffer, BOOL first, 
     //centralHeader->VersionExtr |= HS_FAT << 8;
     centralHeader->Flag = fileInfo->Flag;
     centralHeader->Method = fileInfo->Method;
-    FileTimeToLocalFileTime(&fileInfo->LastWrite, &ft);
+    SalFileTimeToLocalFileTime(&fileInfo->LastWrite, &ft);
     //Y2K
-    if (FileTimeToSystemTime(&ft, &st))
+    if (SalFileTimeToSystemTime(&ft, &st))
         if (st.wYear > MaxZipTime.wYear ||
             st.wYear == MaxZipTime.wYear &&
                 st.wMonth == MaxZipTime.wMonth &&
@@ -758,8 +751,8 @@ int CZipPack::WriteCentralHeader(CFileInfo* fileInfo, char* buffer, BOOL first, 
         }
     else
         st = MaxZipTime;
-    SystemTimeToFileTime(&st, &ft);
-    FileTimeToDosDateTime(&ft, (unsigned short*)&centralHeader->Date,
+    SalSystemTimeToFileTime(&st, &ft);
+    SalFileTimeToDosDateTime(&ft, (unsigned short*)&centralHeader->Date,
                           (unsigned short*)&centralHeader->Time);
     centralHeader->Crc = fileInfo->Crc;
     if (fileInfo->Size < 0xFFFFFFFF)
@@ -888,7 +881,7 @@ int CZipPack::ExportName(char* name, CFileInfo* fileInfo)
 int CZipPack::CreateTempFile()
 {
     CALL_STACK_MESSAGE1("CZipPack::CreateTempFile()");
-    const size_t slash = ZipName.find_last_of(L'\\');
+    const size_t slash = ZipName.find_last_of(L"\\/"); // the platform's separator too (the archive's own path)
     const std::wstring path = slash != std::wstring::npos ? ZipName.substr(0, slash) : std::wstring();
     DWORD lastError; //value returned by GetLastError()
     int ret;
@@ -919,7 +912,7 @@ int CZipPack::CreateTempFile()
             }
         }
         if (created)
-            DeleteFileW(tempNameW.c_str());
+            gFileSystem->DeleteFile(tempNameW.c_str());
         ret = ProcessError(IDS_ERRTEMP, lastError, TempName.c_str(), PE_NOSKIP, NULL);
         if (ret != ERR_RETRY)
         {
@@ -932,11 +925,7 @@ int CZipPack::CreateTempFile()
 void CZipPack::NTFSCompressFile(HANDLE file)
 {
     CALL_STACK_MESSAGE1("CZipPack::NTFSCompressFile()");
-    USHORT state = COMPRESSION_FORMAT_DEFAULT;
-    ULONG length;
-
-    DeviceIoControl(file, FSCTL_SET_COMPRESSION, &state,
-                    sizeof(USHORT), NULL, 0, &length, FALSE);
+    gFileSystem->SetHandleCompression(file, true); // COMPRESSION_FORMAT_DEFAULT; best effort as before
 }
 
 int CZipPack::EnumFiles2(SalEnumSelection2 next, void* param)
@@ -983,7 +972,7 @@ int CZipPack::EnumFiles2(SalEnumSelection2 next, void* param)
         memcpy(newFile->Name, ArchiveSourcePrefix.data(), static_cast<size_t>(SourceLen));
         newFile->Name[SourceLen] = '\0';
         *(newFile->Name + SourceLen) = '\\';
-        lstrcpyA(newFile->Name + SourceLen + 1, nextName.c_str());
+        SalStrCopy(newFile->Name + SourceLen + 1, nextName.c_str());
         newFile->IsDir = isDir ? true : false;
         newFile->Size = size;
         newFile->Action = AF_ADD;
@@ -1086,7 +1075,7 @@ int CZipPack::MatchFiles(int& count)
     }
     if (RootLen)
     {
-        lstrcpyA(destNameBuf, ZipRoot);
+        SalStrCopy(destNameBuf, ZipRoot);
         *(destNameBuf + RootLen) = '\\';
         destName = destNameBuf + RootLen + 1;
     }
@@ -1162,7 +1151,7 @@ int CZipPack::MatchFiles(int& count)
                 if (!Unix || next->Action != AF_NOADD)
                     continue;
             }
-            lstrcpyA(destName, next->Name + SourceLen + 1);
+            SalStrCopy(destName, next->Name + SourceLen + 1);
             destLen = RootLen + next->NameLen - SourceLen - (RootLen ? 0 : 1);
             if (next->Action == AF_NOADD && next->IsDir) // this may already apply to directories; files are skipped above
                 if (Move)
@@ -1219,7 +1208,7 @@ int CZipPack::MatchFiles(int& count)
                             if (!archiveEntry.empty())
                             {
                                 const std::wstring attr1 = GetInfo(&file.LastWrite, file.Size);
-                                GetFileTime(sourFile->File, NULL, NULL, &ft);
+                                gFileSystem->GetHandleFileTime(sourFile->File, NULL, NULL, &ft);
                                 const std::wstring attr2 = GetInfo(&ft, sourFile->Size);
                                 switch (SalamanderGeneral->DialogOverwrite(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_YESALLSKIPCANCEL,
                                                                            archiveEntry.c_str(), attr1.c_str(), next->LocalPath.c_str(), attr2.c_str()))
@@ -1270,7 +1259,7 @@ int CZipPack::MatchFiles(int& count)
                             errorID = IDS_LOWMEM;
                             break;
                         }
-                        lstrcpyA(newFile->Name, inZip);
+                        SalStrCopy(newFile->Name, inZip);
                         MatchedTotalSize += CQuadWord().SetUI64(newFile->CompSize);
                         DelFiles.Add(newFile);
 
@@ -1471,10 +1460,10 @@ int CZipPack::PackFiles()
         }
         if (RootLen)
         {
-            lstrcpyA(file.Name, ZipRoot);
+            SalStrCopy(file.Name, ZipRoot);
             *(file.Name + RootLen) = '\\';
         }
-        lstrcpyA(file.Name + RootLen + (RootLen ? 1 : 0), next->Name + SourceLen + 1);
+        SalStrCopy(file.Name + RootLen + (RootLen ? 1 : 0), next->Name + SourceLen + 1);
         if (next->IsDir)
         {
             ret = GetDirInfo(next->LocalPath.c_str(), &next->FileAttr, &next->LastWrite);
@@ -1558,7 +1547,7 @@ int CZipPack::PackFiles()
                 break;
             }
             file.FileAttr = next->FileAttr = SalamanderGeneral->SalGetFileAttributes(next->LocalPath.c_str()) & FILE_ATTTRIBUTE_MASK;
-            GetFileTime(SourFile->File, NULL, NULL, &file.LastWrite);
+            gFileSystem->GetHandleFileTime(SourFile->File, NULL, NULL, &file.LastWrite);
             next->LastWrite = file.LastWrite;
             file.IsDir = next->IsDir;
             file.InterAttr = 0;
@@ -1599,8 +1588,8 @@ int CZipPack::PackFiles()
                         next->Flag |= SLOW;
                     }
                     file.Flag = next->Flag;
-                    FileTimeToLocalFileTime(&file.LastWrite, &ft);
-                    FileTimeToDosDateTime(&ft, &date, &time);
+                    SalFileTimeToLocalFileTime(&file.LastWrite, &ft);
+                    SalFileTimeToDosDateTime(&ft, &date, &time);
                     check = time;
                     CryptHeader(Options.Password, encHeader.header, check, Keys);
                     encHeaderSize = ENCRYPT_HEADER_SIZE;
@@ -1924,7 +1913,7 @@ int CZipPack::FinishPack(int reason)
         {
             if (!Flush(TempFile, TempFile->OutputBuffer, TempFile->BufferPosition, NULL))
             {
-                SetEndOfFile(TempFile->File);
+                gFileSystem->SetHandleEnd(TempFile->File);
             }
             else
                 errorID = IDS_NODISPLAY;
@@ -1942,7 +1931,7 @@ int CZipPack::GetDirInfo(const wchar_t* name, DWORD* attr, FILETIME* lastWrite)
 
     while (1)
     {
-        search = FindFirstFileW(name, &data);
+        search = gFileSystem->FindFirstFile(name, &data);
         if (search == INVALID_HANDLE_VALUE)
         {
             ret = ProcessError(IDS_ERRACCESDIR, GetLastError(), name, 0, &SkipAllIOErrors);
@@ -1953,7 +1942,7 @@ int CZipPack::GetDirInfo(const wchar_t* name, DWORD* attr, FILETIME* lastWrite)
         {
             *attr = data.dwFileAttributes;
             *lastWrite = data.ftLastWriteTime;
-            FindClose(search);
+            gFileSystem->CloseFind(search);
             return 0;
         }
     }
@@ -1971,7 +1960,7 @@ int CZipPack::IsDirectoryEmpty(const wchar_t* name)
     if (!pattern.empty() && pattern.back() != L'\\')
         pattern.push_back(L'\\');
     pattern += L"*.*";
-    search = FindFirstFileW(pattern.c_str(), &data);
+    search = gFileSystem->FindFirstFile(pattern.c_str(), &data);
     if (search == INVALID_HANDLE_VALUE)
     {
         ProcessError(IDS_ERRACCESDIR, GetLastError(), name, PE_NORETRY | PE_NOSKIP, NULL);
@@ -1985,14 +1974,14 @@ int CZipPack::IsDirectoryEmpty(const wchar_t* name)
             ret = FALSE;
             break;
         }
-    } while (FindNextFileW(search, &data));
+    } while (gFileSystem->FindNextFile(search, &data));
     if (ret) // treat any error as if directory is empty
     {
         lastError = GetLastError();
         if (lastError != ERROR_NO_MORE_FILES)
             ProcessError(IDS_ERRACCESDIR, lastError, name, PE_NORETRY | PE_NOSKIP, NULL);
     }
-    FindClose(search);
+    gFileSystem->CloseFind(search);
     return ret;
 }
 
@@ -2031,7 +2020,7 @@ int CZipPack::CleanUpSource()
         if (next->Action != AF_ADD && next->Action != AF_OVERWRITE || next->IsDir)
             continue;
         SalamanderGeneral->ClearReadOnlyAttr(next->LocalPath.c_str());
-        DeleteFileW(next->LocalPath.c_str());
+        gFileSystem->DeleteFile(next->LocalPath.c_str());
     }
     //remove directories
     //sort directories by level
@@ -2053,7 +2042,7 @@ int CZipPack::CleanUpSource()
             for (const std::wstring& directory : table[level])
             {
                 SalamanderGeneral->ClearReadOnlyAttr(directory.c_str());
-                if (!RemoveDirectoryW(directory.c_str()))
+                if (!gFileSystem->RemoveDirectory(directory.c_str()).success)
                     TRACE_I("error on RemoveDirectory " << GetLastError());
             }
         }
@@ -2141,7 +2130,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
     const wchar_t* text;
     int flags;
     bool retry;
-    const size_t zipSlash = ZipName.find_last_of(L'\\');
+    const size_t zipSlash = ZipName.find_last_of(L"\\/"); // the platform's separator too (the archive's own path)
     const std::wstring zipPath = zipSlash != std::wstring::npos
                                     ? ZipName.substr(0, zipSlash)
                                     : std::wstring();
@@ -2282,7 +2271,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
                 {
                     if (OverwriteAll)
                         overwrite = true;
-                    TempFile->File = CreateFileW(TempName.c_str(), GENERIC_WRITE, /*FILE_SHARE_READ*/ 0, NULL,
+                    TempFile->File = gFileSystem->CreateFile(TempName.c_str(), GENERIC_WRITE, /*FILE_SHARE_READ*/ 0, NULL,
                                                 overwrite ? CREATE_ALWAYS : CREATE_NEW,
                                                 FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
                     if (TempFile->File != INVALID_HANDLE_VALUE)
@@ -2308,7 +2297,7 @@ int CZipPack::CreateNextFile(bool firstSfxDisk)
                         {
                             FILETIME ft;
 
-                            GetFileTime(file->File, NULL, NULL, &ft);
+                            gFileSystem->GetHandleFileTime(file->File, NULL, NULL, &ft);
                             const std::wstring attr = GetInfo(&ft, file->Size);
                             switch (OverwriteDialog(SalamanderGeneral->GetMsgBoxParent(), TempName.c_str(), attr.c_str()))
                             {
@@ -2590,11 +2579,11 @@ int CZipPack::WriteSfxExecutable(const wchar_t* sfxFile, const char* sfxPackage,
     //compute data offset
     ArchiveHeaderOffs = (unsigned)TempFile->Size;
     ArchiveDataOffs = ArchiveHeaderOffs + sizeof(CSelfExtrHeader);
-    int l = lstrlenA(Options.SfxSettings.Command);
+    int l = SalStrLen(Options.SfxSettings.Command);
     ArchiveDataOffs += l ? ++l : 0;
-    l = lstrlenA(Options.SfxSettings.Text);
+    l = SalStrLen(Options.SfxSettings.Text);
     ArchiveDataOffs += ++l;
-    l = lstrlenA(Options.SfxSettings.Title);
+    l = SalStrLen(Options.SfxSettings.Title);
     ArchiveDataOffs += ++l;
 
     unsigned td;
@@ -2603,15 +2592,15 @@ int CZipPack::WriteSfxExecutable(const wchar_t* sfxFile, const char* sfxPackage,
     const char* sdr;
     // we do not recheck the return value; it was already verified earlier
     ParseTargetDir(Options.SfxSettings.TargetDir, &td, &sd, &sdl, &sdr, NULL);
-    l = lstrlenA(sd);
+    l = SalStrLen(sd);
     ArchiveDataOffs += ++l;
-    l = lstrlenA(Options.About);
+    l = SalStrLen(Options.About);
     ArchiveDataOffs += ++l;
-    l = lstrlenA(Options.SfxSettings.ExtractBtnText);
+    l = SalStrLen(Options.SfxSettings.ExtractBtnText);
     ArchiveDataOffs += ++l;
-    l = lstrlenA(Options.SfxSettings.Vendor);
+    l = SalStrLen(Options.SfxSettings.Vendor);
     ArchiveDataOffs += ++l;
-    l = lstrlenA(Options.SfxSettings.WWW);
+    l = SalStrLen(Options.SfxSettings.WWW);
     ArchiveDataOffs += ++l;
 
     ArchiveDataOffs++; // we assume ArchiveName is ""; if it differs, lstrlenA(ArchiveName) is added later
@@ -2624,16 +2613,16 @@ int CZipPack::WriteSfxExecutable(const wchar_t* sfxFile, const char* sfxPackage,
         if (!bs)
             ArchiveDataOffs += 1; // add a character to separate the subkey and value
     }
-    l = lstrlenA(Options.SfxSettings.MBoxTitle);
+    l = SalStrLen(Options.SfxSettings.MBoxTitle);
     ArchiveDataOffs += ++l;
     if (!Options.SfxSettings.MBoxText.empty())
     {
-        l = lstrlenA(Options.SfxSettings.MBoxText.c_str());
+        l = SalStrLen(Options.SfxSettings.MBoxText.c_str());
         ArchiveDataOffs += ++l;
     }
     else
         ArchiveDataOffs++;
-    l = lstrlenA(Options.SfxSettings.WaitFor);
+    l = SalStrLen(Options.SfxSettings.WaitFor);
     ArchiveDataOffs += Options.SfxSettings.Flags & SE_REMOVEAFTER ? ++l : 1;
     return ErrorID;
 }
@@ -2646,7 +2635,7 @@ BOOL CZipPack::WriteSFXHeader(const char* archName, QWORD eoCentrDirOffs, DWORD 
     CSelfExtrHeader header;
     int offs = sizeof(CSelfExtrHeader);
 
-    int l = lstrlenA(Options.SfxSettings.Command);
+    int l = SalStrLen(Options.SfxSettings.Command);
     if (l)
     {
         header.CommandOffs = offs;
@@ -2655,10 +2644,10 @@ BOOL CZipPack::WriteSFXHeader(const char* archName, QWORD eoCentrDirOffs, DWORD 
     else
         header.CommandOffs = 0;
     header.TextOffs = offs;
-    l = lstrlenA(Options.SfxSettings.Text);
+    l = SalStrLen(Options.SfxSettings.Text);
     offs += ++l;
     header.TitleOffs = offs;
-    l = lstrlenA(Options.SfxSettings.Title);
+    l = SalStrLen(Options.SfxSettings.Title);
     offs += ++l;
     header.SubDirOffs = offs;
 
@@ -2669,22 +2658,22 @@ BOOL CZipPack::WriteSFXHeader(const char* archName, QWORD eoCentrDirOffs, DWORD 
     HKEY key;
     // we do not recheck the return value; it was already verified earlier
     ParseTargetDir(Options.SfxSettings.TargetDir, &td, &sd, &sdl, &sdr, &key);
-    l = lstrlenA(sd);
+    l = SalStrLen(sd);
     offs += ++l;
     header.AboutOffs = offs;
-    l = lstrlenA(Options.About);
+    l = SalStrLen(Options.About);
     offs += ++l;
     header.ExtractBtnTextOffs = offs;
-    l = lstrlenA(Options.SfxSettings.ExtractBtnText);
+    l = SalStrLen(Options.SfxSettings.ExtractBtnText);
     offs += ++l;
     header.VendorOffs = offs;
-    l = lstrlenA(Options.SfxSettings.Vendor);
+    l = SalStrLen(Options.SfxSettings.Vendor);
     offs += ++l;
     header.WWWOffs = offs;
-    l = lstrlenA(Options.SfxSettings.WWW);
+    l = SalStrLen(Options.SfxSettings.WWW);
     offs += ++l;
     header.ArchiveNameOffs = offs;
-    l = lstrlenA(archName);
+    l = SalStrLen(archName);
     ArchiveDataOffs += l; // we did not count this earlier
     offs += ++l;
     header.TargetDirSpecOffs = offs;
@@ -2696,23 +2685,23 @@ BOOL CZipPack::WriteSFXHeader(const char* archName, QWORD eoCentrDirOffs, DWORD 
         if (!bs)
             offs += 1; // add a character to separate the subkey and value
     }
-    header.MBoxStyle = (lstrlenA(Options.SfxSettings.MBoxTitle) ||
-                        !Options.SfxSettings.MBoxText.empty() && lstrlenA(Options.SfxSettings.MBoxText.c_str()))
+    header.MBoxStyle = (SalStrLen(Options.SfxSettings.MBoxTitle) ||
+                        !Options.SfxSettings.MBoxText.empty() && SalStrLen(Options.SfxSettings.MBoxText.c_str()))
                            ? Options.SfxSettings.MBoxStyle
                            : -1;
     header.MBoxTitleOffs = offs;
-    l = lstrlenA(Options.SfxSettings.MBoxTitle);
+    l = SalStrLen(Options.SfxSettings.MBoxTitle);
     offs += ++l;
     header.MBoxTextOffs = offs;
     if (!Options.SfxSettings.MBoxText.empty())
     {
-        l = lstrlenA(Options.SfxSettings.MBoxText.c_str());
+        l = SalStrLen(Options.SfxSettings.MBoxText.c_str());
         offs += ++l;
     }
     else
         offs++;
     header.WaitForOffs = offs;
-    l = lstrlenA(Options.SfxSettings.WaitFor);
+    l = SalStrLen(Options.SfxSettings.WaitFor);
     offs += Options.SfxSettings.Flags & SE_REMOVEAFTER ? ++l : 1;
 
     header.Signature = SELFEXTR_SIG;
@@ -2728,25 +2717,25 @@ BOOL CZipPack::WriteSFXHeader(const char* archName, QWORD eoCentrDirOffs, DWORD 
     TempFile->FilePointer = ArchiveHeaderOffs;
     if (Write(TempFile, &header, sizeof(CSelfExtrHeader), NULL))
         return FALSE;
-    l = lstrlenA(Options.SfxSettings.Command);
+    l = SalStrLen(Options.SfxSettings.Command);
     if (l &&
         Write(TempFile, Options.SfxSettings.Command, ++l, NULL))
         return FALSE;
-    if (Write(TempFile, Options.SfxSettings.Text, lstrlenA(Options.SfxSettings.Text) + 1, NULL))
+    if (Write(TempFile, Options.SfxSettings.Text, SalStrLen(Options.SfxSettings.Text) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, Options.SfxSettings.Title, lstrlenA(Options.SfxSettings.Title) + 1, NULL))
+    if (Write(TempFile, Options.SfxSettings.Title, SalStrLen(Options.SfxSettings.Title) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, (void*)sd, lstrlenA(sd) + 1, NULL))
+    if (Write(TempFile, (void*)sd, SalStrLen(sd) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, Options.About, lstrlenA(Options.About) + 1, NULL))
+    if (Write(TempFile, Options.About, SalStrLen(Options.About) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, Options.SfxSettings.ExtractBtnText, lstrlenA(Options.SfxSettings.ExtractBtnText) + 1, NULL))
+    if (Write(TempFile, Options.SfxSettings.ExtractBtnText, SalStrLen(Options.SfxSettings.ExtractBtnText) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, Options.SfxSettings.Vendor, lstrlenA(Options.SfxSettings.Vendor) + 1, NULL))
+    if (Write(TempFile, Options.SfxSettings.Vendor, SalStrLen(Options.SfxSettings.Vendor) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, Options.SfxSettings.WWW, lstrlenA(Options.SfxSettings.WWW) + 1, NULL))
+    if (Write(TempFile, Options.SfxSettings.WWW, SalStrLen(Options.SfxSettings.WWW) + 1, NULL))
         return FALSE;
-    if (Write(TempFile, archName, lstrlenA(archName) + 1, NULL))
+    if (Write(TempFile, archName, SalStrLen(archName) + 1, NULL))
         return FALSE;
     if (td == SE_REGVALUE)
     {
@@ -2787,13 +2776,13 @@ BOOL CZipPack::WriteSFXHeader(const char* archName, QWORD eoCentrDirOffs, DWORD 
         if (Write(TempFile, "", 1, NULL))
             return FALSE;
     }
-    if (Write(TempFile, Options.SfxSettings.MBoxTitle, lstrlenA(Options.SfxSettings.MBoxTitle) + 1, NULL))
+    if (Write(TempFile, Options.SfxSettings.MBoxTitle, SalStrLen(Options.SfxSettings.MBoxTitle) + 1, NULL))
         return FALSE;
     const char* str = Options.SfxSettings.MBoxText.c_str();
-    if (Write(TempFile, str, lstrlenA(str) + 1, NULL))
+    if (Write(TempFile, str, SalStrLen(str) + 1, NULL))
         return FALSE;
     str = Options.SfxSettings.Flags & SE_REMOVEAFTER ? Options.SfxSettings.WaitFor : "";
-    if (Write(TempFile, str, lstrlenA(str) + 1, NULL))
+    if (Write(TempFile, str, SalStrLen(str) + 1, NULL))
         return FALSE;
     return TRUE;
 }
@@ -2865,11 +2854,11 @@ int CZipPack::FindNewestFile()
             return IDS_ERRFORMAT;
         }
         FILETIME lft, ft;
-        if (!DosDateTimeToFileTime(header->Date, header->Time, &lft))
+        if (!SalDosDateTimeToFileTime(header->Date, header->Time, &lft))
         {
-            SystemTimeToFileTime(&MinZipTime, &lft);
+            SalSystemTimeToFileTime(&MinZipTime, &lft);
         }
-        LocalFileTimeToFileTime(&lft, &ft);
+        SalLocalFileTimeToFileTime(&lft, &ft);
         if (ft.dwHighDateTime > NewestFileTime.dwHighDateTime ||
             ft.dwHighDateTime == NewestFileTime.dwHighDateTime &&
                 ft.dwLowDateTime > NewestFileTime.dwLowDateTime)

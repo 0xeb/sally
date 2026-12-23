@@ -8,9 +8,9 @@
 #include "../fileio.h"
 #include "compress.h"
 
-#include "..\tar.rh"
-#include "..\tar.rh2"
-#include "..\lang\lang.rh"
+#include "../tar.rh"
+#include "../tar.rh2"
+#include "../lang/lang.rh"
 
 #define MAXCODE(n) (1L << (n))
 

@@ -56,7 +56,6 @@ public:
                     reinterpret_cast<HMENU>(message == WM_MENUCHAR ? lp : wp) != self.root &&
                     std::find(handler.submenus.begin(), handler.submenus.end(), reinterpret_cast<HMENU>(message == WM_MENUCHAR ? lp : wp)) == handler.submenus.end())
                     continue;
-                // Draw/measure notifications identify their command owner explicitly.
                 UINT item = UINT_MAX;
                 if (message == WM_DRAWITEM && lp)
                 {
@@ -138,7 +137,6 @@ void AddHandlers(MenuSession& session, HMENU menu, PCIDLIST_ABSOLUTE target, IDa
                 if (className.empty()) className.assign(name.data(), length);
                 CLSID clsid;
                 HRESULT classResult = CLSIDFromString(className.c_str(), &clsid);
-                // A GUID-named registration may carry a descriptive default value.
                 if (FAILED(classResult)) classResult = CLSIDFromString(name.data(), &clsid);
                 if (FAILED(classResult) ||
                     std::any_of(seen.begin(), seen.end(), [&](const CLSID& value) { return IsEqualCLSID(value, clsid); }))
@@ -149,12 +147,9 @@ void AddHandlers(MenuSession& session, HMENU menu, PCIDLIST_ABSOLUTE target, IDa
                 if (FAILED(CoCreateInstance(clsid, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&init))) ||
                     FAILED(init->Initialize(target, data, association)) || FAILED(init.As(&handler.menu)))
                     continue;
-                // Give each extension a disjoint range. Its offset is relative to first.
                 handler.first = next;
                 const UINT last = (std::min)(next + 0xfff, 0x6fffu);
                 const int before = GetMenuItemCount(menu);
-                // Handlers may retain the supplied root HMENU. Query the real
-                // tracked menu, not a temporary menu whose handle would die.
                 const HRESULT result = handler.menu->QueryContextMenu(menu, before, next, last, CMF_NORMAL);
                 handler.count = HRESULT_CODE(result);
                 if (FAILED(result) || !handler.count || handler.count > last - next + 1)
@@ -203,7 +198,6 @@ FolderDropResult ShowFolderDropMenu(HWND owner, const wchar_t* target, IDataObje
     AppendMenuW(menu, MF_STRING, 4, labels.cancel);
     POINT point;
     GetCursorPos(&point);
-    // The session and COM owners outlive tracking, message forwarding and invocation.
     const UINT_PTR subclassId = reinterpret_cast<UINT_PTR>(&session);
     const BOOL subclassed = SetWindowSubclass(owner, MenuSession::Messages, subclassId, reinterpret_cast<DWORD_PTR>(&session));
     const UINT command = subclassed ? TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, owner, nullptr) : 0;
@@ -230,7 +224,7 @@ FolderDropResult ShowFolderDropMenu(HWND owner, const wchar_t* target, IDataObje
     }
     if (subclassed) RemoveWindowSubclass(owner, MenuSession::Messages, subclassId);
     DestroyMenu(menu);
-    session.handlers.clear(); // release extensions before their borrowed initialization data
+    session.handlers.clear();
     CoTaskMemFree(pidl);
     return result;
 }

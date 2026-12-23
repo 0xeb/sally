@@ -779,7 +779,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             serverTimeout = 1000; // at least one second
                         // because we are already inside CSocketsThread::CritSect, this call is also possible
                         // from within CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no risk of dead-lock)
-                        SocketsThread->AddTimer(Msg, UID, GetTickCount() + serverTimeout,
+                        SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + serverTimeout,
                                                 WORKER_CONTIMEOUTTIMID, NULL); // ignore the error, at worst the user hits Stop
 
                         SubState = fwssConWaitingForIP;
@@ -835,7 +835,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                 else // reconnect
                 {
                     SYSTEMTIME st;
-                    GetLocalTime(&st);
+                    SalGetLocalTime(&st);
                     std::string dateText;
                     std::string timeText;
                     std::string timestamp;
@@ -886,7 +886,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                         serverTimeout = 1000; // at least one second
                     // because we are already inside CSocketsThread::CritSect, this call is also possible
                     // from within CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no risk of dead-lock)
-                    SocketsThread->AddTimer(Msg, UID, GetTickCount() + serverTimeout,
+                    SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + serverTimeout,
                                             WORKER_CONTIMEOUTTIMID, NULL); // ignore the error, at worst the user hits Stop
 
                     SubState = fwssConWaitForConRes;
@@ -921,7 +921,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                         serverTimeout = 1000; // at least one second
                     // because we are already inside CSocketsThread::CritSect, this call is also possible
                     // from within CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no risk of dead-lock)
-                    SocketsThread->AddTimer(Msg, UID, GetTickCount() + serverTimeout,
+                    SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + serverTimeout,
                                             WORKER_TIMEOUTTIMERID, NULL); // ignore the error, at worst the user hits Stop
 
                     SubState = fwssConWaitForPrompt;
@@ -1170,11 +1170,11 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                             {
                                 int err;
                                 std::string sslError;
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 CCertificate* unverifiedCert;
                                 BOOL ret = EncryptSocket(LogUID, &err, &unverifiedCert, &errID, &sslError,
                                                          NULL /* for the control connection this is always NULL */);
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 if (ret)
                                 {
                                     if (unverifiedCert != NULL) // close the connection and retry only after the user learns about the untrusted certificate and accepts it or ensures it becomes trusted (in the Solve Error dialog)
@@ -1540,9 +1540,9 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                 else
                 {
                     // try to find a "sleeping" worker with an open connection to hand over the work to (instead of reconnecting unnecessarily)
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     BOOL workMoved = Oper->GiveWorkToSleepingConWorker(this);
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
 
                     if (!workMoved)
                     {
@@ -1557,7 +1557,7 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
                         int delayBetweenConRetries = Config.GetDelayBetweenConRetries() * 1000;
                         // because we are already inside CSocketsThread::CritSect, this call is also possible
                         // from within CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no risk of dead-lock)
-                        SocketsThread->AddTimer(Msg, UID, GetTickCount() + delayBetweenConRetries,
+                        SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + delayBetweenConRetries,
                                                 WORKER_RECONTIMEOUTTIMID, NULL); // ignore the error, at worst the user hits Stop
 
                         State = fwsWaitingForReconnect; // NOTE: assumes ErrorDescr is set; no need to call Oper->OperationStatusMaybeChanged(), the operation state does not change (it is not paused and will not be after this change)
@@ -1572,13 +1572,13 @@ void CFTPWorker::HandleEventInConnectingState(CFTPWorkerEvent event, BOOL& sendQ
         }
         if (closeSocket)
         {
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
 
             // because we are already inside CSocketsThread::CritSect, this call is also possible
             // from within CSocket::SocketCritSect (no risk of dead-lock)
             ForceClose();
 
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
         }
     } while (run);
 }

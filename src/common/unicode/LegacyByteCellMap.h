@@ -8,9 +8,6 @@
 
 namespace sally::unicode
 {
-// Hex and explicitly legacy text views preserve one screen cell per source
-// byte. Map those byte cells to UTF-16 without treating a byte count as a
-// character count or imposing a rendering ceiling.
 inline bool TryMapLegacyByteCells(const char* bytes, size_t byteCount,
                                   const wchar_t (&mapping)[256],
                                   std::wstring& output) noexcept
@@ -30,4 +27,4 @@ inline bool TryMapLegacyByteCells(const char* bytes, size_t byteCount,
         return false;
     }
 }
-} // namespace sally::unicode
+}

@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Mapa del disco", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Muestra un mapa con los ficheros del disco.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "Acerca del plugin Mapa del disco de Sally", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "Mostrar &Mapa del disco", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "¿Desea cerrar el Mapa del disco?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "No mostrar este mensaje de nuevo y cerrar Mapa del disco sin preguntar", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "Mapa del disco", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "Mapa del disco - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Buscando ficheros...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...pulse ESC para anular", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Tamaño:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Ficheros:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Carpetas:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Búsqueda de ficheros cancelada...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...pulse Ctrl+R para regenerar la presentación", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Registro", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Tipo", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Texto", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Fichero o directorio", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Información", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Aviso", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Error", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Enfocar en el panel", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "&Agrandar", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "&Disminuir", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "A&brir en el panel", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "Cambiar &directorio", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Creado:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Modificado:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Accedido:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Tamaño de datos:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Tamaño real:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "Tamaño de disco:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Ficheros:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Carpetas:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "bytes", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "byte", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "bytes", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Nada que mostrar...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...esta carpeta no contiene ficheros que mapear", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "Abri&r", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Mostrar en el &gestor de archivos", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Mostrar en el &Finder", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "&Copiar ruta", "translated": true},
+    "4000": {"text": "Abrir fichero", "translated": true},
+    "4001": {"text": "Enfocar en el panel", "translated": true},
+    "4002": {"text": "Anular", "translated": true},
+    "4003": {"text": "Regenerar", "translated": true},
+    "4004": {"text": "Cerrar", "translated": true},
+    "4005": {"text": "Agrandar", "translated": true},
+    "4006": {"text": "Disminuir", "translated": true},
+    "4007": {"text": "Tamaño visible normal", "translated": true},
+    "4008": {"text": "Ventana de registro...", "translated": true},
+    "4009": {"text": "Acerca de...", "translated": true},
+    "4010": {"text": "Confirmar Cerrar con Esc", "translated": true},
+    "4011": {"text": "Resaltar carpetas", "translated": true},
+    "4012": {"text": "Mostrar texto de ayuda", "translated": true},
+    "4013": {"text": "Formato del texto de ayuda: Absoluto", "translated": true},
+    "4014": {"text": "Formato del texto de ayuda: Relativo", "translated": true},
+    "4015": {"text": "Formato del texto de ayuda: Nombre de fichero", "translated": true},
+    "4016": {"text": "Abrir en el panel", "translated": true},
+    "4017": {"text": "Cambiar directorio", "translated": true},
+    "4090": {"text": "Paleta de comandos", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Fichero",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "Abrir &fichero", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Enfocar en el panel\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "&Anular\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "&Regenerar\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "&Cerrar\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Ver",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "&Agrandar\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "&Disminuir\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "&Tamaño visible normal\t Mays+Retroceso", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "&Ventana de registro...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "&Opciones",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Resaltar carpetas", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "&Mostrar texto de ayuda\tCtrl+D", "translated": true},
+            {
+              "text": "&Formato del texto de ayuda",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Nombre de fichero", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Relativo", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Absoluto", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "&Confirmar Cerrar con Esc", "translated": true}
+          ]
+        },
+        {
+          "text": "&Ayuda",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&Acerca de...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

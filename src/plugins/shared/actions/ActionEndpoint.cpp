@@ -60,9 +60,6 @@ struct ActionEndpoint::Retired
 };
 ActionEndpoint::Retired& ActionEndpoint::Retirements()
 {
-    // No dynamic TLS destructor runs after a worker releases its DLL reference.
-    // The SDK connection owns retirement until drain/Disconnect; forced-timeout
-    // shutdown retains the DLL and its remaining data until process exit.
     static Retired retired;
     return retired;
 }
@@ -75,7 +72,7 @@ void ActionEndpoint::Retain(Cell* cell) noexcept
         cell->Next = retired.Head;
         retired.Head = cell;
     }
-    catch (...) {} // retain storage even if bookkeeping fails; never free a leased callback
+    catch (...) {}
 }
 void ActionEndpoint::DrainRetired() noexcept
 {
@@ -98,7 +95,6 @@ void ActionEndpoint::DrainRetired() noexcept
         }
     }
     catch (...) { return; }
-    // Neither SDK functions nor cell/connection destruction run under the lock.
     while (pending)
     {
         auto* cell = pending;
@@ -131,7 +127,6 @@ void ActionEndpoint::ConnectionDisconnected(std::uint64_t connection) noexcept
         }
     }
     catch (...) { return; }
-    // Disconnect's host-side drain guarantee covers all owning UI threads.
     while (drained) { auto* cell = drained; drained = cell->Next; delete cell; }
 }
 ActionEndpoint::ActionEndpoint() = default;
@@ -147,7 +142,7 @@ bool ActionEndpoint::Initialize(std::shared_ptr<const ActionConnection> connecti
     DrainRetired();
     Connection = std::move(connection);
     Context = context;
-    if (!Connection) return false; // older hosts keep their native dialog commands
+    if (!Connection) return false;
     auto cell = std::make_unique<Cell>();
     cell->Connection = Connection;
     auto& original = cell->Target;
@@ -158,7 +153,7 @@ bool ActionEndpoint::Initialize(std::shared_ptr<const ActionConnection> connecti
     original.Execute = execute; original.BindingsChanged = changed;
     original.CallbackOriginSize = sizeof(SallyActionOriginV1);
     auto descriptor = original;
-    original.Context = {}; // descriptor storage is borrowed only through registration
+    original.Context = {};
     descriptor.UserData = cell.get(); descriptor.Capture = Cell::Capture;
     descriptor.Query = Cell::Query; descriptor.Execute = Cell::Execute;
     descriptor.BindingsChanged = Cell::Changed;
@@ -168,7 +163,7 @@ bool ActionEndpoint::Initialize(std::shared_ptr<const ActionConnection> connecti
     Callbacks = std::move(cell);
     if (status != SALLY_ACTION_OK || !Callbacks->Token)
     {
-        if (Callbacks->Token) Close(); // roll back even a partially admitted registration
+        if (Callbacks->Token) Close();
         else Callbacks.reset();
         return false;
     }
@@ -185,7 +180,6 @@ void ActionEndpoint::Close() noexcept
     if (status == SALLY_ACTION_OK || status == SALLY_ACTION_MISSING) Callbacks.reset();
     else
     {
-        // No allocation and no synchronous wait while an SDK callback unwinds.
         Retain(Callbacks.release());
     }
 }

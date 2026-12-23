@@ -144,6 +144,11 @@ BOOL SalLPFindClose(HANDLE hFindFile)
     return ResultToBool(GetActiveFileSystem()->CloseFind(hFindFile));
 }
 
+BOOL SalLPCloseFile(HANDLE hFile)
+{
+    return ResultToBool(GetActiveFileSystem()->CloseFileHandle(hFile));
+}
+
 //
 // Handle-tracking variant (debug builds only)
 //
@@ -173,6 +178,13 @@ HANDLE SalLPCreateFileTracked(
         .CheckCreate(h != INVALID_HANDLE_VALUE, __htFile, __hoCreateFile, h, err, TRUE);
 
     return h;
+}
+
+BOOL SalLPCloseFileTracked(HANDLE hFile, const char* srcFile /* __FILE__, narrow by construction */, int srcLine)
+{
+    const FileResult closed = GetActiveFileSystem()->CloseFileHandle(hFile);
+    GetHandles().SetInfo(srcFile, srcLine).CheckClose(closed.success, hFile, __htFile, "CloseHandle", closed.errorCode);
+    return ResultToBool(closed);
 }
 
 HANDLE SalLPFindFirstFileTrackedW(

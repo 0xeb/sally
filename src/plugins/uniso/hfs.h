@@ -227,7 +227,6 @@ public:
     };
 
     // Catalog
-    typedef UInt32 HFSCatalogNodeID;
 
     enum
     {

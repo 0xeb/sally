@@ -83,7 +83,7 @@
 #include <stdio.h>
 #endif
 
-#if __sun || __sgi
+#if __sun || __sgi || defined(__APPLE__)
 #include <strings.h>
 #endif
 
@@ -230,7 +230,7 @@ static int _unmarshal_int32(unsigned char** pData,
 {
     if (4 > *pLenRemain)
         return 0;
-    *dest = (*pData)[0] | (*pData)[1] << 8 | (*pData)[2] << 16 | (*pData)[3] << 24;
+    *dest = (UInt32)(*pData)[0] | (UInt32)(*pData)[1] << 8 | (UInt32)(*pData)[2] << 16 | (UInt32)(*pData)[3] << 24;
     *pData += 4;
     *pLenRemain -= 4;
     return 1;
@@ -242,7 +242,7 @@ static int _unmarshal_uint32(unsigned char** pData,
 {
     if (4 > *pLenRemain)
         return 0;
-    *dest = (*pData)[0] | (*pData)[1] << 8 | (*pData)[2] << 16 | (*pData)[3] << 24;
+    *dest = (UInt32)(*pData)[0] | (UInt32)(*pData)[1] << 8 | (UInt32)(*pData)[2] << 16 | (UInt32)(*pData)[3] << 24;
     *pData += 4;
     *pLenRemain -= 4;
     return 1;
@@ -633,22 +633,24 @@ static Int64 _chm_fetch_bytes(struct chmFile* h,
     }
 #else
 #ifdef CHM_USE_PREAD
-#ifdef CHM_USE_IO64
+#if defined(CHM_USE_IO64) && !defined(__APPLE__)
     readLen = pread64(h->fd, buf, (long)len, os);
+#elif defined(__APPLE__)
+    readLen = pread(h->fd, buf, (size_t)len, (off_t)os);
 #else
     readLen = pread(h->fd, buf, (long)len, (unsigned int)os);
 #endif
 #else
-#ifdef CHM_USE_IO64
+#if defined(CHM_USE_IO64) && !defined(__APPLE__)
     oldOs = lseek64(h->fd, 0, SEEK_CUR);
     lseek64(h->fd, os, SEEK_SET);
     readLen = read(h->fd, buf, len);
     lseek64(h->fd, oldOs, SEEK_SET);
 #else
     oldOs = lseek(h->fd, 0, SEEK_CUR);
-    lseek(h->fd, (long)os, SEEK_SET);
+    lseek(h->fd, (off_t)os, SEEK_SET);
     readLen = read(h->fd, buf, len);
-    lseek(h->fd, (long)oldOs, SEEK_SET);
+    lseek(h->fd, (off_t)oldOs, SEEK_SET);
 #endif
 #endif
 #endif

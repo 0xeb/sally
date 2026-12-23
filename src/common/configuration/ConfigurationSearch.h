@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <cstddef>
@@ -18,8 +19,6 @@ namespace sally::configuration
         MissingClosingParenthesis,
     };
 
-    // UI-free Boolean query over translated option metadata. Values entered by the
-    // user (paths, passwords, histories) do not belong in the searchable metadata.
     class SearchQuery
     {
     public:
@@ -50,4 +49,4 @@ namespace sally::configuration
         SearchError Error = SearchError::None;
         std::size_t ErrorOffset = 0;
     };
-} // namespace sally::configuration
+}

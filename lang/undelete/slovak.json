@@ -1,0 +1,237 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\undelete.atp", "textVersion": "1.11", "version": "1,1,1,180"},
+  "strings": {
+    "IDS_UNDELETE": {"text": "Obnovenie súborov a adresárov", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Obnoví vymazané súbory z FAT alebo NTFS oddielu.", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "O plugine", "translated": true},
+    "IDS_ERRORREADINGMFT": {"text": "Chyba načítania MFT clusterov.", "translated": true},
+    "IDS_MFTRECORDDAMAGED": {"text": "Chyba načítania MFT: prvý záznam je poškodený.", "translated": true},
+    "IDS_ROOTNOTFOUND": {"text": "Nie je možné nájsť koreňový adresár.", "translated": true},
+    "IDS_VDIRECTORY": {"text": "Adresár%06d", "translated": true},
+    "IDS_ERRORNOTNTFS": {"text": "Interná chyba: zväzok nie je NTFS.", "translated": true},
+    "IDS_ERRORNOTOPEN": {"text": "Interná chyba: zväzok nie je otvorený.", "translated": true},
+    "IDS_ERROROPENINGVOLUME": {"text": "Chyba otvárania zväzku.", "translated": true},
+    "IDS_ERRORREADINGBOOT": {"text": "Chyba načítania boot sektoru.", "translated": true},
+    "IDS_ALLDELETEDFILES": {"text": "{Všetky vymazané súbory}", "translated": true},
+    "IDS_PATHDISK": {"text": "Cesta musí obsahovať disk.", "translated": true},
+    "IDS_PATHNOTFOUND": {"text": "Cesta nenájdená.", "translated": true},
+    "IDS_PATHFILE": {"text": "Cesta vedie k súboru. Nie je možné otvoriť súbor.", "translated": true},
+    "IDS_READINGMFT": {"text": "Čítanie MFT...", "translated": true},
+    "IDS_ERROROPENINGPROGRESS": {"text": "Chyba otvárania dialógu procesu.", "translated": true},
+    "IDS_OPENINGVOLUME": {"text": "Otváram zväzok...", "translated": true},
+    "IDS_ERRORVOLUMETYPE": {"text": "Neznámy typ zväzku, podporované sú len FAT 12, 16, 32 a NTFS zväzky.", "translated": true},
+    "IDS_ERRORREADINGFAT": {"text": "Chyba načítania FAT.", "translated": true},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"text": "Chyba načítania clustera adresára.", "translated": true},
+    "IDS_ERRORNOTFAT": {"text": "Interná chyba: zväzok nie je FAT.", "translated": true},
+    "IDS_READINGEXISTINGDIRS": {"text": "Čítanie existujúcich adresárov...", "translated": true},
+    "IDS_LOADINGFAT": {"text": "Načítavam FAT...", "translated": true},
+    "IDS_READINGDELETEDDIRS": {"text": "Čítanie vymazaných adresárov...", "translated": true},
+    "IDS_SCANNINGVACANTCLUSTERS": {"text": "Skenujem prázdne clustery...", "translated": true},
+    "IDS_SCANNINGFOUND": {
+      "text": "{!}Skenujem prázdne clustery... (nájden{ý|1|e|4|ých} %d adresárov{1:ý|1|é|4|ých} cluster{1:|1|y|4|ov})",
+      "translated": true
+    },
+    "IDS_REUSESCANNEDINFO": {"text": "Chcete použiť informáciu z predchádzajúceho skenovaného clustera?", "translated": true},
+    "IDS_ALWAYSCHOOSEYES": {"text": "Vždy vyberte Áno (toto môžete resetovať v dialógu Konfigurácia)", "translated": true},
+    "IDS_RELOADINGCLUSTERS": {"text": "Znova nahrávam predchádzajúce nájdené clustery...", "translated": true},
+    "IDS_FLOPPY350": {"text": "3.5 Disketa", "translated": true},
+    "IDS_FLOPPY525": {"text": "5.25 Disketa", "translated": true},
+    "IDS_FLOPPY800": {"text": "8.0 Disketa", "translated": true},
+    "IDS_COMPACT_DISK": {"text": "Kompaktný disk", "translated": true},
+    "IDS_LOCAL_DISK": {"text": "Lokálny disk", "translated": true},
+    "IDS_REMOVABLE_DISK": {"text": "Vymeniteľný disk", "translated": true},
+    "IDS_PATHTOOLONG": {"text": "Cieľová cesta je príliš duhá", "translated": true},
+    "IDS_QUESTION": {"text": "Otázka", "translated": true},
+    "IDS_WANTCANCEL": {"text": "Chcete zrušiť túto operáciu?", "translated": true},
+    "IDS_BADPATH": {"text": "Obnovenie z archívov alebo pluginových systémov súborov nie je podporované.", "translated": true},
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_VIEW": {"text": "Zobraziť", "translated": true},
+    "IDS_TEMPDIR": {
+      "text": "Na zobrazenie súboru na %c: potrebujete zadať alternatívny dočasný adresár na inom logickom disku ako na %c:",
+      "translated": true
+    },
+    "IDS_VOLENUMERATE": {"text": "Chyba vyčíslenia systémových zväzkov.", "translated": true},
+    "IDS_IMAGENOTFOUND": {"text": "Zadaný súbor nebol nájdený.", "translated": true},
+    "IDS_WAIT": {"text": "Obnovujem súbory do dočasného adresára, čakajte prosím", "translated": true},
+    "IDS_ENCRYPTEDWARNING": {
+      "text": "Cieľový zväzok nepodporuje Šifrovaný systém súborov (EFS).\n\nŠifrované súbory budú obnovené do záložného formátu, ktorý neskôr môžete použiť na obnovenie na NTFS zväzku použitím príkazu \"Pluginy/Obnovenie súborov a adresárov/Obnoviť šifrované súbory zo zálohy\".",
+      "translated": true
+    },
+    "IDS_DONTSHOWAGAIN": {"text": "Nabudúce nezobrazovať", "translated": true},
+    "IDS_CHOOSETEMPDIR": {"text": "Vyberte alternatívny dočasný adresár:", "translated": true},
+    "IDS_SAMEPARTITION": {
+      "text": "Zdá sa, že ste obnovili na rovnaký logický disk, kde sú umiestnené vymazané súbory. Mali by ste vždy obnovovať do iného oddielu, inak môžete obnovené súbory získať prepísaním do seba alebo môžete stratiť ďalšie vymazané súbory.\n\nTip: ak nemáte viacnásobné oddiely, môžete obnoviť aj na disketu alebo USB disk.",
+      "translated": true
+    },
+    "IDS_ANALYZINGDIRS": {"text": "Analyzujem adresáre...", "translated": true},
+    "IDS_UNDELETECMD": {"text": "&Obnoviť vymazané súbory a adresáre...", "translated": true},
+    "IDS_ERRORENCRYPTED": {"text": "Nie je možné obnoviť šifrovaný súbor: ", "translated": true},
+    "IDS_RESTORECMD": {"text": "Obnoviť šifrované súbory zo &zálohy...", "translated": true},
+    "IDS_CANNOTVIEW": {
+      "text": "Nie je možné zobraziť súbor - dočasný adresár nepodporuje šifrovaný systém súborov (EFS)",
+      "translated": true
+    },
+    "IDS_CHOOSETARGET": {"text": "Výber cieľového adresára", "translated": true},
+    "IDS_READINGTREE": {"text": "Čítanie stromu adresárov...", "translated": true},
+    "IDS_RESTORE": {"text": "Obnoviť", "translated": true},
+    "IDS_RESTORING": {"text": "Obnovujem", "translated": true},
+    "IDS_NOEFS": {"text": "Cieľový zväzok nepodporuje šifrovaný systém súborov (EFS).", "translated": true},
+    "IDS_READINGDIRS": {"text": "Načítavam adresáre...", "translated": true},
+    "IDS_METAFILES": {"text": "{Metasúbory}", "translated": true},
+    "IDS_INCOMPLETEMFT": {
+      "text": "Obnovenie súborov a adresárov nebolo schopné naskenovať celý MFT (Hlavná tabuľka súborov). Chcete zobraziť neúplný výsledok?",
+      "translated": true
+    },
+    "IDS_VOLUME_MOUNT": {"text": "Disk", "translated": true},
+    "IDS_VOLUME_NAME": {"text": "Názov", "translated": true},
+    "IDS_VOLUME_FORMAT": {"text": "Formát", "translated": true},
+    "IDS_VOLUME_SIZE": {"text": "Veľkosť", "translated": true},
+    "IDS_VOLUME_FREE": {"text": "Voľných", "translated": true},
+    "IDS_VOLUME_FREEPROC": {"text": "% Voľných", "translated": true},
+    "IDS_VOLUME_VOLID": {"text": "GUID cesta", "translated": true},
+    "IDS_BITMAPISEMPTY": {"text": "$Bitmap má nulovú veľkosť. Odhad poškodenia súboru sa nevykoná.", "translated": true},
+    "IDS_BITMAPNOTFOUND": {"text": "Zlyhalo umiestnenie $Bitmap na tomto zväzku. Odhad poškodenia súboru bol zrušený.", "translated": true},
+    "IDS_BITMAPNOSTREAM": {
+      "text": "Zlyhalo umiestnenie štandardného streamu $Bitmap súboru. Odhad poškodenia súboru bol zrušený.",
+      "translated": true
+    },
+    "IDS_LOWMEMBITMAP": {
+      "text": "Nedostatok pamäti na zavedenie cluster bitmap súboru. Odhad poškodenia súboru sa nevykoná.",
+      "translated": true
+    },
+    "IDS_ERRORREADINGBMP": {"text": "Chyba načítania $Bitmap súboru. Odhad poškodenia súbory bol zrušený.", "translated": true},
+    "IDS_CONDITION": {"text": "Stav", "translated": true},
+    "IDS_CONDITIONDESC": {"text": "Odhad poškodenia súboru", "translated": true},
+    "IDS_CONDITION_GOOD": {"text": "Dobrý", "translated": true},
+    "IDS_CONDITION_FAIR": {"text": "Zachovaný", "translated": true},
+    "IDS_CONDITION_POOR": {"text": "Neplatný", "translated": true},
+    "IDS_CONDITION_LOST": {"text": "Stratený", "translated": true},
+    "IDS_CONDITION_UNKNOWN": {"text": "Neznámy", "translated": true},
+    "IDS_UNDELETEINCHDRVMENU": {"text": "\tObnovenie súborov a adresárov", "translated": true},
+    "IDS_PARTIALRECOVER": {
+      "text": "Nasledovný súbor nie je možné kompletne obnoviť: %s\n\nChcete obnoviť aspoň časť súboru?",
+      "translated": true
+    },
+    "IDS_PARTIALRECOVER_DONTASK": {"text": "Nabudúce zvoliť rovnakú odpoveď", "translated": true},
+    "IDS_ERRORRECOVER": {"text": "Chyba pri obnovovaní súboru %s", "translated": true},
+    "IDS_SELECTVOLUME": {"text": "Vyberte zväzok alebo obraz disku.", "translated": true},
+    "4000": {"text": "Obraz disku: Prechádzať...", "translated": true},
+    "4001": {"text": "Vyberte alternatívny dočasný adresár", "translated": true},
+    "4002": {"text": "Výber cieľového adresára", "translated": true},
+    "4003": {"text": "Potvrdiť poškodený názov súboru (Všetko)", "translated": true},
+    "4090": {"text": "Paleta príkazov", "translated": true}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "caption": "Obnovenie súborov a adresárov",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_FILENAME": {"text": "", "translated": true},
+        "IDC_PROGRESSBAR": {"text": "", "translated": true, "rect": [42, 32, 285, 12]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [145, 54, 50, 14]},
+        "IDC_STATIC_1": {"text": "Celkom:", "translated": true, "rect": [12, 33, 29, 8]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Obnovenie súborov a adresárov",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Výber &disku na analýzu", "translated": true},
+        "IDC_LIST_VOLUMES": {"text": "", "translated": true},
+        "IDC_CHECK_IMAGE": {"text": "&Obraz disku", "translated": true},
+        "IDC_EDIT_IMAGE": {"text": "", "translated": true, "rect": [14, 178, 352, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "&Prechádzať...", "translated": true, "rect": [370, 178, 59, 14]},
+        "IDC_CHECK_SCANVACANT": {"text": "&Skenovať prázdne clustery na FAT oddieloch", "translated": true},
+        "IDC_CHECK_SHOWEXISTING": {"text": "&Zobraziť existujúce súbory a adresáre", "translated": true},
+        "IDC_CHECK_SHOWZEROFILES": {"text": "Zo&braziť súbory s nulovou veľkosťou", "translated": true},
+        "IDC_CHECK_SHOWEMPTYDIRS": {"text": "Zob&raziť prázdne adresáre", "translated": true},
+        "IDC_CHECK_SHOWMETAFILES": {"text": "Zobraziť &metasúbory", "translated": true},
+        "IDC_CHECK_ESTIMATEDAMAGE": {"text": "Od&hadnúť poškodenie súborov", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true},
+        "IDHELP": {"text": "Nápoveda", "translated": true}
+      }
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "caption": "Obnovenie súborov a adresárov",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_UNDELETING": {"text": "Obnovenie", "translated": true},
+        "IDC_LABEL_SOURCE": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "do", "translated": true},
+        "IDC_LABEL_DEST": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Súbor:", "translated": true},
+        "IDC_PROGRESS_FILE": {"text": "", "translated": true},
+        "IDC_STATIC_3": {"text": "Celkom:", "translated": true},
+        "IDC_PROGRESS_TOTAL": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true}
+      }
+    },
+    "IDD_FILENAME": {
+      "caption": "Poškodený názov súboru",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Prvý znak nasledujúceho názvu súboru nie je možné obnoviť. Prosím zadajte pôvodný znak.",
+          "translated": true
+        },
+        "IDC_EDIT_FILENAME": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDC_BUTTON_ALL": {"text": "&Všetko", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Obnovenie súborov a adresárov - Konfigurácia",
+      "translated": true,
+      "size": [297, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Alternatívny &dočasný adresár pre zobrazované súbory:", "translated": true, "rect": [7, 7, 184, 8]},
+        "IDC_EDIT_TEMPPATH": {"text": "", "translated": true, "rect": [7, 17, 262, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true, "rect": [275, 17, 16, 14]},
+        "IDC_CHECK_ALWAYSREUSE": {
+          "text": "&Vždy použiť predchádzajúci cluster skenovaných informácií na FAT",
+          "translated": true,
+          "rect": [7, 39, 235, 10]
+        },
+        "IDC_CHECK_SAMEPARTITION": {
+          "text": "Nezobraziť upozornenie pri obnovení do &rovnakého logického disku",
+          "translated": true,
+          "rect": [7, 50, 237, 10]
+        },
+        "IDC_CHECK_EFS": {
+          "text": "Nezobraziť upozornenie pri obnovení š&ifrovaného súboru na FAT alebo exFAT",
+          "translated": true,
+          "rect": [7, 61, 272, 10]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [131, 80, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [186, 80, 50, 14]},
+        "IDHELP": {"text": "Nápoveda", "translated": true, "rect": [241, 80, 50, 14]}
+      }
+    },
+    "IDD_RESTORE": {
+      "caption": "Obnovenie šifrovaného súboru zo zálohy",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Táto funkcia obnoví šifrované súbory, pred obnovou zmazaných, do oddielu bez podpory Šifrovaného systému súborov (EFS), ako napr.: FAT. Bežné súbory (iné ako *.bak) budú kopírované bez zmeny.",
+          "translated": true
+        },
+        "IDC_LABEL_SOURCE": {"text": "&Obnoviť %s do:", "translated": true},
+        "IDC_EDIT_TARGET": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true},
+        "IDHELP": {"text": "Nápoveda", "translated": true}
+      }
+    }
+  }
+}

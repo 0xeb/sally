@@ -1,0 +1,181 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoplug",
+  "language": "slovak",
+  "langid": 1051,
+  "strings": {
+    "IDS_ABOUT": {"text": "O module", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Tento modul vám pomôže pri vytváraní vlastných modulov.", "translated": true},
+    "IDS_PLUGIN_BUGREP": {
+      "text": "V DemoPlug došlo k výnimke. Informujte prosím autorov!\nAk ste pri výnimke pracovali so súborom .dop,\nskúste chybu s týmto súborom zopakovať.\nAk sa opakuje, pošlite nám tento súbor na opravu chyby.\nĎakujeme!",
+      "translated": true
+    },
+    "IDS_CFG_ALREADY_OPENED": {"text": "Konfigurácia je už otvorená.", "translated": true},
+    "IDS_VIEWER_OPENWNDS": {"text": "Niektoré okná prehliadača DemoPlug sú otvorené. Chcete ich zavrieť?", "translated": true},
+    "IDS_CFG_TITLE": {"text": "Konfigurácia DemoPlug", "translated": true},
+    "IDS_INVALID_NUM": {"text": "Neplatné číslo!", "translated": true},
+    "IDS_DOP_FILES_FILTER": {"text": "Súbory DemoPlug (*.dop)|*.dop|Všetky súbory (*.*)|*.*|", "translated": true},
+    "IDS_MENU_FILES": {"text": "&Súbory", "translated": true},
+    "IDS_MENU_FILES_OPEN": {"text": "&Otvoriť\tCtrl+O", "translated": true},
+    "IDS_MENU_FILES_EXIT": {"text": "&Koniec", "translated": true},
+    "IDS_MENU_EDIT": {"text": "Úp&ravy", "translated": true},
+    "IDS_MENU_EDIT_CUT": {"text": "&Vystrihnúť\tCtrl+X", "translated": true},
+    "IDS_MENU_EDIT_COPY": {"text": "&Kopírovať\tCtrl+C", "translated": true},
+    "IDS_MENU_EDIT_PASTE": {"text": "&Prilepiť\tCtrl+V", "translated": true},
+    "IDS_MENU_VIEW": {"text": "&Zobrazenie", "translated": true},
+    "IDS_MENU_OPTIONS": {"text": "&Možnosti", "translated": true},
+    "IDS_MENU_OPTIONS_CFG": {"text": "&Konfigurácia...", "translated": true},
+    "IDS_MENU_HELP": {"text": "&Pomocník", "translated": true},
+    "IDS_MENU_HELP_ABOUT": {"text": "&O module", "translated": true},
+    "IDS_TBTT_CUT": {"text": "Vystrihnúť\tCtrl+X", "translated": true},
+    "IDS_TBTT_COPY": {"text": "Kopírovať\tCtrl+C", "translated": true},
+    "IDS_TBTT_PASTE": {"text": "Prilepiť\tCtrl+V", "translated": true},
+    "4000": {"text": "Ďalší súbor", "translated": true},
+    "4001": {"text": "Predchádzajúci súbor", "translated": true},
+    "4002": {"text": "Otvoriť web projektu", "translated": true},
+    "4003": {"text": "Zobraziť ukážkovú správu", "translated": true},
+    "4010": {"text": "Ukážka: Filter 1", "translated": true},
+    "4011": {"text": "Ukážka: Filter 2", "translated": true},
+    "4012": {"text": "Ukážka: Filter 3", "translated": true},
+    "4013": {"text": "Ukážka: Filter 4", "translated": true},
+    "4014": {"text": "Ukážka: Filter 5", "translated": true},
+    "4015": {"text": "Ukážka: Filter 6", "translated": true},
+    "4016": {"text": "Ukážka: Filter 7", "translated": true},
+    "4017": {"text": "Ukážka: Filter 8", "translated": true},
+    "4018": {"text": "Ukážka: Filter 9", "translated": true},
+    "4019": {"text": "Ukážka: Filter 10", "translated": true},
+    "4020": {"text": "Otvoriť...", "translated": true},
+    "4021": {"text": "Zavrieť", "translated": true},
+    "4022": {"text": "Ukážka: Vystrihnúť", "translated": true},
+    "4023": {"text": "Ukážka: Kopírovať", "translated": true},
+    "4024": {"text": "Ukážka: Prilepiť", "translated": true},
+    "4025": {"text": "Konfigurácia...", "translated": true},
+    "4026": {"text": "O aplikácii", "translated": true},
+    "4030": {"text": "Ukážka: Upraviť", "translated": true},
+    "4031": {"text": "Ukážka: Posunúť nahor", "translated": true},
+    "4032": {"text": "Ukážka: Posunúť nadol", "translated": true},
+    "4090": {"text": "Paleta príkazov", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "caption": "Prehliadač",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Poloha okna", "translated": true, "rect": [4, 6, 232, 41]},
+        "IDC_CFG_SAVEPOSONCLOSE": {"text": "&Uložiť pri zatvorení", "translated": true, "rect": [11, 17, 220, 12]},
+        "IDC_CFG_SETBYMAINWINDOW": {"text": "Prevziať &polohu okna Sally", "translated": true, "rect": [11, 29, 220, 12]}
+      }
+    },
+    "IDD_CFGPAGEFIRST": {
+      "caption": "Prvá stránka",
+      "translated": true,
+      "size": [240, 84],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Skúšobný text:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_TESTSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_STATIC_2": {"text": "Skúšobné číslo:", "translated": true, "rect": [7, 25, 80, 8]},
+        "IDC_TESTNUMBER": {"text": "", "translated": false, "rect": [94, 23, 54, 12]},
+        "IDC_STATIC_3": {"text": "musí byť menšie než 10", "translated": true, "rect": [154, 25, 80, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [80, 53, 155, 1]},
+        "IDC_STATIC_5": {"text": "Rozbaľovací zoznam", "translated": true, "rect": [5, 49, 70, 8]},
+        "IDC_STATIC_6": {"text": "Skúšobný zoznam:", "translated": true, "rect": [15, 62, 76, 8]},
+        "IDC_COMBO": {"text": "", "translated": false, "rect": [94, 60, 138, 50]}
+      }
+    },
+    "IDD_CFGPAGESECOND": {
+      "caption": "Druhá stránka",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_CHECK": {"text": "Začiarkavacie pole", "translated": true, "rect": [5, 5, 225, 12]},
+        "IDC_RADIO1": {"text": "Voľba 1", "translated": true, "rect": [5, 20, 225, 12]},
+        "IDC_RADIO2": {"text": "Voľba 2", "translated": true, "rect": [5, 32, 225, 12]},
+        "IDC_RADIO3": {"text": "Voľba 3", "translated": true, "rect": [5, 44, 225, 12]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Cesta pripojenia",
+      "translated": true,
+      "size": [240, 68],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Cesta pripojenia:", "translated": true, "rect": [7, 10, 225, 8]},
+        "IDC_PATH": {"text": "", "translated": false, "rect": [7, 20, 225, 80]},
+        "IDOK": {"text": "OK", "translated": false, "rect": [66, 45, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [125, 45, 50, 14]}
+      }
+    },
+    "IDD_PATHDLG": {
+      "caption": "Zadať cestu na disku",
+      "translated": true,
+      "size": [240, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Cesta:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_PATHSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_FILECHECK": {"text": "Cesta k súboru (inak cesta k priečinku)", "translated": true, "rect": [9, 31, 225, 12]},
+        "IDOK": {"text": "OK", "translated": false, "rect": [36, 55, 50, 14]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true, "rect": [95, 55, 50, 14]},
+        "IDHELP": {"text": "Pomocník", "translated": true, "rect": [154, 55, 50, 14]}
+      }
+    },
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Mazanie", "translated": true, "rect": [3, 11, 55, 8]},
+        "IDT_FILENAME": {"text": "", "translated": false, "rect": [61, 11, 287, 8]},
+        "IDC_STATIC_2": {"text": "Spolu:", "translated": true, "rect": [3, 35, 55, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": false, "rect": [61, 34, 279, 12]},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true}
+      }
+    },
+    "IDD_CTRLEXAMPLE": {
+      "caption": "Ovládacie prvky Sally",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "CGUIStaticTextAbstract", "translated": false},
+        "IDC_STATIC_2": {"text": "Nepripojený statický text", "translated": true, "rect": [14, 17, 88, 8]},
+        "IDC_CE_ST": {"text": "Systém bol spustený pred %d ms.", "translated": true, "rect": [110, 17, 144, 8]},
+        "IDC_STATIC_3": {"text": "0 (bez príznakov)", "translated": true},
+        "IDC_CE_STNONE": {"text": "ukážka", "translated": true},
+        "IDC_STATIC_4": {"text": "STF_CACHED_PAINT", "translated": false},
+        "IDC_CE_STCACHE": {"text": "ukážka", "translated": true},
+        "IDC_STATIC_5": {"text": "STF_BOLD", "translated": false},
+        "IDC_CE_STBOLD": {"text": "Tučný &text", "translated": true},
+        "IDC_STATIC_6": {"text": "STF_UNDERLINE", "translated": false},
+        "IDC_CE_STUNDERLINE": {"text": "Podčiarknutý text", "translated": true},
+        "IDC_STATIC_7": {"text": "STF_END_ELLIPSIS", "translated": false},
+        "IDC_CE_STEND": {"text": "Dlhý dlhý dlhý dlhý dlhý dlhý dlhý dlhý text.", "translated": true},
+        "IDC_STATIC_8": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH": {"text": "C:\\Program Files\\Some Application With Long Path\\example.exe", "translated": false},
+        "IDC_STATIC_9": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH2": {"text": "https://github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_10": {"text": "Veľkosť textov zmeníte ťahaním.", "translated": true, "rect": [100, 97, 154, 8]},
+        "IDC_STATIC_11": {"text": "CGUIProgressBarAbstract", "translated": false},
+        "IDC_STATIC_12": {"text": "Popis priebehu", "translated": true, "rect": [15, 129, 100, 8]},
+        "IDC_CE_PROGRESS": {"text": "", "translated": false},
+        "IDC_STATIC_13": {"text": "Neznámy priebeh", "translated": true, "rect": [15, 154, 110, 8]},
+        "IDC_CE_PROGRESS2": {"text": "", "translated": false},
+        "IDC_STATIC_14": {"text": "Button, CGUITextArrowButtonAbstract, CGUIColorArrowButtonAbstract", "translated": false},
+        "IDC_CE_PB2": {"text": "...", "translated": false},
+        "IDC_CE_PB": {"text": "", "translated": false},
+        "IDC_CE_PBTEXT": {"text": "&Vybrať", "translated": true},
+        "IDC_CE_PBDROP": {"text": "&Rozbaliť", "translated": true},
+        "IDC_CE_PBCOLOR": {"text": "", "translated": false},
+        "IDC_CE_PBCOLOR2": {"text": "Text", "translated": false},
+        "IDC_STATIC_15": {"text": "CGUIHyperLinkAbstract", "translated": false},
+        "IDC_STATIC_16": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLOPEN": {"text": "github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_17": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLCOMMAND": {"text": "Niečo povedať!", "translated": true, "rect": [365, 27, 82, 8]},
+        "IDC_STATIC_18": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLHINT": {"text": "rady k maskám", "translated": true, "rect": [365, 37, 82, 8]},
+        "IDC_STATIC_19": {"text": "SetCurrentToolTip", "translated": false},
+        "IDC_CE_TOOLTIP": {"text": "Podržte ukazovateľ myši nad týmto textom.", "translated": true, "rect": [278, 70, 170, 16]},
+        "IDC_LIST_HEADER": {"text": "CGUIToolbarHeaderAbstract", "translated": false},
+        "IDC_LIST": {"text": "", "translated": false},
+        "IDOK": {"text": "Zavrieť", "translated": true}
+      }
+    }
+  }
+}

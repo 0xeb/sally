@@ -4,6 +4,7 @@
 
 #include "precomp.h"
 
+#include "common/PaneInfoLine.h"
 #include "plugins.h"
 #include "usermenu.h"
 #include "execute.h"
@@ -450,13 +451,13 @@ std::wstring ExecuteExpWinDir2W(void*) { return ExecuteDirectoryValueW(TRUE, FAL
 std::wstring ExecuteExpSysDir2W(void*) { return ExecuteDirectoryValueW(FALSE, FALSE); }
 std::wstring ExecuteExpSalDir2W(void*) { return ExecuteSalDirValueW(FALSE); }
 
-// Information Line Content
-const wchar_t* FILEDATA_FILENAME = L"FileName";
-const wchar_t* FILEDATA_FILESIZE = L"FileSize";
-const wchar_t* FILEDATA_FILEDATE = L"FileDate";
-const wchar_t* FILEDATA_FILETIME = L"FileTime";
-const wchar_t* FILEDATA_FILEATTR = L"FileAttributes";
-const wchar_t* FILEDATA_FILEDOSNAME = L"FileDOSName";
+// Information Line Content: the names shared with the Qt build (common/PaneInfoLine.h)
+const wchar_t* FILEDATA_FILENAME = PaneInfoFileName;
+const wchar_t* FILEDATA_FILESIZE = PaneInfoFileSize;
+const wchar_t* FILEDATA_FILEDATE = PaneInfoFileDate;
+const wchar_t* FILEDATA_FILETIME = PaneInfoFileTime;
+const wchar_t* FILEDATA_FILEATTR = PaneInfoFileAttributes;
+const wchar_t* FILEDATA_FILEDOSNAME = PaneInfoFileDosName;
 
 // for Make File List
 const wchar_t* FILEDATA_FILENAMEPART = L"FileNamePart";
@@ -960,7 +961,7 @@ std::wstring FileDataDirectoryColumnW()
 std::wstring FormatFileDateW(const SYSTEMTIME& st)
 {
     wchar_t buffer[50];
-    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer, _countof(buffer)) == 0)
+    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer, _countof(buffer)) == 0)
         swprintf_s(buffer, _countof(buffer), L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     return buffer;
 }
@@ -968,16 +969,35 @@ std::wstring FormatFileDateW(const SYSTEMTIME& st)
 std::wstring FormatFileTimeW(const SYSTEMTIME& st)
 {
     wchar_t buffer[50];
-    if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer, _countof(buffer)) == 0)
+    if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer, _countof(buffer)) == 0)
         swprintf_s(buffer, _countof(buffer), L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
     return buffer;
 }
 
-BOOL IsEmptyUpDirectoryDateW(const CFileDataExpData* data, const SYSTEMTIME& st)
+// common/PaneInfoLine.h: a disk item and the formats the information line's values use
+PaneInfoItem FileDataInfoItem(const CFileDataExpData* data)
 {
-    return st.wYear == 1602 && st.wMonth == 1 && st.wDay == 1 && st.wHour == 0 &&
-           st.wMinute == 0 && st.wSecond == 0 && st.wMilliseconds == 0 &&
-           data->FileData->Name != NULL && wcscmp(data->FileData->Name, L"..") == 0;
+    PaneInfoItem item;
+    item.isDir = data->IsDir != FALSE;
+    item.name = FileDataEffectiveNameW(data->FileData);
+    item.dosName = data->FileData->DosName != NULL ? data->FileData->DosName : L"";
+    item.attributes = data->FileData->Attr;
+    item.lastWrite = ((std::uint64_t)data->FileData->LastWrite.dwHighDateTime << 32) | data->FileData->LastWrite.dwLowDateTime;
+    return item;
+}
+
+PaneCellFormats FileDataInfoFormats()
+{
+    PaneCellFormats f;
+    f.invalidText = LoadStrW(IDS_INVALID_DATEORTIME);
+    f.date = FormatFileDateW;
+    f.time = FormatFileTimeW;
+    f.toLocal = [](std::uint64_t ticks, SYSTEMTIME& st)
+    {
+        FILETIME utc{(DWORD)ticks, (DWORD)(ticks >> 32)}, local;
+        return SalFileTimeToLocalFileTime(&utc, &local) && SalFileTimeToSystemTime(&local, &st);
+    };
+    return f;
 }
 
 std::wstring FileDataExpFileNameW(void* param)
@@ -1053,8 +1073,8 @@ std::wstring FileDataExpFileDateW(void* param)
         st.wMilliseconds = 0;
     }
     if ((data->ValidFileData & VALID_DATA_DATE) == 0 ||
-        FileTimeToLocalFileTime(&data->FileData->LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
+        SalFileTimeToLocalFileTime(&data->FileData->LastWrite, &ft) &&
+            SalFileTimeToSystemTime(&ft, &st))
     {
         return FormatFileDateW(st);
     }
@@ -1064,16 +1084,7 @@ std::wstring FileDataExpFileDateW(void* param)
 std::wstring FileDataExpFileDateOnlyForDiskW(void* param)
 {
     CFileDataExpData* data = (CFileDataExpData*)param;
-    SYSTEMTIME st;
-    FILETIME ft;
-    if (!FileTimeToLocalFileTime(&data->FileData->LastWrite, &ft) ||
-        !FileTimeToSystemTime(&ft, &st))
-    {
-        return LoadStrW(IDS_INVALID_DATEORTIME);
-    }
-    if (IsEmptyUpDirectoryDateW(data, st))
-        return STR_FILE_DATA_NONE;
-    return FormatFileDateW(st);
+    return PaneInfoDate(FileDataInfoItem(data), FileDataInfoFormats());
 }
 
 std::wstring FileDataExpFileTimeW(void* param)
@@ -1096,8 +1107,8 @@ std::wstring FileDataExpFileTimeW(void* param)
         st.wDayOfWeek = 0;
     }
     if ((data->ValidFileData & VALID_DATA_TIME) == 0 ||
-        FileTimeToLocalFileTime(&data->FileData->LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
+        SalFileTimeToLocalFileTime(&data->FileData->LastWrite, &ft) &&
+            SalFileTimeToSystemTime(&ft, &st))
     {
         return FormatFileTimeW(st);
     }
@@ -1107,16 +1118,7 @@ std::wstring FileDataExpFileTimeW(void* param)
 std::wstring FileDataExpFileTimeOnlyForDiskW(void* param)
 {
     CFileDataExpData* data = (CFileDataExpData*)param;
-    SYSTEMTIME st;
-    FILETIME ft;
-    if (!FileTimeToLocalFileTime(&data->FileData->LastWrite, &ft) ||
-        !FileTimeToSystemTime(&ft, &st))
-    {
-        return LoadStrW(IDS_INVALID_DATEORTIME);
-    }
-    if (IsEmptyUpDirectoryDateW(data, st))
-        return STR_FILE_DATA_NONE;
-    return FormatFileTimeW(st);
+    return PaneInfoTime(FileDataInfoItem(data), FileDataInfoFormats());
 }
 
 std::wstring FileDataExpFileAttrW(void* param)
@@ -1124,25 +1126,7 @@ std::wstring FileDataExpFileAttrW(void* param)
     CFileDataExpData* data = (CFileDataExpData*)param;
     if ((data->ValidFileData & VALID_DATA_ATTRIBUTES) == 0)
         return STR_FILE_DATA_NONE;
-
-    std::wstring attributes;
-    if (data->FileData->Attr & FILE_ATTRIBUTE_READONLY)
-        attributes += L'R';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_HIDDEN)
-        attributes += L'H';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_SYSTEM)
-        attributes += L'S';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_ARCHIVE)
-        attributes += L'A';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_TEMPORARY)
-        attributes += L'T';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_COMPRESSED)
-        attributes += L'C';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_ENCRYPTED)
-        attributes += L'E';
-    if (data->FileData->Attr & FILE_ATTRIBUTE_OFFLINE)
-        attributes += L'O';
-    return attributes.empty() ? L"-" : attributes;
+    return PaneInfoAttributes(data->FileData->Attr);
 }
 
 std::wstring FileDataExpFileDOSNameW(void* param)
@@ -1150,7 +1134,7 @@ std::wstring FileDataExpFileDOSNameW(void* param)
     CFileDataExpData* data = (CFileDataExpData*)param;
     if ((data->ValidFileData & VALID_DATA_DOSNAME) == 0)
         return STR_FILE_DATA_NONE;
-    return data->FileData->DosName != NULL ? data->FileData->DosName : data->FileData->Name;
+    return PaneInfoDosName(FileDataInfoItem(data));
 }
 
 std::wstring MFLFileDataPathW(const std::wstring& fullPath)
@@ -2097,7 +2081,7 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
         if (item->Flags & EIF_REPLACE_ALL)
         {
             SendMessageW(hEdit, WM_SETTEXT, 0, (LPARAM)buff);
-            SendMessageW(hEdit, EM_SETSEL, lstrlenW(buff), lstrlenW(buff));
+            SendMessageW(hEdit, EM_SETSEL, SalStrLen(buff), SalStrLen(buff));
         }
         else
         {
@@ -2121,7 +2105,7 @@ TrackExecuteMenu(HWND hParent, int buttonResID, int editlineResID,
                 int delta = 1;
                 if (item->Flags & EIF_CURSOR_2)
                     delta = 2;
-                if (delta > lstrlenW(buff))
+                if (delta > SalStrLen(buff))
                 {
                     TRACE_E("delta > strlen(buff)");
                     delta = (int)wcslen(buff);

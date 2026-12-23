@@ -45,4 +45,4 @@ bool FileNameContainsInvalidRenameCharacter(const std::wstring& name)
     return false;
 }
 
-} // namespace pictview
+}

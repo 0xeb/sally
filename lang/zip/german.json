@@ -1,0 +1,992 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\zip.atp", "textVersion": "1.39", "version": "1,3,9,180"},
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "Über Plugin", "translated": true},
+    "IDS_ERROPEN": {"text": "Datei kann nicht geöffnet werden.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "Falsches Datenformat.", "translated": true},
+    "IDS_ERREOCENTRDIR": {
+      "text": "Kann das Ende der zentralen Verzeichnissignatur nicht finden. Datei ist möglicherweise beschädigt.",
+      "translated": true
+    },
+    "IDS_LOWMEM": {"text": "Zu wenig Speicher.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "Kann die Datei nicht zur Liste hinzufügen.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "Kann das Verzeichnis nicht zur Liste hinzugefügen.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP-Archiv", "translated": true},
+    "IDS_TOOBIG": {"text": "Dateien die größer als 4GB sind werden nicht unterstützt.", "translated": true},
+    "IDS_ERRACCESS": {"text": "Kann nicht auf die Datei zugreifen.", "translated": true},
+    "IDS_ERRREAD": {"text": "Kann die Datei nicht lesen.", "translated": true},
+    "IDS_EOF": {"text": "Unerwartetes Ende der Datei.", "translated": true},
+    "IDS_NODISPLAY": {
+      "text": "Die Fehlermeldung wurde bereits angezeigt. Dieser Text sollte nicht auf dem Bildschirm erscheinen.",
+      "translated": true
+    },
+    "IDS_ERRCREATE": {"text": "Kann die Datei weder erstellen noch öffnen.", "translated": true},
+    "IDS_MULDISK": {
+      "text": "Auf mehrere Datenträger verteilte Archive werden in dieser Version des ZIP-Plugins nicht unterstützt.",
+      "translated": true
+    },
+    "IDS_TOOLONGNAME": {"text": "Die Datei hat einen zu langen Pfadnamen und kann nicht verarbeitet werden.", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Die Datei hat einen zu langen Pfadnamen und kann nicht im Fenster angezeigt werden.", "translated": true},
+    "IDS_PREPAREDATA": {"text": "Bereite die Daten vor...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Entpacken aus ZIP-Archiv - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "Kann kein temporäres Verzeichnis im Zielverzeichnis anlegen.", "translated": true},
+    "IDS_EXTRACTING": {"text": "Entpacke: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "Die Datei kann wegen zu langem Pfadnamen nicht entpackt werden.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "1 oder mehrere Verzeichnisse können nicht zu der Liste hinzugefügt werden. Der Gesamtpfad ist zu lang.\nMöglicherweise fehlen einige Verzeichnisse oder Dateien in der Archivliste.",
+      "translated": true
+    },
+    "IDS_ERRCOMPDATA": {"text": "Fehler in den komprimierten Daten.", "translated": true},
+    "IDS_BADMETHOD": {
+      "text": "Die Datei wurde mit einer Methode komprimiert, die von dieser Version des ZIP-Plugin nicht unterstützt wird.",
+      "translated": true
+    },
+    "IDS_ERRCRC": {"text": "Fehler in den komprimierten Daten. CRC passt nicht.", "translated": true},
+    "IDS_ERRWRITE": {"text": "Kann die Datei nicht schreiben.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Die Maske ist zu lang.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "Entpacke...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "Falsches Kompressionslevel.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "Unerwarteter Fehler während der Komprimierung aufgetreten: Block verschwunden.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Löschen von ZIP-Archiveinträgen - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "Lösche...", "translated": true},
+    "IDS_DELETING": {"text": "Lösche: ", "translated": true},
+    "IDS_CANCELING": {"text": "Vorgang wird abgebrochen, bitte warten...", "translated": true},
+    "IDS_ERRTEMP": {"text": "Kann keine temporäre Backupdatei erstellen.", "translated": true},
+    "IDS_READONLY": {
+      "text": "Diese Archivdatei ist schreibgeschützt. Entfernen Sie erst das Schreibschutz-Attribut.",
+      "translated": true
+    },
+    "IDS_USERBREAK": {"text": "Benutzerabbruch. Dieser Text sollte nicht auf dem Bildschirm erscheinen.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "Entferne überflüssige Dateien aus dem Archiv...", "translated": true},
+    "IDS_ADDFILES": {"text": "Packe...", "translated": true},
+    "IDS_ADDING": {"text": "Packe: ", "translated": true},
+    "IDS_BACKUPING": {"text": "Sichere Archiv...", "translated": true},
+    "IDS_SKIP": {"text": "Datei übersprungen. Dieser Text sollte nicht auf dem Bildschirm erscheinen.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "Kann nicht auf das Verzeichnis zugreifen.", "translated": true},
+    "IDS_REMOVING": {"text": "Entferne: ", "translated": true},
+    "IDS_ERRRESTORE": {
+      "text": "Kann das Originalarchiv nicht durch die temporäre Arbeitsdatei ersetzen. Das Archiv wurde nicht geändert.",
+      "translated": true
+    },
+    "IDS_AUTO": {"text": "Automatisch", "translated": true},
+    "IDS_BADLEVEL": {"text": "Das Kompressionslevel muss zwischen 0 und 9 liegen.", "translated": true},
+    "IDS_ERROR": {"text": "Fehler", "translated": true},
+    "IDS_BADVOLSIZE": {
+      "text": "Falscher Wert für die Größe eines Teils. Der Eintrag darf nur Zahlen und einen Dezimalpunkt enthalten.\n\nDie Teilgröße muss größer oder gleich 1KB und kleiner als 4GB sein.",
+      "translated": true
+    },
+    "IDS_PWDDONTMATCH": {"text": "Das eingegebene Passwort ist falsch.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "Das Passwort sollte mindestens ein Zeichen lang sein.", "translated": true},
+    "IDS_BADPWD": {
+      "text": "Das Passwort ist falsch. Eingabe des Passwortes wiederholen. Achten Sie auf die richtige Groß/Kleinschreibung. Stellen Sie sicher das die Umschalttaste nicht gedrückt ist.",
+      "translated": true
+    },
+    "IDS_BADPWDTITLE": {"text": "Falsches Passwort", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Packe ZIP-Archiv - %s", "translated": true},
+    "IDS_ERRRECOVER": {
+      "text": "Der Versuch das ZIP-Archiv wiederherzustellen ist fehlgeschlagen. Dateidaten könnten beschädigt sein.",
+      "translated": true
+    },
+    "IDS_ECRYPTSTORED": {
+      "text": "Bei Methode 'Speichern' (Packlevel 0) kann keine Verschlüsselung durchgeführt werden.",
+      "translated": true
+    },
+    "IDS_ECRYPTSFX": {"text": "Die AES-Verschlüsselung wird von selbstentpackenden Archiven nicht unterstützt.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "Kann das Verzeichnis nicht erstellen.", "translated": true},
+    "IDS_CANTMULTIVOL": {
+      "text": "Es existiert bereits ein Archiv mit diesem Namen.\nDas mehrteilige Archiv kann nur als neues Archiv erstellt werden.",
+      "translated": true
+    },
+    "IDS_FILEEXIST": {"text": "Die angegebene Datei existiert bereits, möchten Sie sie überschreiben?", "translated": true},
+    "IDS_CHDISKTEXT": {
+      "text": "Packen von Teil %d wurde beendet.\nLegen Sie einen anderen Datenträger ein, er wird dann für Teil %d benutzt.",
+      "translated": true
+    },
+    "IDS_BYTES": {"text": "Bytes", "translated": true},
+    "IDS_TOOLOWSPACE": {
+      "text": "Nicht genügend freier Speicherplatz auf dem Datenträger. Datenträger kann nicht benutzt werden.",
+      "translated": true
+    },
+    "IDS_LOWSPACE": {
+      "text": "Achtung: Der freie Speicherplatz auf dem Datenträger ist kleiner als die angegebene Größe eines Teils.",
+      "translated": true
+    },
+    "IDS_LOWSPACE2": {"text": "Achtung: Nicht genügend freier Speicherplatz auf dem Datenträger.", "translated": true},
+    "IDS_MULTISTORED": {"text": "Methode 'Speichern' (Packlevel 0) kann keine mehrteiligen Archive erstellen.", "translated": true},
+    "IDS_CHDISKTEXT2": {
+      "text": "Legen Sie den Datenträger mit dem Teilarchiv Nummer %d ein oder suchen Sie die Datei auf dem Datenträger.",
+      "translated": true
+    },
+    "IDS_ZIPARCHIVES": {"text": "ZIP-Archivdateien (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Archivdatei auswählen", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "Der gewünschte Vorgang wird bei mehrteiligen Archiven nicht unterstützt. Mehrteilige Archive können nur aufgelistet und entpackt werden.\n\nHinweis: Falls dies kein mehrteiliges Archiv ist, haben die Daten ein unbekanntes Format oder sind defekt.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "Falsches Datenformat. Kopfsignatur der lokalen Datei fehlt.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "Kann den freien Speicherplatz nicht ermitteln.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "Falsches Datenformat. Zentrale Dateikopfsignatur fehlt.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "Schreiben des selbstentpackenden Archivs...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "Kann nicht fortfahren. Der Pfadname des ZIP-Archivs ist zu lang.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "Modulname kann nicht ermittelt werden.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "Dies wird das ZIP-Archiv entpacken.", "translated": true},
+    "IDS_CREAETARCH": {"text": "Neues Archiv erstellen", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "Dateien zum Archiv hinzufügen", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "Selbstentpackendes ZIP-Archiv", "translated": true},
+    "IDS_ERRBADTITLE": {
+      "text": "Der Titel des Hauptdialogfensters darf nicht leer sein. Geben Sie bitte mindestens ein Zeichen ein.",
+      "translated": true
+    },
+    "IDS_ERRLAODSHELLDLL": {"text": "Shell32.dll kann nicht geladen werden. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "Prozeduradresse im DLL-Modul kann nicht ermittelt werden. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "Das Symbol kann nicht zum selbstentpackenden Archiv hinzugefügt werden.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "Das Symbol der Datei kann nicht geladen werden. ", "translated": true},
+    "IDS_ERRLOADLIB": {
+      "text": "Das Modul mit den Symbolen kann nicht geladen werden. Dieses Modul ist keine gültige Win32-Anwendung. ",
+      "translated": true
+    },
+    "IDS_ERRLOADLIB2": {"text": "Das Modul mit den Symbolen kann nicht geladen werden. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "Das Symbol für den Self-Extractor kann nicht geladen werden.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Das Plugin ist abgelaufen. Bitte überprüfen Sie auf unserer Webseite, ob eine neuere Version vorhanden ist.",
+      "translated": true
+    },
+    "IDS_UNDERCOSTRUCT": {"text": "Wird bearbeitet.", "translated": true},
+    "IDS_NOSFXINSTALLED": {
+      "text": "Self-Extractor konnte nicht gefunden werden.\n\nWenn Sie selbstentpackende Archive erstellen wollen, installieren Sie bitte das ZIP-Plugin erneut.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFXDIR": {"text": "Das Verzeichnis des Self-Extractors kann nicht gelesen werden: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "Keine der Dateien des Self-Extractors konnten geladen werden.", "translated": true},
+    "IDS_UNABLEREADSFX": {
+      "text": "Die selbstentpackende Datei kann nicht geladen werden: %s\n\nDrücken Sie 'OK' für weiter, oder 'Abbrechen' um abzubrechen.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFX2": {"text": "Die selbstentpackende Standarddatei kann nicht geladen werden: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "Die selbstentpackende Datei ist defekt.", "translated": true},
+    "IDS_CORRUPTSFX2": {
+      "text": "Die selbstentpackende Datei '%s' ist defekt.\n\nDrücken Sie 'OK' für weiter, oder 'Abbrechen' um abzubrechen.",
+      "translated": true
+    },
+    "IDS_ERRLOADMENU": {"text": "Das Menü kann nicht geladen werden.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "Die Zugriffstabelle kann nicht geladen werden.", "translated": true},
+    "IDS_NODEFSFX": {"text": "Die selbstentpackende Standarddatei kann nicht geladen werden.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "Die Konfiguration kann nicht geladen werden - zu wenig Speicher.", "translated": true},
+    "IDS_EMPTY": {"text": "Leer", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "Einstellungen für Favoriten umbenennen.", "translated": true},
+    "IDS_USEDNAME": {"text": "Der Name exisistiert bereits.", "translated": true},
+    "IDS_NOLANGFILE": {
+      "text": "Favoriteneinstellungen können nicht geladen werden: die benötigte Sprache des Self-Extractors (%s) ist nicht installiert.",
+      "translated": true
+    },
+    "IDS_SETTINGSFILE": {"text": "Konfigurationsdateien (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "&Entpacken", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "Die Datei existiert bereits. Überschreiben?", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "Die temporäre Datei kann nicht erstellt werden.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "Ü&ber >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< Ü&ber", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "&Selbstentpackendes Archiv (.exe) erstellen...", "translated": true},
+    "IDS_MENUTEST": {"text": "Archiv &testen", "translated": true},
+    "IDS_MENUREPAIR": {"text": "Beschädigtes Archiv &reparieren", "translated": true},
+    "IDS_CONTINUE": {"text": "Der letzte Vorgang wurde nicht ordungsgemäß beendet. Weiter mit der nächsten Datei?", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "Der Dateiname für das Archiv fehlt.", "translated": true},
+    "IDS_NOEXETYPED": {"text": "Der Dateiname des selbstentpackenden Archivs fehlt.", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "Selbstentpackendes ZIP-Archiv - %s erstellen", "translated": true},
+    "IDS_COPYDATA": {"text": "Kopiere Archivdaten...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "Das Archiv ist leer.", "translated": true},
+    "IDS_BADMETHODSFX": {
+      "text": "Das Archiv enthält Dateien die mit einer Methode komprimiert sind, die der Self-Extractor nicht unterstützt.\n\nBitte komprimieren Sie ausschließlich mit dem ZIP-Plugin.",
+      "translated": true
+    },
+    "IDS_TESTPROGTITLE": {"text": "ZIP-Archiv - %s testen", "translated": true},
+    "IDS_TESTFILES": {"text": "Teste Dateien...", "translated": true},
+    "IDS_TESTING": {"text": "Teste: ", "translated": true},
+    "IDS_TESTOK": {"text": "Archiv '%s' ist in Ordnung.", "translated": true},
+    "IDS_TESTKO": {
+      "text": "Einige Dateien im Archiv '%s' sind defekt oder mit einem unbekannten Passwort verschlüsselt.",
+      "translated": true
+    },
+    "IDS_MENUCOMMENT": {"text": "Archiv&kommentar...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "Der Dateikommentar wurde geändert.\n\nMöchten Sie die Änderungen speichern?", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "ZIP-Archivkommentar - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "Beim Lesen des ZIP-Archivkommentars ist ein Fehler aufgetreten, die Datei ist entweder defekt oder Sie hat ein unbekanntes Format.\n\nDrücken Sie 'OK' um den Archivkommentar zu überspringen und mit dem Lesen des Archivs fortzufahren.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {
+      "text": "Der Kommentar eines mehrteiligen Archivs kann angezeigt aber nicht gespeichert werden.",
+      "translated": true
+    },
+    "IDS_RECOVERARCHIVETITLE": {"text": "ZIP-Archiv reparieren", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "&Repariere Archiv:", "translated": true},
+    "IDS_TARGETHEADING": {"text": "&Speichern des wiederhergestellten Archivs unter:", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "Reparatur des ZIP-Archivs - %s", "translated": true},
+    "IDS_SAVING": {"text": "Speichere: ", "translated": true},
+    "IDS_REPAIRING": {"text": "Repariere Archiv...", "translated": true},
+    "IDS_ERROPENICO": {"text": "Die Datei mit den Symbolen kann nicht geladen werden.", "translated": true},
+    "IDS_BADBUTTONTEXT": {
+      "text": "Der Titel im Hauptdialogfenster darf nicht leer sein. Bitte geben Sie mindestens ein Zeichen ein.",
+      "translated": true
+    },
+    "IDS_ERRBADMBOXTITLE": {
+      "text": "Der Titel im Hinweisfenster darf nicht leer sein. Bitte geben Sie mindestens ein Zeichen ein.",
+      "translated": true
+    },
+    "IDS_MISBAR": {"text": "Fehlender Abschlussbalken in einer $()-Sequenz.", "translated": true},
+    "IDS_BADTEMP": {
+      "text": "$(Temp) darf von keinem Zeichen gefolgt werden. Geben Sie bitte nur $(Temp) ein, wenn Sie in ein temporäres Verzeichnis entpacken wollen.",
+      "translated": true
+    },
+    "IDS_MBOK": {"text": "OK", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "OK + Abbrechen", "translated": true},
+    "IDS_MBYESNO": {"text": "Ja + Nein", "translated": true},
+    "IDS_MBNOICON": {"text": "Einfach", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "Warnung", "translated": true},
+    "IDS_MBINFORMATION": {"text": "Information", "translated": true},
+    "IDS_MBQUESTION": {"text": "Frage", "translated": true},
+    "IDS_BADVAR": {"text": "Unbekannte $() Variable.", "translated": true},
+    "IDS_BADKEY": {"text": "Falscher Schlüsselname.", "translated": true},
+    "IDS_MANAGE": {"text": "&Konfigurieren...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "Favoriteneinstellungen entfernen", "translated": true},
+    "IDS_REMOVEWARN": {
+      "text": "Sind Sie sicher, das Sie die Einstellungen '%s' entfernen möchten?\n\nDieser Vorgang kann nicht rückgängig gemacht werden.",
+      "translated": true
+    },
+    "IDS_REMOVEALLWARN": {
+      "text": "Sind Sie sicher, das Sie alle gespeicherten Einstellungen entfernen möchten?\n\nDieser Vorgang kann nicht rückgängig gemacht werden.",
+      "translated": true
+    },
+    "IDS_MISSINGVERSION": {"text": "Einstellungen können nicht geladen werden: Versionsnummer fehlt.", "translated": true},
+    "IDS_BADVERSION": {"text": "Einstellungen können nicht geladen werden: Version wird nicht unterstützt.", "translated": true},
+    "IDS_BADTEMP2": {
+      "text": "Einstellungen können nicht geladen werden, falscher Eintrag für 'target_dir': nach $(Temp) darf kein Zeichen folgen.",
+      "translated": true
+    },
+    "IDS_MISBAR2": {
+      "text": "Einstellungen können nicht geladen werden, falscher Eintrag für 'target_dir': fehlender Abschlussbalken in der $()-Sequenz.",
+      "translated": true
+    },
+    "IDS_BADVAR2": {
+      "text": "Einstellungen können nicht geladen werden, falscher Eintrag für 'target_dir': unbekannte $()-Variable.",
+      "translated": true
+    },
+    "IDS_BADKEY2": {
+      "text": "Einstellungen können nicht geladen werden, falscher Eintrag für 'target_dir': falscher Schlüsselname.",
+      "translated": true
+    },
+    "IDS_CHDISKTEXT3": {"text": "Bitte legen Sie einen Datenträger mit Teil Nummer %d ein.", "translated": true},
+    "IDS_NONTEXT": {"text": "Bitte geben Sie mindestens ein Zeichen ein.", "translated": true},
+    "IDS_BADSFXVER": {
+      "text": "Nicht unterstützte Version des SFX-Pakets (%s). Bitte laden Sie sich die neueste Version des ZIP-Plugins mit der passenden SFX-Version herunter.",
+      "translated": true
+    },
+    "IDS_BADSFXVER2": {
+      "text": "Nicht unterstützte Version des SFX-Pakets. Bitte laden Sie sich die neueste Version des ZIP-Plugins mit der passenden SFX-Version herunter.",
+      "translated": true
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "1 oder mehrere Dateien können nicht zu der Liste hinzugefügt werden. Der Gesamtpfad ist zu lang.\nMöglicherweise fehlen einige Verzeichnisse oder Dateien in der Archivliste.",
+      "translated": true
+    },
+    "IDS_TOOBIG2": {
+      "text": "Der Vorgang kann nicht beendet werden, da die ZIP-Dateigröße auf 4GB beschränkt ist.\n\nWenn Sie mehr als 4GB Daten packen möchten, sollten Sie ein mehrteiliges Archiv verwenden. Sie können 65536 Teile mit einer Größe von 4GB erzeugen. Die zu archivierende Dateigröße darf aber 4GB nicht überschreiten.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "Datei wurde nicht gefunden.", "translated": true},
+    "IDS_ALLFILES": {"text": "Alle Dateien (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "Datei wurde nicht gefunden.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "Annehmen + Ablehnen", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "Lange Nachricht", "translated": true},
+    "IDS_BADMSGBOXTYPE": {
+      "text": "Die Schaltflächen 'Annehmen + Ablehnen' können nur in Verbindung mit dem Hinweistyp 'Lange Nachricht' verwendet werden.",
+      "translated": true
+    },
+    "IDS_LOTFILES": {
+      "text": "Sie sind dabei ein ZIP-Archiv mit mehr als 65535 Einträgen zu erstellen. Ein solches Archiv ist nicht kompatibel mit dem original ZIP-Format und einige Archivierer sind u.U. nicht in der Lage es zu entpacken.\n\nMöchten Sie fortfahren?",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "Kann kein selbstentpackendes ZIP-Archiv mit mehr als 65535 Einträgen erzeugen.", "translated": true},
+    "IDS_BADAES": {"text": "Diese Datei ist mit einer unbekannten AES Version verschlüsselt.", "translated": true},
+    "IDS_PWDTOOLONG": {
+      "text": "Das Passwort ist zu lang.\nDie maximale Passwortlänge für AES-Verschlüsselungen beträgt 128 Zeichen.",
+      "translated": true
+    },
+    "IDS_AESERROR": {"text": "AES Fehler.", "translated": true},
+    "IDS_MACERROR": {
+      "text": "Authentifizierungscode passt nicht. Die Datei ist entweder defekt oder das eingegebende Passwort ist fehlerhaft.",
+      "translated": true
+    },
+    "IDS_ERRZIP64": {
+      "text": "Die gewünschte Operation wird von Zip64 Archiven nicht unterstützt. Zip64 Archive können nur aufgelistet und entpackt werden.",
+      "translated": true
+    },
+    "IDS_ONLYFULLVERSION": {"text": " (nur in der Vollversion verfügbar)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Erstellt, durchsucht, und entpackt ZIP-Archive.", "translated": true},
+    "IDS_ERRBZIP2": {"text": "Fehler im BZIP2-Strom aufgetreten. Das Archiv könnte beschädigt sein.", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "text": "Das Hauptverzeichnis des Archivs, dass die Liste der Dateien enthält, ist verschlüsselt oder komprimiert.\nDas wird nicht unterstützt.",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "text": ";Self-Extractor Einstellungen\r\n\r\n;Das ist die Einstellungsdatei für den Self-Extractor.\r\n;\r\n;Dateiformat Syntax:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "text": ";Zeilen die mit ';' beginnen werden als Kommentar behandelt und beim\r\n;Auslesen der Einstellungen ignoriert.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";Alle Variablen außer 'Version' sind optional. Wird die Variable in der\r\n;Datei nicht gefunden, wird der Standardwert benutzt.\r\n;Standardwerte für sprachabhängige Variablen (dlg_text, dlg_title,\r\n;button_text) sind aus dem SFX-Paket entnommen.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";Alle Zeichenketten, einschließlich leere (Nullstrings), müssen in\r\n;doppelten Anführungszeichen eingeschlossen werden. Um doppelte\r\n;Anführungsszeichen einzugeben, schreiben Sie 2 hintereinander.\r\n;\r\n;Mit doppelten Anführungszeichen können keine Zahlen eingeschlossen werden.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "text": "\r\n;Version der Einstellungsdatei, aktuelle Version ist 2\r\n;das ist die einzige verbindliche Variable\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;Zielverzeichnis-Vorgabe, es kann entweder ein absoluter Pfad\r\n;oder ein relativer Pfad sein; ein relativer Pfad ist relativ\r\n;zum aktuellen Verzeichnis wenn SFX gestartet wird\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "text": ";Sie können auch vordefinierte Variablen am Anfang (!)\r\n;der 'target_dir'-Zeichenkette verwenden:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      temporäres Verzeichnis, sollte immer alleine\r\n;               im 'target_dir' Feld stehen, ohne weitere Pfadangaben\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) Programmverzeichnis\r\n;  $(WinDir)    Windowsverzeichnis\r\n;  $(SysDir)    Systemverzeichnis\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  Wert der Umgebungsvariable 'variable'\r\n;  $<regkey>    Wert des Registrierungsschlüssels 'regkey'\r\n;  z.B. SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "text": "\r\n;Bestimmt, ob der Benutzer beim Entpacken das Zielverzeichnis ändern darf\r\n;Setzen Sie den Wert auf 1 um es zuzulassen\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "text": "\r\n;Bestimmt, ob entpackte Dateien aus dem temporären Verzeichnis gelöscht werden\r\n;sollen, wenn das durch die Variable 'command' angegebene Programm beendet wird\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";Setzen Sie den Wert auf 1 wenn die Temporärdateien entfernt werden sollen\r\n;Die Verwendung dieser Variablen macht nur Sinn, wenn 'target_dir' auf\r\n;'$(Temp)' gesetzt wurde, ansonsten wird sie ignoriert\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;Bestimmt, ob das Entpacken automatisch gestartet werden soll, wenn der\r\n;Anwender das selbstentpackende Archiv aufruft\r\n;Setzen Sie den Wert auf 1 wenn das Entpacken automatisch gestartet werden soll\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;Bestimmt, ob ein Hinweis gezeigt werden soll nachdem das Entpacken der\r\n;Dateien erfolgreich beendet wurde\r\n;Setzen sie den Wert auf 1 wenn der Hinweis gezeigt werden soll\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;Bestimmt, ob das Hauptfenster des Self-Extractors gezeigt werden soll\r\n;Setzen Sie den Wert auf 1 wenn das SFX-Hauptfenster nicht gezeigt werden soll\r\n;Die Verwendung dieser Variablen macht nur Sinn wenn 'autostart' auf 1 gesetzt\r\n;wurde, ansonsten wird sie ignoriert\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "text": "\r\n;Bestimmt, ob im Zielverzeichnis alle Dateien automatisch überschrieben\r\n;werden sollen\r\n;Setzen Sie den Wert auf 1 wenn alle Dateien automatisch überschrieben\r\n;werden sollen\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;Bestimmt, ob das Zielverzeichnis ohne den Benutzer zu fragen automatisch\r\n;angelegt werden soll\r\n;Setzen Sie den Wert auf 1 wenn das Zielverzeichnis automatisch\r\n;angelegt werden soll\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;Programm, HTTP-Link oder Dokument, das nach dem erfolgreichen Entpacken\r\n;gestartet/aufgerufen werden soll.Der Pfad ist relativ zum Zielverzeichnis\r\n;des Entpackens.\r\n;Wenn Sie ein Programm angeben, können Sie auch Parameter verwenden\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "text": "\r\n;SFX-Paket das beim Erstellen eines selbstentpackenden Archivs verwendet wird\r\n;relativer Pfad ist relativ zu dem Verzeichnis mit zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;Schaltflächen im optionalen Hinweisfenster können folgende sein:\r\n; 'ok', 'ok_cancel', 'yes_no', oder 'agree_disagree'\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;Typ des optionalen Hinweisfensters kann eines der folgenden sein:\r\n;'simple', 'exclamation', 'information', 'question', oder 'long_message'\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;Text und Titel im optionalen Hinweisfenster, das vor dem Entpacken\r\n;angezeigt werdens soll\r\n;Wenn kein Hinweisfenster anzeigt werden soll, lassen Sie beide Felder\r\n;leer. (\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;Text der in dem SFX-Hauptdialogfenster angezeigt werden soll\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;Titel des SFX-Hauptdialogfensters\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;Text für die Schaltfläche 'Entpacken' im SFX-Hauptdialogfenster\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;Herstellername in der linken unteren Ecke des SFX-Hauptdialogfensters\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;Weblink in der rechten unteren Ecke des SFX-Hauptdialogfensters\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;Dateien mit Symbolen, es kann entweder eine ICO-Datei oder eine\r\n;ausführbare Datei PE (wie Win32 EXEs oder DLLs) das Symbol enthalten\r\n;relativer Pfad ist relativ zu dem Verzeichnis mit zip2sfx.exe\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;Positiver Wert bedeutet der Index eines Symbols aus der in der\r\n;'icon_file'-Variablen angegebenen Datei\r\n;Negativer Wert bedeutet eine Ressourcen-ID des Symbols\r\nn;Bei ICO-Dateien ist der Index immer 0 und der Wert wird ignoriert\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;Diese Option ermöglicht es Ihnen, auf einen anderen Prozess als den,\r\n;den Sie im Feld 'Befehl' angegeben haben, zu warten.\r\n;Nachdem dieser Prozess beendet wurde entfernt der Self-Extractor\r\n;temporäre Dateien und beendet sich schließlich selbst.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";Das ist nur notwendig, wenn das Installationsprogramm eine andere\r\n;ausführbare Datei startet, die die Installation fortsetzt, während das\r\n;ursprüngliche Installationsprogramm beendet wird.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";Es arbeiten z.B. einige Versionen von InstallShield so.\r\n;Diese Option wird ignoriert, es sei denn 'remove_temp' ist auf 1 gesetzt.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {
+      "text": "\r\n;Benötigt Administratorrechte um auf Windows Vista oder höher ausgeführt\r\n;werden zu können\r\n\r\n",
+      "translated": true
+    },
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Gepackt", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Packgröße der Datei", "translated": true},
+    "IDS_SIZE_KB": {"text": "KB", "translated": true},
+    "IDS_SIZE_MB": {"text": "MB", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {
+      "text": "Die ZIP-Datei verwendet ein Datenformat, dass keine Änderungen durch die aktuelle Version des ZIP-Plugins unterstützt",
+      "translated": true
+    },
+    "IDS_WAITFOR_INFO": {
+      "text": "Das ist nur notwendig, wenn das Installationsprogramm eine andere ausführbare Datei startet, die die Installation fortsetzt, während das ursprüngliche Installationsprogramm beendet wird.\nEs arbeiten z.B. einige Versionen von InstallShield so.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_ENCODING": {
+      "text": "Dieser Text enthält Zeichen, die mit der aktuellen Windows-Codepage nicht gespeichert werden können.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_LENGTH": {
+      "text": "Dieser Text überschreitet die Grenze von %u kodierten Bytes. Kürzen Sie ihn und versuchen Sie es erneut.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_READ": {"text": "Der Text kann nicht gelesen werden. Bitte versuchen Sie es erneut.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Befehlspalette", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "Favoriten: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "Erweitert...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "Konfigurieren...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "Standard", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "Archivdatei auswählen", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "Erweitert...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "Zurücksetzen", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "Umbenennen", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "Entfernen", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "Alle entfernen", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "Entpacken nach", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "Warte auf...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "Texte...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "Symbol ändern...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "Einstellungen exportieren...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "Einstellungen importieren...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "Vorschau SFX-Fenster...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "Alles zurücksetzen", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "Werte zurücksetzen", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "Texte zurücksetzen", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "Zu Favoriten hinzufügen...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "Favoriten", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "Zuletzt verwendet", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "Konfigurieren...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "Temporäres Verzeichnis", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_PROGRAM_FILES": {"text": "Programme", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Windows-Verzeichnis", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "Systemverzeichnis", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "Umgebungsvariable", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "Registrierungseintrag", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "Speichern", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "Über", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "Erweiterte Packoptionen",
+      "translated": true,
+      "size": [316, 201],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archiv:", "translated": true, "rect": [17, 9, 25, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [45, 9, 263, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 24, 299, 1]},
+        "IDC_MULTIVOL": {"text": "&Mehrteiliges Archiv erstellen", "translated": true, "rect": [17, 31, 107, 12]},
+        "IDC_STATIC_3": {"text": "&Teilgröße:", "translated": true, "rect": [176, 33, 36, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": true, "rect": [215, 31, 60, 110]},
+        "IDC_UNITS": {"text": "", "translated": true, "rect": [280, 31, 27, 34]},
+        "IDC_SEQNAME": {"text": "Datei&namen fortlaufend", "translated": true, "rect": [17, 45, 92, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 63, 299, 1]},
+        "IDC_SELFEXTR": {"text": "Selbstentpackendes &Archiv erstellen", "translated": true, "rect": [17, 70, 132, 12]},
+        "IDC_ADVANCED": {"text": "&Erweitert...", "translated": true, "rect": [252, 70, 55, 14]},
+        "IDC_STATIC_5": {"text": "", "translated": true, "rect": [8, 90, 299, 1]},
+        "IDC_ENCRYPT": {"text": "Dateien &verschlüsseln", "translated": true, "rect": [17, 97, 86, 12]},
+        "IDC_STATIC_6": {"text": "&Passwort:", "translated": true},
+        "IDC_PASSWORD1": {"text": "", "translated": true, "rect": [101, 111, 89, 12]},
+        "IDC_STATIC_7": {"text": "Pass&wort bestätigen:", "translated": true, "rect": [28, 129, 72, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": true, "rect": [101, 127, 89, 12]},
+        "IDC_STATIC_8": {"text": " Verschlüsselungsmethode ", "translated": true, "rect": [199, 97, 108, 50]},
+        "IDC_ENC_ZIP20": {"text": "&ZIP 2.0 kompatibel", "translated": true, "rect": [204, 108, 75, 12]},
+        "IDC_ENC_AES128": {"text": "&128-Bit AES", "translated": true, "rect": [204, 120, 53, 12]},
+        "IDC_ENC_AES256": {"text": "&256-Bit AES", "translated": true, "rect": [204, 132, 55, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 154, 299, 1]},
+        "IDC_DONTSHOW": {
+          "text": "Diese &Dialogbox nicht mehr zeigen (kann in Konfiguration geändert werden)",
+          "translated": true,
+          "rect": [17, 161, 269, 12]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [20, 180, 65, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [90, 180, 65, 14]},
+        "IDC_CONFIG": {"text": "&Konfigurieren...", "translated": true, "rect": [160, 180, 65, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [230, 180, 65, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "ZIP - Konfiguration",
+      "translated": true,
+      "size": [322, 277],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Entpacken", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [44, 10, 272, 1]},
+        "IDC_AUTOEXPANDMV": {
+          "text": "&Automatisches Zusammenfügen von mehrteiligen Archiven",
+          "translated": true,
+          "rect": [14, 17, 209, 12]
+        },
+        "IDC_STATIC_3": {"text": "Packen", "translated": true, "rect": [7, 35, 26, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [34, 39, 282, 1]},
+        "IDC_BACKUP": {
+          "text": "Bei Archivänderungen eine &temporäre Kopie des Archivs verwenden (sicherer)",
+          "translated": true,
+          "rect": [14, 46, 275, 12]
+        },
+        "IDC_NOEMPTYDIRS": {"text": "Keine leeren Verzeichnisse im &ZIP-Archiv speichern", "translated": true, "rect": [14, 58, 183, 12]},
+        "IDC_SETFILETIME": {
+          "text": "Bei Archivänderung die Archi&vzeit auf das neueste Dateidatum setzen",
+          "translated": true,
+          "rect": [14, 70, 245, 12]
+        },
+        "IDC_WINZIPNAMES": {
+          "text": "WinZip kompatible Dateinamen für mehrteilige Archive benutzen (ausgenommen sind",
+          "translated": true,
+          "rect": [14, 82, 300, 12]
+        },
+        "IDC_STATIC_5": {
+          "text": "selbstentpackende Archive, die immer Sally-übliche Namen verwenden)",
+          "translated": true,
+          "rect": [26, 94, 286, 8]
+        },
+        "IDC_STATIC_6": {
+          "text": "&Kompressionslevel (0 - 9, 9 beste Kompression, langsamste Methode):",
+          "translated": true,
+          "rect": [14, 107, 237, 8]
+        },
+        "IDC_LEVEL": {"text": "", "translated": true, "rect": [252, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "Standardsprache des sel&bstentpackenden Archivs:", "translated": true, "rect": [14, 120, 171, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [186, 118, 64, 57]},
+        "IDC_STATIC_8": {"text": "Bestätigungen", "translated": true, "rect": [7, 136, 50, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [55, 140, 261, 1]},
+        "IDC_STATIC_10": {"text": "Bei Änderung der SFX Sprache", "translated": true, "rect": [14, 148, 228, 49]},
+        "IDC_ASK": {"text": "&Immer nachfragen bevor Texte geändert werden", "translated": true, "rect": [20, 158, 178, 12]},
+        "IDC_REPLACE": {"text": "Texte automatisch durch die Standardwerte &ersetzen", "translated": true, "rect": [20, 170, 190, 12]},
+        "IDC_LEAVE": {
+          "text": "&Nicht wieder fragen und Texte immer unverändert lassen",
+          "translated": true,
+          "rect": [20, 182, 205, 12]
+        },
+        "IDC_SHOWEXOPTIONS": {
+          "text": "Dialogbox mit den erweiterten &Optionen vor dem Packen zeigen",
+          "translated": true,
+          "rect": [14, 200, 226, 12]
+        },
+        "IDC_STATIC_11": {"text": "Einstellungen des Dateifensters", "translated": true, "rect": [7, 217, 107, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [112, 221, 204, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {
+          "text": "Beim Auflisten von Archiven die Spalte \"&Gepackt\" anzeigen",
+          "translated": true,
+          "rect": [14, 228, 209, 12]
+        },
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [6, 247, 310, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [47, 256, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [106, 256, 50, 14]},
+        "IDC_DEFAULT": {"text": "&Standard", "translated": true, "rect": [165, 256, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [224, 256, 50, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "ZIP-Passwort eingeben",
+      "translated": true,
+      "size": [289, 74],
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Diese Datei ist verschlüsselt. Bitte geben Sie das Passwort ein.",
+          "translated": true,
+          "rect": [57, 10, 225, 8]
+        },
+        "IDC_STATIC_2": {"text": "Datei:", "translated": true, "rect": [57, 23, 22, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [81, 23, 196, 8]},
+        "IDC_STATIC_3": {"text": "&Passwort:", "translated": true, "rect": [57, 36, 35, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [97, 34, 180, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [19, 55, 50, 14]},
+        "IDC_SKIP": {"text": "&Überspringen", "translated": true, "rect": [74, 55, 68, 14]},
+        "IDC_SKIPALL": {"text": "&Alle überspringen", "translated": true, "rect": [147, 55, 68, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [220, 55, 50, 14]}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "Zu wenig freier Speicherplatz",
+      "translated": true,
+      "size": [379, 94],
+      "controls": {
+        "IDC_TEXT": {
+          "text": "Achtung: Der freie Speicherplatz auf dem Datenträger ist kleiner als die Teilgröße die Sie angegeben haben.",
+          "translated": true,
+          "rect": [7, 9, 367, 8]
+        },
+        "IDC_STATIC_1": {"text": "Pfad:", "translated": true, "rect": [4, 26, 56, 8]},
+        "IDC_PATH": {"text": "", "translated": true, "rect": [63, 26, 304, 8]},
+        "IDC_STATIC_2": {"text": "Freier Speicher:", "translated": true, "rect": [4, 39, 56, 8]},
+        "IDC_FREESPACE": {"text": "", "translated": true, "rect": [63, 39, 304, 8]},
+        "IDC_STATIC_3": {"text": "Teilgröße:", "translated": true, "rect": [4, 52, 56, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": true, "rect": [63, 52, 304, 8]},
+        "IDC_IGNORE": {"text": "&Ignorieren", "translated": true, "rect": [62, 73, 60, 14]},
+        "IDC_ALL": {"text": "&Alle Ignorieren", "translated": true, "rect": [127, 73, 60, 14]},
+        "IDC_RETRY": {"text": "&Wiederholen", "translated": true, "rect": [192, 73, 60, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [257, 73, 60, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "Datenträger wechseln",
+      "translated": true,
+      "size": [194, 77],
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true, "rect": [13, 8, 168, 24]},
+        "IDC_STATIC_1": {"text": "Drücken Sie OK wenn Sie bereit sind.", "translated": true, "rect": [13, 39, 168, 8]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [42, 57, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [102, 57, 50, 14]}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "Überschreiben der Datei bestätigen",
+      "translated": true,
+      "size": [357, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Datei überschreiben:", "translated": true, "rect": [4, 14, 73, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [82, 14, 269, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [82, 24, 269, 8]},
+        "IDC_STATIC_2": {"text": "Diese Datei existiert bereits. Überschreiben?", "translated": true, "rect": [82, 39, 174, 8]},
+        "IDC_YES": {"text": "&Ja", "translated": true, "rect": [61, 56, 55, 14]},
+        "IDC_ALL": {"text": "&Alle", "translated": true, "rect": [121, 56, 55, 14]},
+        "IDC_RETRY": {"text": "&Wiederholen", "translated": true, "rect": [181, 56, 55, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [241, 56, 55, 14]}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "size": [214, 108],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Diese Datei ist Teil eines mehrteiligen Archivs oder sie ist defekt.",
+          "translated": true,
+          "rect": [13, 8, 188, 16]
+        },
+        "IDC_STATIC_2": {
+          "text": "Falls Sie glauben das es sich um ein mehrteiliges Archiv handelt, legen Sie den Datenträger mit dem letzten Teil des Archivs ein oder geben Sie den Pfad zur Datei an.",
+          "translated": true,
+          "rect": [13, 31, 188, 24]
+        },
+        "IDC_STATIC_3": {"text": "&Letzter Teil des Archivs:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [13, 71, 172, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [189, 71, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [52, 89, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [112, 89, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "Datenträger wechseln",
+      "translated": true,
+      "size": [216, 132],
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true, "rect": [13, 8, 190, 16]},
+        "IDC_STATIC_1": {"text": "Drücken Sie 'OK' wenn Sie bereit sind.", "translated": true, "rect": [13, 31, 190, 8]},
+        "IDC_SEQNAME": {"text": "Dateien werden &sequentiell benannt", "translated": true},
+        "IDC_WINZIP": {"text": "Datenträgernummer in der &Erweiterung", "translated": true, "rect": [13, 55, 146, 12]},
+        "IDC_PROCEEDALL": {"text": "Fortsetzen &aller Teile ohne Nachfrage", "translated": true, "rect": [13, 67, 138, 12]},
+        "IDC_STATIC_2": {"text": "&Dateiname:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [13, 94, 174, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [191, 94, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [52, 112, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [114, 112, 50, 14]}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "Self-Extractor Einstellungen",
+      "translated": true,
+      "size": [306, 303],
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [0, 0, 306, 1]},
+        "IDC_STATIC_2": {"text": "Verzeichnis für das Entpacken der Dateien", "translated": true, "rect": [7, 7, 293, 89]},
+        "IDC_STATIC_3": {"text": "&Entpacken nach:", "translated": true, "rect": [20, 19, 59, 8]},
+        "IDC_TARGETDIR": {"text": "", "translated": true, "rect": [20, 29, 250, 12]},
+        "IDC_SPECDIR": {"text": ">", "translated": true, "rect": [273, 29, 12, 12]},
+        "IDC_STATIC_4": {
+          "text": "Hinweis: Sie können einen relativen Pfad der mit dem aktuellen Verzeichnis kombiniert wird, oder einen kompletten Pfad angeben. Wenn Sie das Feld frei lassen wird das aktuelle Verzeichnis verwendet.",
+          "translated": true,
+          "rect": [20, 47, 258, 24]
+        },
+        "IDC_ALLOWUSER": {"text": "&Benutzer darf das Verzeichnis ändern", "translated": true, "rect": [20, 77, 138, 12]},
+        "IDC_STATIC_5": {"text": "Befehl ausführen oder &Dokument öffnen:", "translated": true, "rect": [20, 113, 141, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": true, "rect": [20, 123, 265, 12]},
+        "IDC_REMOVE": {"text": "Ent&packte Dateien entfernen", "translated": true, "rect": [20, 139, 109, 12]},
+        "IDC_WAITFOR": {"text": "&Warte auf...", "translated": true, "rect": [228, 138, 57, 14]},
+        "IDC_STATIC_6": {"text": "Benutzeroberfläche", "translated": true, "rect": [7, 163, 293, 53]},
+        "IDC_TEXTS": {"text": "&Texte...", "translated": true},
+        "IDC_STATIC_7": {"text": "&Sprache:", "translated": true, "rect": [20, 198, 36, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Symbol:", "translated": true, "rect": [156, 198, 30, 8]},
+        "IDC_EXEICON": {"text": "", "translated": true, "rect": [188, 194, 19, 18]},
+        "IDC_CHANGEICON": {"text": "Symbol &ändern...", "translated": true, "rect": [215, 196, 70, 14]},
+        "IDC_STATIC_9": {"text": "Bestätigungen und weitere Optionen", "translated": true, "rect": [7, 221, 293, 57]},
+        "IDC_AUTO": {"text": "Entpac&ken automatisch starten", "translated": true, "rect": [20, 234, 116, 12]},
+        "IDC_HIDEMAINDLG": {"text": "&Hauptdialogbox nicht anzeigen", "translated": true, "rect": [20, 246, 129, 12]},
+        "IDC_AUTODIR": {"text": "&Zielverzeichnis automatisch anlegen", "translated": true, "rect": [20, 258, 133, 12]},
+        "IDC_SUMDLG": {"text": "Zusammen&fassung anzeigen", "translated": true, "rect": [161, 234, 108, 12]},
+        "IDC_OVEWRITE": {"text": "&Vorhandene Dateien überschreiben", "translated": true, "rect": [161, 246, 132, 12]},
+        "IDC_REQSADMIN": {"text": "Benötigt &Administratorrechte ", "translated": true, "rect": [161, 258, 111, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [67, 283, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [128, 283, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [189, 283, 50, 14]},
+        "IDC_STATIC_10": {"text": "Nach Beendigung des Entpackens", "translated": true, "rect": [7, 101, 293, 57]}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "Überschreiben der Datei bestätigen",
+      "translated": true,
+      "size": [364, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Datei überschreiben:", "translated": true, "rect": [4, 14, 73, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [80, 14, 275, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [80, 24, 275, 8]},
+        "IDC_STATIC_2": {"text": "Diese Datei existiert bereits. Überschreiben?", "translated": true, "rect": [80, 39, 174, 8]},
+        "IDC_YES": {"text": "&Ja", "translated": true, "rect": [100, 56, 50, 14]},
+        "IDC_NO_": {"text": "&Nein", "translated": true, "rect": [157, 56, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [214, 56, 50, 14]}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "Einstellungen neuer Favoriten",
+      "translated": true,
+      "size": [203, 99],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Name:", "translated": true},
+        "IDC_NAME": {"text": "", "translated": true, "rect": [14, 18, 173, 12]},
+        "IDC_STATIC_2": {
+          "text": "Hinweis: Zum Definieren einer Kurztaste für diesen Favoriten schreiben Sie das Zeichen '&&' vor einem Zeichen. Dieses Zeichen wird dann die Kurztaste.",
+          "translated": true,
+          "rect": [14, 41, 178, 24]
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [7, 74, 189, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [46, 80, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [106, 80, 50, 14]}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "Selbstentpackendes Archiv erstellen",
+      "translated": true,
+      "size": [214, 113],
+      "controls": {
+        "IDC_SOURCE": {"text": "Selbstentpackendes &Archiv aus dem Archiv erstellen:", "translated": true, "rect": [16, 11, 179, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [16, 21, 182, 12]},
+        "IDC_TARGET": {"text": "&Dateiname des neuen selbstentpackenden Archivs:", "translated": true, "rect": [16, 39, 174, 8]},
+        "IDC_NEWARCHIVE": {"text": "", "translated": true, "rect": [16, 49, 182, 12]},
+        "IDC_ADVANCED": {"text": "&Erweitert...", "translated": true, "rect": [138, 68, 60, 14]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 87, 200, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [23, 94, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [82, 94, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [141, 94, 50, 14]}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "ZIP-Archivkommentar",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": true}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "Texte des Self-Extractors",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Hinweisfenster ", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Dieses Hinweisfenster wird vor dem Hauptdialogfenster und vor Beginn des Entpackens angezeigt.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {
+          "text": "Wenn kein Hinweisfenster angezeigt werden soll, lassen Sie die Felder 'Titel' und 'Hinweis' leer.",
+          "translated": true
+        },
+        "IDC_STATIC_4": {"text": "&Schaltflächen:", "translated": true, "rect": [20, 61, 50, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": true, "rect": [71, 59, 94, 70]},
+        "IDC_STATIC_5": {"text": "&Typ:", "translated": true},
+        "IDC_MBOXICON": {"text": "", "translated": true, "rect": [71, 75, 94, 70]},
+        "IDC_STATIC_6": {"text": "Tite&l:", "translated": true},
+        "IDC_MBOXTITLE": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Hi&nweis:", "translated": true, "rect": [20, 117, 32, 8]},
+        "IDC_MBOXTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Hauptdialogfenster", "translated": true},
+        "IDC_STATIC_9": {"text": "Titel des &Dialogfensters:", "translated": true, "rect": [20, 179, 83, 8]},
+        "IDC_TITLE": {"text": "", "translated": true},
+        "IDC_STATIC_10": {"text": "Text der im Dialogfenster &angezeigt wird:", "translated": true, "rect": [20, 205, 142, 8]},
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_11": {"text": "Text der Schaltfläche '&Entpacken':", "translated": true, "rect": [20, 247, 117, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": true},
+        "IDS_VENDOR": {"text": "&Herstellername:", "translated": true},
+        "IDE_VENDOR": {"text": "", "translated": true},
+        "IDS_WWW": {"text": "&Webadresse:", "translated": true},
+        "IDE_WWW": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true, "rect": [14, 333, 55, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [73, 333, 55, 14]},
+        "IDC_RESET": {"text": "&Zurücksetzen", "translated": true, "rect": [132, 333, 55, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [191, 333, 55, 14]}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "Favoriten verwalten",
+      "translated": true,
+      "size": [230, 123],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Favoriten:", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": true},
+        "IDC_RENAME": {"text": "&Umbenennen", "translated": true, "rect": [161, 13, 60, 14]},
+        "IDC_REMOVE": {"text": "&Entfernen", "translated": true, "rect": [161, 32, 60, 14]},
+        "IDC_REMOVEALL": {"text": "&Alle entfernen", "translated": true, "rect": [161, 51, 60, 14]},
+        "IDOK": {"text": "Schließen", "translated": true, "rect": [161, 100, 60, 14]}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "Warten auf",
+      "translated": true,
+      "size": [254, 147],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Diese Option ermöglicht es Ihnen, auf einen anderen Prozess als den, den Sie im Feld 'Befehl' angegeben haben, zu warten. Nachdem dieser Prozess beendet wurde entfernt der Self-Extractor temporäre Dateien und beendet sich selbst.",
+          "translated": true,
+          "rect": [12, 9, 228, 32]
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [12, 49, 228, 32]},
+        "IDC_STATIC_3": {"text": "&Dateiname der ausführbaren Datei:", "translated": true, "rect": [12, 89, 122, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 99, 227, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [3, 121, 247, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [42, 128, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [102, 128, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [162, 128, 50, 14]}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "Self-Extractor Texte ändern",
+      "translated": true,
+      "size": [240, 114],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Sie haben die Self-Extractor Sprache geändert, möchten Sie die Texte in der Dialogbox 'Self-Extractor Texte' ändern oder die Standardtexte der ausgewählten Sprache benutzen?",
+          "translated": true,
+          "rect": [11, 8, 217, 32]
+        },
+        "IDOK": {"text": "Ja", "translated": true, "rect": [35, 48, 50, 14]},
+        "IDCANCEL": {"text": "Nein", "translated": true, "rect": [94, 48, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [153, 48, 50, 14]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [3, 70, 223, 1]},
+        "IDC_ASK": {"text": "&Immer nachfragen bevor Texte geändert werden", "translated": true, "rect": [11, 74, 178, 12]},
+        "IDC_REPLACE": {"text": "&Texte automatisch durch ihre Standardwerte ersetzen", "translated": true, "rect": [11, 86, 193, 12]},
+        "IDC_LEAVE": {"text": "&Nicht wieder fragen und Texte immer unverändert lassen", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "&Datei",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "&Einstellungen exportieren...\tStrg+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "Einstellungen &importieren...\tStrg+I", "translated": true}
+          ]
+        },
+        {
+          "text": "&Anzeigen",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "&Vorschau SFX-Fenster...\tStrg+V", "translated": true}
+          ]
+        },
+        {
+          "text": "&Optionen",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "Alles zu&rücksetzen\tStrg+Umschalt+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "Werte &zurücksetzen\tStrg+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "&Texte zurücksetzen\tStrg+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "Zu F&avoriten hinzufügen...\tStrg+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "&Favoriten\tStrg+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "Zu&letzt verwendet\tStrg+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "&Umbenennen", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "&Löschen", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "&Alles entfernen", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "&Datei",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "&Speichern", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "&Beenden\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "&Temporäres Verzeichnis", "translated": true},
+            {"name": "CM_PROGFILES", "text": "&Programme", "translated": true},
+            {"name": "CM_WINDIR", "text": "&Windows-Verzeichnis", "translated": true},
+            {"name": "CM_SYSDIR", "text": "&Systemverzeichnis", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "&Umgebungsvariable", "translated": true},
+            {"name": "CM_REGENTRY", "text": "&Registrierungseintrag", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -7,8 +7,6 @@
 
 namespace sally::commands
 {
-// An IME may commit before the final key reaches an application's translator.
-// A chord whose modifiers began in composition still belongs to that IME.
 class CompositionChordGuard
 {
 public:
@@ -21,8 +19,6 @@ public:
         if (composing && modifiersHeld) ProtectedModifiers = true;
         const bool protect = composing || Pending();
         const bool modifier = (key >= 0x10 && key <= 0x12) || (key >= 0xa0 && key <= 0xa5);
-        // A released modifier must not let repeats of the already blocked
-        // action key start a new action before that key itself is released.
         if (Pending() && down && !modifier && key < Keys.size()) Keys.set(key);
         return protect;
     }

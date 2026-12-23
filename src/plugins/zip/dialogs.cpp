@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include <cmath>
 #include "plugindarkmode.h"
 #include <vector>
@@ -26,7 +27,7 @@
 #include "typecons.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "chicon.h"
 #include "common.h"
 #include "add_del.h"
@@ -251,8 +252,7 @@ INT_PTR CPackDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CPackDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_EXPACKOPTIONS),
-                          Parent, PackDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_EXPACKOPTIONS, Parent, PackDlgProc, (LPARAM)this);
 }
 
 INT_PTR CPackDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -324,7 +324,7 @@ BOOL CPackDialog::OnInit(WPARAM wParam, LPARAM lParam)
     SubClassStatic(IDC_ARCHIVE, true);
     SubClassComboBox(IDC_VOLSIZE, true);
 
-    if ((DecimalSeparatorLen = GetLocaleInfoA(LOCALE_USER_DEFAULT, LOCALE_SDECIMAL, DecimalSeparator, 5)) == 0 ||
+    if ((DecimalSeparatorLen = SalGetLocaleInfoA(LOCALE_USER_DEFAULT, LOCALE_SDECIMAL, DecimalSeparator, 5)) == 0 ||
         DecimalSeparatorLen > 5)
     {
         strcpy(DecimalSeparator, ".");
@@ -619,7 +619,7 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         }
         else
         {
-            if (lstrlenW(sour) < 12)
+            if (SalStrLen(sour) < 12)
             {
                 double aux;
                 // Atod parses a NUMBER, so its input is ASCII by construction
@@ -671,11 +671,11 @@ BOOL CPackDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
             }
             for (; i > 0; i--)
             {
-                lstrcpyA(Config->VolSizeCache[i], Config->VolSizeCache[i - 1]);
+                SalStrCopy(Config->VolSizeCache[i], Config->VolSizeCache[i - 1]);
                 //Config->VolSizeCache[i] = Config->VolSizeCache[i - 1];
                 Config->VolSizeUnits[i] = Config->VolSizeUnits[i - 1];
             }
-            lstrcpyA(Config->VolSizeCache[0], ZipLegacyFormatBytes(volSize).c_str());
+            SalStrCopy(Config->VolSizeCache[0], ZipLegacyFormatBytes(volSize).c_str());
             Config->VolSizeUnits[0] = mb ? 1 : 0;
             Config->LastUsedAuto = false;
             /*
@@ -855,8 +855,7 @@ INT_PTR CConfigDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CConfigDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG),
-                          Parent, ConfigDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CONFIG, Parent, ConfigDlgProc, (LPARAM)this);
 }
 
 INT_PTR CConfigDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1062,10 +1061,10 @@ BOOL CConfigDialog::OnDefault(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         {
             lang = (*SfxLanguages)[i];
             const std::wstring fileName = ZipTextToWide(lang->FileName.c_str());
-            if (CompareStringOrdinal(fileName.c_str(), -1, DefConfig.DefSfxFile.c_str(), -1, TRUE) == CSTR_EQUAL)
+            if (SalCompareStringOrdinal(fileName.c_str(), -1, DefConfig.DefSfxFile.c_str(), -1, TRUE) == CSTR_EQUAL)
             {
                 wchar_t langName[128];
-                if (GetLocaleInfoW(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+                if (SalGetLocaleInfo(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
                 {
                     wchar_t* c = wcschr(langName, L' ');
                     if (c)
@@ -1124,8 +1123,7 @@ INT_PTR CPasswordDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CPasswordDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_PASSWORD),
-                          Parent, PasswordDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_PASSWORD, Parent, PasswordDlgProc, (LPARAM)this);
 }
 
 INT_PTR CPasswordDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1241,8 +1239,7 @@ INT_PTR CLowDiskSpaceDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CLowDiskSpaceDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_LOWFREESPACE),
-                          Parent, LowDiskSpaceDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_LOWFREESPACE, Parent, LowDiskSpaceDlgProc, (LPARAM)this);
 }
 
 INT_PTR CLowDiskSpaceDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1302,7 +1299,7 @@ BOOL CLowDiskSpaceDialog::OnInit(WPARAM wParam, LPARAM lParam)
     }
     else
     {
-        lstrcpyW(buf, LangStr(IDS_AUTO).c_str());
+        SalStrCopy(buf, LangStr(IDS_AUTO).c_str());
     }
     SendDlgItemMessage(Dlg, IDC_VOLUMESIZE, WM_SETTEXT, 0, (LPARAM)buf);
     CenterDlgToParent();
@@ -1363,8 +1360,7 @@ INT_PTR CChangeDiskDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CChangeDiskDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK),
-                          Parent, ChangeDiskDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CHANGEDISK, Parent, ChangeDiskDlgProc, (LPARAM)this);
 }
 
 INT_PTR CChangeDiskDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1451,8 +1447,7 @@ INT_PTR CChangeDiskDialog2::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CChangeDiskDialog2::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK2),
-                          Parent, ChangeDiskDlgProc2, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CHANGEDISK2, Parent, ChangeDiskDlgProc2, (LPARAM)this);
 }
 
 INT_PTR CChangeDiskDialog2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1635,8 +1630,7 @@ INT_PTR CChangeDiskDialog3::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CChangeDiskDialog3::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGEDISK3),
-                          Parent, ChangeDiskDlgProc3, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CHANGEDISK3, Parent, ChangeDiskDlgProc3, (LPARAM)this);
 }
 
 INT_PTR CChangeDiskDialog3::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1892,8 +1886,7 @@ INT_PTR COverwriteDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("COverwriteDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_OVERWRITE),
-                          Parent, OverwriteDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_OVERWRITE, Parent, OverwriteDlgProc, (LPARAM)this);
 }
 
 INT_PTR COverwriteDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1994,8 +1987,7 @@ INT_PTR COverwriteDialog2::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("COverwriteDialog2::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_OVERWRITE2),
-                          Parent, OverwriteDlgProc2, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_OVERWRITE2, Parent, OverwriteDlgProc2, (LPARAM)this);
 }
 
 INT_PTR COverwriteDialog2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -2094,8 +2086,7 @@ INT_PTR CRenFavDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CRenFavDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_RENAMEFAVSET),
-                          Parent, RenFavDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_RENAMEFAVSET, Parent, RenFavDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -2154,7 +2145,7 @@ BOOL CRenFavDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         return TRUE;
     }
     char* buf = TrimTralingSpaces(staged.data());
-    if (lstrlenA(buf) == 0)
+    if (SalStrLen(buf) == 0)
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_NONTEXT).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
@@ -2219,8 +2210,7 @@ INT_PTR CCreateSFXDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CCreateSFXDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CREATESFX),
-                          Parent, CreateSFXDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CREATESFX, Parent, CreateSFXDlgProc, (LPARAM)this);
 }
 
 INT_PTR

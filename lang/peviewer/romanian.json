@@ -1,0 +1,50 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Vizualizator Executabil Portabil", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Nu pot deschide fisierul %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Crearea fisierului temporar a esuat.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "A aparut o exceptie.\n\nFisierul vizualizat: %s\n\nDaca tu consideri ca fisierul vizualizat nu este corupt, te rog deschide un issue la https://github.com/0xeb/sally/issues si ataseaza acest fisier.\nVom reface si fixa defectul vizualizatorului. Multumiri pentru cooperare!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Afiseaza informatii despre fisiere Executabile Portabile cum ar fi EXE, DLL, etc.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "Nici o sectiune Portabila Executabila selectata in configuratia plugin-ului nu a fost gasita.\nFoloseste meniul Optiuni > Configurare Plugin >Vizualizator Portabil Executabil\nin Sally fereastra principala pentru a seta sectiunile vizibile.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Paletă de comenzi", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Adauga", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Elimina", "translated": true},
+    "IDS_ACTION_UP": {"text": "Muta &Sus", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "Muta &Jos", "translated": true},
+    "IDS_ACTION_RESET": {"text": "Rese&t", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Configurare Vizualizator Executabil Portabil",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Sectiuni dispon&ibile:", "translated": true, "rect": [7, 7, 69, 8]},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Adauga ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- &Elimina", "translated": true},
+        "IDC_STATIC_2": {"text": "Sectiuni &Vizibile:", "translated": true},
+        "IDC_SELECTEDLB": {"text": "", "translated": true},
+        "IDC_UP": {"text": "Muta &Sus", "translated": true},
+        "IDC_DOWN": {"text": "Muta &Jos", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true},
+        "IDC_RESET": {"text": "Rese&t", "translated": true}
+      }
+    }
+  }
+}

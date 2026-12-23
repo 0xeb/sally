@@ -25,7 +25,6 @@ bool IsDriveLetter(wchar_t c)
     return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z');
 }
 
-// Characters a Windows path component cannot hold ("\\?\" prefixes are not typed by users).
 bool HasInvalidCharacter(const std::wstring& text, size_t from)
 {
     for (size_t i = from; i < text.size(); i++)
@@ -66,7 +65,7 @@ int CompareNoCase(const std::wstring& a, const std::wstring& b)
     return a.size() == b.size() ? 0 : (a.size() < b.size() ? -1 : 1);
 }
 
-} // namespace
+}
 
 Target Resolve(const std::wstring& typedHead, const std::wstring& baseDirectory)
 {
@@ -76,7 +75,6 @@ Target Resolve(const std::wstring& typedHead, const std::wstring& baseDirectory)
 
     if (h.empty())
     {
-        // Nothing typed up to a separator yet: complete names in the base folder.
         if (baseDirectory.empty())
             return target;
         target.Directory = WithoutTrailingSeparators(baseDirectory);
@@ -84,12 +82,12 @@ Target Resolve(const std::wstring& typedHead, const std::wstring& baseDirectory)
         return target;
     }
     if (!IsSeparator(h.back()))
-        return target; // the autocomplete always passes the part up to a separator
+        return target;
 
     if (h.size() >= 2 && IsDriveLetter(h[0]) && h[1] == L':')
     {
         if (h.size() < 3 || !IsSeparator(h[2]))
-            return target; // "C:dir\": relative to the drive's current folder, which Sally does not track
+            return target;
         if (HasInvalidCharacter(h, 3))
             return target;
         target.Directory = WithoutTrailingSeparators(h);
@@ -98,7 +96,6 @@ Target Resolve(const std::wstring& typedHead, const std::wstring& baseDirectory)
     }
     if (h.size() >= 2 && IsSeparator(h[0]) && IsSeparator(h[1]))
     {
-        // UNC: "\\server\share\..." lists; "\\server\" would need a share listing, so nothing.
         size_t server = 2;
         while (server < h.size() && !IsSeparator(h[server]))
             server++;
@@ -114,12 +111,11 @@ Target Resolve(const std::wstring& typedHead, const std::wstring& baseDirectory)
         return target;
     }
     if (HasInvalidCharacter(h, 0))
-        return target; // also ':' in "ftp://" and other plugin paths
+        return target;
     if (baseDirectory.empty())
         return target;
     if (IsSeparator(h[0]))
     {
-        // "\dir\": from the root of the base folder's drive
         if (baseDirectory.size() >= 2 && IsDriveLetter(baseDirectory[0]) && baseDirectory[1] == L':')
         {
             target.Directory = WithoutTrailingSeparators(baseDirectory.substr(0, 2) + h);
@@ -161,8 +157,6 @@ std::vector<std::wstring> ListCandidates(IFileEnumerator& enumerator, const Targ
     std::vector<std::wstring> folders;
     std::vector<std::wstring> files;
     FileEnumEntry entry;
-    // Read a little past each cap, so the sorted result is the alphabetically first ones of a
-    // large folder more often than not; a huge folder is never read to the end.
     const size_t readLimit = maxCount * 4;
     while (folders.size() < readLimit || (withFiles && files.size() < readLimit))
     {
@@ -200,9 +194,6 @@ std::vector<std::wstring> ListCandidates(IFileEnumerator& enumerator, const Targ
 
 std::wstring FoldArchiveKey(const std::wstring& path)
 {
-    // Whole-UTF-16 case fold (FoldCharW, not towlower, which folds ASCII only here), '/' as '\\',
-    // and the path's own '.', '..' and doubled separators resolved, so "pack.zip\\..\\" is the
-    // folder holding the archive (left to the disk), not the archive's root.
     std::vector<std::wstring> parts;
     std::wstring part;
     const auto endPart = [&]() {
@@ -249,7 +240,7 @@ const std::vector<std::wstring>* ArchiveFolderEnumerator::Find(const std::wstrin
         if (root.empty() || folded.compare(0, root.size(), root) != 0)
             continue;
         if (folded.size() != root.size() && folded[root.size()] != L'\\')
-            continue; // "pack.zip2" is not inside "pack.zip"
+            continue;
         const std::wstring inner = folded.size() == root.size() ? std::wstring() : folded.substr(root.size() + 1);
         const auto found = archive.Children.find(inner);
         static const std::vector<std::wstring> none;
@@ -270,7 +261,7 @@ struct ArchiveListing
     const std::vector<std::wstring>* Names;
     size_t Next = 0;
 };
-} // namespace
+}
 
 HENUM ArchiveFolderEnumerator::StartEnum(const wchar_t* path, const wchar_t*)
 {
@@ -304,4 +295,4 @@ CandidateKinds SuggestionKindsFor(size_t operationItemCount, bool singleItemIsFi
                                                                        : CandidateKinds::Folders;
 }
 
-} // namespace Sally::PathCompletion
+}

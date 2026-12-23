@@ -6,9 +6,6 @@
 #include <string>
 #include <wchar.h>
 
-// Turns a web address as written in a language pack ("example.com/page" or
-// "https://example.com/page") into a URL that can be opened. An address that
-// already names its scheme is kept as it is; a bare host gets "https://".
 inline std::wstring MakeOpenableWebUrl(const wchar_t* address)
 {
     if (address == nullptr || *address == L'\0')

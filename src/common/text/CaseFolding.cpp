@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// CaseFolding — see CaseFolding.h. UI-free by construction: this TU must keep
-// compiling without precomp.h so tests can build it directly.
-
 #ifdef SALLY_CASE_FOLDING_STANDALONE
-#include <windows.h>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "../SalWinTypes.h"
 #else
 #include "precomp.h"
 #endif
 
 #include "common/text/CaseFolding.h"
+#include "common/SalText.h"
 
 #include <vector>
 
@@ -20,11 +21,9 @@ namespace
 {
 LCID LocaleFor(FoldMode mode)
 {
-    // LOCALE_INVARIANT gives the same mapping everywhere, which is what a
-    // file-name search needs; the user locale is opt-in.
     return mode == FoldMode::Invariant ? LOCALE_INVARIANT : LOCALE_USER_DEFAULT;
 }
-} // namespace
+}
 
 std::wstring Fold(const std::wstring& text, FoldMode mode)
 {
@@ -32,17 +31,13 @@ std::wstring Fold(const std::wstring& text, FoldMode mode)
         return std::wstring();
 
     const LCID locale = LocaleFor(mode);
-    // Uppercase folding, matching what the search domain expects. LCMapStringW
-    // may produce a different length than the input, so ask for the size first
-    // rather than assuming 1:1 (the byte tables' assumption, and the reason ß
-    // and similar characters were mishandled).
-    const int needed = LCMapStringW(locale, LCMAP_UPPERCASE,
+    const int needed = SalLCMapString(locale, LCMAP_UPPERCASE,
                                     text.c_str(), (int)text.size(), nullptr, 0);
     if (needed <= 0)
-        return text; // no mapping available: comparing the raw text is the honest fallback
+        return text;
 
     std::wstring folded((std::size_t)needed, L'\0');
-    const int written = LCMapStringW(locale, LCMAP_UPPERCASE,
+    const int written = SalLCMapString(locale, LCMAP_UPPERCASE,
                                      text.c_str(), (int)text.size(),
                                      &folded[0], needed);
     if (written <= 0)
@@ -79,4 +74,4 @@ bool ContainsFolded(const std::wstring& haystack, const std::wstring& needle,
     return true;
 }
 
-} // namespace sally::text
+}

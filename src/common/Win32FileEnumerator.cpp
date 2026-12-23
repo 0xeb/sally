@@ -12,20 +12,18 @@
 #include <string>
 #include <stdlib.h>
 
-// Internal enumeration state
 struct EnumState
 {
     HANDLE hFind;
     WIN32_FIND_DATAW findData;
-    bool firstRead;  // First entry already read from FindFirstFileW
+    bool firstRead;
 };
 
-// Internal ADS stream enumeration state
 struct StreamState
 {
     HANDLE hFind;
     WIN32_FIND_STREAM_DATA data;
-    bool firstRead;  // First stream already read from FindFirstStreamW
+    bool firstRead;
 };
 
 class Win32FileEnumerator : public IFileEnumerator
@@ -55,7 +53,6 @@ public:
             return INVALID_HENUM;
         }
 
-        // Allocate state
         EnumState* state = (EnumState*)malloc(sizeof(EnumState));
         if (!state)
         {
@@ -85,7 +82,6 @@ public:
 
         EnumState* state = static_cast<EnumState*>(handle);
 
-        // First call returns data from FindFirstFileW
         if (!state->firstRead)
         {
             if (!FindNextFileW(state->hFind, &state->findData))
@@ -98,12 +94,11 @@ public:
         }
         state->firstRead = false;
 
-        // Populate entry
         entry.name = state->findData.cFileName;
         entry.size = ((uint64_t)state->findData.nFileSizeHigh << 32) | state->findData.nFileSizeLow;
-        entry.creationTime = state->findData.ftCreationTime;
-        entry.lastAccessTime = state->findData.ftLastAccessTime;
-        entry.lastWriteTime = state->findData.ftLastWriteTime;
+        entry.creationTime = SalFileTimeValue(state->findData.ftCreationTime);
+        entry.lastAccessTime = SalFileTimeValue(state->findData.ftLastAccessTime);
+        entry.lastWriteTime = SalFileTimeValue(state->findData.ftLastWriteTime);
         entry.attributes = state->findData.dwFileAttributes;
         entry.reparseTag = state->findData.dwReserved0;
 
@@ -197,7 +192,6 @@ public:
     }
 };
 
-// Global instance
 static Win32FileEnumerator g_win32FileEnumerator;
 IFileEnumerator* gFileEnumerator = &g_win32FileEnumerator;
 

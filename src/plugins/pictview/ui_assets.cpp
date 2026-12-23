@@ -36,8 +36,6 @@ namespace pictview
             HGDIOBJ oldTarget = SelectObject(targetDC, target);
             if (oldSource != nullptr && oldSource != HGDI_ERROR && oldTarget != nullptr && oldTarget != HGDI_ERROR)
             {
-                // Nearest-neighbour scaling retains the exact magenta color key and cannot sample
-                // pixels from the next glyph in the strip.
                 SetStretchBltMode(targetDC, COLORONCOLOR);
                 copied = true;
                 for (int image = 0; image < imageCount; ++image)
@@ -67,4 +65,4 @@ namespace pictview
         return target;
     }
 
-} // namespace pictview
+}

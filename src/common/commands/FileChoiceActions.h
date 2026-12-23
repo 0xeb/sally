@@ -15,7 +15,7 @@ struct FileChoice
     std::uint32_t Handler = 0;
     std::uint64_t ProviderInstance = 0, ProviderGeneration = 0;
     std::wstring Provider = L"Sally";
-    std::uint32_t NativeCommand = 0; // transport only; never part of the durable identity
+    std::uint32_t NativeCommand = 0;
     bool operator==(const FileChoice& other) const;
 };
 struct FileChoiceSnapshot
@@ -24,10 +24,8 @@ struct FileChoiceSnapshot
     std::uint64_t SourceRevision = 0;
     std::vector<FileChoice> Entries;
 };
-// Identity-only adapters have no competing numeric WM_COMMAND owner.
 inline constexpr std::uint64_t FileChoiceAdapter = std::uint64_t{1} << 32;
 std::wstring FileChoiceActionId(const std::wstring& findChoiceId, FileChoiceScope scope);
-// Labels own literal paths/display names; only presentation adds menu markup.
 std::wstring FileChoiceMenuText(const std::wstring& label);
 std::wstring InternalViewerChoiceId();
 std::wstring PluginViewerChoiceId(const std::wstring& owner);

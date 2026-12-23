@@ -38,7 +38,7 @@
 #include "common/unicode/helpers.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // plugin interface object whose methods Salamander calls
 CPluginInterface PluginInterface;
@@ -189,8 +189,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     // register the plugin home page URL
     salamander->SetPluginHomePageURL(Sally::Urls::Website);
 
-#undef ZIP_WIDEN
-#undef ZIP_WIDEN2
+// ZIP_WIDEN stays defined: About uses it too
 
     return &PluginInterface;
 }
@@ -204,8 +203,8 @@ void CPluginInterface::About(HWND parent)
 {
     sally::plugin_actions::ActionCallGate::Lease admission(sally::zip_actions::Calls());
     if (!admission) return;
-    const std::wstring version = ZipTextToWide(VERSINFO_VERSION);
-    const std::wstring copyright = ZipTextToWide(VERSINFO_COPYRIGHT);
+    const std::wstring version = std::wstring(ZIP_WIDEN(VERSINFO_VERSION));
+    const std::wstring copyright = std::wstring(ZIP_WIDEN(VERSINFO_COPYRIGHT));
     wchar_t buf[1000];
     _snwprintf_s(buf, _countof(buf), _TRUNCATE, L"%ls %ls\n\n%ls\n\n%ls",
                  LangStr(IDS_PLUGINNAME).c_str(), version.c_str(), copyright.c_str(),
@@ -267,12 +266,12 @@ void ValidateDefSfxFile()
         WIN32_FIND_DATAW fd;
         std::wstring pattern = directory;
         SPLSalPathAppendOwned(pattern, L"*.sfx");
-        HANDLE find = FindFirstFileW(pattern.c_str(), &fd);
+        HANDLE find = gFileSystem->FindFirstFile(pattern.c_str(), &fd);
         while (find != INVALID_HANDLE_VALUE && fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
         {
-            if (!FindNextFileW(find, &fd))
+            if (!gFileSystem->FindNextFile(find, &fd))
             {
-                FindClose(find);
+                gFileSystem->CloseFind(find);
                 find = INVALID_HANDLE_VALUE;
             }
         }
@@ -281,7 +280,7 @@ void ValidateDefSfxFile()
         else
         {
             Config.DefSfxFile = fd.cFileName;
-            FindClose(find);
+            gFileSystem->CloseFind(find);
         }
     }
 }
@@ -328,7 +327,7 @@ void CPluginInterface::LoadConfiguration(HWND parent, HKEY regKey, CSalamanderRe
             if (GetValueSZ(registry, regKey, key1, size, MAX_VOL_STR) &&
                 registry->GetValue(regKey, key2, REG_DWORD, &units, sizeof(DWORD)))
             {
-                lstrcpyA(Config.VolSizeCache[i], size);
+                SalStrCopy(Config.VolSizeCache[i], size);
                 Config.VolSizeUnits[i] = units;
             }
             else
@@ -716,7 +715,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
             if (!fileData)
                 break; // end of enumeration, or an error (for GetFocusedItem)
             zipFile = diskDirectory;
-            SPLSalPathAppendOwned(zipFile, fileData->Name);
+            SPLSalDiskPathAppendOwned(zipFile, fileData->Name);
             DWORD attr = SalamanderGeneral->SalGetFileAttributes(zipFile.c_str());
             if (attr != 0xFFFFFFFF && attr & FILE_ATTRIBUTE_DIRECTORY)
                 continue;
@@ -899,8 +898,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
                     break;
                 }
 
-            lstrcpyW(column.Name, LoadStrW(IDS_LISTINFO_PAKEDSIZE).c_str());
-            lstrcpyW(column.Description, LoadStrW(IDS_LISTINFO_PAKEDSIZE_DESC).c_str());
+            SalStrCopy(column.Name, LoadStrW(IDS_LISTINFO_PAKEDSIZE).c_str());
+            SalStrCopy(column.Description, LoadStrW(IDS_LISTINFO_PAKEDSIZE_DESC).c_str());
             column.GetText = GetPackedSizeText;
             column.SupportSorting = 0;
             column.LeftAlignment = 0;

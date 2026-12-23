@@ -5,7 +5,7 @@
 #include "CoreActionCatalog.h"
 #include "CoreFindCatalog.h"
 #include "CoreViewerCatalog.h"
-#include <windows.h>
+#include "CatalogCodes.h"
 #include "../../resource.rh2"
 #include "../../texts.rh2"
 

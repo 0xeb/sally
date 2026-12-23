@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "PanelTabs.h"
@@ -10,7 +11,7 @@ namespace sally::tabs
 
 struct TabHandle
 {
-    int Panel = -1; // coordinator registration, not visual left/right position
+    int Panel = -1;
     std::uint32_t Id = 0;
     std::uint64_t Lifetime = 0;
     explicit operator bool() const { return Panel >= 0 && Panel < 2 && Id != 0; }
@@ -36,8 +37,6 @@ struct TreeExitPlan
     explicit operator bool() const { return static_cast<bool>(Tree); }
 };
 
-// Value-only two-panel transactions. Native adapters preflight cancellable host
-// transitions before calling these operations; no UI or filesystem work occurs here.
 class PanelTabPairs
 {
 public:
@@ -58,11 +57,7 @@ public:
     PairResult Duplicate(TabHandle source, TabHandle* duplicate = nullptr);
     PairResult Close(TabHandle owner);
     PairResult Reopen(int panel, TabHandle* reopened = nullptr);
-    // Apply the configuration choice to existing Files/Tree links, including
-    // hidden Files tabs. Return which active Files presentations changed.
     std::array<bool, 2> SetTreeFilesShowFolders(bool showFolders);
-    // Both sets have already been decoded. Invalid links detach without deleting
-    // tabs or changing their presentation; runtime IDs are assigned by Replace.
     PairResult ValidateRestoredPairs(bool sameSaveGeneration);
 
 private:
@@ -77,4 +72,4 @@ private:
     void Commit(PanelTabSet&& first, PanelTabSet&& second);
 };
 
-} // namespace sally::tabs
+}

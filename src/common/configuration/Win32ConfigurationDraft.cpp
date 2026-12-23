@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Win32ConfigurationDraft.h"
 #include "../ColumnWidthInput.h"
 #include <commctrl.h>
@@ -10,8 +11,6 @@ namespace sally::configuration
     {
         std::wstring WindowText(HWND window)
         {
-            // Controls belong to this UI thread; still retry if a subclass grows
-            // its text between WM_GETTEXTLENGTH and WM_GETTEXT.
             std::wstring text;
             for (;;)
             {
@@ -32,7 +31,7 @@ namespace sally::configuration
             bool ModelPage;
             int ImmediateControl;
         };
-    } // namespace
+    }
 
     void CaptureInvalidColumnWidthControls(HWND page, DraftState& output, int leftControl, int rightControl)
     {
@@ -146,4 +145,4 @@ namespace sally::configuration
             }
             return TRUE; }, reinterpret_cast<LPARAM>(&context));
     }
-} // namespace sally::configuration
+}

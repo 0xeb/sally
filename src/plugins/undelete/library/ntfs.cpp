@@ -28,12 +28,17 @@
 //   CMFTSnapshot
 //
 
+template <>
 const wchar_t* const CMFTSnapshot<wchar_t>::STRING_EMPTY = L"";
 
+template <>
 const wchar_t* const CMFTSnapshot<wchar_t>::STRING_DOT = L".";
 
+template <>
 const wchar_t* const CMFTSnapshot<wchar_t>::STRING_MFT = L"$MFT";
 
+template <>
 const wchar_t* const CMFTSnapshot<wchar_t>::STRING_EFS = L"$EFS";
 
+template <>
 const wchar_t* const CMFTSnapshot<wchar_t>::STRING_BITMAP = L"$Bitmap";

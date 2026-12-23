@@ -1,0 +1,232 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\undelete.atp", "textVersion": "1.11", "version": "1,1,1,180"},
+  "strings": {
+    "IDS_UNDELETE": {"text": "Visszaállítás", "translated": true},
+    "IDS_LOWMEM": {"text": "Nincs elég memória.", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Fájlok helyreállítása FAT vagy NTFS partíciókon.", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Plugin névjegy", "translated": true},
+    "IDS_ERRORREADINGMFT": {"text": "MFT klaszter olvasási hiba.", "translated": true},
+    "IDS_MFTRECORDDAMAGED": {"text": "MFT olvasási hiba: az első rekord sérült.", "translated": true},
+    "IDS_ROOTNOTFOUND": {"text": "Nem található a gyökér mappa.", "translated": true},
+    "IDS_VDIRECTORY": {"text": "Mappa%06d", "translated": true},
+    "IDS_ERRORNOTNTFS": {"text": "Belső hiba: nem NTFS kötet.", "translated": true},
+    "IDS_ERRORNOTOPEN": {"text": "Belső hiba: nem nyitott kötet.", "translated": true},
+    "IDS_ERROROPENINGVOLUME": {"text": "Kötet megnyitási hiba.", "translated": true},
+    "IDS_ERRORREADINGBOOT": {"text": "Boot szektor olvasási hiba.", "translated": true},
+    "IDS_ALLDELETEDFILES": {"text": "{Minden törölt fájl}", "translated": true},
+    "IDS_PATHDISK": {"text": "Az elérésnek tartalmaznia kell a lemezt.", "translated": true},
+    "IDS_PATHNOTFOUND": {"text": "Elérési út nem, található.", "translated": true},
+    "IDS_PATHFILE": {"text": "Az elérési út egy fájlhoz vezet. A fájl nem nyitható meg.", "translated": true},
+    "IDS_READINGMFT": {"text": "MFT olvasása...", "translated": true},
+    "IDS_ERROROPENINGPROGRESS": {"text": "Folyamat ablak megnyitási hiba.", "translated": true},
+    "IDS_OPENINGVOLUME": {"text": "Kötet megnyitása...", "translated": true},
+    "IDS_ERRORVOLUMETYPE": {"text": "Ismeretlen kötet típus, csak FAT 12, 16, 32 és NTFS kötet támogatott.", "translated": true},
+    "IDS_ERRORREADINGFAT": {"text": "FAT olvasási hiba.", "translated": true},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"text": "Mappa klaszterek olvasási hiba.", "translated": true},
+    "IDS_ERRORNOTFAT": {"text": "Belső hiba: nem FAT kötet.", "translated": true},
+    "IDS_READINGEXISTINGDIRS": {"text": "Létező mappák olvasása...", "translated": true},
+    "IDS_LOADINGFAT": {"text": "FAT olvasása...", "translated": true},
+    "IDS_READINGDELETEDDIRS": {"text": "Törölt mappák olvasása...", "translated": true},
+    "IDS_SCANNINGVACANTCLUSTERS": {"text": "Szabad klaszterek vizsgálata...", "translated": true},
+    "IDS_SCANNINGFOUND": {"text": "{!}Szabad klaszterek vizsgálata... (%d mappa klaszter{|1|} találat)", "translated": true},
+    "IDS_REUSESCANNEDINFO": {"text": "Biztos fel akarja használni az előző klaszter vizsgálat információját?", "translated": true},
+    "IDS_ALWAYSCHOOSEYES": {"text": "Mindig Igen válasz (ha kell, visszaállíthatja a Beállításokban)", "translated": true},
+    "IDS_RELOADINGCLUSTERS": {"text": "Előzőleg talált klaszterek újratöltése...", "translated": true},
+    "IDS_FLOPPY350": {"text": "3.5 Floppy", "translated": true},
+    "IDS_FLOPPY525": {"text": "5.25 Floppy", "translated": true},
+    "IDS_FLOPPY800": {"text": "8.0 Floppy", "translated": true},
+    "IDS_COMPACT_DISK": {"text": "Optikai lemez", "translated": true},
+    "IDS_LOCAL_DISK": {"text": "Helyi lemez", "translated": true},
+    "IDS_REMOVABLE_DISK": {"text": "Cserélhető lemez", "translated": true},
+    "IDS_PATHTOOLONG": {"text": "a cél elérési út túl hosszú", "translated": true},
+    "IDS_QUESTION": {"text": "Kérdés", "translated": true},
+    "IDS_WANTCANCEL": {"text": "Biztos megszakítja a műveletet?", "translated": true},
+    "IDS_BADPATH": {"text": "Visszaállítás archívumokba vagy plugin fájlrendszerekbe nem támogatott.", "translated": true},
+    "IDS_ERROR": {"text": "Hiba", "translated": true},
+    "IDS_VIEW": {"text": "Nézet", "translated": true},
+    "IDS_TEMPDIR": {
+      "text": "%c fájlok megtekintéséhez: meg kell adnia egy alternatív ideiglenes mappát egy meghajtón, amely nem a(z) %c:",
+      "translated": true
+    },
+    "IDS_VOLENUMERATE": {"text": "Rendszerkötetek felmérési hiba.", "translated": true},
+    "IDS_IMAGENOTFOUND": {"text": "A fájl megadás nem található.", "translated": true},
+    "IDS_WAIT": {"text": "Fájl visszaállítása egy ideiglenes mappába, kérem várjon", "translated": true},
+    "IDS_ENCRYPTEDWARNING": {
+      "text": "A cél kötet nem támogatja a titkosított fájlrendszert (EFS).\n\nA titkosított fájlok biztonsági mentés formátumba lesznek visszaállítva, melyből később helyreállíthatóak a fájlok egy NTFS partícióra a \"Pluginok/Visszaállítás/Titkosított fájlok visszaállítása mentésből\" paranccsal.",
+      "translated": true
+    },
+    "IDS_DONTSHOWAGAIN": {"text": "Ne mutassa újra", "translated": true},
+    "IDS_CHOOSETEMPDIR": {"text": "Válasszon alternatív ideiglenes mappát:", "translated": true},
+    "IDS_SAMEPARTITION": {
+      "text": "Úgy látszik ugyanarra a logikai lemezre állít vissza, ahol a törölt fájl(ok) vannak. Mindig egy másik partícióra kellene visszaállítania, különben a visszaállítandó fájlokat önmagukat írják felül vagy más törölt fájlok vesznek el.\n\nTipp: ha nincs több partíciója, visszaállíthat floppy-ra vagy USB lemezre.",
+      "translated": true
+    },
+    "IDS_ANALYZINGDIRS": {"text": "Mappák analizálása...", "translated": true},
+    "IDS_UNDELETECMD": {"text": "Tö&rölt fájlok és mappák visszaállítása...", "translated": true},
+    "IDS_ERRORENCRYPTED": {"text": "A titkosított fájl nem állítható vissza: ", "translated": true},
+    "IDS_RESTORECMD": {"text": "Titkosított fájlok visszaállítása biztonsági m&entésből...", "translated": true},
+    "IDS_CANNOTVIEW": {
+      "text": "A fájl nem nézhető meg -az ideiglenes mappa nem támogatja a titkosított fájlrendszert (EFS)",
+      "translated": true
+    },
+    "IDS_CHOOSETARGET": {"text": "Válasszon célmappát", "translated": true},
+    "IDS_READINGTREE": {"text": "Mappafa olvasása...", "translated": true},
+    "IDS_RESTORE": {"text": "Visszaállít", "translated": true},
+    "IDS_RESTORING": {"text": "Visszaállítás", "translated": true},
+    "IDS_NOEFS": {"text": "A cél kötet nem támogatja a titkosított fájlrendszert (EFS).", "translated": true},
+    "IDS_READINGDIRS": {"text": "Mappák olvasása...", "translated": true},
+    "IDS_METAFILES": {"text": "{Metafájlok}", "translated": true},
+    "IDS_INCOMPLETEMFT": {
+      "text": "Nem lehetett az egész MFT-t (Master File Table) átvizsgálni. Meg akarja jeleníteni a részleges eredményt?",
+      "translated": true
+    },
+    "IDS_VOLUME_MOUNT": {"text": "Csatlakozási pont", "translated": true},
+    "IDS_VOLUME_NAME": {"text": "Név", "translated": true},
+    "IDS_VOLUME_FORMAT": {"text": "Formátum", "translated": true},
+    "IDS_VOLUME_SIZE": {"text": "Méret", "translated": true},
+    "IDS_VOLUME_FREE": {"text": "Szabad", "translated": true},
+    "IDS_VOLUME_FREEPROC": {"text": "% szabad", "translated": true},
+    "IDS_VOLUME_VOLID": {"text": "GUID elérési út", "translated": true},
+    "IDS_BITMAPISEMPTY": {"text": "$Bitmap mérete nulla. Fájl sérülési becslés megszakítva.", "translated": true},
+    "IDS_BITMAPNOTFOUND": {"text": "Sikertelen bemérés $Bitmap a kötetben. Fájl sérülési becslés megszakítva.", "translated": true},
+    "IDS_BITMAPNOSTREAM": {"text": "Az alap fájlfolyam bemérése sikertelen $Bitmap. Fájl sérülési becslés megszakítva.", "translated": true},
+    "IDS_LOWMEMBITMAP": {
+      "text": "Nincs elég memória a bitmap klaszter fájl betöltéséhez. Fájl sérülési becslés kihagyva.",
+      "translated": true
+    },
+    "IDS_ERRORREADINGBMP": {"text": "Olvasási hiba $Bitmap fájl. Fájl sérülési becslés megszakítva.", "translated": true},
+    "IDS_CONDITION": {"text": "Állapot", "translated": true},
+    "IDS_CONDITIONDESC": {"text": "Fájl sérülési becslés", "translated": true},
+    "IDS_CONDITION_GOOD": {"text": "Jó", "translated": true},
+    "IDS_CONDITION_FAIR": {"text": "Kielégítő", "translated": true},
+    "IDS_CONDITION_POOR": {"text": "Gyenge", "translated": true},
+    "IDS_CONDITION_LOST": {"text": "Elveszett", "translated": true},
+    "IDS_CONDITION_UNKNOWN": {"text": "Ismeretlen", "translated": true},
+    "IDS_UNDELETEINCHDRVMENU": {"text": "\tVisszaállítás", "translated": true},
+    "IDS_PARTIALRECOVER": {
+      "text": "A következő fájlt nem lehet teljesen visszaállítani: %s\n\nSzeretné a fájl töredékét visszaállítani?",
+      "translated": true
+    },
+    "IDS_PARTIALRECOVER_DONTASK": {"text": "Választás megjegyzése", "translated": true},
+    "IDS_ERRORRECOVER": {"text": "Fájl visszaállítási hiba: %s", "translated": true},
+    "IDS_SELECTVOLUME": {"text": "Válasszon kötetet vagy lemezképet.", "translated": true},
+    "4000": {"text": "Lemezkép: Tallóz...", "translated": true},
+    "4001": {"text": "Válasszon alternatív ideiglenes mappát", "translated": true},
+    "4002": {"text": "Válasszon célmappát", "translated": true},
+    "4003": {"text": "Sérült fájlnév elfogadása (Mind)", "translated": true},
+    "4090": {"text": "Parancspaletta", "translated": true}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "caption": "Visszaállítás",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_FILENAME": {"text": "", "translated": true, "rect": [10, 12, 326, 8]},
+        "IDC_PROGRESSBAR": {"text": "", "translated": true, "rect": [37, 32, 290, 12]},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDC_STATIC_1": {"text": "Teljes:", "translated": true, "rect": [10, 33, 25, 8]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Visszaállítás",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Válasszon analizálan&dó lemezt", "translated": true},
+        "IDC_LIST_VOLUMES": {"text": "", "translated": true},
+        "IDC_CHECK_IMAGE": {"text": "&Lemezkép", "translated": true},
+        "IDC_EDIT_IMAGE": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "&Tallóz...", "translated": true},
+        "IDC_CHECK_SCANVACANT": {"text": "Szabad klaszterek &vizsgálata a FAT partíciókon", "translated": true},
+        "IDC_CHECK_SHOWEXISTING": {"text": "Lét&ező fájlok és mappák", "translated": true},
+        "IDC_CHECK_SHOWZEROFILES": {"text": "&Nulla méretű fájlok", "translated": true},
+        "IDC_CHECK_SHOWEMPTYDIRS": {"text": "Ü&res mappák", "translated": true},
+        "IDC_CHECK_SHOWMETAFILES": {"text": "&Metafájlok", "translated": true},
+        "IDC_CHECK_ESTIMATEDAMAGE": {"text": "Becsült &fájlsérülés", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true}
+      }
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "caption": "Visszaállítás",
+      "translated": true,
+      "size": [356, 102],
+      "controls": {
+        "IDC_LABEL_UNDELETING": {"text": "Visszaállítás", "translated": true, "rect": [3, 11, 43, 8]},
+        "IDC_LABEL_SOURCE": {"text": "", "translated": true, "rect": [50, 11, 301, 8]},
+        "IDC_STATIC_1": {"text": "ide", "translated": true, "rect": [3, 23, 43, 8]},
+        "IDC_LABEL_DEST": {"text": "", "translated": true, "rect": [50, 23, 301, 8]},
+        "IDC_STATIC_2": {"text": "Fájl:", "translated": true, "rect": [3, 41, 43, 8]},
+        "IDC_PROGRESS_FILE": {"text": "", "translated": true, "rect": [50, 40, 293, 12]},
+        "IDC_STATIC_3": {"text": "Teljes:", "translated": true, "rect": [3, 56, 43, 8]},
+        "IDC_PROGRESS_TOTAL": {"text": "", "translated": true, "rect": [50, 55, 293, 12]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [153, 78, 50, 14]}
+      }
+    },
+    "IDD_FILENAME": {
+      "caption": "Sérült fájlnév",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "A következő fájlnév első betűje nem állítható helyre. Adja meg az eredeti karaktert.",
+          "translated": true
+        },
+        "IDC_EDIT_FILENAME": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDC_BUTTON_ALL": {"text": "&Mind", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Visszaállítási beállítás",
+      "translated": true,
+      "size": [277, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Al&ternatív ideiglenes mappa fájlok megnézéséhez:", "translated": true, "rect": [7, 7, 169, 8]},
+        "IDC_EDIT_TEMPPATH": {"text": "", "translated": true, "rect": [7, 17, 242, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true, "rect": [255, 17, 16, 14]},
+        "IDC_CHECK_ALWAYSREUSE": {
+          "text": "Mindig használja az előző klaszte&rből szerzett információt FAT-on",
+          "translated": true,
+          "rect": [7, 39, 230, 10]
+        },
+        "IDC_CHECK_SAMEPARTITION": {
+          "text": "Ne &szóljon, ugyanarra a logikai lemezre történő visszaállításkor",
+          "translated": true,
+          "rect": [7, 50, 221, 10]
+        },
+        "IDC_CHECK_EFS": {
+          "text": "N&e szóljon titkosított fájlok visszaállítása előtt FAT-ra vagy exFAT-ra",
+          "translated": true,
+          "rect": [7, 61, 245, 10]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [111, 80, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [166, 80, 50, 14]},
+        "IDHELP": {"text": "Súgó", "translated": true, "rect": [221, 80, 50, 14]}
+      }
+    },
+    "IDD_RESTORE": {
+      "caption": "Titkosított fájlok helyreállítása biztonsági mentésből",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "A funkció helyreállítja a korábban visszaállított titkosított fájlokat egy titkosított fájlrendszer (EFS) nélküli partícióra, mint a FAT. A szokásos fájlok (más mint *.bak) módosítatlanul átmásolódnak.",
+          "translated": true
+        },
+        "IDC_LABEL_SOURCE": {"text": "%s &visszaállítása ide:", "translated": true},
+        "IDC_EDIT_TARGET": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true}
+      }
+    }
+  }
+}

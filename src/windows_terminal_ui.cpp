@@ -30,10 +30,6 @@ namespace
         return target;
     }
 
-    // WT profile names are user-editable (WSL distro names, custom shells) and
-    // routinely contain characters outside CP_ACP, so the sanitized name stays wide end to end.
-    // It used to be narrowed for the menu and then repaired with
-    // SetItemTextW; AddStringItem takes const wchar_t* now, so both steps are gone.
     std::wstring SanitizeProfileName(const std::wstring& name)
     {
         std::wstring sanitized;
@@ -148,13 +144,13 @@ namespace
         mainWindow->SetDefaultDirectories();
         CommandShellResult result = LaunchTarget(mainWindow, activePanel, target, runAsAdministrator);
         if (!result.success && runAsAdministrator && result.errorCode == ERROR_CANCELLED)
-            return; // Declining UAC is an intentional cancellation, not a launch error.
+            return;
         if (!result.success)
             gPrompter->ShowError(LoadStrW(IDS_ERROREXECPROMPT), GetErrorTextOwned(result.errorCode).c_str());
         else
             result.CloseProcess();
     }
-} // namespace
+}
 
 void UpdateWindowsTerminalCommandsMenu(CMenuPopup* popup)
 {
@@ -198,8 +194,6 @@ void UpdateWindowsTerminalCommandsMenu(CMenuPopup* popup)
 
 DWORD CaptureCommandShellMenuSelection(DWORD commandId, HWND owner, bool helpMode)
 {
-    // Menu teardown posts WM_COMMAND. Capture Shift while consuming the actual
-    // selection event, before a queued release (or a later press) can change it.
     return commandId == CM_DEFAULT_SHELL && !helpMode && MainWindow != nullptr &&
                    owner == MainWindow->HWindow && (GetKeyState(VK_SHIFT) & 0x8000) != 0
                ? CM_DEFAULT_SHELL_ADMIN : commandId;
@@ -217,7 +211,7 @@ bool HandleCommandShellMenuCommand(CMainWindow* mainWindow, CFilesWindow* active
         return true;
     if (commandId != CM_DEFAULT_SHELL && commandId != CM_WT_REFRESH_PROFILES &&
         mainWindow->FolderTrees && mainWindow->FolderTrees->HasErrorView(activePanel)) return true;
-    activePanel->UserWorkedOnThisPath = TRUE;
+    activePanel->UserWorkedOnThisPath.Mark();
 
     const WindowsTerminalCatalog& catalog = gWindowsTerminalService != nullptr
                                                 ? gWindowsTerminalService->Refresh(
@@ -290,9 +284,6 @@ bool CommandShellShortcutConflicts(size_t slot)
     const WORD extended = Sally::ShellProfiles::ShortcutHotKey(slot, true);
     if (Plugins.FindHotKey(plain, TRUE, nullptr, &plugin, &item) || Plugins.FindHotKey(extended, TRUE, nullptr, &plugin, &item))
         return true;
-    // A plugin key that the shortcut map set aside because this shell shortcut claimed it still
-    // conflicts. Otherwise each would hide the other: the shell shortcut would count as free and
-    // win, and the plugin's key would stop working without the Keyboard page saying why.
     const auto actions = MainWindow != NULL ? MainWindow->NamedActions.get() : nullptr;
     return actions != nullptr && (actions->PluginStoresHotKey(plain) || actions->PluginStoresHotKey(extended));
 }
@@ -322,16 +313,13 @@ bool TranslateCommandShellShortcut(CMainWindow* mainWindow, const MSG& message)
         return false;
     if (sally::commands::MainActionTextInputProtected(mainWindow, message))
     {
-        // A terminating key already handled by the IME must stop before both
-        // shell-profile launch and TranslateMessage's command-line WM_CHAR.
-        // Other protected keys still belong to the native input processor.
         return sally::commands::IsCompositionTerminator(message.hwnd, message.wParam);
     }
     const int slot = Sally::ShellProfiles::ShortcutForKey(static_cast<unsigned>(message.wParam),
         (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_MENU) & 0x8000) != 0);
     if (slot < 0 || Configuration.CommandShellShortcuts[slot].kind == ShellTargetKind::Unassigned || CommandShellShortcutConflicts(slot))
         return false;
-    if ((message.lParam & 0x40000000) == 0) // One launch per press, not every auto-repeat.
+    if ((message.lParam & 0x40000000) == 0)
         PostMessageW(mainWindow->HWindow, WM_COMMAND, CM_SHELL_SHORTCUT1 + slot, 0);
     return true;
 }

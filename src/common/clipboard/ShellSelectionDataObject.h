@@ -15,5 +15,5 @@ namespace clipboard
 HRESULT CreateShellSelectionDataObject(const std::wstring& parentPath,
                                        const std::vector<std::wstring>& itemPaths,
                                        IDataObject** dataObject);
-} // namespace clipboard
-} // namespace sally
+}
+}

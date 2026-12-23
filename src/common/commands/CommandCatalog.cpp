@@ -2,12 +2,38 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "CommandCatalog.h"
+#include "../ConfigExportReg.h"
 #include <algorithm>
 #include <set>
 #include <tuple>
 
 namespace sally::commands
 {
+    std::wstring EncodeActionFields(const std::wstring& first, const std::wstring& second,
+                                    const std::wstring& third, const std::wstring& suffix)
+    {
+        std::wstring result;
+        constexpr wchar_t hex[] = L"0123456789abcdef";
+        const auto append = [&](const std::vector<std::uint8_t>& bytes)
+        {
+            for (std::size_t i = 0; i < bytes.size(); i += 2)
+            {
+                result += hex[bytes[i + 1] >> 4];
+                result += hex[bytes[i + 1] & 15];
+                result += hex[bytes[i] >> 4];
+                result += hex[bytes[i] & 15];
+            }
+        };
+        for (const auto* part : {&first, &second, &third})
+        {
+            const auto bytes = ConfigExportUtf16Bytes(*part);
+            append(ConfigExportUtf16Bytes(std::to_wstring(bytes.size() / 2) + L":"));
+            append(bytes);
+        }
+        append(ConfigExportUtf16Bytes(suffix));
+        return result;
+    }
+
 namespace
 {
 bool Covered(const std::vector<std::pair<std::size_t, std::size_t>>& scopes, const std::pair<std::size_t, std::size_t>& interval)
@@ -22,7 +48,6 @@ CommandCatalog::CommandCatalog(ContextGraph contexts) : Contexts(std::move(conte
 
 bool Chord::Valid() const
 {
-    // VK_PACKET, modifier keys and the undefined VK=0xff cannot be single strokes.
     return Key > 0 && Key < 0xff && Key != 0xe7 &&
            Key != 0x10 && Key != 0x11 && Key != 0x12 &&
            !(Key >= 0xa0 && Key <= 0xa5) && (Modifiers & ~15u) == 0;

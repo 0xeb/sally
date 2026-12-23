@@ -26,10 +26,24 @@
  * precedence is structured in regular expressions.  Serious changes in
  * regular-expression syntax might require a total rethink.
  */
+#ifdef SALLY_SEARCH_ENGINES_STANDALONE
+// without the native core (the Qt frontend): the types, the lock, an assert
+#include "SalWinTypes.h" // <windows.h> on Windows
+#include "SalLock.h"
+#include <cassert>
+#include <cstdlib>
+#ifndef _ASSERTE
+#define _ASSERTE(expr) assert(expr)
+#endif
+extern BYTE LowerCase[256]; // moore.cpp fills it without the native core
+#include "regexp.h"
+#else
 #include "precomp.h"
+#include "SalLock.h"
 
 #include <windows.h>
 #include <crtdbg.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <ostream>
@@ -72,14 +86,16 @@ static void FoldSearchBytes(char* dst, const char* src, size_t length,
     }
 }
 
-#if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
+#if defined(_DEBUG) && defined(_MSC_VER) && !defined(SALLY_SEARCH_ENGINES_STANDALONE) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
 #endif
 
 #pragma warning(3 : 4706) // warning C4706: assignment within conditional expression
 
 //#include "trace.h" so it can be connected to plugins, there are no TRACE calls here anyway
+#ifndef SALLY_SEARCH_ENGINES_STANDALONE
 #include "str.h"
+#endif
 #include "regexp.h"
 
 //*****************************************************************************
@@ -93,13 +109,13 @@ static void FoldSearchBytes(char* dst, const char* src, size_t length,
 class C__RegExpSection
 {
 public:
-    CRITICAL_SECTION CriticalSection;
+    CSalLock CriticalSection;
 
-    C__RegExpSection() { InitializeCriticalSection(&CriticalSection); }
-    ~C__RegExpSection() { DeleteCriticalSection(&CriticalSection); }
+    C__RegExpSection() {  }
+    ~C__RegExpSection() {  }
 
-    void Enter() { EnterCriticalSection(&CriticalSection); }
-    void Leave() { LeaveCriticalSection(&CriticalSection); }
+    void Enter() { CriticalSection.Enter(); }
+    void Leave() { CriticalSection.Leave(); }
 };
 
 C__RegExpSection __RegExpSection;

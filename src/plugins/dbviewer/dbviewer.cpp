@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "SallyUrls.h"
 
 #include "dbviewer.rh"
@@ -292,7 +293,7 @@ void GetDefaultLogFont(LOGFONT* lf)
 
 BOOL InitViewer()
 {
-    HAccel = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELERATORS));
+    HAccel = SalLoadAccelerators(DLLInstance, IDA_ACCELERATORS);
 
     GetDefaultLogFont(&CfgLogFont);
 
@@ -308,8 +309,8 @@ BOOL InitViewer()
     int j;
     for (j = 0; j < 256; j++)
     {
-        IsAlphaNumeric[j] = IsCharAlphaNumeric((char)j);
-        IsAlpha[j] = IsCharAlpha((char)j);
+        IsAlphaNumeric[j] = SalIsCharAlphaNumeric((char)j);
+        IsAlpha[j] = SalIsCharAlpha((char)j);
     }
 
     if (!InitializeWinLib(PLUGIN_NAME, DLLInstance))
@@ -679,14 +680,14 @@ unsigned WINAPI ViewerThreadBody(void* param)
             else
             {
                 if (data->ReturnLock && *data->Lock != NULL)
-                    CloseHandle(*data->Lock);
+                    SalCloseEvent(*data->Lock);
             }
         }
     }
 
     CALL_STACK_MESSAGE1("ViewerThreadBody::SetEvent");
     BOOL openFile = data->Success;
-    SetEvent(data->Continue); // let the main thread continue; data is invalid from this point (=NULL)
+    SalSetEvent(data->Continue); // let the main thread continue; data is invalid from this point (=NULL)
     data = NULL;
 
     // if everything succeeded, open the requested file in the window
@@ -735,7 +736,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     data.Success = FALSE;
     data.EnumFilesSourceUID = enumFilesSourceUID;
     data.EnumFilesCurrentIndex = enumFilesCurrentIndex;
-    data.Continue = CreateEvent(NULL, FALSE, FALSE, NULL);
+    data.Continue = SalCreateEvent(false, false);
     if (data.Continue == NULL)
     {
         TRACE_E("Failed to create the Continue event.");
@@ -745,11 +746,11 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     if (ThreadQueue.StartThread(ViewerThreadBody, &data))
     {
         // wait until the thread processes the provided data and returns the results
-        WaitForSingleObject(data.Continue, INFINITE);
+        SalWaitForSingleObject(data.Continue, INFINITE);
     }
     else
         data.Success = FALSE;
-    CloseHandle(data.Continue);
+    SalCloseEvent(data.Continue);
     return data.Success;
 }
 
@@ -949,7 +950,7 @@ int CViewerWindow::GetCodingMenuIndex(const std::wstring& coding)
     {
         if (name != NULL)
         {
-            if (lstrcmpiW(name, coding.c_str()) == 0)
+            if (SalStrCmpI(name, coding.c_str()) == 0)
                 return menuIndex;
             menuIndex++;
         }
@@ -1092,7 +1093,7 @@ HANDLE
 CViewerWindow::GetLock()
 {
     if (Lock == NULL)
-        Lock = CreateEvent(NULL, FALSE, FALSE, NULL);
+        Lock = SalCreateEvent(false, false);
     return Lock;
 }
 
@@ -1405,7 +1406,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL;
         }
         ReleaseGraphics();
@@ -1509,7 +1510,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (!shortcut.empty()) label += L"\t" + shortcut;
             }
         }
-        lstrcpynW(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
+        SalStrCopyN(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
         SPLPrepareToolTipTextForAbiBuffer(SalamanderGUI, tt->Buffer,
                                           TOOLTIP_TEXT_MAX, FALSE);
         return TRUE;
@@ -1627,7 +1628,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     {
                         if (Lock != NULL)
                         {
-                            SetEvent(Lock);
+                            SalSetEvent(Lock);
                             Lock = NULL; // from now on it's up to the disk cache
                         }
                         Renderer.OpenFile(fileName.c_str(), TRUE);
@@ -1663,7 +1664,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         case CM_CSV_OPTIONS:
         {
-            if (lstrcmpiA(Renderer.Database.GetParserName(), "csv") != 0)
+            if (SalStrCmpI(Renderer.Database.GetParserName(), "csv") != 0)
                 return 0;
             CCSVConfig oldCfg = CfgCSV;
             if (CCSVOptionsDialog(Renderer.HWindow, &CfgCSV, &CfgDefaultCSV, this).Execute() == IDOK)

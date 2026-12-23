@@ -111,12 +111,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
     {
         if (!ShouldStop && WorkerUploadDataCon != NULL && event == fweUplDataConPrepareData)
         {
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
             char* flushBuffer;
             // because we are already inside CSocketsThread::CritSect, this call is also possible
             // from inside CSocket::SocketCritSect (no deadlock risk)
             BOOL haveBufferForData = WorkerUploadDataCon->GiveBufferForData(&flushBuffer);
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
 
             if (haveBufferForData) // we have 'flushBuffer'; it must be handed over to the disk thread, where it will be filled with file data (if there is an error we release it)
             {
@@ -136,7 +136,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
 
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already inside CSocketsThread::CritSect, this call is also possible
                         // from inside CSocket::SocketCritSect (no deadlock risk)
                         if (WorkerUploadDataCon->IsConnected())       // close the data connection; the system will attempt a "graceful"
@@ -144,7 +144,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         WorkerUploadDataCon->FreeBufferedData();
                         DeleteSocket(WorkerUploadDataCon);
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -168,7 +168,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     free(DiskWork.FlushDataBuffer);
                     DiskWork.FlushDataBuffer = NULL;
 
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     // because we are already inside CSocketsThread::CritSect, this call is also possible
                     // from inside CSocket::SocketCritSect (no deadlock risk)
                     if (WorkerUploadDataCon->IsConnected())       // close the data connection; the system will attempt a "graceful"
@@ -176,7 +176,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     WorkerUploadDataCon->FreeBufferedData();
                     DeleteSocket(WorkerUploadDataCon);
                     WorkerUploadDataCon = NULL;
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
                     WorkerDataConState = wdcsDoesNotExist;
 
                     PrepareDataError = pderASCIIForBinaryFile;
@@ -185,11 +185,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 {
                     if (WorkerUploadDataCon != NULL) // if the data connection exists, pass the buffer into it for writing into the data connection
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already inside CSocketsThread::CritSect, this call is also possible
                         // from inside CSocket::SocketCritSect (no deadlock risk)
                         WorkerUploadDataCon->DataBufferPrepared(DiskWork.FlushDataBuffer, DiskWork.ValidBytesInFlushDataBuffer, TRUE);
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                     }
                     else // if the data connection no longer exists, release the buffer
                     {
@@ -216,7 +216,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
 
                 if (WorkerUploadDataCon != NULL)
                 {
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     // because we are already inside CSocketsThread::CritSect, this call is also possible
                     // from inside CSocket::SocketCritSect (no deadlock risk)
                     if (WorkerUploadDataCon->IsConnected())       // close the data connection; the system will attempt a "graceful"
@@ -224,7 +224,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     WorkerUploadDataCon->FreeBufferedData();
                     DeleteSocket(WorkerUploadDataCon);
                     WorkerUploadDataCon = NULL;
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
                     WorkerDataConState = wdcsDoesNotExist;
                 }
 
@@ -1424,12 +1424,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 {
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already inside CSocketsThread::CritSect, this call is also possible
                         // from inside CSocket::SocketCritSect (no deadlock risk)
                         DeleteSocket(WorkerUploadDataCon); // it will only be deallocated
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
                     else
@@ -1446,7 +1446,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 else // the data connection object was allocated successfully
                 {
                     WorkerDataConState = wdcsOnlyAllocated;
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     // because we are already inside CSocketsThread::CritSect, this call is also possible
                     // from inside CSocket::SocketCritSect (no deadlock risk)
                     WorkerUploadDataCon->SetPostMessagesToWorker(TRUE, Msg, UID,
@@ -1456,7 +1456,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                                                  WORKER_UPLDATACON_LISTENINGFORCON);
                     WorkerUploadDataCon->SetGlobalTransferSpeedMeter(Oper->GetGlobalTransferSpeedMeter());
                     WorkerUploadDataCon->SetGlobalLastActivityTime(Oper->GetGlobalLastActivityTime());
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
 
                     if (Oper->GetUsePassiveMode()) // passive mode (PASV)
                     {
@@ -1496,12 +1496,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         {
                             if (WorkerUploadDataCon != NULL)
                             {
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 // because we are already inside CSocketsThread::CritSect, this call is also possible
                                 // from inside CSocket::SocketCritSect (no deadlock risk)
                                 DeleteSocket(WorkerUploadDataCon); // no connection was made yet; it will only be deallocated
                                 WorkerUploadDataCon = NULL;
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 WorkerDataConState = wdcsDoesNotExist;
                             }
 
@@ -1516,7 +1516,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                             }
 
                             int logUID = LogUID;
-                            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Leave();
 
                             // because we are already inside CSocketsThread::CritSect, these calls are also possible
                             // from inside CSocket::SocketCritSect (no deadlock risk)
@@ -1526,7 +1526,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 WorkerUploadDataCon->PassiveConnect(NULL); // first attempt; we do not care about the result yet (verified later)
                             }
 
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
                             WorkerDataConState = wdcsWaitingForConnection;
 
                             nextLoop = TRUE;
@@ -1542,12 +1542,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         {
                             if (WorkerUploadDataCon != NULL)
                             {
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 // because we are already inside CSocketsThread::CritSect, this call is also possible
                                 // from inside CSocket::SocketCritSect (no deadlock risk)
                                 DeleteSocket(WorkerUploadDataCon); // no connection was made yet; it will only be deallocated
                                 WorkerUploadDataCon = NULL;
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 WorkerDataConState = wdcsDoesNotExist;
                             }
 
@@ -1566,12 +1566,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 {
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already inside CSocketsThread::CritSect, this call is also possible
                         // from inside CSocket::SocketCritSect (no deadlock risk)
                         DeleteSocket(WorkerUploadDataCon); // no connection was made yet; it will only be deallocated
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -1589,7 +1589,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 DWORD error = NO_ERROR;
                 int logUID = LogUID;
 
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Leave();
 
                 // because we are already inside CSocketsThread::CritSect, these calls are also possible
                 // from inside CSocket::SocketCritSect (no deadlock risk)
@@ -1602,7 +1602,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     retOpenForListening = WorkerUploadDataCon->OpenForListeningWithProxy(localIP, localPort, &listenError, &error);
                 }
 
-                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Enter();
 
                 if (retOpenForListening)
                 {
@@ -1622,19 +1622,19 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         serverTimeout = 1000; // at least one second
                     // because we are already in CSocketsThread::CritSect, this call is also
                     // possible from CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no deadlock risk)
-                    SocketsThread->AddTimer(Msg, UID, GetTickCount() + serverTimeout,
+                    SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + serverTimeout,
                                             WORKER_LISTENTIMEOUTTIMID, NULL); // ignore the error; at worst the user will press Stop
                 }
                 else // failed to open the "listen" socket to accept the data connection from
                 {    // the server (local operation, most likely never happens) or cannot open the connection to the proxy server
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         DeleteSocket(WorkerUploadDataCon); // no connection has been established yet, so we just deallocate it
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -1661,11 +1661,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         LogErrorDescr();
 
                         // "manually" close the control connection
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         ForceClose();
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
 
                         conClosedRetryItem = TRUE;
                     }
@@ -1683,14 +1683,14 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
 
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         if (WorkerUploadDataCon->IsConnected())       // close the "data connection", the system will attempt a "graceful"
                             WorkerUploadDataCon->CloseSocketEx(NULL); // shutdown (we will not learn the result)
                         DeleteSocket(WorkerUploadDataCon);
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -1709,7 +1709,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                             // possible from CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no deadlock risk)
                             SocketsThread->DeleteTimer(UID, WORKER_LISTENTIMEOUTTIMID);
 
-                            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Leave();
                             errBuf.clear();
                             DWORD listenOnIP;
                             unsigned short listenOnPort;
@@ -1719,7 +1719,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 if (!WorkerUploadDataCon->GetProxyError(errBuf, NULL, TRUE))
                                     errBuf.clear();
                             }
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
 
                             if (ok)
                             {
@@ -1739,14 +1739,14 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 // close the data connection
                                 if (WorkerUploadDataCon != NULL)
                                 {
-                                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                    WorkerCritSect.Leave();
                                     // because we are already in CSocketsThread::CritSect, this call is also
                                     // possible from CSocket::SocketCritSect (no deadlock risk)
                                     if (WorkerUploadDataCon->IsConnected())       // close the "data connection", the system will attempt a "graceful"
                                         WorkerUploadDataCon->CloseSocketEx(NULL); // shutdown (we will not learn the result)
                                     DeleteSocket(WorkerUploadDataCon);
                                     WorkerUploadDataCon = NULL;
-                                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                    WorkerCritSect.Enter();
                                     WorkerDataConState = wdcsDoesNotExist;
                                 }
 
@@ -1769,7 +1769,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         errBuf.clear();
                         if (WorkerUploadDataCon != NULL)
                         {
-                            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Leave();
                             if (!WorkerUploadDataCon->GetProxyTimeoutDescr(errBuf))
                                 errBuf.clear();
                             // because we are already in CSocketsThread::CritSect, this call is also
@@ -1778,7 +1778,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                 WorkerUploadDataCon->CloseSocketEx(NULL); // shutdown (we will not learn the result)
                             DeleteSocket(WorkerUploadDataCon);
                             WorkerUploadDataCon = NULL;
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
                             WorkerDataConState = wdcsDoesNotExist;
                         }
                         if (errBuf.empty())
@@ -1797,11 +1797,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         LogErrorDescr();
 
                         // "manually" close the control connection
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         ForceClose();
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
 
                         conClosedRetryItem = TRUE;
                     }
@@ -1825,14 +1825,14 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 {
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         if (WorkerUploadDataCon->IsConnected())       // close the "data connection", the system will attempt a "graceful"
                             WorkerUploadDataCon->CloseSocketEx(NULL); // shutdown (we will not learn the result)
                         DeleteSocket(WorkerUploadDataCon);
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -1851,14 +1851,14 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 {
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         if (WorkerUploadDataCon->IsConnected())       // close the "data connection", the system will attempt a "graceful"
                             WorkerUploadDataCon->CloseSocketEx(NULL); // shutdown (we will not learn the result)
                         DeleteSocket(WorkerUploadDataCon);
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -1871,9 +1871,9 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     if (WorkerUploadDataCon != NULL)
                     {
                         CQuadWord size = OpenedInFileSize;
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         WorkerUploadDataCon->SetDataTotalSize(size);
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                     }
 
                     if (UploadType == utAutorename)
@@ -1916,11 +1916,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 if (!Oper->GetEncryptDataConnection() && (WorkerUploadDataCon != NULL))
                 { // FIXME: 2009.01.29: I believe ActivateConnection can be called later
                     // even when not encrypting, but I am too afraid to change that
-                    HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Leave();
                     // because we are already in CSocketsThread::CritSect, this call is also
                     // possible from CSocket::SocketCritSect (no deadlock risk)
                     WorkerUploadDataCon->ActivateConnection();
-                    HANDLES(EnterCriticalSection(&WorkerCritSect));
+                    WorkerCritSect.Enter();
                 }
                 SubState = fwssWorkUploadWaitForSTORRes;
                 if (event != fweActivate)
@@ -1938,11 +1938,11 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                 case fweCmdInfoReceived:
                     if (Oper->GetEncryptDataConnection() && (WorkerUploadDataCon != NULL))
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         WorkerUploadDataCon->ActivateConnection();
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                     }
                     break;
                 case fweCmdReplyReceived:
@@ -1952,12 +1952,12 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     BOOL allDataTransferred = FALSE;
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         WorkerUploadDataCon->GetTotalWrittenBytesCount(&uploadRealSize);
                         allDataTransferred = WorkerUploadDataCon->AllDataTransferred();
                         if (allDataTransferred)
                             WorkerUploadDataCon->UploadFinished();
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                     }
                     else
                         uploadRealSize = UPLOADSIZE_UNKNOWN;
@@ -1980,7 +1980,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                     errBuf.clear();
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         WorkerUploadDataCon->GetError(&dataConError, &dataConNoDataTransTimeout, &dataSSLErrorOccured);
                         if (!WorkerUploadDataCon->GetProxyError(errBuf, NULL, TRUE))
                             errBuf.clear();
@@ -1991,7 +1991,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         WorkerUploadDataCon->FreeBufferedData();
                         DeleteSocket(WorkerUploadDataCon);
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 
@@ -2048,14 +2048,14 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                         ReuseSSLSessionFailed && (FTP_DIGIT_1(replyCode) == FTP_D1_TRANSIENTERROR ||
                                                                   FTP_DIGIT_1(replyCode) == FTP_D1_ERROR))
                                     {
-                                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                        WorkerCritSect.Leave();
                                         if (IsConnected()) // "manually" close the control connection
                                         {
                                             // because we are already in CSocketsThread::CritSect, this call is also
                                             // possible from CSocket::SocketCritSect (no deadlock risk)
                                             ForceClose(); // sending QUIT would be cleaner, but a certificate change is very unlikely, so it's not worth the hassle ;-)
                                         }
-                                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                        WorkerCritSect.Enter();
                                         conClosedRetryItem = TRUE;
                                     }
                                     else
@@ -2071,7 +2071,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                                             SubState = fwssWorkCopyDelayedAutoRetry; // use delayed auto-retry so all unexpected replies from the server can arrive
                                             // because we are already in CSocketsThread::CritSect, this call is also
                                             // possible from CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no deadlock risk)
-                                            SocketsThread->AddTimer(Msg, UID, GetTickCount() + WORKER_DELAYEDAUTORETRYTIMEOUT,
+                                            SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + WORKER_DELAYEDAUTORETRYTIMEOUT,
                                                                     WORKER_DELAYEDAUTORETRYTIMID, NULL); // ignore the error; at worst the user will press Stop
                                         }
                                         else
@@ -2242,7 +2242,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
 
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         // because we are already in CSocketsThread::CritSect, this call is also
                         // possible from CSocket::SocketCritSect (no deadlock risk)
                         if (WorkerUploadDataCon->IsConnected())       // close the "data connection", the system will attempt a "graceful"
@@ -2250,7 +2250,7 @@ void CFTPWorker::HandleEventInWorkingState5(CFTPWorkerEvent event, BOOL& sendQui
                         WorkerUploadDataCon->FreeBufferedData();
                         DeleteSocket(WorkerUploadDataCon);
                         WorkerUploadDataCon = NULL;
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                         WorkerDataConState = wdcsDoesNotExist;
                     }
 

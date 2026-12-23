@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/FileNameComponent.h"
+#include "common/SalLock.h"
 
 #include "cfgdlg.h"
 #include "plugins.h"
@@ -10,6 +12,7 @@
 #include "mainwnd.h"
 #include "pack.h"
 #include "path_target_walk.h"
+#include "common/TypedPath.h" // SalParsePathW's decisions, shared with the Qt build
 #include "codetbl.h"
 #include "dialogs.h"
 #include "common/widepath.h"
@@ -44,7 +47,7 @@ static BOOL GetValueDontCheckTypeViaRegistry(IRegistry* registry, HKEY hKey, con
     return TRUE;
 }
 
-CRITICAL_SECTION CheckPathCS; // critical section for check-path, necessary due to calls from multiple threads (not just main)
+CSalLock CheckPathCS; // critical section for check-path, necessary due to calls from multiple threads (not just main)
 
 std::wstring CheckPathRootWithRetryMsgBox;
 HWND LastDriveSelectErrDlgHWnd = NULL; // "drive not ready" dialog with Retry+Cancel buttons (used for automatic Retry after inserting media into drive)
@@ -81,7 +84,7 @@ static void CheckWidePathAttributes(const std::wstring& path, BOOL& valid, DWORD
         ((path[0] >= L'a' && path[0] <= L'z') || (path[0] >= L'A' && path[0] <= L'Z')))
     {
         wchar_t root[4] = {path[0], L':', L'\\', L'\0'};
-        if (GetDriveTypeW(root) == DRIVE_FIXED)
+        if (gFileSystem->QueryDriveType(root) == DRIVE_FIXED)
         {
             std::wstring probe = path;
             if (!probe.empty() && probe.back() != L'\\' && probe.back() != L'/')
@@ -121,7 +124,7 @@ static DWORD RunWideCheckPathWorker(const wchar_t* path)
     }
 
     DWORD threadID;
-    HANDLE thread = HANDLES(CreateThread(NULL, 0, WideCheckPathThreadF, data, 0, &threadID));
+    HANDLE thread = SalCreateThread(WideCheckPathThreadF, data, &threadID);
     if (thread == NULL)
     {
         DWORD lastError = ERROR_SUCCESS;
@@ -134,8 +137,8 @@ static DWORD RunWideCheckPathWorker(const wchar_t* path)
 
     DWORD exit = STILL_ACTIVE;
     GetAsyncKeyState(VK_ESCAPE);
-    WaitForSingleObject(thread, 200);
-    if (!GetExitCodeThread(thread, &exit))
+    SalWaitForSingleObject(thread, 200);
+    if (!SalGetExitCodeThread(thread, &exit))
         exit = STILL_ACTIVE;
 
     if (exit == STILL_ACTIVE)
@@ -148,7 +151,7 @@ static DWORD RunWideCheckPathWorker(const wchar_t* path)
             if (UserWantsToCancelSafeWaitWindow())
             {
                 DestroySafeWaitWindow();
-                HANDLES(CloseHandle(thread));
+                SalCloseThread(thread);
                 ReleaseWideCheckPathData(data);
 
                 MSG msg;
@@ -160,8 +163,8 @@ static DWORD RunWideCheckPathWorker(const wchar_t* path)
                 return ERROR_USER_TERMINATED;
             }
 
-            WaitForSingleObject(thread, 200);
-            if (!GetExitCodeThread(thread, &exit))
+            SalWaitForSingleObject(thread, 200);
+            if (!SalGetExitCodeThread(thread, &exit))
                 exit = STILL_ACTIVE;
         }
 
@@ -169,41 +172,37 @@ static DWORD RunWideCheckPathWorker(const wchar_t* path)
     }
 
     DWORD result = data->Valid ? ERROR_SUCCESS : data->LastError;
-    HANDLES(CloseHandle(thread));
+    SalCloseThread(thread);
     ReleaseWideCheckPathData(data);
     return result;
 }
 
 // non-blocking reading of volume-name from CD drive:
-CRITICAL_SECTION ReadCDVolNameCS;        // critical section for data access
+CSalLock ReadCDVolNameCS;        // critical section for data access
 UINT_PTR ReadCDVolNameReqUID = 0;        // UID of request (to recognize if anyone is still waiting for result)
 std::wstring ReadCDVolNameBuffer; // IN/OUT value (root/volume name), protected by ReadCDVolNameCS
 
 BOOL InitializeCheckThread()
 {
     CALL_STACK_MESSAGE_NONE
-    HANDLES(InitializeCriticalSection(&CheckPathCS));
-    HANDLES(InitializeCriticalSection(&ReadCDVolNameCS));
     return TRUE;
 }
 
 void ReleaseCheckThreads()
 {
     CALL_STACK_MESSAGE_NONE
-    HANDLES(DeleteCriticalSection(&ReadCDVolNameCS));
-    HANDLES(DeleteCriticalSection(&CheckPathCS));
 }
 
 DWORD SalCheckPathW(BOOL echo, const wchar_t* path, DWORD err, BOOL postRefresh, HWND parent)
 {
     CALL_STACK_MESSAGE5("SalCheckPathW(%d, %ls, 0x%X, %d, )", echo, path, err, postRefresh);
 
-    HANDLES(EnterCriticalSection(&CheckPathCS));
+    CheckPathCS.Enter();
 
     static BOOL called = FALSE;
     if (called)
     {
-        HANDLES(LeaveCriticalSection(&CheckPathCS));
+        CheckPathCS.Leave();
         TRACE_I("SalCheckPathW: recursive call (in one thread) is not allowed!");
         return 666;
     }
@@ -305,7 +304,7 @@ RETRY:
     EndStopRefresh(postRefresh);
     called = FALSE;
 
-    HANDLES(LeaveCriticalSection(&CheckPathCS));
+    CheckPathCS.Leave();
     return valid ? ERROR_SUCCESS : lastError;
 }
 
@@ -384,7 +383,7 @@ _CHECK_AGAIN:
         if (err == ERROR_SEM_TIMEOUT && !semTimeoutOccured)
         {
             semTimeoutOccured = TRUE;
-            Sleep(300);
+            SalSleep(300);
             continue;
         }
         if (err == ERROR_USER_TERMINATED)
@@ -430,203 +429,69 @@ _CHECK_AGAIN:
     return !pathInvalid && err == ERROR_SUCCESS;
 }
 
+// the decisions are shared with the Qt build (common/TypedPath.h ParseTypedPath, both of native's loops in it: an
+// empty path parsed again as the current one, a new folder's name made valid and walked again); their codes are the
+// SDK's
+static_assert(TypedPathWindows == PATH_TYPE_WINDOWS && TypedPathArchive == PATH_TYPE_ARCHIVE && TypedPathFs == PATH_TYPE_FS,
+              "TypedPathType follows PATH_TYPE_*");
+static_assert(TypedPathEmptyNotAllowed == SPP_EMPTYPATHNOTALLOWED && TypedPathWindowsError == SPP_WINDOWSPATHERROR &&
+                  TypedPathNotArchive == SPP_NOTARCHIVEFILE && TypedPathNotPluginFs == SPP_NOTPLUGINFS &&
+                  TypedPathIncomplete == SPP_INCOMLETEPATH,
+              "TypedPathError follows SPP_*");
+
 BOOL SalParsePathW(HWND parent, std::wstring& path, int& type, BOOL& isDir, wchar_t*& secondPart,
                    const wchar_t* errorTitle, std::wstring* nextFocus, BOOL curPathIsDiskOrArchive,
                    const wchar_t* curPath, const wchar_t* curArchivePath, int* error)
 {
     CALL_STACK_MESSAGE_NONE
-    type = -1;
-    secondPart = NULL;
-    isDir = FALSE;
-    if (nextFocus != NULL)
-        nextFocus->clear();
-    if (error != NULL)
-        *error = 0;
-
-PARSE_AGAIN_W:
-    std::wstring fsName;
-    wchar_t* fsUserPart = NULL;
-    if (IsPluginFSPath(path.data(), &fsName, &fsUserPart))
-    {
-        int index;
-        int fsNameIndex;
-        if (!Plugins.IsPluginFS(fsName.c_str(), index, fsNameIndex))
-        {
-            const std::wstring msg = FormatStrW(
-                LoadStrW(IDS_PATHERRORFORMAT), path.c_str(),
-                LoadStrW(IDS_NOTPLUGINFS));
-            gPrompter->ShowError(errorTitle, msg.c_str());
-            if (error != NULL)
-                *error = SPP_NOTPLUGINFS;
-            return FALSE;
-        }
-
-        type = PATH_TYPE_FS;
-        secondPart = fsUserPart;
-        return TRUE;
-    }
-
-    int len = (int)path.length();
-    BOOL backslashAtEnd = (len > 0 && path[len - 1] == L'\\');
-    BOOL mustBePath =
-        len == 2 &&
-        ((path[0] >= L'a' && path[0] <= L'z') ||
-         (path[0] >= L'A' && path[0] <= L'Z')) &&
-        path[1] == L':';
-
-    if (nextFocus != NULL && !mustBePath)
-    {
-        size_t pos = path.find(L'\\');
-        if (pos == std::wstring::npos || pos + 1 == path.length())
-        {
-            size_t focusLen = (pos == std::wstring::npos) ? path.length() : pos;
-            *nextFocus = path.substr(0, focusLen);
-        }
-    }
-
-    int errTextID;
-    if (!SalGetFullNameW(path, &errTextID, curPathIsDiskOrArchive ? curPath : NULL, nextFocus, NULL, curPathIsDiskOrArchive))
-    {
-        if (errTextID == IDS_EMPTYNAMENOTALLOWED)
-        {
-            if (curPath == NULL)
-            {
-                if (error != NULL)
-                    *error = SPP_EMPTYPATHNOTALLOWED;
-            }
-            else
-            {
-                path = curPath;
-                goto PARSE_AGAIN_W;
-            }
-        }
-        else
-        {
-            if (errTextID == IDS_INCOMLETEFILENAME)
-            {
-                if (error != NULL)
-                    *error = SPP_INCOMLETEPATH;
-                if (!curPathIsDiskOrArchive)
-                    return FALSE;
-            }
-            else if (error != NULL)
-                *error = SPP_WINDOWSPATHERROR;
-        }
-        std::wstring msg = FormatStrW(LoadStrW(IDS_PATHERRORFORMAT), path.c_str(), LoadStrW(errTextID));
-        gPrompter->ShowError(errorTitle, msg.c_str());
-        if (backslashAtEnd || mustBePath)
-            SalPathAddBackslashW(path);
-        return FALSE;
-    }
-
-    if (curArchivePath != NULL && _wcsicmp(path.c_str(), curArchivePath) == 0)
-    {
-        SalPathAddBackslashW(path);
-        backslashAtEnd = TRUE;
-    }
-
-    std::wstring root = GetRootPath(path.c_str());
-    BOOL tryNet = !curPathIsDiskOrArchive || curPath == NULL || !HasTheSameRootPath(root.c_str(), curPath);
-    if (!SalCheckAndRestorePathW(parent, root.c_str(), tryNet))
-    {
-        if (backslashAtEnd || mustBePath)
-            SalPathAddBackslashW(path);
-        if (error != NULL)
-            *error = SPP_WINDOWSPATHERROR;
-        return FALSE;
-    }
-
-FIND_AGAIN_W:
-    size_t afterRoot = root.length();
-    if (afterRoot > 0 && path[afterRoot - 1] == L'\\')
-        ;
-    else if (afterRoot < path.length() && path[afterRoot] == L'\\')
-        afterRoot++;
-    size_t walkEnd = path.length();
-    wchar_t lastChar = 0;
-    BOOL hasMask = FALSE;
-    if (walkEnd > afterRoot)
-    {
-        const size_t lastSlash = path.rfind(L'\\', walkEnd - 1);
-        hasMask = path.find_first_of(L"*?", lastSlash + 1) != std::wstring::npos;
-        if (hasMask)
-        {
-            // spaces around a mask only cause trouble (e.g. "*.* " + "a" = "a. ")
-            CutSpacesFromBothSidesW(path.data() + lastSlash + 1);
-            path.resize(wcslen(path.c_str()));
-            walkEnd = lastSlash; // the mask is never probed
-            lastChar = L'\\';
-        }
-    }
+    TypedPathServices services;
+    services.fullName = [](std::wstring& name, const wchar_t* curDir, std::wstring* focus, bool allowRel) {
+        int errTextID = 0;
+        SalGetFullNameW(name, &errTextID, curDir, focus, NULL, allowRel ? TRUE : FALSE);
+        return errTextID;
+    };
+    services.rootPath = [](const std::wstring& name) { return GetRootPath(name.c_str()); };
+    services.files = gFileSystem;
+    services.lastError = [] { return static_cast<unsigned long>(GetLastError()); };
+    services.pluginFsPath = [](const std::wstring& name, std::wstring& fsName, size_t& userPart) {
+        std::wstring copy = name;
+        wchar_t* user = NULL;
+        if (!IsPluginFSPath(copy.data(), &fsName, &user) || user == NULL)
+            return false;
+        userPart = static_cast<size_t>(user - copy.data());
+        return true;
+    };
+    services.isPluginFs = [](const std::wstring& fsName) {
+        int index, fsNameIndex;
+        return Plugins.IsPluginFS(fsName.c_str(), index, fsNameIndex) != FALSE;
+    };
+    services.restore = [parent](const std::wstring& root, bool tryNet) {
+        return SalCheckAndRestorePathW(parent, root.c_str(), tryNet ? TRUE : FALSE) != FALSE;
+    };
+    services.sameRoot = [](const std::wstring& root, const std::wstring& current) {
+        return HasTheSameRootPath(root.c_str(), current.c_str()) != FALSE;
+    };
+    services.isArchive = [](const std::wstring& prefix) { return PackerFormatConfig.PackIsArchive(prefix.c_str()) != 0; };
 
     HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
-    const PathTargetWalk walk = WalkPathTarget(
-        path, afterRoot, walkEnd, lastChar, backslashAtEnd != FALSE, mustBePath != FALSE,
-        [](const std::wstring& prefix, unsigned long& errorCode) {
-            const DWORD attrs = gFileSystem->GetFileAttributes(prefix.c_str());
-            if (attrs != INVALID_FILE_ATTRIBUTES)
-                return (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0 ? PathPrefixState::Directory : PathPrefixState::File;
-            const DWORD err = GetLastError();
-            if (err == ERROR_FILE_NOT_FOUND || err == ERROR_INVALID_NAME || err == ERROR_PATH_NOT_FOUND ||
-                err == ERROR_BAD_PATHNAME || err == ERROR_DIRECTORY)
-                return PathPrefixState::Missing;
-            errorCode = err;
-            return PathPrefixState::Failed;
-        },
-        [](const std::wstring& prefix) { return PackerFormatConfig.PackIsArchive(prefix.c_str()) != 0; });
+    const TypedPathResult r = ParseTypedPath(path, nextFocus, curPathIsDiskOrArchive != FALSE, curPath, curArchivePath, services);
     SetCursor(oldCur);
 
-    if (walk.kind == PathTargetKind::Archive) // a path into an existing archive
+    type = r.type;
+    isDir = r.isDir ? TRUE : FALSE;
+    secondPart = r.ok && r.secondPart != std::wstring::npos ? path.data() + r.secondPart : NULL;
+    if (error != NULL)
+        *error = r.error;
+    if (!r.ok && r.say)
     {
-        secondPart = path.data() + walk.boundary;
-        type = PATH_TYPE_ARCHIVE;
-        isDir = FALSE;
-        return TRUE;
+        const std::wstring text = r.textId != 0 ? std::wstring(LoadStrW(static_cast<int>(r.textId)))
+                                                : GetErrorTextOwned(static_cast<DWORD>(r.systemError));
+        const std::wstring msg = FormatStrW(LoadStrW(IDS_PATHERRORFORMAT), path.c_str(), text.c_str());
+        gPrompter->ShowError(errorTitle, msg.c_str());
     }
-
-    std::wstring text;
-    if (walk.kind == PathTargetKind::NotArchive)
-    {
-        text = LoadStrW(IDS_NOTARCHIVEPATH);
-        if (error != NULL)
-            *error = SPP_NOTARCHIVEFILE;
-    }
-    else if (walk.kind == PathTargetKind::Failed)
-    {
-        text = GetErrorTextOwned(walk.errorCode);
-        if (error != NULL)
-            *error = SPP_WINDOWSPATHERROR;
-    }
-    isDir = walk.isDir ? TRUE : FALSE;
-
-    if (text.empty())
-    {
-        wchar_t* buffer = path.data();
-        wchar_t* end = buffer + walk.boundary; // the existing prefix ends here; the rest is new or a mask
-        if (*end == L'\\')
-            end++;
-        if (isDir && *end != 0 && !hasMask && wcschr(end, L'\\') == NULL)
-        {
-            BOOL changeNextFocus = nextFocus != NULL && !nextFocus->empty() && _wcsicmp(nextFocus->c_str(), end) == 0;
-            if (MakeValidFileNameComponentW(end))
-            {
-                path.resize(wcslen(buffer));
-                if (changeNextFocus)
-                    *nextFocus = end;
-                goto FIND_AGAIN_W;
-            }
-        }
-        secondPart = end;
-        type = PATH_TYPE_WINDOWS;
-        return TRUE;
-    }
-
-    std::wstring msg = FormatStrW(LoadStrW(IDS_PATHERRORFORMAT), path.c_str(), text.c_str());
-    gPrompter->ShowError(errorTitle, msg.c_str());
-    if (backslashAtEnd || mustBePath)
-        SalPathAddBackslashW(path);
-    return FALSE;
+    return r.ok ? TRUE : FALSE;
 }
+
 
 static BOOL SalSplitGeneralPathBufferW(HWND parent, const wchar_t* title, const wchar_t* errorTitle, int selCount,
                                       wchar_t* path, size_t pathCapacity, wchar_t* afterRoot, wchar_t* secondPart,
@@ -824,7 +689,7 @@ static BOOL SalSplitGeneralPathBufferW(HWND parent, const wchar_t* title, const 
             {
                 if (newDirs != NULL) // creation is supported
                 {
-                    lstrcpynW(newDirs, tmpNewDirs, static_cast<int>(newDirsCapacity));
+                    SalStrCopyN(newDirs, tmpNewDirs, static_cast<int>(newDirsCapacity));
                     memmove(tmpNewDirs, path, (secondPart - path) * sizeof(wchar_t));
                     wcscpy(tmpNewDirs + (secondPart - path), newDirs);
                     SalPathRemoveBackslashW(tmpNewDirs);
@@ -1027,7 +892,6 @@ void RecognizeFileType(HWND parent, const char* pattern, int patternLen, BOOL fo
 //
 
 CSystemPolicies::CSystemPolicies()
-    : RestrictRunList(10, 50), DisallowRunList(10, 50)
 {
     // enable everything
     EnableAll();
@@ -1035,13 +899,11 @@ CSystemPolicies::CSystemPolicies()
 
 CSystemPolicies::~CSystemPolicies()
 {
-    // release lists
-    EnableAll();
 }
 
 void CSystemPolicies::EnableAll()
 {
-    NoRun = 0;
+    Run = RunPolicies(); // no run restrictions, the lists empty
     NoDrives = 0;
     //NoViewOnDrive = 0;
     NoFind = 0;
@@ -1050,99 +912,13 @@ void CSystemPolicies::EnableAll()
     //NoEntireNetwork = 0;
     //NoComputersNearMe = 0;
     NoNetConnectDisconnect = 0;
-    RestrictRun = 0;
-    DisallowRun = 0;
     NoDotBreakInLogicalCompare = 0;
-
-    // uvolnim seznamy alokovanych string
-
-    int i;
-    for (i = 0; i < RestrictRunList.Count; i++)
-        if (RestrictRunList[i] != NULL)
-            free(RestrictRunList[i]);
-    RestrictRunList.DetachMembers();
-
-    for (i = 0; i < DisallowRunList.Count; i++)
-        if (DisallowRunList[i] != NULL)
-            free(DisallowRunList[i]);
-    DisallowRunList.DetachMembers();
-}
-
-BOOL CSystemPolicies::LoadList(TDirectArray<wchar_t*>* list, HKEY hRootKey, const wchar_t* keyName)
-{
-    HKEY hKey;
-    IRegistry* registry = GetSystemPoliciesRegistry();
-    if (registry->OpenKeyRead(hRootKey, keyName, hKey).success)
-    {
-        std::vector<std::wstring> valueNames;
-        if (registry->EnumValues(hKey, valueNames).success)
-        {
-            for (const auto& valueName : valueNames)
-            {
-                std::wstring appNameWide;
-                if (registry->GetString(hKey, valueName.c_str(), appNameWide).success)
-                {
-                    // GetString already returns the registry's own wide
-                    // value and the list is TDirectArray<wchar_t*>; the WideToAnsi that
-                    // used to stand here best-fitted a policy entry so that it no longer
-                    // equalled the name being checked. Size in BYTES, length in CHARACTERS.
-                    const size_t bytes = (appNameWide.size() + 1) * sizeof(wchar_t);
-                    wchar_t* appName = (wchar_t*)malloc(bytes);
-                    if (appName == NULL)
-                    {
-                        registry->CloseKey(hKey);
-                        return FALSE;
-                    }
-                    list->Add(appName);
-                    if (!list->IsGood())
-                    {
-                        list->ResetState();
-                        free(appName);
-                        registry->CloseKey(hKey);
-                        return FALSE;
-                    }
-                    memcpy(appName, appNameWide.c_str(), bytes);
-                }
-            }
-        }
-        registry->CloseKey(hKey);
-    }
-    return TRUE;
-}
-
-BOOL CSystemPolicies::FindNameInList(TDirectArray<wchar_t*>* list, const wchar_t* name)
-{
-    int i;
-    for (i = 0; i < list->Count; i++)
-        if (StrICmpW(list->At(i), name) == 0)
-            return TRUE;
-    return FALSE;
 }
 
 BOOL CSystemPolicies::GetMyCanRun(const wchar_t* fileName)
 {
-    const wchar_t* p = wcsrchr(fileName, L'\\');
-    if (p == NULL)
-        p = fileName;
-    else
-        p++;
-    // skip spaces from left
-    while (*p != 0 && *p == L' ')
-        p++;
-    std::wstring name(p);
-    while (!name.empty() && name.back() == L' ')
-        name.pop_back();
-    if (DisallowRun != 0)
-    {
-        if (FindNameInList(&DisallowRunList, name.c_str()))
-            return FALSE;
-    }
-    if (RestrictRun != 0)
-    {
-        if (!FindNameInList(&RestrictRunList, name.c_str()))
-            return FALSE;
-    }
-    return TRUE;
+    return RunPolicyCanRun(Run, fileName, L"\\",
+                           [](const std::wstring& a, const std::wstring& b) { return StrICmpW(a.c_str(), b.c_str()) == 0; });
 }
 
 void CSystemPolicies::LoadFromRegistry()
@@ -1152,12 +928,15 @@ void CSystemPolicies::LoadFromRegistry()
 
     // pull restrictions
     IRegistry* registry = GetSystemPoliciesRegistry();
+    // NoRun, RestrictRun, DisallowRun and their lists
+    Run = LoadRunPolicies(*registry, SAL_REG_KEY_POLICIES_EXPLORER_CURRENT_USER_W,
+                          SAL_REG_KEY_POLICIES_EXPLORER_RESTRICT_RUN_CURRENT_USER_W,
+                          SAL_REG_KEY_POLICIES_EXPLORER_DISALLOW_RUN_CURRENT_USER_W);
     HKEY hKey;
     if (registry->OpenKeyRead(HKEY_CURRENT_USER, SAL_REG_KEY_POLICIES_EXPLORER_CURRENT_USER_W, hKey).success)
     {
         // according to MSDN values can be DWORD and BINARY:
         // It is a REG_DWORD or 4-byte REG_BINARY data value, found under the same key.
-        GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_NO_RUN_W, /*REG_DWORD,*/ &NoRun, sizeof(DWORD));
         GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_NO_DRIVES_W, /*REG_DWORD,*/ &NoDrives, sizeof(DWORD));
         //GetValueDontCheckTypeViaRegistry(registry, hKey, "NoViewOnDrive", /*REG_DWORD,*/ &NoViewOnDrive, sizeof(DWORD));
         GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_NO_FIND_W, /*REG_DWORD,*/ &NoFind, sizeof(DWORD));
@@ -1165,12 +944,6 @@ void CSystemPolicies::LoadFromRegistry()
         GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_NO_NET_HOOD_W, /*REG_DWORD,*/ &NoNetHood, sizeof(DWORD));
         //GetValueDontCheckTypeViaRegistry(registry, hKey, "NoComputersNearMe", /*REG_DWORD,*/ &NoComputersNearMe, sizeof(DWORD));
         GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_NO_NET_CONNECT_DISCONNECT_W, /*REG_DWORD,*/ &NoNetConnectDisconnect, sizeof(DWORD));
-        GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_RESTRICT_RUN_W, /*REG_DWORD,*/ &RestrictRun, sizeof(DWORD));
-        if (RestrictRun && !LoadList(&RestrictRunList, HKEY_CURRENT_USER, SAL_REG_KEY_POLICIES_EXPLORER_RESTRICT_RUN_CURRENT_USER_W))
-            RestrictRun = 0; // low memory; disable this option
-        GetValueDontCheckTypeViaRegistry(registry, hKey, SAL_REG_VALUE_DISALLOW_RUN_W, /*REG_DWORD,*/ &DisallowRun, sizeof(DWORD));
-        if (DisallowRun && !LoadList(&DisallowRunList, HKEY_CURRENT_USER, SAL_REG_KEY_POLICIES_EXPLORER_DISALLOW_RUN_CURRENT_USER_W))
-            DisallowRun = 0; // low memory; disable this option
         registry->CloseKey(hKey);
     }
 
@@ -1284,56 +1057,38 @@ BOOL ClearReadOnlyAttr(const wchar_t* name, DWORD attr)
 // compared against, so narrowing it corrupts both sides of the comparison at once.
 BOOL IsNetworkProviderDriveW(const wchar_t* path, DWORD providerType)
 {
-    HANDLE hEnumNet;
-    DWORD err = WNetOpenEnumW(RESOURCE_CONNECTED, RESOURCETYPE_DISK,
-                              RESOURCEUSAGE_CONNECTABLE, NULL, &hEnumNet);
-    if (err == NO_ERROR)
+    struct CContext
     {
-        std::wstring provider;
-        BOOL haveProvider = FALSE;
-        DWORD bufSize;
-        BYTE buf[1000];
-        NETRESOURCEW* netSource = (NETRESOURCEW*)buf;
-        while (1)
+        const wchar_t* Path;
+        std::wstring Provider;
+        BOOL HaveProvider;
+    } context = {path, std::wstring(), FALSE};
+    const DWORD err = gNetworkResources->EnumDiskConnections(
+        NetworkConnectionScope::Connected, true,
+        [](void* param, const NetworkConnectionEntry& entry) -> bool
         {
-            DWORD e = 1;
-            bufSize = sizeof(buf);
-            err = WNetEnumResourceW(hEnumNet, &e, netSource, &bufSize);
-            if (err == NO_ERROR && e == 1)
+            CContext* ctx = static_cast<CContext*>(param);
+            const BOOL matched =
+                ctx->Path[0] == L'\\'
+                    ? (entry.remoteName != NULL && HasTheSameRootPath(ctx->Path, entry.remoteName))
+                    : (entry.localName != NULL && towlower(ctx->Path[0]) == towlower(entry.localName[0]));
+            if (!matched)
+                return true;
+            // As before, a match ends the search whether or not it names a
+            // provider; a NULL provider simply leaves nothing to identify.
+            if (entry.provider != NULL)
             {
-                const BOOL matched =
-                    path[0] == L'\\'
-                        ? (netSource->lpRemoteName != NULL &&
-                           HasTheSameRootPath(path, netSource->lpRemoteName))
-                        : (netSource->lpLocalName != NULL &&
-                           towlower(path[0]) == towlower(netSource->lpLocalName[0]));
-                if (matched)
-                {
-                    // As before, a match ends the search whether or not it names a
-                    // provider; a NULL lpProvider simply leaves nothing to identify.
-                    if (netSource->lpProvider != NULL)
-                    {
-                        provider = netSource->lpProvider;
-                        haveProvider = TRUE;
-                    }
-                    break;
-                }
+                ctx->Provider = entry.provider;
+                ctx->HaveProvider = TRUE;
             }
-            else
-                break;
-        }
-        WNetCloseEnum(hEnumNet);
-
-        if (haveProvider)
-        {
-            NETINFOSTRUCT ni; // no string fields, so it has no A/W split
-            memset(&ni, 0, sizeof(ni));
-            ni.cbStructure = sizeof(ni);
-            if (WNetGetNetworkInformationW(provider.c_str(), &ni) == NO_ERROR)
-            {
-                return ni.wNetType == HIWORD(providerType);
-            }
-        }
+            return false;
+        },
+        &context);
+    WORD networkType = 0;
+    if (err == NO_ERROR && context.HaveProvider &&
+        gNetworkResources->GetProviderNetworkType(context.Provider.c_str(), networkType) == NO_ERROR)
+    {
+        return networkType == HIWORD(providerType);
     }
     return FALSE;
 }
@@ -1359,7 +1114,7 @@ BOOL IsLantasticDriveW(const wchar_t* path, std::wstring& lastLantasticCheckRoot
     lastIsLantasticPath = FALSE;
     if (path[0] != L'\\') // not UNC - may not be a network path (which cannot be LANTASTIC)
     {
-        if (GetDriveTypeW(lastLantasticCheckRoot.c_str()) != DRIVE_REMOTE)
+        if (gFileSystem->QueryDriveType(lastLantasticCheckRoot.c_str()) != DRIVE_REMOTE)
             return FALSE; // not a network path
     }
 
@@ -1381,7 +1136,7 @@ void WaitForESCRelease()
     {
         if ((GetAsyncKeyState(VK_ESCAPE) & 0x8001) == 0)
             break;
-        Sleep(10);
+        SalSleep(10);
     }
 }
 
@@ -1415,166 +1170,9 @@ void GetListViewContextMenuPos(HWND hListView, POINT* p)
     ClientToScreen(hListView, p);
 }
 
-// Wide form of the reserved-name test. Device names are pure ASCII, so this compares
-// against ASCII literals directly rather than narrowing a name that may not survive it.
-static BOOL IsDeviceNameAuxW(const wchar_t* s, const wchar_t* end)
-{
-    while (end > s && *(end - 1) <= L' ')
-        end--;
-    static const wchar_t* dev1_arr[] = {L"CON", L"PRN", L"AUX", L"NUL", NULL};
-    if (end - s == 3)
-    {
-        const wchar_t** dev1 = dev1_arr;
-        while (*dev1 != NULL)
-            if (_wcsnicmp(s, *dev1++, 3) == 0)
-                return TRUE;
-    }
-    static const wchar_t* dev2_arr[] = {L"COM", L"LPT", NULL};
-    if (end - s == 4 && *(end - 1) >= L'1' && *(end - 1) <= L'9')
-    {
-        const wchar_t** dev2 = dev2_arr;
-        while (*dev2 != NULL)
-            if (_wcsnicmp(s, *dev2++, 3) == 0)
-                return TRUE;
-    }
-    return FALSE;
-}
+BOOL SalIsValidFileNameComponentW(const wchar_t* fileNameComponent) { return sally::names::IsValidFileNameComponent(fileNameComponent); }
 
-// Validates the native-wide name directly: no trailing space or dot, no control characters
-// or shell metacharacters, and no reserved device name.
-BOOL SalIsValidFileNameComponentW(const wchar_t* fileNameComponent)
-{
-    if (fileNameComponent == NULL)
-        return FALSE;
-
-    const wchar_t* start = fileNameComponent;
-    const size_t len = wcslen(fileNameComponent);
-    // test white-spaces and '.' at end of name (file-system would trim them)
-    if (len > 0 && (start[len - 1] <= L' ' || start[len - 1] == L'.'))
-        return FALSE;
-
-    BOOL testSimple = TRUE;
-    BOOL simple = TRUE; // TRUE = risk of "lpt1", "prn" and other critical names
-    BOOL wasSpace = FALSE;
-    BOOL allAscii = TRUE;
-
-    for (const wchar_t* p = start; *p != 0; p++)
-    {
-        if (*p > 0x7f)
-            allAscii = FALSE;
-
-        if (testSimple && *p > L' ' &&
-            (*p < L'a' || *p > L'z') &&
-            (*p < L'A' || *p > L'Z') &&
-            (*p < L'0' || *p > L'9'))
-        {
-            simple = FALSE; // "prn.txt" and "prn  .txt" are reserved names
-            testSimple = FALSE;
-            if (*p == L'.' && p > start && IsDeviceNameAuxW(start, p))
-                return FALSE;
-        }
-        if (*p <= L' ')
-        {
-            wasSpace = TRUE;
-            if (*p != L' ')
-                return FALSE; // disallowed white-space
-        }
-        else
-        {
-            if (testSimple && wasSpace)
-            {
-                simple = FALSE; // "prn bla.txt" is not a reserved name
-                testSimple = FALSE;
-            }
-        }
-        switch (*p)
-        {
-        case L'*':
-        case L'?':
-        case L'\\':
-        case L'/':
-        case L'<':
-        case L'>':
-        case L'|':
-        case L'"':
-        case L':':
-            return FALSE; // disallowed character
-        }
-    }
-    if (simple && allAscii && IsDeviceNameAuxW(start, start + len))
-        return FALSE; // simple name + device
-    return TRUE;
-}
-
-// Returns the valid native-wide form without an ACP mirror or path-sized ceiling.
-std::wstring SalMakeValidFileNameComponentW(const wchar_t* fileNameComponent)
-{
-    std::wstring result = fileNameComponent != NULL ? fileNameComponent : L"";
-
-    // trim white-spaces and '.' at end of name (file-system would do it anyway, at least it's clear immediately)
-    size_t end = result.length();
-    while (end > 0 && (result[end - 1] <= L' ' || result[end - 1] == L'.'))
-        end--;
-    if (end < result.length())
-        result.resize(end);
-    if (result.empty()) // empty string or sequence of '.' and white-spaces -> replace with name "_"
-        result = L"_";
-
-    BOOL testSimple = TRUE;
-    BOOL simple = TRUE; // TRUE = risk of "lpt1", "prn" and other critical names, better add '_'
-    BOOL wasSpace = FALSE;
-
-    for (size_t i = 0; i < result.length(); i++)
-    {
-        if (testSimple && result[i] > L' ' &&
-            (result[i] < L'a' || result[i] > L'z') &&
-            (result[i] < L'A' || result[i] > L'Z') &&
-            (result[i] < L'0' || result[i] > L'9'))
-        {
-            simple = FALSE; // "prn.txt" and "prn  .txt" are reserved names
-            testSimple = FALSE;
-            if (result[i] == L'.' && i > 0 && IsDeviceNameAuxW(result.c_str(), result.c_str() + i))
-            {
-                // insert '_' right before this dot, same as the narrow version
-                result.insert(result.begin() + i, L'_');
-                i++; // the dot moved one position to the right - continue from it
-                if (i >= result.length())
-                    break;
-            }
-        }
-        if (result[i] <= L' ')
-        {
-            wasSpace = TRUE;
-            result[i] = L' '; // replace all white-spaces with ' '
-        }
-        else
-        {
-            if (testSimple && wasSpace)
-            {
-                simple = FALSE; // "prn bla.txt" is not a reserved name
-                testSimple = FALSE;
-            }
-        }
-        switch (result[i])
-        {
-        case L'*':
-        case L'?':
-        case L'\\':
-        case L'/':
-        case L'<':
-        case L'>':
-        case L'|':
-        case L'"':
-        case L':':
-            result[i] = L'_';
-            break;
-        }
-    }
-    if (simple && IsDeviceNameAuxW(result.c_str(), result.c_str() + result.length())) // for simple names add '_'
-        result += L'_';
-
-    return result;
-}
+std::wstring SalMakeValidFileNameComponentW(const wchar_t* fileNameComponent) { return sally::names::MakeValidFileNameComponent(fileNameComponent); }
 
 typedef struct tagTHREADNAME_INFO
 {
@@ -1592,11 +1190,11 @@ static void RaiseLegacyThreadNameInVC(const char* threadName)
     info.dwThreadID = -1 /* caller thread */;
     info.dwFlags = 0;
 
-    __try
+    SAL_TRY
     {
         RaiseException(0x406D1388, 0, sizeof(info) / sizeof(DWORD), (ULONG_PTR*)&info);
     }
-    __except (EXCEPTION_CONTINUE_EXECUTION)
+    SAL_EXCEPT(EXCEPTION_CONTINUE_EXECUTION)
     {
     }
 }

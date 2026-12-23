@@ -1,0 +1,30 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\webviewer.atp",
+    "textVersion": "1.12",
+    "version": "1,1,2,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Web 查看器", "translated": true},
+    "IDS_UNABLETOOPENIE": {"text": "无法打开 Web 查看器。\n请确认已安装 Microsoft Edge WebView2 Runtime。", "translated": true},
+    "IDS_ERRORTITLE": {"text": "错误", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "基于 Microsoft Edge WebView2 的轻量级 HTML、XML 和 Markdown 查看器。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "Web 查看器无法显示此文件。", "translated": true},
+    "IDS_VIEW": {"text": "查看(&V)", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "背景(&B)", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "棋盘格(&C)", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "浅色(&L)", "translated": true},
+    "IDS_SVG_DARK": {"text": "深色(&D)", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "命令面板", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "刷新(&R)", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "退出(&X)", "translated": true}
+  }
+}

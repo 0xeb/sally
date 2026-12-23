@@ -12,7 +12,7 @@ bool CommandLineTooLong(const std::wstring& commandLine)
 {
     return commandLine.length() >= 32767;
 }
-} // namespace
+}
 
 CExternalToolRunner::CExternalToolRunner(IProcess* process)
     : Process(process)

@@ -23,9 +23,6 @@ struct ViewerEncodingSnapshot
     std::vector<ViewerEncodingAction> Actions;
     const ViewerEncodingAction* Find(unsigned ordinal) const;
 };
-// CCodeTables is immutable after its first successful Init until process exit.
-// Copy names/maps on main before creating viewer threads. Identities encode the
-// exact semantic name/map, never their runtime menu ordinal or borrowed pointer.
 std::shared_ptr<const ViewerEncodingSnapshot> MakeViewerEncodingSnapshot(const std::vector<ViewerEncodingInput>& inputs);
 std::shared_ptr<CommandCatalog> AddViewerEncodingActions(const CommandCatalog& base, const ViewerEncodingSnapshot& snapshot,
     unsigned firstCommand, unsigned category);

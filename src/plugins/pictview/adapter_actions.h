@@ -25,7 +25,6 @@ using RenameOverwritePrompt = RenameOverwriteDecision (*)(void* context,
 
 using ShellFileOperation = int (*)(void* context, SHFILEOPSTRUCTW& operation);
 
-// The confirmation RenameFileForViewer asks for when the new name already exists.
 void SetRenameOverwritePrompt(RenameOverwritePrompt prompt, void* context);
 
 bool DeleteFileForViewer(void* context,
@@ -78,4 +77,4 @@ bool CopyFileForViewerWithShellOperation(void* context,
                                          ShellFileOperation shellOperation,
                                          void* shellOperationContext);
 
-} // namespace pictview
+}

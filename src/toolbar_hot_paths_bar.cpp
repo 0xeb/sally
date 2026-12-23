@@ -7,6 +7,7 @@
 #include "mainwnd.h"
 #include "usermenu.h"
 #include "toolbar.h"
+#include "common/ui/AccessibleWin32.h"
 /*
 #include "shellib.h"
 #include "cfgdlg.h"
@@ -127,6 +128,54 @@ void CHotPathsBar::Customize()
     PostMessage(MainWindow->HWindow, WM_USER_CONFIGURATION, 1, -1);
 }
 
+int CHotPathsBar::AccessibleItem(int index) const
+{
+    int found = -1;
+    for (int i = 0; i < Items.Count; i++)
+    {
+        ItemFacts facts;
+        if (GetItemFacts(i, facts) && !facts.separator && ++found == index)
+            return i;
+    }
+    return -1;
+}
+
+SalAccessibleNode CHotPathsBar::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::ToolBar, LoadStrW(IDS_ACC_HOTPATHBAR), SalAccessibleClientRect(HWindow));
+}
+
+int CHotPathsBar::AccessibleChildCount() const
+{
+    int count = 0;
+    while (AccessibleItem(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CHotPathsBar::AccessibleChild(int index) const
+{
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts))
+        return SalAccessibleNode();
+    // common/ui/AccessibleSpec.h: the name (not its escaped button text), the path (the tooltip)
+    const int hotPath = (int)facts.id - CM_ACTIVEHOTPATH_MIN;
+    if (hotPath < 0 || hotPath >= HOT_PATHS_COUNT)
+        return SalAccessibleNode();
+    return AccessibleHotPathButton(MainWindow->HotPaths.GetNameW(hotPath), MainWindow->HotPaths.GetPathW(hotPath),
+                                   LoadStrW(IDS_ACC_PRESS), facts.rect);
+}
+
+bool CHotPathsBar::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: go to the hot path
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts) || facts.id == 0)
+        return false;
+    PostMessage(HNotifyWindow, WM_COMMAND, MAKEWPARAM(facts.id, 0), (LPARAM)HWindow);
+    return true;
+}
+
 void CHotPathsBar::OnGetToolTip(LPARAM lParam)
 {
     CALL_STACK_MESSAGE2("CHotPathsBar::OnGetToolTip(0x%IX)", lParam);
@@ -137,7 +186,7 @@ void CHotPathsBar::OnGetToolTip(LPARAM lParam)
     {
         if (MainWindow->HotPaths.GetNameLen(index) > 0)
         {
-            lstrcpynW(tt->Buffer, MainWindow->HotPaths.GetPathW(index).c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(tt->Buffer, MainWindow->HotPaths.GetPathW(index).c_str(), TOOLTIP_TEXT_MAX);
         }
     }
 }
@@ -170,5 +219,13 @@ CHotPathsBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
   }
   */
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible = 0;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+        SalAccessibleWindowGone(HWindow);
     return CToolBar::WindowProc(uMsg, wParam, lParam);
 }

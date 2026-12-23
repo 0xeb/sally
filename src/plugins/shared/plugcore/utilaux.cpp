@@ -13,13 +13,13 @@ CSynchronizedCounter::CSynchronizedCounter()
 {
     CALL_STACK_MESSAGE_NONE
     Counter = 0;
-    ChangeEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+    ChangeEvent = SalCreateEvent(false, false);
 }
 
 CSynchronizedCounter::~CSynchronizedCounter()
 {
     CALL_STACK_MESSAGE_NONE
-    CloseHandle(ChangeEvent);
+    SalCloseEvent(ChangeEvent);
 }
 
 int CSynchronizedCounter::Up()
@@ -27,7 +27,7 @@ int CSynchronizedCounter::Up()
     CALL_STACK_MESSAGE_NONE
     CS.Enter();
     int ret = ++Counter;
-    SetEvent(ChangeEvent);
+    SalSetEvent(ChangeEvent);
     CS.Leave();
     return ret;
 }
@@ -37,7 +37,7 @@ int CSynchronizedCounter::Down()
     CALL_STACK_MESSAGE_NONE
     CS.Enter();
     int ret = --Counter;
-    SetEvent(ChangeEvent);
+    SalSetEvent(ChangeEvent);
     CS.Leave();
     return ret;
 }
@@ -47,7 +47,7 @@ int CSynchronizedCounter::Value()
     CALL_STACK_MESSAGE_NONE
     CS.Enter();
     int ret = Counter;
-    ResetEvent(ChangeEvent);
+    SalResetEvent(ChangeEvent);
     CS.Leave();
     return ret;
 }
@@ -56,7 +56,7 @@ DWORD
 CSynchronizedCounter::WaitForChange()
 {
     CALL_STACK_MESSAGE_NONE
-    return WaitForSingleObject(ChangeEvent, INFINITE);
+    return SalWaitForSingleObject(ChangeEvent, INFINITE);
 }
 
 // ****************************************************************************

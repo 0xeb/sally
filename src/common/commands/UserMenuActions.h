@@ -20,8 +20,6 @@ struct UserMenuFile
     bool IsDirectory = false;
 };
 inline constexpr std::uint64_t UserMenuChoiceAdapter = std::uint64_t{1} << 33;
-// Execution identity excludes labels, icons, hierarchy and runtime ordinals.
-// Arguments/templates are case-sensitive opaque text, not Windows path keys.
 enum class UserMenuScope { FindResults, MainPanel };
 std::wstring UserMenuChoiceId(const UserMenuChoice& choice, UserMenuScope scope = UserMenuScope::FindResults);
 std::shared_ptr<CommandCatalog> AddUserMenuActions(const CommandCatalog& base,

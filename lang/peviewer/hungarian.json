@@ -1,0 +1,50 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Hordozható futtatható néző", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "A(z) %s nem nyitható meg.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Ideiglenes fájl létrehozása sikertelen.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Kivétel lépett fel.\n\nNézett fájl: %s\n\nHa biztos, hogy a megnézett fájl nem sérült, nyisson egy hibajegyet itt: https://github.com/0xeb/sally/issues és csatolja a fájlt.\nÚjra előidézzük és kijavítjuk a hibát. Köszönjük az együttműködését!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Olyan futtatható fájlok információinak megjelenítése, mint EXE, DLL, stb.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "Nincs Hordozható végrehajtható fájl szekció kijelölve a plugin beállításokban.\nBeállítások > Plugin beállítás > Hordozható végrehajtható fájl néző\naz Sally főablakának menüjében, a látható szekciók megadásához.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Parancspaletta", "translated": true},
+    "IDS_ACTION_ADD": {"text": "Hozzá&ad", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "Tö&röl", "translated": true},
+    "IDS_ACTION_UP": {"text": "&Fel", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "&Le", "translated": true},
+    "IDS_ACTION_RESET": {"text": "Ala&p", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Hordozható végrehajtható fájl-néző beállítás",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Elérhető szekciók:", "translated": true},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "Hozzá&ad ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- Tö&röl", "translated": true},
+        "IDC_STATIC_2": {"text": "Lát&ható szekciók:", "translated": true, "rect": [176, 7, 60, 8]},
+        "IDC_SELECTEDLB": {"text": "", "translated": true},
+        "IDC_UP": {"text": "&Fel", "translated": true},
+        "IDC_DOWN": {"text": "&Le", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDC_RESET": {"text": "Ala&p", "translated": true}
+      }
+    }
+  }
+}

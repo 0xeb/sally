@@ -13,9 +13,6 @@
 namespace Sally::Viewer
 {
 
-// Reads a file through a handle that the owner opens and closes. Every open checks the size
-// the file had when the viewer read it, so a file that changed underneath reads as an error
-// instead of shifting the text.
 class Win32HandleReader : public IRandomAccessReader
 {
 public:
@@ -27,7 +24,6 @@ public:
     Win32HandleReader(const Win32HandleReader&) = delete;
     Win32HandleReader& operator=(const Win32HandleReader&) = delete;
 
-    // The file to read and the size it must have. Closes a handle still open.
     void Attach(Opener opener, Closer closer, std::int64_t expectedSize);
 
     bool Open() override;
@@ -41,4 +37,4 @@ private:
     HANDLE m_handle = INVALID_HANDLE_VALUE;
 };
 
-} // namespace Sally::Viewer
+}

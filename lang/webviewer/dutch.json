@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Web Viewer", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Kan Web Viewer niet openen.\nControleer a.u.b. of de Microsoft Edge WebView2 Runtime is geïnstalleerd.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Fout", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Lichtgewicht HTML-, XML- en Markdown-viewer gebaseerd op Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "De webviewer kon dit bestand niet weergeven.", "translated": true},
+    "IDS_VIEW": {"text": "&Beeld", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Achtergrond", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Schaakbord", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Licht", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Donker", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Opdrachtenpalet", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "Ver&nieuwen", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "Sl&uiten", "translated": true}
+  }
+}

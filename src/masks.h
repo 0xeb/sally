@@ -6,6 +6,8 @@
 
 #include <string>
 
+#include "common/text/MaskGroup.h"
+
 // functions used by the quick-search feature
 BOOL IsQSWildChar(wchar_t ch);
 std::wstring PrepareQSMask(const wchar_t* src);
@@ -61,61 +63,15 @@ std::wstring MaskNameOwnedW(const wchar_t* name, const wchar_t* mask);
 //     |*.txt      - all names with an extension other than "txt"
 //
 
-#define MASK_OPTIMIZE_NONE 0      // no optimization
-#define MASK_OPTIMIZE_ALL 1       // mask satisfies all requests (*.* or *)
-#define MASK_OPTIMIZE_EXTENSION 2 // mask is in form (*.xxxx) where xxxx is the extension
-
-struct CMaskItemFlags
-{
-    unsigned Optimize : 7; // MASK_OPTIMIZE_xxx
-    unsigned Exclude : 1;  // if 1, this is an exclude mask; otherwise, it is an include mask
-                           // exclude masks are stored before include masks in PreparedMasks array
-};
-
-struct CMasksHashEntry
-{
-    wchar_t* Mask;         // packed wide mask; see the format note below
-    CMasksHashEntry* Next; // next entry with the same hash
-};
-
-// A PREPARED MASK IS A PACKED BUFFER, not a string.
-//
-//   element 0   : flags (Optimize in the low 7 bits, Exclude in bit 7)
-//   element 1.. : the mask text
-//
-// and the code reaches past it by raw offset - `mask + 3` is "flags, '*', '.'",
-// i.e. the extension of a MASK_OPTIMIZE_EXTENSION mask. That arithmetic carries
-// over unchanged now the element is wchar_t.
-//
-// WHAT DID NOT CARRY OVER is the old `(CMaskItemFlags*)buffer` cast. Over a
-// wchar_t* it would alias only the low byte of the first code unit on
-// little-endian, leaving the high byte uninitialised - something that works in
-// testing and corrupts on a different build. So the flags are now a plain value
-// behind these accessors and nothing aliases the buffer.
-inline unsigned MaskItemOptimize(const wchar_t* mask) { return (unsigned)(mask[0] & 0x7F); }
-inline unsigned MaskItemExclude(const wchar_t* mask) { return (unsigned)((mask[0] >> 7) & 1); }
-inline void SetMaskItemFlags(wchar_t* mask, unsigned optimize, unsigned exclude)
-{
-    mask[0] = (wchar_t)((optimize & 0x7F) | ((exclude & 1) << 7));
-}
-
 class CMaskGroup
 {
 protected:
     // Dynamically owned UTF-16 is the sole storage. The unsuffixed methods below
     // remain source-compatible aliases; they neither convert nor own a mirror.
-    std::wstring MasksString;              // mask group passed in the constructor or in PrepareMasks
-    TDirectArray<wchar_t*> PreparedMasks;  // packed masks; see the note above for the format
-    BOOL NeedPrepare;                      // is it necessary to call the PrepareMasks method before using 'PreparedMasks'?
+    std::wstring MasksString; // mask group passed in the constructor or in PrepareMasks
+    MaskGroup Group;          // the prepared masks (common/text/MaskGroup.h)
+    BOOL NeedPrepare;         // is it necessary to call the PrepareMasks method before using 'Group'?
     BOOL ExtendedMode;
-
-    // MasksStringNarrow is gone. It was described as a "narrow rendering
-    // so GetMasksString() can keep returning a stable const char*", but it had been
-    // declared wchar_t[] and GetMasksString had been declared wide, so it rendered a lossy
-    // CP_ACP copy that no declaration allowed anyone to receive.
-
-    CMasksHashEntry* MasksHashArray; // if not NULL, it is a hash array containing all masks with MASK_OPTIMIZE_EXTENSION format (only those with Exclude==0)
-    int MasksHashArraySize;          // size of MasksHashArray (twice the number of stored masks)
 
 public:
     CMaskGroup();
@@ -124,6 +80,11 @@ public:
     void Release();
 
     CMaskGroup& operator=(const CMaskGroup& s);
+
+    // native's case folds for masks: CharLowerW per character, the invariant comparison for "*.ext"
+    static const MaskFolds& NativeFolds();
+    // the prepared masks (after PrepareMasks), for the shared pane filter (common/PaneFilter.h)
+    const MaskGroup& Masks() const { return Group; }
 
     // WIDE PRIMARY.
     void SetMasksString(const wchar_t* masks, BOOL extendedMode = FALSE);
@@ -150,7 +111,4 @@ public:
     BOOL AgreeMasks(const wchar_t* fileName, const wchar_t* fileExt);
     // wide primary
 
-protected:
-    // releases the hash array MasksHashArray
-    void ReleaseMasksHashArray();
 };

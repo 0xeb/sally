@@ -187,7 +187,7 @@ void CGoToDialog::Transfer(CTransferInfo& ti)
         wchar_t buff[20];
         if (ti.Type == ttDataToWindow)
         {
-            wsprintf(buff, L"%d", (*pRecord) + 1);
+            swprintf(buff, _countof(buff), L"%d", (*pRecord) + 1);
             SendMessage(hWnd, WM_SETTEXT, 0, (LPARAM)buff);
         }
         else
@@ -433,7 +433,7 @@ void CConfigurationDialog::SetFontText()
     SendMessage(hEdit, WM_SETFONT, (WPARAM)HFont, MAKELPARAM(TRUE, 0));
     const std::wstring description = SPLFormatStringOwned(
         LangStr(IDS_FONTDESCRIPTION).c_str(),
-        MulDiv(-oldHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
+        SalMulDiv(-oldHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)),
         logFont.lfFaceName,
         LangStr(UseCustomFont ? IDS_CUSTOMFONT : IDS_DEFAULTFONT).c_str());
     SetWindowTextW(hEdit, description.c_str());

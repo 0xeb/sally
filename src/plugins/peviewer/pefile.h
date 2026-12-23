@@ -213,7 +213,11 @@ protected:
     virtual const _TCHAR* GetExceptionMessage() = 0;
 };
 
+// The .NET metadata dumper needs <cor.h> from the .NET Framework SDK; the build
+// sets this to 0 when that header is not available.
+#ifndef WITH_COR_METADATA_DUMPER
 #define WITH_COR_METADATA_DUMPER 1
+#endif
 
 // Number of available dumpers.
 // When implementing a new CPEDumper derived class, increase this value!

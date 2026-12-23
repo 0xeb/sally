@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\portables.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}%d vybran{ých zařízení|0|é zařízení|1|á zařízení|4|ých zařízení}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "Žádná zařízení", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "Přenosná zařízení", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "Správa přenosných zařízení.", "translated": true}
+  }
+}

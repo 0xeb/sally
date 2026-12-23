@@ -52,8 +52,6 @@ bool FTPParseWorkingDirectoryReply(std::string_view reply,
         if (quote == std::string_view::npos)
             return false;
 
-        // Some localized AIX servers delimit the path with apostrophes. Match
-        // the legacy rule, but search only inside the caller-supplied reply.
         if (reply[quote] == '\'')
         {
             const size_t lastQuote = reply.find_last_of('\'');
@@ -161,9 +159,6 @@ bool FTPParsePassiveReply(std::string_view reply, std::uint32_t& ip,
                     reply[current] < '0' || reply[current] > '9')
                     break;
             }
-            // Do not rescan suffixes of a numeric candidate that was already
-            // rejected (for example a huge overflowing octet). Apart from
-            // accepting a false tail sextet, that made hostile replies O(n^2).
             cursor = current;
             continue;
         }

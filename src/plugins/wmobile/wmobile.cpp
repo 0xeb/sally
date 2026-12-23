@@ -309,9 +309,9 @@ CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
     if (ConfigVersion < 1) // do this only during plugin installation or upgrade from 2.5 beta 7 or older (to keep the user's settings)
     {
         // if rapi is not installed, hide the icon so it does not get in the way
-        HINSTANCE hLib = LoadLibraryW(L"rapi.dll");
+        HINSTANCE hLib = gModuleLoader->Load(L"rapi.dll");
         if (hLib != NULL)
-            FreeLibrary(hLib);
+            gModuleLoader->Free(hLib);
         else
             SalamanderGeneral->SetChangeDriveMenuItemVisibility(FALSE);
     }

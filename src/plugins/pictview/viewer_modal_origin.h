@@ -7,8 +7,6 @@
 
 namespace pictview
 {
-// Modal file/image dialogs may pump drops, loads and owner destruction. Keep the
-// original parameter owned and require its exact source/load owner afterward.
 struct ViewerModalOrigin
 {
     const std::wstring SourcePath;

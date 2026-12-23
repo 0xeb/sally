@@ -572,7 +572,7 @@ void CRenamerDialog::ExecuteScript(CRenameScriptEntry* script, int count)
                 {
                     CutRenamerPath(dir);
                     SG->ClearReadOnlyAttr(dir.c_str()); // so it can be deleted
-                } while (RemoveDirectoryW(dir.c_str()));
+                } while (gFileSystem->RemoveDirectory(dir.c_str()).success);
             }
             script[i].Source->State = 1;
             CSourceFile* f = new CSourceFile(script[i].Source, script[i].NewName);
@@ -699,7 +699,7 @@ void CRenamerDialog::Undo()
                     // undo create directory
                     while (1)
                     {
-                        pathSuccess = RemoveDirectoryW(entry->Source);
+                        pathSuccess = gFileSystem->RemoveDirectory(entry->Source).success;
                         if (pathSuccess)
                         {
                             UndoStack.Delete(i);

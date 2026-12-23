@@ -19,6 +19,7 @@ extern "C"
 #include "salshlib.h"
 #include "common/clipboard/HDropSelection.h"
 #include "ui/UnicodeHistoryUtils.h"
+#include "common/ui/AccessibleWin32.h"
 
 //****************************************************************************
 //
@@ -590,6 +591,64 @@ int CUserMenuBar::SetHotItem(int index)
     return ret;
 }
 
+int CUserMenuBar::AccessibleItem(int index) const
+{
+    int found = -1;
+    for (int i = 0; i < Items.Count; i++)
+    {
+        ItemFacts facts;
+        if (GetItemFacts(i, facts) && !facts.separator && ++found == index)
+            return i;
+    }
+    return -1;
+}
+
+SalAccessibleNode CUserMenuBar::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::ToolBar, LoadStrW(IDS_ACC_USERMENUBAR), SalAccessibleClientRect(HWindow));
+}
+
+int CUserMenuBar::AccessibleChildCount() const
+{
+    int count = 0;
+    while (AccessibleItem(count) != -1)
+        count++;
+    return count;
+}
+
+SalAccessibleNode CUserMenuBar::AccessibleChild(int index) const
+{
+    ItemFacts facts;
+    if (!GetItemFacts(AccessibleItem(index), facts) || facts.id < CM_USERMENU_MIN ||
+        facts.id - CM_USERMENU_MIN >= (DWORD)MainWindow->UserMenuItems->Count)
+        return SalAccessibleNode();
+    // common/ui/AccessibleSpec.h: the name as the button shows it (CreateButtons: without its
+    // mnemonic), the command as OnGetToolTip shows it with labels
+    CUserMenuItem* item = MainWindow->UserMenuItems->At(facts.id - CM_USERMENU_MIN);
+    std::wstring name = item->ItemName;
+    RemoveAmpersands(name.data());
+    name.resize(wcslen(name.c_str()));
+    std::wstring command;
+    if (item->Type == umitItem && !ExpandCommand(MainWindow->HWindow, item->UMCommand.c_str(), command, TRUE))
+        command.clear();
+    return AccessibleUserMenuButton(name, command, LoadStrW(IDS_ACC_PRESS), facts.grayed, facts.rect);
+}
+
+bool CUserMenuBar::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: the item's command, or a submenu's menu (WM_USER_TBDROPDOWN)
+    const int i = AccessibleItem(index);
+    ItemFacts facts;
+    if (!GetItemFacts(i, facts) || facts.grayed || facts.id == 0)
+        return false;
+    CUserMenuItem* item = MainWindow->UserMenuItems->At(facts.id - CM_USERMENU_MIN);
+    if (item->Type == umitSubmenuBegin)
+        PostMessage(HNotifyWindow, WM_USER_TBDROPDOWN, (WPARAM)HWindow, (LPARAM)i);
+    else
+        PostMessage(HNotifyWindow, WM_COMMAND, MAKEWPARAM(facts.id, 0), (LPARAM)HWindow);
+    return true;
+}
+
 void CUserMenuBar::OnGetToolTip(LPARAM lParam)
 {
     CALL_STACK_MESSAGE2("CUserMenuBar::OnGetToolTip(0x%IX)", lParam);
@@ -601,12 +660,12 @@ void CUserMenuBar::OnGetToolTip(LPARAM lParam)
         {
             std::wstring umCommand;
             if (ExpandCommand(MainWindow->HWindow, item->UMCommand.c_str(), umCommand, TRUE))
-                lstrcpynW(tt->Buffer, umCommand.c_str(), TOOLTIP_TEXT_MAX);
+                SalStrCopyN(tt->Buffer, umCommand.c_str(), TOOLTIP_TEXT_MAX);
         }
         else
         {
             const auto label = item->ItemName.substr(0, item->ItemName.find(L'\t'));
-            lstrcpynW(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
         }
         if (MainWindow->NamedActions && item->Type == umitItem)
         {
@@ -615,7 +674,7 @@ void CUserMenuBar::OnGetToolTip(LPARAM lParam)
             if (!keys.empty())
             {
                 const auto text = std::wstring(tt->Buffer) + L" (" + keys + L")";
-                lstrcpynW(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX);
+                SalStrCopyN(tt->Buffer, text.c_str(), TOOLTIP_TEXT_MAX);
             }
         }
     }
@@ -646,6 +705,18 @@ CUserMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HANDLES(RevokeDragDrop(HWindow));
         break;
     }
+
+    case WM_GETOBJECT:
+    {
+        LRESULT accessible = 0;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+        break;
+    }
+
+    case WM_NCDESTROY:
+        SalAccessibleWindowGone(HWindow);
+        break;
     }
     return CToolBar::WindowProc(uMsg, wParam, lParam);
 }

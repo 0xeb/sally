@@ -41,7 +41,7 @@ bool HashUtf16ActionIdentity(const std::wstring& path, std::wstring& digest)
     if (BCryptOpenAlgorithmProvider(&handles.Algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0 ||
         BCryptCreateHash(handles.Algorithm, &handles.Hash, nullptr, 0, nullptr, 0, 0) < 0 ||
         BCryptHashData(handles.Hash, encoded.data(), static_cast<ULONG>(encoded.size()), 0) < 0) return false;
-    std::array<unsigned char, 32> hash{}; // the SHA-256 protocol digest, not path storage
+    std::array<unsigned char, 32> hash{};
     if (BCryptFinishHash(handles.Hash, hash.data(), static_cast<ULONG>(hash.size()), 0) < 0) return false;
     digest.reserve(hash.size() * 2);
     for (const auto byte : hash)

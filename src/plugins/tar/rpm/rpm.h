@@ -284,7 +284,7 @@ typedef enum rpmTag_e
 
 // internal functions
 unsigned short RPMToShort(unsigned short value);
-unsigned long RPMToLong(unsigned long value);
+uint32_t RPMToLong(uint32_t value);
 
 class CRPM : public CDecompressFile
 {

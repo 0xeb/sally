@@ -11,6 +11,7 @@
 #include "IPathService.h"
 #include "fsutil.h"
 #include <aclapi.h>
+#include <ntsecapi.h>
 #include <limits>
 #include <new>
 #include <ntddscsi.h>
@@ -18,7 +19,6 @@
 #include <string>
 #include <utility>
 
-// RAII wrapper for canonical literal I/O path preparation.
 class LongPath
 {
 public:
@@ -51,7 +51,6 @@ private:
     LongPath& operator=(const LongPath&);
 };
 
-// Win32 implementation of IFileSystem with long path support
 class Win32FileSystem : public IFileSystem
 {
 public:
@@ -97,8 +96,6 @@ public:
                         HANDLE Handle;
                         ~CloseComparisonHandle() { ::CloseHandle(Handle); }
                     } closer{handle};
-                    // NT volume identity also covers substituted/mounted drives.
-                    // This result is an opaque comparison key, never an I/O path.
                     DWORD capacity = ::GetFinalPathNameByHandleW(handle, NULL, 0, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
                     if (capacity == 0)
                         return FileResult::Error(::GetLastError());
@@ -174,10 +171,10 @@ public:
         if (!GetFileAttributesExW(lp.Get(), GetFileExInfoStandard, &data))
             return FileResult::Error(GetLastError());
 
-        info.name = path;  // Store original path, not the prefixed one
+        info.name = path;
         info.size = ((uint64_t)data.nFileSizeHigh << 32) | data.nFileSizeLow;
-        info.creationTime = data.ftCreationTime;
-        info.lastWriteTime = data.ftLastWriteTime;
+        info.creationTime = SalFileTimeValue(data.ftCreationTime);
+        info.lastWriteTime = SalFileTimeValue(data.ftLastWriteTime);
         info.attributes = data.dwFileAttributes;
         info.isDirectory = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
         return FileResult::Ok();
@@ -236,6 +233,55 @@ public:
         return FileResult::Error(GetLastError());
     }
 
+    FileResult CopyFileWithProgress(const wchar_t* source,
+                                    const wchar_t* target,
+                                    bool failIfExists,
+                                    IFileCopyProgress* progress) override
+    {
+        if (progress != nullptr && progress->IsCancellationRequested())
+            return FileResult::Error(ERROR_CANCELLED);
+
+        LongPath lpSrc(source);
+        LongPath lpDst(target);
+        if (!lpSrc.IsValid() || !lpDst.IsValid())
+            return FileResult::Error(LastErrorOr(ERROR_INVALID_PARAMETER));
+
+        BOOL cancel = FALSE;
+        struct CopyContext
+        {
+            IFileCopyProgress* Progress;
+            BOOL* Cancel;
+        } context{progress, &cancel};
+        const auto callback = [](LARGE_INTEGER totalFileSize,
+                                 LARGE_INTEGER totalBytesTransferred,
+                                 LARGE_INTEGER,
+                                 LARGE_INTEGER,
+                                 DWORD,
+                                 DWORD,
+                                 HANDLE,
+                                 HANDLE,
+                                 LPVOID data) -> DWORD
+        {
+            CopyContext* context = static_cast<CopyContext*>(data);
+            if (context->Progress == nullptr)
+                return PROGRESS_CONTINUE;
+            context->Progress->OnProgress(
+                static_cast<uint64_t>(totalBytesTransferred.QuadPart),
+                static_cast<uint64_t>(totalFileSize.QuadPart));
+            if (context->Progress->IsCancellationRequested())
+            {
+                *context->Cancel = TRUE;
+                return PROGRESS_CANCEL;
+            }
+            return PROGRESS_CONTINUE;
+        };
+
+        DWORD flags = failIfExists ? COPY_FILE_FAIL_IF_EXISTS : 0;
+        if (::CopyFileExW(lpSrc.Get(), lpDst.Get(), callback, &context, &cancel, flags))
+            return FileResult::Ok();
+        return FileResult::Error(GetLastError());
+    }
+
     FileResult CreateDirectory(const wchar_t* path) override
     {
         return CreateDirectoryWithSecurity(path, NULL);
@@ -249,10 +295,6 @@ public:
             return FileResult::Error(LastErrorOr(ERROR_INVALID_PARAMETER));
         if (::CreateDirectoryW(lp.Get(), securityAttributes))
             return FileResult::Ok();
-        // Keep raw Win32 semantics: an existing directory is reported as
-        // Error(ERROR_ALREADY_EXISTS). SalLPCreateDirectory callers distinguish
-        // it via GetLastError(), and CreateDirectoryFlow must not record an
-        // existing directory as "first created" (rollback would delete it).
         return FileResult::Error(GetLastError());
     }
 
@@ -342,8 +384,6 @@ public:
             return FileResult::Error(::GetLastError());
         return FileResult::Ok();
     }
-
-    // --- P2-a handle I/O ops ---------------------------------------------
 
     FileResult ReadFromHandle(HANDLE h, void* buffer, DWORD toRead, DWORD* read) override
     {
@@ -437,6 +477,65 @@ public:
         return FileResult::Ok();
     }
 
+    FileResult QueryHandleInformation(HANDLE h, HandleInformation& info) override
+    {
+        BY_HANDLE_FILE_INFORMATION fi;
+        if (!::GetFileInformationByHandle(h, &fi))
+            return FileResult::Error(::GetLastError());
+        info.attributes = fi.dwFileAttributes;
+        info.creationTime = SalFileTimeValue(fi.ftCreationTime);
+        info.lastAccessTime = SalFileTimeValue(fi.ftLastAccessTime);
+        info.lastWriteTime = SalFileTimeValue(fi.ftLastWriteTime);
+        info.size = ((uint64_t)fi.nFileSizeHigh << 32) | fi.nFileSizeLow;
+        info.volumeSerialNumber = fi.dwVolumeSerialNumber;
+        info.linkCount = fi.nNumberOfLinks;
+        info.fileIndex = ((uint64_t)fi.nFileIndexHigh << 32) | fi.nFileIndexLow;
+        return FileResult::Ok();
+    }
+
+    FileResult CreateFileMapObject(HANDLE file, FileMapAccess access, HANDLE& mapping) override
+    {
+        const DWORD protection = access == FileMapAccess::ReadWrite     ? PAGE_READWRITE
+                                 : access == FileMapAccess::CopyOnWrite ? PAGE_WRITECOPY
+                                                                        : PAGE_READONLY;
+        mapping = ::CreateFileMappingW(file, NULL, protection, 0, 0, NULL);
+        if (mapping == NULL)
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    FileResult MapFileView(HANDLE mapping, FileMapAccess access, uint64_t offset, size_t length, void*& view) override
+    {
+        const DWORD viewAccess = access == FileMapAccess::ReadWrite     ? FILE_MAP_WRITE
+                                 : access == FileMapAccess::CopyOnWrite ? FILE_MAP_COPY
+                                                                        : FILE_MAP_READ;
+        view = ::MapViewOfFile(mapping, viewAccess, (DWORD)(offset >> 32), (DWORD)offset, length);
+        if (view == NULL)
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    FileResult UnmapFileView(const void* view) override
+    {
+        if (!::UnmapViewOfFile(view))
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    FileResult CloseFileMapObject(HANDLE mapping) override
+    {
+        if (!::CloseHandle(mapping))
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    DWORD QueryMappingGranularity() override
+    {
+        SYSTEM_INFO info;
+        ::GetSystemInfo(&info);
+        return info.dwAllocationGranularity;
+    }
+
     FileResult GetHandleStreams(
         HANDLE h, std::vector<FileStreamEntry>& streams) override
     {
@@ -453,9 +552,6 @@ public:
                 break;
 
             const DWORD error = ::GetLastError();
-            // Directories without named streams can report EOF instead of
-            // returning an empty FILE_STREAM_INFO list.  That is a successful
-            // enumeration with zero entries, not an ADS probe failure.
             if (error == ERROR_HANDLE_EOF)
                 return FileResult::Ok();
             if (error != ERROR_MORE_DATA && error != ERROR_INSUFFICIENT_BUFFER)
@@ -476,18 +572,6 @@ public:
             }
             const FILE_STREAM_INFO* info = (const FILE_STREAM_INFO*)current;
             const size_t nameBytes = info->StreamNameLength;
-            // A zero-length name ends the list; it is not a stream.
-            //
-            // GetFileInformationByHandleEx reports no byte count, and 'storage' is
-            // zero-filled, so a call that succeeds having written nothing leaves a
-            // record that parses cleanly as one entry with an empty name and a
-            // NextEntryOffset of 0. Pre-unicode guarded this with its
-            // "if (ioStatus.Information > 0) // check whether we obtained any data at
-            // all"; the Win32 form of the same check is that no real FILE_STREAM_INFO
-            // has an empty name - even the default stream is called "::$DATA". Without
-            // it, the phantom entry is not "::$DATA", so every such file looked like it
-            // carried an alternate data stream: the copy warns about ADS loss it is not
-            // about to cause, and reports the streams as non-discardable.
             if (nameBytes == 0)
                 return FileResult::Ok();
             if (nameBytes % sizeof(wchar_t) != 0 ||
@@ -528,14 +612,46 @@ public:
         return FileResult::Ok();
     }
 
+    FileResult DisableNetworkLocalBuffering(HANDLE h) override
+    {
+        struct NtIoStatus
+        {
+            union
+            {
+                LONG Status;
+                PVOID Pointer;
+            };
+            ULONG_PTR Information;
+        };
+        typedef LONG(__stdcall * NtFsControlFileFn)(HANDLE, HANDLE, PVOID, PVOID, NtIoStatus*, ULONG, PVOID, ULONG,
+                                                     PVOID, ULONG);
+        static const NtFsControlFileFn ntFsControlFile = reinterpret_cast<NtFsControlFileFn>(
+            ::GetProcAddress(::GetModuleHandleW(L"ntdll.dll"), "NtFsControlFile"));
+        if (ntFsControlFile == nullptr)
+            return FileResult::Error(ERROR_INVALID_FUNCTION);
+        HANDLE done = ::CreateEventW(NULL, TRUE, FALSE, NULL);
+        if (done == NULL)
+            return FileResult::Error(::GetLastError());
+        NtIoStatus io = {};
+        LONG status = ntFsControlFile(h, done, NULL, NULL, &io, 0x00140390  ,
+                                      NULL, 0, NULL, 0);
+        if (status == 0x00000103L  )
+        {
+            ::WaitForSingleObject(done, INFINITE);
+            status = io.Status;
+        }
+        ::CloseHandle(done);
+        if (status == 0  )
+            return FileResult::Ok();
+        return FileResult::Error(::LsaNtStatusToWinError(status));
+    }
+
     FileResult SetHandleEnd(HANDLE h) override
     {
         if (!::SetEndOfFile(h))
             return FileResult::Error(::GetLastError());
         return FileResult::Ok();
     }
-
-    // --- P2-a semantic attributes ----------------------------------------
 
     FileResult SetHandleCompression(HANDLE h, bool compress) override
     {
@@ -571,7 +687,6 @@ public:
     FileResult EncryptPath(const wchar_t* path) override
     {
         LongPath lp(path);
-        // EncryptFileW does not accept the \\?\ prefix reliably; use raw path.
         if (!::EncryptFileW(path))
             return FileResult::Error(::GetLastError());
         (void)lp;
@@ -584,8 +699,6 @@ public:
             return FileResult::Error(::GetLastError());
         return FileResult::Ok();
     }
-
-    // --- P2-a security blob ----------------------------------------------
 
     FileResult GetPathSecurity(const wchar_t* path, std::vector<BYTE>& sd) override
     {
@@ -670,10 +783,6 @@ public:
         if (initialError == ERROR_SUCCESS)
             return FileResult::Ok();
 
-        // Preserve the worker's historical recovery behavior without leaking
-        // LocalFree-owned security pointers into core. If setting all three
-        // components at once fails, accept already-equal owner/group values,
-        // and otherwise apply each component separately with the DACL last.
         std::vector<BYTE> targetDescriptor;
         PSID targetOwner = NULL;
         PSID targetGroup = NULL;
@@ -785,8 +894,6 @@ public:
                    : FileResult::Error(initialError);
     }
 
-    // --- P2-a move + volume ----------------------------------------------
-
     FileResult SetPathFileTime(const wchar_t* path, const FILETIME* creation,
                                const FILETIME* access, const FILETIME* write) override
     {
@@ -883,7 +990,10 @@ public:
                 fsCapacity *= 2;
             }
             caps.fileSystemName.swap(fsName);
-            caps.flags = flags;
+            static_assert(VolumeFlag::PersistentAcls == FILE_PERSISTENT_ACLS && VolumeFlag::FileCompression == FILE_FILE_COMPRESSION &&
+                              VolumeFlag::SupportsEncryption == FILE_SUPPORTS_ENCRYPTION && VolumeFlag::NamedStreams == FILE_NAMED_STREAMS,
+                          "VolumeFlag names GetVolumeInformation's own values");
+            caps.flags = static_cast<std::uint32_t>(flags);
 
             DWORD sectorsPerCluster = 0, bytesPerSector = 0, freeClusters = 0, totalClusters = 0;
             caps.bytesPerCluster = 0;
@@ -1030,6 +1140,185 @@ public:
         return FileResult::Ok();
     }
 
+    FileResult QueryVolumeInformation(const wchar_t* rootPath, unsigned fields, VolumeInformation& info) override
+    {
+        const bool wantLabel = (fields & VolumeInfoLabel) != 0;
+        const bool wantFs = (fields & VolumeInfoFileSystem) != 0;
+        DWORD capacity = 64;
+        for (;;)
+        {
+            try
+            {
+                std::vector<wchar_t> label(wantLabel ? capacity : 0, L'\0');
+                std::vector<wchar_t> fsName(wantFs ? capacity : 0, L'\0');
+                DWORD serial = 0, maxComponent = 0, flags = 0;
+                if (::GetVolumeInformationW(rootPath,
+                                            wantLabel ? label.data() : NULL, wantLabel ? capacity : 0,
+                                            (fields & VolumeInfoSerial) ? &serial : NULL,
+                                            (fields & VolumeInfoMaxComponent) ? &maxComponent : NULL,
+                                            (fields & VolumeInfoFlags) ? &flags : NULL,
+                                            wantFs ? fsName.data() : NULL, wantFs ? capacity : 0))
+                {
+                    VolumeInformation staged;
+                    if (wantLabel)
+                    {
+                        const size_t length = wcsnlen_s(label.data(), capacity);
+                        if (length == capacity)
+                            return FileResult::Error(ERROR_INVALID_DATA);
+                        staged.label.assign(label.data(), length);
+                    }
+                    if (wantFs)
+                    {
+                        const size_t length = wcsnlen_s(fsName.data(), capacity);
+                        if (length == capacity)
+                            return FileResult::Error(ERROR_INVALID_DATA);
+                        staged.fileSystemName.assign(fsName.data(), length);
+                    }
+                    staged.serialNumber = serial;
+                    staged.maxComponentLength = maxComponent;
+                    staged.flags = flags;
+                    info = std::move(staged);
+                    return FileResult::Ok();
+                }
+            }
+            catch (const std::bad_alloc&)
+            {
+                return FileResult::Error(ERROR_NOT_ENOUGH_MEMORY);
+            }
+            catch (const std::length_error&)
+            {
+                return FileResult::Error(ERROR_NOT_ENOUGH_MEMORY);
+            }
+            const DWORD error = ::GetLastError();
+            if ((error != ERROR_MORE_DATA && error != ERROR_INSUFFICIENT_BUFFER &&
+                 error != ERROR_FILENAME_EXCED_RANGE) ||
+                (!wantLabel && !wantFs) || capacity > (std::numeric_limits<DWORD>::max)() / 2)
+                return FileResult::Error(error);
+            capacity *= 2;
+        }
+    }
+
+    FileResult QueryDiskGeometry(const wchar_t* rootPath, DiskGeometry& geometry) override
+    {
+        DWORD sectors = 0, bytes = 0, freeClusters = 0, totalClusters = 0;
+        if (!::GetDiskFreeSpaceW(rootPath, &sectors, &bytes, &freeClusters, &totalClusters))
+            return FileResult::Error(::GetLastError());
+        geometry.sectorsPerCluster = sectors;
+        geometry.bytesPerSector = bytes;
+        geometry.freeClusters = freeClusters;
+        geometry.totalClusters = totalClusters;
+        return FileResult::Ok();
+    }
+
+    FileResult QueryVolumePathName(const wchar_t* path, std::wstring& volumeRoot) override
+    {
+        size_t capacity = wcslen(path) + 2;
+        for (;;)
+        {
+            std::vector<wchar_t> buffer(capacity, L'\0');
+            if (::GetVolumePathNameW(path, buffer.data(), (DWORD)buffer.size()))
+            {
+                volumeRoot.assign(buffer.data());
+                return FileResult::Ok();
+            }
+            const DWORD error = ::GetLastError();
+            if ((error != ERROR_FILENAME_EXCED_RANGE && error != ERROR_INSUFFICIENT_BUFFER) ||
+                capacity > (std::numeric_limits<DWORD>::max)() / 2)
+                return FileResult::Error(error);
+            capacity *= 2;
+        }
+    }
+
+    FileResult BeginDirectoryWatch(const wchar_t* path, bool subtree, DWORD filter, HANDLE& watch) override
+    {
+        watch = ::FindFirstChangeNotificationW(path, subtree ? TRUE : FALSE, filter);
+        if (watch == INVALID_HANDLE_VALUE)
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    FileResult ContinueDirectoryWatch(HANDLE watch) override
+    {
+        if (!::FindNextChangeNotification(watch))
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    FileResult EndDirectoryWatch(HANDLE watch) override
+    {
+        if (!::FindCloseChangeNotification(watch))
+            return FileResult::Error(::GetLastError());
+        return FileResult::Ok();
+    }
+
+    UINT QueryDriveType(const wchar_t* rootPath) override
+    {
+        return ::GetDriveTypeW(rootPath);
+    }
+
+    DWORD QueryLogicalDrives() override
+    {
+        return ::GetLogicalDrives();
+    }
+
+    FileResult QueryLogicalDriveStrings(std::vector<std::wstring>& roots) override
+    {
+        roots.clear();
+        std::vector<wchar_t> buffer(64);
+        for (;;)
+        {
+            const DWORD len = ::GetLogicalDriveStringsW(static_cast<DWORD>(buffer.size()), buffer.data());
+            if (len == 0)
+                return FileResult::Error(::GetLastError());
+            if (len < buffer.size())
+                break;
+            buffer.assign(static_cast<size_t>(len) + 1, L'\0');
+        }
+        for (const wchar_t* p = buffer.data(); *p != L'\0'; p += wcslen(p) + 1)
+            roots.emplace_back(p);
+        return FileResult::Ok();
+    }
+
+    FileResult QueryDosDeviceTargets(const wchar_t* deviceName, std::vector<std::wstring>& targets) override
+    {
+        targets.clear();
+        DWORD capacity = 256;
+        for (;;)
+        {
+            std::vector<wchar_t> buffer(capacity, L'\0');
+            const DWORD length = ::QueryDosDeviceW(deviceName, buffer.data(), capacity);
+            if (length != 0)
+            {
+                for (const wchar_t* p = buffer.data(); p < buffer.data() + length && *p != L'\0'; p += wcslen(p) + 1)
+                    targets.emplace_back(p);
+                return FileResult::Ok();
+            }
+            const DWORD error = ::GetLastError();
+            if (error != ERROR_INSUFFICIENT_BUFFER || capacity > (std::numeric_limits<DWORD>::max)() / 4)
+                return FileResult::Error(error);
+            capacity *= 2;
+        }
+    }
+
+    FileResult QueryVolumeGuidPath(const wchar_t* mountPoint, std::wstring& volumeGuidPath) override
+    {
+        DWORD capacity = 64;
+        for (;;)
+        {
+            std::vector<wchar_t> buffer(capacity, L'\0');
+            if (::GetVolumeNameForVolumeMountPointW(mountPoint, buffer.data(), capacity))
+            {
+                volumeGuidPath.assign(buffer.data());
+                return FileResult::Ok();
+            }
+            const DWORD error = ::GetLastError();
+            if ((error != ERROR_FILENAME_EXCED_RANGE && error != ERROR_MORE_DATA) ||
+                capacity > (std::numeric_limits<DWORD>::max)() / 2)
+                return FileResult::Error(error);
+            capacity *= 2;
+        }
+    }
+
     FileResult GetCompressedSize(const wchar_t* path, uint64_t* size) override
     {
         if (size == NULL)
@@ -1048,8 +1337,6 @@ public:
         *size = s.QuadPart;
         return FileResult::Ok();
     }
-
-    // --- reparse points as opaque blobs ----------------------
 
     FileResult GetReparseData(const wchar_t* path, std::vector<BYTE>& data) override
     {
@@ -1140,7 +1427,6 @@ public:
     }
 };
 
-// Singleton instance
 static Win32FileSystem g_win32FileSystem;
 IFileSystem* gFileSystem = &g_win32FileSystem;
 

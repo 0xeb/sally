@@ -8,7 +8,6 @@
 namespace pictview
 {
 
-    // Returns an owned bitmap. Each square glyph is resized separately, preserving color-key pixels.
     HBITMAP ScaleToolbarBitmap(HBITMAP source, int imageCount, int imageSize);
 
-} // namespace pictview
+}

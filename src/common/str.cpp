@@ -107,8 +107,8 @@ char* DupStr(const char* txt)
 
 char* StrNCat(char* dst, const char* src, int dstSize)
 {
-    int i = lstrlenA(dst);
-    lstrcpynA(dst + i, src, dstSize - i);
+    int i = SalStrLen(dst);
+    SalStrCopyN(dst + i, src, dstSize - i);
     return dst;
 }
 
@@ -117,8 +117,8 @@ char* StrNCat(char* dst, const char* src, int dstSize)
 // "StrIStr x2 and StrNCat have NO W TWIN"). Mirrors the narrow StrNCat above.
 wchar_t* StrNCat(wchar_t* dst, const wchar_t* src, int dstSize)
 {
-    int i = lstrlenW(dst);
-    lstrcpynW(dst + i, src, dstSize - i);
+    int i = SalStrLen(dst);
+    SalStrCopyN(dst + i, src, dstSize - i);
     return dst;
 }
 
@@ -128,9 +128,9 @@ void InitializeCase()
 {
     int i;
     for (i = 0; i < 256; i++)
-        LowerCase[i] = (char)(UINT_PTR)CharLowerA((LPSTR)(UINT_PTR)i);
+        LowerCase[i] = (char)(UINT_PTR)SalCharLowerA((LPSTR)(UINT_PTR)i);
     for (i = 0; i < 256; i++)
-        UpperCase[i] = (char)(UINT_PTR)CharUpperA((LPSTR)(UINT_PTR)i);
+        UpperCase[i] = (char)(UINT_PTR)SalCharUpperA((LPSTR)(UINT_PTR)i);
 }
 
 //

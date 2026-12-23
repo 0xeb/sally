@@ -8,6 +8,26 @@
 
 #include <tchar.h>
 #include <windows.h>
+
+// Platform wrappers (sal_platform): file, path and environment access go
+// through the same interfaces as sally.exe.
+#include "common/IFileSystem.h"
+#include "common/IPathService.h"
+#include "common/IEnvironment.h"
+#include "common/IProcess.h"
+#include "common/IModuleLoader.h"
+#include "common/SalLock.h"
+#include "common/SalTime.h"
+#include "common/SalThread.h"
+#include "common/SalTimeConvert.h"
+#include "common/SalSync.h"
+#include "common/SalLocale.h"
+#include "common/SalStr.h"
+#include "common/SalText.h"
+#include "common/SalCodePage.h"
+#include "common/SalCrt.h"
+#include "common/SalGuard.h"
+#include "common/IRegistry.h"
 #include <commdlg.h>
 #include <crtdbg.h>
 #include <ostream>

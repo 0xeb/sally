@@ -1,13 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "ActionConnection.h"
 
 namespace sally::plugin_actions
 {
-// Main UI thread only. The host retains panel/tab identities; no HWND or borrowed
-// path storage crosses the C ABI. The callback executes synchronously under a
-// provider lease after the host validates that exact panel again.
 class MainPanelOrigin
 {
     std::shared_ptr<const ActionConnection> Connection;

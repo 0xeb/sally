@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "command_actions.h"
 #include <cwchar>
@@ -235,7 +236,6 @@ void RefreshLabels(plugin_actions::DialogActionWindow& owner, const wchar_t* con
         if (item.SubMenu)
         {
             RefreshLabels(owner, context, item.SubMenu);
-            // Legacy popup IDs overlap leaf commands; only leaves name actions.
             continue;
         }
         const auto entry = Command(context, item.ID);

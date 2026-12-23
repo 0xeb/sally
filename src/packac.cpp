@@ -16,32 +16,9 @@
 #include "common/unicode/helpers.h"
 #include "common/widepath.h"
 #include "common/IFileSystem.h"
+#include "common/ArchiverDiscovery.h"
 #include "fileswnd.h"
 #include "edtlbwnd.h"
-
-// item type in the packer extensions table
-struct SPackAssocItem
-{
-    const wchar_t* Ext; // packer extension
-    int nextIndex;   // index of another packer for the same archive, -1 if none exists
-};
-
-// table of packer extension associations
-// first item is the string of masks, second is the index of the next packer of the same type
-SPackAssocItem PackACExtensions[] = {
-    {L"j", 5},           // 0
-    {L"rar;r##", 6},     // 1
-    {L"arj;a##", 10},    // 2
-    {L"lzh", -1},        // 3
-    {L"uc2", -1},        // 4
-    {L"j", 0},           // 5
-    {L"rar;r##", 1},     // 6
-    {L"zip;pk3;jar", 8}, // 7
-    {L"zip;pk3;jar", 7}, // 8, 9
-    {L"arj;a##", 2},     // 10
-    {L"ace;c##", 12},    // 11
-    {L"ace;c##", 11},    // 12
-};
 
 //
 // ****************************************************************************
@@ -105,7 +82,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), LoadStrW(IDS_WANTTOSTOP)).type == PromptResult::kNo)
                     return TRUE;
                 // stop searching on disk
-                SetEvent(StopSearch);
+                SalSetEvent(StopSearch);
                 return TRUE;
             }
             else
@@ -128,12 +105,12 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     PostMessage(focus, BM_SETSTYLE, BS_DEFPUSHBUTTON, TRUE);
                 }
                 // create the event again to signal interruption of searching
-                StopSearch = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
+                StopSearch = SalCreateEvent(true, false);
                 // and start the searching thread
                 SearchRunning = TRUE;
                 DWORD threadID;
                 if (StopSearch != NULL)
-                    HSearchThread = HANDLES_Q(CreateThread(NULL, 0, PackACDiskSearchThread, this, 0, &threadID));
+                    HSearchThread = SalCreateThread(PackACDiskSearchThread, this, &threadID);
                 else
                 {
                     TRACE_E("Unable to create stop searching event, so also cannot create searching thread.");
@@ -157,7 +134,7 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 if (gPrompter->AskYesNo(LoadStrW(IDS_QUESTION), LoadStrW(IDS_CANCELOPERATION)).type == PromptResult::kNo)
                     return TRUE;
                 // stop searching on disk
-                SetEvent(StopSearch);
+                SalSetEvent(StopSearch);
                 WillExit = TRUE;
                 return TRUE;
             }
@@ -236,14 +213,14 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_USER_ACSEARCHING:
     {
         // the searching thread sent us a new path it is working on, so we trim the trailing slash
-        // the producer (DirectorySearch) now GlobalAllocs a wchar_t buffer; a
+        // the producer (DirectorySearch) now mallocs a wchar_t buffer; a
         // WPARAM carries no type, so both ends of this round trip had to widen in one change.
-        if (((wchar_t*)wParam)[lstrlenW((wchar_t*)wParam) - 1] == L'\\')
-            ((wchar_t*)wParam)[lstrlenW((wchar_t*)wParam) - 1] = L'\0';
+        if (((wchar_t*)wParam)[SalStrLen((wchar_t*)wParam) - 1] == L'\\')
+            ((wchar_t*)wParam)[SalStrLen((wchar_t*)wParam) - 1] = L'\0';
         // display it
         SetDlgItemTextW(HWindow, IDC_ACSTATUS, (wchar_t*)wParam);
         // and free the memory
-        HANDLES(GlobalFree((HGLOBAL)wParam));
+        free((wchar_t*)wParam);
         return TRUE;
     }
     case WM_USER_ACFINDFINISHED:
@@ -251,14 +228,14 @@ CPackACDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // wait for the searching thread to really finish and clean up
         if (HSearchThread != NULL)
         {
-            WaitForSingleObject(HSearchThread, INFINITE);
-            HANDLES(CloseHandle(HSearchThread));
+            SalWaitForSingleObject(HSearchThread, INFINITE);
+            SalCloseThread(HSearchThread);
             HSearchThread = NULL;
         }
         // release the signaling event
         if (StopSearch != NULL)
         {
-            HANDLES(CloseHandle(StopSearch));
+            SalCloseEvent(StopSearch);
             StopSearch = NULL;
         }
         // if the thread ended because we are closing the window, continue with closing
@@ -413,171 +390,6 @@ void CPackACDialog::LayoutControls()
     ListView->SetColumnWidth();
 }
 
-BOOL CPackACDialog::MyGetBinaryType(LPCWSTR filename, LPDWORD lpBinaryType)
-{
-    // CALL_STACK_MESSAGE formats stay narrow (bug-report floor); %ls takes the wide argument.
-    CALL_STACK_MESSAGE2("CPackACDialog::MyGetBinaryType(%ls)", filename);
-
-    BOOL ret = FALSE;
-    // open the file for reading
-    HANDLE hfile = gFileSystem->CreateFile(filename, GENERIC_READ, FILE_SHARE_READ, NULL,
-                                           OPEN_EXISTING, 0, NULL);
-    const DWORD openError = GetLastError();
-    HANDLES_ADD_EX(__otQuiet, hfile != INVALID_HANDLE_VALUE, __htFile,
-                   __hoCreateFile, hfile, openError, TRUE);
-    if (hfile != INVALID_HANDLE_VALUE)
-    {
-        auto seek = [hfile](int64_t offset)
-        {
-            return gFileSystem->SeekHandle(hfile, offset, FILE_BEGIN, NULL).success;
-        };
-        auto readExact = [hfile](void* buffer, DWORD size)
-        {
-            DWORD read = 0;
-            return gFileSystem->ReadFromHandle(hfile, buffer, size, &read).success && read == size;
-        };
-        IMAGE_DOS_HEADER mz_header;
-        // Seek to the start of the file and read the DOS header information.
-        if (seek(0) && readExact(&mz_header, sizeof(mz_header)))
-        {
-            // Now that we have the header check the e_magic field to see if this is a dos image.
-            if (mz_header.e_magic == IMAGE_DOS_SIGNATURE)
-            {
-                char magic[4];
-                BOOL lfanewValid = FALSE;
-                // We do have a DOS image so we will now try to seek into the file by the amount indicated by the field
-                // "Offset to extended header" and read in the "magic" field information at that location.
-                // This will tell us if there is more header information to read or not.
-                //
-                // But before we do we will make sure that header structure encompasses the "Offset to extended header" field.
-                if ((mz_header.e_cparhdr << 4) >= sizeof(IMAGE_DOS_HEADER))
-                    if ((mz_header.e_crlc == 0) ||
-                        (mz_header.e_lfarlc >= sizeof(IMAGE_DOS_HEADER)))
-                        if (mz_header.e_lfanew >= sizeof(IMAGE_DOS_HEADER) &&
-                            seek(mz_header.e_lfanew) && readExact(magic, sizeof(magic)))
-                            lfanewValid = TRUE;
-
-                if (!lfanewValid)
-                {
-                    // If we cannot read this "extended header" we will assume that we have a simple DOS executable.
-                    *lpBinaryType = SCS_DOS_BINARY;
-                    ret = TRUE;
-                }
-                else
-                {
-                    // Reading the magic field succeeded so we will try to determine what type it is.
-                    if (*(DWORD*)magic == IMAGE_NT_SIGNATURE)
-                    {
-                        // This is an NT signature.
-                        *lpBinaryType = SCS_32BIT_BINARY;
-                        ret = TRUE;
-                    }
-                    else if (*(WORD*)magic == IMAGE_OS2_SIGNATURE)
-                    {
-                        // The IMAGE_OS2_SIGNATURE indicates that the "extended header is a Windows executable (NE)
-                        // header."  This can mean either a 16-bit OS/2 or a 16-bit Windows or even a DOS program
-                        // (running under a DOS extender).  To decide which, we'll have to read the NE header.
-                        IMAGE_OS2_HEADER ne;
-                        if (seek(mz_header.e_lfanew) && readExact(&ne, sizeof(ne)))
-                        {
-                            switch (ne.ne_exetyp)
-                            {
-                            case 2:
-                                // Win 16 executable
-                                *lpBinaryType = SCS_WOW_BINARY;
-                                ret = TRUE;
-                                break;
-                            case 5:
-                                // DOS executable
-                                *lpBinaryType = SCS_DOS_BINARY;
-                                ret = TRUE;
-                                break;
-                            default:
-                            {
-                                // Check whether a file is an OS/2 or a very old Windows executable by testing on import of KERNEL.
-                                *lpBinaryType = SCS_OS216_BINARY;
-                                LPWORD modtab = NULL;
-                                LPSTR nametab = NULL;
-
-                                // read modref table
-                                if (!seek(mz_header.e_lfanew + ne.ne_modtab) ||
-                                    ((modtab = (LPWORD)HANDLES(GlobalAlloc(GMEM_FIXED, ne.ne_cmod * sizeof(WORD)))) == NULL) ||
-                                    !readExact(modtab, ne.ne_cmod * sizeof(WORD)))
-                                    ret = FALSE;
-                                else
-                                {
-                                    // read imported names table
-                                    if (!seek(mz_header.e_lfanew + ne.ne_imptab) ||
-                                        ((nametab = (LPSTR)HANDLES(GlobalAlloc(GMEM_FIXED, ne.ne_enttab - ne.ne_imptab))) == NULL) ||
-                                        !readExact(nametab, ne.ne_enttab - ne.ne_imptab))
-                                        ret = FALSE;
-                                    else
-                                    {
-                                        ret = TRUE;
-                                        int i;
-                                        for (i = 0; i < ne.ne_cmod; i++)
-                                        {
-                                            LPSTR module = &nametab[modtab[i]];
-                                            if (!(strncmp(&module[1], "KERNEL", module[0])))
-                                            {
-                                                // very old Windows file
-                                                *lpBinaryType = SCS_WOW_BINARY;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                                if (modtab != NULL)
-                                    HANDLES(GlobalFree(modtab));
-                                if (nametab != NULL)
-                                    HANDLES(GlobalFree(nametab));
-                            }
-                            break;
-                            }
-                        }
-                        else
-                            // Couldn't read header, so abort.
-                            ret = FALSE;
-                    }
-                    else
-                    {
-                        // Unknown extended header, but this file is nonetheless DOS-executable.
-                        *lpBinaryType = SCS_DOS_BINARY;
-                        ret = TRUE;
-                    }
-                }
-            }
-            else
-            {
-                // If we get here, we don't even have a correct MZ header. Try to check the file extension for known types ...
-                const wchar_t* ptr;
-                ptr = wcsrchr(filename, L'.');
-                if (ptr &&
-                    !wcschr(ptr, L'\\') &&
-                    !wcschr(ptr, L'/'))
-                {
-                    if (!_wcsicmp(ptr, L".COM"))
-                    {
-                        *lpBinaryType = SCS_DOS_BINARY;
-                        ret = TRUE;
-                    }
-                    else if (!_wcsicmp(ptr, L".PIF"))
-                    {
-                        *lpBinaryType = SCS_PIF_BINARY;
-                        ret = TRUE;
-                    }
-                    else
-                        ret = FALSE;
-                }
-            }
-        }
-        // Close the file.
-        HANDLES_REMOVE(hfile, __htFile, "IFileSystem::CloseHandle");
-        gFileSystem->CloseFileHandle(hfile);
-    }
-    return ret;
-}
-
 // the actual (and recursive :-) ) function for disk searching
 BOOL CPackACDialog::DirectorySearch(const std::wstring& path)
 {
@@ -593,7 +405,7 @@ BOOL CPackACDialog::DirectorySearch(const std::wstring& path)
         return TRUE;
     }
     const DWORD workNameBytes = static_cast<DWORD>((pathLen + 1) * sizeof(wchar_t));
-    wchar_t* workName = (wchar_t*)HANDLES(GlobalAlloc(GMEM_FIXED, workNameBytes));
+    wchar_t* workName = (wchar_t*)malloc(workNameBytes);
     if (workName == NULL)
     {
         SendMessage(HWindow, WM_USER_ACERROR, (WPARAM)LoadStrW(IDS_PACKERR_NOMEM), NULL);
@@ -606,7 +418,7 @@ BOOL CPackACDialog::DirectorySearch(const std::wstring& path)
     // the handler in DialogProc casts it back and was widened in the same change.
     if (!PostMessage(HWindow, WM_USER_ACSEARCHING, (WPARAM)workName, 0))
         // if it failed, never mind...
-        HANDLES(GlobalFree((HGLOBAL)workName));
+        free(workName);
 
     const std::wstring searchMask = path + L"*";
 
@@ -634,10 +446,9 @@ BOOL CPackACDialog::DirectorySearch(const std::wstring& path)
                     cFileName[nameLen - 4] == L'.')
                 {
                     // determine the program type
-                    DWORD type;
                     const std::wstring fullName = path + cFileName;
-
-                    if (!MyGetBinaryType(fullName.c_str(), &type))
+                    const auto type = sally::packers::ArchiverBinary(*gFileSystem, fullName);
+                    if (type == sally::packers::BinaryKind::Invalid)
                     {
                         TRACE_IW(L"Invalid executable or error getting type: " << fullName.c_str());
                         continue;
@@ -647,7 +458,7 @@ BOOL CPackACDialog::DirectorySearch(const std::wstring& path)
                                                        findData.ftLastWriteTime,
                                                        CQuadWord(findData.nFileSizeLow,
                                                                  findData.nFileSizeHigh),
-                                                       type == SCS_32BIT_BINARY ? EXE_32BIT : EXE_16BIT);
+                                                       type == sally::packers::BinaryKind::Pe ? EXE_32BIT : EXE_16BIT);
                 }
             }
             else
@@ -663,7 +474,7 @@ BOOL CPackACDialog::DirectorySearch(const std::wstring& path)
                 }
             }
             // check whether an interruption has been signaled
-            DWORD ret = WaitForSingleObject(StopSearch, 0);
+            DWORD ret = SalWaitForSingleObject(StopSearch, 0);
             if (ret != WAIT_TIMEOUT)
                 mustStop = TRUE;
         } while (SalLPFindNextFile(fileFind, &findData) && !mustStop);
@@ -715,17 +526,17 @@ unsigned int
 CPackACDialog::PackACDiskSearchThreadEH(void* instance)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         // call the actual search
         return ((CPackACDialog*)instance)->DiskSearch();
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("PackACDiskSearchThreadEH: calling ExitProcess(1).");
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this call still performs some operations)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this call still performs some operations)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -739,300 +550,6 @@ CPackACDialog::PackACDiskSearchThread(void* param)
     CCallStack stack;
 #endif // CALLSTK_DISABLE
     return PackACDiskSearchThreadEH(param);
-}
-
-void CPackACDialog::AddToExtensions(int foundIndex, int packerIndex, CPackACPacker* foundPacker)
-{
-    CALL_STACK_MESSAGE3("CPackACDialog::AddToExtensions(%d, %d, )", foundIndex, packerIndex);
-
-    // add the extension and possibly a custom packer if it does not exist
-    // the packer is added if there is no file mask corresponding to the found packer
-    // if one exists and refers to something other than a plugin or 32-bit version, redirect to the found one
-    wchar_t buffer[10];
-    const wchar_t* ptr = PackACExtensions[packerIndex].Ext;
-    int found;
-    do
-    {
-        // look for who is using us
-        buffer[0] = L'.';
-        int j = 1;
-        while (*ptr != L';' && *ptr != L'\0')
-        {
-            if (*ptr == L'#')
-                buffer[j++] = L'1';
-            else
-                buffer[j++] = *ptr;
-            ptr++;
-        }
-        if (*ptr == L';')
-            ptr++;
-        buffer[j] = L'\0';
-        // we built the "archive name", now check whether we have it in extensions...
-        found = PackerFormatConfig.PackIsArchive(buffer);
-        if (found != 0)
-        {
-            int pos;
-            CPackACPacker* p = NULL;
-            // if we are working with a packer adjust the record for the packer
-            if (foundPacker->GetPackerType() == Packer_Packer || foundPacker->GetPackerType() == Packer_Standalone)
-            {
-                // if we used a packer, find out whether we found it
-                if (PackerFormatConfig.GetUsePacker(found - 1))
-                {
-                    pos = PackerFormatConfig.GetPackerIndex(found - 1);
-                    // determine whether we found it
-                    int k;
-                    for (k = 0; k < ListView->GetPackersCount(); k++)
-                    {
-                        p = ListView->GetPacker(k);
-                        if (p->GetArchiverIndex() == pos && p->GetPackerType() != Packer_Unpacker)
-                            break;
-                    }
-                }
-                // replace the packer if:
-                // 1) we did not use a packer at all
-                // 2) or we used an external packer different from the one being checked and
-                // 3) the original packer was not found or we have a 32-bit one (better)
-                // if we did not use the packer before, enable it
-                if (!PackerFormatConfig.GetUsePacker(found - 1) ||
-                    (pos >= 0 && pos != packerIndex &&
-                     (p == NULL || p->GetSelectedFullName() == NULL || foundPacker->GetExeType() == EXE_32BIT)))
-                {
-                    TRACE_IW(L"Setting packer for extension " << PackACExtensions[packerIndex].Ext << L" to the new one.");
-                    PackerFormatConfig.SetPackerIndex(found - 1, packerIndex);
-                    PackerFormatConfig.SetUsePacker(found - 1, TRUE);
-                    // rebuild the table
-                    PackerFormatConfig.BuildArray();
-                }
-            }
-            // if we are working with an unpacker adjust the record for it
-            if (foundPacker->GetPackerType() == Packer_Unpacker || foundPacker->GetPackerType() == Packer_Standalone)
-            {
-                // if found, check the settings
-                pos = PackerFormatConfig.GetUnpackerIndex(found - 1);
-                // determine whether the current unpacker was found
-                int k;
-                for (k = 0; k < ListView->GetPackersCount(); k++)
-                {
-                    p = ListView->GetPacker(k);
-                    if (p->GetArchiverIndex() == pos && p->GetPackerType() != Packer_Packer)
-                        break;
-                }
-                // if the existing packer is not a plugin, was not found, or is different and we have a 32-bit one
-                if (pos >= 0 && pos != packerIndex &&
-                    (p == NULL || p->GetSelectedFullName() == NULL || foundPacker->GetExeType() == EXE_32BIT))
-                {
-                    TRACE_IW(L"Changing unpacker for extension " << PackACExtensions[packerIndex].Ext << L" to the new one.");
-                    PackerFormatConfig.SetUnpackerIndex(found - 1, packerIndex);
-                    // rebuild the table
-                    PackerFormatConfig.BuildArray();
-                }
-            }
-        }
-    } while (*ptr != L'\0');
-    // we searched all extensions and if none were found we must add one
-    if (found == 0)
-    {
-        // if we only have a packer, we must also have an unpacker (we would have found the plugin already)
-        if (foundPacker->GetPackerType() != Packer_Packer || ListView->GetPacker(foundIndex + 1)->GetSelectedFullName() != NULL)
-        {
-            TRACE_IW(L"Adding extensions " << PackACExtensions[packerIndex].Ext);
-            int idx = PackerFormatConfig.AddFormat();
-            if (idx >= 0)
-            {
-                PackerFormatConfig.SetFormat(idx, PackACExtensions[packerIndex].Ext,
-                                             foundPacker->GetPackerType() != Packer_Unpacker, packerIndex, packerIndex, FALSE);
-                PackerFormatConfig.BuildArray();
-            }
-        }
-        else
-            TRACE_IW(L"Skipping packer for which I have no unpacker: " << foundPacker->GetSelectedFullName());
-    }
-}
-
-void CPackACDialog::RemoveFromExtensions(int foundIndex, int packerIndex, CPackACPacker* foundPacker)
-{
-    CALL_STACK_MESSAGE3("CPackACDialog::RemoveFromExtensions(%d, %d, )", foundIndex, packerIndex);
-
-    // remove the association from extensions
-    // the association is removed if the viewer was not found or was found but not selected (fullName == NULL)
-    // the packer is switched to --not supported-- if the packer was not found or was found but not selected (fullName == NULL)
-
-    // search the extensions
-    int i;
-    for (i = PackerFormatConfig.GetFormatsCount() - 1; i >= 0; i--)
-    {
-        // if the association uses us as viewer, try to switch to another one, otherwise remove it
-        if (packerIndex == PackerFormatConfig.GetUnpackerIndex(i))
-        {
-            // try to find an alternative
-            CPackACPacker* p = NULL;
-            if (PackACExtensions[packerIndex].nextIndex >= 0)
-                p = ListView->GetPacker(PackACExtensions[packerIndex].nextIndex);
-            // if it is only a packer (zip), use the unpacker
-            if (p != NULL && p->GetPackerType() == Packer_Packer)
-                p = ListView->GetPacker(PackACExtensions[packerIndex].nextIndex + 1);
-            if (p == NULL || p->GetSelectedFullName() == NULL)
-            {
-                // if there is no alternative, remove it
-                TRACE_IW(L"Removing extensions " << PackerFormatConfig.GetExt(i));
-                PackerFormatConfig.DeleteFormat(i);
-                PackerFormatConfig.BuildArray();
-            }
-            else
-            {
-                // we found an alternative, switch to it
-                TRACE_IW(L"Changing viewer for extensions " << PackerFormatConfig.GetExt(i) << L" to another.");
-                PackerFormatConfig.SetUnpackerIndex(i, p->GetArchiverIndex());
-                PackerFormatConfig.BuildArray();
-            }
-        }
-        else
-        {
-            // if the association uses us only as editor, try to redirect, otherwise set to --not supported--
-            if (PackerFormatConfig.GetUsePacker(i) && PackerFormatConfig.GetPackerIndex(i) == packerIndex)
-            {
-                CPackACPacker* p = NULL;
-                if (PackACExtensions[packerIndex].nextIndex >= 0)
-                    p = ListView->GetPacker(PackACExtensions[packerIndex].nextIndex);
-                if (p == NULL || p->GetSelectedFullName() == NULL)
-                {
-                    // the alternative does not exist
-                    TRACE_IW(L"Setting packer to --not supported-- for extension " << PackerFormatConfig.GetExt(i));
-                    // another unpacker is present, set the packer to --not supported--
-                    PackerFormatConfig.SetUsePacker(i, FALSE);
-                    PackerFormatConfig.BuildArray();
-                }
-                else
-                {
-                    // we have an alternative that we found, switch to it
-                    TRACE_IW(L"Changing editor for extensions " << PackerFormatConfig.GetExt(i) << L" to another.");
-                    PackerFormatConfig.SetPackerIndex(i, p->GetArchiverIndex());
-                    PackerFormatConfig.BuildArray();
-                }
-            }
-        }
-    }
-}
-
-void CPackACDialog::AddToCustom(int foundIndex, int packerIndex, CPackACPacker* foundPacker)
-{
-    CALL_STACK_MESSAGE3("CPackACDialog::AddToCustom(%d, %d, )", foundIndex, packerIndex);
-
-    // add custom packers for the newly found packer
-    wchar_t variable[50];
-    int i;
-    BOOL found1 = FALSE, found2 = FALSE;
-    swprintf_s(variable, L"$(%s)", ArchiverConfig->GetPackerVariable(packerIndex));
-    // search custom packers to see if it is already present
-    for (i = 0; i < PackerConfig.GetPackersCount(); i++)
-    {
-        // consider only external ones
-        if (PackerConfig.GetPackerType(i) >= 0)
-        {
-            const wchar_t* cmd = PackerConfig.GetPackerCmdExecCopy(i);
-            const wchar_t* args = PackerConfig.GetPackerCmdArgsCopy(i);
-            if (!wcscmp(cmd, variable) && !wcscmp(args, CustomPackers[packerIndex].CopyArgs[0]))
-                found1 = TRUE;
-            else if (CustomPackers[packerIndex].CopyArgs[1] != NULL && !wcscmp(cmd, variable) && !wcscmp(args, CustomPackers[packerIndex].CopyArgs[1]))
-                found2 = TRUE;
-        }
-    }
-    if (!found1 && foundPacker->GetPackerType() != Packer_Unpacker)
-    {
-        TRACE_IW(L"Adding custom packer " << LoadStrW(CustomPackers[packerIndex].Title[0]));
-        int idx = PackerConfig.AddPacker();
-        PackerConfig.SetPacker(idx, 0, LoadStrW(CustomPackers[packerIndex].Title[0]), CustomPackers[packerIndex].Ext,
-                               FALSE, CustomPackers[packerIndex].SupLN, TRUE, variable, CustomPackers[packerIndex].CopyArgs[0],
-                               variable, CustomPackers[packerIndex].MoveArgs[0], CustomPackers[packerIndex].Ansi);
-    }
-    if (CustomPackers[packerIndex].CopyArgs[1] != NULL && !found2 && foundPacker->GetPackerType() != Packer_Unpacker)
-    {
-        TRACE_IW(L"Adding custom packer " << LoadStrW(CustomPackers[packerIndex].Title[1]));
-        int idx = PackerConfig.AddPacker();
-        PackerConfig.SetPacker(idx, 0, LoadStrW(CustomPackers[packerIndex].Title[1]), CustomPackers[packerIndex].Ext,
-                               FALSE, CustomPackers[packerIndex].SupLN, TRUE, variable,
-                               CustomPackers[packerIndex].CopyArgs[1], variable, CustomPackers[packerIndex].MoveArgs[1],
-                               CustomPackers[packerIndex].Ansi);
-    }
-
-    // add custom unpackers for the newly found packer
-    if (!ArchiverConfig->ArchiverExesAreSame(packerIndex))
-        swprintf_s(variable, L"$(%s)", ArchiverConfig->GetUnpackerVariable(packerIndex));
-    found1 = FALSE;
-    // search custom packers to see if it is already present
-    for (i = 0; i < UnpackerConfig.GetUnpackersCount(); i++)
-    {
-        // consider only external ones
-        if (UnpackerConfig.GetUnpackerType(i) >= 0)
-        {
-            const wchar_t* cmd = UnpackerConfig.GetUnpackerCmdExecExtract(i);
-            const wchar_t* args = UnpackerConfig.GetUnpackerCmdArgsExtract(i);
-            if (!wcscmp(cmd, variable) && !wcscmp(args, CustomUnpackers[packerIndex].Args))
-                found1 = TRUE;
-        }
-    }
-    if (!found1 && foundPacker->GetPackerType() != Packer_Packer)
-    {
-        TRACE_IW(L"Adding custom unpacker " << LoadStrW(CustomUnpackers[packerIndex].Title));
-        int idx = UnpackerConfig.AddUnpacker();
-        UnpackerConfig.SetUnpacker(idx, 0, LoadStrW(CustomUnpackers[packerIndex].Title), CustomUnpackers[packerIndex].Ext,
-                                   FALSE, CustomUnpackers[packerIndex].SupLN, variable, CustomUnpackers[packerIndex].Args,
-                                   CustomUnpackers[packerIndex].Ansi);
-    }
-}
-
-void CPackACDialog::RemoveFromCustom(int foundIndex, int packerIndex)
-{
-    CALL_STACK_MESSAGE3("CPackACDialog::RemoveFromCustom(%d, %d)", foundIndex, packerIndex);
-
-    // a custom packer/unpacker is removed if:
-    //   1) the packer wasn't found or was found but not selected (fullName == NULL)
-    //   2) the invoked program is a variable corresponding to this packer
-
-    CPackACPacker* p = NULL;
-    wchar_t variable[50];
-    swprintf_s(variable, L"$(%s)", ArchiverConfig->GetPackerVariable(packerIndex));
-    int i;
-    // search custom packers (backwards so we can remove entries)
-    for (i = PackerConfig.GetPackersCount() - 1; i >= 0; i--)
-        // consider only external ones
-        if (PackerConfig.GetPackerType(i) >= 0)
-        {
-            const wchar_t* cmd = PackerConfig.GetPackerCmdExecCopy(i);
-            if (!wcscmp(cmd, variable))
-            {
-                // this packer calls a program we did not find - remove it
-                TRACE_IW(L"Removing custom packer which uses not found packer: " << variable);
-                PackerConfig.DeletePacker(i);
-                // no need to check move cmd, the packer no longer exists
-            }
-            else if (PackerConfig.GetPackerSupMove(i))
-            {
-                cmd = PackerConfig.GetPackerCmdExecMove(i);
-                if (!wcscmp(cmd, variable))
-                {
-                    // calls the move cmd program that does not exist - disable it
-                    TRACE_IW(L"Disabling Move command for custom packer which uses not found packer: " << variable);
-                    PackerConfig.SetPackerSupMove(i, FALSE);
-                }
-            }
-        }
-    if (!ArchiverConfig->ArchiverExesAreSame(packerIndex))
-        swprintf_s(variable, L"$(%s)", ArchiverConfig->GetUnpackerVariable(packerIndex));
-    // search custom unpackers
-    for (i = UnpackerConfig.GetUnpackersCount() - 1; i >= 0; i--)
-        // consider only external ones
-        if (UnpackerConfig.GetUnpackerType(i) >= 0)
-        {
-            const wchar_t* cmd = UnpackerConfig.GetUnpackerCmdExecExtract(i);
-            if (!wcscmp(cmd, variable))
-            {
-                // this unpacker calls a program we did not find - remove it
-                TRACE_IW(L"Removing custom unpacker which uses not found packer: " << variable);
-                UnpackerConfig.DeleteUnpacker(i);
-            }
-        }
 }
 
 // function called before starting and after closing the dialog for data transfer
@@ -1076,46 +593,61 @@ void CPackACDialog::Transfer(CTransferInfo& ti)
         int doCustom;
         // read the value of the checkbox
         ti.CheckBox(IDC_ACMODCUSTOM, doCustom);
-        int i;
-        // Update found paths and honor explicit deselection of discovered programs.
-        // No discoveries do not establish absence: drives may be excluded or the
-        // search stopped early, so keep that archiver's existing configuration.
-        for (i = 0; i < ListView->GetPackersCount(); i++)
+        using namespace sally::packers;
+        Discovery programs;
+        for (int i = 0; i < ListView->GetPackersCount(); ++i)
         {
-            // ask for the packer
             CPackACPacker* packer = ListView->GetPacker(i);
-            int index = packer->GetArchiverIndex();
             const wchar_t* fullName = packer->GetSelectedFullName();
-            // if we didn't find it leave the original value
-            if (fullName != NULL)
-            {
-                // store the path in the configuration
-                if (packer->GetPackerType() == Packer_Unpacker)
-                    ArchiverConfig->SetUnpackerExeFile(index, fullName);
-                else
-                    ArchiverConfig->SetPackerExeFile(index, fullName);
-            }
-            else if (packer->GetCount() != 0)
-            {
-                RemoveFromExtensions(i, index, packer);
-                if (doCustom)
-                    RemoveFromCustom(i, index);
-            }
+            const auto kind = packer->GetPackerType() == Packer_Unpacker ? ProgramKind::Unpack
+                              : packer->GetPackerType() == Packer_Packer ? ProgramKind::Pack
+                                                                         : ProgramKind::Either;
+            programs.push_back({packer->GetArchiverIndex(), kind, fullName ? fullName : L"", packer->GetCount() != 0});
         }
-        // go through all packers again, this time only adding new associations
-        for (i = 0; i < ListView->GetPackersCount(); i++)
+        auto& formats = PackerFormatConfig;
+        std::vector<sally::archives::ArchiveAssociationLine> lines;
+        for (int i = 0; i < formats.GetFormatsCount(); ++i)
+            lines.push_back({formats.GetExt(i), formats.GetUsePacker(i) != FALSE, formats.GetPackerIndex(i), formats.GetUnpackerIndex(i)});
+        const auto before = lines;
+        ArchiverExecutables paths;
+        auto packers = PackerConfig.Entries();
+        auto unpackers = UnpackerConfig.Entries();
+        ApplyDiscovery(programs, paths, lines, packers, unpackers, doCustom != 0,
+                       [](int id)
+                       { return LoadStrOwned(id); });
+        if (lines != before)
         {
-            // ask for the packer
-            CPackACPacker* packer = ListView->GetPacker(i);
-            int index = packer->GetArchiverIndex();
-            const wchar_t* fullName = packer->GetSelectedFullName();
-            // if we didn't find it, leave the original value
-            if (fullName != NULL)
+            CPackerFormatConfig staged;
+            for (const auto& line : lines)
             {
-                AddToExtensions(i, index, packer);
-                if (doCustom)
-                    AddToCustom(i, index, packer);
+                const int pos = staged.AddFormat();
+                if (pos < 0 || !staged.SetFormat(pos, line.ext.c_str(), line.usePacker, line.packerIndex, line.unpackerIndex, FALSE))
+                {
+                    ti.ErrorOn(IDC_ACLIST);
+                    return;
+                }
             }
+            if (!staged.BuildArray())
+            {
+                ti.ErrorOn(IDC_ACLIST);
+                return;
+            }
+            formats.Swap(staged);
+        }
+        if (doCustom)
+        {
+            PackerConfig.Entries() = std::move(packers);
+            UnpackerConfig.Entries() = std::move(unpackers);
+        }
+        for (const auto& program : programs)
+        {
+            if (program.chosen.empty())
+                continue;
+            const auto path = ArchiverExecutable(paths, program.Variable());
+            if (program.kind == ProgramKind::Unpack)
+                ArchiverConfig->SetUnpackerExeFile(program.index, path.c_str());
+            else
+                ArchiverConfig->SetPackerExeFile(program.index, path.c_str());
         }
     }
 }
@@ -1144,9 +676,9 @@ int CPackACPacker::GetCount()
 {
     SLOW_CALL_STACK_MESSAGE1("CPackACPacker::GetCount()");
     int count;
-    HANDLES(EnterCriticalSection(&FoundDataCriticalSection));
+    FoundDataCriticalSection.Enter();
     count = Found.Count;
-    HANDLES(LeaveCriticalSection(&FoundDataCriticalSection));
+    FoundDataCriticalSection.Leave();
     return count;
 }
 
@@ -1156,9 +688,9 @@ void CPackACPacker::InvertSelect(int index)
     CALL_STACK_MESSAGE2("CPackACPacker::InvertSelect(%d)", index);
     if (index >= 0)
     {
-        HANDLES(EnterCriticalSection(&FoundDataCriticalSection));
+        FoundDataCriticalSection.Enter();
         Found.InvertSelect(index);
-        HANDLES(LeaveCriticalSection(&FoundDataCriticalSection));
+        FoundDataCriticalSection.Leave();
     }
 }
 
@@ -1170,9 +702,9 @@ CPackACPacker::GetText(int index, int column)
     const wchar_t* ret;
     if (index >= 0)
     {
-        HANDLES(EnterCriticalSection(&FoundDataCriticalSection));
+        FoundDataCriticalSection.Enter();
         ret = Found[index]->GetText(column);
-        HANDLES(LeaveCriticalSection(&FoundDataCriticalSection));
+        FoundDataCriticalSection.Leave();
     }
     else
     {
@@ -1191,9 +723,9 @@ int CPackACPacker::GetSelectState(int index)
     int ret;
     if (index >= 0)
     {
-        HANDLES(EnterCriticalSection(&FoundDataCriticalSection));
+        FoundDataCriticalSection.Enter();
         BOOL sel = Found[index]->IsSelected();
-        HANDLES(LeaveCriticalSection(&FoundDataCriticalSection));
+        FoundDataCriticalSection.Leave();
         if (sel)
             // selected
             ret = 2;
@@ -1212,18 +744,7 @@ int CPackACPacker::CheckAndInsert(const wchar_t* path, const wchar_t* fileName, 
                                   const CQuadWord& size, EPackExeType exeType)
 {
     CALL_STACK_MESSAGE3("CPackACPacker::CheckAndInsert(%ls, %ls, , , )", path, fileName);
-    const wchar_t* ref = Name;
-    const wchar_t* act = fileName;
-    // does the name match?
-    while (*ref != L'\0' && *act != L'\0' && towlower(*ref) == towlower(*act))
-    {
-        ref++;
-        act++;
-    }
-    // the extension has been checked already; now verify if we are at the end of the string
-    // and whether other requirements are met (currently only the type, we will see in the future...)
-    if (*ref == L'\0' && act == &fileName[lstrlenW(fileName) - 4] &&
-        exeType == Type)
+    if (exeType == Type && sally::packers::ArchiverNameMatches(Name, fileName))
     {
         std::wstring fullName = std::wstring(path) + fileName;
         // we found a new item, check whether it is new for us
@@ -1246,7 +767,7 @@ int CPackACPacker::CheckAndInsert(const wchar_t* path, const wchar_t* fileName, 
             int index;
             if (good)
             {
-                HANDLES(EnterCriticalSection(&FoundDataCriticalSection));
+                FoundDataCriticalSection.Enter();
                 // and add it to the array
                 index = Found.AddAndCheck(newItem);
                 if (!Found.IsGood())
@@ -1254,7 +775,7 @@ int CPackACPacker::CheckAndInsert(const wchar_t* path, const wchar_t* fileName, 
                     Found.ResetState();
                     good = FALSE;
                 }
-                HANDLES(LeaveCriticalSection(&FoundDataCriticalSection));
+                FoundDataCriticalSection.Leave();
             }
             // now check how we ended up
             if (good)
@@ -1288,7 +809,7 @@ int CPackACArray::AddAndCheck(CPackACFound* member)
         int i;
         for (i = 0; i < Count; i++)
             // compare with the currently selected item
-            if (At(i)->Selected && CompareFileTime(&At(i)->LastWrite, &member->LastWrite) == -1)
+            if (At(i)->Selected && SalCompareFileTime(&At(i)->LastWrite, &member->LastWrite) == -1)
             {
                 // if it is newer, replace the selection
                 At(i)->Selected = FALSE;
@@ -1606,10 +1127,10 @@ const wchar_t* CPackACFound::GetText(int column)
     {
         SYSTEMTIME st;
         FILETIME ft;
-        if (FileTimeToLocalFileTime(&LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
+        if (SalFileTimeToLocalFileTime(&LastWrite, &ft) &&
+            SalFileTimeToSystemTime(&ft, &st))
         {
-            if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 100) == 0)
+            if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, text, 100) == 0)
                 swprintf(text, 100, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         }
         else
@@ -1621,10 +1142,10 @@ const wchar_t* CPackACFound::GetText(int column)
     {
         SYSTEMTIME st;
         FILETIME ft;
-        if (FileTimeToLocalFileTime(&LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
+        if (SalFileTimeToLocalFileTime(&LastWrite, &ft) &&
+            SalFileTimeToSystemTime(&ft, &st))
         {
-            if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 100) == 0)
+            if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, text, 100) == 0)
                 swprintf(text, 100, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
         }
         else
@@ -1893,9 +1414,9 @@ void CPackACDrives::Transfer(CTransferInfo& ti)
                 if (*((wchar_t*)itemID + pathlen - 1) != L'\\')
                     len++;
             }
-            HANDLES(GlobalFree((HGLOBAL)*DrivesList));
-            // 'len' accumulated wchar_t counts above; GlobalAlloc takes BYTES.
-            *DrivesList = (wchar_t*)HANDLES(GlobalAlloc(GMEM_FIXED, (len + 1) * sizeof(wchar_t)));
+            free(*DrivesList);
+            // 'len' accumulated wchar_t counts above; malloc takes BYTES.
+            *DrivesList = (wchar_t*)malloc((len + 1) * sizeof(wchar_t));
             if (*DrivesList == NULL)
                 TRACE_E(LOW_MEMORY);
             else
@@ -1935,47 +1456,41 @@ void PackAutoconfig(HWND parent)
 
     // stop refreshes in the main window
     BeginStopRefresh();
-    // determine the buffer needed for drives to search
-    // GetLogicalDriveStringsW reports a wchar_t count, so both buffers scale.
-    DWORD size = GetLogicalDriveStringsW(0, NULL);
-    wchar_t* sysDrives = (wchar_t*)HANDLES(GlobalAlloc(GMEM_FIXED, size * sizeof(wchar_t)));
-    wchar_t* drives = (wchar_t*)HANDLES(GlobalAlloc(GMEM_FIXED, size * sizeof(wchar_t)));
-    if (sysDrives == NULL || drives == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        if (sysDrives != NULL)
-            HANDLES(GlobalFree((HGLOBAL)sysDrives));
-        if (drives != NULL)
-            HANDLES(GlobalFree((HGLOBAL)drives));
-    }
+    // Fixed drives only, handed to the search dialog as a double-NUL-terminated list.
+    std::vector<std::wstring> roots;
+    const FileResult listed = gFileSystem->QueryLogicalDriveStrings(roots);
+    if (!listed.success)
+        TRACE_E("Unable to list the logical drives, error " << listed.errorCode);
     else
     {
-        DWORD newSize = GetLogicalDriveStringsW(size, sysDrives);
-        if (newSize > size)
-            TRACE_E("The drives buffer size requested by system is too small...");
+        std::vector<std::wstring> fixedRoots;
+        for (const std::wstring& root : roots)
+        {
+            // what kind is it? is it worth our time?
+            if (gFileSystem->QueryDriveType(root.c_str()) == DRIVE_FIXED)
+                fixedRoots.push_back(root);
+            else
+                TRACE_IW(L"Skipping drive " << root.c_str() << L", not fixed.");
+        }
+        size_t chars = 1; // final NUL
+        for (const std::wstring& root : fixedRoots)
+            chars += root.size() + 1;
+        wchar_t* drives = (wchar_t*)malloc(chars * sizeof(wchar_t));
+        if (drives == NULL)
+            TRACE_E(LOW_MEMORY);
         else
         {
             wchar_t* dstDrive = drives;
-            // skip non-fixed drives...
-            wchar_t* srcDrive = sysDrives;
-            while (*srcDrive != L'\0')
+            for (const std::wstring& root : fixedRoots)
             {
-                // what kind is it? is it worth our time?
-                if (GetDriveTypeW(srcDrive) == DRIVE_FIXED)
-                {
-                    wcscpy(dstDrive, srcDrive);
-                    dstDrive += wcslen(dstDrive) + 1;
-                }
-                else
-                    TRACE_IW(L"Skipping drive " << srcDrive << L", not fixed.");
-                srcDrive += wcslen(srcDrive) + 1;
+                memcpy(dstDrive, root.c_str(), (root.size() + 1) * sizeof(wchar_t));
+                dstDrive += root.size() + 1;
             }
             *dstDrive = L'\0';
-            HANDLES(GlobalFree((HGLOBAL)sysDrives));
             // open the search dialog
             CPackACDialog(HLanguage, IDD_AUTOCONF, IDD_AUTOCONF, parent, &ArchiverConfig, &drives).Execute();
+            free(drives);
         }
-        HANDLES(GlobalFree((HGLOBAL)drives));
     }
     // dialog closed, the main window resumes refreshing
     EndStopRefresh();

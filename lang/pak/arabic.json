@@ -1,0 +1,76 @@
+{
+  "format": "sally-lang/1",
+  "module": "pak",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PAK_ERROPEN": {"text": "تعذر فتح الملف: %s", "translated": true},
+    "IDS_PAK_ERRINIT": {"text": "تعذرت تهيئة واجهة paklib. يوجد ملف مفتوح بالفعل.", "translated": true},
+    "IDS_PAK_ERROPEN2": {"text": "تعذر فتح الملف. يوجد ملف مفتوح بالفعل.", "translated": true},
+    "IDS_PAK_ERRGETFILESIZE": {"text": "تعذر الحصول على حجم الملف: %s", "translated": true},
+    "IDS_PAK_INVLAIDDATA": {"text": "تنسيق بيانات غير صالح.", "translated": true},
+    "IDS_PAK_LOWMEMORY": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_PAK_CENTRDIR": {"text": "الدليل المركزي الحالي لـ PAK", "translated": true},
+    "IDS_PAK_ERRSETFILEPTR": {"text": "تعذر تعيين مؤشر الملف: %s", "translated": true},
+    "IDS_PAK_ERRREADFILE": {"text": "تعذرت القراءة من الملف: %s", "translated": true},
+    "IDS_PAK_ERRGETFILEPTR": {"text": "تعذر الحصول على مؤشر الملف: %s", "translated": true},
+    "IDS_PAK_ERRWRITEFILE": {"text": "تعذرت الكتابة إلى الملف: %s", "translated": true},
+    "IDS_PAK_TOOLONGNAME": {"text": "تعذرت إضافة الملف لأن اسمه طويل جدًا.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "PAK", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_ERRLIST": {"text": "تعذرت إضافة الملف إلى القائمة.", "translated": true},
+    "IDS_ERRLOADPAKLIB": {"text": "تعذر تحميل paklib.dll أو الحصول على عنوان الإجراء: ", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "فك ضغط أرشيف PAK - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "جارٍ تحضير البيانات...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "جارٍ فك الضغط...", "translated": true},
+    "IDS_EXTRACTING": {"text": "فك الضغط: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "تعذر إنهاء العملية لأن اسم المسار طويل جدًا.", "translated": true},
+    "IDS_UNABLESEEK": {"text": "تعذر تعيين مؤشر الملف: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "تعذر الحصول على مؤشر الملف: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "تعذرت الكتابة إلى الملف:", "translated": true},
+    "IDS_ERROPEN": {"text": "تعذر فتح الملف: ", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "تعذر إنهاء العملية لأن القناع طويل جدًا.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "الحذف من أرشيف PAK - %s", "translated": true},
+    "IDS_DELFILES": {"text": "جارٍ الحذف...", "translated": true},
+    "IDS_DELETING": {"text": "حذف: ", "translated": true},
+    "IDS_CANCELING": {"text": "جارٍ إلغاء العملية، يرجى الانتظار...", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "الضغط إلى أرشيف PAK - %s", "translated": true},
+    "IDS_TOOLARGE": {"text": "تعذرت إضافة الملف: الملف كبير جدًا.", "translated": true},
+    "IDS_ADDFILES": {"text": "جارٍ الضغط...", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "تعذرت إضافة الملف لأن اسمه طويل جدًا.", "translated": true},
+    "IDS_PACKING": {"text": "ضغط: ", "translated": true},
+    "IDS_UNABLEREAD": {"text": "تعذرت القراءة من الملف: ", "translated": true},
+    "IDS_ERRCONNECT": {"text": "تعذر توصيل المكوّن الإضافي بـ Sally.", "translated": true},
+    "IDS_OPTIMIZING": {"text": "جارٍ التحسين، يرجى الانتظار...", "translated": true},
+    "IDS_OPTPROGTITLE": {"text": "تحسين أرشيف PAK - %s", "translated": true},
+    "IDS_NEEDOPT": {
+      "text": "لم يكتمل حذف الملفات بنجاح. قد تحتاج إلى تشغيل تحسين PAK من قائمة المكوّن الإضافي PAK لتجنب إهدار مساحة القرص.",
+      "translated": true
+    },
+    "IDS_MENUOPTIMIZE": {"text": "تحسين PAK(&O)", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "عذرًا، انتهت صلاحية المكوّن الإضافي. يرجى زيارة موقعنا على الويب للحصول على إصدار أحدث.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض أرشيفات Quake PAK واستخراج محتوياتها.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true}
+  },
+  "dialogs": {
+    "IDD_OPTIMIZE": {
+      "caption": "تحسين أرشيف PAK",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "حجم البيانات الصالحة:", "translated": true},
+        "IDC_STATIC_2": {"text": "الحجم الكلي للملف:", "translated": true},
+        "IDC_STATIC_3": {"text": "المساحة المهدرة:", "translated": true},
+        "IDOK": {"text": "تحسين", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    }
+  }
+}

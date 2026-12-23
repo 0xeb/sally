@@ -15,7 +15,7 @@
 
 #include "unarj.rh"
 #include "unarj.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // ****************************************************************************
 
@@ -286,7 +286,7 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
             if (fileData.Ext != NULL)
                 fileData.Ext++; // ".cvspass" is an extension in Windows
             else
-                fileData.Ext = fileData.Name + lstrlenW(fileData.Name);
+                fileData.Ext = fileData.Name + SalStrLen(fileData.Name);
             fileData.Attr = header.Attr;
             if (header.FileType == FT_DIRECTORY)
                 fileData.Attr |= FILE_ATTRIBUTE_DIRECTORY;
@@ -296,7 +296,7 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
             fileData.PluginData = -1; // unnecessary, just for form's sake
             fileData.LastWrite = header.Time;
             fileData.DosName = NULL;
-            fileData.NameLen = lstrlenW(fileData.Name);
+            fileData.NameLen = SalStrLen(fileData.Name);
 
             //if (slash) *slash = '\\';
             //if (!ProcessFile(OP_SKIP, "", header.FileName)) */
@@ -382,7 +382,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
     BOOL ret = TRUE;
     Abort = FALSE;
     UnPackWholeArchive = FALSE;
-    RootLen = lstrlenW(normalizedRoot);
+    RootLen = SalStrLen(normalizedRoot);
     AllocateWholeFile = TRUE;
     TestAllocateWholeFile = TRUE;
     TIndirectArray2<std::wstring> files(256);
@@ -420,7 +420,7 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                 for (i = 0; i < files.Count; i++)
                 {
                     if (!(header.Attr & FILE_ATTRIBUTE_DIRECTORY || header.FileType == FT_DIRECTORY) &&
-                        CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
+                        SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
                                        header.FileName.c_str(), -1, files[i]->c_str(), -1) == CSTR_EQUAL)
                     {
                         match = TRUE;
@@ -441,12 +441,12 @@ BOOL CPluginInterfaceForArchiver::UnpackArchive(CSalamanderForOperationsAbstract
                 ret = ARJProcessFile(op);
                 if (op == PFO_EXTRACT)
                 {
-                    SetFileTime(TargetFile, NULL, NULL, &header.Time);
-                    CloseHandle(TargetFile);
+                    gFileSystem->SetHandleFileTime(TargetFile, NULL, NULL, &header.Time);
+                    gFileSystem->CloseFileHandle(TargetFile);
                     if (!ret)
-                        DeleteFileW(TargetName.c_str());
+                        gFileSystem->DeleteFile(TargetName.c_str());
                     else
-                        SetFileAttributesW(TargetName.c_str(), header.Attr);
+                        gFileSystem->SetFileAttributes(TargetName.c_str(), header.Attr);
                 }
                 if (Abort)
                 {
@@ -522,7 +522,7 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
             TargetFile = INVALID_HANDLE_VALUE;
             op = PFO_SKIP;
             if (!(header.Attr & FILE_ATTRIBUTE_DIRECTORY || header.FileType == FT_DIRECTORY) &&
-                CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
+                SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
                                nameInArchive, -1, header.FileName.c_str(), -1) == CSTR_EQUAL)
             {
                 match = TRUE;
@@ -554,15 +554,15 @@ BOOL CPluginInterfaceForArchiver::UnpackOneFile(CSalamanderForOperationsAbstract
             r = ARJProcessFile(op);
             if (op == PFO_EXTRACT)
             {
-                SetFileTime(TargetFile, NULL, NULL, &header.Time);
-                CloseHandle(TargetFile);
+                gFileSystem->SetHandleFileTime(TargetFile, NULL, NULL, &header.Time);
+                gFileSystem->CloseFileHandle(TargetFile);
                 if (r)
                 {
-                    SetFileAttributesW(TargetName.c_str(), header.Attr);
+                    gFileSystem->SetFileAttributes(TargetName.c_str(), header.Attr);
                     ret = TRUE;
                 }
                 else
-                    DeleteFileW(TargetName.c_str());
+                    gFileSystem->DeleteFile(TargetName.c_str());
             }
             if (match || !r)
                 break;
@@ -656,12 +656,12 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
             ret = ARJProcessFile(op);
             if (op == PFO_EXTRACT)
             {
-                SetFileTime(TargetFile, NULL, NULL, &header.Time);
-                CloseHandle(TargetFile);
+                gFileSystem->SetHandleFileTime(TargetFile, NULL, NULL, &header.Time);
+                gFileSystem->CloseFileHandle(TargetFile);
                 if (!ret)
-                    DeleteFileW(TargetName.c_str());
+                    gFileSystem->DeleteFile(TargetName.c_str());
                 else
-                    SetFileAttributesW(TargetName.c_str(), header.Attr);
+                    gFileSystem->SetFileAttributes(TargetName.c_str(), header.Attr);
             }
             if (Abort)
             {
@@ -727,7 +727,7 @@ BOOL CPluginInterfaceForArchiver::SafeSeek(DWORD position)
     CALL_STACK_MESSAGE2("CPluginInterfaceForArchiver::SafeSeek(0x%X)", position);
     while (1)
     {
-        if (SetFilePointer(TargetFile, position, NULL, FILE_BEGIN) != 0xFFFFFFFF)
+        if (SalSetFilePointerCompat(TargetFile, position, NULL, FILE_BEGIN) != 0xFFFFFFFF)
             return TRUE; // success
         const DWORD lastError = GetLastError();
         std::wstring message = SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_UNABLESEEK);
@@ -760,7 +760,7 @@ int CPluginInterfaceForArchiver::ProcessDataProc(const void* buffer, DWORD size)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(TargetFile, 0, NULL, FILE_CURRENT);
+        pos = SalSetFilePointerCompat(TargetFile, 0, NULL, FILE_CURRENT);
         if (pos != 0xFFFFFFFF)
             break;
         const DWORD lastError = GetLastError();
@@ -785,7 +785,7 @@ int CPluginInterfaceForArchiver::ProcessDataProc(const void* buffer, DWORD size)
     DWORD written;
     while (1)
     {
-        if (WriteFile(TargetFile, buffer, size, &written, NULL))
+        if (gFileSystem->WriteToHandle(TargetFile, buffer, size, &written).success)
         {
             DWORD a = UpdateProgress ? size : 0;
             if (!Salamander->ProgressAddSize(a, TRUE))
@@ -1032,7 +1032,7 @@ BOOL CPluginInterfaceForArchiver::DoThisFile(CARJHeaderData* hdr, const wchar_t*
     }
     if (!Salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE))
     {
-        CloseHandle(TargetFile);
+        gFileSystem->CloseFileHandle(TargetFile);
         Abort = TRUE;
         return FALSE;
     }
@@ -1069,13 +1069,13 @@ BOOL CPluginInterfaceForArchiver::ConstructMaskArray(TIndirectArray2<std::wstrin
 
 static std::wstring FormatLocalDateOrTime(const SYSTEMTIME& time, bool date)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, NULL, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
     if (required > 1)
     {
         std::wstring result(static_cast<size_t>(required), L'\0');
-        const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
-                                 : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
+        const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, NULL, result.data(), required)
+                                 : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, result.data(), required);
         if (written == required)
         {
             result.resize(static_cast<size_t>(written - 1));
@@ -1093,8 +1093,8 @@ std::wstring GetInfo(const FILETIME* lastWrite, unsigned size)
     CALL_STACK_MESSAGE2("GetInfo(, 0x%X)", size);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatLocalDateOrTime(st, true);
     const std::wstring time = FormatLocalDateOrTime(st, false);

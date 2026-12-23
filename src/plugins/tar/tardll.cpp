@@ -13,7 +13,7 @@
 
 #include "tar.rh"
 #include "tar.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "../shared/plugin_local_path.h"
 
 // TODO: resolve case sensitivity
@@ -409,7 +409,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     // open the input file
     std::wstring ioPath;
     HANDLE file = PreparePluginLocalPathForIo(name, ioPath)
-                      ? CreateFileW(ioPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                      ? gFileSystem->CreateFile(ioPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                     FILE_FLAG_SEQUENTIAL_SCAN, NULL)
                       : INVALID_HANDLE_VALUE;
     if (file == INVALID_HANDLE_VALUE)
@@ -426,18 +426,18 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         SetCursor(hOldCur);
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_ERR_MEMORY).c_str(), LangStr(IDS_GZERR_TITLE).c_str(),
                                           MSGBOX_ERROR);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return FALSE;
     }
     // read the first block of data
     DWORD read;
-    if (!ReadFile(file, buffer, BUFSIZE, &read, NULL))
+    if (!gFileSystem->ReadFromHandle(file, buffer, BUFSIZE, &read).success)
     {
         // read error
         int err = GetLastError();
         SetCursor(hOldCur);
         free(buffer);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         SalamanderGeneral->ShowMessageBox(LoadErr(IDS_ERR_FREAD, err), LangStr(IDS_GZERR_TITLE).c_str(), MSGBOX_ERROR);
         return FALSE;
     }
@@ -448,7 +448,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     {
         SetCursor(hOldCur);
         free(buffer);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_RPMERR_TMPNAME).c_str(), LangStr(IDS_ERR_RPMTITLE).c_str(), MSGBOX_ERROR);
         return FALSE;
     }
@@ -460,7 +460,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     {
         SetCursor(hOldCur);
         free(buffer);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         // Built WIDE. The old form composed into char[500] and narrowed
         // the archive name through ACP purely to widen the result again for the
         // message box - so a non-ANSI archive name was mangled in a path that never
@@ -476,9 +476,9 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     {
         SetCursor(hOldCur);
         fclose(fContents);
-        DeleteFileW(tempFileName.c_str());
+        gFileSystem->DeleteFile(tempFileName.c_str());
         free(buffer);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         SalamanderGeneral->ShowMessageBox(LangStr(IDS_ERR_MEMORY).c_str(), LangStr(IDS_ERR_RPMTITLE).c_str(), MSGBOX_ERROR);
         return FALSE;
     }
@@ -487,9 +487,9 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     {
         SetCursor(hOldCur);
         fclose(fContents);
-        DeleteFileW(tempFileName.c_str());
+        gFileSystem->DeleteFile(tempFileName.c_str());
         free(buffer);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         if (archive->GetErrorCode() == 0)
             SalamanderGeneral->ShowMessageBox(LangStr(IDS_ERR_NORPM).c_str(), LangStr(IDS_ERR_RPMTITLE).c_str(), MSGBOX_ERROR);
         else

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "DisplayContent.h"
 #include <yyjson/yyjson.h>
 #include <cmark-gfm.h>
@@ -133,7 +134,7 @@ namespace Sally::Update
         {
             return (notice.Target == "*" || notice.Target == version) && now >= notice.From && (!notice.Until || now < notice.Until);
         }
-    } // namespace
+    }
     bool ParseReleaseMetadata(std::string_view bytes, std::string_view version, DisplayContent& result) { return Parse(bytes, false, version, 0, result); }
     bool ParseLiveMessages(std::string_view bytes, uint64_t now, DisplayContent& result) { return Parse(bytes, true, {}, now, result); }
     bool VerifyContent(std::string_view bytes, std::string_view signature, const std::vector<Supporter::PublicKey>& keys)
@@ -149,7 +150,7 @@ namespace Sally::Update
         if (!yyjson_is_obj(root) || !yyjson_is_uint(schema) || yyjson_get_uint(schema) != 1 || !Text(yyjson_obj_get(root, "algorithm"), algorithm, 32) || algorithm != "ed25519" ||
             !Text(yyjson_obj_get(root, "key_id"), id, 32) || !Supporter::ValidId(id) || !Text(yyjson_obj_get(root, "signature"), sig, 128))
             return false;
-        std::string message("SALLY-DISPLAY-CONTENT\0", 22); // 21 ASCII bytes and NUL
+        std::string message("SALLY-DISPLAY-CONTENT\0", 22);
         message.append(bytes.data(), bytes.size());
         return Supporter::VerifySignature(message, sig, id, "content", keys);
     }
@@ -211,8 +212,6 @@ namespace Sally::Update
             if (result.Truncated)
                 return;
             std::wstring wide;
-            // RichEdit counts a paragraph break as one UTF-16 code unit. Normalize
-            // before recording spans so links and emphasis keep their exact offsets.
             for (wchar_t c : Supporter::Utf8ToUtf16(text))
             {
                 if (c == L'\n' && !wide.empty() && wide.back() == L'\r')
@@ -334,4 +333,4 @@ namespace Sally::Update
         const size_t newEnd = !maintainer && current.MaintainerStart != std::wstring::npos ? current.MaintainerStart : current.Content.Text.size();
         return newStart + (std::min)(position - oldStart, newEnd - newStart);
     }
-} // namespace Sally::Update
+}

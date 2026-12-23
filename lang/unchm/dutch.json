@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Kan bestand niet openen.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Niet gespecificeerde fout.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Uitpakken CHM archief", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Fout uitpakken bestand.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Kan niet overweg met dit bestand.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_ABOUT": {"text": "Omtrent plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Blader en CHM bestanden uitpakken.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Kan tijdelijke map niet aanmaken.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Kan tijdelijke bestand niet verwijderen.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Onbekend bestandsformaat of ongeldige CHM image.\n\nIndien u zeker bent dat het een geldige CHM image is, maak dan een issue aan op https://github.com/0xeb/sally/issues en help ons dit formaat te ondersteunen.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Kan bestand niet openen.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Aanmaken van tijdelijke bestand is mislukt.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Kan bestand attributen niet plaatsen.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Kan map '%s' niet aanmaken.", "translated": true},
+    "IDS_YES": {"text": "Ja", "translated": true},
+    "IDS_NO": {"text": "Nee", "translated": true},
+    "IDS_ERROR": {"text": "Fout", "translated": true},
+    "IDS_WARNING": {"text": "Waarschuwing", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Interne plugin fout.", "translated": true},
+    "IDS_READERROR": {"text": "Leesfout", "translated": true},
+    "IDS_WRITEERROR": {"text": "Schrijffout", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Ongeldig nummer.", "translated": true},
+    "IDS_CANCELOPER": {"text": "operatie annuleren, geduld alstublief...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB Library Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

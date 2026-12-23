@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "split_plan.h"
 #include <algorithm>
 #include <cmath>
@@ -47,8 +48,6 @@ namespace sally::split
     bool ParsePartBytes(double number, uint32_t multiplier, uint64_t& bytes)
     {
         const double scaled = number * multiplier;
-        // The upper bound is exactly 2^64, unlike double(UINT64_MAX), which
-        // rounds to that value and cannot safely be cast back to uint64_t.
         if (!std::isfinite(scaled) || scaled < 1.0 || scaled >= 18446744073709551616.0)
             return false;
         bytes = static_cast<uint64_t>(scaled);
@@ -70,8 +69,6 @@ namespace sally::split
         }
         if (requested == 0)
             return false;
-        // Preserve the dialog's minimum-two-byte policy and keep the ordinal
-        // representable by the existing part-name/batch-file counters.
         const auto maximum = static_cast<unsigned>((std::min)(total / 2,
                                                               static_cast<uint64_t>((std::numeric_limits<int>::max)() - 1)));
         if (maximum == 0)
@@ -80,4 +77,4 @@ namespace sally::split
         clamped = count != requested;
         return true;
     }
-} // namespace sally::split
+}

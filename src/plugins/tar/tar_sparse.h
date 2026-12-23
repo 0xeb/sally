@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <vector>
 
-// Old-GNU sparse records describe logical extents; their concatenated bytes
-// alone occupy the archive payload. Validate the entire map before publishing it.
 struct CTarSparseExtent
 {
     std::uint64_t Offset;
@@ -53,7 +52,6 @@ struct CTarSparseMap
         if (!ReadNumber(offsetField, 12, offset) || !ReadNumber(lengthField, 12, length) ||
             offset > LogicalSize || length > LogicalSize - offset)
             return false;
-        // Empty slots and GNU's final zero-length logical-end marker carry no data.
         if (length == 0)
             return true;
         if ((!Extents.empty() && offset < Extents.back().Offset + Extents.back().Length) ||

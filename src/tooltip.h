@@ -36,25 +36,19 @@
 // If the window leaves the buffer empty, the tooltip is not shown.
 //
 
+#include <memory>
+
+class ToolTipModel;
+
 class CToolTip : public CWindow
 {
-    enum TipTimerModeEnum
-    {
-        ttmNone,         // no timer running
-        ttmWaitingOpen,  // waiting to open tooltip
-        ttmWaitingClose, // waiting to close tooltip
-        ttmWaitingKill,  // waiting to exit display mode
-    };
-
 protected:
     wchar_t Text[TOOLTIP_TEXT_MAX];
     int TextLen;
-    HWND HNotifyWindow;
+    HWND HNotifyWindow; // the model's owner and item (GetText asks it)
     DWORD LastID;
-    TipTimerModeEnum WaitingMode;
-    DWORD HideCounter;
-    DWORD HideCounterMax;
-    POINT LastCursorPos;
+    // when it opens, moves on and closes (common/ui/ToolTipSpec.h, shared with the Qt frontend)
+    std::unique_ptr<ToolTipModel> Model;
     BOOL IsModal;     // is our message loop currently running?
     BOOL ExitASAP;    // close as soon as possible and stop being modal
     UINT_PTR TimerID; // returned from SetTimer, needed for KillTimer

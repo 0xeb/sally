@@ -109,6 +109,9 @@ public:
         if (loadedModules != NULL)
         {
             for (SIZE_T i = 0; i < usedModuleCount; ++i)
+                // raw and untracked on purpose: this runs after the Debug
+                // handle tracker is destroyed, and gModuleLoader->Load registers each module with
+                // it - regrowing the tracker's freed array, a leak this very check then reported
                 loadedModules[i] = LoadLibraryExW(UsedModules[i].Name.c_str(), NULL, DONT_RESOLVE_DLL_REFERENCES);
         }
         std::vector<CUsedModule>().swap(UsedModules);
@@ -121,7 +124,15 @@ public:
         _CrtMemState diff;
         if (_CrtMemDifference(&diff, &start_state, &end_state))
         {
-            // print all unfreed blocks
+            // print all unfreed blocks; a non-interactive run (scripted runs, reference captures:
+            // SALLY_NONINTERACTIVE) has no debugger to read OutputDebugString, so the list goes
+            // to stderr next to the message below
+            extern bool __MessagesIsNonInteractive();
+            if (__MessagesIsNonInteractive())
+            {
+                _CrtSetReportMode(_CRT_WARN, _CRTDBG_MODE_FILE);
+                _CrtSetReportFile(_CRT_WARN, _CRTDBG_FILE_STDERR);
+            }
             _CrtMemDumpAllObjectsSince(&start_state);
 
             // since we have the diff, let's also print it
@@ -144,7 +155,7 @@ public:
             for (SIZE_T i = 0; i < usedModuleCount; ++i)
             {
                 if (loadedModules[i] != NULL)
-                    FreeLibrary(loadedModules[i]);
+                    FreeLibrary(loadedModules[i]); // untracked, as loaded above
             }
             HeapFree(GetProcessHeap(), 0, loadedModules);
         }

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 // ****************************************************************************
 // CONSTANTS
 // ****************************************************************************
@@ -121,7 +123,7 @@ enum CFTPProxyServerType;
 class CSocket
 {
 public:
-    static CRITICAL_SECTION NextSocketUIDCritSect; // critical section for the counter (sockets are created in different threads)
+    static CSalLock NextSocketUIDCritSect; // critical section for the counter (sockets are created in different threads)
 
 private:
     static int NextSocketUID; // global counter for socket objects
@@ -129,7 +131,7 @@ private:
 protected:
     // critical section for accessing the object's data
     // WARNING: this section must not nest into SocketsThread->CritSect (SocketsThread methods must not be called)
-    CRITICAL_SECTION SocketCritSect;
+    CSalLock SocketCritSect;
 
     int UID; // unique number of this object (it is not moved in SwapSockets())
 
@@ -531,7 +533,7 @@ struct CPostMsgData // data for WM_APP_SOCKET_POSTMSG
 class CSocketsThread : public CThread
 {
 protected:
-    CRITICAL_SECTION CritSect; // critical section for accessing the object's data
+    CSalLock CritSect; // critical section for accessing the object's data
     HANDLE RunningEvent;       // signaled only after the message loop in the thread starts
     HANDLE CanEndThread;       // signaled only after IsRunning() is called - the main thread has already read 'Running'
     BOOL Running;              // TRUE after the message loop in the thread starts successfully (otherwise it reports an error)
@@ -562,8 +564,8 @@ public:
     // returns the handle of the invisible window (window for receiving socket messages)
     HWND GetHiddenWindow() const { return HWindow; }
 
-    void LockSocketsThread() { HANDLES(EnterCriticalSection(&CritSect)); }
-    void UnlockSocketsThread() { HANDLES(LeaveCriticalSection(&CritSect)); }
+    void LockSocketsThread() { CritSect.Enter(); }
+    void UnlockSocketsThread() { CritSect.Leave(); }
 
     // called by the main thread - waits until it is clear whether the thread started, then returns TRUE
     // for successful execution or FALSE on error

@@ -1,0 +1,51 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Visor de ejecutable portátil", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Imposible abrir el fichero %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Ha fallado la creación de un fichero temporal.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Ha sucedido una excepción.\n\nFichero visto: %s\n\nSi cree que el fichero visto no está corrupto, abra una incidencia en https://github.com/0xeb/sally/issues y adjunte este fichero.\nLo reproduciremos y corregiremos el fallo. ¡Gracias por su cooperación!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Presenta información sobre ficheros ejecutables portátiles como EXE, DLL, etc.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "No se encontró sección de ejecutable portátil en la configuración del plugin.\nUse menú Opciones > Configuración del plugin > Visor de ejecutable portátil\nen la ventana principal de Sally para configurar secciones visibles.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Paleta de comandos", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Añadir", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Quitar", "translated": true},
+    "IDS_ACTION_UP": {"text": "Mover a&rriba", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "Mover aba&jo", "translated": true},
+    "IDS_ACTION_RESET": {"text": "R&einiciar", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Configuración del visor de ejecutable portátil",
+      "translated": true,
+      "size": [352, 154],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Secciones disponi&bles:", "translated": true, "rect": [7, 7, 76, 8]},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Añadir ->", "translated": true, "rect": [119, 17, 53, 14]},
+        "IDC_REMOVE": {"text": "<- &Quitar", "translated": true, "rect": [119, 35, 53, 14]},
+        "IDC_STATIC_2": {"text": "Secciones &visibles:", "translated": true, "rect": [179, 7, 63, 8]},
+        "IDC_SELECTEDLB": {"text": "", "translated": true, "rect": [179, 17, 105, 130]},
+        "IDC_UP": {"text": "Mover a&rriba", "translated": true, "rect": [292, 17, 53, 14]},
+        "IDC_DOWN": {"text": "Mover aba&jo", "translated": true, "rect": [292, 35, 53, 14]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [292, 97, 53, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [292, 115, 53, 14]},
+        "IDC_RESET": {"text": "R&einiciar", "translated": true, "rect": [292, 133, 53, 14]}
+      }
+    }
+  }
+}

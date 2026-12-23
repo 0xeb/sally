@@ -1,57 +1,27 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Utf8CaseFold - LENGTH-PRESERVING case folding for UTF-8 BYTE engines.
-//
-// Sally has two byte-oriented search engines that predate the Unicode migration:
-// the Spencer regexp core (common/regexp.cpp) and BMSearch. Both fold case with a
-// 256-entry table, which was correct while every subject byte was a single ACP
-// character and is actively wrong once the subject is UTF-8: the table rewrites
-// lead bytes (on CP-1252 it maps 0xC3 to 0xE3), so case-insensitive matching both
-// MISSES real matches and INVENTS false ones across unrelated scripts.
-//
-// CaseFolding.h is the right tool for wide text, but its fold is explicitly NOT
-// length-preserving, so it cannot be used where an engine reports offsets into the
-// caller's buffer. This header provides the other half: a fold that is guaranteed
-// to preserve byte length, which is what lets an engine run over a folded copy while
-// every offset it reports still indexes the original.
-//
-// Promoted from src/plugins/renamer/renamer_case_fold.h, which now aliases it, so
-// the renamer and the core engines share one implementation.
-
 #pragma once
 
 #include <string>
 #include <string_view>
 
-#include <windows.h>
+#include "../SalWinTypes.h"
+
+#include "../SalText.h"
 
 namespace sally::text
 {
 
-// These helpers restore case-insensitive matching for non-ASCII letters by folding the
-// text up front, so a byte engine can keep running over bytes. The fold is
-// LENGTH-PRESERVING: a code point whose lowercase form would not occupy the same number
-// of UTF-8 bytes is left exactly as it was. That guarantee is what makes the technique
-// safe - an engine can run over the folded copy while every offset it reports (match
-// starts, ends, captured sub-expressions) still indexes the original buffer, so
-// replacement output is never lowercased.
 enum class FoldScope
 {
-    // Fold every code point. For BMSearch, which then searches case-sensitively.
     All,
-    // Fold only code points >= 0x80. For the regexp engine, whose syntax is entirely
-    // ASCII: folding ASCII here would rewrite \W into \w and \S into \s. ASCII case
-    // insensitivity stays with the engine (the renamer's RE_CASELES table, or the
-    // plain A-Z fold common/regexp.cpp applies alongside this call).
     NonAsciiOnly,
 };
 
 namespace detail
 {
 
-// Decodes one UTF-8 sequence. Returns the number of bytes consumed, or 0 for anything
-// malformed - the caller then copies the single byte through untouched.
 inline std::size_t DecodeUtf8(std::string_view text, std::size_t at, char32_t& code)
 {
     const auto byteAt = [&](std::size_t i) -> unsigned
@@ -93,8 +63,6 @@ inline std::size_t DecodeUtf8(std::string_view text, std::size_t at, char32_t& c
         value = (value << 6) | (continuation & 0x3F);
     }
 
-    // Reject overlong forms and surrogates so a folded copy can never be longer or
-    // shorter than what we consumed.
     if ((length == 2 && value < 0x80) || (length == 3 && value < 0x800) ||
         (length == 4 && value < 0x10000) || value > 0x10FFFF ||
         (value >= 0xD800 && value <= 0xDFFF))
@@ -148,7 +116,7 @@ inline char32_t LowerCodePoint(char32_t code)
         count = 2;
     }
 
-    ::CharLowerBuffW(units, static_cast<DWORD>(count));
+    SalCharLowerBuff(units, static_cast<DWORD>(count));
 
     if (count == 1)
         return static_cast<char32_t>(units[0]);
@@ -156,7 +124,7 @@ inline char32_t LowerCodePoint(char32_t code)
            (static_cast<char32_t>(units[1]) - 0xDC00);
 }
 
-} // namespace detail
+}
 
 inline std::string FoldUtf8Preserving(std::string_view text, FoldScope scope)
 {
@@ -188,11 +156,11 @@ inline std::string FoldUtf8Preserving(std::string_view text, FoldScope scope)
         if (produced == consumed)
             folded.append(encoded, produced);
         else
-            folded.append(text, at, consumed); // keep offsets aligned - see FoldScope
+            folded.append(text, at, consumed);
         at += consumed;
     }
 
     return folded;
 }
 
-} // namespace sally::text
+}

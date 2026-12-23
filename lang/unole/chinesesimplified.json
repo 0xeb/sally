@@ -1,0 +1,33 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\unole.atp",
+    "textVersion": "3.34",
+    "version": "3,3,4,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "内存不足。", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "无法打开复合文件 %s。\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "无法获取内存分配器。\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "无法写入文件。\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "无法创建文件 %s。\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "无法打开流 %s。\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "无法读取文件。\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "发生未知错误。", "translated": true},
+    "IDS_LIST": {"text": "无法添加压缩包项到文件列表。", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "正在解压复合文件", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "正在解压...", "translated": true},
+    "IDS_EXTRACTING": {"text": "正在解压: ", "translated": true},
+    "IDS_EXPIRE": {"text": "抱歉，插件已经过期。请访问我们的网站获取新版本。", "translated": true},
+    "IDS_ERROR": {"text": "错误", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览并解压 OLE 复合文件。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true}
+  }
+}

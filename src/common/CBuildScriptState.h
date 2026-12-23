@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "common/SalTime.h"
+
 #include <vector>
 
 #include <windows.h>
@@ -82,6 +84,6 @@ struct CBuildScriptState
         ConfirmCopyLinkContentAll = FALSE;
         ConfirmCopyLinkContentSkipAll = FALSE;
         SelfOpReject = ESelfOpReject::None;
-        LastTickCount = GetTickCount();
+        LastTickCount = SalGetTickCount();
     }
 };

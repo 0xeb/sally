@@ -1,0 +1,51 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Réseau", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Permet l'accès aux ordinateurs du réseau.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Commentaire", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> objet{|1|s} sélectionné(s)", "translated": true},
+    "IDS_MENUITEM": {"text": "Réseau", "translated": true},
+    "IDS_REFRESHING": {"text": "Analyse du réseau en cours…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "Le réseau est indisponible.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 sur %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Ordinateur local", "translated": true},
+    "IDS_TSHOST": {"text": "Ordinateur hôte", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Disques de %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Configuration de réseau",
+      "translated": true,
+      "size": [240, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "Montrer les &partages administratifs", "translated": true, "rect": [7, 7, 129, 10]},
+        "IDC_HIDESYSSHARES": {
+          "text": "Montrer les partages administratifs comme éléments &cachés",
+          "translated": true,
+          "rect": [13, 22, 213, 10]
+        },
+        "IDC_NETSHORTCUTS": {
+          "text": "Montrer les éléments de Mes &Favoris Réseau de premier niveau",
+          "translated": true,
+          "rect": [7, 37, 225, 10]
+        },
+        "IDC_SHOWWORKGRP": {"text": "Montrer les &ordinateurs de premier niveau du réseau", "translated": true, "rect": [7, 52, 190, 10]},
+        "IDC_SHOWTSC": {"text": "Montrer les &disques connectés via le Bureau distant", "translated": true, "rect": [7, 67, 184, 10]},
+        "IDC_PRELOAD": {"text": "&Analyser le réseau au lancement de Sally", "translated": true, "rect": [7, 82, 174, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 226, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [40, 106, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [95, 106, 50, 14]},
+        "IDHELP": {"text": "Aide", "translated": true, "rect": [150, 106, 50, 14]}
+      }
+    }
+  }
+}

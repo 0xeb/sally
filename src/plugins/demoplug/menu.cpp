@@ -630,12 +630,12 @@ CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* sa
                 else         // execution - advance the progress
                 {
                     salamander->ProgressDialogAddText(file->Name, FALSE);
-                    Sleep(500); // simulate some work
+                    SalSleep(500); // simulate some work
                     if (!salamander->ProgressAddSize(1, FALSE))
                     {
                         salamander->ProgressDialogAddText(L"canceling operation, please wait...", FALSE);
                         salamander->ProgressEnableCancel(FALSE);
-                        Sleep(1000); // simulate the cleanup work
+                        SalSleep(1000); // simulate the cleanup work
                         ret = FALSE; // Cancel -> keep the items selected
                         break;       // abort the action
                     }
@@ -648,7 +648,7 @@ CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstract* sa
 
             if (stage == 1) // execution phase
             {
-                Sleep(500); // simulate some work
+                SalSleep(500); // simulate some work
                 salamander->CloseProgressDialog();
             }
         }

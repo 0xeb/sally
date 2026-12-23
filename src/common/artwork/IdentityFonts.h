@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <algorithm>
 #include <windows.h>
 
 namespace Sally::Artwork
 {
-// The caller owns each returned font. Creation is independent of window/profile
-// state; a GDI handle belongs to the process that created it.
 inline HFONT CreateIdentityFont(int pixels, const wchar_t* face, bool bold = false)
 {
     LOGFONTW description = {};
@@ -48,7 +47,6 @@ inline HFONT CreateIdentityLinkFont(HFONT body)
     if (dc) ReleaseDC(NULL, dc);
     return font;
 }
-// Return an owned smaller font only when the complete translated line needs it.
 inline HFONT FitIdentityLine(HDC dc, HFONT source, const wchar_t* text, int width)
 {
     LOGFONTW description = {};
@@ -72,4 +70,4 @@ inline HFONT FitIdentityLine(HDC dc, HFONT source, const wchar_t* text, int widt
     } while (measured.cx > width && --pixels > 0);
     return fitted;
 }
-} // namespace Sally::Artwork
+}

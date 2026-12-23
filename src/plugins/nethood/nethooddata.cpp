@@ -314,8 +314,9 @@ void CNethoodPluginDataInterface::AddDescriptionColumn(
         0,
     };
 
-    LoadStringW(GetLangInstance(), IDS_COLUMN_COMMENTS, column.Name,
-                COUNTOF(column.Name));
+    std::wstring columnName; // truncated to the frozen SDK column buffer, as LoadStringW did
+    gModuleLoader->LoadStringResource(GetLangInstance(), IDS_COLUMN_COMMENTS, columnName);
+    lstrcpynW(column.Name, columnName.c_str(), COUNTOF(column.Name));
     column.GetText = &CNethoodPluginDataInterface::GetCommentColumnText;
     column.LeftAlignment = TRUE;
     column.CustomData = ColumnDataComment;
@@ -374,7 +375,7 @@ int WINAPI CNethoodPluginDataInterface::GetSimpleIconIndex()
             {
                 /* The path starts with a drive letter. */
                 wchar_t szRoot[4] = {*pszPath, L':', L'\\', L'\0'};
-                if (GetDriveTypeW(szRoot) != DRIVE_REMOTE)
+                if (gFileSystem->QueryDriveType(szRoot) != DRIVE_REMOTE)
                 {
                     iIcon = CNethoodIcons::IconSimpleDirectory;
                 }

@@ -8,9 +8,9 @@
 #include "../fileio.h"
 #include "lzh.h"
 
-#include "..\tar.rh"
-#include "..\tar.rh2"
-#include "..\lang\lang.rh"
+#include "../tar.rh"
+#include "../tar.rh2"
+#include "../lang/lang.rh"
 
 // class constructor
 CLZH::CLZH(const wchar_t* filename, HANDLE file, unsigned char* buffer, unsigned long read) : CZippedFile(filename, file, buffer, 0, read, CQuadWord(0, 0))

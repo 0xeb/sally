@@ -14,15 +14,15 @@
 
 #include "unchm.rh"
 #include "unchm.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 static std::wstring FormatLocaleTime(const SYSTEMTIME& time)
 {
-    const int required = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
+    const int required = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
     if (required > 0)
     {
         std::wstring value(static_cast<size_t>(required), L'\0');
-        const int written = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL,
+        const int written = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL,
                                            value.data(), required);
         if (written > 0)
         {
@@ -36,12 +36,12 @@ static std::wstring FormatLocaleTime(const SYSTEMTIME& time)
 
 static std::wstring FormatLocaleDate(const SYSTEMTIME& time)
 {
-    const int required = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
+    const int required = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
                                         NULL, NULL, 0);
     if (required > 0)
     {
         std::wstring value(static_cast<size_t>(required), L'\0');
-        const int written = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
+        const int written = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
                                            NULL, value.data(), required);
         if (written > 0)
         {
@@ -58,8 +58,8 @@ std::wstring GetInfo(const FILETIME* lastWrite, CQuadWord size)
 
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatLocaleDate(st);
     const std::wstring time = FormatLocaleTime(st);
@@ -75,8 +75,8 @@ BOOL SafeWriteFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToWrite, DWORD* pn
     {
         DWORD written = 0;
         const DWORD remaining = nBytesToWrite - *pnBytesWritten;
-        const BOOL success = WriteFile(hFile, static_cast<BYTE*>(lpBuffer) + *pnBytesWritten,
-                                       remaining, &written, NULL);
+        const BOOL success = gFileSystem->WriteToHandle(hFile, static_cast<BYTE*>(lpBuffer) + *pnBytesWritten,
+                                                        remaining, &written).success ? TRUE : FALSE;
         if (success && written != 0 && written <= remaining)
         {
             *pnBytesWritten += written;
@@ -128,16 +128,20 @@ BOOL CCHMFile::Open(const wchar_t* fileName, BOOL quiet /* = FALSE*/)
     if (!SPLGetModuleFileNameOwned(DLLInstance, dllPath) ||
         !SPLCutDirectoryOwned(SalamanderGeneral, dllPath))
         return Error(fileName, GetLastError(), quiet);
+#ifdef _WIN32
     SPLSalPathAppendOwned(dllPath, L"chmlib.dll");
-    ChmLibrary = LoadLibraryW(dllPath.c_str());
+#else
+    SPLSalPathAppendOwned(dllPath, L"chmlib.so"); // CHMLIB's POSIX build beside the plugin
+#endif
+    ChmLibrary = gModuleLoader->Load(dllPath.c_str());
     if (ChmLibrary == NULL)
         return Error(dllPath.c_str(), GetLastError(), quiet);
 
     SalamanderDebug->AddModuleWithPossibleMemoryLeaks(dllPath.c_str());
-    ChmOpen = (CHM_OPEN_PROC)GetProcAddress(ChmLibrary, "chm_open_w");
-    ChmClose = (CHM_CLOSE_PROC)GetProcAddress(ChmLibrary, "chm_close");
-    ChmEnumerate = (CHM_ENUMERATE_PROC)GetProcAddress(ChmLibrary, "chm_enumerate");
-    ChmRetrieveObject = (CHM_RETRIEVE_OBJECT_PROC)GetProcAddress(ChmLibrary, "chm_retrieve_object");
+    ChmOpen = (CHM_OPEN_PROC)gModuleLoader->GetSymbol(ChmLibrary, "chm_open_w");
+    ChmClose = (CHM_CLOSE_PROC)gModuleLoader->GetSymbol(ChmLibrary, "chm_close");
+    ChmEnumerate = (CHM_ENUMERATE_PROC)gModuleLoader->GetSymbol(ChmLibrary, "chm_enumerate");
+    ChmRetrieveObject = (CHM_RETRIEVE_OBJECT_PROC)gModuleLoader->GetSymbol(ChmLibrary, "chm_retrieve_object");
     if (ChmOpen == NULL || ChmClose == NULL || ChmEnumerate == NULL || ChmRetrieveObject == NULL)
     {
         Close();
@@ -145,14 +149,18 @@ BOOL CCHMFile::Open(const wchar_t* fileName, BOOL quiet /* = FALSE*/)
     }
 
     // Get last write before opening the archive through chmlib.
-    HANDLE hCHM = CreateFileW(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE hCHM = gFileSystem->CreateFile(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hCHM != INVALID_HANDLE_VALUE)
     {
-        GetFileTime(hCHM, NULL, NULL, &FileTime);
-        CloseHandle(hCHM);
+        gFileSystem->GetHandleFileTime(hCHM, NULL, NULL, &FileTime);
+        gFileSystem->CloseFileHandle(hCHM);
     }
     else
-        GetSystemTimeAsFileTime(&FileTime);
+    {
+        SYSTEMTIME st;
+        SalGetLocalTime(&st);
+        SalSystemTimeToFileTime(&st, &FileTime);
+    }
     CHM = ChmOpen(fileName);
     if (CHM == NULL)
     {
@@ -177,7 +185,7 @@ BOOL CCHMFile::Close()
     ChmRetrieveObject = NULL;
     if (ChmLibrary != NULL)
     {
-        FreeLibrary(ChmLibrary);
+        gModuleLoader->Free(ChmLibrary);
         ChmLibrary = NULL;
     }
     FileName.clear();
@@ -344,7 +352,7 @@ int CCHMFile::ExtractObject(CSalamanderForOperationsAbstract* salamander, const 
     if (file == INVALID_HANDLE_VALUE)
         return UNPACK_CANCEL;
 
-    SetFileTime(file, &ft, &ft, &ft);
+    gFileSystem->SetHandleFileTime(file, &ft, &ft, &ft);
     BOOL whole = TRUE;
 
     BOOL ret = UNPACK_OK;
@@ -414,7 +422,7 @@ int CCHMFile::ExtractObject(CSalamanderForOperationsAbstract* salamander, const 
 
     delete[] buffer;
 
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 
     if (!whole)
     {
@@ -424,12 +432,12 @@ int CCHMFile::ExtractObject(CSalamanderForOperationsAbstract* salamander, const 
         // because it is created with the read-only attribute, we must clear the R attribute
         // to allow the file to be deleted
         attrs &= ~FILE_ATTRIBUTE_READONLY;
-        if (!SetFileAttributesW(name.c_str(), attrs))
+        if (!gFileSystem->SetFileAttributes(name.c_str(), attrs).success)
             Error(SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_CANT_SET_ATTRS).c_str(), GetLastError());
 
         // the user canceled the operation
         // delete the incomplete file afterwards
-        if (!DeleteFileW(name.c_str()))
+        if (!gFileSystem->DeleteFile(name.c_str()).success)
             Error(SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_CANT_DELETE_TEMP_FILE).c_str(), GetLastError());
     }
 

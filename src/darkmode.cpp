@@ -14,6 +14,11 @@
 #include <vssym32.h>
 
 #include <vector>
+#include "common/ui/MainFramePalette.h"
+#include "common/ui/CommandLineSpec.h"
+#include "common/ui/ToolTipSpec.h"
+#include "common/ui/DialogPalette.h"
+#include "common/ui/DarkCheckRadioLayout.h"
 
 // Imported, not looked up at run time: a pointer taken from a dwmapi.dll that Sally did not
 // load itself dangles once another module (an injected shell mod) unloads it, and the next
@@ -42,20 +47,25 @@ const DWORD DWMWA_BORDER_COLOR = 34;
 const DWORD DWMWA_CAPTION_COLOR = 35;
 const DWORD DWMWA_TEXT_COLOR = 36;
 const COLORREF DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
-const COLORREF MAINFRAME_DARK_FILL = RGB(45, 45, 48);
-const COLORREF MAINFRAME_DARK_LINE_DARK = RGB(28, 28, 28);
-const COLORREF MAINFRAME_DARK_LINE_LIGHT = RGB(62, 62, 66);
-const COLORREF MAINFRAME_DARK_BORDER = RGB(70, 70, 70);
-const COLORREF DIALOG_DARK_BG = RGB(45, 45, 48);
-const COLORREF DIALOG_DARK_TEXT = RGB(232, 232, 232);
-const COLORREF DIALOG_DARK_INPUT_BG = RGB(30, 30, 30);
-const COLORREF DIALOG_DARK_INPUT_TEXT = RGB(245, 245, 245);
-const COLORREF DIALOG_DARK_DISABLED_TEXT = RGB(160, 160, 160);
-const COLORREF DIALOG_DARK_HIGHLIGHT = RGB(0, 120, 215);
-const COLORREF DIALOG_DARK_INACTIVE_SELECTION = RGB(75, 75, 78);
-const COLORREF DIALOG_DARK_TOOLTIP_BG = RGB(43, 43, 43);
-const COLORREF DIALOG_DARK_FRAME = RGB(62, 62, 66);
-const COLORREF DIALOG_DARK_SUBTLE_LINE = RGB(55, 55, 58);
+// One definition of the main-frame dark colours, shared with the Qt frontend.
+#define SAL_RGB_TO_COLORREF(c) RGB((c).R, (c).G, (c).B)
+const COLORREF MAINFRAME_DARK_FILL = SAL_RGB_TO_COLORREF(MainFrameDarkPalette.Fill);
+const COLORREF MAINFRAME_DARK_LINE_DARK = SAL_RGB_TO_COLORREF(MainFrameDarkPalette.LineDark);
+const COLORREF MAINFRAME_DARK_LINE_LIGHT = SAL_RGB_TO_COLORREF(MainFrameDarkPalette.LineLight);
+const COLORREF MAINFRAME_DARK_BORDER = SAL_RGB_TO_COLORREF(MainFrameDarkPalette.Border);
+const COLORREF DIALOG_DARK_BG = SAL_RGB_TO_COLORREF(DialogDarkBackground); // common/ui/DialogPalette.h
+const COLORREF DIALOG_DARK_TEXT = SAL_RGB_TO_COLORREF(DialogDarkText);
+const COLORREF DIALOG_DARK_INPUT_BG = SAL_RGB_TO_COLORREF(DarkInputBackground);
+const COLORREF DIALOG_DARK_INPUT_TEXT = SAL_RGB_TO_COLORREF(DarkInputText);
+const COLORREF DIALOG_DARK_DISABLED_TEXT = SAL_RGB_TO_COLORREF(DialogDarkDisabledText);
+const COLORREF DIALOG_DARK_HIGHLIGHT = SAL_RGB_TO_COLORREF(DialogDarkHighlight);
+const COLORREF DIALOG_DARK_INACTIVE_SELECTION = SAL_RGB_TO_COLORREF(DialogDarkInactiveSelection);
+const COLORREF DIALOG_DARK_TOOLTIP_BG = SAL_RGB_TO_COLORREF(ToolTipDarkBackground); // common/ui/ToolTipSpec.h
+static_assert(ToolTipDarkText.R == DarkInputText.R && ToolTipDarkText.G == DarkInputText.G &&
+                  ToolTipDarkText.B == DarkInputText.B,
+              "the shared tooltip text is the inputs' dark text");
+const COLORREF DIALOG_DARK_FRAME = SAL_RGB_TO_COLORREF(DarkDialogFrame);
+const COLORREF DIALOG_DARK_SUBTLE_LINE = SAL_RGB_TO_COLORREF(DialogDarkSubtleLine);
 const wchar_t* IMMERSIVE_COLOR_SET_PARAM = L"ImmersiveColorSet";
 const wchar_t* WINDOWS_THEME_ELEMENT_PARAM = L"WindowsThemeElement";
 const wchar_t* LIGHT_SURFACE_PROP = L"SallyLightSurface";
@@ -686,17 +696,16 @@ void ApplyWindowTheme(HWND hwnd, BOOL useDark, LPCWSTR lightTheme = NULL)
 // combos: it fills the client, draws the button, the separator and the arrow, then the frame,
 // and returns without calling the default handler at all. This is that painter, generalised.
 // Colours match Find's so the two look identical.
-const COLORREF DARK_COMBO_LINE = RGB(55, 55, 58);
-const COLORREF DARK_COMBO_BUTTON = RGB(52, 52, 56);
+const COLORREF DARK_COMBO_LINE = SAL_RGB_TO_COLORREF(DarkComboLine);
+const COLORREF DARK_COMBO_BUTTON = SAL_RGB_TO_COLORREF(DarkComboButton);
 
 void DrawComboArrow(HDC hdc, const RECT* rect, COLORREF color)
 {
-    int centerX = (rect->left + rect->right) / 2;
-    int centerY = (rect->top + rect->bottom) / 2;
+    const DarkComboArrowPoints points = DarkComboArrow({rect->left, rect->top, rect->right, rect->bottom});
     POINT arrow[3] = {
-        {centerX - 3, centerY - 1},
-        {centerX + 4, centerY - 1},
-        {centerX, centerY + 3},
+        {points.x[0], points.y[0]},
+        {points.x[1], points.y[1]},
+        {points.x[2], points.y[2]},
     };
 
     HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(DC_PEN));
@@ -755,12 +764,8 @@ BOOL PaintDarkComboClient(HWND hwnd, HDC paintDC)
 
     FillRectSolid(paintDC, &client, colors.InputBackground);
 
-    int buttonWidth = max(GetSystemMetrics(SM_CXVSCROLL), client.bottom - client.top);
-    RECT button = client;
-    button.left = max(client.left + 1, client.right - buttonWidth - 1);
-    button.top = client.top + 1;
-    button.right = client.right - 1;
-    button.bottom = client.bottom - 1;
+    const CommandLineRect buttonRect = DarkComboButtonRect(client.right, client.bottom, GetSystemMetrics(SM_CXVSCROLL));
+    RECT button = {buttonRect.left, buttonRect.top, buttonRect.right, buttonRect.bottom};
     if (button.right > button.left && button.bottom > button.top)
     {
         FillRectSolid(paintDC, &button, DARK_COMBO_BUTTON);
@@ -1374,7 +1379,7 @@ void DarkMode_ApplyTitleBar(HWND hwnd)
 void DarkMode_ApplyToThreadTopLevelWindows(DWORD threadId)
 {
     if (threadId == 0)
-        threadId = GetCurrentThreadId();
+        threadId = SalGetCurrentThreadId();
 
     EnumThreadWindows(threadId, ApplyThreadWindowProc, 0);
 }

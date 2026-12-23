@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 #include "dumpmem.h"
 #include "array2.h"
 
-#include "..\dll\pakiface.h"
+#include "../dll/pakiface.h"
 #include "pak.rh"
 #include "pak.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "pak.h"
 #include "pak_text.h"
 
@@ -86,7 +87,7 @@ BOOL CPluginInterfaceForArchiver::MakeFileList3(TIndirectArray2<CFileInfo>& file
                 file = INVALID_HANDLE_VALUE;
                 while (file == INVALID_HANDLE_VALUE && !skip)
                 {
-                    file = CreateFileW(sourName.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                    file = gFileSystem->CreateFile(sourName.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
                     if (file != INVALID_HANDLE_VALUE)
                         break;
@@ -111,8 +112,8 @@ BOOL CPluginInterfaceForArchiver::MakeFileList3(TIndirectArray2<CFileInfo>& file
                 }
                 if (skip)
                     continue;
-                GetFileTime(file, NULL, NULL, &ft);
-                CloseHandle(file);
+                gFileSystem->GetHandleFileTime(file, NULL, NULL, &ft);
+                gFileSystem->CloseFileHandle(file);
                 const std::wstring data2 = GetInfo(&ft, (unsigned)nextSize.Value);
                 // CONFIRM FILE OVERWRITE: filename1+filedata1+filename2+filedata2, buttons yes/all/skip/skip all/cancel
                 switch (SalamanderGeneral->DialogOverwrite(SalamanderGeneral->GetMsgBoxParent(), BUTTONS_YESALLSKIPCANCEL, name1.c_str(), data1.c_str(), sourName.c_str(), data2.c_str()))
@@ -209,7 +210,7 @@ BOOL CPluginInterfaceForArchiver::AddFiles(TIndirectArray2<CFileInfo>& files, un
         IOFile = INVALID_HANDLE_VALUE;
         while (IOFile == INVALID_HANDLE_VALUE)
         {
-            IOFile = CreateFileW(f->Name.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+            IOFile = gFileSystem->CreateFile(f->Name.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
             if (IOFile != INVALID_HANDLE_VALUE)
                 break;
@@ -241,7 +242,7 @@ BOOL CPluginInterfaceForArchiver::AddFiles(TIndirectArray2<CFileInfo>& files, un
             std::string pakName;
             if (f->Name.compare(0, wcslen(sourPath), sourPath) != 0)
             {
-                CloseHandle(IOFile);
+                gFileSystem->CloseFileHandle(IOFile);
                 return FALSE;
             }
             std::wstring rootW = f->Name.substr(wcslen(sourPath));
@@ -249,12 +250,12 @@ BOOL CPluginInterfaceForArchiver::AddFiles(TIndirectArray2<CFileInfo>& files, un
                 rootW.erase(0, 1);
             if (JoinPakEntryName(archiveRoot, rootW, pakName) != PakTextStatus::Success)
             {
-                CloseHandle(IOFile);
+                gFileSystem->CloseFileHandle(IOFile);
                 return FALSE;
             }
             ret = PakIFace->AddFile(pakName.c_str(), f->Size);
         }
-        CloseHandle(IOFile);
+        gFileSystem->CloseFileHandle(IOFile);
         if (!ret && Abort)
             return FALSE;
         f->Status = STATUS_OK;
@@ -312,12 +313,12 @@ void CPluginInterfaceForArchiver::DeleteSourceFiles(TIndirectArray2<CFileInfo>& 
         if (f->Status == STATUS_OK)
         {
             SalamanderGeneral->ClearReadOnlyAttr(f->Name.c_str());
-            DeleteFileW(f->Name.c_str());
+            gFileSystem->DeleteFile(f->Name.c_str());
             path = f->Name;
             while (ComputeDirDepth(path.c_str()) > sourceDepth + 1)
             {
                 SPLCutDirectoryOwned(SalamanderGeneral, path);
-                if (!RemoveDirectoryW(path.c_str()))
+                if (!gFileSystem->RemoveDirectory(path.c_str()).success)
                     break;
             }
         }
@@ -422,7 +423,7 @@ BOOL CPluginInterfaceForArchiver::DeleteFiles(std::string_view archiveRoot, SalE
         while (!file.empty())
         {
             if (file.size() >= nextFull.size() &&
-                CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, nextFull.c_str(), len, file.c_str(), len) == CSTR_EQUAL &&
+                SalCompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE, nextFull.c_str(), len, file.c_str(), len) == CSTR_EQUAL &&
                 (file[len] == 0 || file[len] == '\\'))
             {
                 if (!PakIFace->MarkForDelete())
@@ -527,11 +528,13 @@ BOOL CPakCallbacks::Read(void* buffer, DWORD size)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(Plugin->IOFile, 0, NULL, FILE_CURRENT);
-        if (pos != 0xFFFFFFFF)
+        uint64_t pos64 = 0;
+        const FileResult tell = gFileSystem->SeekHandle(Plugin->IOFile, 0, FILE_CURRENT, &pos64);
+        pos = (DWORD)pos64;
+        if (tell.success)
             break;
         const std::wstring message = LangStr(IDS_UNABLEGETFIELPOS) +
-                                     SPLGetErrorTextOwned(SalamanderGeneral, GetLastError());
+                                     SPLGetErrorTextOwned(SalamanderGeneral, tell.errorCode);
         if (Plugin->Silent & SF_IOERRORS)
         {
             Plugin->Abort = FALSE;
@@ -552,7 +555,7 @@ BOOL CPakCallbacks::Read(void* buffer, DWORD size)
     DWORD read;
     while (1)
     {
-        if (ReadFile(Plugin->IOFile, buffer, size, &read, NULL) && size == read)
+        if (gFileSystem->ReadFromHandle(Plugin->IOFile, buffer, size, &read).success && size == read)
             return TRUE;
         const std::wstring message = LangStr(IDS_UNABLEREAD) +
                                      SPLGetErrorTextOwned(SalamanderGeneral, GetLastError());
@@ -664,8 +667,7 @@ BOOL CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperationsAbstrac
         {
             COptDlgData dlgData;
             InterfaceForArchiver.PakIFace->GetOptimizedState(&dlgData.PakSize, &dlgData.ValData);
-            if (DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_OPTIMIZE), parent,
-                               OptimizeDlgProc, (LPARAM)&dlgData) == IDOK)
+            if (SalDialogBoxParam(HLanguage, IDD_OPTIMIZE, parent, OptimizeDlgProc, (LPARAM)&dlgData) == IDOK)
             {
                 unsigned progress;
                 if (InterfaceForArchiver.PakIFace->InitOptimalization(&progress))

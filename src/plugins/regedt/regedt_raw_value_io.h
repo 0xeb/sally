@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <windows.h>
 #include <cstdlib>
@@ -20,8 +21,6 @@ namespace sally::regedt
         return error == ERROR_SUCCESS;
     }
 
-    // Commit the replacement only after an exact successful read. Failure must
-    // leave the previous registry payload, size and allocation authoritative.
     inline bool ReadRawValue(HANDLE file, DWORD size, BYTE*& data, DWORD& dataSize, DWORD& allocated, DWORD& error,
                              decltype(&::ReadFile) read = ::ReadFile)
     {
@@ -49,4 +48,4 @@ namespace sally::regedt
         error = ERROR_SUCCESS;
         return true;
     }
-} // namespace sally::regedt
+}

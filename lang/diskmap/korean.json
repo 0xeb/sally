@@ -1,0 +1,125 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGIN_DESCRIPTION": {"text": "디스크에 있는 파일의 트리맵을 표시합니다.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "Sally DiskMap 플러그인 정보", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "DiskMap 표시(&D)", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "DiskMap을 닫으시겠습니까?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "이 메시지를 다시 표시하지 않고 확인 없이 DiskMap 닫기", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "파일을 검색하는 중...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...중단하려면 Esc 키를 누르십시오", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "크기:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "파일:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "폴더:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "파일 검색이 취소되었습니다...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...보기를 새로 고치려면 Ctrl+R을 누르십시오", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "로그", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "유형", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "내용", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "파일 또는 디렉터리", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "정보", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "경고", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "오류", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "패널에서 포커스(&F)", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "확대(&I)", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "축소(&O)", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "패널에서 열기(&O)", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "디렉터리 변경(&D)", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "만든 날짜:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "수정한 날짜:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "액세스한 날짜:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "데이터 크기:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "실제 크기:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "디스크 할당 크기:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "파일:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "폴더:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "바이트", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "바이트", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "바이트", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "표시할 내용이 없습니다...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...이 폴더에는 표시할 파일이 없습니다", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "열기(&E)", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "파일 관리자에서 보기(&M)", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Finder에서 보기(&R)", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "경로 복사(&P)", "translated": true},
+    "4000": {"text": "파일 열기", "translated": true},
+    "4001": {"text": "패널에서 포커스", "translated": true},
+    "4002": {"text": "중단", "translated": true},
+    "4003": {"text": "새로 고침", "translated": true},
+    "4004": {"text": "닫기", "translated": true},
+    "4005": {"text": "확대", "translated": true},
+    "4006": {"text": "축소", "translated": true},
+    "4007": {"text": "확대 해제", "translated": true},
+    "4008": {"text": "로그 창...", "translated": true},
+    "4009": {"text": "정보...", "translated": true},
+    "4010": {"text": "Esc로 닫을 때 확인", "translated": true},
+    "4011": {"text": "폴더 강조 표시", "translated": true},
+    "4012": {"text": "도구 설명 표시", "translated": true},
+    "4013": {"text": "도구 설명 경로 형식：절대 경로", "translated": true},
+    "4014": {"text": "도구 설명 경로 형식：상대 경로", "translated": true},
+    "4015": {"text": "도구 설명 경로 형식：파일 이름", "translated": true},
+    "4016": {"text": "패널에서 열기", "translated": true},
+    "4017": {"text": "디렉터리 변경", "translated": true},
+    "4090": {"text": "명령 팔레트", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "파일(&F)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "파일 열기(&O)", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "패널에서 포커스(&F)\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "중단(&A)\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "새로 고침(&R)\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "닫기(&C)\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "보기(&V)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "확대(&I)\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "축소(&O)\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "확대 해제(&U)\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "로그 창(&L)...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "옵션(&O)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "폴더 강조 표시(&H)", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "도구 설명 표시(&D)\tCtrl+D", "translated": true},
+            {
+              "text": "도구 설명 경로 형식(&F)",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "파일 이름(&F)", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "상대 경로(&R)", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "절대 경로(&A)", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "Esc로 닫을 때 확인(&C)", "translated": true}
+          ]
+        },
+        {
+          "text": "도움말(&H)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "정보(&A)...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

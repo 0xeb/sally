@@ -253,5 +253,5 @@ public:
         return OLE_E_ADVISENOTSUPPORTED;
     }
 };
-} // namespace clipboard
-} // namespace sally
+}
+}

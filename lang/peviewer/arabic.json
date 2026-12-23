@@ -1,0 +1,49 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "عارض الملفات التنفيذية المحمولة (PE)", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "تعذر فتح الملف %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "فشل إنشاء ملف مؤقت.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "حدث استثناء.\n\nالملف المعروض: %s\n\nإذا كنت تعتقد أن الملف المعروض غير تالف، فيرجى فتح بلاغ على https://github.com/0xeb/sally/issues وإرفاق هذا الملف.\nسنعيد إنتاج الخطأ في العارض ونصلحه. شكرًا لتعاونك!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "عرض معلومات عن الملفات التنفيذية المحمولة (PE) مثل EXE وDLL وغيرها.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "لم يُعثر على أي مقطع PE من المقاطع المحددة في تكوين المكوّن الإضافي.\nاستخدم القائمة خيارات > تكوين المكوّن الإضافي > عارض الملفات التنفيذية المحمولة (PE)\nفي نافذة Sally الرئيسية لإعداد المقاطع المرئية.",
+      "translated": true
+    },
+    "IDS_ACTION_ADD": {"text": "إضافة(&A)", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "نقل لأسفل(&D)", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "لوحة الأوامر", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "إزالة(&R)", "translated": true},
+    "IDS_ACTION_RESET": {"text": "إعادة تعيين(&S)", "translated": true},
+    "IDS_ACTION_UP": {"text": "نقل لأعلى(&U)", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "تكوين عارض الملفات التنفيذية المحمولة (PE)",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "المقاطع المتاحة(&B):", "translated": true},
+        "IDC_ADD": {"text": "إضافة(&A) ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- إزالة(&R)", "translated": true},
+        "IDC_STATIC_2": {"text": "المقاطع المرئية(&V):", "translated": true},
+        "IDC_UP": {"text": "نقل لأعلى(&U)", "translated": true},
+        "IDC_DOWN": {"text": "نقل لأسفل(&D)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_RESET": {"text": "إعادة تعيين(&S)", "translated": true}
+      }
+    }
+  }
+}

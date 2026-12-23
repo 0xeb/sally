@@ -19,7 +19,7 @@ void ChangeDirectoryW(CFilesWindow* win, const wchar_t* newPathW, BOOL registerD
 void DetachDirectory(CFilesWindow* win, BOOL waitForHandleClosure = FALSE, BOOL closeDevNotifification = TRUE); // no longer need to snoop
 
 BOOL InitializeThread();
-void TerminateThread();
+void SalTerminateThread();
 
 void BeginSuspendMode(BOOL debugDoNotTestCaller = FALSE);
 void EndSuspendMode(BOOL debugDoNotTestCaller = FALSE);

@@ -1,0 +1,892 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {"project": "translator\\sally 4.0\\projects\\hungarian\\zip.atp", "textVersion": "1.39", "version": "1,3,9,180"},
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "Plugin névjegy", "translated": true},
+    "IDS_ERROPEN": {"text": "A fájl nem nyitható meg.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "Érvénytelen adatformátum.", "translated": true},
+    "IDS_ERREOCENTRDIR": {"text": "Nem található a központi mappa jelzés vége. Valószínűleg sérült a fájl.", "translated": true},
+    "IDS_LOWMEM": {"text": "Kevés memória.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "Nem adható a fájl a listához.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "Nem adható a mappa a listához.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "ZIP", "translated": true},
+    "IDS_TOOBIG": {"text": "A 4GB-nál nagyobb fájlok nem támogatottak.", "translated": true},
+    "IDS_ERRACCESS": {"text": "Nem érhető el a fájl.", "translated": true},
+    "IDS_ERRREAD": {"text": "Nem lehet a fájlból olvasni.", "translated": true},
+    "IDS_EOF": {"text": "Nem várt fájlvég.", "translated": true},
+    "IDS_NODISPLAY": {"text": "A hibaüzenet már megjelent. Ez az üzenet nem fog feltűnni a képernyőn.", "translated": true},
+    "IDS_ERRCREATE": {"text": "Nem nyitható meg vagy hozható létre a fájl.", "translated": true},
+    "IDS_MULDISK": {"text": "Sajnálom, a több lemezes archívumok nem támogatottak ebben a ZIP plugin-ban.", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "A fájl elérése túl hosszú és nem dolgozható fel.", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "A fájl elérése túl hosszú és nem fog megjelenni a panelben.", "translated": true},
+    "IDS_PREPAREDATA": {"text": "adat előkészítése...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "ZIP archívum kibontása - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "Az ideiglenes mappa nem hozható létre a célmappában.", "translated": true},
+    "IDS_EXTRACTING": {"text": "kibontás: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "A fájl nem tömöríthető ki, mert túl hosszú az elérése.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Egy vagy több fájl nem adható hozzá a listához. Túl hosszú a teljes elérési út.\nNéhány mappa vagy fájl talán hiányozni fog az archívum listájából.",
+      "translated": true
+    },
+    "IDS_ERRCOMPDATA": {"text": "Hiba a tömörített adatban.", "translated": true},
+    "IDS_BADMETHOD": {"text": "A fájl olyan tömörítési módot használ, amelyet nem támogat ez a ZIP plugin.", "translated": true},
+    "IDS_ERRCRC": {"text": "Hiba a tömörített adatban. A CRC nem egyezik.", "translated": true},
+    "IDS_ERRWRITE": {"text": "Nem lehet a fájlba írni.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "A maszk túl hosszú.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "kibontás...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "Rossz csomag szint.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "Váratlan hiba lépett fel a tömörítés közben: a blokk eltűnt.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "ZIP archívumi bejegyzés törlése - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "törlés...", "translated": true},
+    "IDS_DELETING": {"text": "törlés: ", "translated": true},
+    "IDS_CANCELING": {"text": "művelet megszakítása, kérem várjon...", "translated": true},
+    "IDS_ERRTEMP": {"text": "Az ideiglenes biztonsági fájl nem hozható létre.", "translated": true},
+    "IDS_READONLY": {"text": "Az archívum írásvédett. Előbb törölje az írásvédett attribútumot.", "translated": true},
+    "IDS_USERBREAK": {"text": "Felhasználói megszakítás. Ennek nem kellene megjelennie.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "felesleges fájlok törlése az archívumból...", "translated": true},
+    "IDS_ADDFILES": {"text": "hozzáadás...", "translated": true},
+    "IDS_ADDING": {"text": "hozzáadás: ", "translated": true},
+    "IDS_BACKUPING": {"text": "archívum biztonsági mentése...", "translated": true},
+    "IDS_SKIP": {"text": "Fájl kihagyása. Ennek nem kellene megjelennie.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "A mappa elérhetetlen.", "translated": true},
+    "IDS_REMOVING": {"text": "törlés: ", "translated": true},
+    "IDS_ERRRESTORE": {
+      "text": "Az eredeti archívum nem cserélhető le az ideiglenes munkafájllal. Az archívum nem változott.",
+      "translated": true
+    },
+    "IDS_AUTO": {"text": "automata", "translated": true},
+    "IDS_BADLEVEL": {"text": "A tömörítési szintnek 0 és 9 közé kell esnie.", "translated": true},
+    "IDS_ERROR": {"text": "Hiba", "translated": true},
+    "IDS_BADVOLSIZE": {
+      "text": "Érvénytelen kötetméret. Csak számokat és egy tizedesjegy karaktert tartalmazhat.\n\nA kötetméret 1KB vagy nagyobb kell, hogy legyen és kevesebb, mint 4GB.",
+      "translated": true
+    },
+    "IDS_PWDDONTMATCH": {"text": "A megadott jelszók nem egyeznek.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "A jelszónak legalább egy karakter hosszúnak kell lennie.", "translated": true},
+    "IDS_BADPWD": {
+      "text": "A jelszó érvénytelen. Adja meg újra a jelszót. A jelszóban megadott betűket nagybetű helyesen kell megadni. Talán a CapsLock véletlen be van nyomva.",
+      "translated": true
+    },
+    "IDS_BADPWDTITLE": {"text": "Érvénytelen jelszó", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "ZIP archívum tömörítés - %s", "translated": true},
+    "IDS_ERRRECOVER": {"text": "A zip archívum visszaállítási kísérlete sikertelen. Talán sérült.", "translated": true},
+    "IDS_ECRYPTSTORED": {"text": "A titkosítás nem alkalmazható tárolási módnál (tömörítési szint 0).", "translated": true},
+    "IDS_ECRYPTSFX": {"text": "Az AES titkosítást nem támogatják az önkitömörítő archívumok.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "Mappa nem hozható létre.", "translated": true},
+    "IDS_CANTMULTIVOL": {
+      "text": "Már létezik ilyen nevű archívum.\nA több-kötetes archívumok csak új archívumként hozhatók létre.",
+      "translated": true
+    },
+    "IDS_FILEEXIST": {"text": "A megadott fájl már létezik. Felül akarja írni?", "translated": true},
+    "IDS_CHDISKTEXT": {
+      "text": "%d kötetszám csomagolása kész.\nHelyezzen másik lemezt a meghajtóba, melyre a(z) %d kötetszámú archívum fog kerülni.",
+      "translated": true
+    },
+    "IDS_BYTES": {"text": "bájt", "translated": true},
+    "IDS_TOOLOWSPACE": {"text": "Nincs elég szabad hely a lemezen. A lemez nem használható csomagolásra.", "translated": true},
+    "IDS_LOWSPACE": {"text": "Figyelem: A lemezen található szabad hely kisebb, mint a megadott kötetméret.", "translated": true},
+    "IDS_LOWSPACE2": {"text": "Figyelem: Nincs elég szabad hely a lemezen.", "translated": true},
+    "IDS_MULTISTORED": {"text": "Több-kötetes archívumok nem hozhatók létre tároló móddal (tömörítési szint 0).", "translated": true},
+    "IDS_CHDISKTEXT2": {"text": "Helyezze be a(z) %d kötetszámú lemezt vagy keresse ki a lemezen.", "translated": true},
+    "IDS_ZIPARCHIVES": {"text": "ZIP archívum (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Archívum kiválasztása", "translated": true},
+    "IDS_ZIPARCHIVESEXTS": {"text": "*.zip;*.z*;*.pk3;*.jar", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "A kért művelet nem támogatott több-kötetes archívumoknál. A több-kötetes archívumok csak megnézhetők és kibonthatók.\n\nMegjegyzés: Ha ez nem több-kötetes archívum, a fájl ismeretlen formátumú vagy sérült.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "Érvénytelen adatformátum. A helyi fájl fejléc-azonosítója hiányzik.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "Nem észlelhető elég szabad hely.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "Érvénytelen adatformátum. A központi fájl fejléc-azonosítója hiányzik.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "önkitömörítő fájl írása...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "Nem folytatható. A ZIP archívum túl hosszú az elérési útja.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "Nem érhető el a modulnév.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "Ki fogja tömöríteni a zip archívumot.", "translated": true},
+    "IDS_CREAETARCH": {"text": "Új archívum létrehozása", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "Fájl hozzáadása az archívumhoz", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "Önkitömörítő ZIP archívum", "translated": true},
+    "IDS_ERRBADTITLE": {"text": "A főablak címe nem lehet üres. Adjon meg legalább egy karaktert.", "translated": true},
+    "IDS_ERRLAODSHELLDLL": {"text": "shell32.dll nem tölthető be. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "Nem érhető el a folyamat címe a dll modulból. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "Nem adható ikon az önkitömörítő fájlhoz.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "A fájlból nem tölthető be az ikon. ", "translated": true},
+    "IDS_ERRLOADLIB": {
+      "text": "Az ikont tartalmazó modult nem lehet betölteni. A modul nem érvényes Win32 alkalmazás. ",
+      "translated": true
+    },
+    "IDS_ERRLOADLIB2": {"text": "Az ikont tartalmazó modult nem lehet betölteni. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "Az önkitömörítő ikonját nem lehet betölteni.", "translated": true},
+    "IDS_EXPIRE": {"text": "Sajnálom, a plugin lejárt. Keresse fel weboldalunk egy újabb verzióért.", "translated": true},
+    "IDS_UNDERCOSTRUCT": {"text": "Fejlesztés alatt.", "translated": true},
+    "IDS_NOSFXINSTALLED": {
+      "text": "Nem található egyetlen Önkitömörítő fájl sem.\n\nHa önkitömörítő archívumot akar létrehozni, telepítse újra a ZIP plugint.",
+      "translated": true
+    },
+    "IDS_UNABLEREADSFXDIR": {"text": "Nem olvasható az önkitömörítő mappa: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "Egyik önkitömörítő fájl sem tölthető be.", "translated": true},
+    "IDS_UNABLEREADSFX": {"text": "Nem tölthető be az önkitömörítő fájl: %s\n\nFolytatáshoz OK, megszakításhoz Mégse.", "translated": true},
+    "IDS_UNABLEREADSFX2": {"text": "Nem tölthető be az alapértelmezett önkitömörítő fájl: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "Az önkitömörítő fájl sérült.", "translated": true},
+    "IDS_CORRUPTSFX2": {"text": "A(z) %s önkitömörítő fájl sérült.\n\nFolytatáshoz OK, megszakításhoz Mégse.", "translated": true},
+    "IDS_ERRLOADMENU": {"text": "A menü nem tölthető be.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "A gyorsítók táblázata nem tölthető be.", "translated": true},
+    "IDS_NODEFSFX": {"text": "Alapértelmezett önkitömörítő fájl nincs betöltve.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "Nem tölthető be a beállítás - kevés a memória.", "translated": true},
+    "IDS_EMPTY": {"text": "Üres", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "Kedvenc beállítások átnevezése.", "translated": true},
+    "IDS_USEDNAME": {"text": "A név már használatban van.", "translated": true},
+    "IDS_NOLANGFILE": {
+      "text": "Nem tölthetők be a kedvenc beállítások: a szükséges önkitömörítő nyelv nincs telepítve (%s).",
+      "translated": true
+    },
+    "IDS_SETTINGSFILE": {"text": "Beállítási fájl (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "&kibont", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "A fájl már létezik. Felülírja?", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "Az ideiglenes fájl nem hozható létre.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "&Névjegy >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< &Névjegy", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "Önkitömörítő archívum létrehozá&sa (.exe)...", "translated": true},
+    "IDS_MENUTEST": {"text": "Archívum &tesztelése", "translated": true},
+    "IDS_MENUREPAIR": {"text": "Sé&rült archívum javítása", "translated": true},
+    "IDS_CONTINUE": {"text": "Az utolsó művelet nem hajtódott sikeresen végre. Folytatja a következő fájllal?", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "Hiányzó archívum fájlnév.", "translated": true},
+    "IDS_NOEXETYPED": {"text": "Hiányzik az önkitömörítő archívum egy fájlneve a létrehozáshoz.", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "Önkitömörítő ZIP archívum létrehozása - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "archív adat másolása...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "Az archívum üres.", "translated": true},
+    "IDS_BADMETHODSFX": {
+      "text": "Az archívum az Önkitömörítő által nem támogatott tömörítési fájlokat tartalmaz.\n\nTömörítse újra az archívumot a ZIP plugin használatával.",
+      "translated": true
+    },
+    "IDS_TESTPROGTITLE": {"text": "ZIP archívum tesztelése - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "fájlok tesztelése...", "translated": true},
+    "IDS_TESTING": {"text": "tesztelés: ", "translated": true},
+    "IDS_TESTOK": {"text": "A(z) '%s' archívum jó.", "translated": true},
+    "IDS_TESTKO": {"text": "A(z) '%s' archívum néhány fájlja sérült vagy ismeretlen jelszóval titkosított.", "translated": true},
+    "IDS_MENUCOMMENT": {"text": "Ar&chívum megjegyzése...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "A megjegyzés megváltozott.\n\nMenti a módosításokat?", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "ZIP archívum megjegyzés - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "Hiba a ZIP archívum megjegyzésének olvasásakor. A fájl sérült vagy ismeretlen formátumú.\n\nAz archívum megjegyzésének kihagyásához és az archívum olvasásához nyomjon OK gombot.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {"text": "Több-kötetes archívum megjegyzése megnézhető de nem menthető.", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "ZIP archívum javítása", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "A&rchívum javítása:", "translated": true},
+    "IDS_TARGETHEADING": {"text": "Visszaállított archívum menté&se mint:", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "ZIP archívum javítása - %s", "translated": true},
+    "IDS_SAVING": {"text": "mentés: ", "translated": true},
+    "IDS_REPAIRING": {"text": "archívum javítása...", "translated": true},
+    "IDS_ERROPENICO": {"text": "Az ikont tartalmazó fájl nem nyitható meg.", "translated": true},
+    "IDS_BADBUTTONTEXT": {"text": "A főablak fejléce nem lehet üres. Legalább egy karaktert adjon meg.", "translated": true},
+    "IDS_ERRBADMBOXTITLE": {"text": "Az üzenetablak fejléce nem lehet üres. Legalább egy karaktert adjon meg.", "translated": true},
+    "IDS_MISBAR": {"text": "Hiányzó $() lezárás.", "translated": true},
+    "IDS_BADTEMP": {
+      "text": "$(Temp) után nem lehet semmilyen karakter. Csak a $(Temp) értéket adja meg az ideiglenes mappa kiválasztásához.",
+      "translated": true
+    },
+    "IDS_MBOK": {"text": "OK", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "OK + Mégse", "translated": true},
+    "IDS_MBYESNO": {"text": "Igen + Nem", "translated": true},
+    "IDS_MBNOICON": {"text": "Egyszerű", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "Figyelmeztetés", "translated": true},
+    "IDS_MBINFORMATION": {"text": "Információk", "translated": true},
+    "IDS_MBQUESTION": {"text": "Kérdés", "translated": true},
+    "IDS_BADVAR": {"text": "Ismeretlen $() változó.", "translated": true},
+    "IDS_BADKEY": {"text": "Érvénytelen kulcsnév.", "translated": true},
+    "IDS_MANAGE": {"text": "&Kezelés...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "Kedvenc beállítások törlése", "translated": true},
+    "IDS_REMOVEWARN": {"text": "Biztos törli a(z) '%s' beállításokat ?\n\nEz a művelet nem vonható vissza.", "translated": true},
+    "IDS_REMOVEALLWARN": {"text": "Biztos töröl minden tárolt beállítást?\n\nEz a művelet nem vonható vissza.", "translated": true},
+    "IDS_MISSINGVERSION": {"text": "Beállítások fájl nem tölthető be: hiányzó verziószám.", "translated": true},
+    "IDS_BADVERSION": {"text": "Beállítások fájl nem tölthető be: nem támogatott verzió.", "translated": true},
+    "IDS_BADTEMP2": {
+      "text": "Beállítások fájl nem tölthető be, hibás 'cél_mappa' érték: $(Temp) után nem lehet semmilyen karakter.",
+      "translated": true
+    },
+    "IDS_MISBAR2": {"text": "Beállítások fájl nem tölthető be, hibás 'cél_mappa' érték: hiányzó $() lezárás.", "translated": true},
+    "IDS_BADVAR2": {"text": "Beállítások fájl nem tölthető be, hibás 'cél_mappa' érték: ismeretlen $() változó.", "translated": true},
+    "IDS_BADKEY2": {"text": "Beállítások fájl nem tölthető be, hibás 'cél_mappa' érték: érvénytelen kulcsnév.", "translated": true},
+    "IDS_CHDISKTEXT3": {"text": "Helyezze be a(z) %d kötetszámú lemezt.", "translated": true},
+    "IDS_NONTEXT": {"text": "Adjon meg legalább egy karaktert.", "translated": true},
+    "IDS_BADSFXVER": {
+      "text": "Nem támogatott SFX csomag verzió (%s). Töltse le a legújabb ZIP plugint a megfelelő SFX verzióval.",
+      "translated": true
+    },
+    "IDS_BADSFXVER2": {
+      "text": "Nem támogatott SFX csomag verzió. Töltse le a legújabb ZIP plugint a megfelelő SFX verzióval.",
+      "translated": true
+    },
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Egy vagy több fájl nem adható hozzá a listához. Túl hosszú a teljes elérési út.\nNéhány mappa vagy fájl talán hiányozni fog az archívum listájából.",
+      "translated": true
+    },
+    "IDS_TOOBIG2": {
+      "text": "A művelet nem fejezhető be, mert a ZIP fájl méretének korlátja 4GB.\n\nHogy 4GB-nál nagyobb adatot tömörítsen ZIP archívumba, használja a több-kötetes archívum szolgáltatást. Ezzel 65536 kötet készíthető, egyenként 4GB-os méretben. Azonban minden tömörített archívum mérethatára 4GB.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "A fájl nem található.", "translated": true},
+    "IDS_ALLFILES": {"text": "Minden fájl (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "A fájl nem található.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "Elfogadom + Elutasítom", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "Hosszú üzenet", "translated": true},
+    "IDS_BADMSGBOXTYPE": {
+      "text": "\"Elfogadom + Elutasítom\" gombok csak a \"Hosszú üzenet\" típusú ablaknál használhatók.",
+      "translated": true
+    },
+    "IDS_LOTFILES": {
+      "text": "Olyan ZIP archívumot készül létrehozni, mely 65535-nél több bejegyzést tartalmazna. Az ilyen archívum nem kompatibilis az eredeti ZIP formátummal és néhány tömörítő nem lesz képes kibontani.\n\nFolytatni szeretné?",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "Nem hozható létre 65535-nél több bejegyzést tartalmazó önkitömörítő ZIP archívum.", "translated": true},
+    "IDS_BADAES": {"text": "A fájl ismeretlen AES verzióval van titkosítva.", "translated": true},
+    "IDS_PWDTOOLONG": {"text": "Túl hosszú jelszó.\nAz AES titkosítás maximális jelszómérete 128 karakter.", "translated": true},
+    "IDS_AESERROR": {"text": "AES hiba.", "translated": true},
+    "IDS_MACERROR": {"text": "A hitelesítő kód nem egyezik. A vagy sérült vagy rossz a jelszó.", "translated": true},
+    "IDS_ERRZIP64": {
+      "text": "A kért művelet nem támogatott zip64 archívumoknál. A zip64 archívumok csak listázhatók és kibonthatók.",
+      "translated": true
+    },
+    "IDS_ONLYFULLVERSION": {"text": " (csak a teljes verzióban érhető el)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "ZIP archívumok létrehozása, böngészése és kibontása.", "translated": true},
+    "IDS_ERRBZIP2": {"text": "Hiba lépett fel a BZIP2 adatfolyamban. Az archívum talán sérült.", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {
+      "text": "Az archívum központi mappájában tárolt fájlok listája titkosított vagy tömörített.\nNem támogatott funkció.",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD1": {
+      "text": ";Önkitömörítő beállítások\r\n\r\n;Ez az Önkitömörítő beállítási fájlja.\r\n;\r\n;Fájlformátum szintaktika:\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD2": {
+      "text": ";A ';' karakterrel kezdődő sorok megjegyzésnek minősülnek\r\n;és kimaradnak a beállítási fájl feldolgozása során.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";A verzió kivételével minden változó elhagyható. Ha egy változó nem található\r\n;a beállítási fájlban, az alapértelmezett értéke lesz használva.\r\n;A nyelvhez tartozó értékek (dlg_text, dlg_title,\r\n;button_text) az sfx csomagból lesznek beolvasva.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";Minden sztring értéket, beleértve az üres sztringeket is, dupla\r\n;idézőjelbe kell zárni. A sztringben dupla idézőjel megadásához\r\n;használjon két egymást követő dupla idézőjelet.\r\n;\r\n;A számok nem zárhatók dupla idézőjelbe.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {
+      "text": "\r\n;a beállítási fájl verziója, a jelenlegi verzió 2\r\n;ez az egyetlen kötelező változó\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;a célkönyvtár megadása, lehet abszolút útvonal\r\n;vagy relatív útvonal; a relatív útvonal az aktuális könyvtárhoz képest értendő,\r\n;amikor az sfx végrehajtható fájl elindul\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {
+      "text": ";a 'target_dir' sztring elején előre definiált változókat is\r\n;használhat (!):\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      ideiglenes könyvtár, csak önállóan szerepelhet\r\n;               a target_dir mezőben, nem követheti\r\n;               semmilyen útvonalrész\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) a felhasználó 'Program Files' mappája\r\n;  $(WinDir)    windows könyvtár\r\n;  $(SysDir)    rendszerkönyvtár\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  a 'variable' által meghatározott\r\n;               környezeti változó értéke\r\n;  $<regkey>    a 'regkey' által meghatározott registry kulcsérték\r\n;  pl. SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {
+      "text": "\r\n;megadja, hogy a felhasználó megváltoztathatja-e a célkönyvtárat\r\n;kitömörítés közben\r\n;állítsa 1-re, ha engedélyezni kívánja ezt\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE1": {
+      "text": "\r\n;megadja, hogy eltávolítsa-e a kibontott fájlokat az ideiglenes mappából,\r\n;amikor a 'command' változóban megadott program befejeződött\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";állítsa 1-re, ha el szeretné távolítani az ideiglenes fájlokat\r\n;ennek a változónak csak akkor van értelme, ha a 'target_dir' értéke\r\n;\"$(Temp)\", különben az értékét figyelmen kívül hagyja\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;megadja, hogy a kitömörítés automatikusan induljon-e el, amikor a felhasználó\r\n;futtatja az önkitömörítő archívumot\r\n;állítsa 1-re, ha azt szeretné, hogy a kitömörítés automatikusan kezdődjön\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;megadja, hogy megjelenjen-e egy üzenetpanel a művelet sikerességéről\r\n;értesítve a fájlok kitömörítésének befejezése után\r\n;állítsa 1-re, ha meg szeretné jeleníteni a művelet összefoglalóját\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;megadja, hogy megjelenjen-e az önkitömörítő fő párbeszédablaka\r\n;állítsa 1-re, ha nem szeretné megjeleníteni a fő sfx párbeszédablakot\r\n;ennek a változónak csak akkor van értelme, ha az 'autostart' értéke 1,\r\n;különben az értékét figyelmen kívül hagyja\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {
+      "text": "\r\n;megadja, hogy automatikusan felülírja-e a célkönyvtárban lévő\r\n;összes fájlt\r\n;állítsa 1-re, ha azt szeretné, hogy a fájlok automatikusan\r\n;felülíródjanak\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;megadja, hogy automatikusan, a felhasználó megkérdezése nélkül\r\n;hozza-e létre a célkönyvtárat\r\n;állítsa 1-re, ha azt szeretné, hogy a célkönyvtár automatikusan\r\n;jöjjön létre\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;a fájlok sikeres kibontása után futtatandó/megnyitandó program,\r\n;http hivatkozás vagy dokumentum; az útvonal a kibontás célkönyvtárához\r\n;képest relatív; ha programot ad meg, argumentumait is megadhatja\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {
+      "text": "\r\n;az önkitömörítő archívum létrehozásakor használandó sfx csomag\r\n;a relatív útvonal a zip2sfx.exe könyvtárához képest értendő\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;az opcionális üzenetpanel gombjai\r\n;a következők egyike lehet: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;az opcionális üzenetpanel típusa\r\n;a következők egyike lehet: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;az opcionális üzenetpanel szövege és címe, amely a kitömörítés\r\n;megkezdése előtt jelenik meg\r\n;ha nem szeretne üzenetpanelt megjeleníteni, hagyja mindkét mezőt\r\n;üresen (\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;a fő önkitömörítő párbeszédablakban megjelenő szöveg\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;a fő önkitömörítő párbeszédablak címe\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;a fő sfx párbeszédablak kibontás gombjának szövege\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;szállító neve a fő sfx párbeszédablak bal alsó sarkában\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;www hivatkozás a fő sfx párbeszédablak jobb alsó sarkában\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;ikondatát tartalmazó fájlok; lehet ICO fájl vagy PE\r\n;végrehajtható fájl (pl. win32 EXE vagy DLL), amely tartalmazza az ikont\r\n;a relatív útvonal a zip2sfx.exe könyvtárához képest értendő\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;pozitív érték az 'icon_file' változóban megadott végrehajtható fájlban lévő\r\n;ikon indexét jelenti\r\n;negatív érték az ikon erőforrás-azonosítóját jelenti\r\n;ICO fájlok esetén az index mindig 0, és az értékét figyelmen kívül hagyja\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;Ez a beállítás lehetővé teszi, hogy egy másik folyamatra várakozzon,\r\n;nem arra, amelyet a 'Command' mezőben megadott. Miután ez a folyamat\r\n;befejeződött, az önkitömörítő eltávolítja az ideiglenes fájlokat,\r\n;majd maga is befejeződik.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";Csak akkor szükséges, ha a telepítőprogram egy másik végrehajtható\r\n;fájlt indít el, amely folytatja a telepítést, miközben az eredeti\r\n;telepítőprogram már befejeződött.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";Ilyen módon viselkedik például az Install Shield egyes verziója.\r\n;Ezt a beállítást a rendszer figyelmen kívül hagyja, hacsak a 'remove_temp'\r\n;értéke nem 1.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {
+      "text": "\r\n;Windows Vista vagy újabb rendszeren futtatáshoz rendszergazdai jogosultságot igényel\r\n\r\n",
+      "translated": true
+    },
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Tömörített", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Tömörített fájlméret", "translated": true},
+    "IDS_SIZE_KB": {"text": "KB", "translated": true},
+    "IDS_SIZE_MB": {"text": "MB", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {
+      "text": "A ZIP fájl által használd adatformátum módosítását nem támogatja a jelenlegi ZIP plugin verzió",
+      "translated": true
+    },
+    "IDS_WAITFOR_INFO": {
+      "text": "Ez csak akkor szükséges, ha a telepítő program egy másik programot indít, amely folytatja a telepítést, amíg az eredeti telepítő program befejeződik.\nÍgy viselkedik pl. néhány Install Shield verzió.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_ENCODING": {
+      "text": "A szöveg olyan karaktereket tartalmaz, amelyek nem menthetők a Windows jelenlegi kódlapjával.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_LENGTH": {"text": "A szöveg meghaladja a %u kódolt bájtos korlátot. Rövidítse le, majd próbálja újra.", "translated": true},
+    "IDS_ZIP_TEXT_READ": {"text": "A szöveg nem olvasható. Próbálja újra.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Parancspaletta", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "Kedvencek: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "Haladó...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "Beállítás...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "Visszaállítás", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "Archívum kiválasztása", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "Haladó...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "Alap", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "Átnevezés", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "Töröl", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "Mind töröl", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "Kitömörítés ide", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "Jelre vár...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "Szövegek...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "Ikoncsere...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "Beállítások exportálása...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "Beállítások importálása...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "SFX ablak előnézete...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "Mind visszaállít", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "Alap értékek", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "Alap szövegek", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "Hozzáadás a Kedvencekhez...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "Kedvencek", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "Utoljára használt", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "Kezelés...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "Ideiglenes mappa", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Windows mappa", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "System mappa", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "Környezeti változó", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "Regisztrációs érték", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "Mentés", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "Névjegy", "translated": true},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"text": "Webhely", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "Kiterjesztett csomag beállítások",
+      "translated": true,
+      "size": [318, 201],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archívum:", "translated": true, "rect": [17, 9, 36, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [54, 9, 256, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 24, 301, 1]},
+        "IDC_MULTIVOL": {"text": "Több-kötetes archívu&m", "translated": true, "rect": [17, 31, 101, 12]},
+        "IDC_STATIC_3": {"text": "&Kötet mérete:", "translated": true, "rect": [177, 33, 49, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": true, "rect": [228, 31, 49, 110]},
+        "IDC_UNITS": {"text": "", "translated": true, "rect": [282, 31, 27, 34]},
+        "IDC_SEQNAME": {"text": "Fájlok el&nevezése sorrendben", "translated": true, "rect": [17, 45, 111, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 63, 301, 1]},
+        "IDC_SELFEXTR": {"text": "Önki&tömörítő archívum", "translated": true, "rect": [17, 70, 108, 12]},
+        "IDC_ADVANCED": {"text": "H&aladó...", "translated": true, "rect": [254, 70, 55, 14]},
+        "IDC_STATIC_5": {"text": "", "translated": true, "rect": [8, 90, 301, 1]},
+        "IDC_ENCRYPT": {"text": "&Fájlok titkosítása", "translated": true, "rect": [17, 97, 70, 12]},
+        "IDC_STATIC_6": {"text": "&Jelszó:", "translated": true},
+        "IDC_PASSWORD1": {"text": "", "translated": true, "rect": [92, 111, 83, 12]},
+        "IDC_STATIC_7": {"text": "Je&lszó újra:", "translated": true, "rect": [28, 129, 61, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": true, "rect": [92, 127, 83, 12]},
+        "IDC_STATIC_8": {"text": " Kódolási mód ", "translated": true, "rect": [185, 97, 124, 50]},
+        "IDC_ENC_ZIP20": {"text": "&ZIP 2.0 kompatibilis (gyenge)", "translated": true, "rect": [190, 108, 110, 12]},
+        "IDC_ENC_AES128": {"text": "&128-bit AES", "translated": true, "rect": [190, 120, 53, 12]},
+        "IDC_ENC_AES256": {"text": "&256-bit AES", "translated": true, "rect": [190, 132, 55, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 154, 301, 1]},
+        "IDC_DONTSHOW": {
+          "text": "N&e mutassa újból ezt az ablakot (később a beállítás ablakban módosítható)",
+          "translated": true,
+          "rect": [17, 161, 262, 12]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [37, 180, 55, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [100, 180, 55, 14]},
+        "IDC_CONFIG": {"text": "&Beállítás...", "translated": true, "rect": [163, 180, 55, 14]},
+        "IDHELP": {"text": "Súgó", "translated": true, "rect": [226, 180, 55, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "ZIP beállítások",
+      "translated": true,
+      "size": [316, 277],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Kitömörítés", "translated": true, "rect": [7, 6, 40, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [46, 10, 264, 1]},
+        "IDC_AUTOEXPANDMV": {
+          "text": "&Automatikusan kiterjesztett több-kötetes archívumok tárolása merevlemezen",
+          "translated": true,
+          "rect": [14, 17, 268, 12]
+        },
+        "IDC_STATIC_3": {"text": "Tömörítés", "translated": true, "rect": [7, 35, 36, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [43, 39, 267, 1]},
+        "IDC_BACKUP": {
+          "text": "Ideiglenes másola&t használata az archívum módosításakor (ajánlott, hiba immúnis)",
+          "translated": true,
+          "rect": [14, 46, 288, 12]
+        },
+        "IDC_NOEMPTYDIRS": {"text": "Ür&es mappák ne kerüljenek a ZIP archívumba", "translated": true, "rect": [14, 58, 166, 12]},
+        "IDC_SETFILETIME": {
+          "text": "Ar&chiválási idő igazítása az újabb fájl idejéhez, módosításkor",
+          "translated": true,
+          "rect": [14, 70, 214, 12]
+        },
+        "IDC_WINZIPNAMES": {
+          "text": "WinZip kompatibilis nevek használata több-kötetes archívumoknál (kivéve az ön-",
+          "translated": true,
+          "rect": [14, 82, 280, 12]
+        },
+        "IDC_STATIC_5": {
+          "text": "kitömörítő archívumoknál, ahol mindig Sally névadási rend használata)",
+          "translated": true,
+          "rect": [26, 94, 282, 8]
+        },
+        "IDC_STATIC_6": {
+          "text": "Tömörítési szint (0 - 9, 9 &legjobb tömörítés, hosszabb idő):",
+          "translated": true,
+          "rect": [14, 107, 198, 8]
+        },
+        "IDC_LEVEL": {"text": "", "translated": true, "rect": [213, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "Ala&p önkitömörítő nyelv:", "translated": true, "rect": [14, 120, 83, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true, "rect": [98, 118, 64, 57]},
+        "IDC_STATIC_8": {"text": "Megerősítések", "translated": true, "rect": [7, 136, 50, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [56, 140, 254, 1]},
+        "IDC_STATIC_10": {"text": "Ha az SFX nyelv változik", "translated": true, "rect": [14, 148, 245, 49]},
+        "IDC_ASK": {"text": "Mindi&g kérdezzen rá a szöveg módosítása előtt", "translated": true},
+        "IDC_REPLACE": {
+          "text": "Automatikusan lecse&réli a szövegeket alapértelmezett értékeikre",
+          "translated": true,
+          "rect": [20, 170, 227, 12]
+        },
+        "IDC_LEAVE": {"text": "&Nem kérdez és a szövegek változatlanok maradnak", "translated": true},
+        "IDC_SHOWEXOPTIONS": {
+          "text": "Kiterjesztett beállítás&ok ablak mutatása tömörítés előtt",
+          "translated": true,
+          "rect": [14, 200, 196, 12]
+        },
+        "IDC_STATIC_11": {"text": "Panel beállítások", "translated": true, "rect": [7, 217, 58, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [64, 221, 246, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "\"Tö&mörített\" oszlop mutatása az archívum listázásakor", "translated": true},
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [6, 247, 304, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [44, 256, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [103, 256, 50, 14]},
+        "IDC_DEFAULT": {"text": "&Visszaállítás", "translated": true, "rect": [162, 256, 50, 14]},
+        "IDHELP": {"text": "Súgó", "translated": true, "rect": [221, 256, 50, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "ZIP jelszó megadása",
+      "translated": true,
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "A fájl titkosított. Adja meg a jelszót a dekódoláshoz.", "translated": true},
+        "IDC_STATIC_2": {"text": "Fájl:", "translated": true},
+        "IDC_FILE": {"text": "", "translated": true},
+        "IDC_STATIC_3": {"text": "&Jelszó:", "translated": true, "rect": [57, 36, 24, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [84, 34, 175, 12]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDC_SKIP": {"text": "Ki&hagy", "translated": true},
+        "IDC_SKIPALL": {"text": "Mind &kihagy", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "Kevés szabad terület",
+      "translated": true,
+      "size": [352, 94],
+      "controls": {
+        "IDC_TEXT": {
+          "text": "Figyelem: a lemezen kisebb a szabad terület, mint a megadott kötetméret.",
+          "translated": true,
+          "rect": [63, 9, 279, 8]
+        },
+        "IDC_STATIC_1": {"text": "Elérés:", "translated": true, "rect": [4, 26, 54, 8]},
+        "IDC_PATH": {"text": "", "translated": true, "rect": [63, 26, 279, 8]},
+        "IDC_STATIC_2": {"text": "Szabad terület:", "translated": true, "rect": [4, 39, 54, 8]},
+        "IDC_FREESPACE": {"text": "", "translated": true, "rect": [63, 39, 279, 8]},
+        "IDC_STATIC_3": {"text": "Kötet mérete:", "translated": true, "rect": [4, 52, 54, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": true, "rect": [63, 52, 279, 8]},
+        "IDC_IGNORE": {"text": "Átugr&ik", "translated": true, "rect": [55, 73, 55, 14]},
+        "IDC_ALL": {"text": "&Mind átugrik", "translated": true, "rect": [117, 73, 55, 14]},
+        "IDC_RETRY": {"text": "Új&ra", "translated": true, "rect": [179, 73, 55, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [241, 73, 55, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "Lemez cseréje",
+      "translated": true,
+      "size": [194, 77],
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true, "rect": [13, 8, 168, 24]},
+        "IDC_STATIC_1": {"text": "OK gomb ha kész.", "translated": true, "rect": [13, 39, 168, 8]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [42, 57, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [102, 57, 50, 14]}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "Fájl felülírás megerősítése",
+      "translated": true,
+      "size": [352, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Felülírandó fájl:", "translated": true, "rect": [5, 14, 54, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [64, 14, 277, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [64, 24, 277, 8]},
+        "IDC_STATIC_2": {"text": "A fájl már létezik a lemezen. Felülírja?", "translated": true, "rect": [64, 39, 174, 8]},
+        "IDC_YES": {"text": "&Igen", "translated": true, "rect": [64, 56, 50, 14]},
+        "IDC_ALL": {"text": "&Mind", "translated": true, "rect": [122, 56, 50, 14]},
+        "IDC_RETRY": {"text": "Új&ra", "translated": true, "rect": [180, 56, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [238, 56, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ez egy több-kötetes archívum egyik része vagy sérült.", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Ha úgy hiszi, ez egy több-kötetes archívum, helyezzen be egy lemezt az archívum utolsó részével vagy keresse ki a fájlt a merevlemezen. OK gomb ha kész.",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "Az archívum uto&lsó része:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "Lemez cseréje",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "OK ha kész.", "translated": true},
+        "IDC_SEQNAME": {"text": "Fájlok elnevezése &sorrendben", "translated": true},
+        "IDC_WINZIP": {"text": "L&emezek száma a kiterjesztésben", "translated": true, "rect": [13, 55, 125, 12]},
+        "IDC_PROCEEDALL": {"text": "Minden kötet feldolgozás&a kérdés nélkül", "translated": true, "rect": [13, 67, 146, 12]},
+        "IDC_STATIC_2": {"text": "&Fájlnév:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_BROWSE": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "Önkitömörítő beállítások",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Fájlok mappába kitömörítése", "translated": true},
+        "IDC_STATIC_3": {"text": "&Kitömörítés ide:", "translated": true, "rect": [20, 19, 55, 8]},
+        "IDC_TARGETDIR": {"text": "", "translated": true},
+        "IDC_SPECDIR": {"text": ">", "translated": true},
+        "IDC_STATIC_4": {
+          "text": "Megj.: Megadhat relatív elérési utat, mely az aktuális mappával kombinálódik, mikor az önkitömörítés fut, vagy egy teljes elérési utat. Üresen hagyott mezőnél az aktuális mappába tömörítődik ki.",
+          "translated": true,
+          "rect": [20, 47, 259, 24]
+        },
+        "IDC_ALLOWUSER": {"text": "A &felhasználó módosíthatja a mappát", "translated": true},
+        "IDC_STATIC_5": {"text": "Parancs végr&ehajtása vagy dokumentum megnyitása:", "translated": true, "rect": [20, 113, 182, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": true},
+        "IDC_REMOVE": {"text": "Kitömörített fájlok tö&rlése", "translated": true},
+        "IDC_WAITFOR": {"text": "&Jelre vár...", "translated": true},
+        "IDC_STATIC_6": {"text": "Felület", "translated": true},
+        "IDC_TEXTS": {"text": "S&zövegek...", "translated": true},
+        "IDC_STATIC_7": {"text": "Nye&lv:", "translated": true, "rect": [20, 198, 36, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Ikon:", "translated": true, "rect": [169, 198, 20, 8]},
+        "IDC_EXEICON": {"text": "", "translated": true},
+        "IDC_CHANGEICON": {"text": "&Ikoncsere...", "translated": true},
+        "IDC_STATIC_9": {"text": "Megerősítések és egyéb beállítások", "translated": true},
+        "IDC_AUTO": {"text": "Kitömörítés aut&omatikus indítása", "translated": true, "rect": [20, 234, 122, 12]},
+        "IDC_HIDEMAINDLG": {"text": "Fő ö&nkitömörítő ablak rejtése", "translated": true, "rect": [20, 246, 129, 12]},
+        "IDC_AUTODIR": {"text": "&Cél mappa automatikus létrehozása", "translated": true, "rect": [20, 258, 133, 12]},
+        "IDC_SUMDLG": {"text": "Műveleti össze&sítő ablak", "translated": true, "rect": [162, 234, 130, 12]},
+        "IDC_OVEWRITE": {"text": "Fájlok &automatikus felülírása", "translated": true, "rect": [162, 246, 108, 12]},
+        "IDC_REQSADMIN": {"text": "Ren&dszergazdai jogok szükségesek ", "translated": true, "rect": [162, 258, 131, 12]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true},
+        "IDC_STATIC_10": {"text": "Kitömörítés befejezése után", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "Fájl felülírás megerősítése",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Felülírandó fájl:", "translated": true, "rect": [6, 14, 54, 8]},
+        "IDC_FILE": {"text": "", "translated": true, "rect": [63, 14, 277, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": true, "rect": [63, 24, 277, 8]},
+        "IDC_STATIC_2": {"text": "A fájl már létezik a lemezen. Felülírja?", "translated": true, "rect": [63, 39, 174, 8]},
+        "IDC_YES": {"text": "&Igen", "translated": true},
+        "IDC_NO_": {"text": "&Nem", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "Új kedvenc beállítások",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Név:", "translated": true},
+        "IDC_NAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "Megj.: Gyorsbillentyűt rendelhet ehhez a kedvenc beállításához, ha a használni kívánt betű elé beír egy angol ÉS karaktert (&&).",
+          "translated": true
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [7, 74, 180, 1]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "Önkitömörítő archívum létrehozása",
+      "translated": true,
+      "size": [209, 113],
+      "controls": {
+        "IDC_SOURCE": {"text": "Önkitömörítő ar&chívum létrehozása az archívumból:", "translated": true, "rect": [16, 11, 174, 8]},
+        "IDC_ARCHIVE": {"text": "", "translated": true, "rect": [16, 21, 177, 12]},
+        "IDC_TARGET": {"text": "Az új önkitömörítő archívum &fájlneve:", "translated": true, "rect": [16, 39, 149, 8]},
+        "IDC_NEWARCHIVE": {"text": "", "translated": true, "rect": [16, 49, 177, 12]},
+        "IDC_ADVANCED": {"text": "H&aladó...", "translated": true, "rect": [143, 68, 50, 14]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 87, 195, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [20, 94, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [79, 94, 50, 14]},
+        "IDHELP": {"text": "Súgó", "translated": true, "rect": [138, 94, 50, 14]}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "ZIP archívum jegyzet",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": true}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "Önkitömörítő szövegek",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Üzenet ablak ", "translated": true},
+        "IDC_STATIC_2": {"text": "Ez az üzenet ablak a főablak és a kibontás megkezdése előtt fog megjelenni.", "translated": true},
+        "IDC_STATIC_3": {"text": "Hagyja a 'Cím' és az 'Üzenet' mezőt üresen, ha nem akar üzenetet megjeleníteni.", "translated": true},
+        "IDC_STATIC_4": {"text": "Gom&bok:", "translated": true, "rect": [20, 61, 33, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": true, "rect": [54, 59, 97, 70]},
+        "IDC_STATIC_5": {"text": "&Típus:", "translated": true},
+        "IDC_MBOXICON": {"text": "", "translated": true, "rect": [54, 75, 97, 70]},
+        "IDC_STATIC_6": {"text": "Cí&m:", "translated": true},
+        "IDC_MBOXTITLE": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Ü&zenet:", "translated": true, "rect": [20, 117, 32, 8]},
+        "IDC_MBOXTEXT": {"text": "", "translated": true},
+        "IDC_STATIC_8": {"text": "Főablak", "translated": true},
+        "IDC_STATIC_9": {"text": "&Cím:", "translated": true},
+        "IDC_TITLE": {"text": "", "translated": true},
+        "IDC_STATIC_10": {"text": "Az ab&lakban megjelenő szöveg:", "translated": true, "rect": [20, 205, 110, 8]},
+        "IDC_TEXT": {"text": "", "translated": true},
+        "IDC_STATIC_11": {"text": "&Kibontás gomb szövege:", "translated": true, "rect": [20, 247, 90, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": true},
+        "IDS_VENDOR": {"text": "&Forgalmazó neve:", "translated": true},
+        "IDE_VENDOR": {"text": "", "translated": true},
+        "IDS_WWW": {"text": "&WWW link:", "translated": true},
+        "IDE_WWW": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDC_RESET": {"text": "&Alap", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "Kedvencek kezelő",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Kedvencek:", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": true},
+        "IDC_RENAME": {"text": "Át&nevezés", "translated": true},
+        "IDC_REMOVE": {"text": "Tö&röl", "translated": true},
+        "IDC_REMOVEALL": {"text": "&Mind töröl", "translated": true},
+        "IDOK": {"text": "Bezárás", "translated": true}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "Várakozás",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Ennek segítségével egy másik folyamatra várakozhat, melyet a 'Parancs' mezőben adott meg. Miután ez a folyamat lezárul, az önkitömörítő eltávolítja az ideiglenes fájlokat és befejezi a futását.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false},
+        "IDC_STATIC_3": {"text": "A &futtatható fájl neve:", "translated": true},
+        "IDC_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [3, 121, 220, 1]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Mégse", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "Önkitömörítő szövegeinek módosítása",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Megváltoztatta az önkitömörítő nyelvét. Szeretne egyéni szöveget megadni az 'Önkitömörítő szövegei' ablakban, hogy lecserélje a kiválasztott nyelvhez tartozó alapértelmezett szövegeket?",
+          "translated": true,
+          "rect": [11, 8, 225, 32]
+        },
+        "IDOK": {"text": "Igen", "translated": true},
+        "IDCANCEL": {"text": "Nem", "translated": true},
+        "IDHELP": {"text": "Súgó", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true},
+        "IDC_ASK": {"text": "&Mindig kérdezzen szövegmódosítás előtt", "translated": true, "rect": [11, 74, 146, 12]},
+        "IDC_REPLACE": {
+          "text": "A szövegeket automatikusan cse&rélje az alapértelmezett értékre",
+          "translated": true,
+          "rect": [11, 86, 226, 12]
+        },
+        "IDC_LEAVE": {
+          "text": "&Ne kérdezze meg és a szövegeket mindig hagyja érintetlenül",
+          "translated": true,
+          "rect": [11, 98, 215, 12]
+        }
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "&Fájl",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "B&eállítások exportálása...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "Beállítások &importálása...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "&Nézet",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "&SFX ablak előnézete...\tCtr+V", "translated": true}
+          ]
+        },
+        {
+          "text": "Beállítás&ok",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "&Mind visszaállít\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "Ala&p értékek\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "Alap &szövegek\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "Hozzá&adás a Kedvencekhez...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "&Kedvencek\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "Uto&ljára használt\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "Á&tnevezés", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "Tö&rlés", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "&Mind töröl", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "&Fájl",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "Menté&s", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "&Bezárás\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "&Ideiglenes mappa", "translated": true},
+            {"name": "CM_PROGFILES", "text": "&Program Files", "translated": true},
+            {"name": "CM_WINDIR", "text": "&Windows mappa", "translated": true},
+            {"name": "CM_SYSDIR", "text": "&System mappa", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "Körny&ezeti változó", "translated": true},
+            {"name": "CM_REGENTRY", "text": "&Regisztrációs érték", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

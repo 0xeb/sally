@@ -1,0 +1,136 @@
+{
+  "format": "sally-lang/1",
+  "module": "uncab",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\uncab.atp", "textVersion": "1.27", "version": "1,2,7,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCAB", "translated": true},
+    "IDS_LOWMEM": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_UNKNOWN": {"text": "Une erreur inconnue s'est produite.", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "Sélectionnez le Dossier", "translated": true},
+    "IDS_LIST": {"text": "Impossible d'ajouter une entrée parmi la liste des fichiers de l'archive.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Décompression de l'archive CAB - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "préparation des données et création des dossiers...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "décompression...", "translated": true},
+    "IDS_EXTRACTING": {"text": "décompression de: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Impossible d'obtenir un pointeur sur le fichier: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Impossible d'écrire dans le fichier:", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Impossible de positionner un pointeur sur le fichier: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "L'opération ne peut pas être achevée en raison d'un nom de chemin trop long.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "L'opération ne peut pas être achevée en raison d'un masque trop long.", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Nous sommes désolés, votre version du module a expiré. Veuillez consulter notre site Web pour obtenir une mise à jour.",
+      "translated": true
+    },
+    "IDS_UNABLECREATE": {"text": "Impossible de créer ou d'ouvrir le fichier.", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Impossible de lire le fichier.", "translated": true},
+    "IDS_CABINET_NOT_FOUND": {"text": "Fichier Cabinet non trouvé.", "translated": true},
+    "IDS_NOT_A_CABINET": {"text": "Le format du fichier Cabinet est incorrect.", "translated": true},
+    "IDS_UNKNOWN_CABINET_VERSION": {"text": "La version du fichier Cabinet n'est pas prise en charge.", "translated": true},
+    "IDS_CORRUPT_CABINET": {"text": "Le fichier Cabinet est corrompu.", "translated": true},
+    "IDS_BAD_COMPR_TYPE": {"text": "Un type de compression non pris en charge a été détecté dans un dossier Cabinet.", "translated": true},
+    "IDS_MDI_FAIL": {
+      "text": "Une erreur est survenue lors de la décompression de données issues d'un fichier Cabinet.",
+      "translated": true
+    },
+    "IDS_RESERVE_MISMATCH": {
+      "text": "Les composants Cabinet de l'un des ensembles ne présentent pas la même taille de RESERVE.",
+      "translated": true
+    },
+    "IDS_USER_ABORT": {"text": "Interruption de l'utilisateur.", "translated": true},
+    "IDS_BROWSEFOLDERTEXT": {"text": "Sélectionnez un dossier contenant '%s'.", "translated": true},
+    "IDS_WRONG_CABINET": {"text": "Fichier Cabinet incorrect.", "translated": true},
+    "IDS_NOTFOUND": {"text": "Fichier non trouvé.", "translated": true},
+    "IDS_SKIPPING": {"text": "saut du fichier", "translated": true},
+    "IDS_NEXTVOLTEXT": {
+      "text": "Veuillez insérer un disque contenant le volume n°%d du fichier Cabinet, ou indiquez le chemin du fichier Cabinet approprié sur le disque.\n\nAppuyez sur OK lorsque vous êtes prêt(e).",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Erreur", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Parcourir et extraire le contenu d'archives CAB.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Palette de commandes", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CHANGEDISK": {
+      "caption": "Volume suivant de l'archive Cabinet",
+      "translated": true,
+      "size": [243, 122],
+      "controls": {
+        "IDC_TEXT": {"text": "", "translated": true, "rect": [12, 9, 220, 32]},
+        "IDC_STATIC_1": {"text": "Libellé du disque:", "translated": true, "rect": [12, 48, 62, 8]},
+        "IDC_DISKNAME": {"text": "", "translated": true, "rect": [76, 48, 156, 8]},
+        "IDC_STATIC_2": {"text": "Nom du CAB:", "translated": true, "rect": [12, 59, 62, 8]},
+        "IDC_CABNAME": {"text": "", "translated": true, "rect": [76, 59, 156, 8]},
+        "IDC_STATIC_3": {"text": "&Chemin:", "translated": true, "rect": [12, 70, 30, 8]},
+        "IDC_FILENAME": {"text": "", "translated": true, "rect": [12, 80, 204, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": true, "rect": [219, 80, 13, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [128, 103, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [182, 103, 50, 14]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [6, 97, 231, 1]}
+      }
+    },
+    "IDD_ERROR": {
+      "caption": "Erreur",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Nom:", "translated": true},
+        "IDS_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Erreur:", "translated": true},
+        "IDC_STATIC_3": {
+          "text": "Ce fichier ne peut pas être extrait, car il est partiellement contenu au sein d'un volume précédent. Pour extraire ce fichier, commencez par le volume contenant sa première partie.",
+          "translated": true
+        },
+        "IDC_DONTSHOW": {"text": "&Ne plus afficher ce message à l'avenir.", "translated": true},
+        "IDSKIP": {"text": "&Ignorer", "translated": true, "rect": [83, 63, 55, 14]},
+        "IDALL": {"text": "&Tout Ignorer", "translated": true, "rect": [148, 63, 55, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [213, 63, 55, 14]}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Configuration de UnCAB",
+      "translated": true,
+      "size": [286, 85],
+      "controls": {
+        "IDC_STATIC_1": {"text": "la décompression.", "translated": true},
+        "IDC_SKIPCONTINUED": {
+          "text": "&Ignorer automatiquement les fichiers issus d'un volume précédent lors de",
+          "translated": true,
+          "rect": [12, 10, 263, 12]
+        },
+        "IDC_STATIC_2": {"text": "ne peut être listé.", "translated": true},
+        "IDC_NOVOLATTENTION": {
+          "text": "&Ne pas afficher d'avertissement lorsque l'ensemble du contenu de l'archive",
+          "translated": true,
+          "rect": [12, 32, 263, 12]
+        },
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [6, 60, 274, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [90, 66, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [145, 66, 50, 14]}
+      }
+    },
+    "IDD_WARNING": {
+      "caption": "UnCAB - Avertissement",
+      "translated": true,
+      "size": [213, 116],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Impossible de lister (et afficher) l'ensemble des fichiers contenus dans cette archive multi-volumes, car certains volumes n'ont pas été trouvés.",
+          "translated": true
+        },
+        "IDC_STATIC_2": {
+          "text": "Pour lister l'intégralité des fichiers contenus dans l'archive, copiez l'ensemble de ses volumes dans le même dossier, et ouvrez le PREMIER volume de l'archive.",
+          "translated": true,
+          "rect": [11, 40, 193, 24]
+        },
+        "IDC_DONTSHOW": {"text": "&Ne plus afficher ce message à l'avenir", "translated": true, "rect": [11, 73, 157, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [5, 91, 202, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [154, 98, 50, 14]}
+      }
+    }
+  }
+}

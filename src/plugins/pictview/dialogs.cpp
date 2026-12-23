@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
+#include "common/IModuleLoader.h"
 #include "save_format.h"
 #include "exif_highlight.h"
 #include "SallyUrls.h"
@@ -49,12 +51,9 @@ void ShowDialogError(HWND parent, UINT textId)
     ViewerMessageBox(parent, ViewerText(textId), MB_OK | MB_ICONEXCLAMATION);
 }
 
-// Common behavior of PictView's dialogs: centered on the viewer on its monitor.
 class CPictViewDialog : public CDialog
 {
 public:
-    // The help ID is the template's, as in the old PictView: the manual maps the dialogs that have
-    // a page (Image Properties, EXIF, Screen Capture, Copy To, Print); the others open its start.
     CPictViewDialog(int resourceId, HWND parent, UINT helpId = 0)
         : CDialog(DialogInstance, resourceId, helpId != 0 ? helpId : static_cast<UINT>(resourceId), parent)
     {
@@ -69,7 +68,6 @@ protected:
     }
 };
 
-// Keeps only digits (and one decimal separator when allowed) in an edit or combo box edit.
 void KeepNumericCharacters(HWND control, bool comboBox, bool allowSeparator)
 {
     const int length = GetWindowTextLengthW(control);
@@ -120,9 +118,6 @@ std::wstring FormatPercent(double percent)
     return result;
 }
 
-// ------------------------------------------------------------------------------------------
-// Zoom To
-
 constexpr int ZoomDialogPresets[] = {6, 12, 25, 50, 75, 100, 125, 150, 200, 400, 600, 800, 1000, 1600};
 
 class CZoomDialog : public CPictViewDialog
@@ -145,7 +140,7 @@ public:
         {
             std::wstring text = SPLGetDlgItemTextOwned(HWindow, IDC_ZOOM_ZOOM);
             std::replace(text.begin(), text.end(), L',', L'.');
-            if (!text.empty()) // an empty field keeps the zoom
+            if (!text.empty())
                 m_percent = static_cast<int>(wcstod(text.c_str(), nullptr) + 0.5);
         }
     }
@@ -163,9 +158,6 @@ protected:
 private:
     int& m_percent;
 };
-
-// ------------------------------------------------------------------------------------------
-// Go To Page
 
 class CPageDialog : public CPictViewDialog
 {
@@ -208,9 +200,6 @@ private:
     uint32_t m_pageCount;
 };
 
-// ------------------------------------------------------------------------------------------
-// Rename
-
 class CRenameDialog : public CPictViewDialog
 {
 public:
@@ -232,7 +221,6 @@ public:
             error = IDS_RENAME_BAD_MASK;
         else
         {
-            // Sally's own mask rules ("a.txt" + "*.cpp" -> "a.cpp"), as in its Rename dialog.
             name = DialogGeneral != nullptr ? SPLMaskNameOwned(DialogGeneral, m_initialName.c_str(), pattern.c_str())
                                             : pattern;
             TrimRenameFileName(name);
@@ -270,7 +258,6 @@ protected:
             if (m_firstShow)
             {
                 m_firstShow = false;
-                // Select the name without its extension unless Sally selects whole names.
                 size_t end = m_initialName.size();
                 const size_t dot = m_initialName.find_last_of(L'.');
                 if (!m_selectWholeName && dot != std::wstring::npos && dot != 0)
@@ -290,9 +277,6 @@ private:
     bool m_firstShow = true;
 };
 
-// ------------------------------------------------------------------------------------------
-// Screen Capture
-
 class CCaptureDialog : public CPictViewDialog
 {
 public:
@@ -305,7 +289,6 @@ public:
     {
         if (IsDlgButtonChecked(HWindow, IDC_CAPTURE_HOTKEY) == BST_CHECKED)
         {
-            // The key must be free now; registering it for the viewer later then works too.
             const WORD hotKey = static_cast<WORD>(SendDlgItemMessageW(HWindow, IDC_CAPTURE_HOTKEY_VAL, HKM_GETHOTKEY, 0, 0));
             UINT modifiers = 0;
             if ((HIBYTE(hotKey) & HOTKEYF_SHIFT) != 0)
@@ -314,7 +297,7 @@ public:
                 modifiers |= MOD_CONTROL;
             if ((HIBYTE(hotKey) & HOTKEYF_ALT) != 0)
                 modifiers |= MOD_ALT;
-            constexpr int probeId = 0x5056; // 'PV'
+            constexpr int probeId = 0x5056;
             if (hotKey == 0 || !RegisterHotKey(HWindow, probeId, modifiers, LOBYTE(hotKey)))
             {
                 ShowDialogError(HWindow, IDS_BADHOTKEY);
@@ -397,7 +380,6 @@ private:
         EnableWindow(GetDlgItem(HWindow, IDC_CAPTURE_TIMER_VAL), !hotKey);
     }
 
-    // Tooltips that explain the less obvious capture scopes.
     void AddScopeHints()
     {
         HWND tooltip = CreateWindowExW(0, TOOLTIPS_CLASSW, nullptr, TTS_ALWAYSTIP, CW_USEDEFAULT, CW_USEDEFAULT,
@@ -424,9 +406,6 @@ private:
 
     ViewerCaptureOptions& m_options;
 };
-
-// ------------------------------------------------------------------------------------------
-// Copy File To
 
 constexpr int CopyToRadioIds[] = {IDC_COPYTO_RB_1, IDC_COPYTO_RB_2, IDC_COPYTO_RB_3, IDC_COPYTO_RB_4, IDC_COPYTO_RB_5};
 constexpr int CopyToEditIds[] = {IDC_COPYTO_EL_1, IDC_COPYTO_EL_2, IDC_COPYTO_EL_3, IDC_COPYTO_EL_4, IDC_COPYTO_EL_5};
@@ -459,7 +438,6 @@ public:
         const std::wstring sourceDirectory = m_sourcePath.substr(0, separator);
         const std::wstring sourceName = m_sourcePath.substr(separator + 1);
 
-        // Sally resolves the entry: relative to the viewed file's folder, with its own messages.
         int errorTextId = 0;
         if (!ResolveCopyToDirectory(directory, errorTextId, sourceDirectory))
         {
@@ -603,7 +581,7 @@ private:
         const bool accepted = SPLGetTargetDirectoryOwned(DialogGeneral, HWindow, HWindow, ViewerText(IDS_PLUGINNAME),
             ViewerText(IDS_SELECTTARGETDIR), chosen, FALSE, initial.c_str()) != FALSE;
         if (!m_actionState.Live() || !HWindow || !IsWindow(HWindow)) return SALLY_ACTION_STALE_ORIGIN;
-        SyncFromControls(); // catches programmatic edits/radio changes during the nested picker
+        SyncFromControls();
         const bool applied = m_actionState.Finish(*browse, accepted ? std::optional<std::wstring>(std::move(chosen)) : std::nullopt);
         if (applied)
         {
@@ -682,7 +660,7 @@ private:
         {
             if (message == WM_IME_STARTCOMPOSITION) dialog.m_composition = window;
             else if (dialog.m_composition == window) dialog.m_composition = nullptr;
-            dialog.m_actionState.Invalidate(); // Even a cancelled composition retires queued/menu origins.
+            dialog.m_actionState.Invalidate();
         }
         if (sally::commands::ObserveCompositionInput(window, message, key)) return 0;
         if (message == WM_KILLFOCUS || message == WM_INPUTLANGCHANGE)
@@ -707,6 +685,7 @@ private:
     static BOOL CALLBACK AttachInput(HWND window, LPARAM value)
     {
         auto& dialog = *reinterpret_cast<CCopyToDialog*>(value);
+        if (!sally::plugin_actions::DialogActionWindow::OnThisThread(window)) return TRUE;
         DWORD_PTR previous = 0;
         if ((GetWindowSubclass(window, ActionInput, ActionSubclassId, &previous) && previous != reinterpret_cast<DWORD_PTR>(&dialog)) ||
             !SetWindowSubclass(window, ActionInput, ActionSubclassId, reinterpret_cast<DWORD_PTR>(&dialog))) dialog.m_attachFailed = true;
@@ -795,9 +774,6 @@ private:
     SallyActionOriginV1 m_menuOrigin{};
 };
 
-// ------------------------------------------------------------------------------------------
-// About
-
 class CAboutDialog : public CPictViewDialog
 {
 public:
@@ -825,7 +801,6 @@ protected:
                 CGUIHyperLinkAbstract* link = DialogGui->AttachHyperLink(HWindow, IDC_ABOUT_WWW, STF_UNDERLINE | STF_HYPERLINK_COLOR);
                 if (link != nullptr)
                     link->SetActionPostCommand(IDC_ABOUT_WWW);
-                // Support is Sally's issue tracker; the closed engine's e-mail address went with it.
                 link = DialogGui->AttachHyperLink(HWindow, IDC_ABOUT_SUPPORT, STF_UNDERLINE | STF_HYPERLINK_COLOR);
                 if (link != nullptr)
                     link->SetActionPostCommand(IDC_ABOUT_SUPPORT);
@@ -852,12 +827,8 @@ private:
     DialogActionWindow m_actions;
 };
 
-// ------------------------------------------------------------------------------------------
-// Image Properties
-
 std::wstring FormatPluralCount(UINT formatId, uint64_t count)
 {
-    // Sally expands the {!}...{|1|s} plural markup for the current language.
     const std::wstring format = ViewerText(formatId);
     CQuadWord value(static_cast<DWORD>(count & 0xFFFFFFFFull), static_cast<DWORD>(count >> 32));
     const std::wstring expanded = DialogGeneral != nullptr ? SPLExpandPluralStringOwned(DialogGeneral, format.c_str(), 1, &value) : format;
@@ -896,7 +867,6 @@ std::wstring DescribeColors(const ImagePropertiesInfo& info)
             text.replace(placeholder, 2, std::to_wstring(info.BitsPerPixel));
         return text;
     }
-    // The old dialog's technical names (not translated there either).
     if (info.BitsPerPixel == 15 || IsEqualGUID(info.PixelFormat, GUID_WICPixelFormat16bppBGR555))
         return L"HiColor 15Bit";
     if (info.BitsPerPixel == 16)
@@ -955,9 +925,6 @@ private:
     const ImagePropertiesInfo& m_info;
 };
 
-// ------------------------------------------------------------------------------------------
-// EXIF
-
 class CExifDialog : public CPictViewDialog
 {
 public:
@@ -998,7 +965,7 @@ protected:
             ListView_SetColumnWidth(m_list, 0, LVSCW_AUTOSIZE);
             ListView_SetColumnWidth(m_list, 1, LVSCW_AUTOSIZE_USEHEADER);
             InitializeActions();
-            break; // CPictViewDialog centers the dialog on the viewer
+            break;
         }
 
         case WM_SIZE:
@@ -1016,8 +983,6 @@ protected:
         case WM_COMMAND:
             if (HIWORD(wParam) == BN_CLICKED && MetadataActionForCommand(LOWORD(wParam)))
             {
-                // Auto-checkboxes have already changed their visual state;
-                // restore the model before capturing one shared toggle action.
                 SyncActionControls();
                 RouteCommand(LOWORD(wParam));
                 return TRUE;
@@ -1046,7 +1011,7 @@ protected:
             ViewerMetadataDetailsPreferences stored = GetMetadataDetailsPreferences();
             stored.WindowWidth = m_preferences.WindowWidth;
             stored.WindowHeight = m_preferences.WindowHeight;
-            if (m_commit) // OK keeps the highlights; Cancel only the window size
+            if (m_commit)
             {
                 stored.GroupHighlights = m_preferences.GroupHighlights;
                 stored.HighlightedTags = m_preferences.HighlightedTags;
@@ -1089,7 +1054,7 @@ private:
             const auto value = m_entries[static_cast<size_t>(m_actionState.Focus())].Value;
             if (!DialogGeneral->CopyTextToClipboard(value.c_str(), -1, FALSE, HWindow)) return SALLY_ACTION_UNAVAILABLE;
         }
-        else return SALLY_ACTION_UNSUPPORTED; // palette metadata selects the host modal service
+        else return SALLY_ACTION_UNSUPPORTED;
         SyncActionControls();
         return SALLY_ACTION_OK;
     }
@@ -1155,7 +1120,6 @@ private:
     static void SALLY_ACTION_CALL BindingsChanged(void* data, std::uint64_t)
     {
         auto& dialog = *static_cast<CExifDialog*>(data);
-        // Menus read one current shortcut generation when they are constructed.
         if (dialog.HWindow) InvalidateRect(dialog.HWindow, nullptr, FALSE);
     }
     bool ProtectedKey(HWND window, WPARAM key) const
@@ -1182,7 +1146,7 @@ private:
         {
             if (message == WM_IME_STARTCOMPOSITION) dialog.m_composition = window;
             else if (dialog.m_composition == window) dialog.m_composition = nullptr;
-            dialog.m_actionState.Invalidate(); // Even a cancelled composition retires queued/menu origins.
+            dialog.m_actionState.Invalidate();
         }
         if (sally::commands::ObserveCompositionInput(window, message, key)) return 0;
         if (message == WM_KILLFOCUS || message == WM_INPUTLANGCHANGE)
@@ -1207,6 +1171,7 @@ private:
     static BOOL CALLBACK AttachInput(HWND window, LPARAM value)
     {
         auto& dialog = *reinterpret_cast<CExifDialog*>(value);
+        if (!sally::plugin_actions::DialogActionWindow::OnThisThread(window)) return TRUE;
         DWORD_PTR previous = 0;
         if ((GetWindowSubclass(window, ActionInput, ActionSubclassId, &previous) && previous != reinterpret_cast<DWORD_PTR>(&dialog)) ||
             !SetWindowSubclass(window, ActionInput, ActionSubclassId, reinterpret_cast<DWORD_PTR>(&dialog))) dialog.m_attachFailed = true;
@@ -1274,7 +1239,6 @@ private:
         return lvi.lParam >= 0 && static_cast<size_t>(lvi.lParam) < m_entries.size() ? static_cast<int>(lvi.lParam) : -1;
     }
 
-    // Highlighted tags first when grouped, otherwise in file order; the focus follows its entry.
     void FillList()
     {
         const int focusedEntry = FocusedEntry();
@@ -1408,8 +1372,6 @@ private:
         return false;
     }
 
-    // Every menu choice retains the original entry and generation through
-    // popup destruction. No posted raw command can retarget a later focus.
     void ShowContextMenu(int x, int y)
     {
         if (DialogGui == nullptr || m_menuActive || (FocusedEntry() < 0 && !m_endpoint.Ready())) return;
@@ -1452,8 +1414,6 @@ private:
         }
     }
 
-    // The list and the info box stretch; the buttons keep their distance to the bottom (and
-    // the right edge, except Group on the left).
     void RememberLayout()
     {
         RECT window = {};
@@ -1512,10 +1472,6 @@ private:
     std::vector<RECT> m_buttonRects;
 };
 
-// ------------------------------------------------------------------------------------------
-// Confirm File Overwrite
-
-// "size, date, time" of a file, formatted the way Sally shows them.
 std::wstring DescribeFile(const wchar_t* path)
 {
     WIN32_FILE_ATTRIBUTE_DATA data = {};
@@ -1574,7 +1530,6 @@ private:
     const wchar_t* m_new;
 };
 
-// "Overwrite file: <existing>  With file: <renamed one>".
 RenameOverwriteDecision ConfirmRenameOverwrite(void* context, HWND parent, const wchar_t* sourcePath, const wchar_t* targetPath)
 {
     (void)context;
@@ -1589,11 +1544,6 @@ RenameOverwriteDecision ConfirmRenameOverwrite(void* context, HWND parent, const
     }
 }
 
-// ------------------------------------------------------------------------------------------
-// Save As option panel (IDD_SAVEEX)
-
-// Controls of the legacy panel for features WIC cannot write: colour depth, comments, GIF
-// interlacing and GIF87a, TIFF strips.
 const int SaveAsUnsupportedControls[] = {
     IDC_STATIC_2, IDC_SAVE_BIT_DEPTH, IDC_SAVE_INVERT, IDC_SAVE_COMMENT_STATIC, IDC_SAVE_COMMENT,
     IDC_SAVE_GROUP_GIF, IDC_SAVE_GIF_INTERLACED, IDC_SAVE_GIF_89a, IDC_SAVE_GROUP_TIFF,
@@ -1605,9 +1555,8 @@ const int SaveAsJpegControls[] = {
 };
 const int SaveAsTransformControls[] = {IDC_STATIC_3, IDC_SAVE_ROTATION, IDC_STATIC_4, IDC_SAVE_FLIP};
 
-// Common dialog controls the panel lines up with: the "Save as type" label and combo box.
-constexpr int SaveDialogTypeLabel = 0x441; // stc2
-constexpr int SaveDialogTypeCombo = 0x470; // cmb1
+constexpr int SaveDialogTypeLabel = 0x441;
+constexpr int SaveDialogTypeCombo = 0x470;
 
 struct SaveAsHookState
 {
@@ -1635,8 +1584,6 @@ void MoveChildBy(HWND dialog, int id, int dx, int dy)
     SetWindowPos(control, nullptr, rect.left + dx, rect.top + dy, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
-// Lines the panel up with the Save dialog: the compression label under "Save as type", its
-// combo box under the type combo box, Options under Cancel; everything else follows the label.
 void PositionSaveAsPanel(HWND dialog)
 {
     HWND saveDialog = GetParent(dialog);
@@ -1667,8 +1614,6 @@ void PositionSaveAsPanel(HWND dialog)
     }
 }
 
-// Hides what WIC cannot write and closes the gaps: rotation and flip move up into the colour
-// depth rows, the JPEG group into the GIF group's place.
 void ArrangeSaveAsOptions(HWND dialog)
 {
     const RECT depth = ChildRect(dialog, GetDlgItem(dialog, IDC_SAVE_BIT_DEPTH));
@@ -1686,9 +1631,6 @@ void ArrangeSaveAsOptions(HWND dialog)
         MoveChildBy(dialog, id, 0, gif.top - jpeg.top);
 }
 
-// Screen bottom of the panel's lowest option. The Save dialog moves the panel's controls after
-// WM_INITDIALOG, so this is measured when needed. (A drop-down list's window is its closed
-// height; the list is a window of its own.)
 int LowestSaveAsOptionBottom(HWND dialog)
 {
     RECT flip = {};
@@ -1725,12 +1667,10 @@ void UpdateSaveAsControls(HWND dialog, const SaveAsHookState& state, ImageSaveFo
         EnableWindow(GetDlgItem(dialog, id), state.Expanded);
     for (int id : SaveAsJpegControls)
         EnableWindow(GetDlgItem(dialog, id), state.Expanded && format == ImageSaveFormat::Jpeg);
-    // A single compression (every format but TIFF) is information, not a choice.
     EnableWindow(GetDlgItem(dialog, IDC_SAVE_COMPRESSION),
                  SendDlgItemMessageW(dialog, IDC_SAVE_COMPRESSION, CB_GETCOUNT, 0, 0) > 1);
 }
 
-// Options grows the Save dialog to show the panel's options, or shrinks it back.
 void ToggleSaveAsOptions(HWND dialog, SaveAsHookState& state, ImageSaveFormat format)
 {
     HWND saveDialog = GetParent(dialog);
@@ -1954,11 +1894,6 @@ UINT_PTR CALLBACK SaveAsHookProc(HWND dialog, UINT message, WPARAM wParam, LPARA
     return FALSE;
 }
 
-// ------------------------------------------------------------------------------------------
-// Print (IDD_PRINT)
-
-// The printer the user picked with Setup..., shared by every viewer for the session (the old
-// PictView kept it the same way). DEVMODE and DEVNAMES are copied out of their HGLOBALs.
 struct SavedPrinter
 {
     std::mutex Lock;
@@ -2012,7 +1947,6 @@ HGLOBAL GlobalFromBytes(const std::vector<uint8_t>& bytes)
     return handle;
 }
 
-// "Device, Port" from DEVNAMES (its offsets count WCHARs).
 std::wstring PrinterDisplayName(const std::vector<uint8_t>& devNames)
 {
     if (devNames.size() < sizeof(DEVNAMES))
@@ -2042,9 +1976,6 @@ void ReportPrinterError(HWND parent, DWORD error)
     ShowDialogError(parent, text);
 }
 
-// Runs the system print dialog: Setup... ('setup') or a silent default-printer query. On
-// success return its DC. Setup may stage its choice until the originating modal
-// ticket is revalidated; a stale result must never change another viewer's printer.
 HDC RunPrinterDialog(HWND parent, bool setup, PrinterSelection* staged = nullptr)
 {
     PRINTDLGW dialog = {};
@@ -2086,7 +2017,6 @@ HDC RunPrinterDialog(HWND parent, bool setup, PrinterSelection* staged = nullptr
     return result;
 }
 
-// A DC for the saved printer, or for the default printer the first time.
 HDC OpenChosenPrinter(HWND parent)
 {
     {
@@ -2114,7 +2044,6 @@ std::wstring ChosenPrinterName()
 
 class CPrintDialog;
 
-// The page preview: the paper, its printable area (dotted) and the image where it will print.
 class CPrintPreview : public CWindow
 {
 public:
@@ -2141,7 +2070,6 @@ public:
             DeleteDC(m_printer);
     }
 
-    // The printer DC for the chosen printer; the caller owns it afterwards.
     HDC TakePrinter()
     {
         HDC printer = m_printer;
@@ -2179,7 +2107,6 @@ protected:
         {
         case WM_INITDIALOG:
         {
-            // The preview frame gets a sunken edge, as in the old dialog.
             HWND preview = GetDlgItem(HWindow, IDC_PRINT_PREVIEW);
             SetWindowLongPtrW(preview, GWL_EXSTYLE, GetWindowLongPtrW(preview, GWL_EXSTYLE) | WS_EX_CLIENTEDGE);
             SetWindowPos(preview, nullptr, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
@@ -2234,7 +2161,6 @@ protected:
             switch (LOWORD(wParam))
             {
             case IDOK:
-                // A value still being typed counts.
                 if (HWND focus = GetFocus(); focus != nullptr && GetParent(focus) == HWindow)
                     ReadNumber(GetDlgCtrlID(focus), focus);
                 break;
@@ -2312,7 +2238,6 @@ private:
         m_settings.Height = height * m_settings.Scale / 100;
     }
 
-    // The scale follows the width; Keep aspect is ticked again when width and height agree.
     void ScaleFromSize()
     {
         double width = 0;
@@ -2436,7 +2361,6 @@ LRESULT CPrintPreview::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
         HDC dc = BeginPaint(HWindow, &ps);
         RECT client = {};
         GetClientRect(HWindow, &client);
-        // Drawn off-screen and copied once, so the preview does not flicker while values change.
         HDC memory = CreateCompatibleDC(dc);
         HBITMAP bitmap = memory != nullptr ? CreateCompatibleBitmap(dc, client.right, client.bottom) : nullptr;
         if (bitmap != nullptr)
@@ -2467,10 +2391,9 @@ void CPrintDialog::PaintPreview(HDC dc, const RECT& client)
     if (!m_page.Valid() || client.right < 8 || client.bottom < 8)
         return;
 
-    // The paper, scaled into the frame with a small margin and centered.
     const int margin = 6;
     const double zoom = (std::min)((client.right - 2.0 * margin) / m_page.PaperWidth,
-                                   (client.bottom - 2.0 * margin) / m_page.PaperHeight); // pixels per inch
+                                   (client.bottom - 2.0 * margin) / m_page.PaperHeight);
     RECT paper = {};
     paper.left = static_cast<LONG>((client.right - m_page.PaperWidth * zoom) / 2);
     paper.top = static_cast<LONG>((client.bottom - m_page.PaperHeight * zoom) / 2);
@@ -2518,10 +2441,10 @@ void CPrintDialog::PaintPreview(HDC dc, const RECT& client)
             DrawFocusRect(dc, &image);
         RestoreDC(dc, saved);
     }
-    DrawFocusRect(dc, &printable); // the printable area
+    DrawFocusRect(dc, &printable);
 }
 
-} // namespace
+}
 
 CSalamanderGeneralAbstract* DialogsGeneral()
 {
@@ -2589,7 +2512,7 @@ bool PromptForCopyToTargetPath(HWND owner, const std::wstring& sourcePath, std::
     std::wstring target;
     if (CCopyToDialog(owner, sourcePath, history, target).Execute() != IDOK)
         return false;
-    SetCopyToHistory(history); // the edited targets are remembered, as in Sally's own dialogs
+    SetCopyToHistory(history);
     targetPath = std::move(target);
     return true;
 }
@@ -2660,14 +2583,13 @@ bool PromptForSaveAs(HWND owner, SaveAsRequest& request)
     OPENFILENAMEW ofn = {};
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = owner;
-    ofn.hInstance = DialogInstance;
+    ofn.hInstance = reinterpret_cast<HINSTANCE>(const_cast<DLGTEMPLATE*>(SalDialogTemplate(DialogInstance, IDD_SAVEEX)));
     ofn.lpstrFilter = filter.c_str();
     ofn.nFilterIndex = request.FilterIndex;
     ofn.lpstrInitialDir = request.InitialDirectory.empty() ? nullptr : request.InitialDirectory.c_str();
     ofn.lpfnHook = SaveAsHookProc;
-    ofn.lpTemplateName = MAKEINTRESOURCEW(IDD_SAVEEX);
     ofn.lCustData = reinterpret_cast<LPARAM>(&state);
-    ofn.Flags = OFN_EXPLORER | OFN_ENABLEHOOK | OFN_ENABLETEMPLATE | OFN_PATHMUSTEXIST | OFN_LONGNAMES |
+    ofn.Flags = OFN_EXPLORER | OFN_ENABLEHOOK | OFN_ENABLETEMPLATEHANDLE | OFN_PATHMUSTEXIST | OFN_LONGNAMES |
                 OFN_NOCHANGEDIR | OFN_NOTESTFILECREATE | OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT;
 
     std::wstring fileName = request.FileName;
@@ -2679,4 +2601,4 @@ bool PromptForSaveAs(HWND owner, SaveAsRequest& request)
     return true;
 }
 
-} // namespace pictview
+}

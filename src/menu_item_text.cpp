@@ -7,6 +7,9 @@
 #endif
 
 #include "menu_item_text.h"
+#include "common/SalText.h"
+#include "common/ui/MenuItemColumns.h"
+#include "common/ui/MenuKeys.h"
 
 #include <cwchar>
 
@@ -52,13 +55,7 @@ BOOL ReadMenuItemTextW(HMENU hMenu, int item, std::wstring& out, BOOL byPosition
 
 std::wstring DecorateMenuActionTextW(const wchar_t* baseText, const wchar_t* actionText)
 {
-    std::wstring result = baseText != NULL ? baseText : L"";
-    const size_t shortcut = result.rfind(L'\t');
-    const size_t insertAt = shortcut == std::wstring::npos ? result.size() : shortcut;
-    result.insert(insertAt, L" (");
-    result.insert(insertAt + 2, actionText != NULL ? actionText : L"");
-    result.insert(insertAt + 2 + (actionText != NULL ? wcslen(actionText) : 0), L")");
-    return result;
+    return DecorateMenuAction(baseText ? baseText : L"", actionText ? actionText : L"");
 }
 
 // CharUpperBuffW is the wide sibling of the CharUpper call that built the byte-indexed
@@ -66,78 +63,33 @@ std::wstring DecorateMenuActionTextW(const wchar_t* baseText, const wchar_t* act
 // Sally applies rather than the CRT's locale-dependent notion.
 static wchar_t UpperW(wchar_t ch)
 {
-    CharUpperBuffW(&ch, 1);
+    SalCharUpperBuff(&ch, 1);
     return ch;
 }
 
 CMenuItemKeyMatch MatchMenuItemKeyW(const wchar_t* text, wchar_t key)
 {
-    if (text == NULL || *text == 0 || key == 0)
-        return mikmNone;
-
-    key = UpperW(key);
-
-    const wchar_t* p = text;
-    while (*p != 0)
+    // the rule shared with the Qt frontend (common/ui/MenuKeys.h)
+    switch (MatchMenuKey(text, key, UpperW))
     {
-        if (*p == L'&')
-        {
-            if (*(p + 1) == L'&') // a literal ampersand, not a marker
-            {
-                p += 2;
-                continue;
-            }
-            if (*(p + 1) == 0)
-                break; // trailing '&' marks nothing
-            // The item is marked. It answers to that character and to nothing else -
-            // falling back to the first letter here would let one keystroke select two
-            // items that look unrelated to the user.
-            return UpperW(*(p + 1)) == key ? mikmPrefix : mikmNone;
-        }
-        p++;
+    case MenuKeyMatch::Prefix:
+        return mikmPrefix;
+    case MenuKeyMatch::FirstChar:
+        return mikmFirstChar;
+    default:
+        return mikmNone;
     }
-
-    return UpperW(*text) == key ? mikmFirstChar : mikmNone;
 }
 
 void SplitMenuItemColumnsW(const wchar_t* text, BOOL threeCol, CMenuItemColumnsW& out)
 {
-    out.L1 = NULL;
-    out.L1Len = 0;
-    out.L2 = NULL;
-    out.L2Len = 0;
-    out.R = NULL;
-    out.RLen = 0;
-    if (text == NULL)
-        return;
-
-    const wchar_t* iterator = text;
-    const wchar_t* begin = text;
-    int column = 0;
-    while (TRUE)
-    {
-        if (*iterator == L'\t' || *iterator == 0)
-        {
-            if (column == 0)
-            {
-                out.L1 = begin;
-                out.L1Len = (int)(iterator - begin);
-            }
-            else if (column == 1 && threeCol)
-            {
-                out.L2 = begin;
-                out.L2Len = (int)(iterator - begin);
-            }
-            else
-            {
-                out.R = begin;
-                out.RLen = (int)(iterator - begin);
-            }
-            if (*iterator == 0)
-                break;
-            begin = iterator + 1;
-            column++;
-        }
-        iterator++;
-    }
+    // common/ui/MenuItemColumns.h: the split the Qt frontend shares
+    const MenuItemColumns columns = SplitMenuItemColumns(text, threeCol != FALSE);
+    auto set = [text](const MenuItemColumnSpan& span, const wchar_t*& at, int& length) {
+        at = span.present ? text + span.begin : NULL;
+        length = span.present ? (int)span.length : 0;
+    };
+    set(columns.l1, out.L1, out.L1Len);
+    set(columns.l2, out.L2, out.L2Len);
+    set(columns.r, out.R, out.RLen);
 }

@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#include "../../resource.rh2"
+
+// the Qt build's own icon: native's green one, so the two tell apart at a glance (the user, 2026-10-05)
+IDI_SALAMANDER ICON "../../res/icons/application/green.ico"
+IDI_SALAMANDER_RED ICON "../../res/icons/application/red.ico"
+IDI_SALAMANDER_GREEN ICON "../../res/icons/application/green.ico"
+IDI_SALAMANDER_BLUE ICON "../../res/icons/application/orange.ico"
+IDI_APPLICATION_BLUE ICON "../../res/icons/application/blue.ico"
+
+// the Common-Controls v6 activation context, as native's sally.rc2 (sally_qt.manifest: native's manifest.xml without
+// dpiAware, which Qt sets itself). Numeric, as this file includes no <windows.h>: 1 is
+// CREATEPROCESS_MANIFEST_RESOURCE_ID, 24 RT_MANIFEST (by name they would be a string id of a string type)
+1 24 "sally_qt.manifest"

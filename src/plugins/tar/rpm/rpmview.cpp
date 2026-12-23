@@ -13,9 +13,9 @@
 #include "rpm.h"
 //#include "orig/rpmorig.h"
 
-#include "..\tar.rh"
-#include "..\tar.rh2"
-#include "..\lang\lang.rh"
+#include "../tar.rh"
+#include "../tar.rh2"
+#include "../lang/lang.rh"
 
 const struct headerTagTableEntry rpmSigTagTable[] = {
     {"RPMSIGTAG_SIZE", RPMSIGTAG_SIZE},

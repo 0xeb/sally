@@ -1,20 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
-#pragma once
 
-// OSTA CS0 "compressed unicode" decoder, extracted from udf.cpp so it can be
-// unit-tested directly (same shape as renamer_name_narrow.h/unrar_name_narrow.h/
-// net_resource_narrow.h - zero dependency on precomp.h/the Salamander SDK).
-//
-// UDF file identifiers (CUDF::ReadFileIdentifier) are stored on-disk in this OSTA-compressed
-// form and decode straight to UTF-16 - there is no ANSI/OEM step in the UDF spec itself. The
-// owned decoder is what the real file-identifier pipeline
-// (ReadFileIdentifier -> ScanDir -> AddFileDir -> CFileData::Name) uses; a narrow
-// WideCharToMultiByte(CP_ACP, 0, ...) step used to sit in front of every caller, including this
-// one, silently best-fit-substituting any UDF file name outside the machine's code page (DVD/
-// Blu-ray images routinely carry them) before it ever reached CFileData::Name - the same bug
-// shape this codebase has already fixed in zip/wmobile/nethood. Diagnostic output is encoded only
-// at the named report boundary.
+#pragma once
 
 #include <windows.h>
 #include <string>

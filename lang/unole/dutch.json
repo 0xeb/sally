@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Onvoldoende geheugen.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Kan samengesteld bestand %s niet openen.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Kan geen geheugentoewijzer verkrijgen.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Kan niet naar bestand schrijven.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Kan bestand %s niet aanmaken.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Kan stream %s niet openen.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Kan niet uit bestand lezen.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Er is een onbekende fout opgetreden.", "translated": true},
+    "IDS_LIST": {"text": "Kan archiefitem niet aan de bestandslijst toevoegen.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Uitpakken van samengesteld bestand", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "uitpakken...", "translated": true},
+    "IDS_EXTRACTING": {"text": "uitpakken: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Excuses, de plugin is niet meer geldig. Bezoek onze web site voor een nieuwere versie.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Fout", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Bladeren in en uitpakken van OLE samengestelde bestanden.", "translated": true},
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true}
+  }
+}

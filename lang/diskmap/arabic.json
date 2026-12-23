@@ -1,0 +1,132 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "خريطة القرص", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "يعرض خريطة شجرية للملفات على القرص.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "حول المكوّن الإضافي Sally DiskMap", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "إظهار خريطة القرص(&D)", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "هل تريد إغلاق خريطة القرص؟", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "عدم إظهار هذه الرسالة مرة أخرى وإغلاق خريطة القرص دون سؤال", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "خريطة القرص", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "خريطة القرص - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "جارٍ البحث عن الملفات...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...اضغط المفتاح ESC للإيقاف", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "الحجم:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "الملفات:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "المجلدات:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "تم إلغاء البحث عن الملفات...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...اضغط Ctrl+R لتحديث العرض", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "السجل", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "النوع", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "النص", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "الملف أو المجلد", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "معلومات", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "تحذير", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "خطأ", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "التركيز في اللوحة(&F)", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "تكبير(&I)", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "تصغير(&O)", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "فتح في اللوحة(&O)", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "تغيير المجلد(&D)", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "تاريخ الإنشاء:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "تاريخ التعديل:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "تاريخ الوصول:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "حجم البيانات:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "الحجم الفعلي:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "الحجم على القرص:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "الملفات:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "المجلدات:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "بايت", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "بايت", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "بايت", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "لا يوجد شيء لعرضه...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...لا يحتوي هذا المجلد على ملفات لتخطيطها", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "فتح(&E)", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "إظهار في مدير الملفات(&M)", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "إظهار في Finder(&R)", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "نسخ المسار(&P)", "translated": true},
+    "4000": {"text": "فتح ملف", "translated": true},
+    "4001": {"text": "التركيز في اللوحة", "translated": true},
+    "4002": {"text": "إيقاف", "translated": true},
+    "4003": {"text": "تحديث", "translated": true},
+    "4004": {"text": "إغلاق", "translated": true},
+    "4005": {"text": "تكبير", "translated": true},
+    "4006": {"text": "تصغير", "translated": true},
+    "4007": {"text": "إلغاء التكبير", "translated": true},
+    "4008": {"text": "نافذة السجل...", "translated": true},
+    "4009": {"text": "حول...", "translated": true},
+    "4010": {"text": "تأكيد الإغلاق عند الضغط على Esc", "translated": true},
+    "4011": {"text": "تمييز المجلدات", "translated": true},
+    "4012": {"text": "عرض تلميح الأداة", "translated": true},
+    "4013": {"text": "تنسيق مسار التلميح: مطلق", "translated": true},
+    "4014": {"text": "تنسيق مسار التلميح: نسبي", "translated": true},
+    "4015": {"text": "تنسيق مسار التلميح: اسم الملف", "translated": true},
+    "4016": {"text": "فتح في اللوحة", "translated": true},
+    "4017": {"text": "تغيير المجلد", "translated": true},
+    "4090": {"text": "لوحة الأوامر", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "ملف(&F)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "فتح الملف(&O)", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "التركيز في اللوحة(&F)\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "إيقاف(&A)\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "تحديث(&R)\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "إغلاق(&C)\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "عرض(&V)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "تكبير(&I)\t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "تصغير(&O)\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "إلغاء التكبير(&U)\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "نافذة السجل(&L)...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "خيارات(&O)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "تمييز المجلدات(&H)", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "عرض تلميح الأداة(&D)\tCtrl+D", "translated": true},
+            {
+              "text": "تنسيق المسار في التلميح(&F)",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "اسم الملف(&F)", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "نسبي(&R)", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "مطلق(&A)", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "تأكيد الإغلاق عند الضغط على Esc(&C)", "translated": true}
+          ]
+        },
+        {
+          "text": "تعليمات(&H)",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "حول(&A)...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

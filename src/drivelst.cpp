@@ -39,43 +39,29 @@ void GetNetworkDrivesBody(DWORD& netDrives, std::wstring* netRemotePaths, BYTE* 
     CALL_STACK_MESSAGE1("GetNetworkDrives(,)");
     netDrives = 0; // bit array of network drives
 
-    HANDLE hEnumNet;
-    DWORD err = WNetOpenEnumW(RESOURCE_REMEMBERED, RESOURCETYPE_DISK,
-                              RESOURCEUSAGE_CONNECTABLE, NULL, &hEnumNet);
-    if (err == ERROR_SUCCESS)
+    struct CContext
     {
-        NETRESOURCEW* netSources = reinterpret_cast<NETRESOURCEW*>(buffer);
-        while (1)
+        DWORD* NetDrives;
+        std::wstring* NetRemotePaths;
+    } context = {&netDrives, netRemotePaths};
+    const DWORD err = gNetworkResources->EnumDiskConnections(
+        NetworkConnectionScope::Remembered, true,
+        [](void* param, const NetworkConnectionEntry& entry) -> bool
         {
-            DWORD e = 0xFFFFFFFF; // as many as possible
-            DWORD bufSize = bufferSize;
-            err = WNetEnumResourceW(hEnumNet, &e, netSources, &bufSize);
-            if (err == ERROR_SUCCESS && e > 0)
+            CContext* ctx = static_cast<CContext*>(param);
+            int driveIndex = -1;
+            std::wstring remotePath;
+            if (ExtractNetworkDriveEntryW(entry.localName, entry.remoteName, driveIndex, remotePath))
             {
-                for (DWORD i = 0; i < e; i++)
-                {
-                    int driveIndex = -1;
-                    std::wstring remotePath;
-                    if (ExtractNetworkDriveEntryW(netSources[i].lpLocalName,
-                                                  netSources[i].lpRemoteName,
-                                                  driveIndex, remotePath))
-                    {
-                        netDrives |= (1 << driveIndex);
-                        if (netRemotePaths != NULL)
-                            netRemotePaths[driveIndex] = std::move(remotePath);
-                    }
-                }
+                *ctx->NetDrives |= (1 << driveIndex);
+                if (ctx->NetRemotePaths != NULL)
+                    ctx->NetRemotePaths[driveIndex] = std::move(remotePath);
             }
-            else
-                break;
-        }
-        WNetCloseEnum(hEnumNet);
-    }
-    else
-    {
-        if (err != ERROR_NO_NETWORK)
-            gPrompter->ShowError(LoadStrW(IDS_NETWORKERROR), GetErrorTextOwned(err).c_str());
-    }
+            return true;
+        },
+        &context, buffer, bufferSize);
+    if (err != ERROR_SUCCESS && err != ERROR_NO_NETWORK)
+        gPrompter->ShowError(LoadStrW(IDS_NETWORKERROR), GetErrorTextOwned(err).c_str());
 }
 
 BOOL GetUserNameW(const wchar_t* drive, const wchar_t* remoteName,
@@ -160,37 +146,15 @@ static void ClearNetworkPassword(std::wstring& password)
 static bool GetLastNetworkErrorW(DWORD& providerCode, std::wstring& errorText,
                                  std::wstring& providerName)
 {
-    std::vector<wchar_t> errorBuffer(256, L'\0');
-    std::vector<wchar_t> providerBuffer(256, L'\0');
-    for (;;)
-    {
-        const DWORD result = WNetGetLastErrorW(&providerCode,
-                                               errorBuffer.data(), (DWORD)errorBuffer.size(),
-                                               providerBuffer.data(), (DWORD)providerBuffer.size());
-        if (result == NO_ERROR)
-        {
-            errorText.assign(errorBuffer.data());
-            providerName.assign(providerBuffer.data());
-            return true;
-        }
-        if (result != ERROR_MORE_DATA)
-        {
-            providerCode = 0;
-            errorText.clear();
-            providerName.clear();
-            return false;
-        }
-        errorBuffer.resize(errorBuffer.size() * 2, L'\0');
-        providerBuffer.resize(providerBuffer.size() * 2, L'\0');
-    }
+    return gNetworkResources->GetLastProviderError(providerCode, errorText, providerName);
 }
 
 DWORD WINAPI NBWNetAC3ThreadF(void* param)
 {
     CALL_STACK_MESSAGE_NONE
     CNBWNetAC3ThreadFParams* data = &NBWNetAC3ThreadFParams;
-    data->err = WNetAddConnection3W(NULL /* we're not using CONNECT_INTERACTIVE, we're in another thread */,
-                                    &data->netResource, data->lpPassword, data->lpUserName, data->dwFlags);
+    data->err = gNetworkResources->AddConnection(NULL /* we're not using CONNECT_INTERACTIVE, we're in another thread */,
+                                                 data->netResource, data->lpPassword, data->lpUserName, data->dwFlags);
     ClearNetworkPassword(data->password);
     data->lpPassword = NULL;
     if (data->err == ERROR_EXTENDED_ERROR &&
@@ -226,7 +190,7 @@ BOOL NonBlockingWNetAddConnection3W(DWORD& err, LPNETRESOURCEW lpNetResource,
     {
         while (1)
         {
-            DWORD res = WaitForSingleObject(NBWNetAC3Thread.Thread, 200);
+            DWORD res = SalWaitForSingleObject(NBWNetAC3Thread.Thread, 200);
             if (res == WAIT_FAILED)
                 return FALSE; // invalid thread handle (closed from outside when ending the soft)
             if (res != WAIT_TIMEOUT)
@@ -300,7 +264,7 @@ BOOL NonBlockingWNetAddConnection3W(DWORD& err, LPNETRESOURCEW lpNetResource,
     NBWNetAC3ThreadFParams.errProviderName.clear();
 
     DWORD ThreadID;
-    NBWNetAC3Thread.Set(HANDLES(CreateThread(NULL, 0, NBWNetAC3ThreadF, NULL, 0, &ThreadID)));
+    NBWNetAC3Thread.Set(SalCreateThread(NBWNetAC3ThreadF, NULL, &ThreadID));
     if (NBWNetAC3Thread.Thread == NULL)
     {
         ClearNetworkPassword(NBWNetAC3ThreadFParams.password);
@@ -312,7 +276,7 @@ BOOL NonBlockingWNetAddConnection3W(DWORD& err, LPNETRESOURCEW lpNetResource,
     // we will wait for the "calculation" to finish so that we can return the result
     while (1)
     {
-        DWORD res = WaitForSingleObject(NBWNetAC3Thread.Thread, 200);
+        DWORD res = SalWaitForSingleObject(NBWNetAC3Thread.Thread, 200);
         if (res == WAIT_FAILED)
             return FALSE; // invalid thread handle (closed from outside when ending the soft)
         if (res != WAIT_TIMEOUT)
@@ -519,7 +483,7 @@ BOOL RestoreNetworkConnectionW(HWND parent, const wchar_t* name, const wchar_t* 
         }
         if (serverName.empty())
         {
-            DWORD err = WNetAddConnection2W(lpNetResource, NULL, NULL, CONNECT_INTERACTIVE);
+            DWORD err = gNetworkResources->AddConnection(NULL, *lpNetResource, NULL, NULL, CONNECT_INTERACTIVE);
             if (retErr != NULL)
                 *retErr = err;
             return err == NO_ERROR;
@@ -569,13 +533,13 @@ BOOL RestoreNetworkConnectionW(HWND parent, const wchar_t* name, const wchar_t* 
     DWORD err = ERROR_SUCCESS;
     const wchar_t* passwd = NULL;
 
-    HMODULE credUIDLL = !Windows7AndLater ? HANDLES(LoadLibraryW(L"CREDUI.DLL")) : NULL;
+    HMODULE credUIDLL = !Windows7AndLater ? gModuleLoader->Load(L"CREDUI.DLL") : NULL;
     FT_CredUIPromptForCredentialsW credUIPromptForCredentialsW = NULL;
     FT_CredUIConfirmCredentialsW credUIConfirmCredentialsW = NULL;
     if (credUIDLL != NULL)
     {
-        credUIPromptForCredentialsW = (FT_CredUIPromptForCredentialsW)GetProcAddress(credUIDLL, "CredUIPromptForCredentialsW");
-        credUIConfirmCredentialsW = (FT_CredUIConfirmCredentialsW)GetProcAddress(credUIDLL, "CredUIConfirmCredentialsW");
+        credUIPromptForCredentialsW = (FT_CredUIPromptForCredentialsW)gModuleLoader->GetSymbol(credUIDLL, "CredUIPromptForCredentialsW");
+        credUIConfirmCredentialsW = (FT_CredUIConfirmCredentialsW)gModuleLoader->GetSymbol(credUIDLL, "CredUIConfirmCredentialsW");
     }
     if (!Windows7AndLater &&
         (credUIPromptForCredentialsW == NULL || credUIConfirmCredentialsW == NULL))
@@ -601,8 +565,8 @@ BOOL RestoreNetworkConnectionW(HWND parent, const wchar_t* name, const wchar_t* 
     auto promptForCredentials = [&](BOOL* save, DWORD flags) {
         std::wstring userBuffer(USERNAME_MAXLEN, L'\0');
         std::wstring passwordBuffer(PASSWORD_MAXLEN, L'\0');
-        lstrcpynW(userBuffer.data(), dlg.User.c_str(), USERNAME_MAXLEN);
-        lstrcpynW(passwordBuffer.data(), dlg.Passwd.c_str(), PASSWORD_MAXLEN);
+        SalStrCopyN(userBuffer.data(), dlg.User.c_str(), USERNAME_MAXLEN);
+        SalStrCopyN(passwordBuffer.data(), dlg.Passwd.c_str(), PASSWORD_MAXLEN);
         clearPassword();
         const DWORD result = credUIPromptForCredentialsW(
             &uiInfo, serverName.c_str(), NULL, 0, userBuffer.data(), USERNAME_MAXLEN,
@@ -662,8 +626,8 @@ BOOL RestoreNetworkConnectionW(HWND parent, const wchar_t* name, const wchar_t* 
 
         if (connectInteractive)
         {
-            err = WNetAddConnection3W(parent, ns, passwd, userName,
-                                      CONNECT_INTERACTIVE | (name != NULL ? CONNECT_UPDATE_PROFILE : 0));
+            err = gNetworkResources->AddConnection(parent, *ns, passwd, userName,
+                                                   CONNECT_INTERACTIVE | (name != NULL ? CONNECT_UPDATE_PROFILE : 0));
             clearPassword();
             passwd = NULL;
 
@@ -682,7 +646,7 @@ BOOL RestoreNetworkConnectionW(HWND parent, const wchar_t* name, const wchar_t* 
             HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
             if (lpNetResource != NULL)
             {
-                err = WNetAddConnection2W(ns, passwd, userName, 0);
+                err = gNetworkResources->AddConnection(NULL, *ns, passwd, userName, 0);
                 if (err == ERROR_EXTENDED_ERROR &&
                     !GetLastNetworkErrorW(errProviderCode, errBuf, errProviderName))
                     errProviderCode = 0;
@@ -800,7 +764,7 @@ BOOL RestoreNetworkConnectionW(HWND parent, const wchar_t* name, const wchar_t* 
 
     clearPassword();
     if (credUIDLL != NULL)
-        HANDLES(FreeLibrary(credUIDLL));
+        gModuleLoader->Free(credUIDLL);
     if (retErr != NULL)
         *retErr = err;
     return ret;
@@ -817,7 +781,7 @@ BOOL CheckAndRestoreNetworkConnection(HWND parent, const char drive, BOOL& pathI
 
     if (netDrives & (1 << (LowerCase[drive] - 'a'))) // disk existed, try to restore
     {
-        if (GetLogicalDrives() & (1 << (LowerCase[drive] - 'a'))) // theoretically there is nothing to do, it is accessible ... but on Vista after hibernation, the mapped disk can return the same error over and over again (e.g. "(31) device attached to system is not functioning"), we will discuss it only by accessing the UNC path, probably some MS error, but in Explorer it works, who knows what they are doing there
+        if (gFileSystem->QueryLogicalDrives() & (1 << (LowerCase[drive] - 'a'))) // theoretically there is nothing to do, it is accessible ... but on Vista after hibernation, the mapped disk can return the same error over and over again (e.g. "(31) device attached to system is not functioning"), we will discuss it only by accessing the UNC path, probably some MS error, but in Explorer it works, who knows what they are doing there
         {
             const std::wstring nameW = {(wchar_t)(unsigned char)drive, L':', L'\\'};
             DWORD err = NO_ERROR;
@@ -992,31 +956,29 @@ void DisplayMenuAux(IContextMenu2* contextMenu, CMINVOKECOMMANDINFO* ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporary lower the thread priority so that some confused shell extension doesn't eat our CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
-    __try
+    SAL_TRY
     {
         contextMenu->InvokeCommand(ici);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 1))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 1))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 }
 
 void DisplayMenuAux2(IContextMenu2* contextMenu, HMENU h)
 {
     CALL_STACK_MESSAGE_NONE
     // temporary lower the thread priority so that some confused shell extension doesn't eat our CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
-    __try
+    SAL_TRY
     {
         UINT flags = CMF_NORMAL | CMF_EXPLORE;
         // we will take care of pressing the shift key - extended context menu, under W2K there is Run as ...
@@ -1027,12 +989,12 @@ void DisplayMenuAux2(IContextMenu2* contextMenu, HMENU h)
 
         contextMenu->QueryContextMenu(h, 0, 0, -1, flags);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 2))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 2))
     {
         QCMExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 }
 
 //*****************************************************************************
@@ -1067,7 +1029,7 @@ CDriveTypeEnum
 CDrivesList::OwnGetDriveType(const wchar_t* rootPath)
 {
     CALL_STACK_MESSAGE_NONE
-    UINT dt = GetDriveTypeW(rootPath);
+    UINT dt = gFileSystem->QueryDriveType(rootPath);
     CDriveTypeEnum ret = drvtUnknow;
     switch (dt)
     {
@@ -1112,35 +1074,19 @@ void GetDisplayNameFromSystem(const wchar_t* root, std::wstring& volumeName)
 
 static bool GetVolumeLabelW(const wchar_t* root, std::wstring& volumeName, DWORD* flags = NULL)
 {
-    DWORD capacity = 256;
-    for (;;)
+    VolumeInformation info;
+    const FileResult result = gFileSystem->QueryVolumeInformation(
+        root, VolumeInfoLabel | VolumeInfoMaxComponent | VolumeInfoFlags, info);
+    if (!result.success)
     {
-        volumeName.assign(capacity, L'\0');
-        DWORD ignored = 0;
-        DWORD localFlags = 0;
-        if (GetVolumeInformationW(root, volumeName.data(), capacity, NULL, &ignored,
-                                  &localFlags, NULL, 0))
-        {
-            volumeName.resize(wcslen(volumeName.c_str()));
-            if (flags != NULL)
-                *flags = localFlags;
-            return true;
-        }
-        const DWORD error = GetLastError();
-        if (error != ERROR_MORE_DATA && error != ERROR_INSUFFICIENT_BUFFER &&
-            error != ERROR_FILENAME_EXCED_RANGE)
-        {
-            volumeName.clear();
-            return false;
-        }
-        if (capacity > (std::numeric_limits<DWORD>::max)() / 2)
-        {
-            volumeName.clear();
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return false;
-        }
-        capacity *= 2;
+        volumeName.clear();
+        SetLastError(result.errorCode);
+        return false;
     }
+    volumeName.swap(info.label);
+    if (flags != NULL)
+        *flags = info.flags;
+    return true;
 }
 
 static void DuplicateAmpersands(std::wstring& text)
@@ -1158,24 +1104,7 @@ static void DuplicateAmpersands(std::wstring& text)
 
 static bool GetNetworkConnectionPathW(const wchar_t* device, std::wstring& remotePath)
 {
-    DWORD capacity = 256;
-    for (;;)
-    {
-        remotePath.assign(capacity, L'\0');
-        DWORD length = capacity;
-        const DWORD result = WNetGetConnectionW(device, remotePath.data(), &length);
-        if (result == NO_ERROR)
-        {
-            remotePath.resize(wcslen(remotePath.c_str()));
-            return true;
-        }
-        if (result != ERROR_MORE_DATA)
-        {
-            remotePath.clear();
-            return false;
-        }
-        capacity = length > capacity ? length : capacity * 2;
-    }
+    return gNetworkResources->GetConnection(device, remotePath) == NO_ERROR;
 }
 
 unsigned ReadCDVolNameThreadFBody(void* param) // directory accessibility test
@@ -1185,14 +1114,14 @@ unsigned ReadCDVolNameThreadFBody(void* param) // directory accessibility test
     std::wstring root;
     std::wstring volumeName;
 
-    HANDLES(EnterCriticalSection(&ReadCDVolNameCS));
+    ReadCDVolNameCS.Enter();
     BOOL run = FALSE;
     if (uid == ReadCDVolNameReqUID) // someone is still waiting for an answer
     {
         root = ReadCDVolNameBuffer;
         run = TRUE;
     }
-    HANDLES(LeaveCriticalSection(&ReadCDVolNameCS));
+    ReadCDVolNameCS.Leave();
 
     if (run)
     {
@@ -1201,10 +1130,10 @@ unsigned ReadCDVolNameThreadFBody(void* param) // directory accessibility test
         if (volumeName.empty())
             GetDisplayNameFromSystem(root.c_str(), volumeName);
 
-        HANDLES(EnterCriticalSection(&ReadCDVolNameCS));
+        ReadCDVolNameCS.Enter();
         if (uid == ReadCDVolNameReqUID) // someone is still waiting for an answer
             ReadCDVolNameBuffer = volumeName;
-        HANDLES(LeaveCriticalSection(&ReadCDVolNameCS));
+        ReadCDVolNameCS.Leave();
     }
     return 0;
 }
@@ -1213,17 +1142,17 @@ unsigned ReadCDVolNameThreadFEH(void* param)
 {
     CALL_STACK_MESSAGE_NONE
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ReadCDVolNameThreadFBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread ReadCDVolName: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one still calls something)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this one still calls something)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -1652,7 +1581,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
 
     // the lowest bit matches 'A', the second bit 'B', ...
     // available drives
-    DWORD mask = GetLogicalDrives();
+    DWORD mask = gFileSystem->QueryLogicalDrives();
 
     CDriveData drv;
     drv.Param = 0;
@@ -1701,8 +1630,8 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
                     i = -1;
                     TRACE_E("CDrivesList::BuildData(): unexpected value of drv.DriveText");
                 }
-                int driveType = (mask & i) ? GetDriveTypeA(root) : DRIVE_REMOTE;
                 const std::wstring rootW = {(wchar_t)root[0], L':', L'\\'};
+                int driveType = (mask & i) ? gFileSystem->QueryDriveType(rootW.c_str()) : DRIVE_REMOTE;
                 drv.HIcon = GetDriveIconW(rootW.c_str(), driveType, drv.Accessible);
                 drv.HGrayIcon = NULL;
 
@@ -1751,7 +1680,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
                 if (mask & i)
                 {
                     drv.DriveType = OwnGetDriveType(rootW.c_str());
-                    driveType = GetDriveTypeA(root);
+                    driveType = gFileSystem->QueryDriveType(rootW.c_str());
                 }
                 else
                 {
@@ -1839,21 +1768,20 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
 
                 case drvtCDROM:
                 {
-                    HANDLES(EnterCriticalSection(&ReadCDVolNameCS));
+                    ReadCDVolNameCS.Enter();
                     UINT_PTR uid = ++ReadCDVolNameReqUID;
                     ReadCDVolNameBuffer = rootW;
-                    HANDLES(LeaveCriticalSection(&ReadCDVolNameCS));
+                    ReadCDVolNameCS.Leave();
 
                     // create a thread in which we will find out the volume_name of the CD drive
                     DWORD threadID;
-                    HANDLE thread = HANDLES(CreateThread(NULL, 0, ReadCDVolNameThreadF,
-                                                         (void*)uid, 0, &threadID));
-                    if (thread != NULL && WaitForSingleObject(thread, noTimeout ? INFINITE : 500) == WAIT_OBJECT_0)
+                    HANDLE thread = SalCreateThread(ReadCDVolNameThreadF, (void*)uid, &threadID);
+                    if (thread != NULL && SalWaitForSingleObject(thread, noTimeout ? INFINITE : 500) == WAIT_OBJECT_0)
 
                     { // give it 500ms to find out the volume-name
-                        HANDLES(EnterCriticalSection(&ReadCDVolNameCS));
+                        ReadCDVolNameCS.Enter();
                         volumeName = ReadCDVolNameBuffer;
-                        HANDLES(LeaveCriticalSection(&ReadCDVolNameCS));
+                        ReadCDVolNameCS.Leave();
                     }
                     else
                         volumeName.clear();
@@ -2036,7 +1964,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
     if (Configuration.ChangeDriveShowMyDoc)
     {
         AddToDrives(drv, IDS_MYDOCUMENTS, ';', drvtMyDocuments, getGrayIcons,
-                    SalLoadIcon(ImageResDLL, 112, iconSize));
+                    SalLoadStockIcon(StockIcon::Documents, iconSize));
     }
 
     // adding Cloud Storages (Google Drive, etc.), if I find any...
@@ -2110,7 +2038,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
         !existsNethoodPlugin)
     {
         AddToDrives(drv, IDS_NETWORKDRIVE, ',', drvtNeighborhood, getGrayIcons,
-                    SalLoadIcon(ImageResDLL, 152, iconSize));
+                    SalLoadStockIcon(StockIcon::Network, iconSize));
         neighborhoodIndex = Drives->Count - 1;
     }
 
@@ -2189,7 +2117,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
             {
                 if (panel->Is(ptZIPArchive))
                 {
-                    drv.HIcon = SalLoadIcon(ImageResDLL, 174, iconSize);
+                    drv.HIcon = SalLoadStockIcon(StockIcon::CompressedFolder, iconSize);
                     drv.HGrayIcon = NULL;
                     drv.DestroyIcon = TRUE; // this icon is allocated
                 }
@@ -2260,7 +2188,7 @@ BOOL CDrivesList::BuildData(BOOL noTimeout, TDirectArray<CDriveData>* copyDrives
     if (Drives->Count > 0 && IsLastItemSeparator())
         Drives->Delete(Drives->Count - 1);
 
-    if (drv.DestroyIcon) // no hot path, we have to remove the icon here
+    if (drv.DestroyIcon && drv.HIcon != NULL) // no hot path, we have to remove the icon here
     {
         HANDLES(DestroyIcon(drv.HIcon));
     }
@@ -2652,7 +2580,7 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
             }
             }
         }
-        lstrcpynW(text, volumeName.c_str(), TOOLTIP_TEXT_MAX);
+        SalStrCopyN(text, volumeName.c_str(), TOOLTIP_TEXT_MAX);
         break;
     }
 
@@ -2670,7 +2598,7 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
             if (volumeName.empty())
                 volumeName = LoadStrW(IDS_LOCAL_DISK);
             const std::wstring tooltip = FormatStrW(L"%s (%s)", volumeName.c_str(), freeSpaceText.c_str());
-            lstrcpynW(text, tooltip.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(text, tooltip.c_str(), TOOLTIP_TEXT_MAX);
         }
         break;
     }
@@ -2679,20 +2607,19 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
     {
         root[0] = (char)item->DriveText[0];
         rootW = {(wchar_t)root[0], L':', L'\\'};
-        HANDLES(EnterCriticalSection(&ReadCDVolNameCS));
+        ReadCDVolNameCS.Enter();
         UINT_PTR uid = ++ReadCDVolNameReqUID;
         ReadCDVolNameBuffer = rootW;
-        HANDLES(LeaveCriticalSection(&ReadCDVolNameCS));
+        ReadCDVolNameCS.Leave();
 
         // create thread, in which we will find out the volume_name of the CD drive
         DWORD threadID;
-        HANDLE thread = HANDLES(CreateThread(NULL, 0, ReadCDVolNameThreadF,
-                                             (void*)uid, 0, &threadID));
-        if (thread != NULL && WaitForSingleObject(thread, 500) == WAIT_OBJECT_0)
+        HANDLE thread = SalCreateThread(ReadCDVolNameThreadF, (void*)uid, &threadID);
+        if (thread != NULL && SalWaitForSingleObject(thread, 500) == WAIT_OBJECT_0)
         { // give it 500ms to find out the volume-name
-            HANDLES(EnterCriticalSection(&ReadCDVolNameCS));
+            ReadCDVolNameCS.Enter();
             volumeName = ReadCDVolNameBuffer;
-            HANDLES(LeaveCriticalSection(&ReadCDVolNameCS));
+            ReadCDVolNameCS.Leave();
         }
         else
             volumeName.clear();
@@ -2701,7 +2628,7 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
         if (volumeName.empty())
             volumeName = LoadStrW(IDS_COMPACT_DISK);
 
-        lstrcpynW(text, volumeName.c_str(), TOOLTIP_TEXT_MAX);
+        SalStrCopyN(text, volumeName.c_str(), TOOLTIP_TEXT_MAX);
         break;
     }
 
@@ -2709,27 +2636,27 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
     {
         if (wcslen(item->DriveText) > 2)
         {
-            lstrcpynW(text, item->DriveText + 2, TOOLTIP_TEXT_MAX);
+            SalStrCopyN(text, item->DriveText + 2, TOOLTIP_TEXT_MAX);
             RemoveAmpersands(text);
         }
         break;
     }
 
     case drvtMyDocuments:
-        lstrcpyW(text, LoadStrW(IDS_MYDOCUMENTS));
+        SalStrCopy(text, LoadStrW(IDS_MYDOCUMENTS));
         break;
     case drvtGoogleDrive:
-        lstrcpyW(text, LoadStrW(IDS_GOOGLEDRIVE));
+        SalStrCopy(text, LoadStrW(IDS_GOOGLEDRIVE));
         break;
     case drvtDropbox:
-        lstrcpyW(text, LoadStrW(IDS_DROPBOX));
+        SalStrCopy(text, LoadStrW(IDS_DROPBOX));
         break;
     case drvtOneDrive:
     case drvtOneDriveMenu:
-        lstrcpyW(text, LoadStrW(IDS_ONEDRIVE));
+        SalStrCopy(text, LoadStrW(IDS_ONEDRIVE));
         break;
     case drvtNeighborhood:
-        lstrcpyW(text, LoadStrW(IDS_NETWORKDRIVE));
+        SalStrCopy(text, LoadStrW(IDS_NETWORKDRIVE));
         break;
 
     case drvtOneDriveBus:
@@ -2739,7 +2666,7 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
             s++; // hot key
         if (*s == L'\t')
             s++;
-        lstrcpynW(text, s, TOOLTIP_TEXT_MAX);
+        SalStrCopyN(text, s, TOOLTIP_TEXT_MAX);
         break;
     }
 
@@ -2755,7 +2682,7 @@ BOOL CDrivesList::GetDriveBarToolTip(int index, wchar_t* text)
             while (*e != 0 && *e != L'\t')
                 e++;
             std::wstring segment(p + 1, e);
-            lstrcpynW(text, segment.c_str(), (int)segment.size() + 1);
+            SalStrCopyN(text, segment.c_str(), (int)segment.size() + 1);
         }
         break;
     }
@@ -3055,7 +2982,7 @@ BOOL CDrivesList::OnContextMenu(BOOL posByMouse, int itemIndex, int panel, const
             }
 
             SetCurrentDirectoryToSystem();
-            DWORD disks = GetLogicalDrives();
+            DWORD disks = gFileSystem->QueryLogicalDrives();
 
             CKeptShellExecuteWnd shellExecuteWnd; // outlives the invoke: some commands keep using it
             CMINVOKECOMMANDINFOEX ici;

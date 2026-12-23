@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/IModuleLoader.h"
 
 #ifdef _WMA_SUPPORT_
 
@@ -158,18 +159,18 @@ HRESULT CParserWMA::GetHeaderAttribute(IWMHeaderInfo* pHdrInfo, LPCWSTR pwszName
 
 CParserWMA::CParserWMA() : pEditor(NULL), pHeaderInfo(NULL), module(NULL)
 {
-    module = LoadLibraryW(L"wmvcore.dll");
+    module = gModuleLoader->Load(L"wmvcore.dll");
 
     if (module)
     {
-        if ((wiWMCreateEditor = (WMCREATEEDITOR)GetProcAddress(module, "WMCreateEditor")) != NULL) // Windows Media
+        if ((wiWMCreateEditor = (WMCREATEEDITOR)gModuleLoader->GetSymbol(module, "WMCreateEditor")) != NULL) // Windows Media
         {
             //OK
         }
         else
         {
             // error
-            FreeLibrary(module);
+            gModuleLoader->Free(module);
         }
     }
 }

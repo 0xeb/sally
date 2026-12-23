@@ -12,7 +12,8 @@
 #include "worker.h"
 #include "common/HeadlessScriptExecutor.h"
 #include "common/IFileSystem.h"
-#include "common/IFileEnumerator.h" // reparse-blob ops
+#include "common/IProcess.h"
+#include "common/IFileEnumerator.h"
 #include "common/unicode/helpers.h"
 
 #include <winioctl.h>
@@ -33,7 +34,7 @@ static IFileSystem* ExecutorFs()
 
 static std::wstring OperationSourcePathW(const COperation& op)
 {
-    return op.SourceNameW; // the wide name IS the name
+    return op.SourceNameW;
 }
 
 static std::wstring OperationTargetPathW(const COperation& op)
@@ -166,7 +167,7 @@ static std::wstring ADSBasePathW(std::wstring path)
 static std::string ADSErrorTextA(DWORD error)
 {
     char buffer[64] = {};
-    wsprintfA(buffer, "Error code %lu", error);
+    snprintf(buffer, sizeof(buffer), "Error code %lu", (unsigned long)error);
     return std::string(buffer);
 }
 
@@ -177,7 +178,6 @@ static bool EnumerateADSStreamsW(const std::wstring& path,
     streamNames.clear();
     error = ERROR_SUCCESS;
 
-    // through gFileEnumerator (mockable; long-path decorated).
     IFileEnumerator* enumerator = gFileEnumerator;
     HENUM find = enumerator->StartStreamEnum(ADSBasePathW(path).c_str());
     if (find == INVALID_HENUM)
@@ -185,7 +185,7 @@ static bool EnumerateADSStreamsW(const std::wstring& path,
         error = GetLastError();
         if (error == ERROR_HANDLE_EOF || error == ERROR_INVALID_FUNCTION || error == ERROR_NOT_SUPPORTED)
         {
-            error = ERROR_SUCCESS; // no streams / FAT-family: no ADS support
+            error = ERROR_SUCCESS;
             return true;
         }
         return false;
@@ -193,8 +193,6 @@ static bool EnumerateADSStreamsW(const std::wstring& path,
 
     StreamEnumEntry entry;
     EnumResult r;
-    // Done() is {success=true, noMoreFiles=true} - testing .success alone
-    // loops forever on EOF (and re-appends the last stream each round).
     while ((r = enumerator->NextStream(find, entry)).success && !r.noMoreFiles)
     {
         if (entry.name != L"::$DATA")
@@ -510,8 +508,8 @@ static HANDLE CreateConvertTempFileW(const std::wstring& directory,
     if (base.back() != L'\\' && base.back() != L'/')
         base.push_back(L'\\');
 
-    const DWORD pid = GetCurrentProcessId();
-    const DWORD tick = GetTickCount();
+    const DWORD pid = gProcess->GetCurrentProcessId();
+    const DWORD tick = SalGetTickCount();
     for (DWORD attempt = 0; attempt < 256; ++attempt)
     {
         tempPath = base + L"cnv-" + std::to_wstring(pid) + L"-" +
@@ -1292,7 +1290,7 @@ static CFileOperationResult ExecuteScriptOperation(IWorkerObserver& observer,
     case ocDeleteDir:
     case ocDeleteDirLink:
         return ExecuteRemoveDirectoryW(observer, sourcePath, state);
-    case ocCreateDirLink: // clone the link (never its target)
+    case ocCreateDirLink:
     {
         IFileSystem* linkFs = gFileSystem != nullptr ? gFileSystem : GetWin32FileSystem();
         std::vector<BYTE> blob;
@@ -1414,7 +1412,10 @@ CScriptExecutionResult ExecuteOperationsHeadlessWithOptions(IWorkerObserver& obs
         if (ScriptOperationCountsForProgress(op.Opcode))
         {
             ++processedProgressOps;
-            ++result.completedOperations;
+            if (opResult.skipped)
+                ++result.skippedOperations;
+            else
+                ++result.completedOperations;
             const int progress = totalProgressOps == 0
                                      ? 1000
                                      : (processedProgressOps * 1000) / totalProgressOps;
@@ -1431,4 +1432,4 @@ CScriptExecutionResult ExecuteOperationsHeadlessWithOptions(IWorkerObserver& obs
     return result;
 }
 
-} // namespace sally::operation_executor
+}

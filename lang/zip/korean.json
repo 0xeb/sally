@@ -1,0 +1,749 @@
+{
+  "format": "sally-lang/1",
+  "module": "zip",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_ABOUTPLUGINTITLE": {"text": "플러그인 정보", "translated": true},
+    "IDS_ERROPEN": {"text": "파일을 열 수 없습니다.", "translated": true},
+    "IDS_ERRFORMAT": {"text": "데이터 형식이 잘못되었습니다.", "translated": true},
+    "IDS_ERREOCENTRDIR": {"text": "중앙 디렉터리 끝 서명을 찾을 수 없습니다. 파일이 손상되었을 수 있습니다.", "translated": true},
+    "IDS_LOWMEM": {"text": "메모리가 부족합니다.", "translated": true},
+    "IDS_ERRADDFILE": {"text": "목록에 파일을 추가할 수 없습니다.", "translated": true},
+    "IDS_ERRADDDIR": {"text": "목록에 디렉터리를 추가할 수 없습니다.", "translated": true},
+    "IDS_TOOBIG": {"text": "4GB보다 큰 파일은 지원되지 않습니다.", "translated": true},
+    "IDS_ERRACCESS": {"text": "파일에 액세스할 수 없습니다.", "translated": true},
+    "IDS_ERRREAD": {"text": "파일에서 읽을 수 없습니다.", "translated": true},
+    "IDS_EOF": {"text": "예기치 않은 파일 끝입니다.", "translated": true},
+    "IDS_NODISPLAY": {"text": "오류 메시지가 이미 표시되었습니다. 이 텍스트는 화면에 나타나지 않아야 합니다.", "translated": true},
+    "IDS_ERRCREATE": {"text": "파일을 열거나 만들 수 없습니다.", "translated": true},
+    "IDS_MULDISK": {"text": "죄송합니다. 이 버전의 ZIP 플러그인에서는 여러 디스크로 된 압축 파일을 지원하지 않습니다.", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "파일 경로 이름이 너무 길어 처리할 수 없습니다.", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "파일 경로 이름이 너무 길어 패널에 표시되지 않습니다.", "translated": true},
+    "IDS_PREPAREDATA": {"text": "데이터 준비 중...", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "ZIP 압축 파일 압축 풀기 - %s", "translated": true},
+    "IDS_ERRTEMPDIR": {"text": "대상 디렉터리에 임시 디렉터리를 만들 수 없습니다.", "translated": true},
+    "IDS_EXTRACTING": {"text": "추출 중: ", "translated": true},
+    "IDS_TOOLONGNAME3": {"text": "경로 이름이 너무 길어 파일을 추출할 수 없습니다.", "translated": true},
+    "IDS_ERRADDDIR_TOOLONG": {"text": "목록에 하나 이상의 디렉터리를 추가할 수 없습니다. 전체 경로가 너무 깁니다.\n압축 파일 목록에서 일부 디렉터리나 파일이 누락되었을 수 있습니다.", "translated": true},
+    "IDS_ERRCOMPDATA": {"text": "압축된 데이터에 오류가 있습니다.", "translated": true},
+    "IDS_BADMETHOD": {"text": "이 버전의 ZIP 플러그인에서 지원하지 않는 방법으로 압축된 파일입니다.", "translated": true},
+    "IDS_ERRCRC": {"text": "압축된 데이터에 오류가 있습니다. CRC가 일치하지 않습니다.", "translated": true},
+    "IDS_ERRWRITE": {"text": "파일에 쓸 수 없습니다.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "마스크가 너무 깁니다.", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "추출 중...", "translated": true},
+    "IDS_BADPACKLEVEL": {"text": "압축 수준이 잘못되었습니다.", "translated": true},
+    "IDS_BLOCKVANISHED": {"text": "압축 중 예기치 않은 오류가 발생했습니다. 블록이 사라졌습니다.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "ZIP 압축 파일 항목 삭제 - %s", "translated": true},
+    "IDS_DELETEFILES": {"text": "삭제 중...", "translated": true},
+    "IDS_DELETING": {"text": "삭제 중: ", "translated": true},
+    "IDS_CANCELING": {"text": "작업을 취소하는 중입니다. 잠시 기다려 주십시오...", "translated": true},
+    "IDS_ERRTEMP": {"text": "임시 백업 파일을 만들 수 없습니다.", "translated": true},
+    "IDS_READONLY": {"text": "압축 파일이 읽기 전용입니다. 먼저 읽기 전용 특성을 해제하십시오.", "translated": true},
+    "IDS_USERBREAK": {"text": "사용자가 중단했습니다. 이 텍스트는 화면에 나타나지 않아야 합니다.", "translated": true},
+    "IDS_REMOVEFILES": {"text": "압축 파일에서 불필요한 파일 제거 중...", "translated": true},
+    "IDS_ADDFILES": {"text": "추가 중...", "translated": true},
+    "IDS_ADDING": {"text": "추가 중: ", "translated": true},
+    "IDS_BACKUPING": {"text": "압축 파일 백업 중...", "translated": true},
+    "IDS_SKIP": {"text": "파일을 건너뜁니다. 이 텍스트는 화면에 나타나지 않아야 합니다.", "translated": true},
+    "IDS_ERRACCESDIR": {"text": "디렉터리에 액세스할 수 없습니다.", "translated": true},
+    "IDS_REMOVING": {"text": "제거 중: ", "translated": true},
+    "IDS_ERRRESTORE": {"text": "원래 압축 파일을 임시 작업 파일로 바꿀 수 없습니다. 압축 파일은 변경되지 않았습니다.", "translated": true},
+    "IDS_AUTO": {"text": "자동", "translated": true},
+    "IDS_BADLEVEL": {"text": "압축 수준은 0에서 9 사이여야 합니다.", "translated": true},
+    "IDS_ERROR": {"text": "오류", "translated": true},
+    "IDS_BADVOLSIZE": {"text": "볼륨 크기 값이 잘못되었습니다. 숫자와 소수 구분 기호 하나만 사용할 수 있습니다.\n\n볼륨 크기는 1KB 이상 4GB 미만이어야 합니다.", "translated": true},
+    "IDS_PWDDONTMATCH": {"text": "입력한 암호가 일치하지 않습니다.", "translated": true},
+    "IDS_PWDTOOSHORT": {"text": "암호는 한 글자 이상이어야 합니다.", "translated": true},
+    "IDS_BADPWD": {"text": "암호가 잘못되었습니다. 암호를 다시 입력하십시오. 암호는 대소문자를 구분합니다. Caps Lock이 켜져 있지 않은지 확인하십시오.", "translated": true},
+    "IDS_BADPWDTITLE": {"text": "잘못된 암호", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "ZIP 압축 파일 압축 - %s", "translated": true},
+    "IDS_ERRRECOVER": {"text": "ZIP 압축 파일 복구에 실패했습니다. 파일 데이터가 손상되었을 수 있습니다.", "translated": true},
+    "IDS_ECRYPTSTORED": {"text": "저장 방식(압축 수준 0)으로는 암호화할 수 없습니다.", "translated": true},
+    "IDS_ECRYPTSFX": {"text": "자동 압축 풀림 파일에서는 AES 암호화를 지원하지 않습니다.", "translated": true},
+    "IDS_ERRCREATEDIR": {"text": "디렉터리를 만들 수 없습니다.", "translated": true},
+    "IDS_CANTMULTIVOL": {"text": "같은 파일 이름의 압축 파일이 이미 있습니다.\n다중 볼륨 압축 파일은 새 압축 파일로만 만들 수 있습니다.", "translated": true},
+    "IDS_FILEEXIST": {"text": "지정한 파일이 이미 있습니다. 덮어쓰시겠습니까?", "translated": true},
+    "IDS_CHDISKTEXT": {"text": "%d번 볼륨의 압축이 끝났습니다.\n다른 디스크를 드라이브에 넣으십시오. 이 디스크는 %d번 압축 파일 볼륨에 사용됩니다.", "translated": true},
+    "IDS_BYTES": {"text": "바이트", "translated": true},
+    "IDS_TOOLOWSPACE": {"text": "디스크 공간이 부족합니다. 이 디스크는 압축에 사용할 수 없습니다.", "translated": true},
+    "IDS_LOWSPACE": {"text": "경고: 디스크 여유 공간이 지정한 볼륨 크기보다 작습니다.", "translated": true},
+    "IDS_LOWSPACE2": {"text": "경고: 디스크 공간이 부족합니다.", "translated": true},
+    "IDS_MULTISTORED": {"text": "저장 방식(압축 수준 0)으로는 다중 볼륨 압축 파일을 만들 수 없습니다.", "translated": true},
+    "IDS_CHDISKTEXT2": {"text": "%d번 볼륨이 들어 있는 디스크를 넣거나 디스크에서 파일을 찾으십시오.", "translated": true},
+    "IDS_ZIPARCHIVES": {"text": "ZIP 압축 파일 (*.zip; *.z*; *.pk3; *.jar)", "translated": true},
+    "IDS_BROWSEARCHIVETITLE": {"text": "압축 파일 선택", "translated": true},
+    "IDS_ERRMULTIVOL": {
+      "text": "다중 볼륨 압축 파일에서는 지원되지 않는 작업입니다. 다중 볼륨 압축 파일은 목록 보기와 압축 풀기만 가능합니다.\n\n참고: 다중 볼륨 압축 파일이 아니라면 파일 데이터의 형식을 알 수 없거나 데이터가 손상된 것입니다.",
+      "translated": true
+    },
+    "IDS_MISSLHSIG": {"text": "데이터 형식이 잘못되었습니다. 로컬 파일 헤더 서명이 없습니다.", "translated": true},
+    "IDS_ERRGETDISKFREESP": {"text": "디스크 여유 공간을 확인할 수 없습니다.", "translated": true},
+    "IDS_MISSCHSIG": {"text": "데이터 형식이 잘못되었습니다. 중앙 파일 헤더 서명이 없습니다.", "translated": true},
+    "IDS_WRITINGEXE": {"text": "자동 압축 풀림 실행 파일 쓰는 중...", "translated": true},
+    "IDS_TOOLONGZIPNAME": {"text": "계속할 수 없습니다. ZIP 압축 파일의 경로 이름이 너무 깁니다.", "translated": true},
+    "IDS_ERRGETMODULENAME": {"text": "모듈 이름을 가져올 수 없습니다.", "translated": true},
+    "IDS_DEFAULTTEXT": {"text": "ZIP 압축 파일의 압축을 풉니다.", "translated": true},
+    "IDS_CREAETARCH": {"text": "새 압축 파일 만들기", "translated": true},
+    "IDS_ADDTOARCHIVE": {"text": "압축 파일에 파일 추가", "translated": true},
+    "IDS_DEFSFXTITLE": {"text": "자동 압축 풀림 ZIP 파일", "translated": true},
+    "IDS_ERRBADTITLE": {"text": "기본 대화 상자 제목은 비워 둘 수 없습니다. 한 글자 이상 입력하십시오.", "translated": true},
+    "IDS_ERRLAODSHELLDLL": {"text": "shell32.dll을 로드할 수 없습니다. ", "translated": true},
+    "IDS_ERRGETPROCADDRESS": {"text": "DLL 모듈에서 프로시저 주소를 가져올 수 없습니다. ", "translated": true},
+    "IDS_ERRADDICON": {"text": "자동 압축 풀림 실행 파일에 아이콘을 추가할 수 없습니다.", "translated": true},
+    "IDS_ERRLOADICON": {"text": "파일에서 아이콘을 로드할 수 없습니다. ", "translated": true},
+    "IDS_ERRLOADLIB": {"text": "아이콘 데이터가 들어 있는 모듈을 로드할 수 없습니다. 이 모듈은 올바른 Win32 응용 프로그램이 아닙니다. ", "translated": true},
+    "IDS_ERRLOADLIB2": {"text": "아이콘 데이터가 들어 있는 모듈을 로드할 수 없습니다. ", "translated": true},
+    "IDS_ERRLOADSFXICON": {"text": "자동 압축 풀림 아이콘을 로드할 수 없습니다.", "translated": true},
+    "IDS_EXPIRE": {"text": "죄송합니다. 플러그인 사용 기간이 만료되었습니다. 웹 사이트에서 최신 버전을 확인하십시오.", "translated": true},
+    "IDS_UNDERCOSTRUCT": {"text": "작업 중입니다.", "translated": true},
+    "IDS_NOSFXINSTALLED": {"text": "자동 압축 풀림 모듈을 찾을 수 없습니다.\n\n자동 압축 풀림 파일을 만들려면 ZIP 플러그인을 다시 설치하십시오.", "translated": true},
+    "IDS_UNABLEREADSFXDIR": {"text": "자동 압축 풀림 모듈 디렉터리를 읽을 수 없습니다: ", "translated": true},
+    "IDS_UNABLEREADALLSFX": {"text": "자동 압축 풀림 모듈을 하나도 로드할 수 없습니다.", "translated": true},
+    "IDS_UNABLEREADSFX": {"text": "자동 압축 풀림 모듈을 로드할 수 없습니다: %s\n\n계속하려면 확인을, 중단하려면 취소를 누르십시오.", "translated": true},
+    "IDS_UNABLEREADSFX2": {"text": "기본 자동 압축 풀림 모듈을 로드할 수 없습니다: %s", "translated": true},
+    "IDS_CORRUPTSFX": {"text": "자동 압축 풀림 모듈이 손상되었습니다.", "translated": true},
+    "IDS_CORRUPTSFX2": {"text": "자동 압축 풀림 모듈 '%s'이(가) 손상되었습니다.\n\n계속하려면 확인을, 중단하려면 취소를 누르십시오.", "translated": true},
+    "IDS_ERRLOADMENU": {"text": "메뉴를 로드할 수 없습니다.", "translated": true},
+    "IDS_ERRLOADACCELS": {"text": "단축키 테이블을 로드할 수 없습니다.", "translated": true},
+    "IDS_NODEFSFX": {"text": "기본 자동 압축 풀림 모듈이 로드되지 않았습니다.", "translated": true},
+    "IDS_ERRLOADCONFIG": {"text": "설정을 로드할 수 없습니다. 메모리가 부족합니다.", "translated": true},
+    "IDS_EMPTY": {"text": "비어 있음", "translated": true},
+    "IDS_RENAMEFAVSET": {"text": "즐겨찾기 설정 이름 바꾸기.", "translated": true},
+    "IDS_USEDNAME": {"text": "이미 사용 중인 이름입니다.", "translated": true},
+    "IDS_NOLANGFILE": {"text": "즐겨찾기 설정을 로드할 수 없습니다. 필요한 자동 압축 풀림 언어가 설치되어 있지 않습니다(%s).", "translated": true},
+    "IDS_SETTINGSFILE": {"text": "설정 파일 (*.set)", "translated": true},
+    "IDS_DEFEXTRBUTTON": {"text": "추출(&E)", "translated": true},
+    "IDS_EXPORTOVEWRITE": {"text": "파일이 이미 있습니다. 덮어쓰시겠습니까?", "translated": true},
+    "IDS_ERRGETTEMP": {"text": "임시 파일을 만들 수 없습니다.", "translated": true},
+    "IDS_SFXABOUTBTN1": {"text": "정보(&A) >>", "translated": true},
+    "IDS_SFXABOUTBTN2": {"text": "<< 정보(&A)", "translated": true},
+    "IDS_MENUCREATESFX": {"text": "자동 압축 풀림 파일 만들기(.exe)(&S)...", "translated": true},
+    "IDS_MENUTEST": {"text": "압축 파일 테스트(&T)", "translated": true},
+    "IDS_MENUREPAIR": {"text": "손상된 압축 파일 복구(&R)", "translated": true},
+    "IDS_CONTINUE": {"text": "마지막 작업이 완료되지 않았습니다. 다음 파일에서 계속하시겠습니까?", "translated": true},
+    "IDS_NOARCHIVETYPED": {"text": "압축 파일 이름이 없습니다.", "translated": true},
+    "IDS_NOEXETYPED": {"text": "만들 자동 압축 풀림 파일의 파일 이름이 없습니다.", "translated": true},
+    "IDS_SFXPROGTITLE": {"text": "자동 압축 풀림 ZIP 파일 만드는 중 - %s", "translated": true},
+    "IDS_COPYDATA": {"text": "압축 파일 데이터 복사 중...", "translated": true},
+    "IDS_EMPTYARCHIVE": {"text": "압축 파일이 비어 있습니다.", "translated": true},
+    "IDS_BADMETHODSFX": {"text": "압축 파일에 자동 압축 풀림 프로그램이 지원하지 않는 방법으로 압축된 파일이 있습니다.\n\nZIP 플러그인으로 압축 파일을 다시 압축하십시오.", "translated": true},
+    "IDS_TESTPROGTITLE": {"text": "ZIP 압축 파일 테스트 중 - %s", "translated": true},
+    "IDS_TESTFILES": {"text": "파일 테스트 중...", "translated": true},
+    "IDS_TESTING": {"text": "테스트 중: ", "translated": true},
+    "IDS_TESTOK": {"text": "압축 파일 '%s'에 문제가 없습니다.", "translated": true},
+    "IDS_TESTKO": {"text": "압축 파일 '%s'의 일부 파일이 손상되었거나 알 수 없는 암호로 암호화되어 있습니다.", "translated": true},
+    "IDS_MENUCOMMENT": {"text": "압축 파일 주석(&C)...", "translated": true},
+    "IDS_COMMENTMODIFIED": {"text": "파일 주석이 변경되었습니다.\n\n변경 내용을 저장하시겠습니까?", "translated": true},
+    "IDS_COMMENTDLGTITLE": {"text": "ZIP 압축 파일 주석 - %s", "translated": true},
+    "IDS_ERRREADCOMMENT": {
+      "text": "ZIP 압축 파일 주석을 읽는 중 오류가 발생했습니다. 파일이 손상되었거나 형식을 알 수 없습니다.\n\n압축 파일 주석을 건너뛰고 압축 파일을 계속 읽으려면 확인을 누르십시오.",
+      "translated": true
+    },
+    "IDS_COMMENTMV": {"text": "다중 볼륨 압축 파일의 주석은 볼 수 있지만 저장할 수는 없습니다.", "translated": true},
+    "IDS_RECOVERARCHIVETITLE": {"text": "ZIP 압축 파일 복구", "translated": true},
+    "IDS_SOURCEHEADING": {"text": "복구할 압축 파일(&R):", "translated": true},
+    "IDS_TARGETHEADING": {"text": "복구한 압축 파일을 다른 이름으로 저장(&S):", "translated": true},
+    "IDS_REPAIRPROGTITLE": {"text": "ZIP 압축 파일 복구 중 - %s", "translated": true},
+    "IDS_SAVING": {"text": "저장 중: ", "translated": true},
+    "IDS_REPAIRING": {"text": "압축 파일 복구 중...", "translated": true},
+    "IDS_ERROPENICO": {"text": "아이콘 데이터가 들어 있는 파일을 열 수 없습니다.", "translated": true},
+    "IDS_BADBUTTONTEXT": {"text": "기본 대화 상자 머리글은 비워 둘 수 없습니다. 한 글자 이상 입력하십시오.", "translated": true},
+    "IDS_ERRBADMBOXTITLE": {"text": "메시지 상자 제목은 비워 둘 수 없습니다. 한 글자 이상 입력하십시오.", "translated": true},
+    "IDS_MISBAR": {"text": "$() 시퀀스의 닫는 괄호가 없습니다.", "translated": true},
+    "IDS_BADTEMP": {"text": "$(Temp) 뒤에는 어떤 문자도 올 수 없습니다. 임시 디렉터리에 추출하려면 $(Temp)만 입력하십시오.", "translated": true},
+    "IDS_MBOK": {"text": "확인", "translated": true},
+    "IDS_MBOKCANCEL": {"text": "확인 + 취소", "translated": true},
+    "IDS_MBYESNO": {"text": "예 + 아니요", "translated": true},
+    "IDS_MBNOICON": {"text": "단순", "translated": true},
+    "IDS_MBEXCLAMATION": {"text": "느낌표", "translated": true},
+    "IDS_MBINFORMATION": {"text": "정보", "translated": true},
+    "IDS_MBQUESTION": {"text": "질문", "translated": true},
+    "IDS_BADVAR": {"text": "알 수 없는 $() 변수입니다.", "translated": true},
+    "IDS_BADKEY": {"text": "잘못된 키 이름입니다.", "translated": true},
+    "IDS_MANAGE": {"text": "관리(&M)...", "translated": true},
+    "IDS_REMOVEWARNTITLE": {"text": "즐겨찾기 설정 제거", "translated": true},
+    "IDS_REMOVEWARN": {"text": "'%s' 설정을 제거하시겠습니까?\n\n이 작업은 취소할 수 없습니다.", "translated": true},
+    "IDS_REMOVEALLWARN": {"text": "저장된 설정을 모두 제거하시겠습니까?\n\n이 작업은 취소할 수 없습니다.", "translated": true},
+    "IDS_MISSINGVERSION": {"text": "설정 파일을 로드할 수 없습니다. 버전 번호가 없습니다.", "translated": true},
+    "IDS_BADVERSION": {"text": "설정 파일을 로드할 수 없습니다. 지원되지 않는 버전입니다.", "translated": true},
+    "IDS_BADTEMP2": {"text": "설정 파일을 로드할 수 없습니다. 'target_dir' 값이 잘못되었습니다. $(Temp) 뒤에는 어떤 문자도 올 수 없습니다.", "translated": true},
+    "IDS_MISBAR2": {"text": "설정 파일을 로드할 수 없습니다. 'target_dir' 값이 잘못되었습니다. $() 시퀀스의 닫는 괄호가 없습니다.", "translated": true},
+    "IDS_BADVAR2": {"text": "설정 파일을 로드할 수 없습니다. 'target_dir' 값이 잘못되었습니다. 알 수 없는 $() 변수입니다.", "translated": true},
+    "IDS_BADKEY2": {"text": "설정 파일을 로드할 수 없습니다. 'target_dir' 값이 잘못되었습니다. 잘못된 키 이름입니다.", "translated": true},
+    "IDS_CHDISKTEXT3": {"text": "%d번 볼륨이 들어 있는 디스크를 넣으십시오.", "translated": true},
+    "IDS_NONTEXT": {"text": "한 글자 이상 입력하십시오.", "translated": true},
+    "IDS_BADSFXVER": {"text": "지원되지 않는 SFX 패키지 버전입니다(%s). 적합한 SFX 버전이 포함된 최신 ZIP 플러그인을 다운로드하십시오.", "translated": true},
+    "IDS_BADSFXVER2": {"text": "지원되지 않는 SFX 패키지 버전입니다. 적합한 SFX 버전이 포함된 최신 ZIP 플러그인을 다운로드하십시오.", "translated": true},
+    "IDS_ERRADDFILE_TOOLONG": {"text": "목록에 하나 이상의 파일을 추가할 수 없습니다. 전체 경로가 너무 깁니다.\n압축 파일 목록에서 일부 디렉터리나 파일이 누락되었을 수 있습니다.", "translated": true},
+    "IDS_TOOBIG2": {
+      "text": "ZIP 파일 크기 제한(4GB) 때문에 작업을 완료할 수 없습니다.\n\n4GB가 넘는 데이터를 ZIP 압축 파일로 압축하려면 다중 볼륨 압축 파일 기능을 사용하십시오. 각각 4GB 크기의 볼륨을 65536개까지 만들 수 있습니다. 단, 압축 파일에 압축되는 각 파일의 크기 제한은 4GB입니다.",
+      "translated": true
+    },
+    "IDS_FILENOTFOUND": {"text": "파일을 찾을 수 없습니다.", "translated": true},
+    "IDS_ALLFILES": {"text": "모든 파일 (*.*)", "translated": true},
+    "IDS_NOTFOUND": {"text": "파일을 찾을 수 없습니다.", "translated": true},
+    "IDS_MBAGREEDISAGREE": {"text": "동의함 + 동의하지 않음", "translated": true},
+    "IDS_LONGMESSAGE": {"text": "긴 메시지", "translated": true},
+    "IDS_BADMSGBOXTYPE": {"text": "\"동의함 + 동의하지 않음\" 단추는 \"긴 메시지\" 메시지 상자 종류와 함께만 사용할 수 있습니다.", "translated": true},
+    "IDS_LOTFILES": {
+      "text": "항목이 65535개를 넘는 ZIP 압축 파일을 만들려고 합니다. 이러한 압축 파일은 원래 ZIP 형식과 호환되지 않으며 일부 압축 프로그램에서는 압축을 풀지 못할 수 있습니다.\n\n계속하시겠습니까?",
+      "translated": true
+    },
+    "IDS_LOTFILESSFX": {"text": "항목이 65535개를 넘는 자동 압축 풀림 ZIP 파일은 만들 수 없습니다.", "translated": true},
+    "IDS_BADAES": {"text": "알 수 없는 AES 버전으로 암호화된 파일입니다.", "translated": true},
+    "IDS_PWDTOOLONG": {"text": "암호가 너무 깁니다.\nAES 암호화의 최대 암호 길이는 128자입니다.", "translated": true},
+    "IDS_AESERROR": {"text": "AES 오류입니다.", "translated": true},
+    "IDS_MACERROR": {"text": "인증 코드가 일치하지 않습니다. 파일이 손상되었거나 암호가 잘못되었습니다.", "translated": true},
+    "IDS_ERRZIP64": {"text": "zip64 압축 파일에서는 지원되지 않는 작업입니다. zip64 압축 파일은 목록 보기와 압축 풀기만 가능합니다.", "translated": true},
+    "IDS_ONLYFULLVERSION": {"text": " (정식 버전에서만 사용 가능)", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "ZIP 압축 파일을 만들고, 찾아보고, 추출합니다.", "translated": true},
+    "IDS_ERRBZIP2": {"text": "BZIP2 스트림에서 오류가 발생했습니다. 압축 파일이 손상되었을 수 있습니다.", "translated": true},
+    "IDS_UNSUP_CD_ENCRYPTION": {"text": "파일 목록이 들어 있는 이 압축 파일의 중앙 디렉터리가 암호화되었거나 압축되어 있습니다.\n이 형식은 지원되지 않습니다.", "translated": true},
+    "IDS_SFX_COMMENT_HEAD1": {"text": ";자동 압축 풀림 설정\r\n\r\n;자동 압축 풀림 프로그램의 설정 파일입니다.\r\n;\r\n;파일 형식 구문:\r\n;\r\n", "translated": true},
+    "IDS_SFX_COMMENT_HEAD2": {"text": ";';' 문자로 시작하는 줄은 주석으로 처리되며\r\n;설정 파일을 처리할 때 무시됩니다.\r\n;\r\n", "translated": true},
+    "IDS_SFX_COMMENT_HEAD3": {
+      "text": ";version을 제외한 모든 변수는 선택 사항입니다. 설정 파일에\r\n;변수가 없으면 기본값이 사용됩니다.\r\n;언어에 따라 달라지는 변수(dlg_text, dlg_title,\r\n;button_text)의 기본값은 sfx 패키지에서 가져옵니다.\r\n;\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HEAD4": {
+      "text": ";빈 문자열을 포함한 모든 문자열 값은 큰따옴표로\r\n;묶어야 합니다. 문자열에 큰따옴표를 넣으려면 큰따옴표를\r\n;두 번 연속으로 입력하십시오.\r\n;\r\n;숫자는 큰따옴표로 묶을 수 없습니다.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_VERSION": {"text": "\r\n;설정 파일의 버전, 현재 버전은 2입니다\r\n;유일한 필수 변수입니다\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TARGDIR1": {
+      "text": "\r\n;대상 디렉터리 지정, 절대 경로 또는 상대 경로를\r\n;사용할 수 있습니다. 상대 경로는 sfx 실행 파일을 실행할 때의\r\n;현재 디렉터리를 기준으로 합니다\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR2": {"text": ";'target_dir' 문자열의 시작 부분(!)에 미리 정의된\r\n;변수를 사용할 수도 있습니다:\r\n;\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TARGDIR3": {
+      "text": ";  $(Temp)      임시 디렉터리, target_dir 필드에 단독으로만\r\n;               사용해야 하며 뒤에 경로를 붙일 수\r\n;               없습니다\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR4": {
+      "text": ";  $(ProgFiles) 사용자의 'Program Files' 폴더\r\n;  $(WinDir)    Windows 디렉터리\r\n;  $(SysDir)    시스템 디렉터리\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TARGDIR5": {
+      "text": ";  $[variable]  'variable'로 지정한 환경 변수의\r\n;               값\r\n;  $<regkey>    'regkey'로 지정한 레지스트리 키 값\r\n;  예: SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ProgramFilesDir\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ALLOWCHANGE": {"text": "\r\n;압축을 풀 때 사용자가 대상 디렉터리를 변경할 수 있는지\r\n;지정합니다\r\n;허용하려면 값을 1로 설정하십시오\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_REMOVE1": {"text": "\r\n;'command' 변수로 지정한 프로그램이 끝나면\r\n;임시 폴더에 추출한 파일을 제거할지 지정합니다\r\n", "translated": true},
+    "IDS_SFX_COMMENT_REMOVE2": {
+      "text": ";임시 파일을 제거하려면 값을 1로 설정하십시오\r\n;이 변수는 'target_dir'이 \"$(Temp)\"로 설정된 경우에만\r\n;의미가 있으며, 그렇지 않으면 값이 무시됩니다\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_AUTO": {
+      "text": "\r\n;사용자가 자동 압축 풀림 파일을 실행할 때 추출을\r\n;자동으로 시작할지 지정합니다\r\n;추출을 자동으로 시작하려면 값을 1로 설정하십시오\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_SUMMARY": {
+      "text": "\r\n;파일 추출이 끝난 후 작업 성공을 알리는 메시지 상자를\r\n;표시할지 지정합니다\r\n;작업 요약을 표시하려면 값을 1로 설정하십시오\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_HIDE": {
+      "text": "\r\n;자동 압축 풀림 프로그램의 기본 대화 상자를 표시할지 지정합니다\r\n;기본 sfx 대화 상자를 표시하지 않으려면 값을 1로 설정하십시오\r\n;이 변수는 'autostart'가 1로 설정된 경우에만 의미가 있으며,\r\n;그렇지 않으면 값이 무시됩니다\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_OVERWRITE": {"text": "\r\n;대상 디렉터리의 모든 파일을 자동으로 덮어쓸지\r\n;지정합니다\r\n;파일을 자동으로 덮어쓰려면 값을 1로\r\n;설정하십시오\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_AUTODIR": {
+      "text": "\r\n;사용자에게 묻지 않고 대상 디렉터리를 자동으로 만들지\r\n;지정합니다\r\n;대상 디렉터리를 자동으로 만들려면 값을 1로\r\n;설정하십시오\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_COMMAND": {
+      "text": "\r\n;파일 추출이 성공적으로 끝나면 실행하거나 열 프로그램,\r\n;http 링크 또는 문서, 경로는 추출 대상 디렉터리를\r\n;기준으로 하며, 프로그램을 지정하는 경우\r\n;인수도 입력할 수 있습니다\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_PACKAGE": {"text": "\r\n;자동 압축 풀림 파일을 만들 때 사용할 sfx 패키지\r\n;상대 경로는 zip2sfx.exe가 있는 디렉터리를 기준으로 합니다\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_MBUT": {
+      "text": "\r\n;선택적 메시지 상자의 단추\r\n;다음 중 하나를 사용할 수 있습니다: \"ok\", \"ok_cancel\", \"yes_no\",\r\n;\"agree_disagree\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MICO": {
+      "text": "\r\n;선택적 메시지 상자의 종류\r\n;다음 중 하나를 사용할 수 있습니다: \"simple\", \"exclamation\", \"information\",\r\n;\"question\", \"long_message\"\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_MBOX": {
+      "text": "\r\n;추출을 시작하기 전에 표시되는 선택적 메시지 상자의\r\n;텍스트와 제목\r\n;메시지 상자를 표시하지 않으려면 두 필드를 모두\r\n;비워 두십시오(\"\")\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_TEXT": {"text": "\r\n;자동 압축 풀림 프로그램의 기본 대화 상자에 표시할 텍스트\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_TITLE": {"text": "\r\n;자동 압축 풀림 프로그램의 기본 대화 상자 제목\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_BUTTON": {"text": "\r\n;기본 sfx 대화 상자의 추출 단추에 표시할 텍스트\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_VENDOR": {"text": "\r\n;기본 sfx 대화 상자 왼쪽 아래에 표시할 공급업체 이름\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_WWW": {"text": "\r\n;기본 sfx 대화 상자 오른쪽 아래에 표시할 www 링크\r\n\r\n", "translated": true},
+    "IDS_SFX_COMMENT_ICOFILE": {
+      "text": "\r\n;아이콘 데이터가 들어 있는 파일, ICO 파일 또는 아이콘이 들어 있는\r\n;PE 실행 파일(win32 EXE 또는 DLL 등)일 수 있습니다\r\n;상대 경로는 zip2sfx.exe가 있는 디렉터리를 기준으로 합니다\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_ICOINDEX": {
+      "text": "\r\n;양수 값은 'icon_file' 변수로 지정한 실행 파일에서\r\n;아이콘의 인덱스를 의미합니다\r\n;음수 값은 아이콘의 리소스 ID를 의미합니다\r\n;ICO 파일에서는 인덱스가 항상 0이며 값이 무시됩니다\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR1": {
+      "text": "\r\n;이 옵션을 사용하면 '명령' 필드에 지정한 프로세스가 아닌\r\n;다른 프로세스를 기다릴 수 있습니다. 이 프로세스가 끝나면\r\n;자동 압축 풀림 프로그램이 임시 파일을 제거한 후 종료합니다.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR2": {
+      "text": ";설치 프로그램이 다른 실행 파일을 실행하고, 원래 설치 프로그램이\r\n;끝난 뒤에도 그 실행 파일이 설치를 계속하는 경우에만\r\n;필요합니다.\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_WAITFOR3": {
+      "text": ";예를 들어 일부 버전의 Install Shield가 이렇게 동작합니다.\r\n;'remove_temp'가 1로 설정되지 않으면 이 옵션은 무시됩니다.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_SFX_COMMENT_REQUIRESADMIN": {"text": "\r\n;Windows Vista 이상에서 실행하려면 관리자 권한이 필요합니다\r\n\r\n", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "압축 크기", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "파일의 압축 크기", "translated": true},
+    "IDS_MODIFICATION_NOT_SUPPORTED": {"text": "이 ZIP 파일은 현재 버전의 ZIP 플러그인에서 수정을 지원하지 않는 데이터 형식을 사용합니다.", "translated": true},
+    "IDS_WAITFOR_INFO": {
+      "text": "설치 프로그램이 다른 실행 파일을 실행하고, 원래 설치 프로그램이 끝난 뒤에도 그 실행 파일이 설치를 계속하는 경우에만 필요합니다.\n예를 들어 일부 버전의 Install Shield가 이렇게 동작합니다.",
+      "translated": true
+    },
+    "IDS_ZIP_TEXT_ENCODING": {"text": "현재 Windows 코드 페이지로 저장할 수 없는 문자가 포함되어 있습니다.", "translated": true},
+    "IDS_ZIP_TEXT_LENGTH": {"text": "인코딩된 텍스트가 %u바이트 제한을 초과합니다. 텍스트를 줄인 후 다시 시도하십시오.", "translated": true},
+    "IDS_ZIP_TEXT_READ": {"text": "텍스트를 읽을 수 없습니다. 다시 시도하십시오.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "명령 팔레트", "translated": true},
+    "IDS_ACTION_FAVORITE_PREFIX": {"text": "즐겨찾기: ", "translated": true},
+    "IDS_ACTION_PACK_ADVANCED": {"text": "고급...", "translated": true},
+    "IDS_ACTION_PACK_CONFIGURATION": {"text": "설정...", "translated": true},
+    "IDS_ACTION_CONFIGURATION_DEFAULTS": {"text": "기본값으로 설정", "translated": true},
+    "IDS_ACTION_VOLUME_BROWSE": {"text": "압축 파일 선택", "translated": true},
+    "IDS_ACTION_CREATE_SFX_ADVANCED": {"text": "고급...", "translated": true},
+    "IDS_ACTION_TEXTS_RESET": {"text": "다시 설정", "translated": true},
+    "IDS_ACTION_FAVORITES_RENAME": {"text": "이름 바꾸기", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE": {"text": "제거", "translated": true},
+    "IDS_ACTION_FAVORITES_REMOVE_ALL": {"text": "모두 제거", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_MENU": {"text": "추출 위치", "translated": true},
+    "IDS_ACTION_SFX_WAIT_FOR": {"text": "대기...", "translated": true},
+    "IDS_ACTION_SFX_TEXTS": {"text": "텍스트...", "translated": true},
+    "IDS_ACTION_SFX_ICON": {"text": "아이콘 변경...", "translated": true},
+    "IDS_ACTION_SFX_EXPORT": {"text": "설정 내보내기...", "translated": true},
+    "IDS_ACTION_SFX_IMPORT": {"text": "설정 가져오기...", "translated": true},
+    "IDS_ACTION_SFX_PREVIEW": {"text": "SFX 대화 상자 미리 보기...", "translated": true},
+    "IDS_ACTION_SFX_RESET_ALL": {"text": "모두 다시 설정", "translated": true},
+    "IDS_ACTION_SFX_RESET_VALUES": {"text": "값 다시 설정", "translated": true},
+    "IDS_ACTION_SFX_RESET_TEXTS": {"text": "텍스트 다시 설정", "translated": true},
+    "IDS_ACTION_SFX_ADD_FAVORITE": {"text": "즐겨찾기에 추가...", "translated": true},
+    "IDS_ACTION_SFX_FAVORITES": {"text": "즐겨찾기", "translated": true},
+    "IDS_ACTION_SFX_LAST_USED": {"text": "마지막 사용", "translated": true},
+    "IDS_ACTION_SFX_MANAGE_FAVORITES": {"text": "관리...", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_TEMPORARY": {"text": "임시 디렉터리", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_WINDOWS": {"text": "Windows 디렉터리", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_SYSTEM": {"text": "시스템 디렉터리", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_ENVIRONMENT": {"text": "환경 변수", "translated": true},
+    "IDS_ACTION_SFX_DIRECTORY_REGISTRY": {"text": "레지스트리 항목", "translated": true},
+    "IDS_ACTION_COMMENT_SAVE": {"text": "저장", "translated": true},
+    "IDS_ACTION_PREVIEW_ABOUT": {"text": "정보", "translated": true},
+    "IDS_ACTION_PREVIEW_WEBSITE": {"text": "웹 사이트", "translated": true}
+  },
+  "dialogs": {
+    "IDD_EXPACKOPTIONS": {
+      "caption": "확장 압축 옵션",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "압축 파일:", "translated": true},
+        "IDC_ARCHIVE": {"text": "", "translated": false},
+        "IDC_STATIC_2": {"text": "", "translated": false},
+        "IDC_MULTIVOL": {"text": "다중 볼륨 압축 파일 만들기(&M)", "translated": true},
+        "IDC_STATIC_3": {"text": "볼륨 크기(&V):", "translated": true, "rect": [172, 33, 41, 8]},
+        "IDC_VOLSIZE": {"text": "", "translated": false},
+        "IDC_UNITS": {"text": "", "translated": false},
+        "IDC_SEQNAME": {"text": "파일 이름에 일련번호 붙이기(&N)", "translated": true},
+        "IDC_STATIC_4": {"text": "", "translated": false},
+        "IDC_SELFEXTR": {"text": "자동 압축 풀림 파일 만들기(&S)", "translated": true},
+        "IDC_ADVANCED": {"text": "고급(&A)...", "translated": true},
+        "IDC_STATIC_5": {"text": "", "translated": false},
+        "IDC_ENCRYPT": {"text": "파일 암호화(&E)", "translated": true, "rect": [17, 97, 58, 12]},
+        "IDC_STATIC_6": {"text": "암호(&P):", "translated": true, "rect": [28, 113, 32, 8]},
+        "IDC_PASSWORD1": {"text": "", "translated": false, "rect": [79, 111, 125, 12]},
+        "IDC_STATIC_7": {"text": "암호 확인(&O):", "translated": true, "rect": [28, 129, 50, 8]},
+        "IDC_PASSWORD2": {"text": "", "translated": false, "rect": [79, 127, 125, 12]},
+        "IDC_STATIC_8": {"text": " 암호화 방법 ", "translated": true, "rect": [213, 97, 86, 50]},
+        "IDC_ENC_ZIP20": {"text": "ZIP 2.0 호환(약함)(&Z)", "translated": true, "rect": [218, 108, 70, 12]},
+        "IDC_ENC_AES128": {"text": "128비트 AES(&1)", "translated": true, "rect": [218, 120, 53, 12]},
+        "IDC_ENC_AES256": {"text": "256비트 AES(&2)", "translated": true, "rect": [218, 132, 55, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": false},
+        "IDC_DONTSHOW": {"text": "이 대화 상자를 다시 표시 안 함(나중에 설정 대화 상자에서 변경 가능)(&D)", "translated": true},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true},
+        "IDC_CONFIG": {"text": "설정(&C)...", "translated": true},
+        "IDHELP": {"text": "도움말", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "ZIP 설정",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "압축 풀기", "translated": true, "rect": [7, 6, 28, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [37, 10, 270, 1]},
+        "IDC_AUTOEXPANDMV": {"text": "고정 디스크에 저장된 다중 볼륨 압축 파일 자동 확장(&A)", "translated": true, "rect": [14, 17, 170, 12]},
+        "IDC_STATIC_3": {"text": "압축", "translated": true, "rect": [7, 35, 20, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [29, 39, 278, 1]},
+        "IDC_BACKUP": {"text": "압축 파일 수정 시 임시 사본 사용(권장, 오류 시 안전)(&T)", "translated": true, "rect": [14, 46, 206, 12]},
+        "IDC_NOEMPTYDIRS": {"text": "ZIP 압축 파일에 빈 디렉터리 저장 안 함(&E)", "translated": true, "rect": [14, 58, 141, 12]},
+        "IDC_SETFILETIME": {"text": "압축 파일 수정 시 압축 파일 시간을 최신 파일 시간으로 설정(&N)", "translated": true, "rect": [14, 70, 213, 12]},
+        "IDC_WINZIPNAMES": {"text": "다중 볼륨 압축 파일에 WinZip 호환 파일 이름 사용(항상 Sally 이름 규칙을", "translated": true, "rect": [14, 82, 206, 12]},
+        "IDC_STATIC_5": {"text": "사용하는 자동 압축 풀림 파일은 제외)", "translated": true, "rect": [26, 94, 230, 8]},
+        "IDC_STATIC_6": {"text": "압축 수준(0 - 9, 9는 최고 압축률, 가장 오래 걸림)(&L):", "translated": true, "rect": [14, 107, 158, 8]},
+        "IDC_LEVEL": {"text": "", "translated": false, "rect": [173, 105, 16, 12]},
+        "IDC_STATIC_7": {"text": "자동 압축 풀림 기본 언어(&S):", "translated": true, "rect": [14, 120, 76, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": false, "rect": [91, 118, 64, 57]},
+        "IDC_STATIC_8": {"text": "확인 메시지", "translated": true, "rect": [7, 136, 20, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": false, "rect": [29, 140, 278, 1]},
+        "IDC_STATIC_10": {"text": "SFX 언어를 변경할 때", "translated": true, "rect": [14, 148, 179, 49]},
+        "IDC_ASK": {"text": "텍스트를 변경하기 전에 항상 묻기(&W)", "translated": true, "rect": [20, 158, 104, 12]},
+        "IDC_REPLACE": {"text": "텍스트를 기본값으로 자동 바꾸기(&R)", "translated": true, "rect": [20, 170, 136, 12]},
+        "IDC_LEAVE": {"text": "묻지 않고 텍스트를 항상 그대로 두기(&U)", "translated": true, "rect": [20, 182, 136, 12]},
+        "IDC_SHOWEXOPTIONS": {"text": "압축 전에 확장 옵션 대화 상자 표시(&O)", "translated": true, "rect": [14, 200, 128, 12]},
+        "IDC_STATIC_11": {"text": "패널 설정", "translated": true, "rect": [7, 217, 37, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": false, "rect": [46, 221, 261, 1]},
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "압축 파일 목록에 \"압축 크기\" 열 표시(&P)", "translated": true, "rect": [14, 228, 132, 12]},
+        "IDC_STATIC_13": {"text": "", "translated": false},
+        "IDOK": {"text": "확인", "translated": true, "rect": [21, 256, 63, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [90, 256, 63, 14]},
+        "IDC_DEFAULT": {"text": "기본값으로 설정(&D)", "translated": true, "rect": [159, 256, 63, 14]},
+        "IDHELP": {"text": "도움말", "translated": true, "rect": [228, 256, 63, 14]}
+      }
+    },
+    "IDD_PASSWORD": {
+      "caption": "ZIP 암호 입력",
+      "translated": true,
+      "controls": {
+        "IDC_LOCK": {"text": "", "translated": false},
+        "IDC_STATIC_1": {"text": "이 파일은 암호화되어 있습니다. 해독할 암호를 입력하십시오.", "translated": true},
+        "IDC_STATIC_2": {"text": "파일:", "translated": true, "rect": [57, 23, 22, 8]},
+        "IDC_FILE": {"text": "", "translated": false, "rect": [80, 23, 179, 8]},
+        "IDC_STATIC_3": {"text": "암호(&P):", "translated": true, "rect": [57, 36, 32, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": false, "rect": [90, 34, 169, 12]},
+        "IDOK": {"text": "확인", "translated": true, "rect": [19, 55, 53, 14]},
+        "IDC_SKIP": {"text": "건너뛰기(&S)", "translated": true, "rect": [79, 55, 53, 14]},
+        "IDC_SKIPALL": {"text": "모두 건너뛰기(&K)", "translated": true, "rect": [139, 55, 53, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [199, 55, 53, 14]}
+      }
+    },
+    "IDD_LOWFREESPACE": {
+      "caption": "디스크 여유 공간 부족",
+      "translated": true,
+      "controls": {
+        "IDC_TEXT": {"text": "경고: 디스크 여유 공간이 지정한 볼륨 크기보다 작습니다.", "translated": true, "rect": [50, 9, 291, 8]},
+        "IDC_STATIC_1": {"text": "경로:", "translated": true, "rect": [6, 26, 39, 8]},
+        "IDC_PATH": {"text": "여유 공간:", "translated": true, "rect": [50, 26, 292, 8]},
+        "IDC_STATIC_2": {"text": "여유 공간:", "translated": true, "rect": [6, 39, 39, 8]},
+        "IDC_FREESPACE": {"text": "볼륨 크기:", "translated": true, "rect": [50, 39, 292, 8]},
+        "IDC_STATIC_3": {"text": "볼륨 크기:", "translated": true, "rect": [6, 52, 39, 8]},
+        "IDC_VOLUMESIZE": {"text": "", "translated": false, "rect": [50, 52, 292, 8]},
+        "IDC_IGNORE": {"text": "무시(&I)", "translated": true, "rect": [56, 73, 54, 14]},
+        "IDC_ALL": {"text": "모두 무시(&A)", "translated": true, "rect": [119, 73, 54, 14]},
+        "IDC_RETRY": {"text": "다시 시도(&R)", "translated": true, "rect": [182, 73, 54, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [245, 73, 54, 14]}
+      }
+    },
+    "IDD_CHANGEDISK": {
+      "caption": "디스크 교체",
+      "translated": true,
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": false},
+        "IDC_STATIC_1": {"text": "준비되면 확인을 누르십시오.", "translated": true},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true}
+      }
+    },
+    "IDD_OVERWRITE": {
+      "caption": "파일 덮어쓰기 확인",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "덮어쓸 파일:", "translated": true, "rect": [6, 14, 39, 8]},
+        "IDC_FILE": {"text": "", "translated": false, "rect": [50, 14, 285, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": false, "rect": [50, 24, 285, 8]},
+        "IDC_STATIC_2": {"text": "파일이 디스크에 이미 있습니다. 덮어쓰시겠습니까?", "translated": true, "rect": [50, 39, 174, 8]},
+        "IDC_YES": {"text": "예(&Y)", "translated": true},
+        "IDC_ALL": {"text": "모두(&A)", "translated": true},
+        "IDC_RETRY": {"text": "다시 시도(&R)", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true}
+      }
+    },
+    "IDD_CHANGEDISK2": {
+      "caption": "ZIP",
+      "translated": false,
+      "size": [210, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "이 파일은 다중 볼륨 압축 파일의 일부이거나 손상된 파일입니다.", "translated": true, "rect": [13, 8, 184, 8]},
+        "IDC_STATIC_2": {
+          "text": "다중 볼륨 압축 파일이라고 생각되면 압축 파일의 마지막 부분이 들어 있는 디스크를 넣거나 고정 디스크에서 해당 파일을 찾으십시오. 준비되면 확인을 누르십시오.",
+          "translated": true,
+          "rect": [13, 23, 184, 24]
+        },
+        "IDC_STATIC_3": {"text": "압축 파일의 마지막 부분(&L):", "translated": true, "rect": [13, 53, 89, 8]},
+        "IDC_FILENAME": {"text": "", "translated": false, "rect": [13, 63, 168, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": false, "rect": [185, 63, 13, 12]},
+        "IDOK": {"text": "확인", "translated": true, "rect": [50, 81, 50, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [110, 81, 50, 14]}
+      }
+    },
+    "IDD_CHANGEDISK3": {
+      "caption": "디스크 교체",
+      "translated": true,
+      "size": [222, 124],
+      "controls": {
+        "IDC_CHDISKTEXT": {"text": "", "translated": false, "rect": [13, 8, 201, 8]},
+        "IDC_STATIC_1": {"text": "준비되면 확인을 누르십시오.", "translated": true, "rect": [13, 23, 184, 8]},
+        "IDC_SEQNAME": {"text": "파일 이름에 일련번호가 붙어 있음(&S)", "translated": true, "rect": [13, 35, 135, 12]},
+        "IDC_WINZIP": {"text": "확장명에 디스크 번호 포함(&E)", "translated": true, "rect": [13, 47, 114, 12]},
+        "IDC_PROCEEDALL": {"text": "묻지 않고 모든 볼륨 처리(&A)", "translated": true, "rect": [13, 59, 129, 12]},
+        "IDC_STATIC_2": {"text": "파일 이름(&F):", "translated": true, "rect": [13, 76, 60, 8]},
+        "IDC_FILENAME": {"text": "", "translated": false, "rect": [13, 86, 180, 12]},
+        "IDC_BROWSE": {"text": "...", "translated": false, "rect": [197, 86, 13, 12]},
+        "IDOK": {"text": "확인", "translated": true, "rect": [49, 104, 50, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [111, 104, 50, 14]}
+      }
+    },
+    "IDD_ADVANCEDSE": {
+      "caption": "자동 압축 풀림 설정",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": false},
+        "IDC_STATIC_2": {"text": "파일을 추출할 디렉터리", "translated": true, "rect": [7, 7, 292, 81]},
+        "IDC_STATIC_3": {"text": "추출 위치(&X):", "translated": true, "rect": [20, 19, 50, 8]},
+        "IDC_TARGETDIR": {"text": "", "translated": false},
+        "IDC_SPECDIR": {"text": ">", "translated": false},
+        "IDC_STATIC_4": {
+          "text": "참고: 상대 경로를 입력하면 자동 압축 풀림 파일을 실행할 때 현재 디렉터리와 결합되며, 전체 경로를 입력할 수도 있습니다. 현재 디렉터리에 추출하려면 비워 두십시오.",
+          "translated": true,
+          "rect": [20, 47, 260, 16]
+        },
+        "IDC_ALLOWUSER": {"text": "사용자가 디렉터리를 변경할 수 있도록 허용(&U)", "translated": true, "rect": [20, 69, 146, 12]},
+        "IDC_STATIC_5": {"text": "실행할 명령 또는 열 문서(&E):", "translated": true, "rect": [20, 105, 132, 8]},
+        "IDC_EXECUTE": {"text": "", "translated": false, "rect": [20, 115, 264, 12]},
+        "IDC_REMOVE": {"text": "추출한 파일 제거(&R)", "translated": true, "rect": [20, 131, 131, 12]},
+        "IDC_WAITFOR": {"text": "대기(&W)...", "translated": true, "rect": [234, 130, 50, 14]},
+        "IDC_STATIC_6": {"text": "인터페이스", "translated": true, "rect": [7, 155, 292, 53]},
+        "IDC_TEXTS": {"text": "텍스트(&T)...", "translated": true, "rect": [20, 169, 50, 14]},
+        "IDC_STATIC_7": {"text": "언어(&L):", "translated": true, "rect": [20, 190, 32, 8]},
+        "IDC_LANGUAGE": {"text": "", "translated": false, "rect": [74, 188, 64, 57]},
+        "IDC_STATIC_8": {"text": "아이콘:", "translated": true, "rect": [170, 190, 22, 8]},
+        "IDC_EXEICON": {"text": "", "translated": false, "rect": [193, 186, 19, 18]},
+        "IDC_CHANGEICON": {"text": "아이콘 변경(&I)...", "translated": true, "rect": [220, 188, 64, 14]},
+        "IDC_STATIC_9": {"text": "확인 메시지 및 기타 옵션", "translated": true, "rect": [7, 213, 292, 57]},
+        "IDC_AUTO": {"text": "자동으로 추출 시작(&O)", "translated": true, "rect": [20, 226, 76, 12]},
+        "IDC_HIDEMAINDLG": {"text": "자동 압축 풀림 기본 대화 상자 숨기기(&H)", "translated": true, "rect": [20, 238, 118, 12]},
+        "IDC_AUTODIR": {"text": "대상 디렉터리 자동으로 만들기(&C)", "translated": true, "rect": [20, 250, 93, 12]},
+        "IDC_SUMDLG": {"text": "작업 요약 대화 상자 표시(&S)", "translated": true, "rect": [160, 226, 101, 12]},
+        "IDC_OVEWRITE": {"text": "파일 자동으로 덮어쓰기(&A)", "translated": true, "rect": [160, 238, 76, 12]},
+        "IDC_REQSADMIN": {"text": "관리자 권한 필요(&P) ", "translated": true, "rect": [160, 250, 86, 12]},
+        "IDOK": {"text": "확인", "translated": true, "rect": [66, 275, 50, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [127, 275, 50, 14]},
+        "IDHELP": {"text": "도움말", "translated": true, "rect": [188, 275, 50, 14]},
+        "IDC_STATIC_10": {"text": "추출이 끝난 후", "translated": true, "rect": [7, 93, 292, 57]}
+      }
+    },
+    "IDD_OVERWRITE2": {
+      "caption": "파일 덮어쓰기 확인",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "덮어쓸 파일:", "translated": true, "rect": [6, 14, 39, 8]},
+        "IDC_FILE": {"text": "", "translated": false, "rect": [50, 14, 280, 8]},
+        "IDC_FILEATTR": {"text": "", "translated": false, "rect": [50, 24, 280, 8]},
+        "IDC_STATIC_2": {"text": "파일이 디스크에 이미 있습니다. 덮어쓰시겠습니까?", "translated": true, "rect": [50, 39, 174, 8]},
+        "IDC_YES": {"text": "예(&Y)", "translated": true},
+        "IDC_NO_": {"text": "아니요(&N)", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true}
+      }
+    },
+    "IDD_RENAMEFAVSET": {
+      "caption": "새 즐겨찾기 설정",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "이름(&N):", "translated": true},
+        "IDC_NAME": {"text": "", "translated": false},
+        "IDC_STATIC_2": {"text": "참고: 이 즐겨찾기 설정의 메뉴 단축키를 정의하려면 단축키로 사용할 문자 바로 앞에 앰퍼샌드(&&)를 입력하십시오.", "translated": true},
+        "IDC_STATIC_3": {"text": "", "translated": false},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true}
+      }
+    },
+    "IDD_CREATESFX": {
+      "caption": "자동 압축 풀림 파일 만들기",
+      "translated": true,
+      "controls": {
+        "IDC_SOURCE": {"text": "다음 압축 파일로 자동 압축 풀림 파일 만들기(&C):", "translated": true},
+        "IDC_ARCHIVE": {"text": "", "translated": false},
+        "IDC_TARGET": {"text": "새 자동 압축 풀림 파일의 파일 이름(&F):", "translated": true},
+        "IDC_NEWARCHIVE": {"text": "", "translated": false},
+        "IDC_ADVANCED": {"text": "고급(&A)...", "translated": true},
+        "IDC_STATIC_1": {"text": "", "translated": false},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true},
+        "IDHELP": {"text": "도움말", "translated": true}
+      }
+    },
+    "IDD_COMMENT": {
+      "caption": "ZIP 압축 파일 주석",
+      "translated": true,
+      "controls": {
+        "IDC_COMMENT": {"text": "", "translated": false}
+      }
+    },
+    "IDD_SFXTEXTS": {
+      "caption": "자동 압축 풀림 텍스트",
+      "translated": true,
+      "size": [260, 336],
+      "controls": {
+        "IDC_STATIC_1": {"text": "메시지 상자 ", "translated": true, "rect": [8, 5, 245, 142]},
+        "IDC_STATIC_2": {"text": "이 메시지 상자는 기본 대화 상자보다 먼저, 압축 풀기를 시작하기 전에 표시됩니다.", "translated": true, "rect": [20, 18, 221, 8]},
+        "IDC_STATIC_3": {"text": "메시지를 표시하지 않으려면 '제목' 및 '메시지' 필드를 비워 두십시오.", "translated": true, "rect": [20, 30, 221, 8]},
+        "IDC_STATIC_4": {"text": "단추(&B):", "translated": true, "rect": [20, 45, 32, 8]},
+        "IDC_MBOXBUTTONS": {"text": "", "translated": false, "rect": [54, 43, 94, 70]},
+        "IDC_STATIC_5": {"text": "종류(&T):", "translated": true, "rect": [20, 61, 33, 8]},
+        "IDC_MBOXICON": {"text": "", "translated": false, "rect": [54, 59, 94, 70]},
+        "IDC_STATIC_6": {"text": "제목(&L):", "translated": true, "rect": [20, 76, 145, 8]},
+        "IDC_MBOXTITLE": {"text": "", "translated": false, "rect": [20, 86, 221, 12]},
+        "IDC_STATIC_7": {"text": "메시지(&M):", "translated": true, "rect": [20, 101, 34, 8]},
+        "IDC_MBOXTEXT": {"text": "", "translated": false, "rect": [20, 111, 221, 29]},
+        "IDC_STATIC_8": {"text": "기본 대화 상자", "translated": true, "rect": [8, 153, 245, 158]},
+        "IDC_STATIC_9": {"text": "제목(&E):", "translated": true, "rect": [20, 163, 32, 8]},
+        "IDC_TITLE": {"text": "", "translated": false, "rect": [20, 173, 221, 12]},
+        "IDC_STATIC_10": {"text": "대화 상자에 표시할 텍스트(&D):", "translated": true, "rect": [20, 189, 112, 8]},
+        "IDC_TEXT": {"text": "", "translated": false, "rect": [20, 199, 221, 29]},
+        "IDC_STATIC_11": {"text": "'추출' 단추의 텍스트(&X):", "translated": true, "rect": [20, 231, 94, 8]},
+        "IDC_BUTTONTEXT": {"text": "", "translated": false, "rect": [20, 241, 68, 12]},
+        "IDS_VENDOR": {"text": "공급업체 이름(&V):", "translated": true, "rect": [20, 256, 174, 8]},
+        "IDE_VENDOR": {"text": "", "translated": false, "rect": [20, 266, 184, 12]},
+        "IDS_WWW": {"text": "WWW 링크(&W):", "translated": true, "rect": [20, 281, 174, 8]},
+        "IDE_WWW": {"text": "", "translated": false, "rect": [20, 291, 108, 12]},
+        "IDOK": {"text": "확인", "translated": true, "rect": [24, 317, 50, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [78, 317, 50, 14]},
+        "IDC_RESET": {"text": "다시 설정(&R)", "translated": true, "rect": [132, 317, 50, 14]},
+        "IDHELP": {"text": "도움말", "translated": true, "rect": [186, 317, 50, 14]}
+      }
+    },
+    "IDD_MANFAVS": {
+      "caption": "즐겨찾기 관리",
+      "translated": true,
+      "size": [225, 123],
+      "controls": {
+        "IDC_STATIC_1": {"text": "즐겨찾기(&F):", "translated": true},
+        "IDC_FAVORITIES": {"text": "", "translated": false},
+        "IDC_RENAME": {"text": "이름 바꾸기(&N)", "translated": true, "rect": [161, 13, 55, 14]},
+        "IDC_REMOVE": {"text": "제거(&R)", "translated": true, "rect": [161, 32, 55, 14]},
+        "IDC_REMOVEALL": {"text": "모두 제거(&A)", "translated": true, "rect": [161, 51, 55, 14]},
+        "IDOK": {"text": "닫기", "translated": true, "rect": [161, 100, 55, 14]}
+      }
+    },
+    "IDD_WAITFOR": {
+      "caption": "대기",
+      "translated": true,
+      "size": [227, 131],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "이 옵션을 사용하면 '명령' 필드에 지정한 프로세스가 아닌 다른 프로세스를 기다릴 수 있습니다. 이 프로세스가 끝나면 자동 압축 풀림 프로그램이 임시 파일을 제거하고 종료합니다.",
+          "translated": true,
+          "rect": [12, 9, 200, 24]
+        },
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [12, 41, 200, 24]},
+        "IDC_STATIC_3": {"text": "실행 파일의 파일 이름(&F):", "translated": true, "rect": [12, 73, 103, 8]},
+        "IDC_FILENAME": {"text": "", "translated": false, "rect": [12, 83, 200, 12]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [3, 105, 221, 1]},
+        "IDOK": {"text": "확인", "translated": true, "rect": [28, 112, 50, 14]},
+        "IDCANCEL": {"text": "취소", "translated": true, "rect": [88, 112, 50, 14]},
+        "IDHELP": {"text": "도움말", "translated": true, "rect": [148, 112, 50, 14]}
+      }
+    },
+    "IDD_CHANGELANG": {
+      "caption": "자동 압축 풀림 텍스트 변경",
+      "translated": true,
+      "size": [248, 106],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "자동 압축 풀림 언어를 변경했습니다. '자동 압축 풀림 텍스트' 대화 상자에 입력한 사용자 지정 텍스트를 선택한 언어에 해당하는 기본값으로 바꾸시겠습니까?",
+          "translated": true,
+          "rect": [11, 8, 214, 24]
+        },
+        "IDOK": {"text": "예", "translated": true, "rect": [40, 40, 50, 14]},
+        "IDCANCEL": {"text": "아니요", "translated": true, "rect": [99, 40, 50, 14]},
+        "IDHELP": {"text": "도움말", "translated": true, "rect": [158, 40, 50, 14]},
+        "IDC_STATIC_2": {"text": "", "translated": false, "rect": [3, 62, 242, 1]},
+        "IDC_ASK": {"text": "텍스트를 변경하기 전에 항상 묻기(&A)", "translated": true, "rect": [11, 66, 127, 12]},
+        "IDC_REPLACE": {"text": "앞으로 텍스트를 기본값으로 자동 바꾸기(&R)", "translated": true, "rect": [11, 78, 228, 12]},
+        "IDC_LEAVE": {"text": "앞으로 묻지 않고 텍스트를 항상 그대로 두기(&U)", "translated": true, "rect": [11, 90, 205, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SFXMENU": {
+      "items": [
+        {
+          "text": "파일(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_EXPORT", "text": "설정 내보내기(&E)...\tCtrl+E", "translated": true},
+            {"name": "CM_SFX_IMPORT", "text": "설정 가져오기(&I)...\tCtrl+I", "translated": true}
+          ]
+        },
+        {
+          "text": "보기(&V)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_PREVIEW", "text": "SFX 대화 상자 미리 보기(&V)...\tCtr+V", "translated": true}
+          ]
+        },
+        {
+          "text": "옵션(&O)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SFX_RESETALL", "text": "모두 다시 설정(&R)\tCtrl+Shift+R", "translated": true},
+            {"name": "CM_SFX_RESETVALUES", "text": "값 다시 설정(&V)\tCtrl+R", "translated": true},
+            {"name": "CM_SFX_RESETTEXTS", "text": "텍스트 다시 설정(&T)\tCtrl+T", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_ADD", "text": "즐겨찾기에 추가(&A)...\tCtrl+A", "translated": true},
+            {"name": "CM_SFX_FAVORITIES", "text": "즐겨찾기(&F)\tCtrl+F", "translated": true},
+            {"separator": true},
+            {"name": "CM_SFX_LASTUSED", "text": "마지막 사용(&L)\tCtrl+L", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FAVMANMENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_FAVRENAME", "text": "이름 바꾸기(&R)", "translated": true},
+            {"name": "CM_FAVDELETE", "text": "삭제(&D)", "translated": true},
+            {"separator": true},
+            {"name": "CM_FAVREMOVEALL", "text": "모두 제거(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_COMMENTMENU": {
+      "items": [
+        {
+          "text": "파일(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SAVE", "text": "저장(&S)", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLOSE", "text": "닫기(&C)\tAlt+F4", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SPECDIR": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_TEMP", "text": "임시 디렉터리(&T)", "translated": true},
+            {"name": "CM_PROGFILES", "text": "Program Files(&P)", "translated": true},
+            {"name": "CM_WINDIR", "text": "Windows 디렉터리(&W)", "translated": true},
+            {"name": "CM_SYSDIR", "text": "시스템 디렉터리(&S)", "translated": true},
+            {"separator": true},
+            {"name": "CM_ENVVAR", "text": "환경 변수(&E)", "translated": true},
+            {"name": "CM_REGENTRY", "text": "레지스트리 항목(&R)", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

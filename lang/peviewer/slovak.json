@@ -1,0 +1,50 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Prehliadač spustitelných súborov", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Nie je možné otvoriť súbor %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Vytvorenie dočasného súboru zlyhalo.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Vyskytla sa výnimka.\n\nPrehliadaný súbor: %s\n\nAk si myslíte, že prehliadaný súbor nie je poškodený, založte prosím issue na https://github.com/0xeb/sally/issues a priložte tento súbor.\nMy preveríme a opravíme chybu prehliadača. Ďakujeme za spoluprácu!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Zobrazí informácie o prenosných spustiteľných súboroch, napr.: EXE, DLL, atď.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "V konfiguráci pluginu sa nenašli žiadne viditeľné sekcie. Na výber\nviditeľných sekcií použite v hlavnom okne Sally ponuku\nMožnosti > Konfigurácia pluginov > Prehliadač spustiteľných súborov.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Paleta príkazov", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Pridať", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Odobrať", "translated": true},
+    "IDS_ACTION_UP": {"text": "&Hore", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "Dol&u", "translated": true},
+    "IDS_ACTION_RESET": {"text": "Pô&vodné", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Prehliadač spustitelných súborov - Konfigurácia",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Do&stupné sekcie:", "translated": true},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Pridať ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- &Odobrať", "translated": true},
+        "IDC_STATIC_2": {"text": "Vi&diteľné sekcie:", "translated": true},
+        "IDC_SELECTEDLB": {"text": "", "translated": true},
+        "IDC_UP": {"text": "&Hore", "translated": true},
+        "IDC_DOWN": {"text": "Dol&u", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true},
+        "IDC_RESET": {"text": "Pô&vodné", "translated": true}
+      }
+    }
+  }
+}

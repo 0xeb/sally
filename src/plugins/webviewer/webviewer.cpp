@@ -247,11 +247,9 @@ CPluginInterface::GetInterfaceForViewer()
 // Get the user data folder for WebView2 cache
 static std::wstring GetWebView2UserDataFolder()
 {
-    wchar_t* appDataPath = nullptr;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &appDataPath)))
+    std::wstring path;
+    if (gShell->GetKnownFolderPath(FOLDERID_LocalAppData, path).success)
     {
-        std::wstring path(appDataPath);
-        CoTaskMemFree(appDataPath);
         path += L"\\Salamander\\WebView2";
         return path;
     }
@@ -283,20 +281,15 @@ static std::wstring GetWebView2UserDataFolder()
 #ifdef _DEBUG
 static void WebViewerDiagLogImpl(const char* fmt, ...)
 {
-    const DWORD required = GetTempPathW(0, NULL);
-    if (required == 0)
+    std::wstring path;
+    if (!gPathService->GetTempPath(path).success || path.empty())
         return;
-    std::vector<wchar_t> storage(required, L'\0');
-    const DWORD length = GetTempPathW(required, storage.data());
-    if (length == 0 || length >= required)
-        return;
-    std::wstring path(storage.data(), length);
     SPLSalPathAppendOwned(path, L"sally-webviewer-dpi.log");
     FILE* f = NULL;
     if (_wfopen_s(&f, path.c_str(), L"a") != 0 || f == NULL)
         return;
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
     fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d  ", st.wYear, st.wMonth, st.wDay,
             st.wHour, st.wMinute, st.wSecond);
     va_list args;
@@ -318,19 +311,9 @@ static void WebViewerDiagLogImpl(const char* fmt, ...)
 // shipped on a hypothesis.
 static BOOL WebViewerDpiFixEnabled()
 {
-    DWORD capacity = GetEnvironmentVariableW(L"SALLY_WEBVIEWER_DPI_FIX", nullptr, 0);
-    while (capacity != 0)
-    {
-        std::wstring value(capacity, L'\0');
-        const DWORD length = GetEnvironmentVariableW(L"SALLY_WEBVIEWER_DPI_FIX",
-                                                     value.data(), capacity);
-        if (length == 0)
-            return FALSE;
-        if (length < capacity)
-            return value[0] == L'1';
-        capacity = length + 1;
-    }
-    return FALSE;
+    std::wstring value;
+    return gEnvironment->GetVariable(L"SALLY_WEBVIEWER_DPI_FIX", value).success && !value.empty() &&
+           value[0] == L'1';
 }
 
 bool CWebView2Host::Create(HWND hwndParent)
@@ -410,12 +393,12 @@ bool CWebView2Host::Create(HWND hwndParent)
                                 // GetDpiForWindow is Win10 1607+; resolve dynamically so this
                                 // still builds and runs on older targets.
                                 UINT windowDpi = 0;
-                                HMODULE hUser32 = GetModuleHandleW(L"user32.dll");
+                                HMODULE hUser32 = gModuleLoader->GetLoaded(L"user32.dll");
                                 if (hUser32 != NULL)
                                 {
                                     typedef UINT(WINAPI * PFNGETDPIFORWINDOW)(HWND);
                                     PFNGETDPIFORWINDOW pGetDpiForWindow =
-                                        (PFNGETDPIFORWINDOW)GetProcAddress(hUser32, "GetDpiForWindow");
+                                        (PFNGETDPIFORWINDOW)gModuleLoader->GetSymbol(hUser32, "GetDpiForWindow");
                                     if (pGetDpiForWindow != NULL)
                                         windowDpi = pGetDpiForWindow(m_hwndParent);
                                 }
@@ -602,11 +585,11 @@ bool CWebView2Host::Create(HWND hwndParent)
 
 static void SafeOleUninitialize()
 {
-    __try
+    SAL_TRY
     {
         OleUninitialize();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
     }
 }
@@ -830,7 +813,7 @@ unsigned WINAPI ThreadViewerMessageLoop(void* param)
         {
             CALL_STACK_MESSAGE1("ThreadViewerMessageLoop::delete-window");
             if (data->ReturnLock && *data->Lock != NULL)
-                CloseHandle(*data->Lock);
+                SalCloseEvent(*data->Lock);
             window->NamedActions.Close();
             window->m_viewer.Close();
             delete window;
@@ -843,7 +826,7 @@ unsigned WINAPI ThreadViewerMessageLoop(void* param)
     std::wstring navigationUrl = std::move(data->NavigationUrl);
     std::string htmlContent = std::move(data->HtmlContent);
     BOOL openFile = data->Success;
-    SetEvent(data->Continue); // let the main thread continue; data are invalid from this point
+    SalSetEvent(data->Continue); // let the main thread continue; data are invalid from this point
     data = NULL;
 
     // if everything succeeded, open the requested file in the viewer
@@ -951,7 +934,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     data.Lock = lock;
     data.LockOwner = lockOwner;
     data.Success = FALSE;
-    data.Continue = CreateEventW(NULL, FALSE, FALSE, NULL);
+    data.Continue = SalCreateEvent(false, false);
     if (data.Continue == NULL)
     {
         TRACE_E("Failed to create the Continue event.");
@@ -961,11 +944,11 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     if (CViewerMainWindow::ThreadQueue.Start(ViewerThreadEntry, &data))
     {
         // wait until the thread processes the passed data and returns results
-        WaitForSingleObject(data.Continue, INFINITE);
+        SalWaitForSingleObject(data.Continue, INFINITE);
     }
     else
         data.Success = FALSE;
-    CloseHandle(data.Continue);
+    SalCloseEvent(data.Continue);
 
     if (!data.Success)
     {
@@ -1097,18 +1080,18 @@ BOOL CViewerWindowQueue::CloseAllWindows(BOOL force, int waitTime, int forceWait
     }
     CS.Leave();
 
-    DWORD ti = GetTickCount();
+    DWORD ti = SalGetTickCount();
     DWORD w = force ? forceWaitTime : waitTime;
     while ((w == INFINITE || w > 0) && !Empty())
     {
-        DWORD t = GetTickCount() - ti;
+        DWORD t = SalGetTickCount() - ti;
         if (w == INFINITE || t < w)
         {
             if (w == INFINITE || 50 < w - t)
-                Sleep(50);
+                SalSleep(50);
             else
             {
-                Sleep(w - t);
+                SalSleep(w - t);
                 break;
             }
         }
@@ -1212,7 +1195,7 @@ CViewerMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         m_viewer.NamedKey = {};
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL;
         }
         TRACE_I("CViewerMainWindow::WindowProc m_viewer.Close()");
@@ -1299,7 +1282,7 @@ HANDLE
 CViewerMainWindow::GetLock()
 {
     if (Lock == NULL)
-        Lock = CreateEventW(NULL, FALSE, FALSE, NULL);
+        Lock = SalCreateEvent(false, false);
     return Lock;
 }
 

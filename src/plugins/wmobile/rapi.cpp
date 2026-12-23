@@ -100,7 +100,7 @@ public:
         // Load the library
         UINT fuError;
         fuError = SetErrorMode(SEM_NOOPENFILEERRORBOX);
-        m_hLib = LoadLibraryW(L"rapi.dll");
+        m_hLib = gModuleLoader->Load(L"rapi.dll");
         SetErrorMode(fuError);
 
         if (m_hLib == NULL)
@@ -110,7 +110,7 @@ public:
         }
 
 // Hook pointers to its exports
-#define Func_Operator(Name) Name = (RapiNS::Name*)GetProcAddress(m_hLib, #Name);
+#define Func_Operator(Name) Name = (RapiNS::Name*)gModuleLoader->GetSymbol(m_hLib, #Name);
         RAPI_FUNCTIONS
 #undef Func_Operator
 
@@ -132,7 +132,7 @@ public:
         RAPI_FUNCTIONS
 #undef Func_Operator
 
-        FreeLibrary(m_hLib);
+        gModuleLoader->Free(m_hLib);
         m_hLib = NULL;
     }
 
@@ -219,9 +219,9 @@ BOOL CRAPI::ReInit()
 
     //  Sleep(500); // JR REVIEW: Why was this needed?
 
-    HANDLE hExit = CreateEvent(NULL, FALSE, FALSE, NULL);
+    HANDLE hExit = SalCreateEvent(false, false);
     HRESULT hRapiResult = InitRapi(hExit, 3000);
-    CloseHandle(hExit);
+    SalCloseEvent(hExit);
 
     if (SUCCEEDED(hRapiResult))
         initialized = TRUE;
@@ -539,7 +539,7 @@ DWORD
 CRAPI::WaitAndDispatch(DWORD nCount, HANDLE* phWait, DWORD dwTimeout, BOOL bOnlySendMessage)
 {
     DWORD dwObj;
-    DWORD dwStart = GetTickCount();
+    DWORD dwStart = SalGetTickCount();
     DWORD dwTimeLeft = dwTimeout;
 
     for (;;)
@@ -549,7 +549,7 @@ CRAPI::WaitAndDispatch(DWORD nCount, HANDLE* phWait, DWORD dwTimeout, BOOL bOnly
 
         if (dwObj == (DWORD)-1)
         {
-            dwObj = WaitForMultipleObjects(nCount, phWait, FALSE, 100);
+            dwObj = SalWaitForMultipleObjects(nCount, phWait, FALSE, 100);
 
             if (dwObj == (DWORD)-1)
                 break;
@@ -575,7 +575,7 @@ CRAPI::WaitAndDispatch(DWORD nCount, HANDLE* phWait, DWORD dwTimeout, BOOL bOnly
 
         if (INFINITE != dwTimeout)
         {
-            dwTimeLeft = dwTimeout - (GetTickCount() - dwStart);
+            dwTimeLeft = dwTimeout - (SalGetTickCount() - dwStart);
             if ((int)dwTimeLeft < 0)
                 break;
         }
@@ -668,7 +668,7 @@ CRAPI::CopyFileToPC(const wchar_t* lpExistingFileName, const wchar_t* lpNewFileN
     if (!GetFileTime(srcHandle, &creationTime, &accessedTime, &writeTime))
         goto ONERROR_SRC;
 
-    dstHandle = ::CreateFileW(lpNewFileName, GENERIC_WRITE, 0, NULL, bFailIfExists ? CREATE_NEW : CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL); // PC
+    dstHandle = gFileSystem->CreateFile(lpNewFileName, GENERIC_WRITE, 0, NULL, bFailIfExists ? CREATE_NEW : CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL); // PC
     if (dstHandle == INVALID_HANDLE_VALUE)
         goto ONERROR_DST;
 
@@ -681,7 +681,7 @@ CRAPI::CopyFileToPC(const wchar_t* lpExistingFileName, const wchar_t* lpNewFileN
         if (!CDynRapi::CeReadFile(srcHandle, buffer, sizeof(buffer), &read, NULL))
             goto ONERROR_SRC;
 
-        if (!::WriteFile(dstHandle, &buffer, read, &written, NULL))
+        if (!gFileSystem->WriteToHandle(dstHandle, &buffer, read, &written).success)
             goto ONERROR_DST;
 
         copied += read;
@@ -696,22 +696,22 @@ CRAPI::CopyFileToPC(const wchar_t* lpExistingFileName, const wchar_t* lpNewFileN
             if (dlg->GetWantCancel())
             {
                 err = -1;
-                ::CloseHandle(dstHandle);
+                gFileSystem->CloseFileHandle(dstHandle);
                 dstHandle = INVALID_HANDLE_VALUE;
-                ::DeleteFileW(lpNewFileName); // PC
+                gFileSystem->DeleteFile(lpNewFileName); // PC
                 goto RETURN;
             }
         }
     } while (read >= sizeof(buffer));
 
-    ::SetFileTime(dstHandle, &creationTime, &accessedTime, &writeTime); // JR REVIEW: should we ignore potential errors?
-    ::SetFileAttributesW(lpNewFileName, attr); // PC
+    gFileSystem->SetHandleFileTime(dstHandle, &creationTime, &accessedTime, &writeTime); // JR REVIEW: should we ignore potential errors?
+    gFileSystem->SetFileAttributes(lpNewFileName, attr); // PC
 
 RETURN:
     if (srcHandle != INVALID_HANDLE_VALUE)
         CloseHandle(srcHandle);
     if (dstHandle != INVALID_HANDLE_VALUE)
-        ::CloseHandle(dstHandle);
+        gFileSystem->CloseFileHandle(dstHandle);
 
     return err;
 
@@ -740,23 +740,25 @@ CRAPI::CopyFileToCE(const wchar_t* lpExistingFileName, const wchar_t* lpNewFileN
     HANDLE dstHandle = INVALID_HANDLE_VALUE, srcHandle = INVALID_HANDLE_VALUE;
     FILETIME creationTime, accessedTime, writeTime;
     DWORD size, copied = 0;
+    uint64_t size64 = 0;
 
     DWORD attr = SalamanderGeneral->SalGetFileAttributes(lpExistingFileName); // PC, via the SDK
     if (attr == 0xFFFFFFFF)
         goto ONERROR_SRC;
 
-    srcHandle = ::CreateFileW(lpExistingFileName, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL); // PC
+    srcHandle = gFileSystem->CreateFile(lpExistingFileName, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL); // PC
     if (srcHandle == INVALID_HANDLE_VALUE)
         goto ONERROR_SRC;
 
-    size = ::GetFileSize(srcHandle, NULL); // JR REVIEW: Files larger than 4 GB likely won't exist on Windows Mobile
+    // JR REVIEW: Files larger than 4 GB likely won't exist on Windows Mobile
+    size = gFileSystem->GetHandleFileSize(srcHandle, &size64).success ? (DWORD)size64 : 0xFFFFFFFF;
     if (size == 0xFFFFFFFF)
         goto ONERROR_SRC;
 
     if (totalSize < totalCopied + size)
         totalSize = totalCopied + size;
 
-    if (!::GetFileTime(srcHandle, &creationTime, &accessedTime, &writeTime))
+    if (!gFileSystem->GetHandleFileTime(srcHandle, &creationTime, &accessedTime, &writeTime).success)
         goto ONERROR_SRC;
 
     dstHandle = CreateFileWide(lpNewFileName, GENERIC_WRITE, 0, NULL, bFailIfExists ? CREATE_NEW : CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL); // device
@@ -769,7 +771,7 @@ CRAPI::CopyFileToCE(const wchar_t* lpExistingFileName, const wchar_t* lpNewFileN
 
     do
     {
-        if (!::ReadFile(srcHandle, buffer, sizeof(buffer), &read, NULL))
+        if (!gFileSystem->ReadFromHandle(srcHandle, buffer, sizeof(buffer), &read).success)
             goto ONERROR_SRC;
 
         if (!WriteFile(dstHandle, &buffer, read, &written, NULL))
@@ -802,7 +804,7 @@ RETURN:
     if (dstHandle != INVALID_HANDLE_VALUE)
         CloseHandle(dstHandle);
     if (srcHandle != INVALID_HANDLE_VALUE)
-        ::CloseHandle(srcHandle);
+        gFileSystem->CloseFileHandle(srcHandle);
 
     if (err == 0)
         SetFileAttributesWide(lpNewFileName, attr); // device
@@ -942,18 +944,18 @@ DWORD CRAPI::SetFileTimeWide(const wchar_t* fileName, const SYSTEMTIME* creation
     FILETIME time, created, accessed, modified;
     if (creationTime)
     {
-        SystemTimeToFileTime(creationTime, &time);
-        LocalFileTimeToFileTime(&time, &created);
+        SalSystemTimeToFileTime(creationTime, &time);
+        SalLocalFileTimeToFileTime(&time, &created);
     }
     if (lastAccessTime)
     {
-        SystemTimeToFileTime(lastAccessTime, &time);
-        LocalFileTimeToFileTime(&time, &accessed);
+        SalSystemTimeToFileTime(lastAccessTime, &time);
+        SalLocalFileTimeToFileTime(&time, &accessed);
     }
     if (lastWriteTime)
     {
-        SystemTimeToFileTime(lastWriteTime, &time);
-        LocalFileTimeToFileTime(&time, &modified);
+        SalSystemTimeToFileTime(lastWriteTime, &time);
+        SalLocalFileTimeToFileTime(&time, &modified);
     }
     if (!SetFileTime(handle, creationTime ? &created : NULL,
                      lastAccessTime ? &accessed : NULL, lastWriteTime ? &modified : NULL))
@@ -1074,26 +1076,26 @@ std::wstring CRAPI::GetFileDataWide(const wchar_t* name)
 
     FILETIME time;
     SYSTEMTIME st;
-    FileTimeToLocalFileTime(&data.ftLastWriteTime, &time);
-    FileTimeToSystemTime(&time, &st);
+    SalFileTimeToLocalFileTime(&data.ftLastWriteTime, &time);
+    SalFileTimeToSystemTime(&time, &st);
 
-    int dateLength = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
+    int dateLength = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
     std::wstring date;
     if (dateLength > 0)
     {
         std::vector<wchar_t> value(static_cast<size_t>(dateLength));
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, value.data(), dateLength))
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, value.data(), dateLength))
             date.assign(value.data());
     }
     if (date.empty())
         date = SPLFormatStringOwned(L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
 
-    int timeLength = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
+    int timeLength = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
     std::wstring timeText;
     if (timeLength > 0)
     {
         std::vector<wchar_t> value(static_cast<size_t>(timeLength));
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, value.data(), timeLength))
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, value.data(), timeLength))
             timeText.assign(value.data());
     }
     if (timeText.empty())

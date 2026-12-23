@@ -56,7 +56,16 @@ set(UNRAR_RUNTIME_SOURCES
   "${UNRAR_SOURCE_DIR}/volume.cpp"
 )
 
+if(NOT WIN32)
+  # POSIX: RARLAB's own Unix build of the engine (its makefile's sources: the Windows-only isnt.cpp and motw.cpp
+  # left out), position-independent for the plugin's shared library
+  list(REMOVE_ITEM UNRAR_RUNTIME_SOURCES "${UNRAR_SOURCE_DIR}/isnt.cpp" "${UNRAR_SOURCE_DIR}/motw.cpp")
+endif()
 add_library(unrar_engine OBJECT ${UNRAR_RUNTIME_SOURCES})
+if(NOT WIN32)
+  set_target_properties(unrar_engine PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
+  target_compile_definitions(unrar_engine PRIVATE _FILE_OFFSET_BITS=64 _LARGEFILE_SOURCE)
+endif()
 
 target_include_directories(unrar_engine PRIVATE "${UNRAR_SOURCE_DIR}")
 target_compile_definitions(unrar_engine PRIVATE
@@ -68,6 +77,13 @@ target_compile_definitions(unrar_engine PRIVATE
 
 if(MSVC)
   target_compile_options(unrar_engine PRIVATE /MP /W3 /wd4007 /wd4996)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    # SSSE3/AES-NI paths (chosen at run time from CPUID): MSVC allows the
+    # intrinsics anywhere, clang only in files built with the target feature.
+    set_source_files_properties(
+      "${UNRAR_SOURCE_DIR}/blake2s.cpp" "${UNRAR_SOURCE_DIR}/rijndael.cpp" "${UNRAR_SOURCE_DIR}/rs16.cpp"
+      TARGET_DIRECTORY unrar_engine PROPERTIES COMPILE_OPTIONS "-mssse3;-maes")
+  endif()
 endif()
 
 sal_add_plugin(NAME unrar

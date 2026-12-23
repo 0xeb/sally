@@ -22,8 +22,6 @@ void SALLY_ACTION_CALL Disconnect(void*)
         std::lock_guard<std::mutex> lock(ConnectionMutex);
         retired = std::move(Connection);
     }
-    // Host guarantees all callbacks have drained before Disconnect. Never call
-    // SDK functions or destroy their retained callback storage under our lock.
     if (retired)
         ActionEndpoint::ConnectionDisconnected(retired->Connection);
 }
@@ -51,8 +49,6 @@ SallyActionStatusV1 Connect(const SallyActionHostV1* host, std::uint64_t connect
     try
     {
         auto candidate = std::make_shared<ActionConnection>();
-        // The original V1 prefix is mandatory. Only copy complete optional
-        // capabilities; a partial tail must never publish half a pointer pair.
         std::memcpy(&candidate->Host, host, SALLY_ACTION_HOST_V1_PREFIX_SIZE);
         if (host->Size >= SALLY_ACTION_HOST_V1_MENU_SIZE)
         {

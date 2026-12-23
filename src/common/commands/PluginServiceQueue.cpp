@@ -30,7 +30,7 @@ std::optional<PluginServiceQueue::Post> PluginServiceQueue::Prepare(const Reques
         return {};
     std::lock_guard<std::mutex> lock(Mutex);
     if (!Destination || NextTicket == (std::numeric_limits<std::uintptr_t>::max)())
-        return {}; // Exhaustion cannot revive an old message, including on x86.
+        return {};
     const auto ticket = NextTicket++;
     Pending.emplace(ticket, request);
     return Post{Destination, ticket, request.Immediate};

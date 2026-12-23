@@ -47,7 +47,7 @@ BOOL CRenamerDialog::MoveFile(const wchar_t* sourceName, const wchar_t* targetNa
                 SG->ClearReadOnlyAttr(targetName); // so it can be deleted ...
                 while (1)
                 {
-                    if (DeleteFileW(targetName))
+                    if (gFileSystem->DeleteFile(targetName).success)
                         break;
 
                     if (!FileError(HWindow, targetName, IDS_OVERWRITEERROR,
@@ -76,7 +76,7 @@ BOOL CRenamerDialog::MoveFile(const wchar_t* sourceName, const wchar_t* targetNa
         SG->ClearReadOnlyAttr(sourceName); // so it can be deleted ...
         while (1)
         {
-            if (DeleteFileW(sourceName))
+            if (gFileSystem->DeleteFile(sourceName).success)
                 break;
 
             if (!FileError(HWindow, sourceName, IDS_DELETEERROR,
@@ -106,12 +106,12 @@ BOOL CRenamerDialog::CheckAndCreateDirectory(std::wstring directory, size_t newP
     {
         end = const_cast<wchar_t*>(GetNextPathComponent(start));
         *end = 0;
-        f = FindFirstFileW(directoryBegin, &fd);
+        f = gFileSystem->FindFirstFile(directoryBegin, &fd);
         if (f == INVALID_HANDLE_VALUE)
             goto CREATE_PATH;
         else
         {
-            FindClose(f);
+            gFileSystem->CloseFind(f);
             // adjust the case of the name
             if (wcscmp(start, fd.cFileName))
             {
@@ -148,7 +148,7 @@ BOOL CRenamerDialog::CheckAndCreateDirectory(std::wstring directory, size_t newP
 
         while (1)
         {
-            if (CreateDirectoryW(directoryBegin, NULL))
+            if (gFileSystem->CreateDirectory(directoryBegin).success)
             {
                 if (!Undoing)
                     UndoStack.Add(new CUndoStackEntry(directoryBegin, NULL, NULL, FALSE, FALSE));
@@ -180,7 +180,7 @@ COPY_AGAIN:
 
     while (1)
     {
-        in = CreateFileW(sourceName, GENERIC_READ,
+        in = gFileSystem->CreateFile(sourceName, GENERIC_READ,
                         FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                         OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
         if (in != INVALID_HANDLE_VALUE)
@@ -188,7 +188,7 @@ COPY_AGAIN:
             HANDLE out;
             while (1)
             {
-                out = CreateFileW(targetName, GENERIC_WRITE, 0, NULL,
+                out = gFileSystem->CreateFile(targetName, GENERIC_WRITE, 0, NULL,
                                  CREATE_NEW, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
                 if (out != INVALID_HANDLE_VALUE)
                 {
@@ -197,7 +197,7 @@ COPY_AGAIN:
                     DWORD readed;
                     while (1)
                     {
-                        if (ReadFile(in, buffer, OPERATION_BUFFER, &readed, NULL))
+                        if (gFileSystem->ReadFromHandle(in, buffer, OPERATION_BUFFER, &readed).success)
                         {
                             DWORD writen;
                             if (readed == 0)
@@ -205,7 +205,7 @@ COPY_AGAIN:
 
                             while (1)
                             {
-                                if (WriteFile(out, buffer, readed, &writen, NULL) &&
+                                if (gFileSystem->WriteToHandle(out, buffer, readed, &writen).success &&
                                     readed == writen)
                                     break;
 
@@ -215,17 +215,17 @@ COPY_AGAIN:
                                                    TRUE, &skip, &SkipAllBadWrite, IDS_ERROR))
                                     {
                                         if (in != NULL)
-                                            CloseHandle(in);
+                                            gFileSystem->CloseFileHandle(in);
                                         if (out != NULL)
-                                            CloseHandle(out);
-                                        DeleteFileW(targetName);
+                                            gFileSystem->CloseFileHandle(out);
+                                        gFileSystem->DeleteFile(targetName);
                                         return FALSE;
                                     }
 
                                     // retry
                                     if (out != NULL)
-                                        CloseHandle(out); // close the invalid handle
-                                    out = CreateFileW(targetName, GENERIC_WRITE, 0, NULL,
+                                        gFileSystem->CloseFileHandle(out); // close the invalid handle
+                                    out = gFileSystem->CreateFile(targetName, GENERIC_WRITE, 0, NULL,
                                                      OPEN_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
                                     if (out != INVALID_HANDLE_VALUE) // opened, now set the offset
                                     {
@@ -234,24 +234,20 @@ COPY_AGAIN:
                                         if (!SG->SalGetFileSize(out, size, err) ||
                                             size < operationDone)
                                         { // cannot get the size or the file is too small, start over
-                                            CloseHandle(in);
-                                            CloseHandle(out);
-                                            DeleteFileW(targetName);
+                                            gFileSystem->CloseFileHandle(in);
+                                            gFileSystem->CloseFileHandle(out);
+                                            gFileSystem->DeleteFile(targetName);
                                             goto COPY_AGAIN;
                                         }
                                         else // success (the file is large enough), set the offset
                                         {
-                                            LONG lo, hi;
-                                            lo = operationDone.LoDWord;
-                                            hi = operationDone.HiDWord;
-                                            lo = SetFilePointer(out, lo, &hi, FILE_BEGIN);
-                                            if (lo == 0xFFFFFFFF && GetLastError() != NO_ERROR ||
-                                                lo != (LONG)operationDone.LoDWord ||
-                                                hi != (LONG)operationDone.HiDWord)
+                                            uint64_t pos = 0;
+                                            if (!gFileSystem->SeekHandle(out, (int64_t)operationDone.Value, FILE_BEGIN, &pos).success ||
+                                                pos != operationDone.Value)
                                             { // cannot set the offset, start over
-                                                CloseHandle(in);
-                                                CloseHandle(out);
-                                                DeleteFileW(targetName);
+                                                gFileSystem->CloseFileHandle(in);
+                                                gFileSystem->CloseFileHandle(out);
+                                                gFileSystem->DeleteFile(targetName);
                                                 goto COPY_AGAIN;
                                             }
                                             break;
@@ -274,16 +270,16 @@ COPY_AGAIN:
                                                TRUE, &skip, &SkipAllBadRead, IDS_ERROR))
                                 {
                                     if (in != NULL)
-                                        CloseHandle(in);
+                                        gFileSystem->CloseFileHandle(in);
                                     if (out != NULL)
-                                        CloseHandle(out);
-                                    DeleteFileW(targetName);
+                                        gFileSystem->CloseFileHandle(out);
+                                    gFileSystem->DeleteFile(targetName);
                                     return FALSE;
                                 }
 
                                 if (in != NULL)
-                                    CloseHandle(in); // close the invalid handle
-                                in = CreateFileW(sourceName, GENERIC_READ,
+                                    gFileSystem->CloseFileHandle(in); // close the invalid handle
+                                in = gFileSystem->CreateFile(sourceName, GENERIC_READ,
                                                 FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                                                 OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
                                 if (in != INVALID_HANDLE_VALUE) // opened, now set the offset
@@ -293,24 +289,20 @@ COPY_AGAIN:
                                     if (!SG->SalGetFileSize(out, size, err) ||
                                         size < operationDone)
                                     { // cannot get the size or the file is too small, start over
-                                        CloseHandle(in);
-                                        CloseHandle(out);
-                                        DeleteFileW(targetName);
+                                        gFileSystem->CloseFileHandle(in);
+                                        gFileSystem->CloseFileHandle(out);
+                                        gFileSystem->DeleteFile(targetName);
                                         goto COPY_AGAIN;
                                     }
                                     else // success (the file is large enough), set the offset
                                     {
-                                        LONG lo, hi;
-                                        lo = operationDone.LoDWord;
-                                        hi = operationDone.HiDWord;
-                                        lo = SetFilePointer(in, lo, &hi, FILE_BEGIN);
-                                        if (lo == 0xFFFFFFFF && GetLastError() != NO_ERROR ||
-                                            lo != (LONG)operationDone.LoDWord ||
-                                            hi != (LONG)operationDone.HiDWord)
+                                        uint64_t pos = 0;
+                                        if (!gFileSystem->SeekHandle(in, (int64_t)operationDone.Value, FILE_BEGIN, &pos).success ||
+                                            pos != operationDone.Value)
                                         { // cannot set the offset, start over
-                                            CloseHandle(in);
-                                            CloseHandle(out);
-                                        DeleteFileW(targetName);
+                                            gFileSystem->CloseFileHandle(in);
+                                            gFileSystem->CloseFileHandle(out);
+                                        gFileSystem->DeleteFile(targetName);
                                             goto COPY_AGAIN;
                                         }
                                         break;
@@ -325,16 +317,16 @@ COPY_AGAIN:
                     }
 
                     FILETIME creation, lastAccess, lastWrite;
-                    GetFileTime(in, &creation, &lastAccess, &lastWrite);
-                    SetFileTime(out, &creation, &lastAccess, &lastWrite);
+                    gFileSystem->GetHandleFileTime(in, &creation, &lastAccess, &lastWrite);
+                    gFileSystem->SetHandleFileTime(out, &creation, &lastAccess, &lastWrite);
 
-                    CloseHandle(in);
-                    CloseHandle(out);
+                    gFileSystem->CloseFileHandle(in);
+                    gFileSystem->CloseFileHandle(out);
 
                     DWORD attr;
                     attr = SG->SalGetFileAttributes(sourceName);
                     if (attr != -1)
-                        SetFileAttributesW(targetName, attr | FILE_ATTRIBUTE_ARCHIVE);
+                        gFileSystem->SetFileAttributes(targetName, attr | FILE_ATTRIBUTE_ARCHIVE);
                     return TRUE;
                 }
                 else
@@ -348,7 +340,7 @@ COPY_AGAIN:
                             !FileOverwrite(HWindow, targetName, NULL, sourceName, NULL, attr,
                                            IDS_CNFRM_SHOVERWRITE, IDS_OVEWWRITETITLE, &skip, &Silent))
                         {
-                            CloseHandle(in);
+                            gFileSystem->CloseFileHandle(in);
                             return FALSE;
                         }
 
@@ -357,25 +349,25 @@ COPY_AGAIN:
                         if (attr != 0xFFFFFFFF && (attr & FILE_ATTRIBUTE_READONLY))
                         {
                             readonly = TRUE;
-                            SetFileAttributesW(targetName, attr & (~FILE_ATTRIBUTE_READONLY));
+                            gFileSystem->SetFileAttributes(targetName, attr & (~FILE_ATTRIBUTE_READONLY));
                         }
 
-                        out = CreateFileW(targetName, GENERIC_WRITE, 0, NULL,
+                        out = gFileSystem->CreateFile(targetName, GENERIC_WRITE, 0, NULL,
                                          OPEN_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
 
                         if (out != INVALID_HANDLE_VALUE)
                         {
                             // write from the start of the file (this seek was forced by Windows XP)
-                            SetFilePointer(out, 0, NULL, FILE_BEGIN);
+                            gFileSystem->SeekHandle(out, 0, FILE_BEGIN, NULL);
 
-                            SetEndOfFile(out); // reset the file length to zero
+                            gFileSystem->SetHandleEnd(out); // reset the file length to zero
                             goto COPY;
                         }
                         else
                         {
                             err = GetLastError();
                             if (readonly)
-                                SetFileAttributesW(targetName, attr);
+                                gFileSystem->SetFileAttributes(targetName, attr);
                             goto NORMAL_ERROR;
                         }
                     }
@@ -386,7 +378,7 @@ COPY_AGAIN:
                         if (!FileError(HWindow, targetName, IDS_OPENFILEERROR,
                                        TRUE, &skip, &SkipAllOpenOut, IDS_ERROR))
                         {
-                            CloseHandle(in);
+                            gFileSystem->CloseFileHandle(in);
                             return FALSE;
                         }
                     }

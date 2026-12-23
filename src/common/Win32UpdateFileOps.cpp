@@ -22,7 +22,7 @@ std::wstring Join(const std::wstring& root, const std::wstring& relative)
     return root + L"\\" + relative;
 }
 
-} // namespace
+}
 
 PathKind Win32UpdateFileOps::Query(const std::wstring& path)
 {
@@ -72,7 +72,6 @@ bool Win32UpdateFileOps::List(const std::wstring& root, std::vector<std::wstring
             }
         } while (FindNextFileW(handle, &find));
         FindClose(handle);
-        // Depth first in name order, so parents always come before their children.
         std::sort(subfolders.rbegin(), subfolders.rend());
         pending.insert(pending.end(), subfolders.begin(), subfolders.end());
     }
@@ -94,7 +93,6 @@ bool Win32UpdateFileOps::Copy(const std::wstring& from, const std::wstring& to, 
                     COPY_FILE_FAIL_IF_EXISTS))
         return true;
     error = GetLastError();
-    // A partly written copy must not stay in the install folder.
     if (error != ERROR_FILE_EXISTS && error != ERROR_ALREADY_EXISTS)
         DeleteFileW(ToExtendedLengthPath(to).c_str());
     return false;
@@ -181,4 +179,4 @@ bool Win32UpdateFileOps::ReadText(const std::wstring& path, std::string& utf8, D
     return ok;
 }
 
-} // namespace Sally::Update
+}

@@ -18,4 +18,4 @@ inline LOGFONTW DialogFontForDpi(const Sally::Appearance::Snapshot& appearance, 
 {
     return Sally::Appearance::LocalizedDialogFont(Sally::Appearance::FontForDpi(appearance, dpi), language);
 }
-} // namespace salupdate
+}

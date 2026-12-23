@@ -1,0 +1,42 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "تعذر فتح الملف.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "خطأ غير محدد.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "فك ضغط أرشيف CHM", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "خطأ في فك ضغط الملف.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "تعذرت معالجة هذا الملف.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض ملفات CHM واستخراج محتوياتها.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "تعذر إنشاء مجلد مؤقت.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "تعذر حذف الملف المؤقت.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "تنسيق ملف غير معروف أو صورة CHM غير صالحة.\n\nإذا كنت متأكدًا من أن هذه صورة CHM صالحة، فيرجى فتح بلاغ على https://github.com/0xeb/sally/issues ومساعدتنا في دعم هذا التنسيق.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "تعذر فتح هذا الملف.", "translated": true},
+    "IDS_ERR_TMP": {"text": "فشل إنشاء ملف مؤقت.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "تعذر تعيين سمات الملف.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "تعذر إنشاء المجلد '%s'.", "translated": true},
+    "IDS_YES": {"text": "نعم", "translated": true},
+    "IDS_NO": {"text": "لا", "translated": true},
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_WARNING": {"text": "تحذير", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "خطأ داخلي في المكوّن الإضافي.", "translated": true},
+    "IDS_READERROR": {"text": "خطأ في القراءة", "translated": true},
+    "IDS_WRITEERROR": {"text": "خطأ في الكتابة", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "رقم غير صالح.", "translated": true},
+    "IDS_CANCELOPER": {"text": "جارٍ إلغاء العملية، يرجى الانتظار...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "مكتبة CHMLIB حقوق النشر © 2001-2010 Jed Wing", "translated": true}
+  }
+}

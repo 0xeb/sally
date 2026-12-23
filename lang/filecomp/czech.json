@@ -1,0 +1,615 @@
+{
+  "format": "sally-lang/1",
+  "module": "filecomp",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\filecomp.atp", "textVersion": "1.19", "version": "1,1,9,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Porovnání souborů", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatek paměti.", "translated": true},
+    "IDS_COMPAREFILES": {"text": "Porovnat soubory...", "translated": true},
+    "IDS_READFILE": {"text": "Nelze číst ze souboru '%s'. ", "translated": true},
+    "IDS_ACCESFILE": {"text": "Nelze zpřístupnit soubor '%s'. ", "translated": true},
+    "IDS_INTERNALERROR": {"text": "Interní chyba v algoritmu porovnání.", "translated": true},
+    "IDS_LARGEFILE": {
+      "text": "Nelze otevřít soubor '%s' pro textové porovnání, soubor je příliš velký.\nPoužijte binární porovnání.",
+      "translated": true
+    },
+    "IDS_OPEN": {"text": "Nelze otevřít soubor: '%s'. ", "translated": true},
+    "IDS_NODIFFERRENCE": {"text": "Soubory jsou identické.", "translated": true},
+    "IDS_BINARYDIFFER": {"text": "Binárně jsou soubory rozdílné.", "translated": true},
+    "IDS_MAXLINES": {"text": "Dosažen maximální počet řádků", "translated": true},
+    "IDS_DIFFERENCES": {"text": "&Rozdíl", "translated": true},
+    "IDS_MISSINGPATH": {"text": "Chybí název souboru.", "translated": true},
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_SELECTALL": {"text": "Vybrat &vše", "translated": true},
+    "IDS_RECOMPARE": {"text": "Porovnat znovu (Ctrl+R)", "translated": true},
+    "IDS_COPY": {"text": "&Kopírovat", "translated": true},
+    "IDS_COPYCLIP": {"text": "Kopírovat do schránky (Ctr+C)", "translated": true},
+    "IDS_FIRSTDIFF": {"text": "Přejít na první rozdíl (Alt+Home)", "translated": true},
+    "IDS_PREVDIFF": {"text": "Přejít na předchozí rozdíl (Alt+Up Arrow)", "translated": true},
+    "IDS_NEXTDIFF": {"text": "Přejít na následující rozdíl (Alt+Down Arrow)", "translated": true},
+    "IDS_LASTDIFF": {"text": "Přejít na poslední rozdíl (Alt+End)", "translated": true},
+    "IDS_CANCELED": {"text": "Operace přerušena.", "translated": true},
+    "IDS_CLOSEDIFF": {"text": "Chcete ukončit Porovnání souborů?", "translated": true},
+    "IDS_COMMONTEXT": {"text": "Nezměněný text", "translated": true},
+    "IDS_SELECTEDTEXT": {"text": "Vybraný text", "translated": true},
+    "IDS_CHANGEDTEXT": {"text": "Změněný text", "translated": true},
+    "IDS_FOCUSEDCHANGE": {"text": "Změněný text v zaměřeném rozdílu", "translated": true},
+    "IDS_FOCUSEDFRAME": {"text": "Rámeček kolem zaměřeného rozdílu", "translated": true},
+    "IDS_COMMONCOLORS": {"text": "Základní barvy", "translated": true},
+    "IDS_LEFTCOLORS": {"text": "Barvy levého panelu", "translated": true},
+    "IDS_RIGHTCOLORS": {"text": "Barvy pravého panelu", "translated": true},
+    "IDS_MAINWNDHEADER": {"text": "{!}%s %s: %s %s- Porovnání souborů - %d Rozdíl{|1|y|4|ů}", "translated": true},
+    "IDS_MAINWNDHEADER_NODIF": {"text": "%s %s: %s %s- Porovnání souborů - Žádné rozdíly", "translated": true},
+    "IDS_POSITIVEVALUE": {"text": "Prosím zadejte kladnou hodnotu", "translated": true},
+    "IDS_SELECTFIRST": {"text": "Vyberte první soubor", "translated": true},
+    "IDS_SELECTSECOND": {"text": "Vyberte druhý soubor", "translated": true},
+    "IDS_FILEDOESNOTEXIST": {"text": "Soubor %s neexistuje.\nProsím zadejte platný název souboru.", "translated": true},
+    "IDS_ALLFILES": {"text": "Všechny soubory (*.*)", "translated": true},
+    "IDS_CONFIGURATION": {"text": "Konfigurace...", "translated": true},
+    "IDS_FONTDESCRIPTION": {"text": "%d pt. %s", "translated": true},
+    "IDS_ACCESFILE2": {"text": "Nelze zpřístupnit soubor. ", "translated": true},
+    "IDS_BINREPORT1": {"text": "{!}%d: %s bajt{ změněn|1|y změněny|4|ů změněno} v offsetu %s", "translated": true},
+    "IDS_BINREPORT2": {"text": "{!}%s bajt{ změněn|1|y změněny|4|ů změněno} v offsetu %s", "translated": true},
+    "IDS_ADD1": {"text": "%d: Vložený řádek %d v pravém souboru (%s) po řádku %d v levém souboru (%s)", "translated": true},
+    "IDS_ADD2": {"text": "%d: Vložené řádky %d-%d v pravém souboru (%s) po řádku %d v levém souboru (%s)", "translated": true},
+    "IDS_DELETE1": {"text": "%d: Odstraněný řádek %d v levém souboru (%s)", "translated": true},
+    "IDS_DELETE2": {"text": "%d: Odstraněné řádky %d-%d v levém souboru (%s)", "translated": true},
+    "IDS_CHANGEFROM1": {"text": "%d: Změněný řádek %d v levém souboru (%s) s", "translated": true},
+    "IDS_CHANGEFROM2": {"text": "%d: Změněné řádky %d-%d v levém souboru (%s) s", "translated": true},
+    "IDS_CHANGETO1": {"text": "%s řádkem %d v pravém souboru (%s)", "translated": true},
+    "IDS_CHANGETO2": {"text": "%s řádkami %d-%d v pravém souboru (%s)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING": {"text": "%s : %s - Porovnání souborů - Počítám rozdíly (stiskněte ESC pro přerušení)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING2": {"text": "%s %s: %s %s - Porovnání souborů - Počítám rozdíly", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS": {"text": "%s : %s - Porovnání souborů - Počítám rozdíly (%d%% hotovo)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS_FOUND": {"text": "{!}%s : %s - Porovnání souborů - Počítám rozdíly (%d%% hotovo, %d nalezeno{})", "translated": true},
+    "IDS_MAINWNDHEADERTOOMANY": {"text": "%s : %s - Porovnání souborů - Více jak 32 768 rozdílů", "translated": true},
+    "IDS_OK": {"text": "OK", "translated": true},
+    "IDS_CANCEL": {"text": "Storno", "translated": true},
+    "IDS_OPTIONSCHANGED": {
+      "text": "Výchozí nastavení porovnání bylo změněno.\nZnovu porovnat soubory s novým nastavením?",
+      "translated": true
+    },
+    "IDS_FOCUSEDCHANGE2": {"text": "Zaměřený rozdíl", "translated": true},
+    "IDS_COMMONFOCUSED": {"text": "Nezměněný text v zaměřeném rozdílu", "translated": true},
+    "IDS_COMMONFOCUSED2": {"text": "Nezměněný+zaměřený", "translated": true},
+    "IDS_DETAILCANCEL": {
+      "text": "Stornovaly jste operaci během počítání detailních rozdílů. Analýza detailních rozdílů může trvat příliš dlouho, zvláště pro soubory s velkými rozdílnými bloky.\n\nChcete vypnout detailní rozdíly a spustit porovnání znovu?",
+      "translated": true
+    },
+    "IDS_INVALIDNUMBER": {"text": "Neplatné číslo!", "translated": true},
+    "IDS_NOTVALIDFILE": {"text": "Nelze otevřít '%s'.", "translated": true},
+    "IDS_SPLERROR": {"text": "Porovnání souborů - Chyba", "translated": true},
+    "IDS_INVALIDARGS": {
+      "text": "Neplatné argumenty. Použití:\n\tfilecomp.exe [volby] první druhý\nVolby jsou:\n\t-w\tČekat až se Porovnání souborů uzavře.\n\t--wait\tČekat až se Porovnání souborů uzavře.",
+      "translated": true
+    },
+    "IDS_MSGERR": {"text": "Nelze poslat zprávu do Porovnání souborů pluginu.", "translated": true},
+    "IDS_LAUNCHSAL": {"text": "Nelze spustit Sally.", "translated": true},
+    "IDS_MSGERR2": {
+      "text": "Nelze poslat zprávu do Porovnání souborů pluginu. Zajistěte nastavení možnosti 'Nahrát plugin při spuštění Sally' v konfiguraci Porovnání souborů.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Vizuální porovnání dvou textových nebo binárních souborů.", "translated": true},
+    "IDS_CONFIGURATIONTITLE": {"text": "Porovnání souborů - Konfigurace", "translated": true},
+    "IDS_ABOUT": {"text": "O pluginu", "translated": true},
+    "IDS_ERRORUNICODE": {"text": "Konverze na Unicode selhala.", "translated": true},
+    "IDS_ENCMENU_AUTO": {"text": "Automaticky", "translated": true},
+    "IDS_ENCMENU_ASCII8": {"text": "ASCII-8", "translated": true},
+    "IDS_ENCMENU_ASCII8NOINPUTENC": {"text": "Bez vstupní konverze", "translated": true},
+    "IDS_ENCMENU_ASCII8AUTOINPUTENC": {"text": "Automatická vstupní konverze", "translated": true},
+    "IDS_ENCMENU_UNICODE": {"text": "Unicode", "translated": true},
+    "IDS_ENCMENU_UTF8": {"text": "UTF-8", "translated": true},
+    "IDS_ENCMENU_UTF16LE": {"text": "UTF-16", "translated": true},
+    "IDS_ENCMENU_UTF16BE": {"text": "UTF-16 (Big Endian)", "translated": true},
+    "IDS_ENCMENU_UTF32LE": {"text": "UTF-32", "translated": true},
+    "IDS_ENCMENU_UTF32BE": {"text": "UTF-32 (Big Endian)", "translated": true},
+    "IDS_AUTOINPUTENC": {"text": ", automatická vstupní konverze", "translated": true},
+    "IDS_NOINPUTENC": {"text": ", bez vstupní konverze", "translated": true},
+    "IDS_MAXLEFTVIEW": {"text": "Maximalizovat pohled &levého souboru\tCtrl+,", "translated": true},
+    "IDS_MAXTOPVIEW": {"text": "Maximalizovat pohled &horního souboru\tCtrl+,", "translated": true},
+    "IDS_MAXRIGHTVIEW": {"text": "Maximalizovat pohled &pravého souboru\tCtrl+.", "translated": true},
+    "IDS_MAXBOTTOMVIEW": {"text": "Maximalizovat pohled &dolního souboru\tCtrl+.", "translated": true},
+    "IDS_ERROR_COPY_LARGE_SELECTION": {"text": "Výběr je příliš velký pro kopírování do schránky.", "translated": true},
+    "IDS_ERROR_COPY_OOM": {"text": "Nedostatek paměti pro kopírování vybraného textu do schránky.", "translated": true},
+    "IDS_ERROR_COPY_FAILED": {"text": "Nelze kopírovat vybraný text do schránky.", "translated": true},
+    "IDS_LOWMEM_TRY_BINARY": {
+      "text": "Porovnání v textovém režimu selhalo, protože není k dispozici dostatek paměti nebo jsou soubory příliš velké. Můžete zkusit binární porovnání.",
+      "translated": true
+    },
+    "IDS_ALLDIFFSIGNORED": {"text": "Soubory se zdají být shodné. Rozdíly mezi nimi se vyignorovaly na základě nastavení.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Paleta příkazů", "translated": true},
+    "IDS_ACTION_CM_EXIT": {"text": "Konec", "translated": true},
+    "IDS_ACTION_CM_MAXIMIZE": {"text": "Maximalizovat nebo obnovit okno", "translated": true},
+    "IDS_ACTION_CM_VIEW_HORIZONTAL": {"text": "Vodorovný pohled", "translated": true},
+    "IDS_ACTION_CM_COPY": {"text": "Kopírovat", "translated": true},
+    "IDS_ACTION_CM_FIRSTDIFF": {"text": "První rozdíl", "translated": true},
+    "IDS_ACTION_CM_PREVDIFF": {"text": "Předchozí rozdíl", "translated": true},
+    "IDS_ACTION_CM_NEXTDIFF": {"text": "Následující rozdíl", "translated": true},
+    "IDS_ACTION_CM_LASTDIFF": {"text": "Poslední rozdíl", "translated": true},
+    "IDS_ACTION_CM_SELECTALL": {"text": "Vybrat vše", "translated": true},
+    "IDS_ACTION_CM_COMPARE": {"text": "Porovnat...", "translated": true},
+    "IDS_ACTION_CM_RECOMPARE": {"text": "Znovu porovnat", "translated": true},
+    "IDS_ACTION_CM_ONLYDIFFERENCES": {"text": "Zobrazit jen rozdíly", "translated": true},
+    "IDS_ACTION_CM_OPTIONS": {"text": "Konfigurace...", "translated": true},
+    "IDS_ACTION_CM_SHOWWHITESPACE": {"text": "Zobrazit prázdné místo", "translated": true},
+    "IDS_ACTION_CM_SHOWCARET": {"text": "Zobrazit textový kurzor", "translated": true},
+    "IDS_ACTION_CM_CBACTIVATE": {"text": "Přejít do seznamu rozdílů", "translated": true},
+    "IDS_ACTION_CM_SWITCHWINDOW": {"text": "Přepnout panel souboru", "translated": true},
+    "IDS_ACTION_CM_HELP": {"text": "Obsah", "translated": true},
+    "IDS_ACTION_CM_ABOUT": {"text": "O pluginu", "translated": true},
+    "IDS_ACTION_CM_DETAILDIFF": {"text": "Detailní rozdíly", "translated": true},
+    "IDS_ACTION_CM_MAXLEFTVIEW": {"text": "Maximalizovat zobrazení prvního souboru", "translated": true},
+    "IDS_ACTION_CM_MAXRIGHTVIEW": {"text": "Maximalizovat zobrazení druhého souboru", "translated": true},
+    "IDS_ACTION_CM_SAMESIZEVIEW": {"text": "Stejná velikost zobrazení souboru", "translated": true},
+    "IDS_ACTION_CM_CYCLEVIEW": {"text": "Přepnout zobrazení souborů vpřed", "translated": true},
+    "IDS_ACTION_CM_ANTICYCLEVIEW": {"text": "Přepnout zobrazení souborů zpět", "translated": true},
+    "IDS_ACTION_CM_HELPKEYBOARD": {"text": "Klávesové zkratky", "translated": true},
+    "IDS_ACTION_CM_AUTOCOPY": {"text": "Auto-kopie výběru do schránky", "translated": true},
+    "IDS_ACTION_CM_WORDWRAP": {"text": "Zalamovat řádky", "translated": true},
+    "13100": {"text": "Paleta příkazů", "translated": true},
+    "13101": {"text": "Paleta příkazů", "translated": true},
+    "13102": {"text": "Paleta příkazů", "translated": true},
+    "13103": {"text": "Paleta příkazů", "translated": true},
+    "13104": {"text": "Paleta příkazů", "translated": true},
+    "13105": {"text": "Vyberte první soubor", "translated": true},
+    "13106": {"text": "Vyberte druhý soubor", "translated": true},
+    "13107": {"text": "&Pokročilé...", "translated": true},
+    "13108": {"text": "Vlastní písmo...", "translated": true},
+    "13109": {"text": "Automatické písmo", "translated": true},
+    "13110": {"text": "&Obnovit výchozí", "translated": true},
+    "13111": {"text": "Základní barvy / Nezměněný text / Čísla řádků: / Vlastní barva textu...", "translated": true},
+    "13112": {"text": "Základní barvy / Nezměněný text / Čísla řádků: / Automatická barva textu", "translated": true},
+    "13113": {"text": "Základní barvy / Nezměněný text / Čísla řádků: / Vlastní barva pozadí...", "translated": true},
+    "13114": {"text": "Základní barvy / Nezměněný text / Čísla řádků: / Automatická barva pozadí", "translated": true},
+    "13115": {"text": "Základní barvy / Nezměněný text / Text: / Vlastní barva textu...", "translated": true},
+    "13116": {"text": "Základní barvy / Nezměněný text / Text: / Automatická barva textu", "translated": true},
+    "13117": {"text": "Základní barvy / Nezměněný text / Text: / Vlastní barva pozadí...", "translated": true},
+    "13118": {"text": "Základní barvy / Nezměněný text / Text: / Automatická barva pozadí", "translated": true},
+    "13119": {"text": "Základní barvy / Vybraný text / Text: / Vlastní barva textu...", "translated": true},
+    "13120": {"text": "Základní barvy / Vybraný text / Text: / Automatická barva textu", "translated": true},
+    "13121": {"text": "Základní barvy / Vybraný text / Text: / Vlastní barva pozadí...", "translated": true},
+    "13122": {"text": "Základní barvy / Vybraný text / Text: / Automatická barva pozadí", "translated": true},
+    "13123": {"text": "Barvy levého panelu / Změněný text / Čísla řádků: / Vlastní barva textu...", "translated": true},
+    "13124": {"text": "Barvy levého panelu / Změněný text / Čísla řádků: / Automatická barva textu", "translated": true},
+    "13125": {"text": "Barvy levého panelu / Změněný text / Čísla řádků: / Vlastní barva pozadí...", "translated": true},
+    "13126": {"text": "Barvy levého panelu / Změněný text / Čísla řádků: / Automatická barva pozadí", "translated": true},
+    "13127": {"text": "Barvy levého panelu / Změněný text / Text: / Vlastní barva textu...", "translated": true},
+    "13128": {"text": "Barvy levého panelu / Změněný text / Text: / Automatická barva textu", "translated": true},
+    "13129": {"text": "Barvy levého panelu / Změněný text / Text: / Vlastní barva pozadí...", "translated": true},
+    "13130": {"text": "Barvy levého panelu / Změněný text / Text: / Automatická barva pozadí", "translated": true},
+    "13131": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Vlastní barva textu...",
+      "translated": true
+    },
+    "13132": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Automatická barva textu",
+      "translated": true
+    },
+    "13133": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Vlastní barva pozadí...",
+      "translated": true
+    },
+    "13134": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Automatická barva pozadí",
+      "translated": true
+    },
+    "13135": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Text: / Vlastní barva textu...",
+      "translated": true
+    },
+    "13136": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Text: / Automatická barva textu",
+      "translated": true
+    },
+    "13137": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Text: / Vlastní barva pozadí...",
+      "translated": true
+    },
+    "13138": {
+      "text": "Barvy levého panelu / Změněný text v zaměřeném rozdílu / Text: / Automatická barva pozadí",
+      "translated": true
+    },
+    "13139": {
+      "text": "Barvy levého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Vlastní barva textu...",
+      "translated": true
+    },
+    "13140": {
+      "text": "Barvy levého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Automatická barva textu",
+      "translated": true
+    },
+    "13141": {
+      "text": "Barvy levého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Vlastní barva pozadí...",
+      "translated": true
+    },
+    "13142": {
+      "text": "Barvy levého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Automatická barva pozadí",
+      "translated": true
+    },
+    "13143": {
+      "text": "Barvy levého panelu / Rámeček kolem zaměřeného rozdílu / Čísla řádků: / Vlastní barva...",
+      "translated": true
+    },
+    "13144": {
+      "text": "Barvy levého panelu / Rámeček kolem zaměřeného rozdílu / Čísla řádků: / Automatická barva",
+      "translated": true
+    },
+    "13145": {"text": "Barvy levého panelu / Rámeček kolem zaměřeného rozdílu / Text: / Vlastní barva...", "translated": true},
+    "13146": {"text": "Barvy levého panelu / Rámeček kolem zaměřeného rozdílu / Text: / Automatická barva", "translated": true},
+    "13147": {"text": "Barvy pravého panelu / Změněný text / Čísla řádků: / Vlastní barva textu...", "translated": true},
+    "13148": {"text": "Barvy pravého panelu / Změněný text / Čísla řádků: / Automatická barva textu", "translated": true},
+    "13149": {"text": "Barvy pravého panelu / Změněný text / Čísla řádků: / Vlastní barva pozadí...", "translated": true},
+    "13150": {"text": "Barvy pravého panelu / Změněný text / Čísla řádků: / Automatická barva pozadí", "translated": true},
+    "13151": {"text": "Barvy pravého panelu / Změněný text / Text: / Vlastní barva textu...", "translated": true},
+    "13152": {"text": "Barvy pravého panelu / Změněný text / Text: / Automatická barva textu", "translated": true},
+    "13153": {"text": "Barvy pravého panelu / Změněný text / Text: / Vlastní barva pozadí...", "translated": true},
+    "13154": {"text": "Barvy pravého panelu / Změněný text / Text: / Automatická barva pozadí", "translated": true},
+    "13155": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Vlastní barva textu...",
+      "translated": true
+    },
+    "13156": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Automatická barva textu",
+      "translated": true
+    },
+    "13157": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Vlastní barva pozadí...",
+      "translated": true
+    },
+    "13158": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Čísla řádků: / Automatická barva pozadí",
+      "translated": true
+    },
+    "13159": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Text: / Vlastní barva textu...",
+      "translated": true
+    },
+    "13160": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Text: / Automatická barva textu",
+      "translated": true
+    },
+    "13161": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Text: / Vlastní barva pozadí...",
+      "translated": true
+    },
+    "13162": {
+      "text": "Barvy pravého panelu / Změněný text v zaměřeném rozdílu / Text: / Automatická barva pozadí",
+      "translated": true
+    },
+    "13163": {
+      "text": "Barvy pravého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Vlastní barva textu...",
+      "translated": true
+    },
+    "13164": {
+      "text": "Barvy pravého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Automatická barva textu",
+      "translated": true
+    },
+    "13165": {
+      "text": "Barvy pravého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Vlastní barva pozadí...",
+      "translated": true
+    },
+    "13166": {
+      "text": "Barvy pravého panelu / Nezměněný text v zaměřeném rozdílu / Text: / Automatická barva pozadí",
+      "translated": true
+    },
+    "13167": {
+      "text": "Barvy pravého panelu / Rámeček kolem zaměřeného rozdílu / Čísla řádků: / Vlastní barva...",
+      "translated": true
+    },
+    "13168": {
+      "text": "Barvy pravého panelu / Rámeček kolem zaměřeného rozdílu / Čísla řádků: / Automatická barva",
+      "translated": true
+    },
+    "13169": {"text": "Barvy pravého panelu / Rámeček kolem zaměřeného rozdílu / Text: / Vlastní barva...", "translated": true},
+    "13170": {"text": "Barvy pravého panelu / Rámeček kolem zaměřeného rozdílu / Text: / Automatická barva", "translated": true},
+    "13171": {"text": "Kódování prvního souboru / Automaticky", "translated": true},
+    "13172": {"text": "Kódování prvního souboru / Bez vstupní konverze", "translated": true},
+    "13173": {"text": "Kódování prvního souboru / Automatická vstupní konverze", "translated": true},
+    "13174": {"text": "Kódování prvního souboru / UTF-8", "translated": true},
+    "13175": {"text": "Kódování prvního souboru / UTF-16", "translated": true},
+    "13176": {"text": "Kódování prvního souboru / UTF-16 (Big Endian)", "translated": true},
+    "13177": {"text": "Kódování prvního souboru / UTF-32", "translated": true},
+    "13178": {"text": "Kódování prvního souboru / UTF-32 (Big Endian)", "translated": true},
+    "13179": {"text": "Kódování druhého souboru / Automaticky", "translated": true},
+    "13180": {"text": "Kódování druhého souboru / Bez vstupní konverze", "translated": true},
+    "13181": {"text": "Kódování druhého souboru / Automatická vstupní konverze", "translated": true},
+    "13182": {"text": "Kódování druhého souboru / UTF-8", "translated": true},
+    "13183": {"text": "Kódování druhého souboru / UTF-16", "translated": true},
+    "13184": {"text": "Kódování druhého souboru / UTF-16 (Big Endian)", "translated": true},
+    "13185": {"text": "Kódování druhého souboru / UTF-32", "translated": true},
+    "13186": {"text": "Kódování druhého souboru / UTF-32 (Big Endian)", "translated": true},
+    "13187": {"text": "Kódování prvního souboru / Automaticky", "translated": true},
+    "13188": {"text": "Kódování prvního souboru / Bez vstupní konverze", "translated": true},
+    "13189": {"text": "Kódování prvního souboru / Automatická vstupní konverze", "translated": true},
+    "13190": {"text": "Kódování prvního souboru / UTF-8", "translated": true},
+    "13191": {"text": "Kódování prvního souboru / UTF-16", "translated": true},
+    "13192": {"text": "Kódování prvního souboru / UTF-16 (Big Endian)", "translated": true},
+    "13193": {"text": "Kódování prvního souboru / UTF-32", "translated": true},
+    "13194": {"text": "Kódování prvního souboru / UTF-32 (Big Endian)", "translated": true},
+    "13195": {"text": "Kódování druhého souboru / Automaticky", "translated": true},
+    "13196": {"text": "Kódování druhého souboru / Bez vstupní konverze", "translated": true},
+    "13197": {"text": "Kódování druhého souboru / Automatická vstupní konverze", "translated": true},
+    "13198": {"text": "Kódování druhého souboru / UTF-8", "translated": true},
+    "13199": {"text": "Kódování druhého souboru / UTF-16", "translated": true},
+    "13200": {"text": "Kódování druhého souboru / UTF-16 (Big Endian)", "translated": true},
+    "13201": {"text": "Kódování druhého souboru / UTF-32", "translated": true},
+    "13202": {"text": "Kódování druhého souboru / UTF-32 (Big Endian)", "translated": true},
+    "IDS_ACTION_ENCODING_FIRST": {"text": "Kódování prvního souboru", "translated": true},
+    "IDS_ACTION_ENCODING_SECOND": {"text": "Kódování druhého souboru", "translated": true}
+  },
+  "dialogs": {
+    "IDD_COMPAREFILES": {
+      "caption": "Porovnání souborů",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "P&orovnat soubor:", "translated": true},
+        "IDE_PATH1": {"text": "", "translated": true},
+        "IDB_BROWSE1": {"text": "...", "translated": true},
+        "IDC_STATIC_2": {"text": "&Se souborem:", "translated": true},
+        "IDE_PATH2": {"text": "", "translated": true},
+        "IDB_BROWSE2": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true},
+        "IDADVANCED": {"text": "&Pokročilé...", "translated": true}
+      }
+    },
+    "IDD_CFGCOLORS": {
+      "caption": "Barvy",
+      "translated": true,
+      "size": [250, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Položka", "translated": true, "rect": [6, 6, 26, 8]},
+        "IDC_ITEMS": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Čísla řádků:", "translated": true, "rect": [163, 38, 47, 8]},
+        "IDC_STATIC_3": {"text": "Text:", "translated": true, "rect": [212, 38, 24, 8]},
+        "IDS_DESCRIPTION1": {"text": "", "translated": true},
+        "IDS_DESCRIPTION2": {"text": "", "translated": true},
+        "IDS_DESCRIPTION3": {"text": "", "translated": true},
+        "IDS_DESCRIPTION4": {"text": "", "translated": true},
+        "IDB_LINENUM1": {"text": "text", "translated": true},
+        "IDB_TEXT1": {"text": "text", "translated": true, "rect": [212, 48, 30, 14]},
+        "IDB_LINENUM2": {"text": "text", "translated": true},
+        "IDB_TEXT2": {"text": "text", "translated": true, "rect": [212, 64, 30, 14]},
+        "IDB_LINENUM3": {"text": "text", "translated": true},
+        "IDB_TEXT3": {"text": "text", "translated": true, "rect": [212, 80, 30, 14]},
+        "IDB_LINENUM4": {"text": "text", "translated": true},
+        "IDB_TEXT4": {"text": "text", "translated": true, "rect": [212, 96, 30, 14]},
+        "IDB_DEFAULT": {"text": "&Obnovit výchozí", "translated": true, "rect": [172, 202, 70, 14]},
+        "IDS_PREVIEW2": {"text": "", "translated": true, "rect": [125, 129, 117, 68]},
+        "IDS_PREVIEW1": {"text": "", "translated": true, "rect": [6, 129, 118, 68]},
+        "IDC_STATIC_4": {"text": "Ukázka", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDOPTIONS": {
+      "caption": "Pokročilé možnosti",
+      "translated": true,
+      "size": [222, 286],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ignorovat", "translated": true, "rect": [5, 6, 35, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [42, 10, 176, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "Všechna bílá &místa", "translated": true},
+        "IDC_IGNORESPACECHANGE": {"text": "&Změny velikosti bílých míst", "translated": true},
+        "IDC_IGNORECASE": {"text": "&Velikost znaků", "translated": true},
+        "IDC_STATIC_3": {"text": "Typ souborů", "translated": true, "rect": [5, 60, 44, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [51, 64, 167, 1]},
+        "IDR_AUTO": {"text": "&Autodetekce", "translated": true},
+        "IDR_ALWAYSBINARY": {"text": "&Binární", "translated": true},
+        "IDR_ALWAYSTEXT": {"text": "&Textový", "translated": true},
+        "IDC_STATIC_15": {"text": "Kódování textových souborů:", "translated": true, "rect": [11, 111, 99, 8]},
+        "IDC_STATIC_5": {"text": "První soubor:", "translated": true, "rect": [11, 126, 47, 8]},
+        "IDC_STATIC_6": {"text": "Druhý soubor:", "translated": true, "rect": [11, 143, 51, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [63, 124, 135, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [63, 141, 135, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [201, 124, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [201, 141, 14, 12]},
+        "IDC_STATIC_7": {"text": "Konec řádku", "translated": true, "rect": [5, 163, 44, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [51, 167, 167, 1]},
+        "IDC_STATIC_9": {"text": "P&rvní soubor:", "translated": true, "rect": [11, 175, 47, 8]},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [64, 173, 35, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [103, 173, 35, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [142, 173, 35, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [181, 173, 33, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [64, 185, 35, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [103, 185, 35, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [142, 185, 35, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [181, 185, 33, 12]},
+        "IDC_STATIC_10": {"text": "Druhý soubor:", "translated": true, "rect": [11, 187, 51, 8]},
+        "IDC_STATIC_11": {"text": "Možnosti Unicode", "translated": true, "rect": [5, 205, 60, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [67, 209, 151, 1]},
+        "IDC_NORMALIZATION_FORM": {"text": "Spojit &diakritické značky s precomposed znaky", "translated": true, "rect": [11, 215, 180, 12]},
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [4, 237, 214, 1]},
+        "IDC_USEINFUTURE": {"text": "&Použít toto nastavení pro příští porovnání", "translated": true},
+        "IDC_STATIC_14": {"text": "", "translated": true, "rect": [4, 257, 214, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [53, 266, 50, 14]},
+        "IDCANCEL": {"text": "Storno", "translated": true, "rect": [109, 266, 50, 14]},
+        "IDHELP": {"text": "Nápověda", "translated": true, "rect": [165, 266, 50, 14]}
+      }
+    },
+    "IDD_CFGGENERAL": {
+      "caption": "Hlavní",
+      "translated": true,
+      "size": [250, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Výběr souborů", "translated": true, "rect": [6, 7, 51, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [59, 11, 185, 1]},
+        "IDC_CONFIRM": {
+          "text": "Potvrdit výběr &souborů před spuštěním Porovnání souborů",
+          "translated": true,
+          "rect": [12, 17, 207, 12]
+        },
+        "IDC_STATIC_3": {"text": "Nastavení zobrazení souboru", "translated": true, "rect": [6, 36, 98, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [106, 40, 138, 1]},
+        "IDC_STATIC_5": {
+          "text": "P&očet kontextových řádků, pokud jsou zobrazeny jen rozdíly:",
+          "translated": true,
+          "rect": [12, 48, 205, 8]
+        },
+        "IDE_CONTEXT": {"text": "", "translated": true, "rect": [218, 46, 16, 12]},
+        "IDC_STATIC_6": {"text": "&Velikost tabulátoru:", "translated": true, "rect": [12, 62, 67, 8]},
+        "IDE_TABSIZE": {"text": "", "translated": true, "rect": [80, 60, 16, 12]},
+        "IDC_STATIC_7": {"text": "Znak &bílého místa:", "translated": true, "rect": [12, 76, 67, 8]},
+        "IDC_WHITESPACE": {"text": "", "translated": true, "rect": [80, 74, 55, 98]},
+        "IDC_DETAILDIFFS": {"text": "Zobrazit &detailní rozdíly jako výchozí", "translated": true},
+        "IDC_VIEW_HORIZONTAL": {"text": "Rozdělit souborový po&hled vodorovně", "translated": true},
+        "IDC_STATIC_8": {"text": "Písmo zobrazeného souboru", "translated": true, "rect": [6, 121, 96, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [104, 125, 140, 1]},
+        "IDB_FONT": {"text": "&Písmo", "translated": true},
+        "IDE_FONT": {"text": "", "translated": true, "rect": [65, 134, 161, 14]},
+        "IDC_STATIC_10": {"text": "Ostatní", "translated": true, "rect": [6, 156, 26, 8]},
+        "IDC_STATIC_11": {"text": "", "translated": true, "rect": [34, 160, 210, 1]},
+        "IDC_LOADONSTART": {"text": "&Nahrát plugin při spuštění Sally", "translated": true, "rect": [12, 166, 166, 12]}
+      }
+    },
+    "IDD_CFGDEFOPTIONS": {
+      "caption": "Výchozí nastavení porovnání",
+      "translated": true,
+      "size": [250, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ignorovat", "translated": true, "rect": [6, 7, 35, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [43, 11, 201, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "Všechna bílá &místa", "translated": true},
+        "IDC_IGNORESPACECHANGE": {"text": "&Změny velikosti bílých míst", "translated": true},
+        "IDC_IGNORECASE": {"text": "&Velikost znaků", "translated": true},
+        "IDC_STATIC_3": {"text": "Typ souborů", "translated": true, "rect": [6, 59, 44, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [52, 63, 192, 1]},
+        "IDR_AUTO": {"text": "&Autodetekce", "translated": true},
+        "IDR_ALWAYSBINARY": {"text": "&Binární", "translated": true},
+        "IDR_ALWAYSTEXT": {"text": "&Textový", "translated": true},
+        "IDC_STATIC_13": {"text": "Kódování textových souborů:", "translated": true, "rect": [13, 110, 99, 8]},
+        "IDC_STATIC_5": {"text": "První soubor:", "translated": true, "rect": [13, 125, 47, 8]},
+        "IDC_STATIC_6": {"text": "Druhý soubor:", "translated": true, "rect": [13, 142, 51, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [65, 123, 156, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [65, 140, 156, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [224, 123, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [224, 140, 14, 12]},
+        "IDC_STATIC_7": {"text": "Konce řádků", "translated": true, "rect": [6, 158, 44, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [52, 162, 192, 1]},
+        "IDC_STATIC_9": {"text": "První soubor:", "translated": true},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [66, 168, 39, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [106, 168, 39, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [146, 168, 39, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [186, 168, 39, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [66, 180, 39, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [106, 180, 39, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [146, 180, 39, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [186, 180, 39, 12]},
+        "IDC_STATIC_10": {"text": "Druhý soubor:", "translated": true, "rect": [13, 182, 51, 8]},
+        "IDC_STATIC_11": {"text": "Možnosti Unicode", "translated": true, "rect": [6, 197, 60, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [68, 201, 176, 1]},
+        "IDC_NORMALIZATION_FORM": {"text": "Spojit &diakritické značky s precomposed znaky", "translated": true, "rect": [13, 207, 180, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_MENU": {
+      "items": [
+        {
+          "text": "&Soubor",
+          "translated": true,
+          "items": [
+            {"name": "CM_COMPARE", "text": "Porovnat...\tCtrl+O", "translated": true},
+            {"name": "CM_RECOMPARE", "text": "Znovu porovnat\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "CM_EXIT", "text": "&Konec\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "Úpr&avy",
+          "translated": true,
+          "items": [
+            {"name": "CM_COPY", "text": "Kopírovat\tCtrl+C", "translated": true}
+          ]
+        },
+        {
+          "text": "&Zobrazení",
+          "translated": true,
+          "items": [
+            {"name": "CM_SHOWWHITESPACE", "text": "Zobrazit prázdné &místo\tCtrl+W", "translated": true},
+            {"name": "CM_WORDWRAP", "text": "Zalamovat řá&dky", "translated": true},
+            {"name": "CM_ONLYDIFFERENCES", "text": "Zobrazit jen &rozdíly\tCtrl+D", "translated": true},
+            {"name": "CM_DETAILDIFF", "text": "D&etailní rozdíly\tF4", "translated": true},
+            {"separator": true},
+            {"name": "CM_FIRSTDIFF", "text": "Pr&vní rozdíl\tAlt+Home", "translated": true},
+            {"name": "CM_PREVDIFF", "text": "&Předchozí rozdíl\tAlt+Up Arrow", "translated": true},
+            {"name": "CM_NEXTDIFF", "text": "&Následující rozdíl\tAlt+Down Arrow", "translated": true},
+            {"name": "CM_LASTDIFF", "text": "P&oslední rozdíl\tAlt+End", "translated": true},
+            {"separator": true},
+            {"name": "CM_SHOWCARET", "text": "Zo&brazit textový kurzor\tF2", "translated": true},
+            {"separator": true},
+            {"name": "CM_MAXLEFTVIEW", "text": "Maximální zobrazení &levého souboru\tCtrl+,", "translated": true},
+            {"name": "CM_MAXRIGHTVIEW", "text": "Maximální zobrazení pr&avého souboru\tCtrl+.", "translated": true},
+            {"name": "CM_SAMESIZEVIEW", "text": "&Stejná velikost zobrazení souboru\tCtrl+E", "translated": true},
+            {"name": "CM_MAXIMIZE", "text": "&Celá obrazovka\tF11", "translated": true},
+            {"name": "CM_VIEW_HORIZONTAL", "text": "Vodorovný po&hled\tCtrl+H", "translated": true}
+          ]
+        },
+        {
+          "text": "Nas&tavení",
+          "translated": true,
+          "items": [
+            {"name": "CM_AUTOCOPY", "text": "&Auto-kopie výběru do schránky", "translated": true},
+            {"separator": true},
+            {"name": "CM_OPTIONS", "text": "&Konfigurace...", "translated": true}
+          ]
+        },
+        {
+          "text": "&Nápověda",
+          "translated": true,
+          "items": [
+            {"name": "CM_HELP", "text": "O&bsah\tF1", "translated": true},
+            {"name": "CM_HELPKEYBOARD", "text": "&Klávesové zkratky", "translated": true},
+            {"separator": true},
+            {"name": "CM_ABOUT", "text": "&O pluginu", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_SELECTALL", "text": "Vybrat &vše", "translated": true},
+            {"name": "CM_COPY", "text": "&Kopírovat", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_1COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Vlastní barva...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Automatická barva", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_2COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMTEXT", "text": "Vlastní barva textu...", "translated": true},
+            {"name": "CM_AUTOTEXT", "text": "Automatická barva textu", "translated": true},
+            {"separator": true},
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Vlastní barva pozadí...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Automatická barva pozadí", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_FONT_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMFONT", "text": "Vlastní písmo...", "translated": true},
+            {"name": "CM_AUTOFONT", "text": "Automatické písmo", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

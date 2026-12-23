@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include <crtdbg.h>
 #include <ostream>
 #include <commctrl.h>
@@ -17,12 +18,12 @@
 
 #include "array2.h"
 
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "config.h"
 #include "typecons.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "chicon.h"
 #include "common.h"
 #include "add_del.h"
@@ -80,7 +81,7 @@ int CAdvancedSEDialog::Proceed()
 
     EnableWindow(Parent, FALSE);
 
-    const auto owner = CreateDialogParam(HLanguage, MAKEINTRESOURCE(IDD_ADVANCEDSE),
+    const auto owner = SalCreateDialogParam(HLanguage, IDD_ADVANCEDSE,
                       Parent, AdvancedSEDlgProc, (LPARAM)this);
     if (!owner) { EnableWindow(Parent, TRUE); return -1; }
     MSG msg{}; bool quit = false;
@@ -294,7 +295,7 @@ void CAdvancedSEDialog::ResetValueControls()
     SendDlgItemMessageW(Dlg, IDC_TARGETDIR, EM_SETLIMITTEXT, 0, 0);
     const std::wstring targetDirectory = ZipTextToWide(TmpSfxSettings.TargetDir);
     SetDlgItemTextW(Dlg, IDC_TARGETDIR, targetDirectory.c_str());
-    if (lstrcmpiA(TmpSfxSettings.TargetDir, SFX_TDTEMP))
+    if (SalStrCmpI(TmpSfxSettings.TargetDir, SFX_TDTEMP))
         EnableWindow(GetDlgItem(Dlg, IDC_REMOVE), FALSE);
     if (!(TmpSfxSettings.Flags & SE_NOTALLOWCHANGE))
         SendDlgItemMessage(Dlg, IDC_ALLOWUSER, BM_SETCHECK, (WPARAM)BST_CHECKED, 0);
@@ -386,7 +387,7 @@ BOOL CAdvancedSEDialog::OnTargetDir(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         while (!targetDirectory.empty() && targetDirectory.back() == L' ')
             targetDirectory.pop_back();
         const std::wstring tempDirectory = ZipTextToWide(SFX_TDTEMP);
-        if (CompareStringOrdinal(targetDirectory.c_str(), -1, tempDirectory.c_str(), -1, TRUE) == CSTR_EQUAL)
+        if (SalCompareStringOrdinal(targetDirectory.c_str(), -1, tempDirectory.c_str(), -1, TRUE) == CSTR_EQUAL)
         {
             EnableWindow(GetDlgItem(Dlg, IDC_REMOVE), TRUE);
         }
@@ -406,7 +407,7 @@ BOOL CAdvancedSEDialog::OnSpecDir(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::OnSpecDir()");
 
     if (!SpecDirMenu)
-        SpecDirMenu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SPECDIR));
+        SpecDirMenu = SalLoadMenu(HLanguage, IDM_SPECDIR);
     if (!SpecDirMenu)
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_ERRLOADMENU).c_str(), LoadStrW(IDS_ERROR).c_str(),
@@ -555,10 +556,10 @@ static BOOL PickIconPathOwned(FPickIconDlg picker, HWND owner, std::wstring& pat
 
 BOOL CAdvancedSEDialog::OnChangeIcon(WORD, WORD, HWND)
 {
-    HMODULE shell = LoadLibraryW(L"shell32.dll");
+    HINSTANCE shell = gModuleLoader->Load(L"shell32.dll");
     if (!shell) return TRUE;
-    struct Library { HMODULE Value; ~Library() { FreeLibrary(Value); } } library{shell};
-    const auto picker = reinterpret_cast<FPickIconDlg>(GetProcAddress(shell, reinterpret_cast<LPCSTR>(62)));
+    struct Library { HINSTANCE Value; ~Library() { gModuleLoader->Free(Value); } } library{shell};
+    const auto picker = reinterpret_cast<FPickIconDlg>(gModuleLoader->GetSymbol(shell, reinterpret_cast<LPCSTR>(62)));
     if (!picker) return TRUE;
     auto candidate = TmpSfxSettings;
     std::wstring file = ZipTextToWide(candidate.IconFile);
@@ -592,11 +593,11 @@ BOOL CAdvancedSEDialog::OnChangeLanguage(WORD wNotifyCode, WORD wID, HWND hwndCt
             {
                 if (CurrentSfxLang && CurrentSfxLang != lang)
                 {
-                    if (lstrcmpiA(CurrentSfxLang->DlgTitle, TmpSfxSettings.Title) == 0 &&
-                        lstrcmpiA(CurrentSfxLang->DlgText, TmpSfxSettings.Text) == 0 &&
-                        lstrcmpiA(CurrentSfxLang->ButtonText, TmpSfxSettings.ExtractBtnText) == 0 &&
-                        lstrcmpiA(CurrentSfxLang->Vendor, TmpSfxSettings.Vendor) == 0 &&
-                        lstrcmpiA(CurrentSfxLang->WWW, TmpSfxSettings.WWW) == 0 &&
+                    if (SalStrCmpI(CurrentSfxLang->DlgTitle, TmpSfxSettings.Title) == 0 &&
+                        SalStrCmpI(CurrentSfxLang->DlgText, TmpSfxSettings.Text) == 0 &&
+                        SalStrCmpI(CurrentSfxLang->ButtonText, TmpSfxSettings.ExtractBtnText) == 0 &&
+                        SalStrCmpI(CurrentSfxLang->Vendor, TmpSfxSettings.Vendor) == 0 &&
+                        SalStrCmpI(CurrentSfxLang->WWW, TmpSfxSettings.WWW) == 0 &&
                         (TmpSfxSettings.MBoxText.empty()) &&
                         *TmpSfxSettings.MBoxTitle == 0)
                     {
@@ -648,7 +649,7 @@ BOOL CAdvancedSEDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
                 if (strcmp(TmpSfxSettings.Vendor, lang->Vendor) != 0 || strcmp(TmpSfxSettings.WWW, lang->WWW) != 0)
                     sprintf(buffer, "%s\r\n%s\r\n\r\n", lang->Vendor, lang->WWW);
                 strcat_s(buffer, lang->AboutLicenced);
-                lstrcpynA(PackOptions->About, buffer, SE_MAX_ABOUT);
+                SalStrCopyN(PackOptions->About, buffer, SE_MAX_ABOUT);
             }
         }
 
@@ -733,7 +734,7 @@ BOOL CAdvancedSEDialog::GetSettings(CSfxSettings* sfxSettings)
         CSfxLang* lang = (CSfxLang*)SendDlgItemMessage(Dlg, IDC_LANGUAGE, CB_GETITEMDATA, i, 0);
         if ((LRESULT)lang != CB_ERR)
         {
-            lstrcpyA(settings.SfxFile, lang->FileName.c_str());
+            SalStrCopy(settings.SfxFile, lang->FileName.c_str());
         }
     }
     if (SendDlgItemMessage(Dlg, IDC_HIDEMAINDLG, BM_GETCHECK, 0, 0) == BST_CHECKED)
@@ -814,14 +815,14 @@ int CompareMenuItems(char* name1, char* name2)
 BOOL CAdvancedSEDialog::InitMenu()
 {
     CALL_STACK_MESSAGE1("CAdvancedSEDialog::InitMenu()");
-    Accel = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_SFXACCELS));
+    Accel = SalLoadAccelerators(DLLInstance, IDA_SFXACCELS);
     if (!Accel)
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_ERRLOADACCELS).c_str(), LoadStrW(IDS_ERROR).c_str(),
                                          MB_OK | MB_ICONEXCLAMATION);
         return FALSE;
     }
-    Menu = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_SFXMENU));
+    Menu = SalLoadMenu(HLanguage, IDM_SFXMENU);
     if (!Menu)
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_ERRLOADMENU).c_str(), LoadStrW(IDS_ERROR).c_str(),
@@ -953,7 +954,7 @@ BOOL CAdvancedSEDialog::OnImport()
 
                 settings.Flags = SE_SHOWSUMARY;
                 if (DefLanguage)
-                    lstrcpyA(settings.SfxFile, DefLanguage->FileName.c_str());
+                    SalStrCopy(settings.SfxFile, DefLanguage->FileName.c_str());
                 else
                 {
                     TRACE_E("CAdvancedSEDialog::OnImport(), neni naloadena DefLanguage");
@@ -990,7 +991,7 @@ BOOL CAdvancedSEDialog::OnImport()
                     for (i = 0; i < SfxLanguages->Count; i++)
                     {
                         lang = (*SfxLanguages)[i];
-                        if (lstrcmpiA(lang->FileName.c_str(), settings.SfxFile) == 0)
+                        if (SalStrCmpI(lang->FileName.c_str(), settings.SfxFile) == 0)
                             break;
                         lang = NULL;
                     }
@@ -1003,11 +1004,11 @@ BOOL CAdvancedSEDialog::OnImport()
                     else
                     {
                         settings.Flags = SE_SHOWSUMARY;
-                        lstrcpyA(settings.Text, lang->DlgText);
-                        lstrcpyA(settings.Title, lang->DlgTitle);
-                        lstrcpyA(settings.ExtractBtnText, lang->ButtonText);
-                        lstrcpyA(settings.Vendor, lang->Vendor);
-                        lstrcpyA(settings.WWW, lang->WWW);
+                        SalStrCopy(settings.Text, lang->DlgText);
+                        SalStrCopy(settings.Title, lang->DlgTitle);
+                        SalStrCopy(settings.ExtractBtnText, lang->ButtonText);
+                        SalStrCopy(settings.Vendor, lang->Vendor);
+                        SalStrCopy(settings.WWW, lang->WWW);
                         std::wstring moduleFileW;
                         if (SPLGetModuleFileNameOwned(DLLInstance, moduleFileW))
                             CopyWideToZipText(moduleFileW.c_str(), settings.IconFile,
@@ -1160,7 +1161,7 @@ BOOL CAdvancedSEDialog::OnExport()
             else
             {
                 PackObject->CloseCFile(file);
-                DeleteFileW(fileNameW.c_str());
+                gFileSystem->DeleteFile(fileNameW.c_str());
             }
         }
     }
@@ -1212,7 +1213,7 @@ BOOL CAdvancedSEDialog::OnPreview()
         {
             SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_LOWMEM).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         }
-        DeleteFileW(tmpNameW.c_str());
+        gFileSystem->DeleteFile(tmpNameW.c_str());
         return TRUE;
     }
 
@@ -1223,11 +1224,11 @@ BOOL CAdvancedSEDialog::OnPreview()
     {
         if (ret != IDS_NODISPLAY)
             SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(ret).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
-        DeleteFileW(tmpNameW.c_str());
+        gFileSystem->DeleteFile(tmpNameW.c_str());
         return TRUE;
     }
 
-    HINSTANCE sfxHInstance = LoadLibraryExW(tmpNameW.c_str(), NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE sfxHInstance = gModuleLoader->Load(tmpNameW.c_str(), LOAD_LIBRARY_AS_DATAFILE);
     if (sfxHInstance)
     {
         CALL_STACK_MESSAGE1("Preview SFX Dialog");
@@ -1241,14 +1242,16 @@ BOOL CAdvancedSEDialog::OnPreview()
         data.LargeIcon = LargeIcon;
         data.SmallIcon = SmallIcon;
         data.SfxHInstance = sfxHInstance;
-        HRSRC hrsrc = FindResource(sfxHInstance, MAKEINTRESOURCE(SE_IDD_SFXDIALOG), RT_DIALOG);
-        if (hrsrc != NULL)
+        const void* dialogTemplate = NULL;
+        DWORD dialogTemplateSize = 0;
+        if (gModuleLoader->GetResourceData(sfxHInstance, MAKEINTRESOURCE(SE_IDD_SFXDIALOG), RT_DIALOG,
+                                           dialogTemplate, dialogTemplateSize))
         {
-            HGLOBAL hGlobal = LoadResource(sfxHInstance, hrsrc);
+            HGLOBAL hGlobal = (HGLOBAL)dialogTemplate;
             if (hGlobal != NULL)
             {
                 INT_PTR ret2 = IDCANCEL;
-                if (data.Admission && NamedActions.Continuation()) ret2 = DialogBoxIndirectParam(HLanguage, (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
+                if (data.Admission && NamedActions.Continuation()) ret2 = DialogBoxIndirectParam(gModuleLoader->ResourceInstance(HLanguage), (LPCDLGTEMPLATE)hGlobal, Dlg, SfxPreviewDlgProc,
                                                       (LPARAM)&data);
                 if (ret2 == 0 || ret2 == -1)
                     TRACE_E("DialogBoxIndirectParam failed");
@@ -1259,12 +1262,12 @@ BOOL CAdvancedSEDialog::OnPreview()
         else
             TRACE_E("Dialog template SE_IDD_SFXDIALOG was not found.");
 
-        FreeLibrary(sfxHInstance);
+        gModuleLoader->Free(sfxHInstance);
     }
     else
         TRACE_E("LoadLibraryEx failed");
 
-    DeleteFileW(tmpNameW.c_str());
+    gFileSystem->DeleteFile(tmpNameW.c_str());
 
     return TRUE;
 }
@@ -1403,7 +1406,7 @@ BOOL CAdvancedSEDialog::LoadFavSettings(CSfxSettings* settings)
     const auto candidate = *settings;
     CSfxLang* language = nullptr;
     if (SfxLanguages) for (int i = 0; i < SfxLanguages->Count; ++i)
-        if (!lstrcmpiA((*SfxLanguages)[i]->FileName.c_str(), candidate.SfxFile)) { language = (*SfxLanguages)[i]; break; }
+        if (!SalStrCmpI((*SfxLanguages)[i]->FileName.c_str(), candidate.SfxFile)) { language = (*SfxLanguages)[i]; break; }
     if (!language)
     {
         const auto message = SPLFormatStringOwned(LangStr(IDS_NOLANGFILE).c_str(), ZipTextToWide(candidate.SfxFile).c_str());
@@ -1488,8 +1491,7 @@ INT_PTR CSfxTextsDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CSfxTextsDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_SFXTEXTS),
-                          Parent, SfxTextsDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_SFXTEXTS, Parent, SfxTextsDlgProc, (LPARAM)this);
 }
 
 INT_PTR CSfxTextsDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -1708,7 +1710,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
     };
     if (!readEncodedField(IDC_MBOXTITLE, settings.MBoxTitle, _countof(settings.MBoxTitle)))
         return TRUE;
-    if (!lstrlenA(settings.MBoxTitle) && !settings.MBoxText.empty())
+    if (!SalStrLen(settings.MBoxTitle) && !settings.MBoxText.empty())
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_ERRBADMBOXTITLE).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
@@ -1716,7 +1718,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
 
     if (!readEncodedField(IDC_TITLE, settings.Title, _countof(settings.Title)))
         return TRUE;
-    if (!lstrlenA(settings.Title))
+    if (!SalStrLen(settings.Title))
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_ERRBADTITLE).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
@@ -1725,7 +1727,7 @@ BOOL CSfxTextsDialog::OnOK(WORD wNotifyCode, WORD wID, HWND hwndCtl)
         !readEncodedField(IDC_BUTTONTEXT, settings.ExtractBtnText,
                           _countof(settings.ExtractBtnText)))
         return TRUE;
-    if (!lstrlenA(settings.ExtractBtnText))
+    if (!SalStrLen(settings.ExtractBtnText))
     {
         SalamanderGeneral->SalMessageBox(Dlg, LoadStrW(IDS_BADBUTTONTEXT).c_str(), LoadStrW(IDS_ERROR).c_str(), MB_OK | MB_ICONEXCLAMATION);
         return TRUE;
@@ -1793,8 +1795,7 @@ INT_PTR CManageFavoritiesDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CManageFavoritiesDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_MANFAVS),
-                          Parent, ManageFavoritiesDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_MANFAVS, Parent, ManageFavoritiesDlgProc, (LPARAM)this);
 }
 
 INT_PTR CManageFavoritiesDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)

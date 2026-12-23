@@ -10,9 +10,9 @@ extern "C"
 {
 #endif
 
-#define SALSHEXT_CONTROL_MAGIC 0x374C4153UL /* "SAL7" */
+#define SALSHEXT_CONTROL_MAGIC 0x374C4153UL
 #define SALSHEXT_CONTROL_VERSION 7UL
-#define SALSHEXT_PAYLOAD_MAGIC 0x37594150UL /* "PAY7" */
+#define SALSHEXT_PAYLOAD_MAGIC 0x37594150UL
 #define SALSHEXT_PAYLOAD_VERSION 7UL
 
 #define SALSHEXT_STATE_DRAG_ACTIVE 0x00000001UL
@@ -116,5 +116,5 @@ extern "C"
     BOOL SALSHEXT_IsCompatibleControl(const CSalShExtSharedMem* control);
 
 #ifdef __cplusplus
-} // extern "C"
+}
 #endif

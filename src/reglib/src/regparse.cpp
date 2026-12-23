@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "../../common/SalCodePage.h"
 
 #include "regparse.h"
 
@@ -435,14 +436,14 @@ eRPE_ERROR ConvertRegistryFileToUtf16(wchar_t** pBuf, DWORD size, DWORD& utf16By
     {
         if (size > INT_MAX)
             return RPE_INVALID_FORMAT;
-        const int sizeW = MultiByteToWideChar(CP_ACP, 0, (char*)buf, static_cast<int>(size), NULL, 0);
+        const int sizeW = SalMultiByteToWideChar(CP_ACP, 0, (char*)buf, static_cast<int>(size), NULL, 0);
         if (sizeW <= 0)
             return RPE_INVALID_MBCS;
 
         wchar_t* bufW = (wchar_t*)malloc((static_cast<size_t>(sizeW) + 1) * sizeof(wchar_t));
         if (!bufW)
             return RPE_OUT_OF_MEMORY;
-        if (MultiByteToWideChar(CP_ACP, 0, (char*)buf, static_cast<int>(size), bufW, sizeW) != sizeW)
+        if (SalMultiByteToWideChar(CP_ACP, 0, (char*)buf, static_cast<int>(size), bufW, sizeW) != sizeW)
         {
             free(bufW);
             return RPE_INVALID_MBCS;

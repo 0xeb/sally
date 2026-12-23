@@ -77,7 +77,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                         {
                             if (WorkerDataCon != NULL)
                             {
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 // since we are already inside CSocketsThread::CritSect, this call
                                 // is also possible from CSocket::SocketCritSect (no risk of deadlock)
                                 if (WorkerDataCon->IsConnected())       // close the data connection; the system will try a "graceful"
@@ -85,7 +85,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                 WorkerDataCon->FreeFlushData();
                                 DeleteSocket(WorkerDataCon);
                                 WorkerDataCon = NULL;
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 WorkerDataConState = wdcsDoesNotExist;
                             }
                         }
@@ -93,9 +93,9 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                         {
                             if (ShouldBePaused && WorkerDataCon != NULL) // pausing right before the data transfer starts
                             {
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 WorkerDataCon->UpdatePauseStatus(TRUE);
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                             }
 
                             if (WorkerDataConState == wdcsWaitingForConnection)
@@ -115,7 +115,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
 
                             // since we are already inside CSocketsThread::CritSect, this call
                             // is also possible from CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no risk of deadlock)
-                            SocketsThread->AddTimer(Msg, UID, GetTickCount() + 100 /* perform the first status update "immediately" */,
+                            SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + 100 /* perform the first status update "immediately" */,
                                                     WORKER_STATUSUPDATETIMID, NULL); // ignore the error; at worst the status will not update
                         }
                     }
@@ -124,7 +124,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                         if (WorkerDataCon != NULL)
                         {
                             BOOL usesFlushData = CurItem->Type == fqitCopyFileOrFileLink || CurItem->Type == fqitMoveFileOrFileLink;
-                            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Leave();
                             DWORD dataConError;
                             BOOL dataConLowMem;
                             BOOL dataConNoDataTransTimeout;
@@ -134,7 +134,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                                     &dataSSLErrorOccured, &dataConDecomprErrorOccured);
                             //BOOL dataConDecomprMissingStreamEnd = WorkerDataCon->GetDecomprMissingStreamEnd(); // unfortunately this test cannot be used; for example, Serv-U 7 and 8 simply do not terminate the stream
                             BOOL allDataFlushed = usesFlushData ? WorkerDataCon->AreAllDataFlushed(TRUE) : TRUE;
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
                             DataConAllDataTransferred = !dataConDecomprErrorOccured && /*!dataConDecomprMissingStreamEnd &&*/
                                                         dataSSLErrorOccured == SSLCONERR_NOERROR &&
                                                         dataConError == NO_ERROR && !dataConLowMem &&
@@ -164,7 +164,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                         {
                             if (WorkerUploadDataCon != NULL)
                             {
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 // since we are already inside CSocketsThread::CritSect, this call
                                 // is also possible from CSocket::SocketCritSect (no risk of deadlock)
                                 if (WorkerUploadDataCon->IsConnected())       // close the data connection; the system will try a "graceful"
@@ -172,7 +172,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                 WorkerUploadDataCon->FreeBufferedData();
                                 DeleteSocket(WorkerUploadDataCon);
                                 WorkerUploadDataCon = NULL;
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 WorkerDataConState = wdcsDoesNotExist;
                             }
                         }
@@ -180,9 +180,9 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                         {
                             if (ShouldBePaused && WorkerUploadDataCon != NULL) // pausing right before the data transfer starts
                             {
-                                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Leave();
                                 WorkerUploadDataCon->UpdatePauseStatus(TRUE);
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                             }
 
                             if (WorkerDataConState == wdcsWaitingForConnection)
@@ -202,7 +202,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
 
                             // since we are already inside CSocketsThread::CritSect, this call
                             // is also possible from CSocket::SocketCritSect and CFTPWorker::WorkerCritSect (no risk of deadlock)
-                            SocketsThread->AddTimer(Msg, UID, GetTickCount() + 100 /* we perform the first status update "immediately" */,
+                            SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + 100 /* we perform the first status update "immediately" */,
                                                     WORKER_STATUSUPDATETIMID, NULL); // ignore the error; at worst the status will not update
                         }
                     }
@@ -210,9 +210,9 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                     {
                         if (WorkerUploadDataCon != NULL)
                         {
-                            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Leave();
                             BOOL allDataTransferred = WorkerUploadDataCon->AllDataTransferred();
-                            HANDLES(EnterCriticalSection(&WorkerCritSect));
+                            WorkerCritSect.Enter();
                             DataConAllDataTransferred = allDataTransferred;
                         }
                         if (WorkerDataConState == wdcsTransferingData)
@@ -229,15 +229,15 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                     BOOL pause = ShouldBePaused;
                     if (WorkerDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         WorkerDataCon->UpdatePauseStatus(pause);
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                     }
                     if (WorkerUploadDataCon != NULL)
                     {
-                        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Leave();
                         WorkerUploadDataCon->UpdatePauseStatus(pause);
-                        HANDLES(EnterCriticalSection(&WorkerCritSect));
+                        WorkerCritSect.Enter();
                     }
                 }
                 switch (CurItem->Type)
@@ -818,7 +818,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                     if (finished) // use only the final command in the operation for speed measurement (RMD may follow DELE; eliminate that here)
                                     {
                                         // the server replied -> add theoretical bytes to the speed meter
-                                        Oper->GetGlobalTransferSpeedMeter()->BytesReceived(SMPLCMD_APPROXBYTESIZE, GetTickCount());
+                                        Oper->GetGlobalTransferSpeedMeter()->BytesReceived(SMPLCMD_APPROXBYTESIZE, SalGetTickCount());
                                     }
                                     break;
                                 }
@@ -846,7 +846,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                 case fweCmdReplyReceived:
                                 {
                                     // the server replied -> add theoretical bytes to the speed meter
-                                    Oper->GetGlobalTransferSpeedMeter()->BytesReceived(SMPLCMD_APPROXBYTESIZE, GetTickCount());
+                                    Oper->GetGlobalTransferSpeedMeter()->BytesReceived(SMPLCMD_APPROXBYTESIZE, SalGetTickCount());
 
                                     if (FTP_DIGIT_1(replyCode) == FTP_D1_SUCCESS)
                                     { // the directory/link was deleted successfully; record "completed successfully" in the item
@@ -944,7 +944,7 @@ void CFTPWorker::HandleEventInWorkingState(CFTPWorkerEvent event, BOOL& sendQuit
                                     if (finished) // use only the final command in the operation for speed measurement (RMD may follow DELE; eliminate that here)
                                     {
                                         // the server replied -> add theoretical bytes to the speed meter
-                                        Oper->GetGlobalTransferSpeedMeter()->BytesReceived(SMPLCMD_APPROXBYTESIZE, GetTickCount());
+                                        Oper->GetGlobalTransferSpeedMeter()->BytesReceived(SMPLCMD_APPROXBYTESIZE, SalGetTickCount());
                                     }
                                     break;
                                 }
@@ -1119,13 +1119,13 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
     BOOL operStatusMaybeChanged = FALSE; // TRUE = call Oper->OperationStatusMaybeChanged();
     BOOL reportWorkerChange = FALSE;     // TRUE = call Oper->ReportWorkerChange(workerID, FALSE)
 
-    HANDLES(EnterCriticalSection(&WorkerCritSect));
+    WorkerCritSect.Enter();
 
 #ifdef _DEBUG
-    if (WorkerCritSect.RecursionCount != 1)
-        TRACE_E("CFTPWorker::HandleEvent(): WorkerCritSect.RecursionCount=" << WorkerCritSect.RecursionCount);
-    if (SocketCritSect.RecursionCount != 1)
-        TRACE_E("CFTPWorker::HandleEvent(): SocketCritSect.RecursionCount=" << SocketCritSect.RecursionCount);
+    if (WorkerCritSect.RecursionCount() != 1)
+        TRACE_E("CFTPWorker::HandleEvent(): WorkerCritSect.RecursionCount()=" << WorkerCritSect.RecursionCount());
+    if (SocketCritSect.RecursionCount() != 1)
+        TRACE_E("CFTPWorker::HandleEvent(): SocketCritSect.RecursionCount()=" << SocketCritSect.RecursionCount());
 #endif
 
     int workerID = ID;
@@ -1239,11 +1239,11 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
         if (CurItem != NULL)
         {
             ReturnCurItemToQueue(); // return the item to the queue
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
             // since we are already inside CSocketsThread::CritSect, this call
             // is also possible from CSocket::SocketCritSect (no risk of deadlock)
             Oper->PostNewWorkAvailable(TRUE); // inform any first sleeping worker that new work is available
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
         }
         if (!ShouldStop) // normal operation
         {
@@ -1284,10 +1284,10 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
     }
 
 #ifdef _DEBUG
-    if (WorkerCritSect.RecursionCount != 1)
-        TRACE_E("CFTPWorker::HandleEvent()::end: WorkerCritSect.RecursionCount=" << WorkerCritSect.RecursionCount);
-    if (SocketCritSect.RecursionCount != 1)
-        TRACE_E("CFTPWorker::HandleEvent()::end: SocketCritSect.RecursionCount=" << SocketCritSect.RecursionCount);
+    if (WorkerCritSect.RecursionCount() != 1)
+        TRACE_E("CFTPWorker::HandleEvent()::end: WorkerCritSect.RecursionCount()=" << WorkerCritSect.RecursionCount());
+    if (SocketCritSect.RecursionCount() != 1)
+        TRACE_E("CFTPWorker::HandleEvent()::end: SocketCritSect.RecursionCount()=" << SocketCritSect.RecursionCount());
 #endif
 
     if (sendQuitCmd)
@@ -1298,9 +1298,9 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
         {
             DWORD lastIdle, lastIdle2;
             BOOL isNotBusy = SalamanderGeneral->SalamanderIsNotBusy(&lastIdle);
-            if (isNotBusy || GetTickCount() - lastIdle < 2000) // high chance that Salamander reaches the "idle" state (the connection can be returned to the panel)
+            if (isNotBusy || SalGetTickCount() - lastIdle < 2000) // high chance that Salamander reaches the "idle" state (the connection can be returned to the panel)
             {
-                HANDLES(LeaveCriticalSection(&WorkerCritSect));
+                WorkerCritSect.Leave();
 
                 BOOL isConnected;
                 // since we are already inside CSocketsThread::CritSect, this call
@@ -1309,7 +1309,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
                     !isConnected) // the socket object of the panel's control connection still exists and has no connection to the server
                 {
                     // try to wait for Salamander to become "idle" for about five seconds
-                    DWORD startTime = GetTickCount();
+                    DWORD startTime = SalGetTickCount();
                     while (1)
                     {
                         if (isNotBusy || startTime - lastIdle < 500 ||                                   // already idle or was idle half a second ago (it is very unlikely that e.g. a dialog is open -> the idle state should return soon)
@@ -1317,7 +1317,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
                         {
                             if (ReturningConnections.Add(ctrlUID, this))
                             {
-                                HANDLES(EnterCriticalSection(&WorkerCritSect));
+                                WorkerCritSect.Enter();
                                 CanDeleteSocket = FALSE;
                                 ReturnToControlCon = TRUE;
                                 SalamanderGeneral->PostMenuExtCommand(FTPCMD_RETURNCONNECTION, TRUE); // wait for "sal-idle"
@@ -1327,15 +1327,15 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
                         }
                         else
                         {
-                            if (GetTickCount() - startTime > 5000)
+                            if (SalGetTickCount() - startTime > 5000)
                                 break;
-                            Sleep(200);
+                            SalSleep(200);
                         }
                     }
                 }
 
                 if (sendQuitCmd)
-                    HANDLES(EnterCriticalSection(&WorkerCritSect)); // if problems persist, use "QUIT"
+                    WorkerCritSect.Enter(); // if problems persist, use "QUIT"
             }
         }
 
@@ -1355,9 +1355,9 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
             ErrorDescr.clear(); // this is not an error (and it should no longer be displayed anywhere)
             CommandReplyTimeout = FALSE;
 
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
             HandleEvent(fweCmdConClosed, NULL, 0, 0); // report the socket "closure" to HandleEvent()
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
 
             ReportWorkerMayBeClosed(); // announce the socket closure (for other waiting threads)
         }
@@ -1368,7 +1368,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
             TRACE_E("Incorrect use of send-command in CFTPWorker::HandleEvent(): CommandState is not fwcsIdle before sending new command!");
         CommandState = fwcsWaitForCmdReply;
         int logUID = LogUID;
-        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+        WorkerCritSect.Leave();
 
         DWORD error = NO_ERROR;
         BOOL allBytesWritten;
@@ -1381,7 +1381,7 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
                 serverTimeout = 1000; // at least one second
             // since we are already inside CSocketsThread::CritSect, this call
             // is also possible from CSocket::SocketCritSect (no risk of deadlock)
-            SocketsThread->AddTimer(Msg, UID, GetTickCount() + serverTimeout,
+            SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + serverTimeout,
                                     WORKER_TIMEOUTTIMERID, NULL); // ignore errors; at worst the user will press Stop
         }
         else
@@ -1389,21 +1389,21 @@ void CFTPWorker::HandleEvent(CFTPWorkerEvent event, char* reply, int replySize, 
             // the socket most likely closed (FD_CLOSE will arrive eventually); if another error occurred,
             // close the socket hard via CloseSocket() after 100 ms - wait to see which of the two
             // variants happens (while trying to capture an error message and log it)
-            HANDLES(EnterCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Enter();
             CommandState = fwcsWaitForCmdError;
             CommandTransfersData = FALSE;
             WaitForCmdErrError = error; // store the error from Write(); if we get nothing else, log at least this error
             // ReadFTPErrorReplies();  // cannot be used (calls SkipFTPReply, which skips the reply processed in this method and causes an error after returning); if the socket has long been closed, read its errors right now (no socket events will occur; nothing would be read)
-            HANDLES(LeaveCriticalSection(&WorkerCritSect));
+            WorkerCritSect.Leave();
 
             // since we are already inside CSocketsThread::CritSect, this call
             // is also possible from CSocket::SocketCritSect (no risk of deadlock)
-            SocketsThread->AddTimer(Msg, UID, GetTickCount() + 100, // give 0.1 seconds to possibly receive bytes from the socket (it may re-post FD_CLOSE, etc.)
+            SocketsThread->AddTimer(Msg, UID, SalGetTickCount() + 100, // give 0.1 seconds to possibly receive bytes from the socket (it may re-post FD_CLOSE, etc.)
                                     WORKER_CMDERRORTIMERID, NULL);  // ignore errors; at worst the user will press Stop
         }
     }
     else
-        HANDLES(LeaveCriticalSection(&WorkerCritSect));
+        WorkerCritSect.Leave();
     if (postActivate)
     {
         // since we are already inside CSocketsThread::CritSect, this call

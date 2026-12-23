@@ -1,4 +1,4 @@
-﻿LIBRARY chmlib.dll
+LIBRARY chmlib.dll
 
 EXPORTS chm_open_w
 EXPORTS chm_close

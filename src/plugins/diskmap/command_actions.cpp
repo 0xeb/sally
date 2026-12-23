@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "DiskMapPlugin/precomp.h"
 #include "command_actions.h"
 #include <cwchar>
@@ -59,6 +60,36 @@ UINT NativeCloseMessage() noexcept
     return message;
 }
 void SetThreadSource(const std::shared_ptr<RequestSource>& source) { ThreadSource = source; }
+#ifdef SAL_POSIX_PLUGIN
+namespace {
+std::mutex WindowSourcesMutex;
+std::map<HWND, std::weak_ptr<RequestSource>> WindowSources;
+}
+void SetWindowSource(HWND window, const std::shared_ptr<RequestSource>& source)
+{
+    std::lock_guard<std::mutex> lock(WindowSourcesMutex);
+    for (auto item = WindowSources.begin(); item != WindowSources.end();)
+        if (item->second.expired()) item = WindowSources.erase(item);
+        else ++item;
+    if (!window) return;
+    if (source) WindowSources[window] = source;
+    else WindowSources.erase(window);
+}
+WindowSourceScope::WindowSourceScope(HWND window) : Previous(ThreadSource)
+{
+    for (HWND at = window; at; at = GetParent(at))
+    {
+        std::lock_guard<std::mutex> lock(WindowSourcesMutex);
+        const auto item = WindowSources.find(at);
+        if (item != WindowSources.end() && !item->second.expired())
+        {
+            ThreadSource = item->second;
+            return;
+        }
+    }
+}
+WindowSourceScope::~WindowSourceScope() { ThreadSource = Previous; }
+#endif
 unsigned QueuePanelRequest(std::wstring path, bool directory)
 {
     const auto source = ThreadSource.lock();

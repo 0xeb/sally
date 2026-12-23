@@ -5,9 +5,9 @@
 #include "bzlib.h"
 #include "bzip.h"
 
-#include "..\tar.rh"
-#include "..\tar.rh2"
-#include "..\lang\lang.rh"
+#include "../tar.rh"
+#include "../tar.rh2"
+#include "../lang/lang.rh"
 
 CBZip::CBZip(const wchar_t *filename, HANDLE file, unsigned char *buffer, unsigned long start, unsigned long read, CQuadWord inputSize):
   CZippedFile(filename, file, buffer, start, read, inputSize), BZStream(NULL), EndReached(FALSE)

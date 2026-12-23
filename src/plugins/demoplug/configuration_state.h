@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #pragma push_macro("new")
 #undef new
@@ -22,7 +23,6 @@ struct ConfigurationValues
     WINDOWPLACEMENT Placement{};
     DWORD LastPage = 0;
 };
-// UI-free ownership decisions; registry/dialog calls run outside this lock.
 class ConfigurationState
 {
 public:
@@ -48,7 +48,7 @@ public:
     void RememberPage(DWORD page)
     {
         std::lock_guard<std::mutex> lock(Mutex);
-        Current.LastPage = page; // navigation survives Cancel, as before
+        Current.LastPage = page;
     }
     void RememberPlacement(const WINDOWPLACEMENT& placement)
     {
@@ -62,7 +62,7 @@ public:
 private:
     bool Publish(const Snapshot& snapshot, bool preservePlacement)
     {
-        auto updated = snapshot.Values; // allocation failure cannot mutate Current
+        auto updated = snapshot.Values;
         std::lock_guard<std::mutex> lock(Mutex);
         if (Revision == UINT64_MAX || snapshot.Revision != Revision) return false;
         if (!preservePlacement && (PlacementRevision == UINT64_MAX || snapshot.PlacementRevision != PlacementRevision)) return false;

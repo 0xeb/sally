@@ -1,0 +1,128 @@
+{
+  "format": "sally-lang/1",
+  "module": "checksum",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\checksum.atp", "textVersion": "2.2", "version": "2,2,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Контрольная сумма", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Вычисление и верификация контрольных сумм SFV, MD5, SHA-1, SHA-256, и SHA-512.", "translated": true},
+    "IDS_OUTOFMEM": {"text": "Недостаточно памяти", "translated": true},
+    "IDS_ERROROPENING": {"text": "Ошибка открытия файла", "translated": true},
+    "IDS_READERROR": {"text": "Ошибка чтения", "translated": true},
+    "IDS_WRITEERROR": {"text": "Ошибка записи", "translated": true},
+    "IDS_SKIPPED": {"text": "Пропущено", "translated": true},
+    "IDS_CALCULATING": {"text": "Вычисляется...", "translated": true},
+    "IDS_CANCELED": {"text": "Отменено", "translated": true},
+    "IDS_HINT": {"text": "Щелкните правой кнопкой мыши по пункту, чтобы скопировать контрольную сумму в буфер.", "translated": true},
+    "IDS_COPYTOCBOARD_CRC": {"text": "Копировать значение &CRC в буфер\tCtrl+C", "translated": true},
+    "IDS_COPYTOCBOARD_MD5": {"text": "Копировать контрольную сумму &MD5 в буфер\tCtrl+M", "translated": true},
+    "IDS_COPYTOCBOARD_SHA1": {"text": "Копировать контрольную сумму SHA-&1 в буфер\tCtrl+1", "translated": true},
+    "IDS_COPYTOCBOARD_SHA256": {"text": "Копировать контрольную сумму SHA-&256 в буфер\tCtrl+2", "translated": true},
+    "IDS_COPYTOCBOARD_SHA512": {"text": "Копировать контрольную сумму SHA-&512 в буфер\tCtrl+5", "translated": true},
+    "IDS_REMOVEITEM": {"text": "&Убрать пункт\tDelete", "translated": true},
+    "IDS_SAVE_OVERWRITE": {"text": "Файл \"%s\" уже существует.\nПерезаписать его?", "translated": true},
+    "IDS_ERRORCREATINGFILE": {"text": "Ошибка создания файла.", "translated": true},
+    "IDS_SKIPPEDFILES": {"text": "Файлы, пропущенные или отмененные во время вычисления, не были сохранены.", "translated": true},
+    "IDS_ERROROPENING2": {"text": "Ошибка при открытии файла \"%s\".", "translated": true},
+    "IDS_MISSING": {"text": "Отсутствует", "translated": true},
+    "IDS_BADEXT": {
+      "text": "Выбранный файл имеет расширение, отличное от SFV,  MD5, SHA1, SHA256 или SHA512. Продолжить?",
+      "translated": true
+    },
+    "IDS_BADFILE": {"text": "Выбранный файл не является рабочим SFV, MD5, SHA-1, SHA-256, или SHA-512 файлом.", "translated": true},
+    "IDS_VERIFYING": {"text": "Проверяется...", "translated": true},
+    "IDS_OK": {"text": "ОК", "translated": true},
+    "IDS_CORRUPT": {"text": "Поврежден", "translated": true},
+    "IDS_MENU_VERIFY": {"text": "&Проверить контрольную сумму...", "translated": true},
+    "IDS_MENU_CALCULATE": {"text": "&Вычислить контрольную сумму...", "translated": true},
+    "IDS_CONFIG_CONFLICT": {"text": "Настройка уже открыта.", "translated": true},
+    "IDS_CONFIG_CHANGES_EFFECT": {
+      "text": "Изменения вступят в силу, когда окно \"Вычислить контрольные суммы\" будет открыто в следующий раз.",
+      "translated": true
+    },
+    "IDS_ALLOK": {"text": "Все файлы OK", "translated": true},
+    "IDS_RESULT": {"text": "%d повреждено, %d отсутствует, %d пропущено", "translated": true},
+    "IDS_BUSY": {
+      "text": "Sally не отвечает. Запрошенная команда не может быть завершена, повторите попытку позже.",
+      "translated": true
+    },
+    "IDS_CLOSE": {"text": "&Закрыть", "translated": true},
+    "IDS_READINGTREE": {"text": "Чтение дерева каталогов, пожалуйста, подождите...", "translated": true},
+    "IDS_ERRORREADINGDIR": {"text": "Ошибка чтения каталога", "translated": true},
+    "IDS_NOFILES": {"text": "Файлы отсутствуют", "translated": true},
+    "IDS_VERIFYTITLE": {"text": "Проверить контрольные суммы", "translated": true},
+    "IDS_COLUMN_FILE": {"text": "Файл", "translated": true},
+    "IDS_COLUMN_SIZE": {"text": "Размер", "translated": true},
+    "IDS_COLUMN_STATUS": {"text": "Состояние", "translated": true},
+    "IDS_COLUMN_CRC": {"text": "CRC", "translated": true},
+    "IDS_COLUMN_MD5": {"text": "MD5", "translated": true},
+    "IDS_COLUMN_SHA1": {"text": "SHA-1", "translated": true},
+    "IDS_COLUMN_SHA256": {"text": "SHA-256", "translated": true},
+    "IDS_COLUMN_SHA512": {"text": "SHA-512", "translated": true},
+    "IDS_SAVE_TITLE": {"text": "Сохранить файл контрольной суммы", "translated": true},
+    "IDS_SAVE_FILTER_CRC": {"text": "Файлы SFV (*.sfv)|*.sfv|", "translated": true},
+    "IDS_SAVE_FILTER_MD5": {"text": "Файлы MD5 (*.md5)|*.md5|", "translated": true},
+    "IDS_SAVE_FILTER_SHA1": {"text": "Файлы SHA-1 (*.sha1)|*.sha1|", "translated": true},
+    "IDS_SAVE_FILTER_SHA256": {"text": "Файлы SHA-256 (*.sha256)|*.sha256|", "translated": true},
+    "IDS_SAVE_FILTER_SHA512": {"text": "Файлы SHA-512 (*.sha512)|*.sha512|", "translated": true},
+    "IDS_VERIFY_CRC": {"text": "Проверить CRC", "translated": true},
+    "IDS_VERIFY_MD5": {"text": "Проверить MD5", "translated": true},
+    "IDS_VERIFY_SHA1": {"text": "Проверить SHA-1", "translated": true},
+    "IDS_VERIFY_SHA256": {"text": "Проверить SHA-256", "translated": true},
+    "IDS_VERIFY_SHA512": {"text": "Проверить SHA-512", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Невозможно завершить операцию. Слишком длинное имя файла.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Палитра команд", "translated": true},
+    "IDS_ACTION_SAVE": {"text": "&Сохранить...", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "Нас&тройка...", "translated": true},
+    "IDS_ACTION_FOCUS": {"text": "&Перейти", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CALCULATE": {
+      "caption": "Вычисление контрольных сумм",
+      "translated": true,
+      "size": [359, 84],
+      "controls": {
+        "IDC_LIST_FILES": {"text": "List1", "translated": true, "rect": [5, 5, 349, 54]},
+        "IDC_LABEL": {"text": "Вычисляется:", "translated": true, "rect": [5, 68, 50, 8]},
+        "IDC_PROGRESS": {"text": "Progress1", "translated": true, "rect": [58, 68, 97, 8]},
+        "IDC_BUTTON_CONFIGURE": {"text": "Нас&тройка...", "translated": true, "rect": [162, 65, 60, 14]},
+        "IDC_BUTTON_SAVE": {"text": "&Сохранить...", "translated": true, "rect": [228, 65, 60, 14]},
+        "IDC_BUTTON_CLOSE": {"text": "Сто&п", "translated": true, "rect": [294, 65, 60, 14]},
+        "IDC_LABEL_HINT": {"text": "использование буфера обмена", "translated": true, "rect": [5, 68, 111, 8]}
+      }
+    },
+    "IDD_CONFIGURATION": {
+      "caption": "Настройка модуля",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": " Вычислять контрольные суммы ", "translated": true},
+        "IDC_CFG_CRC": {"text": "&CRC/SFV", "translated": true},
+        "IDC_CFG_MD5": {"text": "&MD5", "translated": true},
+        "IDC_CFG_SHA1": {"text": "SHA-&1", "translated": true},
+        "IDC_CFG_SHA256": {"text": "SHA-&256", "translated": true},
+        "IDC_CFG_SHA512": {"text": "SHA-&512", "translated": true},
+        "IDOK": {"text": "ОК", "translated": true},
+        "IDCANCEL": {"text": "Отмена", "translated": true},
+        "IDHELP": {"text": "Справка", "translated": true}
+      }
+    },
+    "IDD_VERIFY": {
+      "caption": "",
+      "translated": true,
+      "size": [270, 84],
+      "controls": {
+        "IDC_LIST_FILES": {"text": "List1", "translated": true, "rect": [5, 5, 260, 54]},
+        "IDC_LABEL": {"text": "Проверено:", "translated": true, "rect": [5, 68, 44, 8]},
+        "IDC_PROGRESS": {"text": "Progress1", "translated": true, "rect": [52, 68, 91, 8]},
+        "IDC_LABEL_RESULT": {"text": "", "translated": true},
+        "IDC_BUTTON_FOCUS": {"text": "&Перейти", "translated": true, "rect": [149, 65, 55, 14]},
+        "IDC_BUTTON_CLOSE": {"text": "&Стоп", "translated": true, "rect": [210, 65, 55, 14]}
+      }
+    }
+  }
+}

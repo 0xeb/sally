@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <algorithm>
 #include <cstdint>
@@ -8,7 +9,6 @@
 
 namespace pictview
 {
-    // Stable persisted group codes; the low WORD is the tag (including GPS tag zero).
     inline std::uint32_t ExifHighlightKey(std::wstring_view group, std::uint16_t tag)
     {
         const std::wstring_view groups[] = {L"IFD0", L"Exif", L"GPS", L"Interoperability"};
@@ -52,4 +52,4 @@ namespace pictview
         }
         return output;
     }
-} // namespace pictview
+}

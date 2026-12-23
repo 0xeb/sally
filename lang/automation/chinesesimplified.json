@@ -1,0 +1,99 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\automation.atp",
+    "textVersion": "1.7",
+    "version": "1,7,0,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "自动化", "translated": true},
+    "IDS_DESCRIPTION": {"text": "自动化通用任务使用脚本。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "自动化脚本错误", "translated": true},
+    "IDS_LINE": {"text": "行:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "列:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "错误:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "运行焦点脚本", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "操作进度", "translated": true},
+    "IDS_SOURCE": {"text": "源:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "打开脚本菜单", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(无脚本)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "运行脚本 '%s' 失败。\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "未知错误。", "translated": true},
+    "IDS_ABORT": {"text": "1\t中止(&A)", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t调试(&D)\t2\t中止(&A)", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "脚本目录", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "选择脚本库目录。", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "中止脚本", "translated": true},
+    "IDS_ABORTTIP": {"text": "中止正在运行的脚本\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {"text": "Sally 窗口被自动化插件锁定。请完成正在运行的脚本。", "translated": true},
+    "IDS_ENGINECREATEFAIL": {"text": "初始化脚本引擎失败。", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "无效档案。", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "不能关闭当前路径。", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "路径被截断。", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "当窗口显示时，不能改变属性或调用方法 %s。", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "当窗口隐藏时，不能改变属性或调用方法 %s。", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "加载插件失败。", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "插件失败。", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "移动文件到磁盘缓存失败。", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "文件掩码语法错误。", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "只有组件能被添加到容器。", "translated": true},
+    "IDS_E_FORMPUT": {"text": "窗体不能被添加到容器。", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "脚本运行被用户中止。", "translated": true},
+    "4000": {"text": "添加脚本目录", "translated": true},
+    "4001": {"text": "编辑脚本目录", "translated": true},
+    "4002": {"text": "从列表中移除脚本目录", "translated": true},
+    "4003": {"text": "上移脚本目录", "translated": true},
+    "4004": {"text": "下移脚本目录", "translated": true},
+    "4005": {"text": "浏览脚本目录", "translated": true},
+    "4006": {"text": "插入 Sally 目录变量", "translated": true},
+    "4007": {"text": "插入环境变量", "translated": true},
+    "4090": {"text": "命令面板", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "输入框",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "提示:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "确定", "translated": true},
+        "2": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "自动化配置",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "脚本目录(&S):", "translated": true},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "启用脚本调试(&D)", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true},
+        "IDHELP": {"text": "帮助(&H)", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "浏览…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Sally 目录", "translated": true},
+            {"name": "ID_ENVVAR", "text": "环境变量", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

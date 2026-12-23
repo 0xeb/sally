@@ -7,6 +7,28 @@ set(_supporter_root "${CMAKE_CURRENT_LIST_DIR}/..")
 get_filename_component(_supporter_root "${_supporter_root}" ABSOLUTE)
 set(_sodium "${_supporter_root}/src/common/dep/libsodium")
 include("${CMAKE_CURRENT_LIST_DIR}/sal_sodium_sources.cmake")
+# clang-cl (the Linux cross-build): libsodium's SIMD implementations call intrinsics MSVC allows anywhere;
+# clang needs each file's target features (libsodium only calls them after its CPU feature checks), as
+# upstream's own build passes them
+if(MSVC AND CMAKE_C_COMPILER_ID STREQUAL "Clang")
+  foreach(_sodium_src IN LISTS SALLY_SODIUM_FILES)
+    set(_sodium_flags "")
+    if(_sodium_src MATCHES "avx512")
+      set(_sodium_flags -mavx512f -mavx2 -mssse3)
+    elseif(_sodium_src MATCHES "avx2")
+      set(_sodium_flags -mavx2 -mssse3)
+    elseif(_sodium_src MATCHES "sse41")
+      set(_sodium_flags -msse4.1 -mssse3)
+    elseif(_sodium_src MATCHES "ssse3")
+      set(_sodium_flags -mssse3)
+    elseif(_sodium_src MATCHES "aesni")
+      set(_sodium_flags -maes -mpclmul -mssse3 -mavx)
+    endif()
+    if(_sodium_flags)
+      set_source_files_properties("${_sodium_src}" PROPERTIES COMPILE_OPTIONS "${_sodium_flags}")
+    endif()
+  endforeach()
+endif()
 function(sal_configure_sodium_header)
   set(VERSION "1.0.22")
   set(SODIUM_LIBRARY_VERSION_MAJOR 26)
@@ -19,9 +41,9 @@ sal_configure_sodium_header()
 set(SALLY_PUBLIC_KEY_MANIFEST "${_supporter_root}/src/common/supporter/public-keys.json" CACHE FILEPATH "Public verification key manifest")
 set(_public_keys "${CMAKE_CURRENT_BINARY_DIR}/supporter-generated/PublicKeys.cpp")
 add_custom_command(OUTPUT "${_public_keys}"
-  COMMAND "${Python3_EXECUTABLE}" -B "${_supporter_root}/tools/generate-public-keys.py"
+  COMMAND "${Python3_EXECUTABLE}" -B "${_supporter_root}/cmake/scripts/generate-public-keys.py"
     --manifest "${SALLY_PUBLIC_KEY_MANIFEST}" --output "${_public_keys}"
-  DEPENDS "${SALLY_PUBLIC_KEY_MANIFEST}" "${_supporter_root}/tools/generate-public-keys.py"
+  DEPENDS "${SALLY_PUBLIC_KEY_MANIFEST}" "${_supporter_root}/cmake/scripts/generate-public-keys.py"
     VERBATIM)
 set(SALLY_PUBLIC_RESOURCE "${CMAKE_CURRENT_BINARY_DIR}/supporter-generated/PublicResources.rc")
 file(GENERATE OUTPUT "${SALLY_PUBLIC_RESOURCE}" CONTENT

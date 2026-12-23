@@ -13,6 +13,7 @@
 */
 
 #include "precomp.h"
+#include "common/IModuleLoader.h"
 #include "raiserr.h"
 
 extern HINSTANCE g_hLangInst;
@@ -54,7 +55,7 @@ void RaiseError(int nIdDescription, REFIID riid, LPCOLESTR pszProgId)
 {
     WCHAR szDescription[256];
 
-    LoadStringW(g_hLangInst, nIdDescription, szDescription, _countof(szDescription));
+    LoadStringResourceTo(g_hLangInst, nIdDescription, szDescription, _countof(szDescription));
     RaiseError(szDescription, riid, pszProgId);
 }
 
@@ -101,7 +102,7 @@ void RaiseErrorFmtV(int nIdFormat, REFIID riid, LPCOLESTR pszProgId, va_list ap)
 {
     WCHAR szFormat[256];
 
-    LoadStringW(g_hLangInst, nIdFormat, szFormat, _countof(szFormat));
+    LoadStringResourceTo(g_hLangInst, nIdFormat, szFormat, _countof(szFormat));
     RaiseErrorFmtV(szFormat, riid, pszProgId, ap);
 }
 
@@ -130,7 +131,7 @@ HRESULT RaiseError(
     {
         WCHAR szDescription[256];
 
-        LoadStringW(g_hLangInst, nIdDescription, szDescription, _countof(szDescription));
+        LoadStringResourceTo(g_hLangInst, nIdDescription, szDescription, _countof(szDescription));
         return RaiseError(ei, szDescription, scode, pszProgId);
     }
 

@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "../shared/LocalizedPropertySheet.h"
 
 // ****************************************************************************
@@ -111,7 +112,7 @@ BOOL InitViewer()
     sally::demo_actions::Calls().Resume();
     SetWinLibStrings(LangStr(IDS_INVALID_NUM).c_str(), LangStr(IDS_PLUGINNAME).c_str());
     SetupWinLibHelp(HTMLHelpCallback);
-    ViewerAccels = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELERATORS));
+    ViewerAccels = SalLoadAccelerators(DLLInstance, IDA_ACCELERATORS);
     return TRUE;
 }
 
@@ -201,7 +202,7 @@ unsigned WINAPI ViewerThreadBody(void *param)
       }
       else
       {
-        if (data->ReturnLock && *data->Lock != NULL) HANDLES(CloseHandle(*data->Lock));
+        if (data->ReturnLock && *data->Lock != NULL) SalCloseEvent(*data->Lock);
       }
     }
   }
@@ -259,7 +260,7 @@ CPluginInterfaceForViewer::ViewFile(const char *name, int left, int top, int wid
   data.Lock = lock;
   data.LockOwner = lockOwner;
   data.Success = FALSE;
-  data.Continue = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+  data.Continue = SalCreateEvent(false, false);
   if (data.Continue == NULL)
   {
     TRACE_E("Unable to create Continue event.");
@@ -272,7 +273,7 @@ CPluginInterfaceForViewer::ViewFile(const char *name, int left, int top, int wid
     WaitForSingleObject(data.Continue, INFINITE);
   }
   else data.Success = FALSE;
-  HANDLES(CloseHandle(data.Continue));
+  SalCloseEvent(data.Continue);
   return data.Success;
 }
 */
@@ -405,7 +406,7 @@ CViewerThread::Body()
             }
             else
             {
-                if (ReturnLock && *Lock != NULL) { HANDLES(CloseHandle(*Lock)); *Lock = NULL; }
+                if (ReturnLock && *Lock != NULL) { SalCloseEvent(*Lock); *Lock = NULL; }
             }
         }
     }
@@ -466,7 +467,7 @@ CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top, int 
             enumFilesSourceUID, enumFilesCurrentIndex));
         if (!sally::demo_actions::StartThread(thread.get())) return FALSE;
         thread.release();
-        return WaitForSingleObject(event, INFINITE) == WAIT_OBJECT_0 && success;
+        return SalWaitForSingleObject(event, INFINITE) == WAIT_OBJECT_0 && success;
     }
     catch (...) { return FALSE; }
 }
@@ -862,7 +863,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL;
         }
         PostQuitMessage(0);
@@ -1187,7 +1188,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             TOOLBAR_TOOLTIP* tt = (TOOLBAR_TOOLTIP*)lParam;
             const auto tooltip = Commands.MenuLabel(ToolBarButtons[tt->Index].ID, LangStr(ToolBarButtons[tt->Index].ToolTipResID).c_str());
-            lstrcpynW(tt->Buffer, tooltip.c_str(), TOOLTIP_TEXT_MAX);
+            SalStrCopyN(tt->Buffer, tooltip.c_str(), TOOLTIP_TEXT_MAX);
             SPLPrepareToolTipTextForAbiBuffer(SalamanderGUI, tt->Buffer,
                                               TOOLTIP_TEXT_MAX, FALSE);
         }
@@ -1201,7 +1202,7 @@ HANDLE
 CViewerWindow::GetLock()
 {
     if (Lock == NULL)
-        Lock = NOHANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+        Lock = SalCreateEvent(false, false); // plugins have no handle tracker
     return Lock;
 }
 
@@ -1209,7 +1210,7 @@ void CViewerWindow::OpenFile(const wchar_t* name, BOOL setLock)
 {
     if (setLock && Lock != NULL)
     {
-        SetEvent(Lock);
+        SalSetEvent(Lock);
         Lock = NULL; // from here on only the disk cache is responsible
     }
     Name = name != NULL ? name : L"";

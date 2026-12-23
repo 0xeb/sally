@@ -1,0 +1,95 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "الأتمتة", "translated": true},
+    "IDS_DESCRIPTION": {"text": "أتمتة المهام الشائعة باستخدام البرامج النصية.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "خطأ في البرنامج النصي للأتمتة", "translated": true},
+    "IDS_LINE": {"text": "السطر:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "العمود:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "الخطأ:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "تشغيل البرنامج النصي المحدد بالمؤشر", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "تقدم العملية", "translated": true},
+    "IDS_SOURCE": {"text": "المصدر:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "فتح قائمة البرامج النصية", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(لا يوجد برنامج نصي)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "فشل تنفيذ البرنامج النصي '%s'.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "خطأ غير معروف.", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "مجلد البرامج النصية", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "حدد مجلد مستودع البرامج النصية.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "إيقاف البرنامج النصي", "translated": true},
+    "IDS_ABORTTIP": {"text": "إيقاف البرنامج النصي قيد التشغيل\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {
+      "text": "نافذة Sally مؤمّنة بواسطة المكوّن الإضافي Automation. يرجى إنهاء البرنامج النصي قيد التشغيل.",
+      "translated": true
+    },
+    "IDS_ENGINECREATEFAIL": {"text": "فشلت تهيئة محرك البرامج النصية.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "أرشيف غير صالح.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "لا يمكن إغلاق المسار الحالي.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "تم اقتطاع المسار.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "لا يمكن تغيير الخاصية أو استدعاء الأسلوب %s أثناء ظهور النافذة.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "لا يمكن تغيير الخاصية أو استدعاء الأسلوب %s أثناء إخفاء النافذة.", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "فشل تحميل المكوّن الإضافي.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "فشل المكوّن الإضافي.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "فشل نقل الملف إلى ذاكرة التخزين المؤقت على القرص.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "خطأ في بناء جملة قناع الملفات.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "يمكن إضافة المكونات فقط إلى الحاوية.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "لا يمكن إضافة النماذج إلى الحاوية.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "أوقف المستخدم تنفيذ البرنامج النصي.", "translated": true},
+    "4000": {"text": "إضافة مجلد نصوص برمجية", "translated": true},
+    "4001": {"text": "تحرير مجلد النصوص البرمجية", "translated": true},
+    "4002": {"text": "إزالة مجلد البرامج النصية من القائمة", "translated": true},
+    "4003": {"text": "تحريك دليل البرامج النصية لأعلى", "translated": true},
+    "4004": {"text": "تحريك دليل البرامج النصية لأسفل", "translated": true},
+    "4005": {"text": "استعراض لاختيار مجلد النصوص البرمجية", "translated": true},
+    "4006": {"text": "إدراج متغير دليل Sally", "translated": true},
+    "4007": {"text": "إدراج متغير بيئة", "translated": true},
+    "4090": {"text": "لوحة الأوامر", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "مربع الإدخال",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "المطالبة:", "translated": true},
+        "1": {"text": "موافق", "translated": true},
+        "2": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "تكوين الأتمتة",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "مجلدات البرامج النصية(&S):", "translated": true},
+        "IDC_ENABLEDBG": {"text": "تمكين تصحيح أخطاء البرامج النصية(&D)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات(&H)", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "استعراض…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "مجلد Sally", "translated": true},
+            {"name": "ID_ENVVAR", "text": "متغير البيئة", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

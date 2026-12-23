@@ -43,7 +43,6 @@ bool Fail(HttpsFailure& failure, DWORD code)
     return false;
 }
 
-// The address the request ended at, after the redirects WinINet followed.
 std::wstring FinalUrl(HINTERNET request)
 {
     DWORD bytes = 0;
@@ -57,8 +56,6 @@ std::wstring FinalUrl(HINTERNET request)
     return std::wstring(buffer.data());
 }
 
-// A response header's value, or empty when it is absent. HTTP_QUERY_CUSTOM takes the header's
-// name in the buffer and returns its value there, asking for more room when it is longer.
 std::wstring ResponseHeader(HINTERNET request, const wchar_t* name)
 {
     std::vector<wchar_t> buffer(wcslen(name) + 32, L'\0');
@@ -76,7 +73,7 @@ std::wstring ResponseHeader(HINTERNET request, const wchar_t* name)
     return std::wstring();
 }
 
-} // namespace
+}
 
 std::wstring Win32NetworkErrorText(DWORD error, LANGID language)
 {
@@ -174,4 +171,4 @@ bool Win32HttpsClient::Get(const std::wstring& url, const wchar_t* headers, unsi
     }
 }
 
-} // namespace Sally::Update
+}

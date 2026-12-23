@@ -1,0 +1,214 @@
+{
+  "format": "sally-lang/1",
+  "module": "7zip",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\7zip.atp", "textVersion": "1.31", "version": "1,3,1,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "7-Zip", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Créer, parcourir et extraire les archives 7-Zip.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_CANT_LOAD_LIBRARY": {"text": "Impossible de charger  la bibliothèque %ls.", "translated": true},
+    "IDS_CANT_GET_CRATEOBJECT": {"text": "Impossible d'accéder à la méthode CreateObject.", "translated": true},
+    "IDS_CANT_GET_CLASS_OBJECT": {"text": "Impossible d'obtenir la classe Object.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE": {"text": "Impossible d'ouvrir l'archive '%s'.", "translated": true},
+    "IDS_CANT_OPEN_ARCHIVE_PWD": {"text": "Impossible d'ouvrir l'archive '%s'.\nUn mauvais mot de passe a dû être saisi.", "translated": true},
+    "IDS_ERROR": {"text": "Erreur interne.", "translated": true},
+    "IDS_PACKING_ARCHIVE": {"text": "Empaquetage de l'archive 7-Zip", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Dépaquetage de l'archive 7-Zip", "translated": true},
+    "IDS_READING_DIRTREE": {"text": "Lecture de l'arborescence...", "translated": true},
+    "IDS_CANT_CREATE_ARCHIVE": {"text": "Impossible de créer l'archive.", "translated": true},
+    "IDS_REMOVING": {"text": "Suppression...", "translated": true},
+    "IDS_TESTARCHIVE": {"text": "Test de l'archive", "translated": true},
+    "IDS_TESTARCHIVECORRUPTED": {"text": "L'archive '%s' est corrompue.", "translated": true},
+    "IDS_TESTARCHIVEOK": {"text": "L'archive '%s' est bonne.", "translated": true},
+    "IDS_TESTING_ARCHIVE": {"text": "Test de l'archive 7-Zip", "translated": true},
+    "IDS_INCORRECTPASSWORD": {"text": "Mot de passe incorrect", "translated": true},
+    "IDS_INCORRECTPASSWORDBODY": {
+      "text": "Le mot de passe est incorrect. Veuillez resaisir le mot de passe. Les caractères du mot de passe doivent\nêtre saisis dans la casse correcte. Vérifiez que la touche Maj n'est pas enfoncée.",
+      "translated": true
+    },
+    "IDS_PASSWORDSNOTMATCH": {"text": "Les mots de passe saisis ne correspondent pas.", "translated": true},
+    "IDS_EMPTYPASSWORD": {"text": "Le mot de passe doit être d'au moins un caractère.", "translated": true},
+    "IDS_UPDATE_NOT_SUPPORTED": {"text": "L'actualisation de cette archive n'est pas supportée.", "translated": true},
+    "IDS_CANT_MOVE_TMPARCHIVE": {"text": "Impossible de déplacer l'archive temporaire '%s'.", "translated": true},
+    "IDS_CANT_DELETE_TMPARCHIVE": {"text": "Impossible de supprimer l'archive temporaire '%s'.", "translated": true},
+    "IDS_7Z_UPDATE_ERROR": {
+      "text": "Une erreur s'est produite lors de l'actualisation de l'archive.\n\nCe problème ne vient du module 7zip d'Sally, mais du fichier 7za.dll. \nINUTILE de nous notifier un rapport de bug, nous sommes déjà au courant de ce problème.",
+      "translated": true
+    },
+    "IDS_7Z_SOLID_DELETE_UNSUP": {"text": "La suppression de fichiers d'archives solides n'est pas supportée.", "translated": true},
+    "IDS_CANT_UPDATE_ARCHIVE": {"text": "Impossible d'actualiser l'archive '%s'.", "translated": true},
+    "IDS_CANT_CREATE_TMPFILE": {"text": "Impossible de créer le fichier temporaire.", "translated": true},
+    "IDS_ARCHIVE_CHANGED": {"text": "Le fichier archive '%s' a changé. L'archive sera rouverte dans un panneau.", "translated": true},
+    "IDS_DELETE_ERROR": {"text": "Erreur de suppression", "translated": true},
+    "IDS_ADD_FILES_TO_ARCHIVE": {"text": "Ajouter des fichiers à l'archive", "translated": true},
+    "IDS_CREATE_NEW_ARCHIVE": {"text": "Création d'une nouvelle archive", "translated": true},
+    "IDS_REMOVING_FILES": {"text": "Suppression des fichiers...", "translated": true},
+    "IDS_READING_ARCHIVEITEMS": {"text": "Lecture des éléments de l'archive...", "translated": true},
+    "IDS_UNPACKING": {"text": "Décompression...", "translated": true},
+    "IDS_PACKING": {"text": "Compression...", "translated": true},
+    "IDS_UPDATING_ARCHIVE": {"text": "Mise à jour de l'archive 7-Zip", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "Annulation de l'opération. Veuillez patienter...", "translated": true},
+    "IDS_UNSUPPORTED_METHOD": {"text": "Méthode non supportée.", "translated": true},
+    "IDS_CRC_FAILED": {"text": "Echec de CRC.", "translated": true},
+    "IDS_UNKNOWN_ERROR": {"text": "Erreur inconnue.", "translated": true},
+    "IDS_DATA_ERROR": {"text": "Une erreur de donnée s'est produite lors du dépaquetage du fichier '%s'.", "translated": true},
+    "IDS_DATA_ERROR_PWD": {
+      "text": "Une erreur de donnée s'est produite lors du dépaquetage du fichier '%s'.\nUn mauvais mot de passe a dû être saisi.",
+      "translated": true
+    },
+    "IDS_BTN_DELETE": {"text": "&Supprimer", "translated": true},
+    "IDS_BTN_DELETE_ALL": {"text": "Tout s&upprimer", "translated": true},
+    "IDS_BTN_KEEP": {"text": "&Conserver", "translated": true},
+    "IDS_BTN_KEEP_ALL": {"text": "&Tout conserver", "translated": true},
+    "IDS_ERROR_PROCESSING_FILE": {
+      "text": "Erreur de traitement du fichier '%s'.\n\nVoulez-vous supprimer ou conserver ce fichier?",
+      "translated": true
+    },
+    "IDS_ERROR_PROCESSING_FILE_PWD": {
+      "text": "Erreur de traitement du fichier '%s'.\nUn mauvais mot de passe a dû être saisi.\n\nVoulez-vous supprimer ou conserver ce fichier?",
+      "translated": true
+    },
+    "IDS_OVERWRITE_FILE": {"text": "Ecrasement du fichier", "translated": true},
+    "IDS_UPDATING": {"text": "Mise à jour...", "translated": true},
+    "IDS_READONLY_ARCHIVE": {"text": "Le fichier archive est en lecture seule. Supprimez d'abord l'attribut Lecture seule.", "translated": true},
+    "IDS_CANT_REMOVE_DIRECTORY": {"text": "Impossible de supprimer le répertoire '%s'", "translated": true},
+    "IDS_CANT_READ": {"text": "Erreur de lecture du fichier d'entrée.", "translated": true},
+    "IDS_CANT_READ_ARCHIVE": {"text": "Erreur de lecture du fichier archive.", "translated": true},
+    "IDS_CANT_WRITE": {"text": "{!}Impossible d'écrire %d octet{|1|s}.", "translated": true},
+    "IDS_STORE": {"text": "Enregistre", "translated": true},
+    "IDS_FASTEST": {"text": "Le plus rapide", "translated": true},
+    "IDS_FAST": {"text": "Rapide", "translated": true},
+    "IDS_NORMAL": {"text": "Normal", "translated": true},
+    "IDS_MAXIMUM": {"text": "Maximum", "translated": true},
+    "IDS_ULTRA": {"text": "Ultra", "translated": true},
+    "IDS_METHOD_LZMA2": {"text": "LZMA2", "translated": true},
+    "IDS_METHOD_LZMA": {"text": "LZMA", "translated": true},
+    "IDS_METHOD_PPMD": {"text": "PPMd", "translated": true},
+    "IDS_PACK_UPDATE_ERROR": {"text": "Une erreur s'est produite pendant l'empaquetage/dépaquetage de l'archive.", "translated": true},
+    "IDS_UNPACK_ERROR": {"text": "Une erreur s'est produite pendant le dépaquetage de l'archive.", "translated": true},
+    "IDS_TEST_ERROR": {"text": "Une erreur s'est produite pendant le test de l'archive.", "translated": true},
+    "IDS_UNSUPPORTED_ARCHIVE": {
+      "text": "Type d'archive non supporté ou reconnu.\nLe fichier archive peut être gravement endommagé.",
+      "translated": true
+    },
+    "IDS_7Z_FATAL_ERROR": {"text": "L'archive n'a pas été créée à cause d'une erreur fatale.", "translated": true},
+    "IDS_7Z_UPDATE_UNKNOWN_ERROR": {"text": "L'archive n'a pas été mise à jour en raison d'une erreur inconnue %x.", "translated": true},
+    "IDS_7Z_CREATE_UNKNOWN_ERROR": {"text": "L'archive n'a pas été créée en raison d'une erreur inconnue %x.", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE": {"text": "Empaqueté", "translated": true},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"text": "Taille du fichier empaqueté", "translated": true},
+    "IDS_LISTINFO_METHOD": {"text": "Méthode", "translated": true},
+    "IDS_LISTINFO_METHOD_DESC": {"text": "Méthode de compression method", "translated": true},
+    "IDS_TESTING_ARCHIVE_NAME": {"text": "Test de l'archive '%s'...", "translated": true},
+    "IDS_BTN_RETRY": {"text": "Réessayer", "translated": true},
+    "IDS_BTN_ABORT": {"text": "Interrompre", "translated": true},
+    "IDS_ARCLOCK_ERROR": {"text": "Erreur de blocage d'archive", "translated": true},
+    "IDS_ERRADDFILE_TOOLONG": {
+      "text": "Impossible d'ajouter 1 ou plusieurs fichiers à la liste. Le chemin est trop long.\nCertains répertoires ou fichiers peuvent manquer dans la liste d'archive.",
+      "translated": true
+    },
+    "IDS_ERRADDDIR_TOOLONG": {
+      "text": "Impossible d'ajouter 1 ou plusieurs répertoires à la liste. Le chemin est trop long.\nCertains répertoires ou fichiers peuvent manquer dans la liste d'archive.",
+      "translated": true
+    },
+    "IDS_NAMEISTOOLONG": {"text": "Le nom \"%s\" est trop long avec son chemin d'accès complet.\n\nChemin : %s", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Palette de commandes", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "C&onfigurer...", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "Configuration de 7-Zip",
+      "translated": true,
+      "size": [286, 200],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Configuration du panneau", "translated": true, "rect": [5, 6, 90, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [97, 10, 186, 1]},
+        "IDC_CFG_SHOWEXTENDEDOPTIONS": {
+          "text": "Afficher la boîte de dialogue avec les &options étendues avant l'empaquetage",
+          "translated": true,
+          "rect": [10, 19, 268, 10]
+        },
+        "IDC_CFG_EXTENDEDLISTINFO": {
+          "text": "Afficher les &infos étendues lors du listage de l'archive",
+          "translated": true,
+          "rect": [10, 31, 190, 10]
+        },
+        "IDC_CFG_LISTINFOPACKEDSIZE": {"text": "Empaqueté", "translated": true, "rect": [26, 43, 51, 10]},
+        "IDC_CFG_LISTINFOMETHOD": {"text": "Méthode", "translated": true, "rect": [26, 55, 42, 10]},
+        "IDC_STATIC_3": {"text": "Paramètres de compression par défaut", "translated": true, "rect": [5, 70, 132, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [139, 74, 144, 1]},
+        "IDC_STATIC_5": {"text": "&Niveau de compression:", "translated": true, "rect": [10, 85, 83, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true, "rect": [100, 83, 86, 85]},
+        "IDC_STATIC_6": {"text": "&Méthode de compression:", "translated": true, "rect": [10, 103, 89, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true, "rect": [100, 101, 86, 41]},
+        "IDC_STATIC_7": {"text": "Taille du &dictionnaire:", "translated": true, "rect": [10, 121, 75, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true, "rect": [100, 119, 86, 114]},
+        "IDC_STATIC_8": {"text": "&Taille de mot:", "translated": true, "rect": [10, 139, 87, 8]},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true, "rect": [100, 137, 86, 104]},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "Créer une archive &solide", "translated": true, "rect": [10, 155, 93, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [3, 175, 280, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [119, 181, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [174, 181, 50, 14]},
+        "IDHELP": {"text": "Aide", "translated": true, "rect": [229, 181, 50, 14]}
+      }
+    },
+    "IDD_NEWARCHIVE": {
+      "caption": "Créer une nouvelle archive",
+      "translated": true,
+      "size": [423, 224],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Archive:", "translated": true},
+        "IDC_NA_ARCHIVE": {"text": "", "translated": true, "rect": [47, 7, 367, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [8, 21, 407, 1]},
+        "IDC_NA_ENCRYPTFILES": {"text": "&Crypter les fichiers", "translated": true, "rect": [16, 28, 75, 10]},
+        "IDC_NA_PASSWORD_TXT": {"text": "Mot de &passe:", "translated": true, "rect": [99, 29, 60, 8]},
+        "IDC_NA_PASSWORD": {"text": "", "translated": true, "rect": [193, 27, 220, 12]},
+        "IDC_NA_CONFIRMPASSWORD_TXT": {"text": "Confirmer le mot de p&asse:", "translated": true, "rect": [99, 46, 93, 8]},
+        "IDC_NA_CONFIRMPASSWORD": {"text": "", "translated": true, "rect": [193, 44, 220, 12]},
+        "IDC_STATIC_3": {"text": "Paramètres de compression", "translated": true, "rect": [8, 67, 95, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [105, 71, 310, 1]},
+        "IDC_STATIC_5": {"text": "&Niveau de compression:", "translated": true, "rect": [16, 85, 83, 8]},
+        "IDC_CFG_COMPRESS_LEVEL": {"text": "", "translated": true, "rect": [106, 83, 116, 85]},
+        "IDC_STATIC_6": {"text": "&Méthode de compression:", "translated": true, "rect": [16, 103, 89, 8]},
+        "IDC_CFG_COMPRESS_METHOD": {"text": "", "translated": true, "rect": [106, 101, 116, 41]},
+        "IDC_STATIC_7": {"text": "Taille du &dictionnaire:", "translated": true, "rect": [16, 121, 75, 8]},
+        "IDC_CFG_DICT_SIZE": {"text": "", "translated": true, "rect": [106, 119, 116, 114]},
+        "IDC_STATIC_8": {"text": "&Taille de mot:", "translated": true, "rect": [16, 139, 48, 8]},
+        "IDC_CFG_WORD_SIZE": {"text": "", "translated": true, "rect": [106, 137, 116, 104]},
+        "IDC_CFG_SOLID_ARCHIVE": {"text": "Créer une archive &solide", "translated": true, "rect": [16, 159, 93, 12]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [8, 181, 407, 1]},
+        "IDC_NA_NOTAGAIN": {
+          "text": "Ne plus afficher cette &boîte de dialogue (vous pourrez changer plus tard dans la boîte de dialogue de configuration)",
+          "translated": true,
+          "rect": [16, 187, 402, 12]
+        },
+        "IDC_SHOW_CONFIG": {"text": "C&onfigurer...", "translated": true, "rect": [10, 204, 60, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [253, 204, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [308, 204, 50, 14]},
+        "IDHELP": {"text": "Aide", "translated": true, "rect": [363, 204, 50, 14]}
+      }
+    },
+    "IDD_ENTERPASSWORD": {
+      "caption": "Saisie du mot de passe 7-Zip",
+      "translated": true,
+      "size": [272, 87],
+      "controls": {
+        "IDC_LOCK_ICON": {"text": "", "translated": true},
+        "IDC_STATIC_1": {
+          "text": "Ce fichier est crypté. Saisissez le mot de passe pour décryptage.",
+          "translated": true,
+          "rect": [48, 12, 218, 8]
+        },
+        "IDC_STATIC_3": {"text": "Mot de passe:", "translated": true, "rect": [48, 40, 50, 8]},
+        "IDC_PASSWORD": {"text": "", "translated": true, "rect": [99, 38, 154, 12]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [147, 63, 50, 14]},
+        "IDCANCEL": {"text": "Annuler", "translated": true, "rect": [207, 63, 50, 14]}
+      }
+    }
+  }
+}

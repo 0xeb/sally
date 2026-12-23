@@ -5,6 +5,9 @@
 #pragma once
 
 #include "plugindarkmode.h"
+#ifdef SAL_POSIX_PLUGIN
+#include "../command_actions.h"
+#endif
 
 class CWindow
 {
@@ -51,6 +54,10 @@ protected:
             pWindow = (CWindow*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
         }
         LRESULT res = 0;
+#ifdef SAL_POSIX_PLUGIN
+        // run on the UI thread for the window's own thread: its panel requests are its DiskMap window's
+        const sally::diskmap_actions::WindowSourceScope source(hwnd);
+#endif
         try { res = pWindow ? pWindow->MyWndProc(hwnd, uMsg, wParam, lParam) : DefWindowProcW(hwnd, uMsg, wParam, lParam); }
         catch (...) { res = uMsg == WM_CREATE ? -1 : 0; }
 
@@ -68,6 +75,10 @@ protected:
         {
             pWindow->_hWnd = 0;
         }
+#ifdef SAL_POSIX_PLUGIN
+        if (uMsg == WM_NCDESTROY)
+            sally::diskmap_actions::SetWindowSource(hwnd, nullptr); // a later window at this handle is another's
+#endif
         return res;
     }
 

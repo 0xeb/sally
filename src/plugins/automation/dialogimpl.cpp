@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "dialogimpl.h"
 
 extern HINSTANCE g_hLangInst;
@@ -48,13 +49,11 @@ static INT_PTR CALLBACK DialogProc(
 INT_PTR CDialogImpl::DoModal(int nIdResourceTemplate, HWND hwndParent)
 {
     m_bModal = true;
-    return ::DialogBoxParam(g_hLangInst, MAKEINTRESOURCE(nIdResourceTemplate),
-                            hwndParent, ::DialogProc, (LPARAM)this);
+    return SalDialogBoxParam(g_hLangInst, nIdResourceTemplate, hwndParent, ::DialogProc, (LPARAM)this);
 }
 
 HWND CDialogImpl::Create(int nIdResourceTemplate, HWND hwndParent)
 {
     m_bModal = false;
-    return ::CreateDialogParam(g_hLangInst, MAKEINTRESOURCE(nIdResourceTemplate),
-                               hwndParent, ::DialogProc, (LPARAM)this);
+    return SalCreateDialogParam(g_hLangInst, nIdResourceTemplate, hwndParent, ::DialogProc, (LPARAM)this);
 }

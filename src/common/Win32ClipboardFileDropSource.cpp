@@ -58,7 +58,7 @@ namespace sally
                 }
                 return !paths.empty() && cursor < end && *cursor == L'\0';
             }
-        } // namespace
+        }
 
         Win32ClipboardFileDropSource::Win32ClipboardFileDropSource(IDataObject* dataObject)
             : DataObject(dataObject)
@@ -121,5 +121,5 @@ namespace sally
                 fileDrop = ClipboardFileDrop{};
             return result;
         }
-    } // namespace clipboard
-} // namespace sally
+    }
+}

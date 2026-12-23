@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// The parts of the ZIP file format (PKWARE APPNOTE) that Sally reads and writes:
-// single-disk archives without ZIP64, stored or deflated entries, UTF-8 names.
-
 #pragma once
 
 #include <windows.h>
@@ -40,7 +37,6 @@ constexpr uint8_t kHostUnix = 3;
 
 constexpr uint16_t kExtraZip64 = 0x0001;
 
-// Sizes and offsets above this need ZIP64, which Sally neither writes nor reads.
 constexpr uint64_t kMaxClassicSize = 0xFFFFFFFEull;
 
 inline uint16_t ReadLe16(const unsigned char* p)
@@ -74,8 +70,6 @@ inline void StoreLe32(unsigned char* p, uint32_t value)
     p[3] = static_cast<unsigned char>((value >> 24) & 0xFF);
 }
 
-// MS-DOS date and time in local time, as ZIP stores them; 1980-01-01 00:00 when the
-// time cannot be represented.
 inline void FileTimeToZipDosTime(const FILETIME& utc, uint16_t& dosDate, uint16_t& dosTime)
 {
     FILETIME local;
@@ -91,4 +85,4 @@ inline void FileTimeToZipDosTime(const FILETIME& utc, uint16_t& dosDate, uint16_
     dosTime = 0;
 }
 
-} // namespace Sally::Zip
+}

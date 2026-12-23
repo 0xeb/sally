@@ -4,7 +4,12 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "plugins.h"
+#include "common/PluginVarString.h"
+#include "common/lang/LanguageCatalog.h"
+#include "common/lang/LanguageServices.h"
 #include "common/IRegistry.h" // wide facades
+#include "common/PluginRegistryValues.h"
 #include "common/configuration/RegistryWriteMonitor.h"
 #include "common/reg_sz_safe_length.h" // SetValueW REG_SZ scan bound
 #include "common/HistoryValueIo.h" // history value shapes
@@ -12,9 +17,11 @@
 #include "common/fsutil.h" // GetRootPathW / SkipRootW / IsUNCPathW
 #include "common/IFileSystem.h"
 #include "common/IPathService.h"
+#include "common/IFileEnumerator.h"
 #include "common/DiagnosticTextEncoding.h"
 #include "common/LegacyConfigTextEncoding.h"
 #include "common/BuiltinLanguages.h"
+#include "common/UserMenuExpansion.h" // ErrorTextId, ErrorText: the expansion errors' messages
 
 #include <cwctype>
 #include <vector>
@@ -85,11 +92,9 @@ std::wstring LoadStrOwned(int resID, HINSTANCE hInstance)
         TRACE_E("LoadStrOwned: hInstance == NULL");
 #endif // _DEBUG
 
-    const wchar_t* resourceText = NULL;
-    const int size = LoadStringW(hInstance, resID,
-                                 reinterpret_cast<LPWSTR>(&resourceText), 0);
-    if (size > 0 && resourceText != NULL)
-        return std::wstring(resourceText, static_cast<size_t>(size));
+    std::wstring resourceText;
+    if (gModuleLoader->LoadStringResource(hInstance, resID, resourceText))
+        return resourceText;
 
     TRACE_E("Error in LoadStrOwned(" << resID << ").");
     return L"ERROR LOADING STRING";
@@ -113,26 +118,19 @@ WCHAR* LoadStrW(int resID, HINSTANCE hInstance)
         TRACE_E("LoadStrW: hInstance == NULL");
 #endif // _DEBUG
 
-RELOAD:
-    int size = LoadStringW(hInstance, resID, act, 10000 - (int)(act - buffer));
-    // size contains the number of copied characters without the terminator
-    //  DWORD error = GetLastError();
+    std::wstring text;
     WCHAR* ret;
-    if (size != 0 /* || error == NO_ERROR*/) // error is NO_ERROR even if the string does not exist - useless
+    if (gModuleLoader->LoadStringResource(hInstance, resID, text)) // an empty string counts as missing, as before
     {
-        if ((10000 - (act - buffer) == size + 1) && (act > buffer))
-        {
-            // if the string was exactly at the end of the buffer, it may
-            // have been truncated -- if we can move the window
-            // to the beginning of the buffer, load the string once more
+        // a string that does not fit behind 'act' moves the window to the beginning of the buffer
+        if (text.size() + 1 > (size_t)(10000 - (act - buffer)) && act > buffer)
             act = buffer;
-            goto RELOAD;
-        }
-        else
-        {
-            ret = act;
-            act += size + 1;
-        }
+        const size_t room = (size_t)(10000 - (act - buffer));
+        const size_t size = (std::min)(text.size(), room - 1); // truncated only beyond the whole buffer
+        memcpy(act, text.data(), size * sizeof(WCHAR));
+        act[size] = 0;
+        ret = act;
+        act += size + 1;
     }
     else
     {
@@ -146,40 +144,60 @@ RELOAD:
     return ret;
 }
 
-std::wstring LoadStrForLangW(HMODULE module, UINT id, LANGID langID)
+namespace
 {
-    // strings are stored in bundles of 16 (RT_STRING resource id/16+1), each a sequence of
-    // length-prefixed UTF-16 strings; FindResourceEx picks the bundle of exactly this language
-    HRSRC found = FindResourceExW(module, RT_STRING, MAKEINTRESOURCEW(id / 16 + 1), langID);
-    if (found == NULL)
-        return std::wstring();
-    HGLOBAL loaded = LoadResource(module, found);
-    const WCHAR* data = loaded != NULL ? static_cast<const WCHAR*>(LockResource(loaded)) : NULL;
-    if (data == NULL)
-        return std::wstring();
-    const WCHAR* end = data + SizeofResource(module, found) / sizeof(WCHAR);
-    for (UINT i = 0; i < id % 16; i++)
-    {
-        if (data >= end)
-            return std::wstring();
-        data += 1 + *data;
-    }
-    if (data >= end || data + 1 + *data > end)
-        return std::wstring();
-    return std::wstring(data + 1, *data);
+// The lang directory beside 'module' (NULL = sally.exe): the language catalogs.
+bool LanguageDirectoryOf(HMODULE module, std::wstring& directory)
+{
+    if (!gPathService->GetModuleFileName(module != NULL ? module : HInstance, directory).success ||
+        !CutDirectoryW(directory))
+        return false;
+    SalPathAppendW(directory, L"lang");
+    return true;
 }
+} // namespace
 
-static BOOL CALLBACK AddBuiltinLanguageID(HMODULE, LPCWSTR, LPCWSTR, WORD langID, LONG_PTR param)
+std::shared_ptr<const CLanguageCatalog> LoadBuiltinLanguageCatalog(HMODULE module, LANGID langID)
 {
-    reinterpret_cast<std::vector<LANGID>*>(param)->push_back(langID);
-    return TRUE;
+    const wchar_t* persistedName = sally::languages::PersistedNameFromLangId(langID);
+    std::wstring directory;
+    if (persistedName == NULL || !LanguageDirectoryOf(module, directory))
+        return nullptr;
+    std::wstring path = directory;
+    SalPathAppendW(path, SalLanguageFileName(directory, persistedName).c_str());
+    return SalLoadLanguageCatalogForModule(path.c_str());
 }
 
 std::vector<LANGID> GetBuiltinLanguageIDs(HMODULE module)
 {
     std::vector<LANGID> languages;
-    EnumResourceLanguagesW(module, RT_STRING, MAKEINTRESOURCEW(IDS_LANGMETA_AUTHOR / 16 + 1),
-                           AddBuiltinLanguageID, reinterpret_cast<LONG_PTR>(&languages));
+    std::wstring directory;
+    if (!LanguageDirectoryOf(module, directory))
+        return languages;
+    std::vector<std::wstring> names;
+    HENUM find = gFileEnumerator->StartEnum(directory.c_str(), L"*.json");
+    if (find != INVALID_HENUM)
+    {
+        FileEnumEntry entry;
+        for (;;)
+        {
+            const EnumResult next = gFileEnumerator->NextFile(find, entry);
+            if (!next.success || next.noMoreFiles)
+                break;
+            if (!entry.IsDirectory())
+                names.push_back(entry.name);
+        }
+        gFileEnumerator->EndEnum(find);
+    }
+    for (const std::wstring& language : SalCatalogLanguages(names))
+    {
+        // the catalog's file name is the language's persisted name with another extension
+        const LANGID id = sally::languages::LangIdFromPersistedName((language + L".slg").c_str());
+        if (id != 0)
+            languages.push_back(id);
+        else
+            TRACE_IW(L"GetBuiltinLanguageIDs(): lang\\" << language << L".json is not a language of common/BuiltinLanguages.h");
+    }
     return languages;
 }
 
@@ -244,7 +262,7 @@ BOOL SalamanderActive()
         return TRUE; // during the Salamander activation blocked by the wait window, GetForegroundWindow() returns NULL
     DWORD pid;
     GetWindowThreadProcessId(foreground, &pid);
-    return pid == GetCurrentProcessId();
+    return pid == gProcess->GetCurrentProcessId();
     //  return MainWindow != NULL && foreground == MainWindow->HWindow;
 }
 
@@ -346,7 +364,7 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
                     HWND foreground = GetForegroundWindow();
                     DWORD pid;
                     GetWindowThreadProcessId(foreground, &pid);
-                    showWindow = pid == GetCurrentProcessId();
+                    showWindow = pid == gProcess->GetCurrentProcessId();
                 }
 
                 // seemingly redundant call to SetWindowPos twice, but otherwise the window unfortunately stays
@@ -451,17 +469,17 @@ void ThreadSafeWaitWindowFBody(BOOL showCloseButton)
 void ThreadSafeWaitWindowFEH(BOOL showCloseButton)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         ThreadSafeWaitWindowFBody(showCloseButton);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread SafeWaitWindow: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // more forceful exit (this one still invokes something)
+        gProcess->TerminateCurrentProcess(1); // more forceful exit (this one still invokes something)
     }
 #endif // CALLSTK_DISABLE
 }
@@ -484,17 +502,16 @@ void CreateSafeWaitWindow(const wchar_t* message, const wchar_t* caption,
         SafeWaitMessageCallerSet = TRUE;
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         SafeWaitWindowClosePressed = FALSE;
-        SafeWaitMessageCallerID = GetCurrentThreadId();
+        SafeWaitMessageCallerID = SalGetCurrentThreadId();
         if (!SafeWaitMessageThreadStarted) // the thread is not running
         {
-            HANDLE thread = HANDLES(CreateThread(NULL, 0, ThreadSafeWaitWindowF,
-                                                 (void*)(UINT_PTR)showCloseButton, 0, &SafeWaitMessageThreadID));
+            HANDLE thread = SalCreateThread(ThreadSafeWaitWindowF, (void*)(UINT_PTR)showCloseButton, &SafeWaitMessageThreadID);
             if (thread == NULL)
             {
                 TRACE_E("Unable to start ThreadSafeWaitWindow thread.");
                 return;
             }
-            SetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL); // so it actually wins against the main thread
+            SalSetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL); // so it actually wins against the main thread
             AddAuxThread(thread);
             HANDLES(InitializeCriticalSection(&SafeWaitMessageTextSection));
             SafeWaitMessageThreadStarted = TRUE;
@@ -508,7 +525,7 @@ void CreateSafeWaitWindow(const wchar_t* message, const wchar_t* caption,
         while (PostThreadMessage(SafeWaitMessageThreadID, WM_USER_CREATEWAITWND, (WPARAM)hForegroundWnd, delay) == 0)
         {
             if (GetLastError() == ERROR_INVALID_THREAD_ID)
-                Sleep(100); // not started yet, wait
+                SalSleep(100); // not started yet, wait
             else
                 break; // different error
         }
@@ -516,7 +533,7 @@ void CreateSafeWaitWindow(const wchar_t* message, const wchar_t* caption,
     else
     { // can happen - if the internal viewer searches and switches to the main window, it tries to bring up another safe-wait window and the message appears
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
-        TRACE_I("Incorrect call to CreateSafeWaitWindow() from " << (SafeWaitMessageCallerID == GetCurrentThreadId() ? "owner" : "strange") << " thread");
+        TRACE_I("Incorrect call to CreateSafeWaitWindow() from " << (SafeWaitMessageCallerID == SalGetCurrentThreadId() ? "owner" : "strange") << " thread");
     }
 }
 
@@ -525,7 +542,7 @@ void DestroySafeWaitWindow(BOOL killThread)
     HANDLES(EnterCriticalSection(&SafeWaitMessageCallerSetSection.cs));
     if (killThread ||                                        // kill applies to everyone
         SafeWaitMessageCallerSet &&                          // the window is created
-            SafeWaitMessageCallerID == GetCurrentThreadId()) // this is the thread that opened it
+            SafeWaitMessageCallerID == SalGetCurrentThreadId()) // this is the thread that opened it
     {
         SafeWaitMessageCallerSet = FALSE;
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
@@ -547,7 +564,7 @@ BOOL GetSafeWaitWindowClosePressed()
 {
     HANDLES(EnterCriticalSection(&SafeWaitMessageCallerSetSection.cs));
     if (SafeWaitMessageCallerSet &&                      // the window is created
-        SafeWaitMessageCallerID == GetCurrentThreadId()) // this is the thread that opened it
+        SafeWaitMessageCallerID == SalGetCurrentThreadId()) // this is the thread that opened it
     {
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         if (SafeWaitMessageThreadStarted) // the thread is running
@@ -573,7 +590,7 @@ void ShowSafeWaitWindow(BOOL show)
 {
     HANDLES(EnterCriticalSection(&SafeWaitMessageCallerSetSection.cs));
     if (SafeWaitMessageCallerSet &&                      // the window is created
-        SafeWaitMessageCallerID == GetCurrentThreadId()) // this is the thread that opened it
+        SafeWaitMessageCallerID == SalGetCurrentThreadId()) // this is the thread that opened it
     {
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         if (SafeWaitMessageThreadStarted) // the thread is running; send a command to show or hide
@@ -592,7 +609,7 @@ void SetSafeWaitWindowText(const wchar_t* message)
 {
     HANDLES(EnterCriticalSection(&SafeWaitMessageCallerSetSection.cs));
     if (SafeWaitMessageCallerSet &&                      // the window is created
-        SafeWaitMessageCallerID == GetCurrentThreadId()) // this is the thread that opened it
+        SafeWaitMessageCallerID == SalGetCurrentThreadId()) // this is the thread that opened it
     {
         HANDLES(LeaveCriticalSection(&SafeWaitMessageCallerSetSection.cs));
         if (SafeWaitMessageThreadStarted) // the thread is running; send a command to show or hide
@@ -632,48 +649,15 @@ BOOL DirExistsW(const wchar_t* dirName)
 
 // ****************************************************************************
 
+// the kind -> message decision is shared with the Qt build (common/UserMenuExpansion.h ErrorTextId, ErrorText)
 int WideVarErrorResourceID(sally::unicode::WideVarErrorKind kind)
 {
-    using sally::unicode::WideVarErrorKind;
-    switch (kind)
-    {
-    case WideVarErrorKind::UnmatchedParenthesis:
-        return IDS_EXP_UNMATCHEDPAR;
-    case WideVarErrorKind::InvalidVariableWidth:
-        return IDS_EXP_INVALIDVARWIDTH;
-    case WideVarErrorKind::VariableNotFound:
-        return IDS_EXP_VARNOTFOUND;
-    case WideVarErrorKind::VariableCallbackFailed:
-        return IDS_EXP_INTERNALERR;
-    case WideVarErrorKind::UnmatchedBracket:
-        return IDS_EXP_UNMATCHEDBRACKET;
-    case WideVarErrorKind::EnvironmentNotFound:
-        return IDS_EXP_ENVVARNOTFOUND;
-    case WideVarErrorKind::EnvironmentTooLarge:
-        return IDS_EXP_ENVVARTOOLARGE;
-    case WideVarErrorKind::UnexpectedCharacter:
-        return IDS_EXP_UNEXPECTEDCHAR;
-    case WideVarErrorKind::TrailingDollar:
-        return IDS_EXP_TRAILINGDOLLAR;
-    case WideVarErrorKind::OutputTooSmall:
-        return IDS_EXP_SMALLBUFFER;
-    default:
-        return 0;
-    }
+    return static_cast<int>(sally::usermenu::ErrorTextId(kind));
 }
 
 std::wstring WideVarErrorText(const sally::unicode::WideVarError& error)
 {
-    const int resourceID = WideVarErrorResourceID(error.Kind);
-    if (resourceID == 0)
-        return std::wstring();
-    if (error.Kind == sally::unicode::WideVarErrorKind::VariableNotFound ||
-        error.Kind == sally::unicode::WideVarErrorKind::EnvironmentNotFound ||
-        error.Kind == sally::unicode::WideVarErrorKind::EnvironmentTooLarge)
-    {
-        return FormatStrW(LoadStrW(resourceID), error.Argument.c_str());
-    }
-    return LoadStrW(resourceID);
+    return sally::usermenu::ErrorText(error, [](std::uint32_t id) { return std::wstring(LoadStrW(static_cast<int>(id))); });
 }
 
 void ReportWideVarError(HWND msgParent, const sally::unicode::WideVarError& error)
@@ -687,46 +671,11 @@ void ReportWideVarError(HWND msgParent, const sally::unicode::WideVarError& erro
         gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), WideVarErrorText(error).c_str());
 }
 
-const CSalamanderVarStrEntry* FindVarEntryW(
-    const CSalamanderVarStrEntry* variables, const wchar_t* name, int nameLength)
-{
-    if (variables == NULL)
-        return NULL;
-    for (const CSalamanderVarStrEntry* entry = variables;
-         entry->Name != NULL; ++entry)
-    {
-        if (sally::unicode::SegmentEqualsNoCase(name, nameLength, entry->Name))
-            return entry;
-    }
-    return NULL;
-}
-
 BOOL ValidateVarStringW(HWND msgParent, const wchar_t* varText, int& errorPos1,
                         int& errorPos2, const CSalamanderVarStrEntry* variables)
 {
-    if (varText == NULL || variables == NULL)
-        return FALSE;
-
-    const auto resolve = [&](const wchar_t* name, int nameLength, bool,
-                             int, std::wstring&, int&) {
-        return FindVarEntryW(variables, name, nameLength) != NULL
-                   ? sally::unicode::WideVarResolveResult::Found
-                   : sally::unicode::WideVarResolveResult::NotFound;
-    };
-    const auto ignoreEnvironmentError =
-        [](const sally::unicode::WideVarError&) { return true; };
-
-    sally::unicode::WideVarError error;
-    if (sally::unicode::ExpandWideVarStringCore(
-            varText, true, resolve, NULL, NULL, false, NULL, 0,
-            (std::numeric_limits<std::size_t>::max)(), &error,
-            ignoreEnvironmentError))
-        return TRUE;
-
-    ReportWideVarError(msgParent, error);
-    errorPos1 = error.Position1;
-    errorPos2 = error.Position2;
-    return FALSE;
+    return sally::plugin_variables::Validate(varText, errorPos1, errorPos2, variables,
+                                             [&](const sally::unicode::WideVarError& error) { ReportWideVarError(msgParent, error); });
 }
 
 BOOL ValidateWideVarStringW(HWND msgParent, const wchar_t* varText, int& errorPos1,
@@ -735,20 +684,9 @@ BOOL ValidateWideVarStringW(HWND msgParent, const wchar_t* varText, int& errorPo
     if (varText == NULL || variables == NULL)
         return FALSE;
 
-    const auto resolve = [&](const wchar_t* name, int nameLength, bool,
-                             int, std::wstring&, int&) {
-        return sally::unicode::FindWideVarEntry(variables, name, nameLength) != NULL
-                   ? sally::unicode::WideVarResolveResult::Found
-                   : sally::unicode::WideVarResolveResult::NotFound;
-    };
-    const auto ignoreEnvironmentError =
-        [](const sally::unicode::WideVarError&) { return true; };
-
+    // the check is shared with the Qt build (common/unicode/WideVariableExpansion.h); the message is native's
     sally::unicode::WideVarError error;
-    if (sally::unicode::ExpandWideVarStringCore(
-            varText, true, resolve, NULL, NULL, false, NULL, 0,
-            (std::numeric_limits<std::size_t>::max)(), &error,
-            ignoreEnvironmentError))
+    if (sally::unicode::ValidateWideVarNames(varText, variables, error))
         return TRUE;
 
     ReportWideVarError(msgParent, error);
@@ -773,48 +711,6 @@ BOOL ExpandVarString(HWND msgParent, const wchar_t* varText,
                      BOOL detectMaxVarWidths, int* maxVarWidths,
                      int maxVarWidthsCount)
 {
-    if (buffer == NULL ||
-        !sally::plugin_abi::IsValidStringBuffer(*buffer) ||
-        (varPlacements != NULL &&
-         !sally::plugin_abi::IsValidTextRangeBuffer(*varPlacements)) ||
-        varText == NULL || variables == NULL)
-        return FALSE;
-
-    const auto resolve = [&](const wchar_t* name, int nameLength, bool execute,
-                             int requestedWidth, std::wstring& value,
-                             int& measurementWidth) {
-        const CSalamanderVarStrEntry* entry =
-            FindVarEntryW(variables, name, nameLength);
-        if (entry == NULL)
-            return sally::unicode::WideVarResolveResult::NotFound;
-        if (!execute)
-            return sally::unicode::WideVarResolveResult::Found;
-        if (entry->Execute == NULL)
-            return sally::unicode::WideVarResolveResult::Failed;
-
-        const wchar_t* rawValue = entry->Execute(msgParent, param);
-        if (rawValue == NULL)
-            return sally::unicode::WideVarResolveResult::Failed;
-
-        value.assign(rawValue);
-        if (value.size() >
-            static_cast<std::size_t>((std::numeric_limits<int>::max)()))
-            return sally::unicode::WideVarResolveResult::Failed;
-        measurementWidth = static_cast<int>(value.size());
-
-        if (requestedWidth < 0)
-            return sally::unicode::WideVarResolveResult::Failed;
-        if (requestedWidth > 0)
-        {
-            const std::size_t width = static_cast<std::size_t>(requestedWidth);
-            if (value.size() > width)
-                value.resize(width);
-            else if (value.size() < width)
-                value.append(width - value.size(), L' ');
-        }
-        return sally::unicode::WideVarResolveResult::Found;
-    };
-
     const auto handleEnvironmentError =
         [&](const sally::unicode::WideVarError& environmentError) {
             if (msgParent == NULL)
@@ -829,56 +725,9 @@ BOOL ExpandVarString(HWND msgParent, const wchar_t* varText,
                                       WideVarErrorText(environmentError).c_str())
                        .type != PromptResult::kCancel;
         };
-
-    std::wstring expanded;
-    std::vector<sally::unicode::WideTextRange> expandedRanges;
-    sally::unicode::WideVarError error;
-    if (!sally::unicode::ExpandWideVarStringCore(
-            varText, false, resolve, &expanded,
-            varPlacements != NULL ? &expandedRanges : NULL,
-            detectMaxVarWidths != FALSE, maxVarWidths,
-            maxVarWidthsCount, (std::numeric_limits<std::size_t>::max)(), &error,
-            handleEnvironmentError))
-    {
-        if (error.Kind != sally::unicode::WideVarErrorKind::EnvironmentNotFound &&
-            error.Kind != sally::unicode::WideVarErrorKind::EnvironmentTooLarge)
-            ReportWideVarError(msgParent, error);
-        return FALSE;
-    }
-
-    if (varPlacements == NULL)
-        return sally::plugin_abi::WriteStringBuffer(*buffer, expanded) ? TRUE : FALSE;
-
-    try
-    {
-        std::vector<CSalamanderTextRange> publishedRanges;
-        publishedRanges.reserve(expandedRanges.size());
-        for (const sally::unicode::WideTextRange& range : expandedRanges)
-        {
-            if (range.Offset > (std::numeric_limits<DWORD>::max)() ||
-                range.Length > (std::numeric_limits<DWORD>::max)())
-            {
-                SetLastError(ERROR_FILENAME_EXCED_RANGE);
-                return FALSE;
-            }
-            publishedRanges.push_back(
-                {static_cast<DWORD>(range.Offset), static_cast<DWORD>(range.Length)});
-        }
-        return sally::plugin_abi::WriteTextAndRanges(
-                   *buffer, *varPlacements, expanded, publishedRanges)
-                   ? TRUE
-                   : FALSE;
-    }
-    catch (const std::bad_alloc&)
-    {
-        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-        return FALSE;
-    }
-    catch (const std::length_error&)
-    {
-        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-        return FALSE;
-    }
+    return sally::plugin_variables::Expand(
+        msgParent, varText, buffer, variables, param, varPlacements, detectMaxVarWidths, maxVarWidths, maxVarWidthsCount,
+        [&](const sally::unicode::WideVarError& error) { ReportWideVarError(msgParent, error); }, handleEnvironmentError);
 }
 
 static BOOL ExpandWideVarStringToOwnerW(HWND msgParent, const wchar_t* varText,
@@ -992,14 +841,14 @@ CQuadWord MyGetDiskFreeSpaceW(const wchar_t* path, CQuadWord* total)
     CQuadWord ret = CQuadWord(-1, -1);
     if (total != NULL)
         *total = CQuadWord(-1, -1);
-    ULARGE_INTEGER availBytes, totalBytes, freeBytes;
+    uint64_t availBytes = 0, totalBytes = 0;
     std::wstring ourPath(path);
     SalPathAddBackslashW(ourPath);
-    if (GetDiskFreeSpaceExW(ourPath.c_str(), &availBytes, &totalBytes, &freeBytes))
+    if (gFileSystem->GetDiskFree(ourPath.c_str(), &availBytes, &totalBytes).success)
     {
-        ret.Value = (unsigned __int64)availBytes.QuadPart; // availBytes, not freeBytes - see the narrow twin
+        ret.Value = (unsigned __int64)availBytes; // available to the caller, not total free - see the narrow twin
         if (total != NULL)
-            total->Value = (unsigned __int64)totalBytes.QuadPart;
+            total->Value = (unsigned __int64)totalBytes;
     }
     if (ret == CQuadWord(-1, -1))
     {
@@ -1023,7 +872,7 @@ UINT GetDriveTypeForDriveLetterPathW(const wchar_t* path)
 {
     wchar_t root[4] = L" :\\";
     root[0] = path[0];
-    return GetDriveTypeW(root);
+    return gFileSystem->QueryDriveType(root);
 }
 
 // 2026-08-25: the narrow IsUNCRootPath(char*) was deleted - confirmed-dead (zero
@@ -1159,6 +1008,29 @@ void ResolveLocalPathWithReparsePointsW(const wchar_t* path, CLocalPathResolutio
     }
 }
 
+// GetDiskFreeSpaceW-shaped adapter over IFileSystem::QueryDiskGeometry (NULL
+// outputs are skipped; BOOL + GetLastError() as before).
+static BOOL QueryDiskGeometryInto(const wchar_t* root, LPDWORD sectorsPerCluster, LPDWORD bytesPerSector,
+                                  LPDWORD freeClusters, LPDWORD totalClusters)
+{
+    DiskGeometry geometry;
+    const FileResult result = gFileSystem->QueryDiskGeometry(root, geometry);
+    if (!result.success)
+    {
+        SetLastError(result.errorCode);
+        return FALSE;
+    }
+    if (sectorsPerCluster != NULL)
+        *sectorsPerCluster = geometry.sectorsPerCluster;
+    if (bytesPerSector != NULL)
+        *bytesPerSector = geometry.bytesPerSector;
+    if (freeClusters != NULL)
+        *freeClusters = geometry.freeClusters;
+    if (totalClusters != NULL)
+        *totalClusters = geometry.totalClusters;
+    return TRUE;
+}
+
 // Wide sibling — same shape as MyGetDriveTypeW above.
 BOOL MyGetDiskFreeSpaceW(const wchar_t* path, LPDWORD lpSectorsPerCluster,
                          LPDWORD lpBytesPerSector, LPDWORD lpNumberOfFreeClusters,
@@ -1168,14 +1040,14 @@ BOOL MyGetDiskFreeSpaceW(const wchar_t* path, LPDWORD lpSectorsPerCluster,
     ResolveSubstsW(resPath);
     std::wstring ourPath = GetRootPath(resPath.c_str());
 
-    if (!IsUNCPathW(ourPath.c_str()) && GetDriveTypeW(ourPath.c_str()) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
+    if (!IsUNCPathW(ourPath.c_str()) && gFileSystem->QueryDriveType(ourPath.c_str()) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
     {                                                                                  // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
         CLocalPathResolutionW res;
         ResolveLocalPathWithReparsePointsW(path, res);
         ourPath = res.ResPath;
 
-        while (!GetDiskFreeSpaceW(ourPath.c_str(), lpSectorsPerCluster, lpBytesPerSector,
-                                  lpNumberOfFreeClusters, lpTotalNumberOfClusters))
+        while (!QueryDiskGeometryInto(ourPath.c_str(), lpSectorsPerCluster, lpBytesPerSector,
+                                      lpNumberOfFreeClusters, lpTotalNumberOfClusters))
         {
             if (!res.CutResPathIsPossible || !CutDirectoryW(ourPath))
                 return FALSE; // we must not cut it or even the root did not succeed
@@ -1183,8 +1055,8 @@ BOOL MyGetDiskFreeSpaceW(const wchar_t* path, LPDWORD lpSectorsPerCluster,
         }
         return TRUE;
     }
-    return GetDiskFreeSpaceW(ourPath.c_str(), lpSectorsPerCluster, lpBytesPerSector,
-                             lpNumberOfFreeClusters, lpTotalNumberOfClusters);
+    return QueryDiskGeometryInto(ourPath.c_str(), lpSectorsPerCluster, lpBytesPerSector,
+                                 lpNumberOfFreeClusters, lpTotalNumberOfClusters);
 }
 
 // Wide sibling. Same shape as the two above, plus the
@@ -1199,84 +1071,38 @@ static BOOL QueryVolumeInformationOwnedW(const wchar_t* root,
                                          LPDWORD fileSystemFlags,
                                          std::wstring* fileSystemName)
 {
-    DWORD capacity = 64;
-    for (;;)
+    // The query/retry loop lives in the platform layer; ask only for what the
+    // caller wants (the OS sees NULL for the rest, as before) and keep this
+    // helper's BOOL + GetLastError() contract.
+    unsigned fields = 0;
+    if (volumeName != NULL)
+        fields |= VolumeInfoLabel;
+    if (volumeSerialNumber != NULL)
+        fields |= VolumeInfoSerial;
+    if (maximumComponentLength != NULL)
+        fields |= VolumeInfoMaxComponent;
+    if (fileSystemFlags != NULL)
+        fields |= VolumeInfoFlags;
+    if (fileSystemName != NULL)
+        fields |= VolumeInfoFileSystem;
+    VolumeInformation info;
+    const FileResult result = gFileSystem->QueryVolumeInformation(root, fields, info);
+    if (!result.success)
     {
-        try
-        {
-            std::vector<wchar_t> volumeStorage(
-                volumeName != NULL ? capacity : 0, L'\0');
-            std::vector<wchar_t> fileSystemStorage(
-                fileSystemName != NULL ? capacity : 0, L'\0');
-            DWORD stagedSerial = 0;
-            DWORD stagedMaximumComponentLength = 0;
-            DWORD stagedFlags = 0;
-            if (GetVolumeInformationW(
-                    root,
-                    volumeStorage.empty() ? NULL : volumeStorage.data(),
-                    volumeStorage.empty() ? 0 : capacity,
-                    volumeSerialNumber != NULL ? &stagedSerial : NULL,
-                    maximumComponentLength != NULL
-                        ? &stagedMaximumComponentLength
-                        : NULL,
-                    fileSystemFlags != NULL ? &stagedFlags : NULL,
-                    fileSystemStorage.empty() ? NULL
-                                              : fileSystemStorage.data(),
-                    fileSystemStorage.empty() ? 0 : capacity))
-            {
-                std::wstring stagedVolume;
-                std::wstring stagedFileSystem;
-                if (!volumeStorage.empty())
-                {
-                    const size_t length = wcsnlen_s(volumeStorage.data(), capacity);
-                    if (length == capacity)
-                    {
-                        SetLastError(ERROR_INVALID_DATA);
-                        return FALSE;
-                    }
-                    stagedVolume.assign(volumeStorage.data(), length);
-                }
-                if (!fileSystemStorage.empty())
-                {
-                    const size_t length = wcsnlen_s(fileSystemStorage.data(), capacity);
-                    if (length == capacity)
-                    {
-                        SetLastError(ERROR_INVALID_DATA);
-                        return FALSE;
-                    }
-                    stagedFileSystem.assign(fileSystemStorage.data(), length);
-                }
-                if (volumeName != NULL)
-                    volumeName->swap(stagedVolume);
-                if (fileSystemName != NULL)
-                    fileSystemName->swap(stagedFileSystem);
-                if (volumeSerialNumber != NULL)
-                    *volumeSerialNumber = stagedSerial;
-                if (maximumComponentLength != NULL)
-                    *maximumComponentLength = stagedMaximumComponentLength;
-                if (fileSystemFlags != NULL)
-                    *fileSystemFlags = stagedFlags;
-                return TRUE;
-            }
-        }
-        catch (const std::bad_alloc&)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return FALSE;
-        }
-        catch (const std::length_error&)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return FALSE;
-        }
-
-        const DWORD error = GetLastError();
-        if ((error != ERROR_MORE_DATA && error != ERROR_INSUFFICIENT_BUFFER) ||
-            (volumeName == NULL && fileSystemName == NULL) ||
-            capacity > (std::numeric_limits<DWORD>::max)() / 2)
-            return FALSE;
-        capacity *= 2;
+        SetLastError(result.errorCode);
+        return FALSE;
     }
+    if (volumeName != NULL)
+        volumeName->swap(info.label);
+    if (fileSystemName != NULL)
+        fileSystemName->swap(info.fileSystemName);
+    if (volumeSerialNumber != NULL)
+        *volumeSerialNumber = info.serialNumber;
+    if (maximumComponentLength != NULL)
+        *maximumComponentLength = info.maxComponentLength;
+    if (fileSystemFlags != NULL)
+        *fileSystemFlags = info.flags;
+    return TRUE;
 }
 
 BOOL MyGetVolumeInformationW(const wchar_t* path, std::wstring* rootOrCurReparsePoint,
@@ -1299,7 +1125,7 @@ BOOL MyGetVolumeInformationW(const wchar_t* path, std::wstring* rootOrCurReparse
     ResolveSubstsW(resPath);
     std::wstring ourPath = GetRootPath(resPath.c_str());
 
-    if (!IsUNCPathW(ourPath.c_str()) && GetDriveTypeW(ourPath.c_str()) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
+    if (!IsUNCPathW(ourPath.c_str()) && gFileSystem->QueryDriveType(ourPath.c_str()) == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
     {                                                                                  // gradually try shortening the path; on a mounted directory it can return the mounted disk parameters
         CLocalPathResolutionW res;
         ResolveLocalPathWithReparsePointsW(path, res);
@@ -1567,7 +1393,7 @@ UINT MyGetDriveTypeW(const wchar_t* path)
     UINT ret = DRIVE_UNKNOWN;
     if (!IsUNCPathW(ourPath.c_str()))
     {
-        UINT drvType = GetDriveTypeW(ourPath.c_str());
+        UINT drvType = gFileSystem->QueryDriveType(ourPath.c_str());
         if (drvType == DRIVE_FIXED) // reparse points only make sense to look for on fixed disks
         {
             CLocalPathResolutionW res;
@@ -1578,7 +1404,7 @@ UINT MyGetDriveTypeW(const wchar_t* path)
             // success for any path (not just root + mounted volume)
             for (;;)
             {
-                ret = GetDriveTypeW(ourPath.c_str());
+                ret = gFileSystem->QueryDriveType(ourPath.c_str());
                 if (ret != DRIVE_UNKNOWN && ret != DRIVE_NO_ROOT_DIR)
                     break;
                 // Long directory paths can return DRIVE_NO_ROOT_DIR even on a
@@ -1593,7 +1419,7 @@ UINT MyGetDriveTypeW(const wchar_t* path)
             ret = drvType;
     }
     else
-        ret = GetDriveTypeW(ourPath.c_str());
+        ret = gFileSystem->QueryDriveType(ourPath.c_str());
     return ret;
 }
 
@@ -1605,21 +1431,16 @@ UINT MyGetDriveTypeW(const wchar_t* path)
 BOOL MyQueryDosDeviceW(BYTE driveNum, std::wstring& target)
 {
     const wchar_t deviceName[3] = {static_cast<wchar_t>(driveNum + L'A'), L':', 0};
-    DWORD capacity = 256;
-    for (;;)
+    std::vector<std::wstring> targets;
+    const FileResult result = gFileSystem->QueryDosDeviceTargets(deviceName, targets);
+    if (!result.success)
     {
-        std::vector<wchar_t> buffer(capacity, L'\0');
-        const DWORD length = QueryDosDeviceW(deviceName, buffer.data(), capacity);
-        if (length != 0)
-        {
-            target.assign(buffer.data(), wcslen(buffer.data()));
-            return TRUE;
-        }
-        if (GetLastError() != ERROR_INSUFFICIENT_BUFFER ||
-            capacity > static_cast<DWORD>((std::numeric_limits<int>::max)() / 2))
-            return FALSE;
-        capacity *= 2;
+        SetLastError(result.errorCode);
+        return FALSE;
     }
+    // The first target is the active mapping (same as reading the MULTI_SZ's first string).
+    target = targets.empty() ? std::wstring() : targets.front();
+    return TRUE;
 }
 
 BOOL GetSubstInformationW(BYTE driveNum, std::wstring& path)
@@ -1657,7 +1478,7 @@ void GetMessagePos(POINT& p)
 
 void RestoreApp(HWND mainWnd, HWND dlgWnd)
 {
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
     EnableWindow(mainWnd, FALSE); // because of the task list (Alt+TAB)
     if (Configuration.StatusArea)
         ShowWindow(mainWnd, SW_SHOW);
@@ -1674,7 +1495,7 @@ void MinimizeApp(HWND mainWnd)
     if (Configuration.StatusArea)
         ShowWindow(mainWnd, SW_HIDE);
     EnableWindow(mainWnd, TRUE); // because of the task list (Alt+TAB)
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 }
 
 // ****************************************************************************
@@ -1772,7 +1593,7 @@ BOOL CheckOnlyOneInstance(const char *leftPath, const char *rightPath, const cha
           c = 51;  // give it 5 seconds
           while (--c)
           {
-            PostMessage(wnd, WM_USER_SETPATHS, (WPARAM)GetCurrentProcessId(), (LPARAM)fm);
+            PostMessage(wnd, WM_USER_SETPATHS, (WPARAM)gProcess->GetCurrentProcessId(), (LPARAM)fm);
             Sleep(100);
             if (params->Received)
             {
@@ -1936,19 +1757,7 @@ BOOL SetValueW(HKEY hKey, const wchar_t* name, DWORD type, const void* data, DWO
 
 BOOL GetValueW(HKEY hKey, const wchar_t* name, DWORD type, void* buffer, DWORD bufferSize)
 {
-    RegValueType actualType = RegValueType::None;
-    std::vector<uint8_t> data;
-    if (!gRegistry->GetValue(hKey, name, actualType, data).success)
-        return FALSE;
-    // The ANSI facade refuses a type mismatch rather than handing back bytes the
-    // caller will misread; keep that contract exactly.
-    if ((DWORD)actualType != type)
-        return FALSE;
-    if (data.size() > bufferSize)
-        return FALSE;
-    if (!data.empty())
-        memcpy(buffer, data.data(), data.size());
-    return TRUE;
+    return sally::plugins::ReadRegistryValue(*gRegistry, hKey, name, type, buffer, bufferSize);
 }
 
 BOOL GetStringValueW(HKEY hKey, const wchar_t* name, std::wstring& value)
@@ -1962,14 +1771,7 @@ BOOL GetStringValueW(HKEY hKey, const wchar_t* name, std::wstring& value)
 
 BOOL GetSizeW(HKEY hKey, const wchar_t* name, DWORD type, DWORD& bufferSize)
 {
-    RegValueType actualType = RegValueType::None;
-    std::vector<uint8_t> data;
-    if (!gRegistry->GetValue(hKey, name, actualType, data).success)
-        return FALSE;
-    if ((DWORD)actualType != type)
-        return FALSE;
-    bufferSize = (DWORD)data.size();
-    return TRUE;
+    return sally::plugins::ReadRegistryValue(*gRegistry, hKey, name, type, nullptr, 0, &bufferSize);
 }
 
 void CloseKey(HKEY hKey)
@@ -2848,9 +2650,17 @@ BOOL CLanguage::Init(LANGID languageID, HMODULE module)
     else
         DisplayName = tag;
 
-    // translation credits, in the language itself
-    Author = LoadStrForLangW(module, IDS_LANGMETA_AUTHOR, languageID);
-    Web = LoadStrForLangW(module, IDS_LANGMETA_WEB, languageID);
-    Comment = LoadStrForLangW(module, IDS_LANGMETA_COMMENT, languageID);
+    // translation credits, in the language itself: its IDS_LANGMETA_xxx strings, else its
+    // catalog's header
+    std::shared_ptr<const CLanguageCatalog> catalog = LoadBuiltinLanguageCatalog(module, languageID);
+    if (catalog == nullptr)
+        return FALSE;
+    auto credit = [&catalog](UINT id, const std::wstring& header) {
+        std::wstring text;
+        return catalog->FindString(id, text) && !text.empty() ? text : header;
+    };
+    Author = credit(IDS_LANGMETA_AUTHOR, catalog->Author());
+    Web = credit(IDS_LANGMETA_WEB, catalog->Web());
+    Comment = credit(IDS_LANGMETA_COMMENT, catalog->Comment());
     return TRUE;
 }

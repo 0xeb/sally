@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLock.h"
 
 #include "plugins.h"
 #include "fileswnd.h"
@@ -11,6 +12,32 @@
 #include "common/IRegistry.h"
 #include "common/DiagnosticTextEncoding.h"
 #include "common/unicode/helpers.h"
+#include "common/IFileSystem.h"
+
+// Directory change notifications go through IFileSystem. The Debug handle
+// tracker keeps seeing them as change-notification handles: registered after
+// the wrapper creates one, unregistered before the wrapper closes it (the
+// close can take long, so it runs outside the tracker's lock, as before).
+static const DWORD SnooperNotifyFilter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME |
+                                         FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_SIZE |
+                                         FILE_NOTIFY_CHANGE_LAST_WRITE;
+
+static HANDLE BeginSnooperWatchW(const wchar_t* path)
+{
+    HANDLE watch = INVALID_HANDLE_VALUE;
+    const FileResult result = gFileSystem->BeginDirectoryWatch(path, false, SnooperNotifyFilter, watch);
+    HANDLES_ADD_EX(__otQuiet, result.success, __htChangeNotification, __hoFindFirstChangeNotificationW,
+                   watch, result.errorCode, TRUE);
+    return result.success ? watch : INVALID_HANDLE_VALUE;
+}
+
+static void EndSnooperWatch(HANDLE watch)
+{
+    HANDLES_REMOVE(watch, __htChangeNotification, "IFileSystem::EndDirectoryWatch");
+    const FileResult result = gFileSystem->EndDirectoryWatch(watch);
+    if (!result.success)
+        TRACE_E("EndSnooperWatch(): EndDirectoryWatch failed, error " << result.errorCode);
+}
 
 CWindowArray WindowArray(10, 5);
 CObjectArray ObjectArray(10, 5);
@@ -27,12 +54,12 @@ HANDLE SharesEvent = NULL;          // will be signaled if LanMan Shares change
 
 int SnooperSuspended = 0;
 
-CRITICAL_SECTION TimeCounterSection; // for synchronizing access to MyTimeCounter
+CSalLock TimeCounterSection; // for synchronizing access to MyTimeCounter
 int MyTimeCounter = 0;               // current time
 
 HANDLE SafeFindCloseThread = NULL;              // thread "safe handle killer"
 TDirectArray<HANDLE> SafeFindCloseCNArr(10, 5); // safe (non-blocking) closing of change-notify handles
-CRITICAL_SECTION SafeFindCloseCS;               // critical section for accessing the handle array
+CSalLock SafeFindCloseCS;               // critical section for accessing the handle array
 BOOL SafeFindCloseTerminate = FALSE;            // for terminating the thread
 HANDLE SafeFindCloseStart = NULL;               // thread "starter" - waits if non-signaled
 HANDLE SafeFindCloseFinished = NULL;            // signaled -> thread has already closed all handles
@@ -41,10 +68,10 @@ DWORD WINAPI ThreadFindCloseChangeNotification(void* param);
 
 void DoWantDataEvent()
 {
-    ReleaseMutex(DataUsageMutex);                  // release data for main thread
-    WaitForSingleObject(WantDataEvent, INFINITE);  // wait until it takes them
-    WaitForSingleObject(DataUsageMutex, INFINITE); // when it finishes, they are ours again
-    SetEvent(ContinueEvent);                       // they are ours now, let the main thread continue
+    SalReleaseMutex(DataUsageMutex);                  // release data for main thread
+    SalWaitForSingleObject(WantDataEvent, INFINITE);  // wait until it takes them
+    SalWaitForSingleObject(DataUsageMutex, INFINITE); // when it finishes, they are ours again
+    SalSetEvent(ContinueEvent);                       // they are ours now, let the main thread continue
 }
 
 unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions (not even TRACE) !!!
@@ -75,9 +102,9 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
         }
     }
 
-    if (WaitForSingleObject(DataUsageMutex, INFINITE) == WAIT_OBJECT_0)
+    if (SalWaitForSingleObject(DataUsageMutex, INFINITE) == WAIT_OBJECT_0)
     {
-        SetEvent(ContinueEvent); // now the data belongs to snooper, main thread can continue
+        SalSetEvent(ContinueEvent); // now the data belongs to snooper, main thread can continue
 
         WindowArray.Add(NULL); // base objects, must be at the beginning!
         WindowArray.Add(NULL);
@@ -93,7 +120,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
         BOOL notEnd = TRUE;
         while (notEnd)
         {
-            int timeout = ignoreRefreshes ? (int)(ignoreRefreshesAbsTimeout - GetTickCount()) : INFINITE;
+            int timeout = ignoreRefreshes ? (int)(ignoreRefreshesAbsTimeout - SalGetTickCount()) : INFINITE;
             if (ignoreRefreshes && timeout <= 0)
             {
                 ignoreRefreshes = FALSE;
@@ -101,9 +128,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                 timeout = INFINITE;
             }
             //      TRACE_I("Snooper is waiting for: " << (ignoreRefreshes ? min(4, ObjectArray.Count) : ObjectArray.Count) << " events");
-            res = WaitForMultipleObjects(ignoreRefreshes ? min(4, ObjectArray.Count) : ObjectArray.Count,
-                                         (HANDLE*)ObjectArray.GetData(),
-                                         FALSE, timeout);
+            res = SalWaitForMultipleObjects(ignoreRefreshes ? min(4, ObjectArray.Count) : ObjectArray.Count, (HANDLE*)ObjectArray.GetData(), FALSE, timeout);
             CALL_STACK_MESSAGE2("ThreadSnooperBody::wait_satisfied: 0x%X", res);
             switch (res)
             {
@@ -117,7 +142,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
             {
                 TRACE_I("Start suspend mode");
 
-                SetEvent(ContinueEvent); // we are in suspend mode now -> let the main thread continue
+                SalSetEvent(ContinueEvent); // we are in suspend mode now -> let the main thread continue
 
                 TDirectArray<HWND> refreshPanels(10, 5); // for the case of monitored directory deletion
 
@@ -127,16 +152,14 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                 BOOL suspendNotFinished = TRUE;
                 while (suspendNotFinished) // wait for end of suspend mode
                 {                          // handle everything except directory changes
-                    timeout = ignoreRefreshes ? (int)(ignoreRefreshesAbsTimeout - GetTickCount()) : INFINITE;
+                    timeout = ignoreRefreshes ? (int)(ignoreRefreshesAbsTimeout - SalGetTickCount()) : INFINITE;
                     if (ignoreRefreshes && timeout <= 0)
                     {
                         ignoreRefreshes = FALSE;
                         ignoreRefreshesAbsTimeout = 0;
                         timeout = INFINITE;
                     }
-                    res = WaitForMultipleObjects(ignoreRefreshes ? min(4, ObjectArray.Count) : ObjectArray.Count,
-                                                 (HANDLE*)ObjectArray.GetData(),
-                                                 FALSE, timeout);
+                    res = SalWaitForMultipleObjects(ignoreRefreshes ? min(4, ObjectArray.Count) : ObjectArray.Count, (HANDLE*)ObjectArray.GetData(), FALSE, timeout);
 
                     CALL_STACK_MESSAGE2("ThreadSnooperBody::suspend_wait_satisfied: 0x%X", res);
                     switch (res)
@@ -196,7 +219,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                             UnregisterDeviceNotification(panelDevNotification);
                             WindowArray[index]->DeviceNotification = NULL;
                         }
-                        HANDLES(FindCloseChangeNotification((HANDLE)ObjectArray[index]));
+                        EndSnooperWatch((HANDLE)ObjectArray[index]);
                         refreshPanels.Add(WindowArray[index]->HWindow); // add to the list to be refreshed
                         ObjectArray.Delete(index);                      // remove it from the list
                         WindowArray.Delete(index);
@@ -214,7 +237,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                                         UnregisterDeviceNotification(panelDevNotification2);
                                         WindowArray[index]->DeviceNotification = NULL;
                                     }
-                                    HANDLES(FindCloseChangeNotification((HANDLE)ObjectArray[index]));
+                                    EndSnooperWatch((HANDLE)ObjectArray[index]);
                                     refreshPanels.Add(WindowArray[index]->HWindow); // add to the list to be refreshed
                                     ObjectArray.Delete(index);                      // remove it from the list
                                     WindowArray.Delete(index);
@@ -225,7 +248,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                     }
                     }
                 }
-                SetEvent(ContinueEvent); // we are no longer in suspend mode -> let the main thread continue
+                SalSetEvent(ContinueEvent); // we are no longer in suspend mode -> let the main thread continue
 
                 if (setSharesEvent) // we will monitor further registry changes
                 {
@@ -235,8 +258,8 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                             PostMessage(MainWindow->HWindow, WM_USER_REFRESH_SHARES, 0, 0);
                         MainWindowCS.Unlock();
                     }
-                    if ((res = RegNotifyChangeKeyValue(sharesKey, TRUE, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, SharesEvent,
-                                                       TRUE)) != ERROR_SUCCESS)
+                    if ((res = registry->NotifyChange(sharesKey, true, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, SharesEvent,
+                                                       true).errorCode) != ERROR_SUCCESS)
                     {
                         TRACE_EW(L"Unable to monitor registry (LanMan Shares). error: " << GetErrorTextOwned(res).c_str());
                     }
@@ -247,7 +270,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
 
                 CALL_STACK_MESSAGE1("ThreadSnooperBody::post_refresh");
 
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 // refresh changed panels
                 int i;
                 for (i = 0; i < refreshPanels.Count; i++)
@@ -258,7 +281,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                         PostMessage(wnd, WM_USER_S_REFRESH_DIR, FALSE, MyTimeCounter++);
                     }
                 }
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Leave();
                 // also send notification about suspend mode ending
                 if (MainWindowCS.LockIfNotClosed())
                 {
@@ -274,7 +297,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                 {
                     // take a break so the system doesn't get overwhelmed
                     ignoreRefreshes = TRUE;
-                    ignoreRefreshesAbsTimeout = GetTickCount() + REFRESH_PAUSE;
+                    ignoreRefreshesAbsTimeout = SalGetTickCount() + REFRESH_PAUSE;
                 }
                 break;
             }
@@ -288,8 +311,8 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                     MainWindowCS.Unlock();
                 }
                 // we will monitor further registry changes
-                if ((res = RegNotifyChangeKeyValue(sharesKey, TRUE, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, SharesEvent,
-                                                   TRUE)) != ERROR_SUCCESS)
+                if ((res = registry->NotifyChange(sharesKey, true, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, SharesEvent,
+                                                   true).errorCode) != ERROR_SUCCESS)
                 {
                     TRACE_EW(L"Unable to monitor registry (LanMan Shares). error: " << GetErrorTextOwned(res).c_str());
                 }
@@ -330,10 +353,10 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                     //            TRACE_I("Change notification: " << (MainWindow->LeftPanel == WindowArray[index] ? "left" : "right"));
                     MainWindowCS.Unlock();
                 }
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 PostMessage(WindowArray[index]->HWindow, WM_USER_REFRESH_DIR, TRUE, MyTimeCounter++);
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
-                FindNextChangeNotification((HANDLE)ObjectArray[index]); // cancel this change
+                TimeCounterSection.Leave();
+                gFileSystem->ContinueDirectoryWatch((HANDLE)ObjectArray[index]); // cancel this change
                                                                         // indexes may change...
             ERROR_BYPASS:
 
@@ -346,7 +369,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                 BOOL refreshNotFinished = TRUE;
                 while (refreshNotFinished) // wait for processing
                 {                          // handle everything except directory changes
-                    res = WaitForMultipleObjects(4, objects, FALSE, INFINITE);
+                    res = SalWaitForMultipleObjects(4, objects, FALSE, INFINITE);
 
                     switch (res)
                     {
@@ -358,7 +381,7 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                         break;
                     case WAIT_OBJECT_0 + 2: // BeginSuspendEvent
                         refreshNotFinished = FALSE;
-                        SetEvent(BeginSuspendEvent);
+                        SalSetEvent(BeginSuspendEvent);
                         break;
                     default:
                         refreshNotFinished = FALSE;
@@ -373,16 +396,16 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
                     {
                         if (sameHandle == (HANDLE)ObjectArray[index])
                         {
-                            int r = WaitForSingleObject(sameHandle, 0); // simulate wait function in case the bug disappears
+                            int r = SalWaitForSingleObject(sameHandle, 0); // simulate wait function in case the bug disappears
                             sameHandle = NULL;
 
-                            HANDLES(EnterCriticalSection(&TimeCounterSection));
+                            TimeCounterSection.Enter();
                             PostMessage(WindowArray[index]->HWindow, WM_USER_REFRESH_DIR, TRUE, MyTimeCounter++);
-                            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                            TimeCounterSection.Leave();
 
                             if (r != WAIT_TIMEOUT) // if there is no bug, we look for the next change
                             {
-                                FindNextChangeNotification((HANDLE)ObjectArray[index]); // cancel this change
+                                gFileSystem->ContinueDirectoryWatch((HANDLE)ObjectArray[index]); // cancel this change
                             }
 
                             goto ERROR_BYPASS;
@@ -392,13 +415,13 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
 
                 // take a break so the system doesn't get overwhelmed
                 ignoreRefreshes = TRUE;
-                ignoreRefreshesAbsTimeout = GetTickCount() + REFRESH_PAUSE;
+                ignoreRefreshesAbsTimeout = SalGetTickCount() + REFRESH_PAUSE;
 
                 break;
             }
             }
         }
-        ReleaseMutex(DataUsageMutex);
+        SalReleaseMutex(DataUsageMutex);
     }
     if (sharesKey != NULL)
         registry->CloseKey(sharesKey);
@@ -409,17 +432,17 @@ unsigned ThreadSnooperBody(void* /*param*/) // do not call main thread functions
 unsigned ThreadSnooperEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadSnooperBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread Snooper: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one still calls something)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this one still calls something)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -436,49 +459,49 @@ DWORD WINAPI ThreadSnooper(void* param)
 BOOL InitializeThread()
 {
     //---  create events and mutex for synchronization
-    DataUsageMutex = HANDLES(CreateMutex(NULL, FALSE, NULL));
+    DataUsageMutex = SalCreateMutex(false);
     if (DataUsageMutex == NULL)
     {
         TRACE_E("Unable to create DataUsageMutex mutex.");
         return FALSE;
     }
-    WantDataEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    WantDataEvent = SalCreateEvent(false, false);
     if (WantDataEvent == NULL)
     {
         TRACE_E("Unable to create WantDataEvent event.");
         return FALSE;
     }
-    ContinueEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    ContinueEvent = SalCreateEvent(false, false);
     if (ContinueEvent == NULL)
     {
         TRACE_E("Unable to create ContinueEvent event.");
         return FALSE;
     }
-    RefreshFinishedEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    RefreshFinishedEvent = SalCreateEvent(false, false);
     if (RefreshFinishedEvent == NULL)
     {
         TRACE_E("Unable to create RefreshFinishedEvent event.");
         return FALSE;
     }
-    TerminateEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    TerminateEvent = SalCreateEvent(false, false);
     if (TerminateEvent == NULL)
     {
         TRACE_E("Unable to create TerminateEvent event.");
         return FALSE;
     }
-    BeginSuspendEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    BeginSuspendEvent = SalCreateEvent(false, false);
     if (BeginSuspendEvent == NULL)
     {
         TRACE_E("Unable to create BeginSuspendEvent event.");
         return FALSE;
     }
-    EndSuspendEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    EndSuspendEvent = SalCreateEvent(false, false);
     if (EndSuspendEvent == NULL)
     {
         TRACE_E("Unable to create EndSuspendEvent event.");
         return FALSE;
     }
-    SharesEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    SharesEvent = SalCreateEvent(false, false);
     if (SharesEvent == NULL)
     {
         TRACE_E("Unable to create SharesEvent event.");
@@ -486,34 +509,32 @@ BOOL InitializeThread()
     }
 
     // "starter" event for the "safe handle killer" thread
-    SafeFindCloseStart = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    SafeFindCloseStart = SalCreateEvent(false, false);
     if (SafeFindCloseStart == NULL)
     {
         TRACE_E("Unable to create SafeFindCloseStart event.");
         return FALSE;
     }
-    SafeFindCloseFinished = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    SafeFindCloseFinished = SalCreateEvent(false, false);
     if (SafeFindCloseFinished == NULL)
     {
         TRACE_E("Unable to create SafeFindCloseFinished event.");
         return FALSE;
     }
 
-    HANDLES(InitializeCriticalSection(&TimeCounterSection));
     //---  start snooper thread
     DWORD ThreadID;
-    Thread = HANDLES(CreateThread(NULL, 0, ThreadSnooper, NULL, 0, &ThreadID));
+    Thread = SalCreateThread(ThreadSnooper, NULL, &ThreadID);
     if (Thread == NULL)
     {
         TRACE_E("Unable to start Snooper thread.");
         return FALSE;
     }
     //  SetThreadPriority(Thread, THREAD_PRIORITY_LOWEST);
-    WaitForSingleObject(ContinueEvent, INFINITE); // wait for snooper to take the data
+    SalWaitForSingleObject(ContinueEvent, INFINITE); // wait for snooper to take the data
 
-    HANDLES(InitializeCriticalSection(&SafeFindCloseCS));
     //---  start "safe handle killer" thread
-    SafeFindCloseThread = HANDLES(CreateThread(NULL, 0, ThreadFindCloseChangeNotification, NULL, 0, &ThreadID));
+    SafeFindCloseThread = SalCreateThread(ThreadFindCloseChangeNotification, NULL, &ThreadID);
     if (SafeFindCloseThread == NULL)
     {
         TRACE_E("Unable to start safe-handle-killer thread.");
@@ -521,72 +542,65 @@ BOOL InitializeThread()
     }
     // priority increase needed so it runs before main thread (main thread
     // needs handles closed immediately, no busy waiting on error, it's fine)
-    SetThreadPriority(SafeFindCloseThread, THREAD_PRIORITY_HIGHEST);
+    SalSetThreadPriority(SafeFindCloseThread, THREAD_PRIORITY_HIGHEST);
 
     return TRUE;
 }
 
-void TerminateThread()
+void SalTerminateThread()
 {
     if (Thread != NULL) // terminating snooper thread
     {
-        SetEvent(TerminateEvent);              // ask snooper to terminate
-        WaitForSingleObject(Thread, INFINITE); // wait until it dies
-        HANDLES(CloseHandle(Thread));          // close thread handle
+        SalSetEvent(TerminateEvent);              // ask snooper to terminate
+        SalWaitForSingleObject(Thread, INFINITE); // wait until it dies
+        SalCloseThread(Thread);          // close thread handle
     }
     if (DataUsageMutex != NULL)
-        HANDLES(CloseHandle(DataUsageMutex));
+        SalCloseMutex(DataUsageMutex);
     if (RefreshFinishedEvent != NULL)
-        HANDLES(CloseHandle(RefreshFinishedEvent));
+        SalCloseEvent(RefreshFinishedEvent);
     if (WantDataEvent != NULL)
-        HANDLES(CloseHandle(WantDataEvent));
+        SalCloseEvent(WantDataEvent);
     if (ContinueEvent != NULL)
-        HANDLES(CloseHandle(ContinueEvent));
+        SalCloseEvent(ContinueEvent);
     if (TerminateEvent != NULL)
-        HANDLES(CloseHandle(TerminateEvent));
+        SalCloseEvent(TerminateEvent);
     if (BeginSuspendEvent != NULL)
-        HANDLES(CloseHandle(BeginSuspendEvent));
+        SalCloseEvent(BeginSuspendEvent);
     if (EndSuspendEvent != NULL)
-        HANDLES(CloseHandle(EndSuspendEvent));
+        SalCloseEvent(EndSuspendEvent);
     if (SharesEvent != NULL)
-        HANDLES(CloseHandle(SharesEvent));
-    HANDLES(DeleteCriticalSection(&TimeCounterSection));
+        SalCloseEvent(SharesEvent);
 
     if (SafeFindCloseThread != NULL)
     {
         SafeFindCloseTerminate = TRUE; // kill the thread
-        SetEvent(SafeFindCloseStart);
-        if (WaitForSingleObject(SafeFindCloseThread, 1000) == WAIT_TIMEOUT) // wait for it to terminate
+        SalSetEvent(SafeFindCloseStart);
+        if (SalWaitForSingleObject(SafeFindCloseThread, 1000) == WAIT_TIMEOUT) // wait for it to terminate
         {
-            TerminateThread(SafeFindCloseThread, 666);          // failed, kill it forcibly
-            WaitForSingleObject(SafeFindCloseThread, INFINITE); // wait for thread to actually end, sometimes it takes a while
+            SalTerminateThread(SafeFindCloseThread, 666);          // failed, kill it forcibly
+            SalWaitForSingleObject(SafeFindCloseThread, INFINITE); // wait for thread to actually end, sometimes it takes a while
         }
-        HANDLES(CloseHandle(SafeFindCloseThread));
+        SalCloseThread(SafeFindCloseThread);
     }
     if (SafeFindCloseStart != NULL)
-        HANDLES(CloseHandle(SafeFindCloseStart));
+        SalCloseEvent(SafeFindCloseStart);
     if (SafeFindCloseFinished != NULL)
-        HANDLES(CloseHandle(SafeFindCloseFinished));
-    HANDLES(DeleteCriticalSection(&SafeFindCloseCS));
+        SalCloseEvent(SafeFindCloseFinished);
 }
 
 void AddDirectoryW(CFilesWindow* win, const wchar_t* pathW, BOOL registerDevNotification)
 {
     std::string tracePath = sally::diagnostic::EncodeAcpLossy(pathW != nullptr ? pathW : L"");
     CALL_STACK_MESSAGE3("AddDirectoryW(, %s, %d)", tracePath.c_str(), registerDevNotification);
-    SetEvent(WantDataEvent);
-    WaitForSingleObject(DataUsageMutex, INFINITE);
-    SetEvent(WantDataEvent);
+    SalSetEvent(WantDataEvent);
+    SalWaitForSingleObject(DataUsageMutex, INFINITE);
+    SalSetEvent(WantDataEvent);
 
     // Mirror the ANSI variant's space/dot guard, but in wide form, so paths
     // like "C:\\foo \\" survive into FindFirstChangeNotificationW intact.
     std::wstring pathCopy = MakeCopyWithBackslashIfNeededW(pathW != nullptr ? pathW : L"");
-    HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(pathCopy.c_str(), FALSE,
-                                                      FILE_NOTIFY_CHANGE_FILE_NAME |
-                                                          FILE_NOTIFY_CHANGE_DIR_NAME |
-                                                          FILE_NOTIFY_CHANGE_ATTRIBUTES |
-                                                          FILE_NOTIFY_CHANGE_SIZE |
-                                                          FILE_NOTIFY_CHANGE_LAST_WRITE));
+    HANDLE h = BeginSnooperWatchW(pathCopy.c_str());
     if (h != INVALID_HANDLE_VALUE)
     {
         win->SetAutomaticRefresh(TRUE);
@@ -614,8 +628,8 @@ void AddDirectoryW(CFilesWindow* win, const wchar_t* pathW, BOOL registerDevNoti
         TRACE_W("Unable to receive change notifications for directory '" << tracePath.c_str() << "' (auto-refresh will not work).");
     }
 
-    ReleaseMutex(DataUsageMutex);
-    WaitForSingleObject(ContinueEvent, INFINITE);
+    SalReleaseMutex(DataUsageMutex);
+    SalWaitForSingleObject(ContinueEvent, INFINITE);
 }
 
 
@@ -628,12 +642,12 @@ unsigned ThreadFindCloseChangeNotificationBody(void* param)
 
     while (!SafeFindCloseTerminate)
     {
-        WaitForSingleObject(SafeFindCloseStart, INFINITE); // wait for start or termination
+        SalWaitForSingleObject(SafeFindCloseStart, INFINITE); // wait for start or termination
 
         while (1)
         {
             // retrieve the handle
-            HANDLES(EnterCriticalSection(&SafeFindCloseCS));
+            SafeFindCloseCS.Enter();
             HANDLE h;
             BOOL br = FALSE;
 
@@ -646,17 +660,17 @@ unsigned ThreadFindCloseChangeNotificationBody(void* param)
             }
             else
                 br = TRUE;
-            HANDLES(LeaveCriticalSection(&SafeFindCloseCS));
+            SafeFindCloseCS.Leave();
 
             if (br)
                 break; // nothing more to close, wait for next start
 
             // close the handle
             //      TRACE_I("Killing ... " << h);
-            HANDLES(FindCloseChangeNotification(h));
+            EndSnooperWatch(h);
         }
 
-        SetEvent(SafeFindCloseFinished); // let the main thread continue...
+        SalSetEvent(SafeFindCloseFinished); // let the main thread continue...
     }
     //  TRACE_I("End");
     return 0;
@@ -665,17 +679,17 @@ unsigned ThreadFindCloseChangeNotificationBody(void* param)
 unsigned ThreadFindCloseChangeNotificationEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadFindCloseChangeNotificationBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Safe Handle Killer: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one still calls something)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this one still calls something)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -693,9 +707,9 @@ void ChangeDirectoryW(CFilesWindow* win, const wchar_t* newPathW, BOOL registerD
 {
     std::string tracePath = sally::diagnostic::EncodeAcpLossy(newPathW != nullptr ? newPathW : L"");
     CALL_STACK_MESSAGE3("ChangeDirectoryW(, %s, %d)", tracePath.c_str(), registerDevNotification);
-    SetEvent(WantDataEvent);
-    WaitForSingleObject(DataUsageMutex, INFINITE);
-    SetEvent(WantDataEvent);
+    SalSetEvent(WantDataEvent);
+    SalWaitForSingleObject(DataUsageMutex, INFINITE);
+    SalSetEvent(WantDataEvent);
     BOOL registerDevNot = FALSE;
     HANDLE registerDevNotHandle = NULL;
     if (win->DeviceNotification != NULL)
@@ -710,21 +724,16 @@ void ChangeDirectoryW(CFilesWindow* win, const wchar_t* newPathW, BOOL registerD
     for (i = 0; i < WindowArray.Count; i++)
         if (win == WindowArray[i])
         {
-            HANDLES(EnterCriticalSection(&SafeFindCloseCS));
+            SafeFindCloseCS.Enter();
             SafeFindCloseCNArr.Add(ObjectArray[i]);
             if (!SafeFindCloseCNArr.IsGood())
                 SafeFindCloseCNArr.ResetState();
-            HANDLES(LeaveCriticalSection(&SafeFindCloseCS));
-            ResetEvent(SafeFindCloseFinished);
-            SetEvent(SafeFindCloseStart);
-            WaitForSingleObject(SafeFindCloseFinished, 200);
+            SafeFindCloseCS.Leave();
+            SalResetEvent(SafeFindCloseFinished);
+            SalSetEvent(SafeFindCloseStart);
+            SalWaitForSingleObject(SafeFindCloseFinished, 200);
 
-            ObjectArray[i] = HANDLES_Q(FindFirstChangeNotificationW(newPathCopy.c_str(), FALSE,
-                                                                    FILE_NOTIFY_CHANGE_FILE_NAME |
-                                                                        FILE_NOTIFY_CHANGE_DIR_NAME |
-                                                                        FILE_NOTIFY_CHANGE_ATTRIBUTES |
-                                                                        FILE_NOTIFY_CHANGE_SIZE |
-                                                                        FILE_NOTIFY_CHANGE_LAST_WRITE));
+            ObjectArray[i] = BeginSnooperWatchW(newPathCopy.c_str());
             if ((HANDLE)ObjectArray[i] == INVALID_HANDLE_VALUE)
             {
                 win->SetAutomaticRefresh(FALSE);
@@ -741,12 +750,7 @@ void ChangeDirectoryW(CFilesWindow* win, const wchar_t* newPathW, BOOL registerD
         }
     if (i == WindowArray.Count)
     {
-        HANDLE h = HANDLES_Q(FindFirstChangeNotificationW(newPathCopy.c_str(), FALSE,
-                                                          FILE_NOTIFY_CHANGE_FILE_NAME |
-                                                              FILE_NOTIFY_CHANGE_DIR_NAME |
-                                                              FILE_NOTIFY_CHANGE_ATTRIBUTES |
-                                                              FILE_NOTIFY_CHANGE_SIZE |
-                                                              FILE_NOTIFY_CHANGE_LAST_WRITE));
+        HANDLE h = BeginSnooperWatchW(newPathCopy.c_str());
         if (h != INVALID_HANDLE_VALUE)
         {
             win->SetAutomaticRefresh(TRUE);
@@ -774,17 +778,17 @@ void ChangeDirectoryW(CFilesWindow* win, const wchar_t* newPathW, BOOL registerD
         win->DeviceNotification = RegisterDeviceNotificationW(win->HWindow, &dbh, DEVICE_NOTIFY_WINDOW_HANDLE);
     }
 
-    ReleaseMutex(DataUsageMutex);
-    WaitForSingleObject(ContinueEvent, INFINITE);
+    SalReleaseMutex(DataUsageMutex);
+    SalWaitForSingleObject(ContinueEvent, INFINITE);
 }
 
 
 void DetachDirectory(CFilesWindow* win, BOOL waitForHandleClosure, BOOL closeDevNotifification)
 {
     CALL_STACK_MESSAGE3("DetachDirectory(, %d, %d)", waitForHandleClosure, closeDevNotifification);
-    SetEvent(WantDataEvent);                       // ask the snooper to release DataUsageMutex
-    WaitForSingleObject(DataUsageMutex, INFINITE); // wait for it
-    SetEvent(WantDataEvent);                       // snooper can start waiting for DataUsageMutex again
+    SalSetEvent(WantDataEvent);                       // ask the snooper to release DataUsageMutex
+    SalWaitForSingleObject(DataUsageMutex, INFINITE); // wait for it
+    SalSetEvent(WantDataEvent);                       // snooper can start waiting for DataUsageMutex again
                                                    //---  data are now owned by the main thread, snooper waits
     if (closeDevNotifification && win->DeviceNotification != NULL)
     {
@@ -798,22 +802,22 @@ void DetachDirectory(CFilesWindow* win, BOOL waitForHandleClosure, BOOL closeDev
         {
             // if the change notification is on a disconnected network drive
             // we cannot afford to wait ... let another thread close it
-            HANDLES(EnterCriticalSection(&SafeFindCloseCS));
+            SafeFindCloseCS.Enter();
             SafeFindCloseCNArr.Add(ObjectArray[i]);
             if (!SafeFindCloseCNArr.IsGood())
                 SafeFindCloseCNArr.ResetState(); // ignore errors
-            HANDLES(LeaveCriticalSection(&SafeFindCloseCS));
-            ResetEvent(SafeFindCloseFinished);                                             // we will wait for it to signal...
-            SetEvent(SafeFindCloseStart);                                                  // start cleanup
-            WaitForSingleObject(SafeFindCloseFinished, waitForHandleClosure ? 5000 : 200); // 200 ms timeout for handle close
+            SafeFindCloseCS.Leave();
+            SalResetEvent(SafeFindCloseFinished);                                             // we will wait for it to signal...
+            SalSetEvent(SafeFindCloseStart);                                                  // start cleanup
+            SalWaitForSingleObject(SafeFindCloseFinished, waitForHandleClosure ? 5000 : 200); // 200 ms timeout for handle close
 
             ObjectArray.Delete(i); // remove it from the list
             WindowArray.Delete(i);
             win->SetAutomaticRefresh(FALSE);
         }
     //---
-    ReleaseMutex(DataUsageMutex);                 // release DataUsageMutex to the snooper
-    WaitForSingleObject(ContinueEvent, INFINITE); // and wait until it takes it
+    SalReleaseMutex(DataUsageMutex);                 // release DataUsageMutex to the snooper
+    SalWaitForSingleObject(ContinueEvent, INFINITE); // and wait until it takes it
 }
 
 /*
@@ -918,8 +922,8 @@ if this code ever needs to be revived, note that it can be replaced (x86 and x64
 
     if (SnooperSuspended == 0)
     {
-        SetEvent(BeginSuspendEvent);
-        WaitForSingleObject(ContinueEvent, INFINITE);
+        SalSetEvent(BeginSuspendEvent);
+        SalWaitForSingleObject(ContinueEvent, INFINITE);
     }
     SnooperSuspended++;
 }
@@ -941,8 +945,8 @@ void EndSuspendMode(BOOL debugDoNotTestCaller)
     {
         if (SnooperSuspended == 1)
         {
-            SetEvent(EndSuspendEvent);
-            WaitForSingleObject(ContinueEvent, INFINITE);
+            SalSetEvent(EndSuspendEvent);
+            SalWaitForSingleObject(ContinueEvent, INFINITE);
         }
         SnooperSuspended--;
     }

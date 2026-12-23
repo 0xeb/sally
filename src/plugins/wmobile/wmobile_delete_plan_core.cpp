@@ -12,9 +12,8 @@ bool StartsNonEmptyDirectoryBlock(const DeleteCandidate* items,
                                   int previousBlock)
 {
     if (items == nullptr || index + 1 >= count)
-        return false; // the last item cannot have contents listed after it
+        return false;
 
-    // A new block whose successor shares its id holds more than one item.
     return items[index].block != previousBlock &&
            items[index].block == items[index + 1].block;
 }
@@ -31,4 +30,4 @@ size_t LastIndexOfBlock(const DeleteCandidate* items, size_t count, size_t index
     return last;
 }
 
-} // namespace wmobile
+}

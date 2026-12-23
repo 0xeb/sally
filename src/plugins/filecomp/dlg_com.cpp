@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugindarkmode.h"
 
 SALCOLOR Colors[NUMBER_OF_COLORS]; // current colors
@@ -492,7 +493,7 @@ BOOL InitDialogs()
 
     HDitheredBrush = CreateDitheredBrush();
 
-    HAccels = LoadAcceleratorsW(DLLInstance, MAKEINTRESOURCEW(IDA_ACCELS));
+    HAccels = SalLoadAccelerators(DLLInstance, IDA_ACCELS);
 
     CaretWidth = GetSystemMetrics(SM_CXBORDER) * 2;
 

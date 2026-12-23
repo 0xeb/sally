@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <atomic>
 #include <memory>
 
 namespace sally::operations
 {
-// Synchronous native operation scopes nest on the owning UI thread. Plugins
-// report custom omissions through the optional C capability; DLL-local TLS is
-// deliberately never used for the executable's accumulator.
 class OutcomeScope
 {
     inline static thread_local OutcomeScope* Current = nullptr;

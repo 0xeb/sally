@@ -5,6 +5,12 @@
 #pragma once
 #include "foldertree.h"
 
+#include "common/ui/AccessibleSpec.h"
+
+#include "common/SalLock.h"
+#include "common/PaneArrangement.h"
+#include "common/WorkedPath.h"
+
 #include "common/unicode/helpers.h" // AnsiToWide/WideToAnsi for the narrow hot-path accessors
 
 #define HOT_PATHS_COUNT 30
@@ -259,22 +265,61 @@ struct IContextMenu2;
 class CMainWindowAncestor : public CWindow
 {
 private:
-    CFilesWindow* ActivePanel = nullptr; // either LeftPanel or RightPanel
+    // The panes (common/PaneArrangement.h): who is where and which one is active.
+    // Each pane's window by its PaneId; LeftPanel and RightPanel are assigned from it.
+    PaneArrangement Panes = PaneArrangement::Initial(2);
+    CFilesWindow* PaneWindows[2] = {NULL, NULL};
+    CFilesWindow* DirectActivePanel = NULL; // fallback when SetActivePanel is called before SetPaneWindow
+    BOOL ActivePanelSet = FALSE; // no active panel until WM_CREATE sets the first one
 
 public:
     std::uint64_t ActionContextGeneration = 1;
+    const PaneArrangement& GetPanes() const { return Panes; }
+    void SetPanes(const PaneArrangement& panes) { Panes = panes; }
+    // the window of pane 'id' (NULL for none, or before it is created)
+    CFilesWindow* PaneWindow(std::optional<PaneId> id) const
+    {
+        return id && id->value < 2 ? PaneWindows[id->value] : NULL;
+    }
+    void SetPaneWindow(PaneId id, CFilesWindow* window)
+    {
+        if (id.value < 2)
+            PaneWindows[id.value] = window;
+    }
+    std::optional<PaneId> PaneIdOf(const CFilesWindow* window) const
+    {
+        for (std::uint32_t i = 0; i < 2; i++)
+            if (window != NULL && PaneWindows[i] == window)
+                return PaneId{i};
+        return std::nullopt;
+    }
+
     // NOTE: call this only when the request cannot be handled via FocusPanel
     // and ChangePanel (useful when EditMode is TRUE). When calling, verify that
     // the panel is wide enough and so on (see FocusPanel)
     void SetActivePanel(CFilesWindow* active)
     {
-        if (ActivePanel != active)
+        CFilesWindow* previous = GetActivePanel();
+        if (previous != active)
             ++ActionContextGeneration;
-        ActivePanel = active;
+        const std::optional<PaneId> id = PaneIdOf(active);
+        if (id)
+        {
+            DirectActivePanel = NULL;
+            ActivePanelSet = TRUE;
+            Panes = Panes.Activated(*id);
+        }
+        else
+        {
+            DirectActivePanel = active;
+            ActivePanelSet = FALSE;
+        }
     }
     CFilesWindow* GetActivePanel()
     {
-        return ActivePanel;
+        if (ActivePanelSet)
+            return PaneWindow(Panes.Active());
+        return DirectActivePanel;
     }
 };
 
@@ -356,9 +401,13 @@ struct CDynString
 #define COMPARE_DIRECTORIES_IGNFILENAMES 0x00000080 // ignore file names matching Configuration.CompareIgnoreFilesMasks
 #define COMPARE_DIRECTORIES_IGNDIRNAMES 0x00000100  // ignore directory names matching Configuration.CompareIgnoreDirsMasks
 
-class CMainWindow : public CMainWindowAncestor
+class CMainWindow : public CMainWindowAncestor, public SalAccessibleProvider
 {
 public:
+    // accessibility (common/ui/AccessibleSpec.h): the client and the split bar
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
     std::unique_ptr<sally::commands::CoreActionHost> NamedActions;
     std::unique_ptr<CFolderTreeHost> FolderTrees;
     std::wstring TabsSaveGeneration;
@@ -408,7 +457,7 @@ public:
         if (HWindow) PostMessageW(HWindow, WM_NULL, 0, 0);
     }
     CViewerMasks* ViewerMasks;
-    CRITICAL_SECTION ViewerMasksCS; // section used only for synchronizing access to 'ViewerMasks' (writes anywhere and reads outside the main thread)
+    CSalLock ViewerMasksCS; // section used only for synchronizing access to 'ViewerMasks' (writes anywhere and reads outside the main thread)
     CViewerMasks* AltViewerMasks;
     CEditorMasks* EditorMasks;
     // Shared data token survives the window in auxiliary readers; it contains
@@ -428,7 +477,7 @@ public:
     CFileHistory* FileHistory; // history of files that were viewed or edited
 
     CPathHistory* DirHistory; // history of visited directories
-    BOOL CanAddToDirHistory;  // TRUE only after Salamander starts (to avoid registering path changes while loading the configuration)
+    WorkedPathRecording CanAddToDirHistory; // open only after Salamander starts (to avoid registering path changes while loading the configuration)
 
     CMenuNew* ContextMenuNew;          // handles commands from the New menu
     IContextMenu2* ContextMenuChngDrv; // handles commands from the Change Drive Menu
@@ -462,7 +511,7 @@ public:
 
     // variables related to sending notifications about path changes (both FS and disk paths)
     CChangeNotifArray ChangeNotifArray;    // array of messages about path changes
-    CRITICAL_SECTION DispachChangeNotifCS; // critical section for work with ChangeNotifArray
+    CSalLock DispachChangeNotifCS; // critical section for work with ChangeNotifArray
     int LastDispachChangeNotifTime;        // time of the last message dispatch
     BOOL NeedToResentDispachChangeNotif;   // TRUE = WM_USER_DISPACHCHANGENOTIF must be posted again
 
@@ -501,8 +550,8 @@ public:
     CMainWindow();
     ~CMainWindow();
 
-    void EnterViewerMasksCS() { HANDLES(EnterCriticalSection(&ViewerMasksCS)); }
-    void LeaveViewerMasksCS() { HANDLES(LeaveCriticalSection(&ViewerMasksCS)); }
+    void EnterViewerMasksCS() { ViewerMasksCS.Enter(); }
+    void LeaveViewerMasksCS() { ViewerMasksCS.Leave(); }
     BOOL GetViewersAssoc(int wantedViewerType, CDynString* strViewerMasks); // helper: collects all masks associated with the given viewer type "wantedViewerType"; returns TRUE on success (when enough memory for the string)
 
     void ClearHistory(); // clears all histories
@@ -589,6 +638,10 @@ public:
 
     CFilesWindow* GetOtherPanel(CFilesWindow* panel)
     {
+        // with two panes the other one (PaneArrangement::OtherThan)
+        const std::optional<PaneId> id = PaneIdOf(panel);
+        if (id)
+            return PaneWindow(GetPanes().OtherThan(*id));
         return panel == LeftPanel ? RightPanel : LeftPanel;
     }
 
@@ -673,7 +726,15 @@ public:
 
     CFilesWindow* GetNonActivePanel()
     {
-        return (GetActivePanel() == LeftPanel) ? RightPanel : LeftPanel;
+        // the target: the pane active before the active one (with two panes the other one);
+        // before WM_CREATE sets an active panel, the left one, as before
+        CFilesWindow* active = GetActivePanel();
+        if (active == NULL)
+            return LeftPanel;
+        CFilesWindow* target = PaneWindow(GetPanes().Target());
+        if (target != NULL)
+            return target;
+        return active == LeftPanel ? RightPanel : LeftPanel;
     }
 
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -785,34 +846,33 @@ public:
 class C__MainWindowCS
 {
 protected:
-    CRITICAL_SECTION cs;
+    CSalLock cs;
     BOOL IsClosed;
 
 public:
     C__MainWindowCS()
     {
-        HANDLES(InitializeCriticalSection(&cs));
         IsClosed = FALSE;
     }
-    ~C__MainWindowCS() { HANDLES(DeleteCriticalSection(&cs)); }
+    ~C__MainWindowCS() {  }
 
     void SetClosed()
     {
-        HANDLES(EnterCriticalSection(&cs));
+        cs.Enter();
         IsClosed = TRUE;
-        HANDLES(LeaveCriticalSection(&cs));
+        cs.Leave();
     }
 
     BOOL LockIfNotClosed()
     {
-        HANDLES(EnterCriticalSection(&cs));
+        cs.Enter();
         if (!IsClosed)
             return TRUE;
-        HANDLES(LeaveCriticalSection(&cs));
+        cs.Leave();
         return FALSE;
     }
 
-    void Unlock() { HANDLES(LeaveCriticalSection(&cs)); }
+    void Unlock() { cs.Leave(); }
 };
 
 extern C__MainWindowCS MainWindowCS;

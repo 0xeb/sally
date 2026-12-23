@@ -1,0 +1,171 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "english",
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "langid": 1033,
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1, "text": "Automation"},
+    "IDS_DESCRIPTION": {"id": 2, "text": "Automates common tasks using scripts."},
+    "IDS_ABOUT": {"id": 3, "text": "About Plugin"},
+    "IDS_SCRIPTERROR": {"id": 128, "text": "Automation Script Error"},
+    "IDS_LINE": {"id": 129, "text": "Line:\t%u\r\n"},
+    "IDS_COLUMN": {"id": 130, "text": "Column:\t%u\r\n"},
+    "IDS_ERROR": {"id": 131, "text": "Error:\t%s"},
+    "IDS_RUNFOCUSED": {"id": 132, "text": "Run Focused Script"},
+    "IDS_PROGRESSTITLE": {"id": 134, "text": "Operation Progress"},
+    "IDS_SOURCE": {"id": 135, "text": "Source:\t%s\r\n"},
+    "IDS_SCRIPTPOPUPMENU": {"id": 136, "text": "Open Script Menu"},
+    "IDS_MENUEMPTY": {"id": 137, "text": "(no script)"},
+    "IDS_LOADERRFMT": {"id": 138, "text": "Failed to execute script '%s'.\r\n%s"},
+    "IDS_UNKERROR": {"id": 139, "text": "Unknown error."},
+    "IDS_ABORT": {"id": 140, "text": "1\t&Abort"},
+    "IDS_DEBUGABORT": {"id": 141, "text": "1\t&Debug\t2\t&Abort"},
+    "IDS_ADDDIRTITLE": {"id": 142, "text": "Script Directory"},
+    "IDS_ADDDIRDESCR": {"id": 143, "text": "Select script repository directory."},
+    "IDS_ABORTCAPTION": {"id": 144, "text": "Abort Script"},
+    "IDS_ABORTTIP": {"id": 145, "text": "Abort Running Script\tCtrl+Break"},
+    "IDS_MAINWINDOWLOCKED": {"id": 146, "text": "Sally window is locked by Automation plugin. Please finish running script."},
+    "IDS_ENGINECREATEFAIL": {"id": 147, "text": "Failed to initialize the scripting engine."},
+    "IDS_E_INVALIDARCHIVE": {"id": 256, "text": "Invalid archive."},
+    "IDS_E_CANNOTCLOSEPATH": {"id": 257, "text": "Current path cannot be closed."},
+    "IDS_E_SHORTERPATH": {"id": 258, "text": "The path was truncated."},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"id": 259, "text": "Cannot change the property or call the method %s while the window is shown."},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"id": 260, "text": "Cannot change the property or call the method %s while the window is hidden."},
+    "IDS_E_PLUGLOADFAIL": {"id": 261, "text": "Failed to load the plugin."},
+    "IDS_E_PLUGERROR": {"id": 262, "text": "Plugin failure."},
+    "IDS_E_CACHEERROR": {"id": 263, "text": "Failed to move the file to the disk cache."},
+    "IDS_E_FILEMASKSYNTAX": {"id": 264, "text": "File mask syntax error."},
+    "IDS_E_NOTCOMPONENT": {"id": 265, "text": "Only components can be added to the container."},
+    "IDS_E_FORMPUT": {"id": 266, "text": "Forms cannot be added to the container."},
+    "IDS_E_SCRIPTABORTED": {"id": 267, "text": "Script execution was aborted by the user."},
+    "4000": {"id": 4000, "text": "Add script directory"},
+    "4001": {"id": 4001, "text": "Edit script directory"},
+    "4002": {"id": 4002, "text": "Remove script directory from list"},
+    "4003": {"id": 4003, "text": "Move script directory up"},
+    "4004": {"id": 4004, "text": "Move script directory down"},
+    "4005": {"id": 4005, "text": "Browse for script directory"},
+    "4006": {"id": 4006, "text": "Insert Sally directory variable"},
+    "4007": {"id": 4007, "text": "Insert environment variable"},
+    "4090": {"id": 4090, "text": "Command palette"}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "id": 100,
+      "rect": [75, 140, 205, 64],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Input Box",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_PROMPT",
+          "id": 1150,
+          "class": "Static",
+          "text": "Prompt:",
+          "rect": [8, 8, 189, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_INPUTBOX",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [8, 18, 189, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "1",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [48, 42, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "2",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [107, 42, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CONFIG": {
+      "id": 101,
+      "rect": [75, 140, 332, 143],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Automation Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_DIRLISTHEADER",
+          "id": 375,
+          "class": "Static",
+          "text": "&Script Directories:",
+          "rect": [8, 9, 67, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_DIRLIST",
+          "id": 371,
+          "class": "SysListView32",
+          "text": "",
+          "rect": [8, 19, 316, 73],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "LVS_NOSORTHEADER", "LVS_NOCOLUMNHEADER", "LVS_EDITLABELS", "LVS_SHOWSELALWAYS", "LVS_SINGLESEL", "LVS_REPORT"]
+        },
+        {
+          "name": "IDC_ENABLEDBG",
+          "id": 1001,
+          "class": "Button",
+          "text": "Enable script &debugging",
+          "rect": [8, 102, 105, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [75, 121, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [141, 121, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "&Help",
+          "rect": [207, 121, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "id": 106,
+      "items": [
+        {
+          "popup": "[POPUP]",
+          "items": [
+            {"name": "ID_BROWSE", "id": 40013, "text": "Browse…"},
+            {"separator": true},
+            {"name": "ID_SALDIR", "id": 40014, "text": "Sally Directory"},
+            {"name": "ID_ENVVAR", "id": 40015, "text": "Environment Variable"}
+          ]
+        }
+      ]
+    }
+  }
+}

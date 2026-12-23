@@ -1,0 +1,729 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoplug",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 46, "text": "DemoPlug"},
+    "IDS_ABOUT": {"id": 47, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 48, "text": "This plugin should help you to make your own plugins."},
+    "IDS_PLUGIN_HOME": {"id": 49, "text": "https://get-sally.app/"},
+    "IDS_PLUGIN_BUGREP": {
+      "id": 50,
+      "text": "An exception in DemoPlug has occured, please inform authors!\nIf you have worked with some .dop file when exception has occured,\nplease try to reproduce the bug with this .dop file and if exception\noccurs again, send us this .dop file (we will reproduce and fix the bug).\nThanks!"
+    },
+    "IDS_PLUGIN_EMAIL": {"id": 51, "text": "https://github.com/0xeb/sally/issues"},
+    "IDS_CFG_ALREADY_OPENED": {"id": 52, "text": "The configuration is already opened."},
+    "IDS_VIEWER_OPENWNDS": {"id": 53, "text": "Some DemoPlug viewer windows are opened. Do you want to close them?"},
+    "IDS_CFG_TITLE": {"id": 54, "text": "DemoPlug Configuration"},
+    "IDS_INVALID_NUM": {"id": 55, "text": "Invalid number!"},
+    "IDS_DOP_FILES_FILTER": {"id": 56, "text": "DemoPlug Files (*.dop)|*.dop|All Files (*.*)|*.*|"},
+    "IDS_MENU_FILES": {"id": 2000, "text": "&Files"},
+    "IDS_MENU_FILES_OPEN": {"id": 2001, "text": "&Open\tCtrl+O"},
+    "IDS_MENU_FILES_EXIT": {"id": 2002, "text": "E&xit"},
+    "IDS_MENU_EDIT": {"id": 2010, "text": "&Edit"},
+    "IDS_MENU_EDIT_CUT": {"id": 2011, "text": "Cu&t\tCtrl+X"},
+    "IDS_MENU_EDIT_COPY": {"id": 2012, "text": "&Copy\tCtrl+C"},
+    "IDS_MENU_EDIT_PASTE": {"id": 2013, "text": "&Paste\tCtrl+V"},
+    "IDS_MENU_VIEW": {"id": 2020, "text": "&View"},
+    "IDS_MENU_FILTER": {"id": 2021, "text": "&Filter"},
+    "IDS_FILTER": {"id": 2022, "text": "Filter"},
+    "IDS_MENU_OPTIONS": {"id": 2025, "text": "&Options"},
+    "IDS_MENU_OPTIONS_CFG": {"id": 2026, "text": "&Configuration..."},
+    "IDS_MENU_HELP": {"id": 2032, "text": "&Help"},
+    "IDS_MENU_HELP_ABOUT": {"id": 2033, "text": "&About"},
+    "IDS_TBTT_CUT": {"id": 2500, "text": "Cut\tCtrl+X"},
+    "IDS_TBTT_COPY": {"id": 2501, "text": "Copy\tCtrl+C"},
+    "IDS_TBTT_PASTE": {"id": 2502, "text": "Paste\tCtrl+V"},
+    "IDS_TBTT_FILTER": {"id": 2503, "text": "Filter"},
+    "4000": {"id": 4000, "text": "Next file"},
+    "4001": {"id": 4001, "text": "Previous file"},
+    "4002": {"id": 4002, "text": "Open project website"},
+    "4003": {"id": 4003, "text": "Show demonstration message"},
+    "4010": {"id": 4010, "text": "Demonstration: Filter 1"},
+    "4011": {"id": 4011, "text": "Demonstration: Filter 2"},
+    "4012": {"id": 4012, "text": "Demonstration: Filter 3"},
+    "4013": {"id": 4013, "text": "Demonstration: Filter 4"},
+    "4014": {"id": 4014, "text": "Demonstration: Filter 5"},
+    "4015": {"id": 4015, "text": "Demonstration: Filter 6"},
+    "4016": {"id": 4016, "text": "Demonstration: Filter 7"},
+    "4017": {"id": 4017, "text": "Demonstration: Filter 8"},
+    "4018": {"id": 4018, "text": "Demonstration: Filter 9"},
+    "4019": {"id": 4019, "text": "Demonstration: Filter 10"},
+    "4020": {"id": 4020, "text": "Open..."},
+    "4021": {"id": 4021, "text": "Close"},
+    "4022": {"id": 4022, "text": "Demonstration: Cut"},
+    "4023": {"id": 4023, "text": "Demonstration: Copy"},
+    "4024": {"id": 4024, "text": "Demonstration: Paste"},
+    "4025": {"id": 4025, "text": "Configuration..."},
+    "4026": {"id": 4026, "text": "About"},
+    "4030": {"id": 4030, "text": "Demonstration: Modify"},
+    "4031": {"id": 4031, "text": "Demonstration: Move up"},
+    "4032": {"id": 4032, "text": "Demonstration: Move down"},
+    "4090": {"id": 4090, "text": "Command palette"}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "id": 490,
+      "rect": [66, 53, 205, 61],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Viewer",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Button",
+          "text": "Window position",
+          "rect": [4, 6, 199, 41],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CFG_SAVEPOSONCLOSE",
+          "id": 491,
+          "class": "Button",
+          "text": "&Save on close",
+          "rect": [11, 17, 63, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SETBYMAINWINDOW",
+          "id": 492,
+          "class": "Button",
+          "text": "S&et to position of Sally's window",
+          "rect": [11, 29, 156, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        }
+      ]
+    },
+    "IDD_CFGPAGEFIRST": {
+      "id": 500,
+      "rect": [66, 53, 205, 84],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "First page",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Test string:",
+          "rect": [7, 10, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TESTSTRING",
+          "id": 501,
+          "class": "Edit",
+          "text": "",
+          "rect": [53, 8, 144, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_GROUP", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "Test number:",
+          "rect": [7, 25, 44, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TESTNUMBER",
+          "id": 502,
+          "class": "Edit",
+          "text": "",
+          "rect": [53, 23, 54, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_GROUP", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "must be less than 10",
+          "rect": [112, 25, 72, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "",
+          "rect": [57, 53, 143, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 3004,
+          "class": "Static",
+          "text": "Here is combo",
+          "rect": [5, 49, 52, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 3005,
+          "class": "Static",
+          "text": "Test combo:",
+          "rect": [15, 62, 44, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_COMBO",
+          "id": 503,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [61, 60, 113, 50],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        }
+      ]
+    },
+    "IDD_CFGPAGESECOND": {
+      "id": 510,
+      "rect": [66, 53, 205, 61],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Second page",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_CHECK",
+          "id": 511,
+          "class": "Button",
+          "text": "Checkbox",
+          "rect": [5, 5, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_RADIO1",
+          "id": 512,
+          "class": "Button",
+          "text": "Radio 1",
+          "rect": [5, 20, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_RADIO2",
+          "id": 513,
+          "class": "Button",
+          "text": "Radio 2",
+          "rect": [5, 32, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_RADIO3",
+          "id": 514,
+          "class": "Button",
+          "text": "Radio 3",
+          "rect": [5, 44, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        }
+      ]
+    },
+    "IDD_CONNECT": {
+      "id": 520,
+      "rect": [28, 35, 205, 68],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Connect Path",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "&Connect path:",
+          "rect": [7, 10, 51, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PATH",
+          "id": 521,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [7, 20, 191, 80],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_GROUP", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [48, 45, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [107, 45, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_PATHDLG": {
+      "id": 530,
+      "rect": [66, 53, 205, 79],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Enter Disk Path",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Path:",
+          "rect": [7, 10, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PATHSTRING",
+          "id": 531,
+          "class": "Edit",
+          "text": "",
+          "rect": [53, 8, 144, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_GROUP", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_FILECHECK",
+          "id": 532,
+          "class": "Button",
+          "text": "Path to file (off = path to directory)",
+          "rect": [9, 31, 128, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [18, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [77, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [136, 55, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_PROGRESSDLG": {
+      "id": 540,
+      "rect": [18, 80, 353, 77],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Static",
+          "text": "Deleting",
+          "rect": [3, 11, 37, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDT_FILENAME",
+          "id": 541,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 11, 305, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "Total:",
+          "rect": [16, 35, 24, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDP_PROGRESSBAR",
+          "id": 542,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 34, 297, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "classAtom": false
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [151, 57, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CTRLEXAMPLE": {
+      "id": 550,
+      "rect": [32, 40, 463, 236],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Controls provided by Sally",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 3000,
+          "class": "Button",
+          "text": "CGUIStaticTextAbstract",
+          "rect": [6, 4, 254, 108],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 3001,
+          "class": "Static",
+          "text": "Not attached static text",
+          "rect": [14, 17, 80, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_ST",
+          "id": 551,
+          "class": "Static",
+          "text": "System was started %d ms ago.",
+          "rect": [102, 17, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 3002,
+          "class": "Static",
+          "text": "0 (no flags)",
+          "rect": [14, 27, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STNONE",
+          "id": 565,
+          "class": "Static",
+          "text": "dummy",
+          "rect": [102, 27, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 3003,
+          "class": "Static",
+          "text": "STF_CACHED_PAINT",
+          "rect": [14, 37, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STCACHE",
+          "id": 554,
+          "class": "Static",
+          "text": "dummy",
+          "rect": [102, 37, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 3004,
+          "class": "Static",
+          "text": "STF_BOLD",
+          "rect": [14, 47, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STBOLD",
+          "id": 552,
+          "class": "Static",
+          "text": "Bold &text",
+          "rect": [102, 47, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_CENTER"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 3005,
+          "class": "Static",
+          "text": "STF_UNDERLINE",
+          "rect": [14, 56, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STUNDERLINE",
+          "id": 553,
+          "class": "Static",
+          "text": "Underlined text",
+          "rect": [102, 56, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 3006,
+          "class": "Static",
+          "text": "STF_END_ELLIPSIS",
+          "rect": [14, 66, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STEND",
+          "id": 556,
+          "class": "Static",
+          "text": "Long long long long long long long long long string.",
+          "rect": [102, 66, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 3007,
+          "class": "Static",
+          "text": "STF_PATH_ELLIPSIS",
+          "rect": [14, 76, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STPATH",
+          "id": 555,
+          "class": "Static",
+          "text": "C:\\Program Files\\Some Application With Long Path\\example.exe",
+          "rect": [102, 76, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 3008,
+          "class": "Static",
+          "text": "STF_PATH_ELLIPSIS",
+          "rect": [14, 87, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_STPATH2",
+          "id": 564,
+          "class": "Static",
+          "text": "https://github.com/0xeb/sally",
+          "rect": [102, 87, 152, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 3009,
+          "class": "Static",
+          "text": "Drag texts to change their size.",
+          "rect": [151, 97, 103, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_RIGHT"]
+        },
+        {
+          "name": "IDC_STATIC_11",
+          "id": 3010,
+          "class": "Button",
+          "text": "CGUIProgressBarAbstract",
+          "rect": [6, 118, 254, 66],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_STATIC_12",
+          "id": 3011,
+          "class": "Static",
+          "text": "Progress label",
+          "rect": [15, 129, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_PROGRESS",
+          "id": 559,
+          "class": "Static",
+          "text": "",
+          "rect": [15, 138, 235, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_13",
+          "id": 3012,
+          "class": "Static",
+          "text": "Unknown progress",
+          "rect": [15, 154, 67, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_PROGRESS2",
+          "id": 570,
+          "class": "Static",
+          "text": "",
+          "rect": [15, 163, 235, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_14",
+          "id": 3013,
+          "class": "Button",
+          "text": "Button, CGUITextArrowButtonAbstract, CGUIColorArrowButtonAbstract",
+          "rect": [6, 188, 254, 40],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CE_PB2",
+          "id": 566,
+          "class": "Button",
+          "text": "...",
+          "rect": [15, 204, 15, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CE_PB",
+          "id": 562,
+          "class": "Button",
+          "text": "",
+          "rect": [37, 204, 15, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CE_PBTEXT",
+          "id": 560,
+          "class": "Button",
+          "text": "&Choose",
+          "rect": [60, 204, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CE_PBDROP",
+          "id": 568,
+          "class": "Button",
+          "text": "&Drop",
+          "rect": [117, 204, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CE_PBCOLOR",
+          "id": 561,
+          "class": "Button",
+          "text": "",
+          "rect": [174, 204, 33, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CE_PBCOLOR2",
+          "id": 563,
+          "class": "Button",
+          "text": "Text",
+          "rect": [215, 204, 33, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_15",
+          "id": 3014,
+          "class": "Button",
+          "text": "CGUIHyperLinkAbstract",
+          "rect": [269, 4, 185, 48],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_STATIC_16",
+          "id": 3015,
+          "class": "Static",
+          "text": "SetActionPostCommand",
+          "rect": [277, 17, 81, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_HLOPEN",
+          "id": 557,
+          "class": "Static",
+          "text": "github.com/0xeb/sally",
+          "rect": [365, 17, 82, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_17",
+          "id": 3016,
+          "class": "Static",
+          "text": "SetActionPostCommand",
+          "rect": [277, 27, 81, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_HLCOMMAND",
+          "id": 558,
+          "class": "Static",
+          "text": "Say something!",
+          "rect": [365, 27, 55, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_18",
+          "id": 3017,
+          "class": "Static",
+          "text": "SetActionPostCommand",
+          "rect": [277, 37, 81, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CE_HLHINT",
+          "id": 569,
+          "class": "Static",
+          "text": "mask hints",
+          "rect": [365, 37, 40, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_19",
+          "id": 3018,
+          "class": "Button",
+          "text": "SetCurrentToolTip",
+          "rect": [269, 59, 185, 31],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CE_TOOLTIP",
+          "id": 567,
+          "class": "Static",
+          "text": "Pause the mouse pointer over this text.",
+          "rect": [278, 73, 130, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOTIFY", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LIST_HEADER",
+          "id": 2510,
+          "class": "Static",
+          "text": "CGUIToolbarHeaderAbstract",
+          "rect": [269, 102, 96, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LIST",
+          "id": 2511,
+          "class": "SysListView32",
+          "text": "",
+          "rect": [269, 113, 185, 50],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "LVS_NOSORTHEADER", "LVS_EDITLABELS", "LVS_SHOWSELALWAYS", "LVS_SINGLESEL", "LVS_REPORT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "Close",
+          "rect": [403, 213, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

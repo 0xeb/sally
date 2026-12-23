@@ -48,9 +48,9 @@ BOOL CombineFiles(TIndirectArray<wchar_t>& files, const wchar_t* targetName,
         {
             return FALSE;
         }
-        CQuadWord size;
-        size.LoDWord = GetFileSize(file.HFile, &size.HiDWord);
-        totalSize += size;
+        uint64_t fileSize = 0;
+        gFileSystem->GetHandleFileSize(file.HFile, &fileSize);
+        totalSize += CQuadWord((DWORD)fileSize, (DWORD)(fileSize >> 32));
         SalamanderSafeFile->SafeFileClose(&file);
     }
 
@@ -109,7 +109,9 @@ BOOL CombineFiles(TIndirectArray<wchar_t>& files, const wchar_t* targetName,
 
         DWORD numread, numwr;
         CQuadWord currentProgress = CQuadWord(0, 0), size;
-        size.LoDWord = GetFileSize(file.HFile, &size.HiDWord);
+        uint64_t fileSize = 0;
+        gFileSystem->GetHandleFileSize(file.HFile, &fileSize);
+        size.Set((DWORD)fileSize, (DWORD)(fileSize >> 32));
         salamander->ProgressSetTotalSize(size, CQuadWord(-1, -1));
         salamander->ProgressSetSize(CQuadWord(0, 0), CQuadWord(-1, -1), TRUE);
         do
@@ -149,7 +151,7 @@ BOOL CombineFiles(TIndirectArray<wchar_t>& files, const wchar_t* targetName,
         if (ret)
         {
             if (bTime)
-                SetFileTime(outfile.HFile, NULL, NULL, origTime);
+                gFileSystem->SetHandleFileTime(outfile.HFile, NULL, NULL, origTime);
             SalamanderSafeFile->SafeFileClose(&outfile);
 
             std::wstring targetDirectory = targetName;
@@ -161,7 +163,7 @@ BOOL CombineFiles(TIndirectArray<wchar_t>& files, const wchar_t* targetName,
         else
         {
             SalamanderSafeFile->SafeFileClose(&outfile);
-            DeleteFileW(targetName);
+            gFileSystem->DeleteFile(targetName);
         }
     }
 
@@ -210,7 +212,7 @@ static BOOL IsInPanel(const wchar_t* fileName)
     BOOL isDir;
     while ((pfd = SalamanderGeneral->GetPanelItem(PANEL_SOURCE, &index, &isDir)) != NULL)
         if (!isDir)
-            if (!lstrcmpiW(fileName, pfd->Name))
+            if (!SalStrCmpI(fileName, pfd->Name))
                 return TRUE;
     return FALSE;
 }
@@ -283,7 +285,7 @@ static BOOL FindTime(const char* text, const char* searchstring, FILETIME* ft)
             st.wMilliseconds = 0;
             if (sscanf(p, "%hu-%hu-%hu %hu:%hu:%hu", &st.wYear, &st.wMonth, &st.wDay, &st.wHour, &st.wMinute, &st.wSecond) != 6)
                 return FALSE;
-            return SystemTimeToFileTime(&st, ft);
+            return SalSystemTimeToFileTime(&st, ft);
         }
         else
             return FALSE;
@@ -303,22 +305,23 @@ static void AnalyzeFile(const wchar_t* fileName, std::wstring& origName,
     bNameAcquired = bCrcAcquired = FALSE;
     // load the file into a buffer
     HANDLE hFile;
-    if ((hFile = CreateFileW(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+    if ((hFile = gFileSystem->CreateFile(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                              FILE_FLAG_SEQUENTIAL_SCAN, NULL)) == INVALID_HANDLE_VALUE)
         return;
-    DWORD size = GetFileSize(hFile, NULL), numread;
+    uint64_t size64 = 0;
+    DWORD size = gFileSystem->GetHandleFileSize(hFile, &size64).success && size64 < 0xFFFFFFFF ? (DWORD)size64 : 0xFFFFFFFF, numread;
     // j.r. 21.1.2003: when splitting to 999 parts I received a batch of 30KB
     //  if (size > 10000) { CloseHandle(hFile); return; } // skip such large files
     if (size > 200000)
     {
-        CloseHandle(hFile);
+        gFileSystem->CloseFileHandle(hFile);
         return;
     } // skip such large files
     try
     {
         std::string text(static_cast<size_t>(size), '\0');
-        const BOOL ok = ReadFile(hFile, text.data(), size, &numread, NULL);
-        CloseHandle(hFile);
+        const BOOL ok = gFileSystem->ReadFromHandle(hFile, text.data(), size, &numread).success;
+        gFileSystem->CloseFileHandle(hFile);
         hFile = INVALID_HANDLE_VALUE;
         if (!ok || size != numread)
             return;
@@ -349,7 +352,7 @@ static void AnalyzeFile(const wchar_t* fileName, std::wstring& origName,
     catch (...)
     {
         if (hFile != INVALID_HANDLE_VALUE)
-            CloseHandle(hFile);
+            gFileSystem->CloseFileHandle(hFile);
     }
 }
 
@@ -399,7 +402,7 @@ BOOL CombineCommand(DWORD eventMask, HWND parent, CSalamanderForOperationsAbstra
                 {
                     name2 = pfd->Name;
                     StripExtension(name2);
-                    if (lstrcmpiW(name1.c_str(), name2.c_str()))
+                    if (SalStrCmpI(name1.c_str(), name2.c_str()))
                         bAllSameNames = FALSE;
                 }
                 if (!AddFile(files, sourceDir.c_str(), pfd->Name, FALSE))
@@ -430,12 +433,12 @@ BOOL CombineCommand(DWORD eventMask, HWND parent, CSalamanderForOperationsAbstra
         {
             BOOL bZeroPadded, bAddThisFile = TRUE;
             int nextIndex;
-            if (!lstrcmpiW(ext, L".tns"))
+            if (!SalStrCmpI(ext, L".tns"))
             { // tns = Turbo Navigator Split - consider it as "000"
                 bZeroPadded = FALSE;
                 nextIndex = 2;
             }
-            else if (!lstrcmpiW(ext, L".bat") || !lstrcmpiW(ext, L".crc"))
+            else if (!SalStrCmpI(ext, L".bat") || !SalStrCmpI(ext, L".crc"))
             { // Salamander's BAT or WinCommander CRC; this will not work with TN files here
                 bZeroPadded = TRUE;
                 nextIndex = 1;

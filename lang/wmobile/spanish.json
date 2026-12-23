@@ -1,0 +1,132 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Acceder a ficheros en dispositivo Windows Mobile.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Plugin Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Error en Plugin Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Pregunta del Plugin Windows Mobile", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Imposible conectar con el dispositivo.\n\nAsegúrese de tener instalado el transporte subyacente (ej. ActiveSync) y de tener un dispositivo conectado.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Conectando con el dispositivo, espere...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Ruta: %s\nError: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "¿Desea cancelar esta operación?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Fuera de memoria.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Imposible terminar la operación por ruta demasiado larga.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Imposible crear el directorio \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "El directorio \"%s\" no existe.\n\n¿Desea crearlo?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "El nombre \"%s\" ya ha sido usado para un fichero.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "La fecha tiene formato incorrecto.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Imposible terminar la operación por nombre demasiado largo.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "La ruta especificada contiene una ruta a un fichero. Incapaz de abrir el fichero.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "No es posible conectar con el dispositivo.\r\n\r\n¿Desea cerrar el plugin?", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {"text": "Lo siento, este plugin no puede crear directorio en ruta de disco o de archivo.", "translated": true},
+    "IDS_SORRY_CREATEDIR2": {
+      "text": "Lo siento, este plugin no puede crear directorio en el sistema de ficheros especificado.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR3": {
+      "text": "Lo siento, este plugin no puede crear directorio fuera de la unidad que está abierta.",
+      "translated": true
+    },
+    "IDS_ERR_INVALIDPATH": {"text": "La ruta especificada es incorrecta.", "translated": true},
+    "IDS_READ": {"text": "Leer", "translated": true},
+    "IDS_READING": {"text": "Leyendo", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Leyendo árbol de directorios, espere...", "translated": true},
+    "IDS_DELETE": {"text": "Borrar", "translated": true},
+    "IDS_DELETING": {"text": "Borrando", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "El directorio \"%s\" no está vacío\n¿Desea borrarlo?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "¿Desea borrar el fichero con atributo SYSTEM o HIDDEN?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "¿Desea borrar el directorio con atributo SYSTEM o HIDDEN?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {"text": "La ruta destino no existe. El plugin WIndows Mobile no admite crear la ruta destino.", "translated": true},
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "El plugin WIndows Mobile no admite copiar o trasladar hacia otros sistemas de ficheros plugin.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {"text": "El plugin WIndows Mobile no admite copiar o trasladar hacia archivos.", "translated": true},
+    "IDS_COPY": {"text": "Copiar", "translated": true},
+    "IDS_COPYING": {"text": "Copiando", "translated": true},
+    "IDS_MOVE": {"text": "Trasladar", "translated": true},
+    "IDS_MOVING": {"text": "Trasladando", "translated": true},
+    "IDS_TO": {"text": "hacia", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Imposible copiar un directorio a sí mismo.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Imposible copiar un fichero a sí mismo.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "¿Desea sobreescribir el fichero con atributo SYSTEM o HIDDEN?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Imposible trasladar un directorio a sí mismo.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Imposible trasladar un fichero a sí mismo.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Atributos", "translated": true},
+    "IDS_CHANGING": {"text": "Cambiando", "translated": true},
+    "4000": {"text": "Establecer fecha y hora actuales", "translated": true},
+    "4090": {"text": "Paleta de comandos", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Total:", "translated": true},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "size": [355, 102],
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true, "rect": [5, 11, 37, 8]},
+        "IDT_FILENAME": {"text": "", "translated": true, "rect": [45, 11, 305, 8]},
+        "IDT_OPERATION2": {"text": "", "translated": true, "rect": [5, 23, 37, 8]},
+        "IDT_FILENAME2": {"text": "", "translated": true, "rect": [45, 23, 305, 8]},
+        "IDC_STATIC_1": {"text": "Fichero:", "translated": true, "rect": [12, 41, 30, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true, "rect": [45, 40, 297, 12]},
+        "IDC_STATIC_2": {"text": "Total:", "translated": true, "rect": [12, 56, 30, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true, "rect": [45, 55, 297, 12]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [152, 78, 50, 14]}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Cambiar atributos",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [75, 12, 118, 1]},
+        "IDC_STATIC_2": {"text": "Disponer atributos", "translated": true, "rect": [9, 8, 64, 8]},
+        "IDC_ARCHIVE": {"text": "&Archivo", "translated": true},
+        "IDC_HIDDEN": {"text": "&Oculto", "translated": true, "rect": [78, 18, 40, 12]},
+        "IDC_READONLY": {"text": "Sólo-&lectura", "translated": true, "rect": [16, 30, 53, 12]},
+        "IDC_SYSTEM": {"text": "&Sistema", "translated": true, "rect": [78, 30, 40, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [85, 58, 108, 1]},
+        "IDC_STATIC_4": {"text": "Cambiar fecha y hora", "translated": true, "rect": [9, 54, 74, 8]},
+        "IDC_STATIC_5": {"text": "&Modificado", "translated": true, "rect": [16, 71, 38, 8]},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "&Creado", "translated": true},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Acce&dido", "translated": true},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "Disponer ac&tual", "translated": true, "rect": [121, 118, 70, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [44, 141, 149, 1]},
+        "IDC_STATIC_9": {"text": "Opciones", "translated": true, "rect": [9, 137, 33, 8]},
+        "IDC_RECURSESUBDIRS": {"text": "&Incluir subdirectorios", "translated": true},
+        "IDC_STATIC_10": {"text": "", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true},
+        "IDHELP": {"text": "Ayuda", "translated": true}
+      }
+    }
+  }
+}

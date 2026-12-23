@@ -16,14 +16,10 @@ static void RemoveTemporaryFileDirectory(const std::wstring& fileName)
 
 static BOOL GetEnvironmentValueOwned(const wchar_t* name, std::wstring& value)
 {
-    DWORD needed = GetEnvironmentVariableW(name, NULL, 0);
-    if (needed == 0)
+    std::wstring read; // unset and empty both fail, as before
+    if (!gEnvironment->GetVariable(name, read).success || read.empty())
         return FALSE;
-    std::vector<wchar_t> buffer(needed, L'\0');
-    const DWORD length = GetEnvironmentVariableW(name, buffer.data(), needed);
-    if (length == 0 || length >= needed)
-        return FALSE;
-    value.assign(buffer.data(), length);
+    value.swap(read);
     return TRUE;
 }
 
@@ -37,7 +33,7 @@ BOOL CRenamerDialog::ExportToTempFile()
     SPLSalPathAppendOwned(TempFile, L"list.txt");
 
     // create/open the tmp file
-    HANDLE file = CreateFileW(TempFile.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
+    HANDLE file = gFileSystem->CreateFile(TempFile.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
                              CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
     {
@@ -56,9 +52,9 @@ BOOL CRenamerDialog::ExportToTempFile()
     const std::string text = WideToRenamerText(buffer.Get(), chars);
 
     DWORD written;
-    BOOL b = WriteFile(file, text.data(), (DWORD)text.size(), &written, NULL) && written == text.size();
+    BOOL b = gFileSystem->WriteToHandle(file, text.data(), (DWORD)text.size(), &written).success && written == text.size();
 
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 
     if (!b)
     {
@@ -73,7 +69,7 @@ BOOL CRenamerDialog::ImportFromTempFile()
 {
     CALL_STACK_MESSAGE1("CRawEditValDialog::ImportFromTempFile()");
     // open the tmp file
-    HANDLE file = CreateFileW(TempFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+    HANDLE file = gFileSystem->CreateFile(TempFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
         return Error(IDS_OPENTEMP);
@@ -82,27 +78,27 @@ BOOL CRenamerDialog::ImportFromTempFile()
     DWORD err;
     if (!SG->SalGetFileSize(file, size, err))
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return ErrorL(err, IDS_SIZEOFTEMP);
     }
 
     if (size.HiDWord > 0)
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return Error(IDS_LONGDATA);
     }
 
     TBuffer<char> buffer;
     if (!buffer.Reserve(size.LoDWord + 1))
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return Error(IDS_LOWMEM);
     }
 
     DWORD read;
-    BOOL b = ReadFile(file, buffer.Get(), size.LoDWord, &read, NULL) && read == size.LoDWord;
+    BOOL b = gFileSystem->ReadFromHandle(file, buffer.Get(), size.LoDWord, &read).success && read == size.LoDWord;
 
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 
     if (b)
     {
@@ -173,7 +169,7 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
     const wchar_t* shellName = wcsrchr(shell.c_str(), L'\\');
     shellName = shellName ? shellName + 1 : shell.c_str();
     std::wstring shellNameLower(shellName);
-    CharLowerBuffW(shellNameLower.data(), (DWORD)shellNameLower.size());
+    SalCharLowerBuff(shellNameLower.data(), (DWORD)shellNameLower.size());
     BOOL sh = !shellNameLower.empty() && shellNameLower.find(L"sh") != std::wstring::npos;
 
     const std::wstring commandW = RenamerTextToWide(command);
@@ -216,21 +212,20 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
     SPLSalPathAppendOwned(errName, L"stderr");
 
     // A finite spool file cannot block on a child that refuses to read stdin.
-    inFile = CreateFileW(inName.c_str(), GENERIC_READ | GENERIC_WRITE,
-                        FILE_SHARE_READ, &saAttr, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, NULL);
+    inFile = gFileSystem->CreateFile(inName.c_str(), GENERIC_READ | GENERIC_WRITE,
+                                     FILE_SHARE_READ, &saAttr, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, NULL);
     if (inFile == INVALID_HANDLE_VALUE)
     {
         ret = Error(IDS_CREATETEMP);
         goto LERROR;
     }
-
     // create/open tmp files for output
-    outFile = CreateFileW(outName.c_str(), GENERIC_READ | GENERIC_WRITE,
-                          FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttr, CREATE_ALWAYS,
-                          FILE_ATTRIBUTE_TEMPORARY, NULL);
-    errFile = CreateFileW(errName.c_str(), GENERIC_READ | GENERIC_WRITE,
-                          FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttr, CREATE_ALWAYS,
-                          FILE_ATTRIBUTE_TEMPORARY, NULL);
+    outFile = gFileSystem->CreateFile(outName.c_str(), GENERIC_READ | GENERIC_WRITE,
+                         FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttr, CREATE_ALWAYS,
+                         FILE_ATTRIBUTE_TEMPORARY, NULL);
+    errFile = gFileSystem->CreateFile(errName.c_str(), GENERIC_READ | GENERIC_WRITE,
+                         FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttr, CREATE_ALWAYS,
+                         FILE_ATTRIBUTE_TEMPORARY, NULL);
     if (outFile == INVALID_HANDLE_VALUE ||
         errFile == INVALID_HANDLE_VALUE)
     {
@@ -253,16 +248,16 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
         {
             const DWORD count = static_cast<DWORD>((std::min)(inputText.size() - position, size_t{1024 * 1024}));
             DWORD written = 0;
-            if (!WriteFile(inFile, inputText.data() + position, count, &written, NULL) || written != count)
+            if (!gFileSystem->WriteToHandle(inFile, inputText.data() + position, count, &written).success || written != count)
             {
                 ret = Error(IDS_WRITETEMP);
                 goto LERROR;
             }
             position += written;
         }
-        CloseHandle(inFile);
-        inFile = CreateFileW(inName.c_str(), GENERIC_READ, FILE_SHARE_READ,
-                             &saAttr, OPEN_EXISTING, FILE_ATTRIBUTE_TEMPORARY, NULL);
+        gFileSystem->CloseFileHandle(inFile);
+        inFile = gFileSystem->CreateFile(inName.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                                         &saAttr, OPEN_EXISTING, FILE_ATTRIBUTE_TEMPORARY, NULL);
         if (inFile == INVALID_HANDLE_VALUE)
         {
             ret = Error(IDS_READTEMP);
@@ -279,8 +274,10 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
     }
 
     // verify that no error occurred
-    size.HiDWord = 0;
-    size.LoDWord = SetFilePointer(errFile, 0, LPLONG(&size.HiDWord), FILE_END);
+    uint64_t endPos = 0;
+    if (!gFileSystem->SeekHandle(errFile, 0, FILE_END, &endPos).success)
+        endPos = INVALID_SET_FILE_POINTER; // what SetFilePointer reported on failure
+    size.Value = endPos;
     if (exitCode || size.LoDWord)
     {
         if (!buffer.Reserve(size.LoDWord + 1))
@@ -289,12 +286,10 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
             goto LERROR;
         }
 
-        LONG l;
-        l = 0;
-        SetFilePointer(errFile, 0, &l, FILE_BEGIN);
+        gFileSystem->SeekHandle(errFile, 0, FILE_BEGIN, NULL);
 
         DWORD read;
-        if (ReadFile(errFile, buffer.Get(), size.LoDWord, &read, NULL) && read == size.LoDWord)
+        if (gFileSystem->ReadFromHandle(errFile, buffer.Get(), size.LoDWord, &read).success && read == size.LoDWord)
         {
             buffer.Get()[size.LoDWord] = 0;
             const std::string commandText = WideToRenamerText(cmdLine.c_str());
@@ -313,8 +308,9 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
         goto LERROR;
 
     // read the text from the file
-    size.HiDWord = 0;
-    size.LoDWord = SetFilePointer(outFile, 0, LPLONG(&size.HiDWord), FILE_END);
+    if (!gFileSystem->SeekHandle(outFile, 0, FILE_END, &endPos).success)
+        endPos = INVALID_SET_FILE_POINTER; // what SetFilePointer reported on failure
+    size.Value = endPos;
 
     if (size.HiDWord > 0)
     {
@@ -328,12 +324,10 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
         goto LERROR;
     }
 
-    LONG l;
-    l = 0;
-    SetFilePointer(outFile, 0, &l, FILE_BEGIN);
+    gFileSystem->SeekHandle(outFile, 0, FILE_BEGIN, NULL);
 
     DWORD read;
-    if (ReadFile(outFile, buffer.Get(), size.LoDWord, &read, NULL) && read == size.LoDWord)
+    if (gFileSystem->ReadFromHandle(outFile, buffer.Get(), size.LoDWord, &read).success && read == size.LoDWord)
     {
         buffer.Get()[size.LoDWord] = 0;
         const std::wstring text = RenamerTextToWide(buffer.Get(), (int)size.LoDWord);
@@ -348,11 +342,11 @@ BOOL CRenamerDialog::ExecuteCommand(const char* command)
 
 LERROR:
     if (inFile != INVALID_HANDLE_VALUE)
-        CloseHandle(inFile);
+        gFileSystem->CloseFileHandle(inFile);
     if (outFile != INVALID_HANDLE_VALUE)
-        CloseHandle(outFile);
+        gFileSystem->CloseFileHandle(outFile);
     if (errFile != INVALID_HANDLE_VALUE)
-        CloseHandle(errFile);
+        gFileSystem->CloseFileHandle(errFile);
     if (!tempDir.empty())
         SG->RemoveTemporaryDir(tempDir.c_str());
 

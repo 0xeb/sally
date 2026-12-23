@@ -479,8 +479,8 @@ public:
     void Dispose(int index);
     virtual void Destructor(int i)
     {
-        if (!Data[i].IsEmpty())
-            Data[i].~CLASS_TYPE();
+        if (!this->Data[i].IsEmpty())
+            this->Data[i].~CLASS_TYPE();
     }
 
     void DestroyMembers()
@@ -528,67 +528,67 @@ private: // blocks access to helpers that would shift items, etc.
 template <class CLASS_TYPE>
 int TIndirectClassArray<CLASS_TYPE>::Add(CLASS_TYPE* c)
 {
-    if (State == etNone)
+    if (this->State == etNone)
     {
-        if (FirstFreeIndex == Count)
+        if (FirstFreeIndex == this->Count)
         {
             TIndirectArray<CLASS_TYPE>::Add(c);
-            if (IsGood())
+            if (this->IsGood())
             {
-                FirstFreeIndex = Count;
-                return Count - 1;
+                FirstFreeIndex = this->Count;
+                return this->Count - 1;
             }
         }
         else
         {
             int ret = FirstFreeIndex;
-            At(FirstFreeIndex) = c;
+            this->At(FirstFreeIndex) = c;
             int i;
-            for (i = FirstFreeIndex + 1; i < Count; i++)
-                if (At(i) == NULL)
+            for (i = FirstFreeIndex + 1; i < this->Count; i++)
+                if (this->At(i) == NULL)
                     break;
             FirstFreeIndex = i;
             return ret;
         }
     }
     else
-        TRACE_E("Incorrect call to array method (State = " << State << ").");
+        TRACE_E("Incorrect call to array method (State = " << this->State << ").");
     return ULONG_MAX;
 }
 
 template <class CLASS_TYPE>
 void TIndirectClassArray<CLASS_TYPE>::Dispose(int index)
 {
-    if (State == etNone)
+    if (this->State == etNone)
     {
-        if (index < 0 || index >= Count)
+        if (index < 0 || index >= this->Count)
         {
-            TRACE_C("Attempt to dispose item out of array range (index = " << index << ", Count = " << Count << ").");
-            Error(etBadDispose);
+            TRACE_C("Attempt to dispose item out of array range (index = " << index << ", Count = " << this->Count << ").");
+            this->Error(etBadDispose);
             return;
         }
-        Destructor(At(index));
-        At(index) = NULL;
-        if (Count == index + 1)
+        Destructor(this->At(index));
+        this->At(index) = NULL;
+        if (this->Count == index + 1)
         {
-            if (--Count > 0)
-                for (int i = Count; 0 < i; i--)
-                    if (At(i - 1) == NULL)
-                        Count--;
+            if (--this->Count > 0)
+                for (int i = this->Count; 0 < i; i--)
+                    if (this->At(i - 1) == NULL)
+                        this->Count--;
                     else
                         break;
 
-            while (IsGood() && Available > Base && Available - Delta >= Count)
-                DestroyArray();
+            while (this->IsGood() && this->Available > this->Base && this->Available - this->Delta >= this->Count)
+                this->DestroyArray();
 
-            if (FirstFreeIndex > Count)
-                FirstFreeIndex = Count;
+            if (FirstFreeIndex > this->Count)
+                FirstFreeIndex = this->Count;
         }
         else if (FirstFreeIndex > index)
             FirstFreeIndex = index;
     }
     else
-        TRACE_E("Incorrect call to array method (State = " << State << ").");
+        TRACE_E("Incorrect call to array method (State = " << this->State << ").");
 }
 
 #endif
@@ -601,66 +601,66 @@ void TIndirectClassArray<CLASS_TYPE>::Dispose(int index)
 template <class CLASS_TYPE>
 void* TClassArray<CLASS_TYPE>::GetFreeArraySpace()
 {
-    if (State == etNone)
+    if (this->State == etNone)
     {
-        if (FirstFreeIndex == Count)
+        if (FirstFreeIndex == this->Count)
         {
-            if (Count == Available)
-                EnlargeArray();
-            if (State == etNone)
+            if (this->Count == this->Available)
+                this->EnlargeArray();
+            if (this->State == etNone)
             {
-                FirstFreeIndex = Count + 1;
-                return Data + Count++;
+                FirstFreeIndex = this->Count + 1;
+                return this->Data + this->Count++;
             }
         }
         else
         {
-            void* ret = Data + FirstFreeIndex;
+            void* ret = this->Data + FirstFreeIndex;
             int i;
-            for (i = FirstFreeIndex + 1; i < Count; i++)
-                if (Data[i].IsEmpty())
+            for (i = FirstFreeIndex + 1; i < this->Count; i++)
+                if (this->Data[i].IsEmpty())
                     break;
             FirstFreeIndex = i;
             return ret;
         }
     }
     else
-        TRACE_E("Incorrect call to array method (State = " << State << ").");
+        TRACE_E("Incorrect call to array method (State = " << this->State << ").");
     return NULL;
 }
 
 template <class CLASS_TYPE>
 void TClassArray<CLASS_TYPE>::Dispose(int index)
 {
-    if (State == etNone)
+    if (this->State == etNone)
     {
-        if (index < 0 || index >= Count)
+        if (index < 0 || index >= this->Count)
         {
-            TRACE_C("Attempt to dispose item out of array range (index = " << index << ", Count = " << Count << ").");
-            Error(etBadDispose);
+            TRACE_C("Attempt to dispose item out of array range (index = " << index << ", Count = " << this->Count << ").");
+            this->Error(etBadDispose);
             return;
         }
         Destructor(index);
-        if (Count == index + 1)
+        if (this->Count == index + 1)
         {
-            if (--Count > 0)
-                for (int i = Count; 0 < i; i--)
-                    if (Data[i - 1].IsEmpty())
-                        Count--;
+            if (--this->Count > 0)
+                for (int i = this->Count; 0 < i; i--)
+                    if (this->Data[i - 1].IsEmpty())
+                        this->Count--;
                     else
                         break;
 
-            while (IsGood() && Available > Base && Available - Delta >= Count)
-                ReduceArray();
+            while (this->IsGood() && this->Available > this->Base && this->Available - this->Delta >= this->Count)
+                this->ReduceArray();
 
-            if (FirstFreeIndex > Count)
-                FirstFreeIndex = Count;
+            if (FirstFreeIndex > this->Count)
+                FirstFreeIndex = this->Count;
         }
         else if (FirstFreeIndex > index)
             FirstFreeIndex = index;
     }
     else
-        TRACE_E("Incorrect call to array method (State = " << State << ").");
+        TRACE_E("Incorrect call to array method (State = " << this->State << ").");
 }
 
 //

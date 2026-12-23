@@ -18,3 +18,5 @@ IDI_BIN ICON "bin.ico"
 IDI_UNKNOWN ICON "unknown.ico"
 IDI_FIND ICON "find.ico"
 IDB_REGEDT BITMAP "regedt.bmp"
+
+#include "stock_icons.rc2" // bundled stock icons (StockIconTable.h)

@@ -1,0 +1,134 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Sprístupní súbory na Vašom Windows Mobile zariadení.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Windows Mobile plugin", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Chyba Windows Mobile pluginu", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Otázka Windows Mobile pluginu", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Nie je možné pripojiť zariadenie.\n\nProsím uistite sa, že ste nainštalovali základný prenášač (napr.: ActiveSync) a či je zariadenie pripojené.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Pripájanie zariadenia, čakajte prosím...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Cesta: %s\nChyba: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "Chcete prerušiť túto operáciu?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Nie je možné dokončiť operáciu kvôli príliš dlhej ceste.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Nie je možné vytvoriť adresár \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "Adresár \"%s\" neexistuje.\n\nChcete ho vytvoriť?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "Názov \"%s\" už bol použitý pre súbor.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "Dátum má neplatný formát.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Nie je možné dokončiť operáciu kvôli príliš dlhému názvu.", "translated": true},
+    "IDS_ERR_FILEINPATH": {"text": "Zadaná cesta obsahuje cestu k súboru. Nie je možné otvoriť tento súbor.", "translated": true},
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "Nie je možné pripojiť zariadenie.\r\n\r\nChcete ukončiť plugin?", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {"text": "Prepáčte, ale tento plugin nie je schopný vytvoriť adresár na disku alebo v archíve.", "translated": true},
+    "IDS_SORRY_CREATEDIR2": {
+      "text": "Prepáčte, ale tento plugin nie je schopný vytvoriť adresár na stanovenom systéme súborov.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR3": {
+      "text": "Prepáčte, ale tento plugin nie je schopný vytvoriť adresár vnútri aktuálne otvorenej jednotky.",
+      "translated": true
+    },
+    "IDS_ERR_INVALIDPATH": {"text": "Zadaná cesta je neplatná.", "translated": true},
+    "IDS_READ": {"text": "Načítať", "translated": true},
+    "IDS_READING": {"text": "Čítanie", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Čítanie štruktúry adresára, čakajte prosím...", "translated": true},
+    "IDS_DELETE": {"text": "Odstrániť", "translated": true},
+    "IDS_DELETING": {"text": "Odstraňujem", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "Adresár \"%s\" nie je prázdny\nChcete ho odstrániť?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "Chcete odstrániť súbor so SYSTÉMOVÝM alebo SKRYTÝM atribútom?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "Chcete odstrániť adresár so SYSTÉMOVÝM alebo SKRYTÝM atribútom?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {
+      "text": "Cieľová cesta neexistuje. Windows Mobile plugin nepodporuje vytvorenie cieľovej cesty.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "Windows Mobile plugin nepodporuje kopírovanie ani presun do iných pluginových systémov súborov.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {"text": "Windows Mobile plugin nepodporuje kopírovanie ani presun do archívov.", "translated": true},
+    "IDS_COPY": {"text": "Kopírovať", "translated": true},
+    "IDS_COPYING": {"text": "Kopírujem", "translated": true},
+    "IDS_MOVE": {"text": "Presunúť", "translated": true},
+    "IDS_MOVING": {"text": "Presúvam", "translated": true},
+    "IDS_TO": {"text": "do", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Nie je možné kopírovať adresár do seba.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Nie je možné kopírovať súbor do seba.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "Chcete prepísať súbor so SYSTÉMOVÝM alebo SKRYTÝM atribútom?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Nie je možné presunúť adresár do seba.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Nie je možné presunúť súbor do seba.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Atribúty", "translated": true},
+    "IDS_CHANGING": {"text": "Mením", "translated": true},
+    "4000": {"text": "Nastaviť aktuálny dátum a čas", "translated": true},
+    "4090": {"text": "Paleta príkazov", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Celkom:", "translated": true, "rect": [7, 35, 28, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDT_OPERATION2": {"text": "", "translated": true},
+        "IDT_FILENAME2": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Súbor:", "translated": true, "rect": [11, 41, 29, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Celkom:", "translated": true, "rect": [11, 56, 29, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Zmena atribútov",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [82, 12, 111, 1]},
+        "IDC_STATIC_2": {"text": "Nastavenie atribútov", "translated": true, "rect": [9, 8, 71, 8]},
+        "IDC_ARCHIVE": {"text": "&Archivovať", "translated": true, "rect": [16, 18, 48, 12]},
+        "IDC_HIDDEN": {"text": "&Skrytý", "translated": true, "rect": [87, 18, 34, 12]},
+        "IDC_READONLY": {"text": "&Len na čítanie", "translated": true, "rect": [16, 30, 59, 12]},
+        "IDC_SYSTEM": {"text": "S&ystémový", "translated": true, "rect": [87, 30, 48, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [89, 58, 104, 1]},
+        "IDC_STATIC_4": {"text": "Zmena dátumu a času", "translated": true, "rect": [9, 54, 78, 8]},
+        "IDC_STATIC_5": {"text": "&Zmenené", "translated": true},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "Vy&tvorené", "translated": true, "rect": [16, 87, 36, 8]},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "&Otvorené", "translated": true},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "Nastaviť akt&uálny", "translated": true, "rect": [121, 118, 70, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [43, 141, 150, 1]},
+        "IDC_STATIC_9": {"text": "Možnosti", "translated": true, "rect": [9, 137, 32, 8]},
+        "IDC_RECURSESUBDIRS": {"text": "&Vrátane podadresárov", "translated": true},
+        "IDC_STATIC_10": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Zrušiť", "translated": true},
+        "IDHELP": {"text": "Nápoveda", "translated": true}
+      }
+    }
+  }
+}

@@ -5,8 +5,5 @@
 
 #include <string>
 
-// RegEdit cannot import strings with embedded line endings. These helpers
-// encode/decode the FTP plug-in's historical |/!/$/\\ persistence format.
-// Dynamic outputs publish only a complete result.
 bool FtpEncodePersistedText(const char* text, std::string& encoded) noexcept;
 bool FtpDecodePersistedText(const char* encoded, std::string& text) noexcept;

@@ -1,0 +1,572 @@
+{
+  "format": "sally-lang/1",
+  "module": "7zip",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1000, "text": "7-Zip"},
+    "IDS_ABOUT": {"id": 1001, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1002, "text": "Create, browse, and extract 7-Zip archives."},
+    "IDS_INSUFFICIENT_MEMORY": {"id": 1003, "text": "Insufficient memory."},
+    "IDS_CANT_LOAD_LIBRARY": {"id": 1004, "text": "Cannot load library %ls."},
+    "IDS_CANT_GET_CRATEOBJECT": {"id": 1005, "text": "Cannot get method CreateObject."},
+    "IDS_CANT_GET_CLASS_OBJECT": {"id": 1006, "text": "Cannot get class object."},
+    "IDS_CANT_OPEN_ARCHIVE": {"id": 1007, "text": "Cannot open archive '%s'."},
+    "IDS_CANT_OPEN_ARCHIVE_PWD": {"id": 1008, "text": "Cannot open archive '%s'.\nThe wrong archive password may have been entered."},
+    "IDS_ERROR": {"id": 1009, "text": "Internal error."},
+    "IDS_PACKING_ARCHIVE": {"id": 1010, "text": "Packing 7-Zip Archive"},
+    "IDS_UNPACKING_ARCHIVE": {"id": 1011, "text": "Unpacking 7-Zip Archive"},
+    "IDS_READING_DIRTREE": {"id": 1012, "text": "Reading directory tree..."},
+    "IDS_CANT_CREATE_ARCHIVE": {"id": 1013, "text": "Cannot create archive."},
+    "IDS_REMOVING": {"id": 1014, "text": "Removing..."},
+    "IDS_TESTARCHIVE": {"id": 1015, "text": "Test Archive"},
+    "IDS_TESTARCHIVECORRUPTED": {"id": 1017, "text": "Archive '%s' is corrupted."},
+    "IDS_TESTARCHIVEOK": {"id": 1018, "text": "Archive '%s' is OK."},
+    "IDS_TESTING_ARCHIVE": {"id": 1019, "text": "Testing 7-Zip Archive"},
+    "IDS_INCORRECTPASSWORD": {"id": 1020, "text": "Incorrect password"},
+    "IDS_INCORRECTPASSWORDBODY": {
+      "id": 1021,
+      "text": "The password is incorrect. Please retype the password. Letters in password must\nbe typed using the correct case. Make sure that CapsLock is not accidentally on."
+    },
+    "IDS_PASSWORDSNOTMATCH": {"id": 1022, "text": "The passwords you typed do not match."},
+    "IDS_EMPTYPASSWORD": {"id": 1023, "text": "Password should be at least one character long."},
+    "IDS_UPDATE_NOT_SUPPORTED": {"id": 1024, "text": "Update operations are not supported for this archive."},
+    "IDS_CANT_MOVE_TMPARCHIVE": {"id": 1025, "text": "Cannot move temporary archive '%s'."},
+    "IDS_CANT_DELETE_TMPARCHIVE": {"id": 1026, "text": "Cannot delete temporary archive '%s'."},
+    "IDS_7Z_UPDATE_ERROR": {
+      "id": 1027,
+      "text": "An error occured when updating archive.\n\nThis is not a fault of Sally 7zip plugin. The problem is in 7za.dll,\nso please do NOT send us bugreports, we know about this problem."
+    },
+    "IDS_7Z_SOLID_DELETE_UNSUP": {"id": 1028, "text": "Deleting files from solid archives is not supported."},
+    "IDS_CANT_UPDATE_ARCHIVE": {"id": 1029, "text": "Cannot update archive '%s'."},
+    "IDS_CANT_CREATE_TMPFILE": {"id": 1030, "text": "Cannot create temporary file."},
+    "IDS_ARCHIVE_CHANGED": {"id": 1031, "text": "Archive file '%s' has changed. Archive will be reopened in panel."},
+    "IDS_DELETE_ERROR": {"id": 1032, "text": "Delete Error"},
+    "IDS_ADD_FILES_TO_ARCHIVE": {"id": 1033, "text": "Add Files To Archive"},
+    "IDS_CREATE_NEW_ARCHIVE": {"id": 1034, "text": "Create New Archive"},
+    "IDS_REMOVING_FILES": {"id": 1035, "text": "Removing files..."},
+    "IDS_READING_ARCHIVEITEMS": {"id": 1036, "text": "Reading archive items..."},
+    "IDS_UNPACKING": {"id": 1037, "text": "Unpacking..."},
+    "IDS_PACKING": {"id": 1038, "text": "Packing..."},
+    "IDS_UPDATING_ARCHIVE": {"id": 1039, "text": "Updating 7-Zip Archive"},
+    "IDS_CANCELING_OPERATION": {"id": 1040, "text": "Canceling operation, please wait..."},
+    "IDS_UNSUPPORTED_METHOD": {"id": 1041, "text": "Unsupported method."},
+    "IDS_CRC_FAILED": {"id": 1042, "text": "CRC failed."},
+    "IDS_UNKNOWN_ERROR": {"id": 1043, "text": "Unknown error."},
+    "IDS_DATA_ERROR": {"id": 1044, "text": "Data error occured when unpacking file '%s'."},
+    "IDS_DATA_ERROR_PWD": {"id": 1045, "text": "Data error occured when unpacking file '%s'.\nThe wrong password may have been entered."},
+    "IDS_BTN_DELETE": {"id": 1046, "text": "&Delete"},
+    "IDS_BTN_DELETE_ALL": {"id": 1047, "text": "De&lete all"},
+    "IDS_BTN_KEEP": {"id": 1048, "text": "&Keep"},
+    "IDS_BTN_KEEP_ALL": {"id": 1049, "text": "K&eep all"},
+    "IDS_ERROR_PROCESSING_FILE": {"id": 1050, "text": "Error processing file '%s'.\n\nDo you want to delete or keep this file?"},
+    "IDS_ERROR_PROCESSING_FILE_PWD": {
+      "id": 1051,
+      "text": "Error processing file '%s'.\nThe wrong password may have been entered.\n\nDo you want to delete or keep this file?"
+    },
+    "IDS_OVERWRITE_FILE": {"id": 1052, "text": "Overwrite File"},
+    "IDS_UPDATING": {"id": 1053, "text": "Updating..."},
+    "IDS_READONLY_ARCHIVE": {"id": 1054, "text": "The archive file is read only. Please clear the read only attribute first."},
+    "IDS_CANT_REMOVE_DIRECTORY": {"id": 1055, "text": "Cannot remove directory '%s'"},
+    "IDS_CANT_READ": {"id": 1056, "text": "Error reading input file."},
+    "IDS_CANT_READ_ARCHIVE": {"id": 1057, "text": "Error reading from the archive file."},
+    "IDS_CANT_WRITE": {"id": 1058, "text": "{!}Could not write %d byte{|1|s}."},
+    "IDS_STORE": {"id": 1060, "text": "Store"},
+    "IDS_FASTEST": {"id": 1061, "text": "Fastest"},
+    "IDS_FAST": {"id": 1062, "text": "Fast"},
+    "IDS_NORMAL": {"id": 1063, "text": "Normal"},
+    "IDS_MAXIMUM": {"id": 1064, "text": "Maximum"},
+    "IDS_ULTRA": {"id": 1065, "text": "Ultra"},
+    "IDS_METHOD_LZMA2": {"id": 1069, "text": "LZMA2"},
+    "IDS_METHOD_LZMA": {"id": 1070, "text": "LZMA"},
+    "IDS_METHOD_PPMD": {"id": 1071, "text": "PPMd"},
+    "IDS_PACK_UPDATE_ERROR": {"id": 1072, "text": "An error occured while packing/updating the archive."},
+    "IDS_UNPACK_ERROR": {"id": 1073, "text": "An error occured while unpacking the archive."},
+    "IDS_TEST_ERROR": {"id": 1074, "text": "An error occured while testing the archive."},
+    "IDS_UNSUPPORTED_ARCHIVE": {"id": 1075, "text": "Unsupported or unrecognized archive type.\nThe archive file may have been heavily damaged."},
+    "IDS_7Z_FATAL_ERROR": {"id": 1076, "text": "The archive was not created due to fatal error."},
+    "IDS_7Z_UPDATE_UNKNOWN_ERROR": {"id": 1077, "text": "The archive was not updated due to unknown error %x."},
+    "IDS_7Z_CREATE_UNKNOWN_ERROR": {"id": 1079, "text": "The archive was not created due to unknown error %x."},
+    "IDS_LISTINFO_PAKEDSIZE": {"id": 1080, "text": "Packed"},
+    "IDS_LISTINFO_PAKEDSIZE_DESC": {"id": 1081, "text": "Packed size of file"},
+    "IDS_LISTINFO_METHOD": {"id": 1082, "text": "Method"},
+    "IDS_LISTINFO_METHOD_DESC": {"id": 1083, "text": "Compression method"},
+    "IDS_TESTING_ARCHIVE_NAME": {"id": 1084, "text": "Testing archive '%s'..."},
+    "IDS_BTN_RETRY": {"id": 1090, "text": "Retry"},
+    "IDS_BTN_ABORT": {"id": 1091, "text": "Abort"},
+    "IDS_ARCLOCK_ERROR": {"id": 1095, "text": "Archive Lock Error"},
+    "IDS_ERRADDFILE_TOOLONG": {
+      "id": 1096,
+      "text": "Cannot add 1 or more files to the list. The total path is too long.\nSome directories or files may be missing in the archive listing."
+    },
+    "IDS_ERRADDDIR_TOOLONG": {
+      "id": 1097,
+      "text": "Cannot add 1 or more directories to the list. The total path is too long.\nSome directories or files may be missing in the archive listing."
+    },
+    "IDS_NAMEISTOOLONG": {"id": 1098, "text": "Name \"%s\" with full path is too long.\n\nPath: %s"},
+    "IDS_ACTION_PALETTE": {"id": 12500, "text": "Command palette"},
+    "IDS_ACTION_CONFIGURE": {"id": 12501, "text": "C&onfigure..."}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "id": 1200,
+      "rect": [23, 38, 220, 200],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "7-Zip Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 1300,
+          "class": "Static",
+          "text": "Panel settings",
+          "rect": [5, 6, 49, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 1301,
+          "class": "Static",
+          "text": "",
+          "rect": [56, 10, 161, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SHOWEXTENDEDOPTIONS",
+          "id": 1201,
+          "class": "Button",
+          "text": "Display dialog box with extended &options before packing",
+          "rect": [10, 19, 202, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_EXTENDEDLISTINFO",
+          "id": 1202,
+          "class": "Button",
+          "text": "Show extended &info when listing archive",
+          "rect": [10, 31, 148, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_LISTINFOPACKEDSIZE",
+          "id": 1203,
+          "class": "Button",
+          "text": "Packed",
+          "rect": [26, 43, 60, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_LISTINFOMETHOD",
+          "id": 1204,
+          "class": "Button",
+          "text": "Method",
+          "rect": [26, 55, 38, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 1302,
+          "class": "Static",
+          "text": "Default compression parameters",
+          "rect": [5, 70, 111, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 1303,
+          "class": "Static",
+          "text": "",
+          "rect": [118, 74, 99, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 1304,
+          "class": "Static",
+          "text": "Compression &level:",
+          "rect": [10, 85, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_COMPRESS_LEVEL",
+          "id": 1205,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [88, 83, 86, 85],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 1305,
+          "class": "Static",
+          "text": "Compression &method:",
+          "rect": [10, 103, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_COMPRESS_METHOD",
+          "id": 1206,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [88, 101, 86, 41],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 1306,
+          "class": "Static",
+          "text": "&Dictionary size:",
+          "rect": [10, 121, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_DICT_SIZE",
+          "id": 1207,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [88, 119, 86, 114],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 1307,
+          "class": "Static",
+          "text": "&Word size:",
+          "rect": [10, 139, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_WORD_SIZE",
+          "id": 1208,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [88, 137, 86, 104],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_CFG_SOLID_ARCHIVE",
+          "id": 1209,
+          "class": "Button",
+          "text": "Create &solid archive",
+          "rect": [10, 155, 78, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 1308,
+          "class": "Static",
+          "text": "",
+          "rect": [3, 175, 214, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [53, 181, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [108, 181, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [163, 181, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_NEWARCHIVE": {
+      "id": 1201,
+      "rect": [27, 37, 290, 224],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Create New Archive",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 1300,
+          "class": "Static",
+          "text": "Archive:",
+          "rect": [16, 7, 30, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_NA_ARCHIVE",
+          "id": 1210,
+          "class": "Static",
+          "text": "",
+          "rect": [48, 7, 233, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 1301,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 21, 274, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NA_ENCRYPTFILES",
+          "id": 1211,
+          "class": "Button",
+          "text": "&Encrypt files",
+          "rect": [16, 28, 53, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NA_PASSWORD_TXT",
+          "id": 1215,
+          "class": "Static",
+          "text": "&Password:",
+          "rect": [105, 29, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_NA_PASSWORD",
+          "id": 1212,
+          "class": "Edit",
+          "text": "",
+          "rect": [172, 27, 78, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_NA_CONFIRMPASSWORD_TXT",
+          "id": 1216,
+          "class": "Static",
+          "text": "Confirm p&assword:",
+          "rect": [105, 46, 65, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_NA_CONFIRMPASSWORD",
+          "id": 1213,
+          "class": "Edit",
+          "text": "",
+          "rect": [172, 44, 78, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 1302,
+          "class": "Static",
+          "text": "Compression parameters",
+          "rect": [8, 67, 85, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 1303,
+          "class": "Static",
+          "text": "",
+          "rect": [95, 71, 187, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 1304,
+          "class": "Static",
+          "text": "Compression &level:",
+          "rect": [16, 85, 65, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_COMPRESS_LEVEL",
+          "id": 1205,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [105, 83, 86, 85],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 1305,
+          "class": "Static",
+          "text": "Compression &method:",
+          "rect": [16, 103, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_COMPRESS_METHOD",
+          "id": 1206,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [105, 101, 86, 41],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 1306,
+          "class": "Static",
+          "text": "Di&ctionary size:",
+          "rect": [16, 121, 54, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_DICT_SIZE",
+          "id": 1207,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [105, 119, 86, 114],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 1307,
+          "class": "Static",
+          "text": "&Word size:",
+          "rect": [16, 139, 38, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CFG_WORD_SIZE",
+          "id": 1208,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [105, 137, 86, 104],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_CFG_SOLID_ARCHIVE",
+          "id": 1209,
+          "class": "Button",
+          "text": "Create &solid archive",
+          "rect": [16, 159, 78, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 1308,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 181, 274, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NA_NOTAGAIN",
+          "id": 1214,
+          "class": "Button",
+          "text": "&Don't show this dialog box again (you can change it later in config dialog)",
+          "rect": [16, 187, 260, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SHOW_CONFIG",
+          "id": 1217,
+          "class": "Button",
+          "text": "C&onfigure...",
+          "rect": [10, 204, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [120, 204, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [175, 204, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [230, 204, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_ENTERPASSWORD": {
+      "id": 1202,
+      "rect": [6, 15, 257, 87],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Enter 7-Zip password",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_LOCK_ICON",
+          "id": 1224,
+          "class": "Static",
+          "text": "",
+          "rect": [16, 12, 20, 20],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_ICON"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 1300,
+          "class": "Static",
+          "text": "This file is encrypted. Please enter password for decryption.",
+          "rect": [48, 12, 204, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 1302,
+          "class": "Static",
+          "text": "Password:",
+          "rect": [48, 40, 37, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PASSWORD",
+          "id": 1220,
+          "class": "Edit",
+          "text": "",
+          "rect": [88, 38, 151, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_PASSWORD", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [132, 63, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [192, 63, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

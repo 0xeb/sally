@@ -211,6 +211,21 @@ C__Trace& GetTrace()
         .SendMessageToServer(__mtError)                                      \
         .RestoreLastError()
 
+// the tracer's lock for a block
+class CTraceLock
+{
+public:
+    explicit CTraceLock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
+    ~CTraceLock() { LeaveCriticalSection(&Section); }
+    CTraceLock(const CTraceLock&) = delete;
+    CTraceLock& operator=(const CTraceLock&) = delete;
+
+private:
+    CRITICAL_SECTION& Section;
+};
+
+static DWORD TracedProcessId() { return GetCurrentProcessId(); }
+
 #ifdef MULTITHREADED_TRACE_ENABLE
 
 //*****************************************************************************
@@ -393,6 +408,14 @@ C__TraceThreadCache::GetUniqueThreadId(DWORD tid)
         return -1; // not found -> this should not happen
 }
 
+// the handle kept for the thread's end, or closed
+static void AddTracedThread(HANDLE handle, DWORD tid)
+{
+    const CTraceLock lock(GetTrace().CriticalSection);
+    if (!GetTrace().ThreadCache.Add(handle, tid))
+        CloseHandle(handle);
+}
+
 //*****************************************************************************
 //
 // __TRACECreateThread
@@ -413,10 +436,7 @@ HANDLE __TRACECreateThread(LPSECURITY_ATTRIBUTES lpThreadAttributes,
         if (DuplicateHandle(GetCurrentProcess(), ret, GetCurrentProcess(),
                             &handle, 0, FALSE, DUPLICATE_SAME_ACCESS))
         {
-            EnterCriticalSection(&GetTrace().CriticalSection);
-            if (!GetTrace().ThreadCache.Add(handle, tid))
-                CloseHandle(handle);
-            LeaveCriticalSection(&GetTrace().CriticalSection);
+            AddTracedThread(handle, tid);
         }
         if ((dwCreationFlags & CREATE_SUSPENDED) == 0)
             ResumeThread(ret);
@@ -445,10 +465,7 @@ uintptr_t __TRACE_beginthreadex(void* security, unsigned stack_size,
         if (DuplicateHandle(GetCurrentProcess(), (HANDLE)ret, GetCurrentProcess(),
                             &handle, 0, FALSE, DUPLICATE_SAME_ACCESS))
         {
-            EnterCriticalSection(&GetTrace().CriticalSection);
-            if (!GetTrace().ThreadCache.Add(handle, tid))
-                CloseHandle(handle);
-            LeaveCriticalSection(&GetTrace().CriticalSection);
+            AddTracedThread(handle, tid);
             if ((initflag & CREATE_SUSPENDED) == 0)
                 ResumeThread((HANDLE)ret);
         }
@@ -543,8 +560,20 @@ bool IsTraceAlive()
 C__Trace::~C__Trace()
 {
     s_TraceAlive = false;
-    Disconnect();
-    DeleteCriticalSection(&CriticalSection);
+    // At the process's exit: a thread that ended inside a trace (the macros take the lock before the message is
+    // streamed) left the lock owned, and waiting for it would hold the exit forever (seen in the private gate). A live
+    // tracer gets two seconds to finish; otherwise the system closes the pipe and the file with the process.
+    for (int attempt = 0; attempt < 200; attempt++)
+    {
+        if (TryEnterCriticalSection(&CriticalSection))
+        {
+            LeaveCriticalSection(&CriticalSection);
+            Disconnect();
+            DeleteCriticalSection(&CriticalSection);
+            return;
+        }
+        Sleep(10);
+    }
 }
 
 BOOL C__Trace::Connect(BOOL onUserRequest)
@@ -562,7 +591,10 @@ BOOL C__Trace::Connect(BOOL onUserRequest)
             {
                 if (!tmpDir.empty() && tmpDir.back() != L'\\')
                     tmpDir += L'\\';
-                const std::wstring stem = tmpDir + L"altap_traces";
+                // The process id first: a search from 1 cost every Debug process one failed create per earlier log
+                // (20,000 after months of runs: seconds each, and parallel processes raced over the same
+                // names), now only its own reused id's.
+                const std::wstring stem = tmpDir + L"altap_traces_" + std::to_wstring(TracedProcessId());
 
                 unsigned long long num = 1;
                 while (1)
@@ -666,7 +698,7 @@ BOOL C__Trace::Connect(BOOL onUserRequest)
                                 int expectedServerVer = TRACE_CLIENT_VERSION;
                                 C__ClientServerInitData* initData = (C__ClientServerInitData*)mapAddress;
                                 initData->Version = expectedServerVer - 1;               // try oldest connection method first
-                                initData->ClientOrServerProcessId = GetCurrentProcessId();
+                                initData->ClientOrServerProcessId = TracedProcessId();
                                 initData->HReadOrWritePipe = HReadPipe;
                                 initData->HPipeSemaphore = HPipeSemaphore;
 
@@ -732,7 +764,7 @@ BOOL C__Trace::Connect(BOOL onUserRequest)
                                                                         0, FALSE, DUPLICATE_SAME_ACCESS))
                                                     {
                                                         initData->Version = 3;                                   // write result -> 3 = succeeded, we have handles
-                                                        initData->ClientOrServerProcessId = GetCurrentProcessId(); // here it is client PID
+                                                        initData->ClientOrServerProcessId = TracedProcessId(); // here it is client PID
                                                     }
                                                     else
                                                     {
@@ -946,25 +978,23 @@ BOOL C__Trace::SendIgnoreAutoClear(BOOL ignore)
 
 void C__Trace::SetProcessName(const char* name)
 {
-    EnterCriticalSection(&CriticalSection);
+    const CTraceLock lock(CriticalSection);
     DWORD storedLastError = GetLastError();
     SendSetNameMessageToServer(name, NULL, __mtSetProcessName);
     SetLastError(storedLastError);
-    LeaveCriticalSection(&CriticalSection);
 }
 
 void C__Trace::SetProcessNameW(const WCHAR* name)
 {
-    EnterCriticalSection(&CriticalSection);
+    const CTraceLock lock(CriticalSection);
     DWORD storedLastError = GetLastError();
     SendSetNameMessageToServer(NULL, name, __mtSetProcessNameW);
     SetLastError(storedLastError);
-    LeaveCriticalSection(&CriticalSection);
 }
 
 void C__Trace::SetThreadName(const char* name)
 {
-    EnterCriticalSection(&CriticalSection);
+    const CTraceLock lock(CriticalSection);
     DWORD storedLastError = GetLastError();
 #ifdef MULTITHREADED_TRACE_ENABLE
     if (ThreadCache.GetUniqueThreadId(GetCurrentThreadId()) != -1) // only with assigned UID, otherwise all "unknown" would be named with this name at once
@@ -973,12 +1003,11 @@ void C__Trace::SetThreadName(const char* name)
     SendSetNameMessageToServer(name, NULL, __mtSetThreadName);
 #endif // MULTITHREADED_TRACE_ENABLE
     SetLastError(storedLastError);
-    LeaveCriticalSection(&CriticalSection);
 }
 
 void C__Trace::SetThreadNameW(const WCHAR* name)
 {
-    EnterCriticalSection(&CriticalSection);
+    const CTraceLock lock(CriticalSection);
     DWORD storedLastError = GetLastError();
 #ifdef MULTITHREADED_TRACE_ENABLE
     if (ThreadCache.GetUniqueThreadId(GetCurrentThreadId()) != -1) // only with assigned UID, otherwise all "unknown" would be named with this name at once
@@ -987,7 +1016,6 @@ void C__Trace::SetThreadNameW(const WCHAR* name)
     SendSetNameMessageToServer(NULL, name, __mtSetThreadNameW);
 #endif // MULTITHREADED_TRACE_ENABLE
     SetLastError(storedLastError);
-    LeaveCriticalSection(&CriticalSection);
 }
 
 C__Trace&

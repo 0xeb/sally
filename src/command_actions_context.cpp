@@ -84,9 +84,6 @@ LRESULT CALLBACK TextComposition(HWND window, UINT message, WPARAM command, LPAR
     const bool focusChange = message == WM_SETFOCUS || message == WM_KILLFOCUS;
     const auto root = GetAncestor(window, GA_ROOT);
     const bool selectionWrite = message == EM_SETSEL || message == CB_SETEDITSEL;
-    // Native combo edits select/deselect text synchronously inside focus
-    // notifications. Those expected transfers belong to palette presentation;
-    // a separate selection write, including background ABA, still revokes intent.
     const bool presentationSelection = selectionWrite && NativeFocusTransferRoot == root;
     const bool textWrite = TextWindow(window) && !presentationSelection &&
         (message == WM_SETTEXT || selectionWrite || message == EM_REPLACESEL || message == CB_SETCURSEL);
@@ -104,8 +101,6 @@ LRESULT CALLBACK TextComposition(HWND window, UINT message, WPARAM command, LPAR
                 RemovePropW(root, FocusEpochProperty);
         }
     }
-    // CWindow detaches and restores its original procedure during WM_DESTROY.
-    // Remove our outer hook first so that restoration sees the CWindow procedure.
     if (message == WM_DESTROY || message == WM_NCDESTROY) RemoveWindowSubclass(window, TextComposition, id);
     NativeFocusTransfer transfer(root, focusChange);
     return DefSubclassProc(window, message, command, parameter);
@@ -288,7 +283,7 @@ struct NativeActionContext::Impl : std::enable_shared_from_this<Impl>
         auto current = Capture();
         current.Source = origin.Source;
         current.InputModifiers = origin.InputModifiers;
-        current.ContinuationTarget = origin.ContinuationTarget; // peer validation belongs to its owner, not this UI thread
+        current.ContinuationTarget = origin.ContinuationTarget;
         return current.Endpoint && current == origin;
     }
     struct Invocation
@@ -369,8 +364,6 @@ struct NativeActionContext::Impl : std::enable_shared_from_this<Impl>
         }
         if (chosen.Id.empty()) return true;
         if (std::none_of(items.begin(), items.end(), [&](const NativePaletteItem& item) { return item.Search.Id == chosen.Id; })) return false;
-        // Effects run after the modal has closed, against the original exact
-        // focus/context and semantic fields. Presentation never recaptures intent.
         PaletteOpening.reset();
         if (GetPropW(Window, PaletteFocusProperty) == this) RemovePropW(Window, PaletteFocusProperty);
         if (chosen.EditShortcut)
@@ -392,9 +385,9 @@ struct NativeActionContext::Impl : std::enable_shared_from_this<Impl>
             })) return true;
             CancelEditor(); return false;
         }
-        PaletteShowing = false; // only the chosen post-modal identity may execute now
+        PaletteShowing = false;
         auto source = opening; source.Source = ActionSource::Palette;
-        source.InputModifiers = 0; // the palette-opening gesture is not a modifier of the chosen operation
+        source.InputModifiers = 0;
         const auto result = Invoke(chosen.Id, source);
         if (result != DispatchResult::Executed) return false;
         PaletteRecents.erase(std::remove(PaletteRecents.begin(), PaletteRecents.end(), chosen.Id), PaletteRecents.end());
@@ -497,7 +490,7 @@ struct NativeActionContext::Impl : std::enable_shared_from_this<Impl>
         if (!Alive() || !menu.GetItemInfo(position, TRUE, &item) || item.SubMenu || !(item.Type & MENU_TYPE_STRING) ||
             (item.Type & MENU_TYPE_OWNERDRAW)) return;
         const auto availability = Query(action, origin);
-        if (!Alive()) return; // a reentrant Query may stop and delete the public context
+        if (!Alive()) return;
         menu.EnableItem(position, TRUE, availability.Enabled && (!preserveProviderState || !(item.State & MENU_STATE_GRAYED)));
         if (!preserveProviderState) menu.CheckItem(position, TRUE, availability.Checked);
         std::wstring text(item.StringLen + 1, L'\0');
@@ -558,7 +551,7 @@ struct NativeActionContext::Impl : std::enable_shared_from_this<Impl>
         if (parameter && !IsChild(Window, reinterpret_cast<HWND>(parameter))) return scoped;
         const auto menu = source == ActionSource::Menu && !parameter ? CurrentMenu() : nullptr;
         if (scoped && (!menu || !menu->Chosen)) return true;
-        if (menu && !menu->Chosen) return true; // unrelated commands cannot run through a protected menu loop
+        if (menu && !menu->Chosen) return true;
         auto origin = menu ? menu->Source : Capture();
         origin.Source = source;
         std::uint64_t token = 0;
@@ -678,15 +671,11 @@ bool NativeActionContext::RouteCommand(WPARAM command, LPARAM parameter)
         return false;
     }
     if (HIWORD(command) > 1) return false;
-    // Dynamic ordinal IDs are transport-only. Only the captured native menu
-    // queue or direct identity invocation may execute their definitions.
     if (state->ScopedMenuCommand(LOWORD(command))) return true;
     const auto found = state->Commands.find(LOWORD(command));
     if (found == state->Commands.end()) return false;
     if (!state->Alive()) return true;
     if (parameter && !IsChild(state->Window, reinterpret_cast<HWND>(parameter))) return false;
-    // Real menu choices arrive through the captured queue, then the checked
-    // adapter's Forward branch above. Pumped legacy WM_COMMAND cannot bypass it.
     if (state->CurrentMenu()) return true;
     auto origin = state->Capture();
     origin.Source = parameter ? ActionSource::Toolbar : ActionSource::Menu;
@@ -765,7 +754,6 @@ bool NativeActionContext::ReplaceMenuCommands(unsigned first, unsigned lastExclu
     }
     if (!existing)
     {
-        // Never steal a static adapter's existing transport ID.
         const auto found = commands.lower_bound(first);
         if (found != commands.end() && found->first < lastExclusive) return false;
         ranges.emplace_back(first, lastExclusive);
@@ -813,8 +801,6 @@ std::shared_ptr<void> HoldContextActionMenu(HWND window)
     if (!raw || !raw->Alive()) return {};
     const auto state = raw->shared_from_this();
     auto frame = std::make_shared<NativeActionContext::Impl::MenuFrame>(state);
-    // Drop expired weak owners before adding a live top frame; otherwise each
-    // ordinary open/close cycle would retain a make_shared allocation until exit.
     state->Menus.erase(std::remove_if(state->Menus.begin(), state->Menus.end(),
         [](const auto& menu) { return menu.expired(); }), state->Menus.end());
     state->Menus.emplace_back(frame);
@@ -827,7 +813,7 @@ void InvalidateContextActionSource(HWND window, bool semantic, bool focused)
     const auto raw = static_cast<NativeActionContext::Impl*>(GetPropW(window, ContextProperty));
     if (!raw || !raw->Alive()) return;
     const auto state = raw->shared_from_this();
-    if (focused) state->CancelEditor(); // a newer explicit return to the source owns focus
+    if (focused) state->CancelEditor();
     if (semantic) state->InputStamp->store(Cookie(), std::memory_order_release);
     state->Dispatcher->Invalidate(state->Endpoint.Endpoint);
 }

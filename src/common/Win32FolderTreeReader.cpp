@@ -34,8 +34,6 @@ DWORD ResolvedDirectory(IPathService& paths, const std::wstring& path, std::wstr
     if (casePolicy)
     {
         *casePolicy = ChildNameCasePolicy::Unknown;
-        // FileCaseSensitiveInfo (23) is hidden by the legacy NTDDI target.
-        // Query opportunistically; old systems report unsupported at runtime.
         FILE_CASE_SENSITIVE_INFO info{};
         if (GetFileInformationByHandleEx(handle.Value, static_cast<FILE_INFO_BY_HANDLE_CLASS>(23), &info, sizeof(info)))
             *casePolicy = (info.Flags & FILE_CS_FLAG_CASE_SENSITIVE_DIR) ? ChildNameCasePolicy::Sensitive : ChildNameCasePolicy::Insensitive;
@@ -64,8 +62,6 @@ DWORD ResolvedDirectory(IPathService& paths, const std::wstring& path, std::wstr
     return ERROR_SUCCESS;
 }
 
-// Reparse substitute names are a Win32/NT protocol. Keep their decoding here;
-// semantic tree paths remain ordinary, dynamically owned UTF-16 drive paths.
 std::wstring TargetRoot(const std::wstring& path)
 {
     if (IsLocalSyntax(path)) return path.substr(0, 3);
@@ -107,7 +103,7 @@ DWORD ReparseTarget(HANDLE handle, std::wstring& target, bool& relative)
         return GetLastError();
     if (returned < 8) return ERROR_INVALID_REPARSE_DATA;
     DWORD tag = 0; memcpy(&tag, bytes.data(), sizeof(tag));
-    if (tag != IO_REPARSE_TAG_MOUNT_POINT && tag != IO_REPARSE_TAG_SYMLINK) return ERROR_SUCCESS; // cloud/other provider
+    if (tag != IO_REPARSE_TAG_MOUNT_POINT && tag != IO_REPARSE_TAG_SYMLINK) return ERROR_SUCCESS;
     const size_t prefix = tag == IO_REPARSE_TAG_MOUNT_POINT ? 16 : 20;
     if (returned < prefix) return ERROR_INVALID_REPARSE_DATA;
     const auto* words = reinterpret_cast<const WORD*>(bytes.data());
@@ -124,7 +120,7 @@ DWORD ValidateTargets(IPathService& paths, const std::wstring& input, const std:
     bool& unavailable, std::set<std::wstring>& visiting)
 {
     const auto path = NormalizeTarget(input), root = TargetRoot(path);
-    if (root.empty()) return ERROR_NOT_SUPPORTED; // never probe UNC/network substitutes
+    if (root.empty()) return ERROR_NOT_SUPPORTED;
     const auto kind = GetDriveTypeW(root.c_str());
     if (kind == DRIVE_REMOTE) return ERROR_NOT_SUPPORTED;
     if (kind == DRIVE_NO_ROOT_DIR) { unavailable = true; return ERROR_PATH_NOT_FOUND; }
@@ -135,7 +131,7 @@ DWORD ValidateTargets(IPathService& paths, const std::wstring& input, const std:
         if (cancelled.load()) return ERROR_CANCELLED;
         const auto candidate = path.substr(0, end);
         std::wstring io;
-        if (root.size() > 3) io = candidate; // decoded local volume-GUID protocol
+        if (root.size() > 3) io = candidate;
         else
         {
             const auto prepared = paths.PrepareForIo(candidate.c_str(), io);
@@ -202,8 +198,6 @@ public:
             return result;
         }
         if (LocalOnly && !IsLocalTreeLocation(resolved)) { result.Error = ERROR_NOT_SUPPORTED; return result; }
-        // Resolve the lexical ancestors too: a junction to an ancestor must not
-        // grow the tree forever, even when selected through several link aliases.
         for (auto parent = LocalOnly ? Parent(request.Path) : std::wstring(); !parent.empty() && parent != request.Path; parent = Parent(parent))
         {
             if (cancelled.load()) { result.Cancelled = true; return result; }
@@ -248,7 +242,6 @@ bool IsLocalTreeLocation(const std::wstring& path)
     const auto root = Root(path);
     if (root.empty()) return false;
     const auto kind = GetDriveTypeW(root.c_str());
-    // An unplugged local drive still has a representable tree location.
     return kind != DRIVE_REMOTE;
 }
 
@@ -264,4 +257,4 @@ std::shared_ptr<DirectoryReader> MakeWin32PanelReader()
     return std::make_shared<Win32TreeReader>(gFileEnumerator ? *gFileEnumerator : *GetWin32FileEnumerator(), *gPathService, false);
 }
 
-} // namespace sally::tree
+}

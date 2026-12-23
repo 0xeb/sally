@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/IModuleLoader.h"
+
 #ifdef _WMA_SUPPORT_
 
 #include "..\parser.h"
@@ -33,7 +35,7 @@ public:
     {
         CloseFile();
         if (module)
-            FreeLibrary(module);
+            gModuleLoader->Free(module);
     }
 
     virtual CParserResultEnum OpenFile(const wchar_t* fileName);

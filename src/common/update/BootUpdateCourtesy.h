@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
@@ -17,7 +18,6 @@ public:
     virtual BootCourtesy Evaluate() = 0;
 };
 
-// The Win32 adapter owns the cross-process lock for this evaluation only.
 class IBootCourtesyStorage
 {
 public:
@@ -32,5 +32,5 @@ public:
 BootCourtesy EvaluateBootCourtesy(IBootCourtesyStorage& storage, ISecureRandom& random);
 IBootUpdateCourtesy& Win32BootUpdateCourtesy();
 void InitializeBootUpdateCourtesy();
-} // namespace Sally::Update
+}
 #endif

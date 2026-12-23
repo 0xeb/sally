@@ -605,7 +605,7 @@ DWORD GetVolumeListing(VolumeListing<CHAR>& listing)
     else
     {
         // old approach using GetLogicalDrives()
-        DWORD drives = GetLogicalDrives();
+        DWORD drives = gFileSystem->QueryLogicalDrives();
         CHAR root[4];
         String<CHAR>::StrCpy(root, CVolume<CHAR>::STRING_ROOT);
 

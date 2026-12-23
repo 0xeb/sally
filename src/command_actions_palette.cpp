@@ -5,6 +5,7 @@
 #include "command_actions_palette.h"
 #include "darkmode.h"
 #include "common/DialogFont.h"
+#include "common/ui/CommandPaletteLayout.h"
 #include "common/commands/CompositionChordGuard.h"
 #include "common/commands/CompositionNativeInput.h"
 #include "common/unicode/helpers.h"
@@ -15,7 +16,8 @@ namespace sally::commands
 {
 namespace
 {
-enum { SearchLabel = 14520, SearchEdit, ResultsList, AvailableOnly, StatusText, EditShortcut };
+enum { SearchLabel = ui::PaletteSearchLabel, SearchEdit = ui::PaletteSearch, ResultsList = ui::PaletteResults,
+       AvailableOnly = ui::PaletteAvailable, StatusText = ui::PaletteStatus, EditShortcut = ui::PaletteEdit };
 struct Palette
 {
     const std::vector<NativePaletteItem>& Items;
@@ -91,27 +93,12 @@ struct Palette
     {
         RECT bounds{};
         GetClientRect(Window, &bounds);
-        const int pad = Scale(16), width = bounds.right - 2 * pad, bottom = bounds.bottom - pad;
-        const int button = Scale(102), row = Scale(28);
-        // Finish all geometry changes before repainting overlapping old/new bounds.
         auto move = [&](int id, int x, int y, int w, int h) { MoveWindow(Control(id), x, y, (std::max)(1, w), (std::max)(1, h), FALSE); };
-        move(SearchLabel, pad, pad, width, Scale(20));
-        move(SearchEdit, pad, pad + Scale(24), width, Scale(30));
-        move(AvailableOnly, pad, pad + Scale(62), width, Scale(25));
-        const int top = pad + Scale(96), listBottom = bottom - Scale(128);
-        move(ResultsList, pad, top, width, listBottom - top);
-        move(StatusText, pad, listBottom + Scale(10), width, Scale(80));
-        move(EditShortcut, pad, bottom - row, (std::min<int>)(Scale(240), bounds.right - 2 * pad - 2 * button - Scale(24)), row);
-        move(IDOK, bounds.right - pad - 2 * button - Scale(8), bottom - row, button, row);
-        move(IDCANCEL, bounds.right - pad - button, bottom - row, button, row);
+        const auto scale = [this](int value) { return Scale(value); };
+        ui::PlacePaletteControls(bounds.right, bounds.bottom, scale, move);
         RECT client{};
         GetClientRect(List, &client);
-        const int usable = (std::max<int>)(1, client.right - client.left - Scale(20));
-        const int provider = (std::min)(ProviderWidth, usable / 3);
-        const int shortcut = (std::min)(Scale(210), usable / 3);
-        ListView_SetColumnWidth(List, 0, (std::max)(1, usable - shortcut - provider));
-        ListView_SetColumnWidth(List, 1, shortcut);
-        ListView_SetColumnWidth(List, 2, provider);
+        ui::PlacePaletteColumns(client.right - client.left, ProviderWidth, scale, [this](int col, int width) { ListView_SetColumnWidth(List, col, width); });
         RedrawWindow(Window, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
     }
     int Selection() const { return ListView_GetNextItem(List, -1, LVNI_SELECTED); }
@@ -125,17 +112,11 @@ struct Palette
         const auto text = !record ? LoadStrW(IDS_ACTION_NO_RESULTS) :
             !record->Available ? (record->UnavailableReason.empty() ? LoadStrW(IDS_ACTION_UNAVAILABLE) : record->UnavailableReason.c_str()) :
             LoadStrW(IDS_ACTION_PALETTE_HINT);
-        // Keep a full, keyboard-readable identity when the list ellipsizes a
-        // long action name. Unavailable reasons stay first; ordinary commands
-        // retain the navigation hint after their selected name.
         std::wstring detail = text;
         if (record)
             detail = record->Available ? record->Name + L"\r\n" + text : detail + L"\r\n" + record->Name;
         if (record)
         {
-            // The read-only status control exposes complete names even when a
-            // narrow column ellipsizes them. Native report columns retain their
-            // full accessible subitem/header text independently of availability.
             detail += L"\r\n" + FormatStrW(LoadStrW(IDS_ACTION_DETAIL_FORMAT), LoadStrW(IDS_ACTION_PROVIDER), record->Provider.c_str());
             const auto context = record->Category == record->Provider ? std::wstring{} : DisplayActionText(record->Category);
             if (!context.empty() && context != record->Provider)
@@ -368,8 +349,6 @@ NativePaletteResult ShowActionPalette(HWND owner,
 {
     if (!owner || GetWindowThreadProcessId(owner, nullptr) != GetCurrentThreadId() || !IsWindowEnabled(owner)) return {};
     Palette state{items, recents, lifetime};
-    // No controls or strings in the template: native controls are created with
-    // dynamically owned UTF-16 and the system's current message font at this DPI.
     std::vector<DWORD> storage((sizeof(DLGTEMPLATE) + 3 * sizeof(WORD) + sizeof(DWORD) - 1) / sizeof(DWORD), 0);
     auto* dialog = reinterpret_cast<DLGTEMPLATE*>(storage.data());
     dialog->style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_CLIPCHILDREN | DS_MODALFRAME;

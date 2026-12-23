@@ -2,10 +2,35 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ActionDispatcher.h"
+#include <algorithm>
 #include <limits>
 
 namespace sally::commands
 {
+    std::wstring ActionGeneration::ShortcutText(const std::wstring& id, const std::wstring& context, std::wstring (*format)(Chord)) const
+    {
+        if (!Bindings)
+            return {};
+        const auto it = Bindings->Effective.find(id);
+        if (it == Bindings->Effective.end())
+            return {};
+        std::wstring text;
+        std::vector<std::wstring> labels;
+        for (const auto& binding : it->second)
+        {
+            if (!Catalogue->Graph().IsWithin(context, binding.Context))
+                continue;
+            auto label = format(binding.Key);
+            if (label.empty() || std::find(labels.begin(), labels.end(), label) != labels.end())
+                continue;
+            if (!text.empty())
+                text += L", ";
+            text += label;
+            labels.push_back(std::move(label));
+        }
+        return text;
+    }
+
 ActionDispatcher::ActionDispatcher(std::shared_ptr<const CommandCatalog> catalog) : Catalog(std::move(catalog))
 {
     Published = std::make_shared<ActionGeneration>(ActionGeneration{Catalog, {}, CatalogVersion});
@@ -57,8 +82,6 @@ bool ActionDispatcher::PublishWithWriter(std::shared_ptr<const CommandCatalog> c
     auto candidate = std::make_shared<ActionGeneration>(ActionGeneration{catalog, bindings, 0});
     {
         std::lock_guard<std::mutex> lock(Mutex);
-        // Keeping the same graph allows endpoint registration/retirement during
-        // the write. No endpoint callback or registry operation runs under Mutex.
         if (SavingBindings || Catalog != catalog || BindingVersion == (std::numeric_limits<std::uint64_t>::max)()) return false;
         candidate->CatalogueGeneration = CatalogVersion;
         bindings->Generation = BindingVersion + 1;
@@ -87,9 +110,6 @@ ActionDispatcher::Lease::~Lease()
     {
         std::lock_guard<std::mutex> lock(Owner->Mutex);
         --Target->Leases;
-        // Retire cannot remove the map's reference while a lease is active.
-        // Drop this reference before publishing the drained state; otherwise a
-        // plugin capture could be destroyed after Retire returned and unmapped it.
         Target.reset();
         Owner->Drained.notify_all();
     }
@@ -257,7 +277,6 @@ DispatchResult ActionDispatcher::Submit(const ActionRequest& request, std::uint3
     if (!callbacks.Validate(request.Source))
         return DispatchResult::StaleOrigin;
     const auto availability = callbacks.Query(*action, request.Source);
-    // Query may pump messages or rebuild a plugin menu. Check again after it.
     if (!callbacks.Validate(request.Source))
         return DispatchResult::StaleOrigin;
     if (!availability.Enabled)
@@ -353,8 +372,6 @@ bool ActionDispatcher::Quiesce(std::uint64_t endpoint, std::chrono::milliseconds
         it->second->Accepting = false;
         it->second->Queue.clear();
     }
-    // Do not retain a callback-owning reference across the wait. A concurrent
-    // retirement must destroy all captures before it can permit DLL unmapping.
     const bool settled = Drained.wait_for(lock, timeout, [&]
     {
         const auto current = Endpoints.find(endpoint);
@@ -373,8 +390,6 @@ Origin ActionDispatcher::Restore(std::uint64_t endpoint)
     if (it == Endpoints.end() || it->second->Accepting ||
         it->second->Generation == (std::numeric_limits<std::uint64_t>::max)())
         return {};
-    // Old queued/palette origins stay invalid even if an unload was refused.
-    // Existing leases still protect code while new origins regain service.
     auto origin = Identity(endpoint, *it->second);
     ++it->second->Generation;
     it->second->Accepting = true;
@@ -400,7 +415,6 @@ bool ActionDispatcher::Retire(std::uint64_t endpoint)
         retired = std::move(it->second);
         Endpoints.erase(it);
     }
-    // Destroying callback captures can reenter plugin code. Never do it locked.
     retired.reset();
     {
         std::lock_guard<std::mutex> lock(Mutex);

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <array>
@@ -18,7 +19,6 @@ struct CFilecompPathContext
 std::wstring FilecompInitialDirectory(const std::wstring& file);
 CFilecompPathContext CaptureFilecompPathContext(CSalamanderGeneralAbstract& general, IPathService& paths,
                                                 const std::wstring& baseDirectory = {});
-// This producer alone queries the panel and must run in the host's menu callback.
 CFilecompPathContext CaptureFilecompSourceContext(CSalamanderGeneralAbstract& general, IPathService& paths);
 bool ResolveFilecompInputPath(IPathService& paths, const CFilecompPathContext& context,
                               const std::wstring& input, std::wstring& resolved) noexcept;

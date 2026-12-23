@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ui/ProgressDialogText.h"
 #include "common/IThreadStartup.h"
 #include "common/ApplicationAppearance.h"
 #include "SallyUrls.h"
@@ -26,6 +27,21 @@
 #include "consts.h"
 
 CConfiguration Configuration;
+
+// The panel sort (common/PanelSort.cpp) reads the user's sort switches through this.
+static CPanelSortOptions PanelSortOptionsFromConfiguration()
+{
+    CPanelSortOptions options;
+    options.SortUsesLocale = Configuration.SortUsesLocale;
+    options.SortDetectNumbers = Configuration.SortDetectNumbers;
+    options.SortNewerOnTop = Configuration.SortNewerOnTop;
+    options.BreakOnDots = WindowsVistaAndLater && !SystemPolicies.GetNoDotBreakInLogicalCompare();
+    return options;
+}
+static const struct CPanelSortOptionsInstaller
+{
+    CPanelSortOptionsInstaller() { SetPanelSortOptionsProvider(PanelSortOptionsFromConfiguration); }
+} PanelSortOptionsInstaller;
 
 #define IDT_UPDATESTATUS_PERIOD 500 // interval for updating progress dialog status
 
@@ -100,7 +116,7 @@ BOOL CChangeAttrDialog::GetAndValidateTime(CTransferInfo* ti, int resIDDate, int
     st2.wMilliseconds = 0;
 
     FILETIME dummyFT;
-    if (!SystemTimeToFileTime(&st2, &dummyFT))
+    if (!SalSystemTimeToFileTime(&st2, &dummyFT))
     {
         gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_INVALIDDATE));
         ti->ErrorOn(resIDDate);
@@ -254,7 +270,7 @@ CChangeAttrDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             case IDC_ATTR_CURRENT:
             {
                 SYSTEMTIME st;
-                GetLocalTime(&st); // get the current time
+                SalGetLocalTime(&st); // get the current time
 
                 SYSTEMTIME dummy;
                 if (DateTime_GetSystemtime(HModifiedDate, &dummy) == GDT_VALID)
@@ -321,7 +337,7 @@ unsigned ThreadProgressDlgBody(void* parameter)
         // On success the waiting main thread returns, so 'data' is no longer
         // alive. Only an unsuccessful startup may still access that handshake.
         data->StartupError = res == IDCANCEL ? ERROR_CANCELLED : dlg.GetStartupError();
-        SetEvent(data->ContEvent);
+        SalSetEvent(data->ContEvent);
     }
 
     if (!workPath1W.empty())
@@ -335,17 +351,17 @@ unsigned ThreadProgressDlgBody(void* parameter)
 unsigned ThreadProgressDlgEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadProgressDlgBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread Progress Dlg: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one still calls some operations)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this one still calls some operations)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -394,7 +410,7 @@ BOOL StartProgressDialog(COperations* script, const wchar_t* caption,
             {
                 // wait until the dialog thread takes the data, opens the dialog and starts the worker thread and
                 // passes the data to it
-                WaitForSingleObject(contEvent, INFINITE);
+                SalWaitForSingleObject(contEvent, INFINITE);
                 ProgressDlgArray.SetDlgData(newDlg, dlgThread, NULL);
                 ret = data.OperationWasStarted;
                 startupError = data.StartupError;
@@ -461,7 +477,7 @@ CProgressDialog::CProgressDialog(HWND parent, COperations* script, const wchar_t
     IsInQueue = FALSE;
     AutoPaused = FALSE;
     StatusPaused = FALSE;
-    NextTimeLeftUpdateTime = GetTickCount();
+    NextTimeLeftUpdateTime = SalGetTickCount();
     TimeLeftLastValue.SetUI64(0);
 }
 
@@ -565,10 +581,10 @@ void CProgressDialog::SetDlgTitle(BOOL minimized)
     {
         std::wstring title;
         if (ShowPause)
-            title = FormatStrW(L"(%d %%) %s", (int)((min(1000, SummaryProgress) /*+ 5*/) / 10), Caption.c_str()); // no rounding (100% must appear only at 100% and not at 99.5%)
+            title = ProgressTitle(SummaryProgress, Caption); // no rounding (100% must appear only at 100% and not at 99.5%)
         else
-            title = FormatStrW(L"(%s) %s", LoadStrW(AutoPaused ? IDS_PROGDLGQUEUEPAUSED : IDS_PROGDLGPAUSED),
-                               AutoPaused && Script != NULL && !Script->WaitInQueueSubject.empty() ? Script->WaitInQueueSubject.c_str() : Caption.c_str());
+            title = ProgressPausedTitle(LoadStrW(AutoPaused ? IDS_PROGDLGQUEUEPAUSED : IDS_PROGDLGPAUSED),
+                                        AutoPaused && Script != NULL && !Script->WaitInQueueSubject.empty() ? Script->WaitInQueueSubject : Caption);
         if (GetWindowTextStringW(HWindow) != title)
             SetWindowTextW(HWindow, title.c_str());
     }
@@ -691,7 +707,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (WorkerNotSuspended == NULL)
         {
             TRACE_E("Unable to create WorkerNotSuspended event.");
-            HANDLES(CloseHandle(WContinue));
+            SalCloseEvent(WContinue);
             WContinue = NULL;
             FailStartup(suspension.Error);
             break;
@@ -703,7 +719,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (startPaused)
             {
                 AutoPaused = TRUE;
-                ResetEvent(WorkerNotSuspended);
+                SalResetEvent(WorkerNotSuspended);
                 ShowPause = FALSE;
                 SetDlgItemTextW(HWindow, IDB_PAUSERESUME, LoadStrW(ShowPause ? IDS_PROGDLGPAUSE : IDS_PROGDLGRESUME));
                 SetDlgTitle(IsIconic(RunningInOwnThread ? HWindow : MainWindow->HWindow));
@@ -729,9 +745,9 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (IsInQueue)
                 OperationsQueue.OperationEnded(HWindow, TRUE, NULL);
             IsInQueue = FALSE;
-            HANDLES(CloseHandle(WorkerNotSuspended));
+            SalCloseEvent(WorkerNotSuspended);
             WorkerNotSuspended = NULL;
-            HANDLES(CloseHandle(WContinue));
+            SalCloseEvent(WContinue);
             WContinue = NULL;
             FailStartup(StartupError);
         }
@@ -745,7 +761,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                     ProgressDlgArray.SetDlgData(ProgrDlgData->NewDlg, NULL, HWindow);
                     ProgrDlgData->StartupError = ERROR_SUCCESS;
                     ProgrDlgData->OperationWasStarted = TRUE;
-                    SetEvent(ProgrDlgData->ContEvent); // let the main thread continue (it waits for the dialog to open and the operation to start)
+                    SalSetEvent(ProgrDlgData->ContEvent); // let the main thread continue (it waits for the dialog to open and the operation to start)
                     ProgrDlgData = NULL;
                 }
                 if (Configuration.AlwaysOnTop) // handle always-on-top at least "statically" (not in the system menu)
@@ -757,7 +773,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             }
             if (!startPaused && Status != NULL)
             {
-                NextTimeLeftUpdateTime = GetTickCount();
+                NextTimeLeftUpdateTime = SalGetTickCount();
                 SetTimer(HWindow, IDT_UPDATESTATUS, IDT_UPDATESTATUS_PERIOD, NULL);
             }
         }
@@ -821,7 +837,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             else
                 RestoreApp(MainWindow->HWindow, HWindow);
             if (Worker != NULL)
-                SetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
+                SalSetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
         }
         else
             canFlash = TRUE;
@@ -980,7 +996,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (Status != NULL && ShowPause)
         { // the operation continues, show the status again
-            NextTimeLeftUpdateTime = GetTickCount();
+            NextTimeLeftUpdateTime = SalGetTickCount();
             SetTimer(HWindow, IDT_UPDATESTATUS, IDT_UPDATESTATUS_PERIOD, NULL);
             if (Script != NULL)
                 Script->InitSpeedMeters(TRUE);
@@ -1013,114 +1029,40 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                 std::wstring statusText;
                 if (Script != NULL)
                 {
+                    // the status line's rules: common/ui/ProgressDialogText.h
                     CQuadWord transferredFileSize, transferSpeed, progressSize, progressSpeed;
                     BOOL useSpeedLimit;
                     DWORD speedLimit;
                     Script->GetStatus(&transferredFileSize, &transferSpeed, &progressSize, &progressSpeed,
                                       &useSpeedLimit, &speedLimit);
-
-                    if (!Script->FastMoveUsed)
-                    {
-                        const std::wstring num1 = PrintDiskSize(transferredFileSize, 4);
-                        if (transferredFileSize <= Script->TotalFileSize)
-                        {
-                            const std::wstring num2 = PrintDiskSize(Script->TotalFileSize, 4);
-                            statusText = FormatStrW(LoadStrW(Script->IsCopyOperation ? IDS_PROGDLGSTATUSCOPY : IDS_PROGDLGSTATUSMOVE),
-                                                    num1.c_str(), num2.c_str());
-                        }
-                        else
-                            statusText = num1;
-                    }
-
-                    if (!StatusPaused && ShowPause && transferSpeed.Value > 0)
-                    {
-                        if (!statusText.empty())
-                            statusText += L", ";
-                        const std::wstring num1 = PrintDiskSize(transferSpeed, 4);
-                        if (useSpeedLimit)
-                        {
-                            const std::wstring num2 = PrintDiskSize(CQuadWord(speedLimit, 0), 4);
-                            statusText += FormatStrW(LoadStrW(IDS_PROGDLGTRRATELIM), num1.c_str(), num2.c_str());
-                        }
-                        else
-                            statusText += FormatStrW(LoadStrW(IDS_PROGDLGTRRATE), num1.c_str());
-                    }
-
-                    DWORD ti = GetTickCount();
-                    if (!StatusPaused && ShowPause && progressSpeed.Value > 0 && Script->TotalSize > progressSize)
-                    {
-                        if (!statusText.empty())
-                            statusText += L", ";
-
-                        CQuadWord secs = (Script->TotalSize - progressSize) / progressSpeed; // estimate of remaining seconds
-                                                                                             /*
-              SYSTEMTIME st;
-              GetLocalTime(&st);
-              FILETIME ft;
-              SystemTimeToFileTime(&st, &ft);
-              *(unsigned __int64 *)&ft = *(unsigned __int64 *)&ft + secs.Value * 1000 * 1000 * 10;
-*/
-                        secs.Value++;                                                        // add one second so we finish the operation with "time left: 1 sec" (instead of 0 sec)
-
-                        // rounding calculation (roughly 10% error + rounded to nice numbers 1,2,5,10,20,40)
-                        CQuadWord dif = (secs + CQuadWord(5, 0)) / CQuadWord(10, 0);
-                        int expon = 0;
-                        while (dif >= CQuadWord(50, 0))
-                        {
-                            dif /= CQuadWord(60, 0);
-                            expon++;
-                        }
-                        if (dif <= CQuadWord(1, 0))
-                            dif = CQuadWord(1, 0);
-                        else if (dif <= CQuadWord(3, 0))
-                            dif = CQuadWord(2, 0);
-                        else if (dif <= CQuadWord(7, 0))
-                            dif = CQuadWord(5, 0);
-                        else if (dif < CQuadWord(15, 0))
-                            dif = CQuadWord(10, 0);
-                        else if (dif < CQuadWord(30, 0))
-                            dif = CQuadWord(20, 0);
-                        else
-                            dif = CQuadWord(40, 0);
-                        while (expon--)
-                            dif *= CQuadWord(60, 0);
-                        secs = ((secs + dif / CQuadWord(2, 0)) / dif) * dif; // round 'secs' to 'dif' seconds
-
-                        if ((int)(ti - NextTimeLeftUpdateTime) >= 0 ||                         // time to display a new value
-                            (secs > (TimeLeftLastValue * CQuadWord(3, 0)) / CQuadWord(2, 0) || // or the new value differs by more than 50%
-                             secs < TimeLeftLastValue / CQuadWord(2, 0)))
-                        {
-                            TimeLeftLastValue = secs;
-                            // slow down updating the time-left information based on the calculated time (the longer the time, the fewer the updates)
-                            if (secs.Value <= 10)
-                                NextTimeLeftUpdateTime = 500;
-                            else if (secs.Value <= 30)
-                                NextTimeLeftUpdateTime = 1000;
-                            else if (secs.Value <= 60)
-                                NextTimeLeftUpdateTime = 2000;
-                            else if (secs.Value <= 300)
-                                NextTimeLeftUpdateTime = 5000;
-                            else
-                                NextTimeLeftUpdateTime = 10000;
-                            NextTimeLeftUpdateTime += ti - IDT_UPDATESTATUS_PERIOD / 2;
-                        }
-                        else
-                            secs = TimeLeftLastValue; // otherwise show the old value (to keep the time-left estimate from changing too often)
-
-                        const std::wstring num1 = PrintTimeLeft(secs);
-                        statusText += FormatStrW(LoadStrW(IDS_PROGDLGTIMELEFT), num1.c_str());
-
-                        /*
-              len = strlen(buf);
-              FileTimeToSystemTime(&ft, &st);
-              sprintf(buf + len, " (done: %d:%02d:%02d)", st.wHour, st.wMinute, st.wSecond);
-*/
-                    }
-                    else
-                    {
-                        TimeLeftLastValue.SetUI64(0);
-                        NextTimeLeftUpdateTime = ti;
-                    }
+                    ProgressStatusInput in;
+                    in.transferredFileSize = transferredFileSize.Value;
+                    in.totalFileSize = Script->TotalFileSize.Value;
+                    in.fastMoveUsed = Script->FastMoveUsed != FALSE;
+                    in.copy = Script->IsCopyOperation != FALSE;
+                    in.running = !StatusPaused && ShowPause;
+                    in.transferSpeed = transferSpeed.Value;
+                    in.useSpeedLimit = useSpeedLimit != FALSE;
+                    in.speedLimit = speedLimit;
+                    in.progressSpeed = progressSpeed.Value;
+                    in.progressSize = progressSize.Value;
+                    in.totalSize = Script->TotalSize.Value;
+                    ProgressStatusFormats formats;
+                    formats.copied = LoadStrW(IDS_PROGDLGSTATUSCOPY);
+                    formats.moved = LoadStrW(IDS_PROGDLGSTATUSMOVE);
+                    formats.speed = LoadStrW(IDS_PROGDLGTRRATE);
+                    formats.speedLimit = LoadStrW(IDS_PROGDLGTRRATELIM);
+                    formats.timeLeft = LoadStrW(IDS_PROGDLGTIMELEFT);
+                    formats.hours = ProgDlgHoursStr;
+                    formats.minutes = ProgDlgMinutesStr;
+                    formats.seconds = ProgDlgSecsStr;
+                    formats.size = [](std::uint64_t size) { return PrintDiskSize(CQuadWord().SetUI64(size), 4); };
+                    ProgressTimeLeftPacing pacing;
+                    pacing.last = TimeLeftLastValue.Value;
+                    pacing.next = NextTimeLeftUpdateTime;
+                    statusText = ProgressStatusText(in, formats, pacing, SalGetTickCount(), IDT_UPDATESTATUS_PERIOD);
+                    TimeLeftLastValue.SetUI64(pacing.last);
+                    NextTimeLeftUpdateTime = pacing.next;
                 }
                 Status->SetText(statusText.c_str());
             }
@@ -1136,7 +1078,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         Script->ChangeSpeedLimit = TRUE; // the speed limit may change, let the worker stop at an "appropriate" point
         if (ShowPause)
-            ResetEvent(WorkerNotSuspended);
+            SalResetEvent(WorkerNotSuspended);
 
         // show the cache so it does not redraw under menus or dialogs
         FlushCachedData();
@@ -1256,7 +1198,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
 
         if (Status != NULL && ShowPause)
         { // the operation continues, show the status again
-            NextTimeLeftUpdateTime = GetTickCount();
+            NextTimeLeftUpdateTime = SalGetTickCount();
             SetTimer(HWindow, IDT_UPDATESTATUS, IDT_UPDATESTATUS_PERIOD, NULL);
             if (Script != NULL)
                 Script->InitSpeedMeters(TRUE);
@@ -1265,7 +1207,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
         if (Script != NULL)
             Script->ChangeSpeedLimit = FALSE;
         if (ShowPause)
-            SetEvent(WorkerNotSuspended);
+            SalSetEvent(WorkerNotSuspended);
 
         break;
     }
@@ -1279,7 +1221,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             CancelWorker = TRUE; // set worker cancel
             EnableWindow(GetDlgItem(HWindow, IDB_PAUSERESUME), FALSE);
             if (WorkerNotSuspended != NULL)
-                SetEvent(WorkerNotSuspended); // so that Cancel proceeds even after Pause is pressed
+                SalSetEvent(WorkerNotSuspended); // so that Cancel proceeds even after Pause is pressed
             DoNotBeepOnClose = TRUE;
         }
         return TRUE; // message processed
@@ -1301,7 +1243,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             else
                 RestoreApp(MainWindow->HWindow, HWindow);
             if (Worker != NULL)
-                SetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
+                SalSetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
             AcceptCommands = TRUE;
         }
         if (!IsWindowEnabled(HWindow)) // there is a modal window above this dialog (a message box asking about operation canceling or reporting an error)
@@ -1326,7 +1268,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
         { // window is being restored - we must react:
             SetDlgTitle(FALSE);
             if (Worker != NULL)
-                SetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
+                SalSetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
             AcceptCommands = TRUE;
         }
         break;
@@ -1381,13 +1323,13 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             if (InSendMessage())
                 ReplyMessage(0);                   // let the worker continue
             Script = NULL;                         // script is freed in the worker thread, so we must not use it here anymore
-            SetEvent(WContinue);                   // worker may start deleting the script
-            WaitForSingleObject(Worker, INFINITE); // wait until it finishes and exits
-            HANDLES(CloseHandle(Worker));
+            SalSetEvent(WContinue);                   // worker may start deleting the script
+            SalWaitForSingleObject(Worker, INFINITE); // wait until it finishes and exits
+            SalCloseThread(Worker);
             Worker = NULL;
-            HANDLES(CloseHandle(WorkerNotSuspended));
+            SalCloseEvent(WorkerNotSuspended);
             WorkerNotSuspended = NULL;
-            HANDLES(CloseHandle(WContinue));
+            SalCloseEvent(WContinue);
             WContinue = NULL;
             if (RunningInOwnThread)
                 ProgressDlgArray.ClearDlgWindow(HWindow);
@@ -1404,7 +1346,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
         {
             if (CanClose && !CancelWorker)
             {
-                ResetEvent(WorkerNotSuspended);
+                SalResetEvent(WorkerNotSuspended);
 
                 //            EndSuspendMode();  // work interruption, time to refresh
                 //            MainWindow->RefreshDiskFreeSpace();
@@ -1437,7 +1379,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 {
                     if (Status != NULL && ShowPause)
                     { // the operation continues, show the status again
-                        NextTimeLeftUpdateTime = GetTickCount();
+                        NextTimeLeftUpdateTime = SalGetTickCount();
                         SetTimer(HWindow, IDT_UPDATESTATUS, IDT_UPDATESTATUS_PERIOD, NULL);
                         if (Script != NULL)
                             Script->InitSpeedMeters(TRUE);
@@ -1446,7 +1388,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 if ((CancelWorker || ShowPause) && // only if it's Cancel or the operation isn't paused
                     WorkerNotSuspended != NULL)
                 {
-                    SetEvent(WorkerNotSuspended); // may be NULL if the message box was closed from IDOK via WM_CLOSE
+                    SalSetEvent(WorkerNotSuspended); // may be NULL if the message box was closed from IDOK via WM_CLOSE
                 }
             }
             return TRUE; // only the worker using IDOK will terminate the dialog ...
@@ -1462,7 +1404,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 if (LOWORD(wParam) != CM_RESUMEOPER || IsWindowEnabled(HWindow)) // nothing open above the dialog (a Cancel question may pop up)
                 {
                     if (ShowPause)
-                        ResetEvent(WorkerNotSuspended);
+                        SalResetEvent(WorkerNotSuspended);
                     else
                     {
                         if (Status != NULL && Script != NULL)
@@ -1470,7 +1412,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                             Script->InitSpeedMeters(TRUE);
                             speedMetersInitCalled = TRUE;
                         }
-                        SetEvent(WorkerNotSuspended);
+                        SalSetEvent(WorkerNotSuspended);
                     }
                     ShowPause = !ShowPause;
                 }
@@ -1483,7 +1425,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 {
                     if (ShowPause)
                     {
-                        NextTimeLeftUpdateTime = GetTickCount();
+                        NextTimeLeftUpdateTime = SalGetTickCount();
                         SetTimer(HWindow, IDT_UPDATESTATUS, IDT_UPDATESTATUS_PERIOD, NULL);
                         if (!speedMetersInitCalled && Script != NULL)
                             Script->InitSpeedMeters(TRUE);
@@ -1504,7 +1446,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
                 return TRUE;
             AcceptCommands = FALSE;
 
-            ResetEvent(WorkerNotSuspended);
+            SalResetEvent(WorkerNotSuspended);
             // must drain messages from the Worker, otherwise
             // MinimizeApp calls them and the app behaves incorrectly
             MSG msg; // cannot be called recursively (AcceptCommands == FALSE) -> ok
@@ -1522,11 +1464,11 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             else
                 MinimizeApp(MainWindow->HWindow); // it has its own message loop (ShowWindow) !!!
             if (Worker != NULL)
-                SetThreadPriority(Worker, THREAD_PRIORITY_BELOW_NORMAL);
+                SalSetThreadPriority(Worker, THREAD_PRIORITY_BELOW_NORMAL);
             SetDlgTitle(TRUE);
 
             if (ShowPause)
-                SetEvent(WorkerNotSuspended);
+                SalSetEvent(WorkerNotSuspended);
 
             return TRUE;
         }
@@ -1542,7 +1484,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             if (!RunningInOwnThread)
                 RestoreApp(MainWindow->HWindow, HWindow);
             if (Worker != NULL)
-                SetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
+                SalSetThreadPriority(Worker, THREAD_PRIORITY_NORMAL);
             AcceptCommands = TRUE;
         }
         if (wParam == FALSE) // when deactivated we leave directories shown in the panels,
@@ -1577,7 +1519,7 @@ MENU_TEMPLATE_ITEM ProgressDialogMenu2[] =
             DWORD pid;
             GetWindowThreadProcessId(NextForegroundWindow, &pid);
             HWND parent = ::GetParent(NextForegroundWindow);
-            if (pid == GetCurrentProcessId() && (parent == NULL || !IsWindowEnabled(parent)) &&
+            if (pid == gProcess->GetCurrentProcessId() && (parent == NULL || !IsWindowEnabled(parent)) &&
                 IsWindowVisible(NextForegroundWindow))
             {
                 SetForegroundWindow(NextForegroundWindow);
@@ -2116,12 +2058,12 @@ CBetaExpiredDialog::CBetaExpiredDialog(HWND parent)
 {
     // our beta expired, but we will run for 14 more days with just a 3s wait; afterwards 30s
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
     __int64 currentFT;
-    SystemTimeToFileTime(&st, (FILETIME*)&currentFT);
+    SalSystemTimeToFileTime(&st, (FILETIME*)&currentFT);
 
     __int64 expireFT;
-    SystemTimeToFileTime(&BETA_EXPIRATION_DATE, (FILETIME*)&expireFT);
+    SalSystemTimeToFileTime(&BETA_EXPIRATION_DATE, (FILETIME*)&expireFT);
 
     if (currentFT > expireFT + (__int64)10000000 * 60 * 60 * 24 * 14) // 14 days
         Count = 30;
@@ -2166,14 +2108,14 @@ CBetaExpiredDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         GetDlgItemText(HWindow, IDC_BETAEXPIREDDATE, orig, 200);
 
         SYSTEMTIME st;
-        GetLocalTime(&st);
+        SalGetLocalTime(&st);
 
         wchar_t buff[400];
         wchar_t today[100];
         wchar_t expired[100];
-        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, today, 100) == 0)
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, today, 100) == 0)
             sprintf(today, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
-        if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &BETA_EXPIRATION_DATE, NULL, expired, 100) == 0)
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &BETA_EXPIRATION_DATE, NULL, expired, 100) == 0)
             sprintf(expired, "%u.%u.%u", BETA_EXPIRATION_DATE.wDay, BETA_EXPIRATION_DATE.wMonth, BETA_EXPIRATION_DATE.wYear);
 
         sprintf(buff, orig, today, expired);
@@ -2251,28 +2193,9 @@ void CSetSpeedLimDialog::Transfer(CTransferInfo& ti)
 
     if (ti.Type == ttDataToWindow)
     {
-        DWORD speedLimNum = *SpeedLimit;
+        DWORD speedLimNum = 0;
         int speedLimUnits = 0;
-        if (speedLimNum == 0xFFFFFFFF)
-        {
-            speedLimNum = 4;
-            speedLimUnits = 3;
-        }
-        else
-        {
-            while (speedLimNum % 1024 == 0)
-            {
-                speedLimNum /= 1024;
-                speedLimUnits++;
-                if (speedLimNum == 0 || speedLimUnits > 3) // should not happen, just for peace of mind
-                {
-                    TRACE_E("CSetSpeedLimDialog::Transfer(): unexpected situation!");
-                    speedLimNum = 4;
-                    speedLimUnits = 3;
-                    break;
-                }
-            }
-        }
+        SalSpeedLimitToText(*SpeedLimit, speedLimNum, speedLimUnits); // common/SpeedLimit.h, shared with the Qt frontend
 
         HWND speedLimitUnits = GetDlgItem(HWindow, IDC_SETSPLIMUNITS);
         SendMessageW(speedLimitUnits, CB_RESETCONTENT, 0, 0);

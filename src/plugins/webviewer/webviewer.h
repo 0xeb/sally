@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include <string>
 #include <wrl.h>
 #include <WebView2.h>
@@ -162,13 +164,13 @@ protected:
 
     struct CCS // access from multiple threads -> synchronization required
     {
-        CRITICAL_SECTION cs;
+        CSalLock cs;
 
-        CCS() { InitializeCriticalSection(&cs); }
-        ~CCS() { DeleteCriticalSection(&cs); }
+        CCS() {  }
+        ~CCS() {  }
 
-        void Enter() { EnterCriticalSection(&cs); }
-        void Leave() { LeaveCriticalSection(&cs); }
+        void Enter() { cs.Enter(); }
+        void Leave() { cs.Leave(); }
     } CS;
 
 public:

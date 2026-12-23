@@ -1,0 +1,148 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "english",
+  "langid": 1033,
+  "author": "Ondrej Zarevucky",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGIN_NAME": {"id": 32, "text": "DiskMap"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 33, "text": "Displays a treemap of files on your disk."},
+    "IDS_PLUGIN_ABOUT": {"id": 34, "text": "About Sally DiskMap Plugin"},
+    "IDS_PLUGIN_MENU": {"id": 35, "text": "Show &DiskMap"},
+    "IDS_CLOSE_CONFIRMATION": {"id": 40, "text": "Do you want to close DiskMap?"},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"id": 41, "text": "Don't show this message again and close DiskMap without asking"},
+    "IDS_DISKMAP_TITLE": {"id": 48, "text": "DiskMap"},
+    "IDS_DISKMAP_TITLEPREFIX": {"id": 49, "text": "DiskMap - "},
+    "IDS_DISKMAP_LOAD_TITLE": {"id": 50, "text": "Searching for files..."},
+    "IDS_DISKMAP_LOAD_FOOTER": {"id": 51, "text": "...press the ESC key to abort"},
+    "IDS_DISKMAP_LOAD_HSIZE": {"id": 52, "text": "Size:"},
+    "IDS_DISKMAP_LOAD_HFILE": {"id": 53, "text": "Files:"},
+    "IDS_DISKMAP_LOAD_HDIRS": {"id": 54, "text": "Folders:"},
+    "IDS_DISKMAP_ABORT_TITLE": {"id": 55, "text": "File search cancelled..."},
+    "IDS_DISKMAP_ABORT_FOOTER": {"id": 56, "text": "...press Ctrl+R to refresh the view"},
+    "IDS_DISKMAP_LOG_TITLE": {"id": 57, "text": "Log"},
+    "IDS_DISKMAP_LOG_HTYPE": {"id": 58, "text": "Type"},
+    "IDS_DISKMAP_LOG_HTEXT": {"id": 59, "text": "Text"},
+    "IDS_DISKMAP_LOG_HFILE": {"id": 60, "text": "File or Directory"},
+    "IDS_DISKMAP_LOG_LINFO": {"id": 61, "text": "Information"},
+    "IDS_DISKMAP_LOG_LWARN": {"id": 62, "text": "Warning"},
+    "IDS_DISKMAP_LOG_LERROR": {"id": 63, "text": "Error"},
+    "IDS_DISKMAP_SHELL_FOCUS": {"id": 64, "text": "&Focus in Panel"},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"id": 65, "text": "Zoom &In"},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"id": 66, "text": "Zoom &Out"},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"id": 67, "text": "&Open in Panel"},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"id": 68, "text": "Change &Directory"},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"id": 69, "text": "Created:"},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"id": 70, "text": "Modified:"},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"id": 71, "text": "Accessed:"},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"id": 72, "text": "Data size:"},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"id": 73, "text": "Real size:"},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"id": 74, "text": "Disk size:"},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"id": 75, "text": "Files:"},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"id": 76, "text": "Folders:"},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"id": 77, "text": "bytes"},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"id": 78, "text": "byte"},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"id": 79, "text": "bytes"},
+    "IDS_DISKMAP_EMPTY_TITLE": {"id": 80, "text": "Nothing to display..."},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"id": 81, "text": "...this folder contains no files to map"},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"id": 82, "text": "Op&en"},
+    "IDS_DISKMAP_SHELL_REVEAL": {"id": 83, "text": "Show in File &Manager"},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"id": 84, "text": "&Reveal in Finder"},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"id": 85, "text": "Copy &Path"},
+    "4000": {"id": 4000, "text": "Open File"},
+    "4001": {"id": 4001, "text": "Focus in Panel"},
+    "4002": {"id": 4002, "text": "Abort"},
+    "4003": {"id": 4003, "text": "Refresh"},
+    "4004": {"id": 4004, "text": "Close"},
+    "4005": {"id": 4005, "text": "Zoom In"},
+    "4006": {"id": 4006, "text": "Zoom Out"},
+    "4007": {"id": 4007, "text": "Unzoom"},
+    "4008": {"id": 4008, "text": "Log Window..."},
+    "4009": {"id": 4009, "text": "About..."},
+    "4010": {"id": 4010, "text": "Confirm Close on Esc"},
+    "4011": {"id": 4011, "text": "Highlight Folders"},
+    "4012": {"id": 4012, "text": "Display Tooltip"},
+    "4013": {"id": 4013, "text": "Tooltip Path Format: Absolute"},
+    "4014": {"id": 4014, "text": "Tooltip Path Format: Relative"},
+    "4015": {"id": 4015, "text": "Tooltip Path Format: Filename"},
+    "4016": {"id": 4016, "text": "Open in Panel"},
+    "4017": {"id": 4017, "text": "Change Directory"},
+    "4090": {"id": 4090, "text": "Command palette"}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "id": 109,
+      "items": [
+        {
+          "popup": "&File",
+          "items": [
+            {"name": "IDM_FILE_OPEN", "id": 111, "text": "&Open File"},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "id": 112, "text": "&Focus in Panel\tF"},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "id": 113, "text": "&Abort\tEsc"},
+            {"name": "IDM_FILE_REFRESH", "id": 114, "text": "&Refresh\tCtrl+R"},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "id": 115, "text": "&Close\tAlt+F4"}
+          ]
+        },
+        {
+          "popup": "&View",
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "id": 121, "text": "Zoom &In\t+"},
+            {"name": "IDM_VIEW_ZOOMOUT", "id": 122, "text": "Zoom &Out\t -"},
+            {"name": "IDM_VIEW_GOTOROOT", "id": 123, "text": "&Unzoom\t Shift+Backspace"},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "id": 124, "text": "&Log Window...\tCtrl+L"}
+          ]
+        },
+        {
+          "popup": "&Options",
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "id": 142, "text": "&Highlight Folders", "flags": ["CHECKED"]},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "id": 143, "text": "&Display Tooltip\tCtrl+D", "flags": ["CHECKED"]},
+            {
+              "popup": "Tooltip Path &Format",
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "id": 303, "text": "&Filename"},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "id": 302, "text": "&Relative"},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "id": 300, "text": "&Absolute"}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "id": 141, "text": "&Confirm Close on Esc", "flags": ["CHECKED"]}
+          ]
+        },
+        {
+          "popup": "&Help",
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "id": 131, "text": "&About..."}
+          ]
+        }
+      ]
+    }
+  },
+  "accelerators": {
+    "IDC_ZAREVAKDISKMAP": {
+      "id": 109,
+      "entries": [
+        {"key": "\"R\"", "keyCode": 82, "name": "IDM_FILE_REFRESH", "id": 114, "flags": ["VIRTKEY", "CONTROL"]},
+        {"key": "VK_F5", "keyCode": 116, "name": "IDM_FILE_REFRESH", "id": 114, "flags": ["VIRTKEY"]},
+        {"key": "VK_BACK", "keyCode": 8, "name": "IDM_VIEW_ZOOMOUT", "id": 122, "flags": ["VIRTKEY"]},
+        {"key": "VK_SUBTRACT", "keyCode": 109, "name": "IDM_VIEW_ZOOMOUT", "id": 122, "flags": ["VIRTKEY"]},
+        {"key": "VK_OEM_MINUS", "keyCode": 189, "name": "IDM_VIEW_ZOOMOUT", "id": 122, "flags": ["VIRTKEY"]},
+        {"key": "VK_RETURN", "keyCode": 13, "name": "IDM_VIEW_ZOOMIN", "id": 121, "flags": ["VIRTKEY"]},
+        {"key": "VK_ADD", "keyCode": 107, "name": "IDM_VIEW_ZOOMIN", "id": 121, "flags": ["VIRTKEY"]},
+        {"key": "VK_OEM_PLUS", "keyCode": 187, "name": "IDM_VIEW_ZOOMIN", "id": 121, "flags": ["VIRTKEY"]},
+        {"key": "VK_OEM_PLUS", "keyCode": 187, "name": "IDM_VIEW_ZOOMIN", "id": 121, "flags": ["VIRTKEY", "SHIFT"]},
+        {"key": "VK_BACK", "keyCode": 8, "name": "IDM_VIEW_GOTOROOT", "id": 123, "flags": ["VIRTKEY", "SHIFT"]},
+        {"key": "VK_BACK", "keyCode": 8, "name": "IDM_VIEW_GOTOROOT", "id": 123, "flags": ["VIRTKEY", "CONTROL"]},
+        {"key": "\"L\"", "keyCode": 76, "name": "IDM_VIEW_LOG", "id": 124, "flags": ["VIRTKEY", "CONTROL"]},
+        {"key": "\"D\"", "keyCode": 68, "name": "IDM_OPTIONS_SHOWTOOLTIP", "id": 143, "flags": ["VIRTKEY", "CONTROL"]},
+        {"key": "\"F\"", "keyCode": 70, "name": "IDM_FILE_FOCUSINSALAMANDER", "id": 112, "flags": ["VIRTKEY"]},
+        {"key": "VK_SPACE", "keyCode": 32, "name": "IDM_FILE_FOCUSINSALAMANDER", "id": 112, "flags": ["VIRTKEY"]}
+      ]
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "format": "sally-lang/1",
+  "module": "uniso",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnISO", "translated": true},
+    "IDS_CANT_OPEN": {"text": "تعذر فتح الملف.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "خطأ غير محدد.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "فك ضغط أرشيف ISO", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "خطأ في فك ضغط الأرشيف.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "تعذرت معالجة هذا الملف.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض ملفات صور الأقراص CD/DVD بتنسيق ISO واستخراج محتوياتها.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "تعذر إنشاء مجلد مؤقت.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "تعذر حذف الملف المؤقت.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "تنسيق ملف غير معروف أو صورة ISO غير صالحة.\n\nإذا كنت متأكدًا من أن هذه صورة ISO صالحة، فيرجى فتح بلاغ على https://github.com/0xeb/sally/issues ومساعدتنا في دعم هذا التنسيق.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "تعذر فتح الملف '%s'.", "translated": true},
+    "IDS_ERR_TMP": {"text": "فشل إنشاء ملف مؤقت.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "تعذر تعيين سمات الملف.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "تعذر إنشاء المجلد '%s'.", "translated": true},
+    "IDS_YES": {"text": "نعم", "translated": true},
+    "IDS_NO": {"text": "لا", "translated": true},
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_WARNING": {"text": "تحذير", "translated": true},
+    "IDS_ERROR_OPENING_MULTISESSION": {
+      "text": "حدث خطأ واحد أو أكثر أثناء قراءة الصورة متعددة الجلسات.\n\nيتم عرض الجلسات المقروءة بشكل صحيح فقط.",
+      "translated": true
+    },
+    "IDS_UNKNOWN_TRACK_TYPE": {"text": "نوع مسار غير معروف.", "translated": true},
+    "IDS_UDF_UNKNOWN_ALLOCATION_STRATEGY": {
+      "text": "استراتيجية تخصيص غير معروفة (%d).\n\nيرجى فتح بلاغ على https://github.com/0xeb/sally/issues ومساعدتنا في إصلاح هذه المشكلة.",
+      "translated": true
+    },
+    "IDS_CCD_BAD_FORMAT": {"text": "تنسيق ملف ‎.CCD غير صحيح.\n\nقد تكون الصورة المعروضة غير مكتملة.", "translated": true},
+    "IDS_CCD_MISSING": {"text": "ملف ‎.CCD مفقود.\n\nقد تكون الصورة المعروضة غير مكتملة.", "translated": true},
+    "IDS_ERROR_READING_SECTOR": {"text": "تعذرت قراءة القطاع #%08X.", "translated": true},
+    "IDS_UDF_INVALID_TAG_ID": {"text": "معرّف علامة UDF غير صالح.", "translated": true},
+    "IDS_ERROR_LISTING_IMAGE": {"text": "خطأ في قراءة بنية المجلدات عند القطاع #%08X.\n\nمحتوى صورة ISO غير مكتمل.", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "خطأ داخلي في المكوّن الإضافي.", "translated": true},
+    "IDS_UDF_ERROR_READING_VAT": {"text": "خطأ في قراءة جدول التخصيص الظاهري عند القطاع #%08X.", "translated": true},
+    "IDS_UDF_MISSING_VAT": {"text": "جدول التخصيص الظاهري مفقود.", "translated": true},
+    "IDS_UDF_BAD_ROOT_ICB": {"text": "ICB الجذر غير صحيح.\n\nتعذرت قراءة بنية المجلدات.", "translated": true},
+    "IDS_UDF_ICB_AND_FILESIZE_MISMATCH": {"text": "لا يمكن استخراج الملف \"%s\".\n\nعدم تطابق بين حجم الملف وكتل ICB.", "translated": true},
+    "IDS_CANT_OPEN_TRACK": {"text": "تعذر فتح المسار #%d.", "translated": true},
+    "IDS_BOOT_OR_MBR": {
+      "text": "يبدو أن هذا الملف صورة لقرص مرن أو قرص ثابت أو قسم من قرص ثابت.\nجرّب إعادة تسمية الملف بالامتداد ‎.ima لتفعيل المكوّن الإضافي UnFAT.",
+      "translated": true
+    },
+    "IDS_UNSUPPORTED_APFS": {"text": "تحتوي صورة القرص هذه على نظام الملفات APFS.\nنظام الملفات هذا غير مدعوم بعد.", "translated": true},
+    "IDS_ERR_HFS_READ": {"text": "تعذرت قراءة رأس القسم. الملف صغير جدًا.", "translated": true},
+    "IDS_ERR_HFS_INVALID_PARTITION": {"text": "بنى Partition Manager تالفة.", "translated": true},
+    "IDS_ERR_HFS_UNRECOGNIZED": {"text": "لا تحتوي صورة القرص هذه على قسم HFS Plus.", "translated": true},
+    "IDS_ERR_HFS_ORIGINAL_HFS": {"text": "تحتوي صورة القرص هذه على نظام الملفات HFS وليس HFS Plus.\nنظام HFS غير مدعوم.", "translated": true},
+    "IDS_ERR_HFS_SEEK_BLOCK_EXTR": {"text": "تعذر الانتقال إلى الكتلة #%08X.\nلن يتم استخراج الملف %s.", "translated": true},
+    "IDS_ERR_HFS_SEEK": {"text": "تعذر الانتقال إلى الكتلة #%08X.", "translated": true},
+    "IDS_ERR_HFS_BTREE_NODETYPE": {"text": "نوع عقدة جذر BTree غير مدعوم في ملف الفهرس (Catalog).", "translated": true},
+    "IDS_ERR_HFS_BTREE_FRAGMENTED": {"text": "ملف الفهرس (Catalog) مجزأ إلى أكثر من 8 أجزاء، وهذا غير مدعوم.", "translated": true},
+    "IDS_ERR_HFS_FILE_FRAGMENTED": {"text": "الملف '%s' مجزأ إلى أكثر من 8 أجزاء، وهذا غير مدعوم.\nلن يتم استخراج الملف.", "translated": true},
+    "IDS_ERR_TOO_LONG_PATH": {"text": "تحتوي صورة القرص هذه على مسار طويل جدًا لا يستطيع Sally معالجته.", "translated": true},
+    "IDS_ERR_TOO_LONG_NAME": {"text": "تعذر إنهاء العملية لأن الاسم طويل جدًا.", "translated": true},
+    "IDS_ERR_DMG_READ_HDR": {"text": "تعذرت قراءة رأس الحزمة. الملف صغير جدًا.", "translated": true},
+    "IDS_ERR_DMG_ENCRYPTED": {"text": "هذه الحزمة مشفرة.\nالحزم المشفرة غير مدعومة.", "translated": true},
+    "IDS_ERR_DMG_NO_FOOTER": {"text": "لا يبدو أن هذا الملف حزمة DMG أو أنه غير مكتمل.\nلا يحتوي على تذييل DMG صالح.", "translated": true},
+    "IDS_ERR_DMG_PLIST": {
+      "text": "لا يبدو أن هذا الملف حزمة DMG صالحة أو أنه غير مكتمل.\nلا يحتوي على قائمة خصائص (Property List) صالحة.",
+      "translated": true
+    },
+    "IDS_ERR_DMG_BLOCK_UNDEFINED": {
+      "text": "لا تحتوي هذه الحزمة على كتلة بيانات لقسم HFS Plus تبدأ عند %I64u.\nهذه الكتلة ضرورية للتعامل الصحيح مع الحزمة.",
+      "translated": true
+    },
+    "IDS_ERR_BF_READ": {"text": "تعذرت قراءة البيانات من صورة القرص عند الموضع %I64u.", "translated": true},
+    "IDS_ERR_BF_SEEK": {"text": "تعذر الانتقال في صورة القرص إلى الموضع %I64u.", "translated": true},
+    "IDS_ERR_BF_UNSUPPORTED_SEEK_METHOD": {"text": "خطأ داخلي: طريقة انتقال غير مدعومة.", "translated": true},
+    "IDS_ERR_BF_BLOCK_UNK_TYPE": {
+      "text": "تحتوي صورة القرص هذه على كتلة مضغوطة بطريقة غير معروفة.\nصور الأقراص من هذا النوع غير مدعومة.",
+      "translated": true
+    },
+    "IDS_ERR_BF_ZLIB": {"text": "فشل فك ضغط كتلة مضغوطة بـ ZLIB. يبدو أن صورة القرص تالفة.", "translated": true},
+    "IDS_ERR_BF_BZIP2": {"text": "فشل فك ضغط كتلة مضغوطة بـ BZIP2. يبدو أن صورة القرص تالفة.", "translated": true},
+    "IDS_ERR_ISZ_NO_HEADER": {"text": "لا يبدو أن هذا الملف صورة ISZ مضغوطة أو أنه غير مكتمل.\nلا يحتوي على رأس ISZ صالح.", "translated": true},
+    "IDS_ERR_ISZ_READ_HDR": {"text": "تعذرت قراءة رأس الصورة المضغوطة. الملف صغير جدًا.", "translated": true},
+    "IDS_ERR_ISZ_SEGMENTED": {"text": "هذه الصورة مقسمة إلى مقاطع.\nالصور المقسمة إلى مقاطع غير مدعومة.", "translated": true},
+    "IDS_ERR_ISZ_ENCRYPTED": {"text": "هذه الصورة مشفرة.\nالصور المشفرة غير مدعومة.", "translated": true},
+    "IDS_READERROR": {"text": "خطأ في القراءة", "translated": true},
+    "IDS_WRITEERROR": {"text": "خطأ في الكتابة", "translated": true},
+    "IDS_AUDIO_NOT_EXTRACTABLE": {"text": "لا يمكن استخراج المسارات الصوتية.", "translated": true},
+    "IDS_CANCELING_OPERATION": {"text": "جارٍ إلغاء العملية، يرجى الانتظار...", "translated": true},
+    "IDS_INFO_LABEL": {"text": "معلومات عن الصورة\n\n", "translated": true},
+    "IDS_INFO_LABEL_LABEL": {"text": "معلومات عن الصورة \"%s\"\n\n", "translated": true},
+    "IDS_INFO_CNT_SESSIONS": {"text": "عدد الجلسات: %d", "translated": true},
+    "IDS_INFO_SESSION_NUM": {"text": "\nالجلسة %d\n", "translated": true},
+    "IDS_INFO_CNT_TRACKS": {"text": "  عدد المسارات: %d\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE": {"text": "  المسار: %d، %s، الحجم: %d كيلوبايت\n", "translated": true},
+    "IDS_INFO_TRACK_TYPE_SIZE_LABEL": {"text": "  المسار: %d، %s، الحجم: %d كيلوبايت - \"%s\"\n", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIGURATION": {
+      "caption": "تكوين UnISO",
+      "translated": true,
+      "controls": {
+        "IDC_CFG_READONLY": {"text": "مسح السمة \"للقراءة فقط\" عند النسخ من الأرشيف(&C)", "translated": true},
+        "IDC_CFG_SESSIONASDIR": {"text": "إظهار الجلسة كمجلد (للسماح بالوصول إلى كل الجلسات)(&S)", "translated": true},
+        "IDC_CFG_BOOTIMAGEASFILE": {"text": "إظهار صورة قرص الإقلاع كملف(&H)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    }
+  }
+}

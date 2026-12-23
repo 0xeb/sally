@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Средство просмотра Web", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Не удалось открыть средство просмотра Web.\nПожалуйста, убедитесь, что установлена среда Microsoft Edge WebView2 Runtime.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Ошибка", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Простое средство просмотра HTML, XML и Markdown на основе Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "Веб-просмотрщику не удалось показать этот файл.", "translated": true},
+    "IDS_VIEW": {"text": "&Вид", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Фон", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Шахматная доска", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Светлый", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Тёмный", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Палитра команд", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "О&бновить", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "В&ыход", "translated": true}
+  }
+}

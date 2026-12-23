@@ -1,0 +1,131 @@
+{
+  "format": "sally-lang/1",
+  "module": "diskmap",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\diskmap.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Карта диска", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Отображает иерархическую структуру данных на диске.", "translated": true},
+    "IDS_PLUGIN_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_PLUGIN_MENU": {"text": "Показать &карту диска", "translated": true},
+    "IDS_CLOSE_CONFIRMATION": {"text": "Вы действительно хотите закрыть карту диска?", "translated": true},
+    "IDS_CLOSE_CONFIRMATION_CHECKBOX": {"text": "Больше не показывать это сообщение", "translated": true},
+    "IDS_DISKMAP_TITLE": {"text": "Карта диска", "translated": true},
+    "IDS_DISKMAP_TITLEPREFIX": {"text": "Карта диска - ", "translated": true},
+    "IDS_DISKMAP_LOAD_TITLE": {"text": "Поиск файлов...", "translated": true},
+    "IDS_DISKMAP_LOAD_FOOTER": {"text": "...нажмите Esc для отмены", "translated": true},
+    "IDS_DISKMAP_LOAD_HSIZE": {"text": "Размер:", "translated": true},
+    "IDS_DISKMAP_LOAD_HFILE": {"text": "Файлы:", "translated": true},
+    "IDS_DISKMAP_LOAD_HDIRS": {"text": "Папки:", "translated": true},
+    "IDS_DISKMAP_ABORT_TITLE": {"text": "Вы отменили поиск файлов...", "translated": true},
+    "IDS_DISKMAP_ABORT_FOOTER": {"text": "...нажмите Ctrl+R, чтобы обновить окно просмотра", "translated": true},
+    "IDS_DISKMAP_LOG_TITLE": {"text": "Журнал", "translated": true},
+    "IDS_DISKMAP_LOG_HTYPE": {"text": "Тип", "translated": true},
+    "IDS_DISKMAP_LOG_HTEXT": {"text": "Текст", "translated": true},
+    "IDS_DISKMAP_LOG_HFILE": {"text": "Файл или папка", "translated": true},
+    "IDS_DISKMAP_LOG_LINFO": {"text": "Информация", "translated": true},
+    "IDS_DISKMAP_LOG_LWARN": {"text": "Предупреждение", "translated": true},
+    "IDS_DISKMAP_LOG_LERROR": {"text": "Ошибка", "translated": true},
+    "IDS_DISKMAP_SHELL_FOCUS": {"text": "&Показать в панели", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMIN": {"text": "У&величить", "translated": true},
+    "IDS_DISKMAP_SHELL_ZOOMOUT": {"text": "У&меньшить", "translated": true},
+    "IDS_DISKMAP_SHELL_DIROPEN": {"text": "&Открыть в панели", "translated": true},
+    "IDS_DISKMAP_SHELL_DIRCHANGE": {"text": "Поменять &папку", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMECREATE": {"text": "Создан:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEMODIFY": {"text": "Изменен:", "translated": true},
+    "IDS_DISKMAP_TTIP_TIMEACCESS": {"text": "Открыт:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDATA": {"text": "Размер:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEREAL": {"text": "Реальный размер:", "translated": true},
+    "IDS_DISKMAP_TTIP_SIZEDISK": {"text": "На диске:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTFILE": {"text": "Файлов:", "translated": true},
+    "IDS_DISKMAP_TTIP_COUNTDIRS": {"text": "Папок:", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE0": {"text": "байтов", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTE1": {"text": "байт", "translated": true},
+    "IDS_DISKMAP_FORMAT_BYTEN": {"text": "байта(ов)", "translated": true},
+    "IDS_DISKMAP_EMPTY_TITLE": {"text": "Отображать нечего...", "translated": true},
+    "IDS_DISKMAP_EMPTY_FOOTER": {"text": "...эта папка не содержит файлов для отображения на карте", "translated": true},
+    "IDS_DISKMAP_SHELL_OPENDEFAULT": {"text": "От&крыть", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEAL": {"text": "Показать в &файловом менеджере", "translated": true},
+    "IDS_DISKMAP_SHELL_REVEALMAC": {"text": "Пока&зать в Finder", "translated": true},
+    "IDS_DISKMAP_SHELL_COPYPATH": {"text": "Копировать пу&ть", "translated": true},
+    "4000": {"text": "Открыть файл", "translated": true},
+    "4001": {"text": "Показать на панели", "translated": true},
+    "4002": {"text": "Отмена", "translated": true},
+    "4003": {"text": "Обновить", "translated": true},
+    "4004": {"text": "Закрыть", "translated": true},
+    "4005": {"text": "Увеличить", "translated": true},
+    "4006": {"text": "Уменьшить", "translated": true},
+    "4007": {"text": "Нормальный", "translated": true},
+    "4008": {"text": "Журнал...", "translated": true},
+    "4009": {"text": "О модуле...", "translated": true},
+    "4010": {"text": "Подтверждение при выходе по Esc", "translated": true},
+    "4011": {"text": "Выделять папки", "translated": true},
+    "4012": {"text": "Показывать подсказку", "translated": true},
+    "4013": {"text": "Формат пути в подсказке: Абсолютный", "translated": true},
+    "4014": {"text": "Формат пути в подсказке: Относительный", "translated": true},
+    "4015": {"text": "Формат пути в подсказке: Имя файла", "translated": true},
+    "4016": {"text": "Открыть в панели", "translated": true},
+    "4017": {"text": "Поменять папку", "translated": true},
+    "4090": {"text": "Палитра команд", "translated": true}
+  },
+  "menus": {
+    "IDC_ZAREVAKDISKMAP": {
+      "items": [
+        {
+          "text": "&Файл",
+          "translated": true,
+          "items": [
+            {"name": "IDM_FILE_OPEN", "text": "&Открыть файл", "translated": true},
+            {"name": "IDM_FILE_FOCUSINSALAMANDER", "text": "&Показать на панели\tF", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_ABORT", "text": "О&тмена\tEsc", "translated": true},
+            {"name": "IDM_FILE_REFRESH", "text": "О&бновить\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "IDM_FILE_EXIT", "text": "&Закрыть\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Вид",
+          "translated": true,
+          "items": [
+            {"name": "IDM_VIEW_ZOOMIN", "text": "У&величить \t+", "translated": true},
+            {"name": "IDM_VIEW_ZOOMOUT", "text": "У&меньшить\t -", "translated": true},
+            {"name": "IDM_VIEW_GOTOROOT", "text": "&Нормальный\t Shift+Backspace", "translated": true},
+            {"separator": true},
+            {"name": "IDM_VIEW_LOG", "text": "&Журнал...\tCtrl+L", "translated": true}
+          ]
+        },
+        {
+          "text": "&Параметры",
+          "translated": true,
+          "items": [
+            {"name": "IDM_OPTIONS_SHOWFOLDERS", "text": "&Выделять папки", "translated": true},
+            {"name": "IDM_OPTIONS_SHOWTOOLTIP", "text": "П&оказывать подсказку\tCtrl+D", "translated": true},
+            {
+              "text": "&Формат пути в подсказке",
+              "translated": true,
+              "items": [
+                {"name": "IDM_PATHFORMAT_FILENAME", "text": "&Имя файла", "translated": true},
+                {"name": "IDM_PATHFORMAT_RELATIVEVIEW", "text": "&Относительный", "translated": true},
+                {"name": "IDM_PATHFORMAT_ABSOLUTE", "text": "&Абсолютный", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "IDM_OPTIONS_CONSFIRMCLOSE", "text": "&Подтверждение при выходе по Esc", "translated": true}
+          ]
+        },
+        {
+          "text": "&Справка",
+          "translated": true,
+          "items": [
+            {"name": "IDM_HELP_ABOUT", "text": "&О модуле...", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

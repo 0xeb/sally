@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\unole.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "Nedostatek paměti.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "Nelze otevřít složený soubor %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "Nelze získat alokátor paměti.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "Nelze zapisovat do souboru.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "Nelze vytvořit soubor %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "Nelze otevřít datový proud %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "Nelze číst ze souboru.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "Vyskytla se neznámá chyba.", "translated": true},
+    "IDS_LIST": {"text": "Nelze přidat záznam archivu do výpisu souborů.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahování složeného souboru", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahuji...", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahuji: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Promiňte, platnost pluginu vypršela. Novější verzi prosím hledejte na naší webové stránce.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Chyba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prohlíží a extrahuje složené soubory OLE.", "translated": true},
+    "IDS_ABOUT": {"text": "O pluginu", "translated": true}
+  }
+}

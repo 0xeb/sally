@@ -99,7 +99,7 @@ bool MatchAt(const DecodedRun& run, const std::vector<std::uint32_t>& pattern, b
     return true;
 }
 
-} // namespace
+}
 
 void DecodedRun::Clear()
 {
@@ -142,16 +142,6 @@ void DecodedRun::AppendCell(std::uint32_t scalar, std::int64_t rawStart, std::in
 
 void DecodedRun::AppendRun(const DecodedRun& other)
 {
-    // Bulk-append rather than replaying AppendCell per cell. DecodeTextRange concatenates a
-    // freshly decoded chunk into an accumulating run, so the per-cell form made every character
-    // pay for a second full materialisation - five push_backs each - purely to copy data that
-    // was already laid out correctly.
-    //
-    // This is exactly equivalent because 'other' was itself built by AppendCell: its Text and
-    // CellTextIndex are already what AppendCell would produce, and Text indices only need
-    // rebasing onto our current Text length. Note AppendCell stores the ORIGINAL scalar in
-    // Scalars while encoding a clamped value into Text, so copying both verbatim preserves that
-    // asymmetry - re-deriving Text from Scalars here would not.
     const std::size_t count = other.CellCount();
     if (count == 0)
     {
@@ -250,8 +240,6 @@ ScalarStep NextScalar(BomEncoding encoding, const std::uint8_t* data, std::size_
             return step;
         }
 
-        // A byte that does not continue the sequence ends it: the lead alone is invalid and
-        // the byte is decoded on its own, also when the data stops early.
         const std::size_t present = size < need ? size : need;
         for (std::size_t j = 1; j < present; ++j)
         {
@@ -291,7 +279,7 @@ ScalarStep NextScalar(BomEncoding encoding, const std::uint8_t* data, std::size_
                 step.NeedMore = true;
                 return step;
             }
-            step.Scalar = Replacement; // an odd trailing byte
+            step.Scalar = Replacement;
             step.Length = 1;
             return step;
         }
@@ -337,9 +325,6 @@ DecodedRun DecodeBytes(BomEncoding encoding, const std::uint8_t* data, std::size
     if (data == nullptr || size == 0 || !IsDecodedEncoding(encoding))
         return run;
 
-    // Upper bound on cells is known at entry, so pay one allocation per container instead of
-    // ~10 geometric reallocations each. UTF-16 consumes two bytes per code unit; UTF-8 is one
-    // byte per cell in the worst case (all ASCII).
     const std::size_t maxCells =
         (encoding == BomEncoding::Utf16Le || encoding == BomEncoding::Utf16Be) ? (size / 2) + 1
                                                                               : size;
@@ -411,4 +396,4 @@ bool FindLiteralBackward(const DecodedRun& run, const std::wstring& pattern, boo
     return false;
 }
 
-} // namespace Sally::Unicode
+}

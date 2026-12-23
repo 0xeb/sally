@@ -1,13 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "common/PanelActionSubject.h"
 #include "snooper.h"
 #include <vector>
 
-// Named borrowed-metadata adapter for legacy native controllers and enumeration
-// callbacks. This is not a panel listing, owns no UI rows and cannot be installed
-// into CFilesWindow::Files/Dirs. Names remain owned by the captured subject.
 class CActionSubjectMetadata
 {
     std::vector<CFileData> Items;
@@ -35,7 +33,7 @@ public:
             value.IsLink = item.IsLink;
             value.Archive = item.Archive;
             value.SizeValid = item.SizeKnown;
-            value.Selected = TRUE; // every captured item participates in this action
+            value.Selected = TRUE;
             if (item.IsDir)
                 ++Directories;
             Items.push_back(value);

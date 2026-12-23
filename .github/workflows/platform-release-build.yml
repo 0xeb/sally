@@ -9,14 +9,33 @@ on:
       ref:
         description: Tag or commit to build
         required: true
-        default: v1.0.27
+        default: main
+      build_native:
+        description: Build native Windows Sally (x64, x86, ARM64)
+        type: boolean
+        required: false
+        default: true
+      build_qt:
+        description: Build 64-bit Qt multiplatform Sally (Windows, Linux, macOS)
+        type: boolean
+        required: false
+        default: true
+      qt_channel:
+        description: Qt prerelease channel tag (e.g. alpha, beta; leave empty for none)
+        type: string
+        required: false
+        default: alpha
 
 permissions:
   contents: read
 
+env:
+  QT_VERSION: "6.9.1"
+
 jobs:
   build:
-    name: Build ${{ matrix.arch }} Release
+    name: Build Native Windows ${{ matrix.arch }} Release
+    if: ${{ inputs.build_native }}
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -60,6 +79,9 @@ jobs:
           if (!(Test-Path -LiteralPath "$runtime/sally.exe")) {
             throw "Missing $runtime/sally.exe"
           }
+          if (!(Test-Path -LiteralPath "$runtime/lang/english.json")) {
+            throw "Missing $runtime/lang/english.json"
+          }
           if (!(Test-Path -LiteralPath "$runtime/plugins/plugins.ver")) {
             throw "Missing $runtime/plugins/plugins.ver"
           }
@@ -77,5 +99,362 @@ jobs:
         with:
           name: Sally-${{ inputs.ref }}-${{ matrix.arch }}-raw
           path: build/out/sally/Release_${{ matrix.arch }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  build-qt-windows:
+    name: Build Qt Windows ${{ matrix.arch }} Release
+    needs: [build]
+    if: ${{ !cancelled() && inputs.build_qt && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            arch_slug: x64
+            msvc_arch: amd64
+            preset: qt-win-x64
+            qt_arch: win64_msvc2022_64
+            qt_subdir: msvc2022_64
+            is_cross: false
+          - arch: ARM64
+            arch_slug: arm64
+            msvc_arch: amd64_arm64
+            preset: qt-win-arm64
+            qt_arch: win64_msvc2022_arm64_cross_compiled
+            qt_subdir: msvc2022_arm64
+            is_cross: true
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up MSVC (${{ matrix.msvc_arch }})
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc_arch }}
+
+      - name: Install Host Qt ${{ env.QT_VERSION }} (for ARM64 cross-compile tools)
+        if: ${{ matrix.is_cross }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          dir: ${{ runner.temp }}/qt-host
+          cache: true
+          cache-key-prefix: qt-host-win-x64
+
+      - name: Install Target Qt ${{ env.QT_VERSION }} (${{ matrix.qt_arch }})
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          dir: ${{ runner.temp }}/qt-target
+          cache: true
+          cache-key-prefix: qt-target-win-${{ matrix.arch_slug }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore sccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sccache
+          key: sccache-qt-win-${{ matrix.arch_slug }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'src/qt/**') }}
+          restore-keys: |
+            sccache-qt-win-${{ matrix.arch_slug }}-
+
+      - name: Download native runtime (reuse compiled plugins & helpers)
+        if: ${{ inputs.build_native }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Sally-${{ inputs.ref }}-${{ matrix.arch }}-raw
+          path: native-runtime
+
+      - name: Configure CMake (${{ matrix.preset }})
+        env:
+          SCCACHE_DIR: ${{ runner.temp }}/sccache
+        run: |
+          $qtDir = "${{ runner.temp }}/qt-target/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}".Replace('\', '/')
+          $args = @(
+            "--preset", "${{ matrix.preset }}",
+            "-DSAL_UNDER_CI=ON",
+            "-DCMAKE_PREFIX_PATH=$qtDir",
+            "-DCMAKE_C_COMPILER_LAUNCHER=sccache",
+            "-DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
+          )
+          $channel = "${{ inputs.qt_channel }}".Trim()
+          if ($channel) {
+            $args += "-DSALLY_QT_CHANNEL=$channel"
+          }
+          if ("${{ matrix.is_cross }}" -eq "true") {
+            $hostQt = "${{ runner.temp }}/qt-host/${{ env.QT_VERSION }}/msvc2022_64".Replace('\', '/')
+            $args += "-DQT_HOST_PATH=$hostQt"
+          }
+          cmake @args
+
+      - name: Build Qt Windows (${{ matrix.arch }})
+        env:
+          SCCACHE_DIR: ${{ runner.temp }}/sccache
+        run: |
+          if ("${{ inputs.build_native }}" -eq "true") {
+            cmake --build --preset ${{ matrix.preset }}
+          } else {
+            cmake --build build-${{ matrix.preset }} --target populate sally_qt
+          }
+          sccache --show-stats
+
+      - name: Stage and zip standalone Windows Qt package
+        run: |
+          $ErrorActionPreference = "Stop"
+          $channel = "${{ inputs.qt_channel }}".Trim()
+          $suffix = if ($channel) { "-$channel" } else { "" }
+          $pkgName = "sally-qt-win-${{ matrix.arch_slug }}-${{ inputs.ref }}$suffix"
+          $stage = "dist/$pkgName"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          $baseRuntime = if ("${{ inputs.build_native }}" -eq "true") {
+            "native-runtime"
+          } else {
+            "build-${{ matrix.preset }}/out/sally/Release_${{ matrix.arch }}"
+          }
+          Copy-Item -Path "$baseRuntime/*" -Destination $stage -Recurse -Force
+          Remove-Item -LiteralPath "$stage/sally.exe", "$stage/sally.pdb" -ErrorAction SilentlyContinue
+
+          $qtOut = "build-${{ matrix.preset }}/out/sally/qt/Release_${{ matrix.arch }}"
+          Copy-Item -LiteralPath "$qtOut/sally-qt.exe" -Destination $stage -Force
+          if (Test-Path -LiteralPath "$qtOut/sally-qt.pdb") {
+            Copy-Item -LiteralPath "$qtOut/sally-qt.pdb" -Destination $stage -Force
+          }
+          foreach ($dir in @("lang", "utils", "convert")) {
+            if (Test-Path -LiteralPath "$qtOut/$dir") {
+              Copy-Item -Path "$qtOut/$dir" -Destination $stage -Recurse -Force
+            }
+          }
+
+          $qtRoot = "${{ runner.temp }}/qt-target/${{ env.QT_VERSION }}/${{ matrix.qt_subdir }}"
+          foreach ($dll in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll")) {
+            Copy-Item -LiteralPath "$qtRoot/bin/$dll" -Destination $stage -Force
+          }
+          New-Item -ItemType Directory -Force -Path "$stage/platforms" | Out-Null
+          Copy-Item -LiteralPath "$qtRoot/plugins/platforms/qwindows.dll" -Destination "$stage/platforms" -Force
+          if (Test-Path -LiteralPath "$qtRoot/plugins/styles/qmodernwindowsstyle.dll") {
+            New-Item -ItemType Directory -Force -Path "$stage/styles" | Out-Null
+            Copy-Item -LiteralPath "$qtRoot/plugins/styles/qmodernwindowsstyle.dll" -Destination "$stage/styles" -Force
+          }
+          if (Test-Path -LiteralPath "$qtRoot/plugins/imageformats/qico.dll") {
+            New-Item -ItemType Directory -Force -Path "$stage/imageformats" | Out-Null
+            Copy-Item -LiteralPath "$qtRoot/plugins/imageformats/qico.dll" -Destination "$stage/imageformats" -Force
+          }
+
+          if ($env:VCToolsRedistDir) {
+            $crtDir = Join-Path $env:VCToolsRedistDir "${{ matrix.arch_slug }}\Microsoft.VC143.CRT"
+            if (Test-Path -LiteralPath $crtDir) {
+              Copy-Item -Path "$crtDir/*.dll" -Destination $stage -Force
+            }
+          }
+
+          foreach ($required in @("sally-qt.exe", "Qt6Core.dll", "platforms/qwindows.dll", "lang/english.json", "plugins/plugins.ver")) {
+            if (!(Test-Path -LiteralPath "$stage/$required")) {
+              throw "Missing $stage/$required"
+            }
+          }
+
+          $zipPath = "dist/$pkgName.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
+          Write-Host "Packaged: $zipPath"
+
+      - name: Upload Windows Qt zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: sally-qt-win-${{ matrix.arch_slug }}-${{ inputs.ref }}${{ inputs.qt_channel != '' && format('-{0}', inputs.qt_channel) || '' }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  build-qt-linux:
+    name: Build Qt Linux ${{ matrix.arch }} Release
+    if: ${{ inputs.build_qt }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            qt_host: linux_arm64
+            qt_arch: linux_gcc_arm64
+
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config zip \
+            libfreetype-dev libfontconfig-dev libharfbuzz-dev \
+            libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libxcb-cursor0 libdbus-1-dev
+
+      - name: Install Qt ${{ env.QT_VERSION }} (${{ matrix.qt_arch }})
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          modules: qtsvg
+          cache: true
+          cache-key-prefix: qt-linux-${{ matrix.arch }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore sccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sccache
+          key: sccache-qt-linux-${{ matrix.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'src/qt/**') }}
+          restore-keys: |
+            sccache-qt-linux-${{ matrix.arch }}-
+
+      - name: Configure and build Linux Qt + bundle
+        env:
+          SCCACHE_DIR: ${{ runner.temp }}/sccache
+        run: |
+          CHANNEL="${{ inputs.qt_channel }}"
+          EXTRA_ARGS=()
+          if [ -n "$CHANNEL" ]; then
+            EXTRA_ARGS+=("-DSALLY_QT_CHANNEL=$CHANNEL")
+          fi
+          cmake --preset qt-linux \
+            -DSAL_UNDER_CI=ON \
+            -DCMAKE_PREFIX_PATH="${Qt6_DIR}" \
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+            "${EXTRA_ARGS[@]}"
+          cmake --build --preset qt-linux
+          sccache --show-stats
+
+      - name: Verify and zip Linux Qt package
+        run: |
+          set -euo pipefail
+          CHANNEL="${{ inputs.qt_channel }}"
+          SUFFIX="${CHANNEL:+-$CHANNEL}"
+          PKG="sally-qt-linux-${{ matrix.arch }}-${{ inputs.ref }}$SUFFIX"
+          BUNDLE="build-qt-linux/out/sally/qt/Release/sally-qt-bundle"
+          for req in sally-qt bin/sally-qt bin/lang/english.json bin/plugins/plugins.ver Qt6/plugins/platforms/libqxcb.so; do
+            test -e "$BUNDLE/$req" || { echo "Missing $BUNDLE/$req" >&2; exit 1; }
+          done
+          mkdir -p dist
+          rm -rf "dist/$PKG"
+          cp -a "$BUNDLE" "dist/$PKG"
+          (cd dist && zip -ry "$PKG.zip" "$PKG")
+          ls -lh "dist/$PKG.zip"
+
+      - name: Upload Linux Qt zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: sally-qt-linux-${{ matrix.arch }}-${{ inputs.ref }}${{ inputs.qt_channel != '' && format('-{0}', inputs.qt_channel) || '' }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  build-qt-macos:
+    name: Build Qt macOS arm64 Release
+    if: ${{ inputs.build_qt }}
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install macOS build dependencies
+        run: brew install ninja freetype fontconfig harfbuzz sccache
+
+      - name: Install Qt ${{ env.QT_VERSION }} (macOS)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: qtsvg
+          cache: true
+          cache-key-prefix: qt-macos-arm64
+
+      - name: Restore sccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sccache
+          key: sccache-qt-macos-arm64-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'src/qt/**') }}
+          restore-keys: |
+            sccache-qt-macos-arm64-
+
+      - name: Configure and build macOS Qt + Sally.app
+        env:
+          SCCACHE_DIR: ${{ runner.temp }}/sccache
+        run: |
+          CHANNEL="${{ inputs.qt_channel }}"
+          EXTRA_ARGS=()
+          if [ -n "$CHANNEL" ]; then
+            EXTRA_ARGS+=("-DSALLY_QT_CHANNEL=$CHANNEL")
+          fi
+          BREW_PREFIX="$(brew --prefix)"
+          cmake --preset qt-macos \
+            -DSAL_UNDER_CI=ON \
+            -DCMAKE_PREFIX_PATH="${Qt6_DIR};${BREW_PREFIX}" \
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+            "${EXTRA_ARGS[@]}"
+          cmake --build --preset qt-macos
+          sccache --show-stats
+
+      - name: Verify and zip Sally.app
+        run: |
+          set -euo pipefail
+          CHANNEL="${{ inputs.qt_channel }}"
+          SUFFIX="${CHANNEL:+-$CHANNEL}"
+          PKG="sally-qt-macos-arm64-${{ inputs.ref }}$SUFFIX"
+          APP="build-qt-macos/out/sally/qt/Release/Sally.app"
+          for req in Contents/MacOS/sally-qt Contents/Resources/lang/english.json Contents/Resources/fonts/fonts.conf Contents/Resources/plugins/plugins.ver; do
+            test -e "$APP/$req" || { echo "Missing $APP/$req" >&2; exit 1; }
+          done
+          codesign --verify --deep --strict "$APP"
+          # Ensure no unbundled Homebrew or runner Qt paths leak into the binary
+          if otool -L "$APP/Contents/MacOS/sally-qt" | tail -n +2 | grep -E '/opt/homebrew|/usr/local|/Users/'; then
+            echo "Unbundled library dependency detected in Sally.app" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/$PKG.zip"
+          ls -lh "dist/$PKG.zip"
+
+      - name: Upload macOS Qt zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: sally-qt-macos-arm64-${{ inputs.ref }}${{ inputs.qt_channel != '' && format('-{0}', inputs.qt_channel) || '' }}
+          path: dist/*.zip
           if-no-files-found: error
           retention-days: 7

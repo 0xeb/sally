@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <array>
@@ -51,4 +52,4 @@ namespace Sally::Supporter
     bool EvaluateInvitation(Status status, bool newer, std::string_view version, const Preferences& preferences);
     std::string TitleHolder(std::string_view holder);
     const std::vector<PublicKey>& BuiltinPublicKeys();
-} // namespace Sally::Supporter
+}

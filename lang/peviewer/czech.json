@@ -1,0 +1,50 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "czech",
+  "langid": 1029,
+  "author": "Hynek Mikulič",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Česká verze",
+  "translator": {"project": "translator\\sally 4.0\\projects\\czech\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "O pluginu", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Prohlížeč spustitelných souborů", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Nelze otevřít soubor %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Vytvoření dočasného souboru selhalo.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Došlo k výjimce.\n\nProhlížený soubor: %s\n\nPokud si myslíte, že prohlížený soubor není poškozený, založte prosím issue na https://github.com/0xeb/sally/issues a přiložte tento soubor.\nChybu prohlížeče zopakujeme a opravíme. Děkujeme za spolupráci!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Zobrazí informace o spustitelných souborech - EXE, DLL, atd.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "V konfiguraci pluginu nebyly nalezeny žádné viditelné sekce. K výběru\nviditelných sekcí použijte v hlavním okně Sally nabídku\nMožnosti > Konfigurace pluginů > Prohlížeč spustitelných souborů.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Paleta příkazů", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Přidat", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Odebrat", "translated": true},
+    "IDS_ACTION_UP": {"text": "Na&horu", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "&Dolů", "translated": true},
+    "IDS_ACTION_RESET": {"text": "Původ&ní", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Prohlížeč spustitelných souborů - Konfigurace",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Do&stupné sekce:", "translated": true},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Přidat ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- &Odebrat", "translated": true},
+        "IDC_STATIC_2": {"text": "&Viditelné sekce:", "translated": true},
+        "IDC_SELECTEDLB": {"text": "", "translated": true},
+        "IDC_UP": {"text": "Na&horu", "translated": true},
+        "IDC_DOWN": {"text": "&Dolů", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Storno", "translated": true},
+        "IDC_RESET": {"text": "Původ&ní", "translated": true}
+      }
+    }
+  }
+}

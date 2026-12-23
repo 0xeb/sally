@@ -978,11 +978,11 @@ BOOL CPluginInterfaceForArchiver::ListFile(char* fileName, DWORD size, WORD date
     fileData.Hidden = fileData.Attr & FILE_ATTRIBUTE_HIDDEN ? 1 : 0;
     fileData.PluginData = -1; // unnecessary, just for form's sake
     FILETIME ft;
-    if (!DosDateTimeToFileTime(date, time, &ft))
+    if (!SalDosDateTimeToFileTime(date, time, &ft))
     {
-        SystemTimeToFileTime(&MinTime, &ft);
+        SalSystemTimeToFileTime(&MinTime, &ft);
     }
-    LocalFileTimeToFileTime(&ft, &fileData.LastWrite);
+    SalLocalFileTimeToFileTime(&ft, &fileData.LastWrite);
     fileData.DosName = NULL;
     fileData.NameLen = static_cast<int>(wcslen(fileData.Name));
     fileData.IsLink = SalamanderGeneral->IsFileLink(fileData.Ext);
@@ -1092,11 +1092,11 @@ CPluginInterfaceForArchiver::UnpackFile(char* fileName, DWORD size, WORD date, W
     }
     SPLSalPathAppendOwned(nameInArc, fileNameW.c_str());
     FILETIME ft, lft;
-    if (!DosDateTimeToFileTime(date, time, &lft))
+    if (!SalDosDateTimeToFileTime(date, time, &lft))
     {
-        SystemTimeToFileTime(&MinTime, &lft);
+        SalSystemTimeToFileTime(&MinTime, &lft);
     }
-    LocalFileTimeToFileTime(&lft, &ft);
+    SalLocalFileTimeToFileTime(&lft, &ft);
     const std::wstring fileInfo = GetInfo(&ft, size);
     BOOL skip;
     CQuadWord q = CQuadWord(size, 0);
@@ -1248,7 +1248,7 @@ CPluginInterfaceForArchiver::OpenWide(const std::wstring& openPathOwner, int ofl
 
     while (1)
     {
-        ret->Handle = CreateFileW(openPath, fileaccess, FILE_SHARE_READ, NULL, filecreate, fileattrib, NULL);
+        ret->Handle = gFileSystem->CreateFile(openPath, fileaccess, FILE_SHARE_READ, NULL, filecreate, fileattrib, NULL);
         if (ret->Handle != INVALID_HANDLE_VALUE)
         {
             ret->FileName = openPath;
@@ -1314,11 +1314,13 @@ UINT CPluginInterfaceForArchiver::Read(INT_PTR hf, void* pv, UINT cb)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(file->Handle, 0, NULL, FILE_CURRENT);
-        if (pos != 0xFFFFFFFF)
+        uint64_t pos64 = 0;
+        const FileResult tell = gFileSystem->SeekHandle(file->Handle, 0, FILE_CURRENT, &pos64);
+        pos = (DWORD)pos64;
+        if (tell.success)
             break;
         const std::wstring errorText = BuildIoErrorText(IDS_UNABLEGETFIELPOS,
-                                                        GetLastError());
+                                                        tell.errorCode);
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
             return -1;
@@ -1343,7 +1345,7 @@ UINT CPluginInterfaceForArchiver::Read(INT_PTR hf, void* pv, UINT cb)
     while (1)
     {
         DWORD read;
-        if (ReadFile(file->Handle, pv, cb, &read, NULL))
+        if (gFileSystem->ReadFromHandle(file->Handle, pv, cb, &read).success)
         {
             IOError = FALSE;
             return read; //success
@@ -1394,11 +1396,13 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
     DWORD pos;
     while (1)
     {
-        pos = SetFilePointer(file->Handle, 0, NULL, FILE_CURRENT);
-        if (pos != 0xFFFFFFFF)
+        uint64_t pos64 = 0;
+        const FileResult tell = gFileSystem->SeekHandle(file->Handle, 0, FILE_CURRENT, &pos64);
+        pos = (DWORD)pos64;
+        if (tell.success)
             break;
         const std::wstring errorText = BuildIoErrorText(IDS_UNABLEGETFIELPOS,
-                                                        GetLastError());
+                                                        tell.errorCode);
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
         {
@@ -1448,7 +1452,7 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
     while (1)
     {
         DWORD written;
-        if (WriteFile(file->Handle, pv, cb, &written, NULL))
+        if (gFileSystem->WriteToHandle(file->Handle, pv, cb, &written).success)
         {
             if (Action != CA_UNPACK_ONE_FILE && !Salamander->ProgressAddSize(cb, TRUE))
             {
@@ -1514,11 +1518,17 @@ UINT CPluginInterfaceForArchiver::Write(INT_PTR hf, void* pv, UINT cb)
 int CPluginInterfaceForArchiver::Close(INT_PTR hf)
 {
     CALL_STACK_MESSAGE1("CPluginInterfaceForArchiver::Close( )");
+    if (hf == 0 || hf == -1)
+        return 0;
     CFile* file = (CFile*)hf;
-    CloseHandle(file->Handle);
+    // Mixed ownership: cabinet files are opened by gFileSystem->CreateFile, extracted
+    // files by the SDK's SafeFileCreate. Both are kernel HANDLEs on Windows, so
+    // CloseHandle is right for either; revisit when handles become platform-owned
+    //.
+    gFileSystem->CloseFileHandle(file->Handle);
     // it was not successfully unpacked, so delete it
     if (file->Flags & FF_EXTRFILE)
-        DeleteFileW(file->FileName.c_str());
+        gFileSystem->DeleteFile(file->FileName.c_str());
     delete file;
     return 0;
 }
@@ -1533,11 +1543,14 @@ long CPluginInterfaceForArchiver::SafeSeek(CFile* file, DWORD distance, DWORD me
         DWORD pos;
         if (method == FILE_BEGIN)
             distance += file->cabOffset;
-        pos = SetFilePointer(file->Handle, distance, NULL, method);
-        if (pos != 0xFFFFFFFF)
+        // 'distance' carries FDI's signed seek offset; keep SetFilePointer's LONG meaning.
+        uint64_t pos64 = 0;
+        const FileResult seek = gFileSystem->SeekHandle(file->Handle, (LONG)distance, method, &pos64);
+        pos = (DWORD)pos64;
+        if (seek.success)
             return pos - file->cabOffset; //success
         const std::wstring errorText = BuildIoErrorText(IDS_UNABLESEEK,
-                                                        GetLastError());
+                                                        seek.errorCode);
 
         if (Silent & SF_IOERRORS && file->Flags & FF_EXTRFILE)
         {
@@ -1682,17 +1695,17 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
     {
         CFile* file = (CFile*)pfdin->hf;
         FILETIME ft, lft;
-        if (!DosDateTimeToFileTime(pfdin->date, pfdin->time, &lft))
+        if (!SalDosDateTimeToFileTime(pfdin->date, pfdin->time, &lft))
         {
-            SystemTimeToFileTime(&MinTime, &lft);
+            SalSystemTimeToFileTime(&MinTime, &lft);
         }
-        LocalFileTimeToFileTime(&lft, &ft);
-        SetFileTime(file->Handle, NULL, NULL, &ft);
-        CloseHandle(file->Handle);
+        SalLocalFileTimeToFileTime(&lft, &ft);
+        gFileSystem->SetHandleFileTime(file->Handle, NULL, NULL, &ft);
+        gFileSystem->CloseFileHandle(file->Handle);
         if (file->Flags & FF_SKIPFILE)
-            DeleteFileW(file->FileName.c_str());
+            gFileSystem->DeleteFile(file->FileName.c_str());
         else
-            SetFileAttributesW(file->FileName.c_str(), pfdin->attribs & FILE_ATTRIBUTE_MASK);
+            gFileSystem->SetFileAttributes(file->FileName.c_str(), pfdin->attribs & FILE_ATTRIBUTE_MASK);
         delete file;
         if (Action == CA_UNPACK_ONE_FILE)
         {
@@ -1744,11 +1757,11 @@ CPluginInterfaceForArchiver::Notify(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION 
 
 static std::wstring FormatLocaleTime(const SYSTEMTIME& time)
 {
-    const int required = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
+    const int required = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL, NULL, 0);
     if (required > 0)
     {
         std::wstring value(static_cast<size_t>(required), L'\0');
-        const int written = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, NULL,
+        const int written = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, NULL,
                                            value.data(), required);
         if (written > 0)
         {
@@ -1762,12 +1775,12 @@ static std::wstring FormatLocaleTime(const SYSTEMTIME& time)
 
 static std::wstring FormatLocaleDate(const SYSTEMTIME& time)
 {
-    const int required = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
+    const int required = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
                                         NULL, NULL, 0);
     if (required > 0)
     {
         std::wstring value(static_cast<size_t>(required), L'\0');
-        const int written = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
+        const int written = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
                                            NULL, value.data(), required);
         if (written > 0)
         {
@@ -1783,8 +1796,8 @@ std::wstring GetInfo(const FILETIME* lastWrite, unsigned size)
     CALL_STACK_MESSAGE2("GetInfo(, , 0x%X)", size);
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     const std::wstring date = FormatLocaleDate(st);
     const std::wstring time = FormatLocaleTime(st);

@@ -40,6 +40,14 @@ public:
     DWORD GetRecieverPid() { return RecieverPid; }
     BOOL Init();
     void Release();
+#ifndef _WIN32
+    // POSIX (messages_posix.cpp): a sender's wait - the name sent with its next message; then, until the receiver
+    // releases that name (or goes)
+    void SetWaitName(const char* name);
+    BOOL WaitReleased();
+    // the receiver's side: the sender waiting under 'name' released (its connection answered and closed)
+    static void ReleaseWaiting(const char* name);
+#endif
 
 private:
     struct CBuffer
@@ -74,4 +82,10 @@ private:
     HANDLE Reciever;   // for sender only, handle of the target process
     DWORD RecieverPid; // for sender only, ID of the target process
     int SenderID;      // unique sender identifier
+#ifndef _WIN32
+    int Socket = -1;     // the receiver's listening socket, the sender's connection
+    char WaitName[64] = {}; // a sender's wait (SetWaitName)
+    struct CPending;     // a message received and its sender's connection
+    CPending* Pending = nullptr;
+#endif
 };

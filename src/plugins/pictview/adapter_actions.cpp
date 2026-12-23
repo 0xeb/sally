@@ -42,7 +42,6 @@ std::wstring BuildSiblingPathForRename(const wchar_t* path, const wchar_t* newNa
     return target;
 }
 
-// The plugin registers its overwrite dialog; without one an overwrite is never confirmed.
 RenameOverwritePrompt RegisteredOverwritePrompt = nullptr;
 void* RegisteredOverwritePromptContext = nullptr;
 
@@ -60,7 +59,7 @@ int RunShellFileOperation(void* context, SHFILEOPSTRUCTW& operation)
     return SHFileOperationW(&operation);
 }
 
-} // namespace
+}
 
 bool DeleteFileForViewer(void* context,
                          HWND parent,
@@ -309,4 +308,4 @@ void SetRenameOverwritePrompt(RenameOverwritePrompt prompt, void* context)
     RegisteredOverwritePromptContext = context;
 }
 
-} // namespace pictview
+}

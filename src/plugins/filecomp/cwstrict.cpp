@@ -11,7 +11,7 @@
 
 template <class CChar>
 CFilecompCoWorkerStrict<CChar>::CFilecompCoWorkerStrict(HWND mainWindow,
-                                                        CCompareOptions& options, const int& cancelFlag) : CFilecompCoWorkerBase(mainWindow, options, cancelFlag)
+                                                        CCompareOptions& options, const int& cancelFlag) : CFilecompCoWorkerBase<CChar>(mainWindow, options, cancelFlag)
 {
 }
 

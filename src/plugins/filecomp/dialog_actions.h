@@ -12,8 +12,6 @@ bool RefreshEncodingActions(HWND window, class DialogActions* actions) noexcept;
 inline bool RefreshEncodingActions(HWND window, class DialogActions& actions) noexcept { return RefreshEncodingActions(window, &actions); }
 void AppendEncodingFields(plugin_actions::ActionState::Fields& fields, const CCompareOptions& options);
 
-// The dialog/page owns this object until its native modal loop has unwound.
-// Only the active property page registers an endpoint for its sheet root.
 class DialogActions
 {
 public:

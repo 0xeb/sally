@@ -306,7 +306,7 @@ CPluginFSInterface::ListCurrentPath(CSalamanderDirectoryAbstract* dir,
             file.Name = SalamanderGeneral->DupStr(data.cFileName);
             if (file.Name == NULL)
                 goto ONERROR;
-            file.NameLen = lstrlenW(file.Name);
+            file.NameLen = SalStrLen(file.Name);
             if (!sortByExtDirsAsFiles && (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
             {
                 file.Ext = file.Name + file.NameLen; // directories have no extensions
@@ -610,7 +610,7 @@ CPluginFSInterface::AcceptChangeOnPathNotification(const wchar_t* fsName, const 
     std::wstring path2W = std::wstring(fsName) + L":" + Path;
     SPLSalPathRemoveBackslashOwned(SalamanderGeneral, path1W);
     SPLSalPathRemoveBackslashOwned(SalamanderGeneral, path2W);
-    int len1 = lstrlenW(path1W.c_str());
+    int len1 = SalStrLen(path1W.c_str());
     BOOL refresh = SalamanderGeneral->StrNICmp(path1W.c_str(), path2W.c_str(), len1) == 0 &&
                    (path2W[len1] == 0 || includingSubdirs && path2W[len1] == L'\\');
     if (refresh)
@@ -796,13 +796,13 @@ CPluginFSInterface::ViewFile(const wchar_t* fsName, HWND parent,
         if (err == 0) // the copy succeeded
         {
             newFileOK = TRUE; // if the size query fails, newFileSize stays zero (not critical)
-            HANDLE hFile = HANDLES_Q(CreateFileW(tmpFileName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+            HANDLE hFile = HANDLES_Q(gFileSystem->CreateFile(tmpFileName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                                 NULL, OPEN_EXISTING, 0, NULL));
             if (hFile != INVALID_HANDLE_VALUE)
             { // ignore errors; the exact file size is not essential
                 DWORD err2;
                 SalamanderGeneral->SalGetFileSize(hFile, newFileSize, err2); // ignore errors
-                HANDLES(CloseHandle(hFile));
+                gFileSystem->CloseFileHandle(hFile);
             }
         }
         else if (err != -1)
@@ -1249,7 +1249,7 @@ static std::wstring GetFileDataWide(const wchar_t* name)
 {
     WIN32_FIND_DATAW data;
 
-    HANDLE find = FindFirstFileW(name, &data);
+    HANDLE find = gFileSystem->FindFirstFile(name, &data);
     if (find == INVALID_HANDLE_VALUE)
         return L"?";
 
@@ -1258,26 +1258,26 @@ static std::wstring GetFileDataWide(const wchar_t* name)
 
     FILETIME time;
     SYSTEMTIME st;
-    FileTimeToLocalFileTime(&data.ftLastWriteTime, &time);
-    FileTimeToSystemTime(&time, &st);
+    SalFileTimeToLocalFileTime(&data.ftLastWriteTime, &time);
+    SalFileTimeToSystemTime(&time, &st);
 
-    int dateLength = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
+    int dateLength = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, NULL, 0);
     std::wstring date;
     if (dateLength > 0)
     {
         std::vector<wchar_t> value(static_cast<size_t>(dateLength));
-        if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, value.data(), dateLength))
+        if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, value.data(), dateLength))
             date.assign(value.data());
     }
     if (date.empty())
         date = SPLFormatStringOwned(L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
 
-    int timeLength = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
+    int timeLength = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, NULL, 0);
     std::wstring timeText;
     if (timeLength > 0)
     {
         std::vector<wchar_t> value(static_cast<size_t>(timeLength));
-        if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, value.data(), timeLength))
+        if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, value.data(), timeLength))
             timeText.assign(value.data());
     }
     if (timeText.empty())
@@ -1285,7 +1285,7 @@ static std::wstring GetFileDataWide(const wchar_t* name)
 
     result += L", " + date + L", " + timeText;
 
-    FindClose(find);
+    gFileSystem->CloseFind(find);
     return result;
 }
 
@@ -1939,7 +1939,7 @@ CPluginFSInterface::CopyOrMoveFromFSOwned(BOOL copy, int mode, const wchar_t* fs
                     {
                         if (attr != 0xFFFFFFFF &&
                             (attr & (FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_READONLY)))
-                            ::SetFileAttributesW(targetName, FILE_ATTRIBUTE_ARCHIVE); // PC
+                            gFileSystem->SetFileAttributes(targetName, FILE_ATTRIBUTE_ARCHIVE); // PC
 
                         err = CRAPI::CopyFileToPC(sourceName, targetName, FALSE, &dlg, copied, totalsize, &errFileName);
                     }
@@ -2154,7 +2154,7 @@ static BOOL FindAllFilesInTree(const wchar_t* rootPath, std::wstring& path, cons
     std::wstring fullPath(rootPath);
     SPLSalPathAppendOwned(fullPath, path.c_str());
     SPLSalPathAppendOwned(fullPath, fileName);
-    find = FindFirstFileW(fullPath.c_str(), &data);
+    find = gFileSystem->FindFirstFile(fullPath.c_str(), &data);
     if (find == INVALID_HANDLE_VALUE)
     {
         DWORD err = GetLastError();
@@ -2214,24 +2214,24 @@ static BOOL FindAllFilesInTree(const wchar_t* rootPath, std::wstring& path, cons
             }
         }
 
-        if (!FindNextFileW(find, &data))
+        if (!gFileSystem->FindNextFile(find, &data))
         {
             if (GetLastError() == ERROR_NO_MORE_FILES)
                 break; // JR Everything is fine, stop
 
             DWORD err = GetLastError();
             SalamanderGeneral->ShowMessageBox(SPLGetErrorTextOwned(SalamanderGeneral, err).c_str(), TitleWMobileError, MSGBOX_ERROR);
-            FindClose(find);
+            gFileSystem->CloseFind(find);
             return FALSE;
         }
     }
 
-    FindClose(find);
+    gFileSystem->CloseFind(find);
     return TRUE;
 
 ONERROR:
     if (find != INVALID_HANDLE_VALUE)
-        FindClose(find);
+        gFileSystem->CloseFind(find);
     return FALSE;
 }
 
@@ -2720,7 +2720,7 @@ CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(BOOL copy, int mode, const wchar
                     {
                         SalamanderGeneral->ClearReadOnlyAttr(sourceName, fi.dwFileAttributes);
 
-                        if (!::RemoveDirectoryW(sourceName) /* PC */)
+                        if (!gFileSystem->RemoveDirectory(sourceName).success /* PC */)
                         {
                             if (!skipAllErrors)
                             {
@@ -2760,7 +2760,7 @@ CPluginFSInterface::CopyOrMoveFromDiskToFSOwned(BOOL copy, int mode, const wchar
                 {
                     SalamanderGeneral->ClearReadOnlyAttr(sourceName, fi.dwFileAttributes);
 
-                    if (!::DeleteFileW(sourceName) /* PC */)
+                    if (!gFileSystem->DeleteFile(sourceName).success /* PC */)
                     {
                         if (!skipAllErrors)
                         {
@@ -2915,12 +2915,12 @@ CPluginFSInterface::ChangeAttributes(const wchar_t* fsName, HWND parent, int pan
                         attr |= attrib;
 
                         FILETIME time;
-                        FileTimeToLocalFileTime(&findData.ftLastWriteTime, &time);
-                        FileTimeToSystemTime(&time, &timeModified);
-                        FileTimeToLocalFileTime(&findData.ftCreationTime, &time);
-                        FileTimeToSystemTime(&time, &timeCreated);
-                        FileTimeToLocalFileTime(&findData.ftLastAccessTime, &time);
-                        FileTimeToSystemTime(&time, &timeAccessed);
+                        SalFileTimeToLocalFileTime(&findData.ftLastWriteTime, &time);
+                        SalFileTimeToSystemTime(&time, &timeModified);
+                        SalFileTimeToLocalFileTime(&findData.ftCreationTime, &time);
+                        SalFileTimeToSystemTime(&time, &timeCreated);
+                        SalFileTimeToLocalFileTime(&findData.ftLastAccessTime, &time);
+                        SalFileTimeToSystemTime(&time, &timeAccessed);
 
                         count++;
                         break;

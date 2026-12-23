@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
-#include <windows.h>
+#include "../../common/SalWinTypes.h"
 
 #ifdef _MSC_VER
 #pragma pack(push, enter_include_spl_buffer)
@@ -16,11 +17,6 @@
 #include <string>
 #include <vector>
 
-// Call-scoped writable UTF-16 storage for the live plugin ABI. The caller owns
-// the allocation and supplies Reserve; the callee may update only Data,
-// Capacity (through Reserve), Length, and the characters in Data. Capacity
-// includes the terminating NUL and Length excludes it. A failed Reserve must
-// leave the complete record and its allocation unchanged.
 struct CSalamanderStringBuffer;
 typedef BOOL(WINAPI* FSalamanderStringBufferReserve)(CSalamanderStringBuffer* buffer,
                                                       DWORD minimumCapacity);
@@ -34,9 +30,6 @@ struct CSalamanderStringBuffer
     FSalamanderStringBufferReserve Reserve;
 };
 
-// Call-scoped writable storage for UTF-16 text ranges. Offsets and lengths are
-// measured in wchar_t elements and are never packed into 16-bit halves. The
-// caller owns the allocation exactly as for CSalamanderStringBuffer.
 struct CSalamanderTextRange
 {
     DWORD Offset;
@@ -76,7 +69,7 @@ inline bool ReadStringBuffer(const CSalamanderStringBuffer& buffer,
 {
     if (!IsValidStringBuffer(buffer))
     {
-        SetLastError(ERROR_INVALID_PARAMETER);
+        SalSetLastError(ERROR_INVALID_PARAMETER);
         return false;
     }
     try
@@ -87,12 +80,12 @@ inline bool ReadStringBuffer(const CSalamanderStringBuffer& buffer,
     }
     catch (const std::bad_alloc&)
     {
-        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        SalSetLastError(ERROR_NOT_ENOUGH_MEMORY);
         return false;
     }
     catch (const std::length_error&)
     {
-        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        SalSetLastError(ERROR_NOT_ENOUGH_MEMORY);
         return false;
     }
 }
@@ -102,7 +95,7 @@ inline bool ReserveStringBuffer(CSalamanderStringBuffer& buffer,
 {
     if (!IsValidStringBuffer(buffer) || minimumCapacity == 0)
     {
-        SetLastError(ERROR_INVALID_PARAMETER);
+        SalSetLastError(ERROR_INVALID_PARAMETER);
         return false;
     }
     if (buffer.Capacity >= minimumCapacity)
@@ -114,15 +107,15 @@ inline bool ReserveStringBuffer(CSalamanderStringBuffer& buffer,
     void* const oldContext = buffer.OwnerContext;
     FSalamanderStringBufferReserve const oldReserve = buffer.Reserve;
 
-    SetLastError(ERROR_SUCCESS);
+    SalSetLastError(ERROR_SUCCESS);
     if (!oldReserve(&buffer, minimumCapacity))
     {
         if (buffer.Data != oldData || buffer.Length != oldLength ||
             buffer.Capacity != oldCapacity || buffer.OwnerContext != oldContext ||
             buffer.Reserve != oldReserve)
-            SetLastError(ERROR_INVALID_DATA);
-        else if (GetLastError() == ERROR_SUCCESS)
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            SalSetLastError(ERROR_INVALID_DATA);
+        else if (SalGetLastError() == ERROR_SUCCESS)
+            SalSetLastError(ERROR_NOT_ENOUGH_MEMORY);
         return false;
     }
 
@@ -130,7 +123,7 @@ inline bool ReserveStringBuffer(CSalamanderStringBuffer& buffer,
         buffer.Length != oldLength || !IsValidStringBuffer(buffer) ||
         buffer.Capacity < minimumCapacity)
     {
-        SetLastError(ERROR_INVALID_DATA);
+        SalSetLastError(ERROR_INVALID_DATA);
         return false;
     }
     return true;
@@ -141,7 +134,7 @@ inline bool WriteStringBuffer(CSalamanderStringBuffer& buffer,
 {
     if (value.size() >= (std::numeric_limits<DWORD>::max)())
     {
-        SetLastError(ERROR_FILENAME_EXCED_RANGE);
+        SalSetLastError(ERROR_FILENAME_EXCED_RANGE);
         return false;
     }
     const DWORD required = static_cast<DWORD>(value.size() + 1);
@@ -168,7 +161,7 @@ inline bool ReserveTextRangeBuffer(CSalamanderTextRangeBuffer& buffer,
 {
     if (!IsValidTextRangeBuffer(buffer))
     {
-        SetLastError(ERROR_INVALID_PARAMETER);
+        SalSetLastError(ERROR_INVALID_PARAMETER);
         return false;
     }
     if (buffer.Capacity >= minimumCapacity)
@@ -180,15 +173,15 @@ inline bool ReserveTextRangeBuffer(CSalamanderTextRangeBuffer& buffer,
     void* const oldContext = buffer.OwnerContext;
     FSalamanderTextRangeBufferReserve const oldReserve = buffer.Reserve;
 
-    SetLastError(ERROR_SUCCESS);
+    SalSetLastError(ERROR_SUCCESS);
     if (!oldReserve(&buffer, minimumCapacity))
     {
         if (buffer.Data != oldData || buffer.Count != oldCount ||
             buffer.Capacity != oldCapacity || buffer.OwnerContext != oldContext ||
             buffer.Reserve != oldReserve)
-            SetLastError(ERROR_INVALID_DATA);
-        else if (GetLastError() == ERROR_SUCCESS)
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            SalSetLastError(ERROR_INVALID_DATA);
+        else if (SalGetLastError() == ERROR_SUCCESS)
+            SalSetLastError(ERROR_NOT_ENOUGH_MEMORY);
         return false;
     }
 
@@ -196,7 +189,7 @@ inline bool ReserveTextRangeBuffer(CSalamanderTextRangeBuffer& buffer,
         buffer.Count != oldCount || !IsValidTextRangeBuffer(buffer) ||
         buffer.Capacity < minimumCapacity)
     {
-        SetLastError(ERROR_INVALID_DATA);
+        SalSetLastError(ERROR_INVALID_DATA);
         return false;
     }
     return true;
@@ -214,7 +207,7 @@ inline bool WriteTextAndRanges(CSalamanderStringBuffer& textBuffer,
         rangeCount > (std::numeric_limits<DWORD>::max)() ||
         (rangeCount != 0 && ranges == NULL))
     {
-        SetLastError(ERROR_INVALID_PARAMETER);
+        SalSetLastError(ERROR_INVALID_PARAMETER);
         return false;
     }
     for (size_t index = 0; index < rangeCount; ++index)
@@ -222,7 +215,7 @@ inline bool WriteTextAndRanges(CSalamanderStringBuffer& textBuffer,
         if (ranges[index].Offset > text.size() ||
             ranges[index].Length > text.size() - ranges[index].Offset)
         {
-            SetLastError(ERROR_INVALID_DATA);
+            SalSetLastError(ERROR_INVALID_DATA);
             return false;
         }
     }
@@ -251,19 +244,13 @@ inline bool WriteTextAndRanges(
     return WriteTextAndRanges(textBuffer, rangeBuffer, text,
                               ranges.data(), ranges.size());
 }
-} // namespace sally::plugin_abi
+}
 
 #ifdef _MSC_VER
-// spl_buffer.h is commonly included while the SDK's ABI records are packed to
-// four bytes. Keep the C++ convenience owner at the compiler's normal class
-// alignment; only the record that crosses the DLL boundary is pack(4).
 #pragma pack(push, enter_owner_spl_buffer)
 #pragma pack(8)
 #endif
 
-// Convenience owner for native v108 callers. Its storage remains entirely in
-// the caller's module; only the POD record and Reserve callback cross the DLL
-// boundary. Do not retain Buffer() after the API call returns.
 class CSalamanderStringBufferOwner
 {
 public:

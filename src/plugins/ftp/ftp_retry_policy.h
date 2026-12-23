@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <cstdint>
 #include <map>
@@ -15,8 +16,6 @@ enum class CFtpRetryDecision
     NoMemory
 };
 
-// Owned by one operation queue. Stable item identity, rather than worker
-// ownership, preserves budgets and deadlines through requeue/reassignment.
 class CFtpRetryPolicy
 {
     struct CWait

@@ -272,124 +272,29 @@ BOOL TestFreeSpace(HWND parent, const wchar_t* path, const CQuadWord& totalSize,
 // CPackerConfig
 //
 
-// item type in the custom packers table
-struct SPackCustomPacker
-{
-    const wchar_t* CopyArgs[2];
-    const wchar_t* MoveArgs[2];
-    int Title[2];
-    const wchar_t* Ext;
-    BOOL SupLN;
-    BOOL Ansi;
-    const wchar_t* Exe;
-};
+#include "common/PackerConfig.h"
 
-// item type in the custom unpackers table
-struct SPackCustomUnpacker
-{
-    const wchar_t* Args;
-    int Title;
-    const wchar_t* Ext;
-    BOOL SupLN;
-    BOOL Ansi;
-    const wchar_t* Exe;
-};
-
-// custom packer tables
-extern SPackCustomPacker CustomPackers[];
-extern SPackCustomUnpacker CustomUnpackers[];
-
+// the custom packers' and unpackers' default tables are sally::packers::DefaultPackers / DefaultUnpackers
+// (common/PackerConfig.h)
 #define CUSTOMPACKER_EXTERNAL 0
 
-class CPackerConfigData
-{
-public:
-    std::wstring Title; // name shown to the user
-    std::wstring Ext;   // standard extension (without the dot)
-    int Type;          // internal (-1, -2, ...; see CPlugins for details) / external (0; additional fields apply)
-                       // note: see OldType below
-
-    // data for external packers
-    std::wstring CmdExecCopy;
-    std::wstring CmdArgsCopy;
-    BOOL SupportMove;
-    std::wstring CmdExecMove;
-    std::wstring CmdArgsMove;
-    BOOL SupportLongNames;
-    BOOL NeedANSIListFile;
-
-    // helper flag to detect the data layout - TRUE = legacy -> 'Type' (0 ZIP, 1 external, 2 TAR, 3 PAK)
-    BOOL OldType;
-
-public:
-    CPackerConfigData()
-    {
-        Empty();
-    }
-
-    ~CPackerConfigData()
-    {
-        Destroy();
-    }
-
-    void Destroy()
-    {
-        Title.clear();
-        Ext.clear();
-        if (OldType && Type == 1 ||
-            !OldType && Type == CUSTOMPACKER_EXTERNAL)
-        {
-            CmdExecCopy.clear();
-            CmdArgsCopy.clear();
-            CmdExecMove.clear();
-            CmdArgsMove.clear();
-        }
-        Empty();
-    }
-
-    void Empty()
-    {
-        OldType = FALSE;
-        Title.clear();
-        Ext.clear();
-        Type = 1;
-        CmdExecCopy.clear();
-        CmdArgsCopy.clear();
-        SupportMove = FALSE;
-        CmdExecMove.clear();
-        CmdArgsMove.clear();
-        SupportLongNames = FALSE;
-        NeedANSIListFile = FALSE;
-    }
-
-    BOOL IsValid()
-    {
-        if (Title.empty() || Ext.empty())
-            return FALSE;
-        if ((OldType && Type == 1 || !OldType && Type == CUSTOMPACKER_EXTERNAL) &&
-            (CmdExecCopy.empty() || CmdArgsCopy.empty()))
-            return FALSE;
-        if (SupportMove && (CmdExecMove.empty() || CmdArgsMove.empty()))
-            return FALSE;
-        return TRUE;
-    }
-};
-
+// the list and its entries (title, extension, type - internal -1, -2, ... see CPlugins / external 0 -, the external
+// packer's commands, the old-type flag) are common/PackerConfig.h's; this class adds the packing itself
 class CPackerConfig
 {
 public:
     BOOL Move; // move or copy into the archive?
 
 protected:
-    int PreferedPacker;
-    TIndirectArray<CPackerConfigData> Packers; // array of packer information, elements of type (CPackerConfigData *)
+    sally::packers::PackerList Packers; // the packers and the preferred one
 
 public:
     CPackerConfig(/*BOOL disableDefaultValues = FALSE*/);
     void InitializeDefaultValues(); // j.r. replaces the original constructor call
     BOOL Load(CPackerConfig& src);
+    sally::packers::PackerList& Entries() { return Packers; }
 
-    void DeleteAllPackers() { Packers.DestroyMembers(); }
+    void DeleteAllPackers() { Packers.items.clear(); }
 
     int AddPacker(BOOL toFirstIndex = FALSE); // returns the index of the created item or -1 on error
     void AddDefault(int SalamVersion);        // adds archivers introduced since SalamVersion
@@ -401,43 +306,49 @@ public:
                    const wchar_t* cmdExecCopy = NULL, const wchar_t* cmdArgsCopy = NULL,
                    const wchar_t* cmdExecMove = NULL, const wchar_t* cmdArgsMove = NULL,
                    BOOL needANSIListFile = FALSE);
+    void StorePacker(int index, int type, const wchar_t* title, const wchar_t* ext, BOOL old,
+                     BOOL supportLongNames = FALSE, BOOL supportMove = FALSE,
+                     const wchar_t* cmdExecCopy = NULL, const wchar_t* cmdArgsCopy = NULL,
+                     const wchar_t* cmdExecMove = NULL, const wchar_t* cmdArgsMove = NULL,
+                     BOOL needANSIListFile = FALSE);
+    void ConvertOldTypes(bool defaultConfig) { sally::packers::ConvertOldEntryTypes(Packers, defaultConfig); }
     BOOL SetPackerTitle(int index, const wchar_t* title);
-    void SetPackerType(int index, int type) { Packers[index]->Type = type; }
-    void SetPackerOldType(int index, BOOL oldType) { Packers[index]->OldType = oldType; }
-    void SetPackerSupMove(int index, BOOL supMove) { Packers[index]->SupportMove = supMove; }
-    int GetPackersCount() { return Packers.Count; } // returns the number of items in the array
+    void SetPackerType(int index, int type) { Packers.items[index].type = type; }
+    void SetPackerOldType(int index, BOOL oldType) { Packers.items[index].oldType = oldType != FALSE; }
+    void SetPackerSupMove(int index, BOOL supMove) { Packers.items[index].supportMove = supMove != FALSE; }
+    int GetPackersCount() { return Packers.Count(); } // returns the number of items in the array
                                                     //    BOOL SwapPackers(int index1, int index2);         // swaps two items in the array
     BOOL MovePacker(int srcIndex, int dstIndex);    // moves an item
     void DeletePacker(int index);
     void SetPackerCmdExecCopy(int index, const wchar_t* cmd)
     {
-        Packers[index]->CmdExecCopy = cmd;
+        Packers.items[index].cmdExecCopy = cmd;
     }
     void SetPackerCmdExecMove(int index, const wchar_t* cmd)
     {
-        Packers[index]->CmdExecMove = cmd;
+        Packers.items[index].cmdExecMove = cmd;
     }
 
-    int GetPackerType(int index) { return Packers[index]->Type; }
-    BOOL GetPackerOldType(int index) { return Packers[index]->OldType; }
-    const wchar_t* GetPackerTitle(int index) { return Packers[index]->Title.c_str(); }
-    const wchar_t* GetPackerExt(int index) { return Packers[index]->Ext.c_str(); }
-    BOOL GetPackerSupLongNames(int index) { return Packers[index]->SupportLongNames; }
-    BOOL GetPackerSupMove(int index) { return Packers[index]->SupportMove; }
-    const wchar_t* GetPackerCmdExecCopy(int index) { return Packers[index]->CmdExecCopy.c_str(); }
-    const wchar_t* GetPackerCmdArgsCopy(int index) { return Packers[index]->CmdArgsCopy.c_str(); }
-    const wchar_t* GetPackerCmdExecMove(int index) { return Packers[index]->CmdExecMove.c_str(); }
-    const wchar_t* GetPackerCmdArgsMove(int index) { return Packers[index]->CmdArgsMove.c_str(); }
-    BOOL GetPackerNeedANSIListFile(int index) { return Packers[index]->NeedANSIListFile; }
+    int GetPackerType(int index) { return Packers.items[index].type; }
+    BOOL GetPackerOldType(int index) { return Packers.items[index].oldType; }
+    const wchar_t* GetPackerTitle(int index) { return Packers.items[index].title.c_str(); }
+    const wchar_t* GetPackerExt(int index) { return Packers.items[index].ext.c_str(); }
+    BOOL GetPackerSupLongNames(int index) { return Packers.items[index].supportLongNames; }
+    BOOL GetPackerSupMove(int index) { return Packers.items[index].supportMove; }
+    const wchar_t* GetPackerCmdExecCopy(int index) { return Packers.items[index].cmdExecCopy.c_str(); }
+    const wchar_t* GetPackerCmdArgsCopy(int index) { return Packers.items[index].cmdArgsCopy.c_str(); }
+    const wchar_t* GetPackerCmdExecMove(int index) { return Packers.items[index].cmdExecMove.c_str(); }
+    const wchar_t* GetPackerCmdArgsMove(int index) { return Packers.items[index].cmdArgsMove.c_str(); }
+    BOOL GetPackerNeedANSIListFile(int index) { return Packers.items[index].needANSIListFile; }
 
     BOOL Save(int index, HKEY hKey);
     BOOL Load(HKEY hKey);
 
     int GetPreferedPacker() // returns -1 if no preferred one exists
     {
-        return (PreferedPacker < Packers.Count) ? PreferedPacker : -1;
+        return (Packers.preferred < Packers.Count()) ? Packers.preferred : -1;
     }
-    void SetPreferedPacker(int i) { PreferedPacker = i; }
+    void SetPreferedPacker(int i) { Packers.preferred = i; }
 
     // 'lastNameW' gives the wide form of each name 'next' returns, or NULL when the
     // caller has no wide names - see SalEnumLastNameW in pack.h. Repeating the typedef
@@ -454,82 +365,19 @@ public:
 
 #define CUSTOMUNPACKER_EXTERNAL 0
 
-class CUnpackerConfigData
-{
-public:
-    std::wstring Title; // name shown to the user
-    std::wstring Ext;   // list of standard extensions separated by semicolons
-    int Type;          // internal (-1, -2, ...; see CPlugins for details) / external (0; additional fields apply)
-                       // note: see OldType below
-
-    // data for external packers
-    std::wstring CmdExecExtract;
-    std::wstring CmdArgsExtract;
-    BOOL SupportLongNames;
-    BOOL NeedANSIListFile;
-
-    // helper flag to detect the data layout - TRUE = legacy -> 'Type' (0 ZIP, 1 external, 2 TAR, 3 PAK)
-    BOOL OldType;
-
-public:
-    CUnpackerConfigData()
-    {
-        Empty();
-    }
-
-    ~CUnpackerConfigData()
-    {
-        Destroy();
-    }
-
-    void Destroy()
-    {
-        Title.clear();
-        Ext.clear();
-        if (OldType && Type == 1 ||
-            !OldType && Type == CUSTOMUNPACKER_EXTERNAL)
-        {
-            CmdExecExtract.clear();
-            CmdArgsExtract.clear();
-        }
-        Empty();
-    }
-
-    void Empty()
-    {
-        OldType = FALSE;
-        Title.clear();
-        Ext.clear();
-        Type = 1;
-        CmdExecExtract.clear();
-        CmdArgsExtract.clear();
-        SupportLongNames = FALSE;
-        NeedANSIListFile = FALSE;
-    }
-
-    BOOL IsValid()
-    {
-        if (Title.empty() || Ext.empty())
-            return FALSE;
-        if ((OldType && Type == 1 || !OldType && Type == CUSTOMUNPACKER_EXTERNAL) &&
-            (CmdExecExtract.empty() || CmdArgsExtract.empty()))
-            return FALSE;
-        return TRUE;
-    }
-};
-
+// the list and its entries are common/PackerConfig.h's; this class adds the unpacking itself
 class CUnpackerConfig
 {
 protected:
-    int PreferedUnpacker;
-    TIndirectArray<CUnpackerConfigData> Unpackers; // array of packer information, elements of type (CUnpackerConfigData *)
+    sally::packers::UnpackerList Unpackers; // the unpackers and the preferred one
 
 public:
     CUnpackerConfig(/*BOOL disableDefaultValues = FALSE*/);
     void InitializeDefaultValues(); // j.r. replaces the original constructor call
     BOOL Load(CUnpackerConfig& src);
+    sally::packers::UnpackerList& Entries() { return Unpackers; }
 
-    void DeleteAllUnpackers() { Unpackers.DestroyMembers(); }
+    void DeleteAllUnpackers() { Unpackers.items.clear(); }
 
     int AddUnpacker(BOOL toFirstIndex = FALSE); // returns the index of the created item or -1 on error
     void AddDefault(int SalamVersion);          // adds archivers introduced since SalamVersion
@@ -540,32 +388,37 @@ public:
                      BOOL supportLongNames = FALSE,
                      const wchar_t* cmdExecExtract = NULL, const wchar_t* cmdArgsExtract = NULL,
                      BOOL needANSIListFile = FALSE);
+    void StoreUnpacker(int index, int type, const wchar_t* title, const wchar_t* ext, BOOL old,
+                       BOOL supportLongNames = FALSE,
+                       const wchar_t* cmdExecExtract = NULL, const wchar_t* cmdArgsExtract = NULL,
+                       BOOL needANSIListFile = FALSE);
+    void ConvertOldTypes(bool defaultConfig) { sally::packers::ConvertOldEntryTypes(Unpackers, defaultConfig); }
     BOOL SetUnpackerTitle(int index, const wchar_t* title);
-    void SetUnpackerType(int index, int type) { Unpackers[index]->Type = type; }
-    void SetUnpackerOldType(int index, BOOL oldType) { Unpackers[index]->OldType = oldType; }
-    int GetUnpackersCount() { return Unpackers.Count; } // returns the number of items in the array
+    void SetUnpackerType(int index, int type) { Unpackers.items[index].type = type; }
+    void SetUnpackerOldType(int index, BOOL oldType) { Unpackers.items[index].oldType = oldType != FALSE; }
+    int GetUnpackersCount() { return Unpackers.Count(); } // returns the number of items in the array
                                                         //    BOOL SwapUnpackers(int index1, int index2);         // swaps two items in the array
     BOOL MoveUnpacker(int srcIndex, int dstIndex);      // moves an item
 
     void DeleteUnpacker(int index);
 
-    int GetUnpackerType(int index) { return Unpackers[index]->Type; }
-    BOOL GetUnpackerOldType(int index) { return Unpackers[index]->OldType; }
-    const wchar_t* GetUnpackerTitle(int index) { return Unpackers[index]->Title.c_str(); }
-    const wchar_t* GetUnpackerExt(int index) { return Unpackers[index]->Ext.c_str(); }
-    BOOL GetUnpackerSupLongNames(int index) { return Unpackers[index]->SupportLongNames; }
-    const wchar_t* GetUnpackerCmdExecExtract(int index) { return Unpackers[index]->CmdExecExtract.c_str(); }
-    const wchar_t* GetUnpackerCmdArgsExtract(int index) { return Unpackers[index]->CmdArgsExtract.c_str(); }
-    BOOL GetUnpackerNeedANSIListFile(int index) { return Unpackers[index]->NeedANSIListFile; }
+    int GetUnpackerType(int index) { return Unpackers.items[index].type; }
+    BOOL GetUnpackerOldType(int index) { return Unpackers.items[index].oldType; }
+    const wchar_t* GetUnpackerTitle(int index) { return Unpackers.items[index].title.c_str(); }
+    const wchar_t* GetUnpackerExt(int index) { return Unpackers.items[index].ext.c_str(); }
+    BOOL GetUnpackerSupLongNames(int index) { return Unpackers.items[index].supportLongNames; }
+    const wchar_t* GetUnpackerCmdExecExtract(int index) { return Unpackers.items[index].cmdExecExtract.c_str(); }
+    const wchar_t* GetUnpackerCmdArgsExtract(int index) { return Unpackers.items[index].cmdArgsExtract.c_str(); }
+    BOOL GetUnpackerNeedANSIListFile(int index) { return Unpackers.items[index].needANSIListFile; }
 
     BOOL Save(int index, HKEY hKey);
     BOOL Load(HKEY hKey);
 
     int GetPreferedUnpacker() // returns -1 if no preferred one exists
     {
-        return (PreferedUnpacker < Unpackers.Count) ? PreferedUnpacker : -1;
+        return (Unpackers.preferred < Unpackers.Count()) ? Unpackers.preferred : -1;
     }
-    void SetPreferedUnpacker(int i) { PreferedUnpacker = i; }
+    void SetPreferedUnpacker(int i) { Unpackers.preferred = i; }
 
     BOOL ExecuteUnpacker(HWND parent, CFilesWindow* panel, const wchar_t* zipFile, const wchar_t* mask,
                          const wchar_t* targetDir, BOOL delArchiveWhenDone, CDynamicString* archiveVolumes);

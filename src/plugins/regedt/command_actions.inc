@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 REGISTRY_ACTION(L"raw-edit", L"raw-edit.launch-editor", 167, 4000)
 REGISTRY_ACTION(L"export", L"export.browse", 171, 1164)
 REGISTRY_ACTION(L"configuration", L"configuration.editor.browse", 61001, 4002)

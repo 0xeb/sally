@@ -1,28 +1,38 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// -profile <name>: Sally keeps its configuration in a separate registry key,
-//   HKCU\Software\Sally\Profiles\<name>\1.0
-// instead of HKCU\Software\Sally\1.0. A new name starts with Sally's defaults; the same name again
-// finds the same configuration. The usual configuration is not read, changed or offered for import,
-// so a profile is a clean, disposable Sally (to try a setting, a new release, or a fresh start)
-// beside the one in daily use. Configuration > General can manage named profiles
-// and remember one for normal launches. Explicit -profile <name> takes precedence;
-// -profile-default explicitly selects the usual configuration without reserving
-// a named profile called "default".
-//
-// The switch is applied before anything reads the configuration: Sally parses its command line
-// (common/CommandLineParser.h) for it first, then again at the usual place.
-
 #pragma once
 
 #include <string>
+#include <algorithm>
 #include <wchar.h>
 
 namespace sally::profile
 {
+inline wchar_t ProfileUpper(wchar_t c) { return c >= L'a' && c <= L'z' ? c - (L'a' - L'A') : c; }
 
-// 1 to 64 letters, digits, '.', '_' or '-'; not "." or "..".
+inline bool SameProfile(const std::wstring& left, const std::wstring& right)
+{
+    return std::equal(left.begin(), left.end(), right.begin(), right.end(),
+                      [](wchar_t a, wchar_t b) { return ProfileUpper(a) == ProfileUpper(b); });
+}
+
+inline std::wstring ProfileUsageName(const std::wstring& prefix, const std::wstring& name)
+{
+    std::wstring result = prefix + L".Usage.";
+    for (wchar_t c : name) result += ProfileUpper(c);
+    return result;
+}
+
+inline std::wstring ProfileObjectPrefix(const std::wstring& sid, const std::wstring& root)
+{
+    std::wstring prefix = L"Global\\Sally.Profiles." + sid + L".";
+    for (wchar_t c : root)
+        for (int shift = 12; shift >= 0; shift -= 4)
+            prefix += L"0123456789ABCDEF"[(ProfileUpper(c) >> shift) & 15];
+    return prefix;
+}
+
 inline bool IsValidProfileName(const std::wstring& name)
 {
     if (name.empty() || name.size() > 64 || name == L"." || name == L"..")
@@ -37,8 +47,6 @@ inline bool IsValidProfileName(const std::wstring& name)
     return true;
 }
 
-// currentRoot is the usual root ("Software\Sally\1.0", or "... 1.0 Debug" in a debug build): the
-// profile lives beside it under Profiles, with the same last part.
 inline std::wstring ProfileRegistryRoot(const std::wstring& currentRoot, const std::wstring& name)
 {
     const size_t slash = currentRoot.find_last_of(L'\\');
@@ -47,4 +55,4 @@ inline std::wstring ProfileRegistryRoot(const std::wstring& currentRoot, const s
     return currentRoot.substr(0, slash) + L"\\Profiles\\" + name + L"\\" + currentRoot.substr(slash + 1);
 }
 
-} // namespace sally::profile
+}

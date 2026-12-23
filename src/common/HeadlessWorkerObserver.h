@@ -18,6 +18,7 @@
 #pragma once
 
 #include "IWorkerObserver.h"
+#include "SalSync.h"
 #include <vector>
 #include <string>
 #include <mutex>
@@ -40,14 +41,14 @@ public:
     int EncryptionLossResponse = IDYES;    // AskEncryptionLoss default
 
     CHeadlessWorkerObserver()
-        : m_completionEvent(CreateEvent(NULL, TRUE, FALSE, NULL))
+        : m_completionEvent(SalCreateEvent(true, false))
     {
     }
 
     ~CHeadlessWorkerObserver()
     {
         if (m_completionEvent)
-            CloseHandle(m_completionEvent);
+            SalCloseEvent(m_completionEvent);
     }
 
     // Non-copyable
@@ -62,7 +63,7 @@ public:
 
     bool WaitForCompletion(DWORD timeoutMs = 30000)
     {
-        return WaitForSingleObject(m_completionEvent, timeoutMs) == WAIT_OBJECT_0;
+        return SalWaitForSingleObject(m_completionEvent, timeoutMs) == WAIT_OBJECT_0;
     }
 
     HANDLE GetCompletionEvent() const { return m_completionEvent; }
@@ -128,7 +129,7 @@ public:
     void NotifyDone() override
     {
         m_done.store(true, std::memory_order_release);
-        SetEvent(m_completionEvent);
+        SalSetEvent(m_completionEvent);
     }
 
     HWND GetParentWindow() const override { return NULL; }

@@ -41,7 +41,7 @@ EnvResult GrowthFailure()
 {
     return EnvResult::Error(ERROR_NOT_ENOUGH_MEMORY);
 }
-} // namespace
+}
 
 class Win32Environment : public IEnvironment
 {
@@ -86,7 +86,6 @@ public:
         if (!name)
             return EnvResult::Error(ERROR_INVALID_PARAMETER);
 
-        // If value is null, delete the variable
         if (!::SetEnvironmentVariableW(name, value))
             return EnvResult::Error(GetLastError());
 
@@ -240,6 +239,27 @@ public:
         }
     }
 
+    EnvResult GetEnvironmentBlock(std::vector<std::wstring>& entries) override
+    {
+        entries.clear();
+        wchar_t* block = ::GetEnvironmentStringsW();
+        if (block == nullptr)
+            return EnvResult::Error(GetLastError());
+        try
+        {
+            for (const wchar_t* p = block; *p != L'\0'; p += wcslen(p) + 1)
+                entries.emplace_back(p);
+        }
+        catch (const std::bad_alloc&)
+        {
+            ::FreeEnvironmentStringsW(block);
+            entries.clear();
+            return EnvResult::Error(ERROR_NOT_ENOUGH_MEMORY);
+        }
+        ::FreeEnvironmentStringsW(block);
+        return EnvResult::Ok();
+    }
+
     EnvResult GetUserName(std::wstring& name) override
     {
         DWORD capacity = 256;
@@ -264,7 +284,6 @@ public:
     }
 };
 
-// Global instance
 static Win32Environment g_win32Environment;
 IEnvironment* gEnvironment = &g_win32Environment;
 

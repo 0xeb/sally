@@ -44,8 +44,6 @@ FolderTreeService::FolderTreeService(std::shared_ptr<DirectoryReader> reader, st
     Shared->Mailbox = std::move(mailbox);
     try
     {
-        // Detached workers own the service state. A blocked OS call cannot hold
-        // the UI destructor hostage or outlive its reader/cancellation storage.
         std::thread(Worker, Shared).detach();
         std::thread(Worker, Shared).detach();
     }
@@ -66,7 +64,6 @@ bool FolderTreeService::Submit(const Request& request)
         return job.Value.Pair == request.Pair && job.Value.Lifetime == request.Lifetime &&
             job.Value.Files == request.Files && job.Value.Branch == request.Branch;
     };
-    // Admission is allocation-before-mutation; rejection keeps existing demand.
     State::Job replacement;
     replacement.Value = request;
     auto pending = std::find_if(Shared->Pending.begin(), Shared->Pending.end(), same);
@@ -169,8 +166,6 @@ void FolderTreeService::Worker(std::shared_ptr<State> state)
             }
             catch (...)
             {
-                // Allocation-free signal: UI fails all outstanding requests and
-                // offers Retry instead of leaving any controller Loading forever.
                 state->DeliveryFailed = true;
                 if (state->Wake) { try { state->Wake(); } catch (...) {} }
             }
@@ -179,4 +174,11 @@ void FolderTreeService::Worker(std::shared_ptr<State> state)
     }
 }
 
-} // namespace sally::tree
+void FolderTreeService::CloseAndWait()
+{
+    Close();
+    std::unique_lock<std::mutex> lock(Shared->Lock);
+    Shared->Changed.wait(lock, [&] { return Shared->Active.empty(); });
+}
+
+}

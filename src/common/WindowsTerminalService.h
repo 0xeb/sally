@@ -8,42 +8,10 @@
 #include "IExecutableLocator.h"
 #include "IFileSystem.h"
 #include "IProcess.h"
+#include "WindowsTerminalCatalog.h"
 
 #include <string>
 #include <vector>
-
-enum class ShellTargetKind : DWORD
-{
-    Unassigned = 3, // Optional shortcut slots only; never the default shell.
-    ComSpec = 0,
-    WindowsTerminalDefault = 1,
-    WindowsTerminalProfile = 2,
-};
-
-struct ShellTarget
-{
-    ShellTargetKind kind = ShellTargetKind::ComSpec;
-    std::wstring profileGuid;
-    std::wstring profileName;
-};
-
-struct WindowsTerminalProfile
-{
-    std::wstring guid;
-    std::wstring name;
-    bool isDefault = false;
-};
-
-struct WindowsTerminalCatalog
-{
-    bool installed = false;
-    bool settingsAvailable = false;
-    std::wstring executablePath;
-    std::wstring settingsPath;
-    std::wstring defaultProfileGuid;
-    std::vector<WindowsTerminalProfile> profiles;
-    std::wstring parseError;
-};
 
 struct WindowsTerminalLaunchRequest
 {

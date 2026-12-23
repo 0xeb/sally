@@ -41,11 +41,11 @@ sally::commands::PanelActionSubject CFilesWindow::CaptureActionSubject(CActionTy
     subject.Location = folder.empty() ? GetPathW() : folder;
     if (!folder.empty())
     {
-        subject.AbsoluteFolder = folder;
-        const auto parent = sally::tree::Parent(folder);
-        subject.Root = parent.empty() || parent == folder;
+        const auto itemPath = sally::tree::DescribeFolderSubject(folder);
+        subject.AbsoluteFolder = itemPath.path;
+        subject.Root = itemPath.root;
         subject.Selection = TakeSnapshot(type, 0, nullptr, nullptr);
-        subject.Selection.SourcePathW = subject.Root ? folder : parent;
+        subject.Selection.SourcePathW = itemPath.parent;
         subject.Selection.CountSourceDirectory = subject.Root && type == atCountSize;
         if (!subject.Root)
         {
@@ -57,7 +57,7 @@ sally::commands::PanelActionSubject CFilesWindow::CaptureActionSubject(CActionTy
             if (!(metadata.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
                 return subject;
             CSnapshotItem item{};
-            item.NameW = folder.substr(folder.find_last_of(L'\\') + 1);
+            item.NameW = itemPath.name;
             item.IsDir = true;
             item.Attr = metadata.dwFileAttributes;
             item.LastWrite = metadata.ftLastWriteTime;

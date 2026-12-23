@@ -60,6 +60,7 @@ sal_add_plugin(NAME ftp
     "${SAL_PLUGINS}/ftp/sockets.cpp"
     "${SAL_PLUGINS}/ftp/ftp_tls.cpp"
     "${SAL_PLUGINS}/ftp/ssl.cpp"
+    "${SAL_PLUGINS}/ftp/ftp_cert_trust_win32.cpp"
   RC "${SAL_PLUGINS}/ftp/ftp.rc"
   DEF "${SAL_PLUGINS}/ftp/ftp.def"
   DEFINES ENABLE_PROPERTYDIALOG

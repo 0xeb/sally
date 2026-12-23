@@ -1,11 +1,22 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#if defined(SALLY_PLUGIN_ACTIONS_STANDALONE)
+#include <windows.h>
+#include <commctrl.h>
+#else
 #include "precomp.h"
+#endif
 #include "common/OperationOutcome.h"
 #include "command_actions_plugins.h"
+#if defined(SALLY_PLUGIN_ACTIONS_STANDALONE)
+namespace sally::commands { std::wstring FormatActionChord(Chord chord); }
+#else
 #include "command_actions_native.h"
+#endif
 #include "command_actions_resources.h"
+#include "common/lang/LanguageCatalog.h"
+#include "common/lang/LanguageServices.h"
 #include "common/commands/PluginActionBridgeMetadata.h"
 #include "common/commands/PluginMenuActions.h"
 #include <algorithm>
@@ -63,8 +74,6 @@ template<class T> bool Header(const T* value)
     return value && value->Size >= sizeof(T) && value->Version == SALLY_ACTIONS_ABI_V1;
 }
 
-// Subclass lifetime proves this is the same focused child after the modal
-// loop; IsWindow alone could focus an unrelated child that reused its HWND.
 struct PaletteFocusWindow
 {
     HWND Owner = nullptr, Focus = nullptr;
@@ -171,7 +180,7 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
         std::atomic<bool> Dead{false};
         std::map<std::uint64_t, std::shared_ptr<Connection>> Connections;
         std::set<std::uint64_t> Endpoints;
-        std::optional<PendingActivation> Activation; // protected by Service.Mutex
+        std::optional<PendingActivation> Activation;
     };
     struct Connection
     {
@@ -208,8 +217,8 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
         std::uint64_t Id = 0;
         std::atomic<bool> Closing{false};
         std::atomic<std::size_t> ActiveCallbacks{0};
-        std::uint64_t Notified = 0; // owner thread only
-        bool PaletteActive = false; // owner thread only; ActiveCallbacks gates drain
+        std::uint64_t Notified = 0;
+        bool PaletteActive = false;
         HWND PaletteWindow = nullptr;
         Origin PaletteOrigin;
         std::vector<std::wstring> PaletteRecents;
@@ -253,7 +262,7 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
     };
 
     const std::shared_ptr<ActionDispatcher> Dispatcher;
-    const HWND Main;
+    std::atomic<HWND> Main;
     std::atomic<HWND> Broker{nullptr};
     const std::uint32_t MainThread = GetCurrentThreadId();
     const std::uint16_t Language;
@@ -272,8 +281,8 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
     std::shared_ptr<const MainMenuTransport> MainMenus;
     std::map<std::uint64_t, PendingMainMenu> MainMenuRequests;
     std::map<std::uint64_t, PendingMainTarget> MainTargetRequests;
-    std::uint64_t NextMainMenu = 1; // never reused, including cancellation
-    std::uint64_t NextEdit = 1; // protected by Mutex; never reuse a ticket
+    std::uint64_t NextMainMenu = 1;
+    std::uint64_t NextEdit = 1;
     const MessagePoster Poster;
     bool Publishing = true;
 
@@ -290,7 +299,7 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
             ~Publication()
             {
                 if (!Callback) return;
-                Callback.reset(); // Destroy captures before advertising a drain.
+                Callback.reset();
                 {
                     std::lock_guard<std::mutex> lock(Service.Mutex);
                     --Service.ActivePublications;
@@ -365,9 +374,6 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
 
     static Directory& Routes()
     {
-        // Cleanup may run from the global plugin registry after ordinary static
-        // destructors. The empty root lives on the process heap; map nodes and
-        // callback state are removed on normal disconnect/window destruction.
         static auto* directory = []
         {
             void* memory = HeapAlloc(GetProcessHeap(), 0, sizeof(Directory));
@@ -465,8 +471,6 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
             GetCurrentThreadId() == endpoint->Target->Thread && IsWindow(endpoint->Target->Handle);
     }
 
-    // DLL leases protect code mapping; this separate lease protects endpoint
-    // UserData when a callback pumps a reentrant unregister on its owner thread.
     struct CallbackLease
     {
         Impl& Service;
@@ -483,7 +487,7 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
         {
             if (!Target || --Target->ActiveCallbacks) return;
             try { Service.Cleanup(Target); }
-            catch (...) {} // Keep the record if retirement cannot allocate.
+            catch (...) {}
         }
         explicit operator bool() const { return Target != nullptr; }
         CallbackLease(const CallbackLease&) = delete;
@@ -603,8 +607,6 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
             return SALLY_ACTION_INVALID_ARGUMENT;
         if (source->Connection != endpoint->Owner->Id || source->Endpoint != endpoint->Id || source->ConnectionGeneration != endpoint->Owner->Generation)
             return SALLY_ACTION_STALE_ORIGIN;
-        // Context is host-owned; the ABI carries an endpoint generation instead
-        // of a borrowed string or a pointer into the provider's window object.
         origin = Dispatcher->CaptureEndpoint(endpoint->Id, endpoint->Target->Thread);
         if (!origin.Endpoint || origin.EndpointGeneration != source->EndpointGeneration)
             return SALLY_ACTION_STALE_ORIGIN;
@@ -622,8 +624,6 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
 
     void ClosePalette(const std::shared_ptr<Endpoint>& endpoint)
     {
-        // Only the owner reads HWNDs. Cross-thread teardown wakes this window
-        // with its cookie; the outstanding callback lease prevents early drain.
         if (endpoint->Target->Thread == GetCurrentThreadId() && endpoint->PaletteWindow)
             SendMessageW(endpoint->PaletteWindow, WM_CLOSE, 0, 0);
     }
@@ -689,9 +689,6 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
             std::lock_guard<std::mutex> lock(service->Mutex);
             for (const auto& pair : window->Connections) connections.push_back(pair.second);
         }
-        // Forwarding to the DLL's original window procedure is also executable
-        // plugin code. Host-only teardown leases protect its WM_CLOSE/DESTROY
-        // stack after ordinary action admission has stopped.
         std::vector<PluginActionLifetime::Lease> leases;
         bool mapped = true;
         for (const auto& connection : connections)
@@ -775,8 +772,6 @@ struct NativePluginActionService::Impl : std::enable_shared_from_this<Impl>
             if (!PaletteValid(endpoint, origin)) return SALLY_ACTION_STALE_ORIGIN;
             if (!Dispatcher->Query({id, origin}, GetCurrentThreadId()).Enabled) return SALLY_ACTION_UNAVAILABLE;
             const auto encoded = Abi(origin);
-            // The modal service starts outside a dispatcher Execute frame, so
-            // its eventual selection may execute on this same endpoint.
             return ShowPalette(endpoint->Owner->Id, endpoint->Id, &encoded);
         }
         return Status(Dispatcher->Submit({id, origin}, GetCurrentThreadId()));
@@ -880,8 +875,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::Register(std::uint64_t conn
         window->Cookie = NextIdentity(NextWindowIdentity);
         window->Subclass = reinterpret_cast<UINT_PTR>(window.get());
         if (!window->Cookie) return SALLY_ACTION_INTERNAL_ERROR;
-        // Ownership must be allocated before installing any live forwarding
-        // subclass. An allocation failure must never expose an unleased WndProc.
         window->Connections.emplace(connectionId, connection);
         {
             std::lock_guard<std::mutex> lock(Mutex);
@@ -894,8 +887,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::Register(std::uint64_t conn
             return SALLY_ACTION_INTERNAL_ERROR;
         }
     }
-    // Window records remain until WM_NCDESTROY, even after explicit unregister:
-    // the original DLL window procedure still needs mapping protection.
     if (!created)
     {
         std::lock_guard<std::mutex> lock(Mutex);
@@ -907,7 +898,7 @@ SallyActionStatusV1 NativePluginActionService::Impl::Register(std::uint64_t conn
     std::memcpy(&endpoint->Callbacks, descriptor, (std::min)(static_cast<std::size_t>(descriptor->Size), sizeof(endpoint->Callbacks)));
     endpoint->Callbacks.Size = sizeof(endpoint->Callbacks);
     endpoint->Callbacks.CallbackOriginSize = extent ? extent : SALLY_ACTION_ORIGIN_V1_PREFIX_SIZE;
-    endpoint->Callbacks.Context = {}; // no borrowed descriptor pointer survives
+    endpoint->Callbacks.Context = {};
     std::weak_ptr<Endpoint> weak = endpoint;
     const auto origin = Dispatcher->Register({thread,
         [service = shared_from_this(), weak](const Origin& source)
@@ -986,8 +977,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::CompletePendingMetadata(con
     else
     {
         DWORD_PTR ignored = 0;
-        // No lock or borrowed payload crosses this bounded owner-thread call.
-        // Publication cannot turn a timed-out request into later execution.
         if (!SendMessageTimeoutW(Broker.load(), PluginActionMetadataMessage, 0, 0, SMTO_ABORTIFHUNG, 2000, &ignored))
             return SALLY_ACTION_UNAVAILABLE;
     }
@@ -1002,9 +991,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::CaptureOrigin(std::uint64_t
     const auto capacity = result->Size;
     const auto endpoint = Find(connectionId, token);
     if (!endpoint) return SALLY_ACTION_MISSING;
-    // A menu/toolbar capture must own the published generation before entering
-    // its message loop, just as the first saved shortcut does. Do not silently
-    // lose the first menu choice to this endpoint's queued metadata replacement.
     const auto publication = CompletePendingMetadata(endpoint, source);
     if (publication != SALLY_ACTION_OK) return publication;
     Origin origin;
@@ -1076,8 +1062,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::InvokeAction(std::uint64_t 
     const auto result = Dispatcher->Queue({id, origin}, &request);
     if (result == DispatchResult::Queued && !Wake(endpoint->Target->Handle, PluginActionWakeMessage, endpoint->Target->Cookie))
     {
-        // An older wake may already have taken the accepted request. Never
-        // report a retryable failure for work that can already have executed.
         return Dispatcher->CancelQueued(token, request) ? SALLY_ACTION_UNAVAILABLE : SALLY_ACTION_QUEUED;
     }
     return Status(result);
@@ -1106,7 +1090,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::HandleKey(std::uint64_t con
     const auto generation = Dispatcher->Read();
     if (!generation->Bindings) { *disposition = SALLY_ACTION_SUPPRESSED; return SALLY_ACTION_QUIESCING; }
     const auto identity = Dispatcher->CaptureEndpoint(token, GetCurrentThreadId());
-    // Even a paused connection never falls back to its old bindable defaults.
     const auto context = identity.Endpoint ? identity.Context : ContextIdentity(endpoint->Owner, L"invalid");
     if (!identity.Endpoint) { *disposition = SALLY_ACTION_SUPPRESSED; return SALLY_ACTION_QUIESCING; }
     const auto resolved = generation->Bindings->Resolve(generation->Catalogue->Graph(), context, chord);
@@ -1116,8 +1099,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::HandleKey(std::uint64_t con
     Origin origin;
     const auto captured = Capture(endpoint, SALLY_ACTION_SOURCE_KEYBOARD, origin);
     if (captured != SALLY_ACTION_OK) return captured;
-    // Resolve/capture must describe the same immutable map, never a new counter
-    // paired with the old lookup's action identity.
     origin.CatalogueGeneration = generation->CatalogueGeneration;
     origin.BindingGeneration = generation->Bindings->Generation;
     origin.InputModifiers = chord.Modifiers;
@@ -1327,9 +1308,6 @@ bool NativePluginActionService::Impl::QueueEdit(const std::shared_ptr<Endpoint>&
         ticket = NextEdit++;
         Edits.emplace(ticket, PendingEdit{endpoint, origin, id, root, rootMarker});
     }
-    // Transfer the explicit viewer click to the main UI owner before its broker
-    // opens a modal. A background main thread cannot reliably activate a dialog
-    // while the viewer still owns foreground input. Respect a switch to another app.
     const auto foreground = GetForegroundWindow();
     DWORD foregroundProcess = 0;
     GetWindowThreadProcessId(foreground, &foregroundProcess);
@@ -1356,9 +1334,6 @@ void NativePluginActionService::Impl::DeliverEdit(std::uint64_t ticket)
     const auto& endpoint = request.Target;
     const auto current = Dispatcher->CaptureEndpoint(endpoint->Id, endpoint->Target->Thread);
     const auto generation = Dispatcher->Read();
-    // Editing an action's binding is main-owned configuration, never a viewer
-    // operation. Revalidate its host-owned identity without calling the DLL from
-    // the main thread. Viewer data is queried/executed only on its owner thread.
     if (!editor || !*editor || endpoint->Closing || endpoint->Target->Dead || endpoint->Owner->Status != Phase::Serving ||
         endpoint->Owner->Generation != request.Source.ProviderGeneration || current.Endpoint != request.Source.Endpoint ||
         current.EndpointGeneration != request.Source.EndpointGeneration || current.Context != request.Source.Context ||
@@ -1372,9 +1347,6 @@ void NativePluginActionService::Impl::DeliverEdit(std::uint64_t ticket)
         GetPropW(request.ReturnRoot, EditorReturnRootProperty) == reinterpret_cast<HANDLE>(request.RootMarker) &&
         IsWindowEnabled(request.ReturnRoot)) editorOwner = request.ReturnRoot;
     if (!(*editor)(editorOwner, request.ActionId)) return;
-    // Main owns Keyboard, but the originating viewer/dialog owns its input
-    // queue. Post a host-owned return request; never activate a borrowed HWND
-    // from this foreign UI thread or require the old binding generation.
     const auto window = endpoint->Target;
     {
         std::lock_guard<std::mutex> lock(Mutex);
@@ -1405,8 +1377,6 @@ void NativePluginActionService::Impl::RestoreEditorFocus(const std::shared_ptr<W
         presentation = ActivationPresenter;
     }
     const auto foreground = presentation && presentation->Foreground ? presentation->Foreground() : GetForegroundWindow();
-    // A switch to another application, Sally window, or newer main dialog is
-    // newer input intent. Do not steal its foreground on a delayed return.
     if (foreground != Main) return;
     auto lease = endpoint->Owner->Lifetime->AcquireCurrent(GetCurrentThreadId());
     const auto current = Dispatcher->CaptureEndpoint(endpoint->Id, GetCurrentThreadId());
@@ -1419,9 +1389,6 @@ void NativePluginActionService::Impl::RestoreEditorFocus(const std::shared_ptr<W
         process != GetCurrentProcessId() || thread != window->Thread || !IsWindowEnabled(root) || !request->RootMarker ||
         GetPropW(root, EditorReturnRootProperty) != reinterpret_cast<HANDLE>(request->RootMarker)) return;
     RemovePropW(root, EditorReturnRootProperty);
-    // The owner UI thread retains its current child focus while the main UI
-    // thread edits settings. Activate its original live root; never a saved or
-    // reused child handle. No plugin callback is needed here.
     if (presentation && presentation->Activate) presentation->Activate(root);
     else SetForegroundWindow(root);
 }
@@ -1437,13 +1404,14 @@ SallyActionStatusV1 NativePluginActionService::Impl::ReplaceDynamic(std::uint64_
     PluginActionMetadata metadata;
     const auto copied = CopyPluginDynamicActions(rows, count, *connection->Declared, metadata);
     if (copied != SALLY_ACTION_OK) return copied;
-    if (ResolvePluginActionResourceText(connection->Module, Language, metadata, connection->Declared->Actions.size()) != PluginResourceStatus::Loaded)
+    const auto catalog = SalFindAttachedLanguageCatalog(connection->Module);
+    if (ResolvePluginActionResourceText(connection->Module, Language, metadata, connection->Declared->Actions.size(), catalog.get()) != PluginResourceStatus::Loaded)
         return SALLY_ACTION_INVALID_ARGUMENT;
     std::uint64_t pendingGeneration = 0;
     {
         std::lock_guard<std::mutex> lock(Mutex);
         if (!Publishing || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
-        auto& pending = Pending[connectionId]; // allocate before revoking the old epoch
+        auto& pending = Pending[connectionId];
         if (!Advance(connection)) { Pending.erase(connectionId); return SALLY_ACTION_QUIESCING; }
         connection->DynamicPending = true;
         pending = {connection, connection->Generation.load(), std::move(metadata)};
@@ -1483,7 +1451,7 @@ SallyActionStatusV1 NativePluginActionService::Impl::CaptureMainMenu(std::uint64
         if (Publishing) transport = MainMenus;
     }
     if (!transport || !transport->Capture || !transport->Invoke) return SALLY_ACTION_UNSUPPORTED;
-    const auto origin = transport->Capture(); // no plugin/host callback under locks
+    const auto origin = transport->Capture();
     if (!origin) return SALLY_ACTION_UNAVAILABLE;
     const auto now = GetTickCount64();
     std::lock_guard<std::mutex> lock(Mutex);
@@ -1700,7 +1668,7 @@ SallyActionStatusV1 NativePluginActionService::Impl::InvokeMainPanel(std::uint64
         return SALLY_ACTION_STALE_ORIGIN;
     auto lease = connection->Lifetime->AcquireCurrent(MainThread);
     if (!lease || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
-    return transport->InvokePanel(*request.Panel, callback, userData); // no service lock crosses plugin code
+    return transport->InvokePanel(*request.Panel, callback, userData);
 }
 
 SallyActionStatusV1 NativePluginActionService::Impl::InvokeMainPanelCommand(std::uint64_t id, std::uint64_t ticket, const SallyActionMainPanelCommandV1* descriptor)
@@ -1725,11 +1693,9 @@ SallyActionStatusV1 NativePluginActionService::Impl::InvokeMainPanelCommand(std:
         return SALLY_ACTION_STALE_ORIGIN;
     auto providerLease = connection->Lifetime->AcquireCurrent(MainThread);
     if (!providerLease || connection->Status != Phase::Serving) return SALLY_ACTION_QUIESCING;
-    const auto command = *descriptor; // caller storage is not read again after callbacks start
+    const auto command = *descriptor;
     request.Panel->AllowNativeMenuSelection = (command.Flags & SALLY_ACTION_PANEL_COMMAND_MENU_SELECTION) != 0;
     const auto actionId = PluginMenuActionId(connection->Owner, static_cast<int>(command.MenuCommand));
-    // This synchronous adapter is for immutable declarative menu identities.
-    // Dynamic script/menu IDs retain their generation-aware menu transport.
     if (!connection->StaticActions.count(actionId)) return SALLY_ACTION_MISSING;
     const auto published = Dispatcher->Read();
     const auto action = published->Catalogue->Find(actionId);
@@ -1746,8 +1712,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::InvokeMainPanelCommand(std:
         return transport->InvokePanel(*request.Panel, ValidatePanelCommand, nullptr) == SALLY_ACTION_OK;
     };
     if (!validate({})) return SALLY_ACTION_STALE_ORIGIN;
-    // Synchronous endpoint: callbacks cannot be queued, published or retained
-    // beyond this call. The surrounding provider lease covers reentrant unload.
     const auto target = Dispatcher->Register({MainThread, validate,
         [command, actionId, panel = request.Panel->Panel](const Action& row, const Origin&) -> Availability {
             if (row.Id != actionId) return {};
@@ -1785,8 +1749,6 @@ SallyActionStatusV1 NativePluginActionService::Impl::InvokeMainPanelCommand(std:
             catch (...) { return SALLY_ACTION_INTERNAL_ERROR; }
         }
     } delivery{*Dispatcher, actionId, origin, MainThread};
-    // Retain the native main owner through the complete pumping execution, not
-    // just the validation calls made by the synchronous dispatcher endpoint.
     return transport->InvokePanel(*request.Panel, DispatchPanelCommand::Run, &delivery);
 }
 
@@ -1848,7 +1810,6 @@ const SallyActionHostV1& NativePluginActionService::Impl::Table()
         static SallyActionStatusV1 SALLY_ACTION_CALL PanelCommand(std::uint64_t c, std::uint64_t t, const SallyActionMainPanelCommandV1* command)
         { return Route(c, [&](Impl& s) { return s.InvokeMainPanelCommand(c, t, command); }); }
     };
-        // API thunks are defined with the existing routing guards below.
     static const SallyActionHostV1 table{sizeof(SallyActionHostV1), SALLY_ACTIONS_ABI_V1,
         Api::Register, Api::Unregister, Api::Context, Api::Capture, Api::Query, Api::Invoke, Api::Key,
         Api::Bindings, Api::Shortcut, Api::Palette, Api::Dynamic, Api::CaptureMain, Api::InvokeMain, Api::CaptureTarget, Api::PostTarget, Api::CapturePanel, Api::InvokePanel, Api::PanelCommand, Api::DestinationCapture, Api::DestinationRead, Api::DestinationComplete, Api::Omission};
@@ -1865,7 +1826,6 @@ NativePluginActionService::NativePluginActionService(std::shared_ptr<ActionDispa
 NativePluginActionService::~NativePluginActionService()
 {
     StopPublishing();
-    // Built-in connections have no DLL Disconnect export to retire their route.
     auto& routes = Impl::Routes();
     std::lock_guard<std::mutex> lock(State->Mutex);
     std::lock_guard<std::mutex> directory(routes.Mutex);
@@ -1885,7 +1845,7 @@ bool NativePluginActionService::Connect(const std::wstring& owner, const std::ws
     if (!loading) loading = lifetime->AcquireCurrent(GetCurrentThreadId());
     if (!loading || !identity.Connection) return false;
     PluginActionMetadata metadata;
-    if (ReadPluginActionResources(path, State->Language, metadata).Status != PluginResourceStatus::Loaded)
+    if (ReadPluginActionResources(path, State->Language, metadata, SalLanguageCatalogForModule).Status != PluginResourceStatus::Loaded)
         return false;
     {
         std::lock_guard<std::mutex> lock(State->Mutex);
@@ -1954,11 +1914,16 @@ bool NativePluginActionService::Connect(const std::wstring& owner, const std::ws
         std::lock_guard<std::mutex> lock(directory.Mutex);
         directory.Services.erase(connection->Id);
     }
-    // Never call a failed/incompatible output table's Disconnect pointer.
-    // Tracked windows still pin their original procedures until legacy Release.
     return false;
 }
 
+#if defined(SALLY_PLUGIN_ACTIONS_STANDALONE)
+bool NativePluginActionService::BuiltinConnection(const std::wstring&, SallyActionHostV1& host, std::uint64_t& id)
+{
+    host = {}; id = 0;
+    return false;
+}
+#else
 bool NativePluginActionService::BuiltinConnection(const std::wstring& family, SallyActionHostV1& host, std::uint64_t& id)
 {
     host = {}; id = 0;
@@ -1976,9 +1941,6 @@ bool NativePluginActionService::BuiltinConnection(const std::wstring& family, Sa
                 contexts.insert(context);
                 break;
             }
-    // Leaf input contexts may exist only in default/user bindings. Their
-    // owning action applies at the dialog root, so action scopes alone are not
-    // a complete endpoint context inventory.
     for (const auto& entry : generation->Catalogue->Graph().SubtreeIntervals())
         if (entry.first == family || entry.first.compare(0, family.size() + 1, family + L".") == 0)
             contexts.insert(entry.first);
@@ -1986,6 +1948,30 @@ bool NativePluginActionService::BuiltinConnection(const std::wstring& family, Sa
     {
         const auto outward = generation->Catalogue->Graph().Outward(context);
         metadata.Contexts.push_back({context, context == family || outward.size() < 2 ? std::wstring{} : outward[1]});
+    }
+    if (HLanguage != nullptr && gModuleLoader != nullptr)
+    {
+        for (auto& row : metadata.Actions)
+        {
+            auto& action = row.Definition;
+            if (action.Label.empty() && action.LabelResource)
+                gModuleLoader->LoadStringResource(HLanguage, action.LabelResource, action.Label);
+            if (action.Category.empty() && action.CategoryResource)
+                gModuleLoader->LoadStringResource(HLanguage, action.CategoryResource, action.Category);
+            if (!row.AliasResources.empty())
+            {
+                std::vector<std::uint32_t> remaining;
+                for (const auto alias : row.AliasResources)
+                {
+                    std::wstring text;
+                    if (gModuleLoader->LoadStringResource(HLanguage, alias, text) && !text.empty())
+                        action.Aliases.push_back(std::move(text));
+                    else
+                        remaining.push_back(alias);
+                }
+                row.AliasResources = std::move(remaining);
+            }
+        }
     }
     if (ResolvePluginActionResourceText(HInstance, state->Language, metadata) != PluginResourceStatus::Loaded) return false;
     std::lock_guard<std::mutex> lock(state->Mutex);
@@ -2023,6 +2009,7 @@ bool NativePluginActionService::BuiltinConnection(const std::wstring& family, Sa
     host.CaptureDestination = nullptr; host.ReadDestination = nullptr; host.CompleteDestination = nullptr; host.ReportOperationOmission = nullptr;
     return true;
 }
+#endif
 
 std::optional<Origin> NativePluginActionService::DecodeBuiltinOrigin(HWND window, const SallyActionOriginV1& encoded)
 {
@@ -2202,6 +2189,8 @@ void NativePluginActionService::Impl::DeliverMetadata()
 
 void NativePluginActionService::DeliverMetadata() { State->DeliverMetadata(); }
 
+void NativePluginActionService::SetMainWindow(HWND main) { State->Main = main; }
+
 void NativePluginActionService::StopPublishing()
 {
     std::vector<std::uint64_t> connections;
@@ -2223,10 +2212,6 @@ void NativePluginActionService::StopPublishing()
         for (const auto& pair : State->Windows) pair.second->Activation.reset();
         State->Pending.clear();
         for (const auto& pair : State->Connections) connections.push_back(pair.first);
-        // Publication always executes on MainThread. Other callers must wait
-        // for its pinned callable/captures before releasing their owner. A
-        // reentrant owner-thread stop cannot wait for its own callback; native
-        // publishers therefore pin their owner for the duration of each call.
         if (GetCurrentThreadId() != State->MainThread)
             State->PublicationDrained.wait(lock, [&] { return State->ActivePublications == 0; });
     }

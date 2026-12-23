@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "common/FolderTree.h"
@@ -17,8 +18,6 @@ class CFilesWindow;
 UINT FolderTreeMessage();
 inline constexpr UINT_PTR FolderTreeTimer = 0x53465452;
 
-// UI-thread adapter for the two live panel hosts. Worker code owns no pointer
-// to this object, a panel, a tree item or a window.
 class CFolderTreeHost
 {
 public:

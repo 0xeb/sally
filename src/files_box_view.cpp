@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/PaneQuickRename.h"
+
+#include "common/ui/DetailedColumnWidths.h"
 #include "common/TileGeometry.h"
 
 #include "filesbox.h"
@@ -16,6 +19,11 @@
 #include "snooper.h"
 #include "darkmode.h"
 #include "common/unicode/NameRenderPolicy.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/HeaderLineLayout.h"
+#include "common/PaneRow.h"
+#include "common/PaneFocus.h"
+#include "common/PaneViewport.h"
 
 const wchar_t* CFILESBOX_CLASSNAME = L"SalamanderItemsBox";
 
@@ -123,9 +131,7 @@ void CFilesBox::SetItemWidthHeight(int width, int height)
 
 void CFilesBox::UpdateInternalData()
 {
-    EntireItemsInColumn = (FilesRect.bottom - FilesRect.top) / ItemHeight;
-    if (EntireItemsInColumn < 1)
-        EntireItemsInColumn = 1;
+    EntireItemsInColumn = PaneEntireRows(FilesRect.bottom - FilesRect.top, ItemHeight); // common/PaneViewport.h
     switch (ViewMode)
     {
     case vmDetailed:
@@ -138,12 +144,11 @@ void CFilesBox::UpdateInternalData()
 
     case vmBrief:
     {
-        ColumnsCount = (ItemsCount + (EntireItemsInColumn - 1)) / EntireItemsInColumn;
-        EntireColumnsCount = (FilesRect.right - FilesRect.left) / ItemWidth;
-        if (EntireColumnsCount < 1)
-            EntireColumnsCount = 1;
-        if (EntireColumnsCount > ColumnsCount)
-            EntireColumnsCount = ColumnsCount;
+        // the names in columns (common/PaneViewport.h)
+        const PaneBriefMetrics m = PaneBriefLayout(ItemsCount, FilesRect.right - FilesRect.left,
+                                                   FilesRect.bottom - FilesRect.top, ItemWidth, ItemHeight);
+        ColumnsCount = m.columnsCount;
+        EntireColumnsCount = m.entireColumnsCount;
         ItemsInColumn = EntireItemsInColumn;
         break;
     }
@@ -152,11 +157,12 @@ void CFilesBox::UpdateInternalData()
     case vmThumbnails:
     case vmTiles:
     {
-        ColumnsCount = (FilesRect.right - FilesRect.left) / ItemWidth;
-        if (ColumnsCount < 1)
-            ColumnsCount = 1;
-        EntireColumnsCount = ColumnsCount;
-        ItemsInColumn = (ItemsCount + (EntireColumnsCount - 1)) / EntireColumnsCount;
+        // the items in rows (common/PaneGrid.h)
+        const PaneGridMetrics m = PaneGridLayout(ItemsCount, FilesRect.right - FilesRect.left,
+                                                 FilesRect.bottom - FilesRect.top, ItemWidth, ItemHeight);
+        ColumnsCount = m.columns;
+        EntireColumnsCount = m.columns;
+        ItemsInColumn = m.rows;
         break;
     }
     }
@@ -416,7 +422,8 @@ void CFilesBox::PaintAllItems(HRGN hUpdateRgn, DWORD drawFlags)
             text = LoadStrW(IDS_NOITEMSINPANEL);
         RECT textR = FilesRect;
         textR.bottom = textR.top + FontCharHeight + 4;
-        BOOL focused = (Parent->FocusVisible || Parent->Parent->EditMode && Parent->Parent->GetActivePanel() == Parent);
+        BOOL focused = PaneCaretShown(Parent->FocusVisible != FALSE, Parent->Parent->EditMode != FALSE,
+                                      Parent->Parent->GetActivePanel() == Parent); // common/PaneFocus.h
         COLORREF newColor;
         if (focused)
         {
@@ -527,12 +534,11 @@ BOOL CFilesBox::GetItemRect(int index, RECT* rect)
 
     case vmBrief:
     {
-        int leftColumn = TopIndex / ItemWidth;
-        int col = (index - TopIndex) / EntireItemsInColumn;
-        int row = (index - TopIndex) % EntireItemsInColumn;
-        rect->left = FilesRect.left + col * ItemWidth;
+        int x, y;
+        PaneBriefItemOrigin(index, TopIndex, EntireItemsInColumn, ItemWidth, ItemHeight, x, y); // common/PaneViewport.h
+        rect->left = FilesRect.left + x;
         rect->right = rect->left + ItemWidth;
-        rect->top = FilesRect.top + row * ItemHeight;
+        rect->top = FilesRect.top + y;
         rect->bottom = rect->top + ItemHeight;
         break;
     }
@@ -541,11 +547,11 @@ BOOL CFilesBox::GetItemRect(int index, RECT* rect)
     case vmThumbnails:
     case vmTiles:
     {
-        int row = index / ColumnsCount;
-        int col = index % ColumnsCount;
-        rect->left = FilesRect.left + col * ItemWidth;
+        int x, y;
+        PaneGridItemOrigin(index, TopIndex, ColumnsCount, ItemWidth, ItemHeight, x, y); // common/PaneGrid.h
+        rect->left = FilesRect.left + x;
         rect->right = rect->left + ItemWidth;
-        rect->top = FilesRect.top + row * ItemHeight - TopIndex;
+        rect->top = FilesRect.top + y;
         rect->bottom = rect->top + ItemHeight;
         break;
     }
@@ -566,18 +572,9 @@ void CFilesBox::EnsureItemVisible(int index, BOOL forcePaint, BOOL scroll, BOOL 
     {
     case vmDetailed:
     {
-        // vmDetailed
-        int newTopIndex = TopIndex;
-        if (index < TopIndex)
-            newTopIndex = index;
-        else
-        {
-            if (index > TopIndex + EntireItemsInColumn - 1)
-            {
-                if (!scroll || ItemHeight * (index - TopIndex) >= FilesRect.bottom - FilesRect.top)
-                    newTopIndex = index - EntireItemsInColumn + 1;
-            }
-        }
+        // vmDetailed: the minimal scroll (common/PaneViewport.h)
+        int newTopIndex = PaneEnsureVisibleTop(TopIndex, index, EntireItemsInColumn, ItemHeight,
+                                               FilesRect.bottom - FilesRect.top, scroll != FALSE);
 
         if (newTopIndex != TopIndex)
         {
@@ -612,26 +609,12 @@ void CFilesBox::EnsureItemVisible(int index, BOOL forcePaint, BOOL scroll, BOOL 
 
     case vmBrief:
     {
-        // vmBrief
+        // vmBrief (common/PaneViewport.h)
         int leftCol = TopIndex / EntireItemsInColumn;
-        int newLeftCol = leftCol;
-
         int col = index / EntireItemsInColumn;
-
-        if (col < leftCol)
-            newLeftCol = col;
-        else
-        {
-            if (col >= leftCol + EntireColumnsCount)
-            {
-                if (!scroll || ItemWidth * (col - leftCol) >= FilesRect.right - FilesRect.left)
-                {
-                    newLeftCol = col - EntireColumnsCount + 1;
-                    if (newLeftCol > ColumnsCount - EntireColumnsCount)
-                        newLeftCol = ColumnsCount - EntireColumnsCount;
-                }
-            }
-        }
+        const int newLeftCol = PaneBriefEnsureVisibleTop(TopIndex, index, BriefMetrics(), ItemWidth,
+                                                         FilesRect.right - FilesRect.left, scroll != FALSE) /
+                               EntireItemsInColumn;
 
         if (newLeftCol != leftCol)
         {
@@ -668,27 +651,11 @@ void CFilesBox::EnsureItemVisible(int index, BOOL forcePaint, BOOL scroll, BOOL 
     case vmThumbnails:
     case vmTiles:
     {
-        // Icons || Thumbnails
-        int newTopIndex = TopIndex;
-
-        // compute the item position
-        int itemTop = FilesRect.top + (index / ColumnsCount) * ItemHeight;
-        int itemBottom = itemTop + ItemHeight;
-
-        if (itemTop < TopIndex)
-        {
-            if (!scroll || itemBottom <= TopIndex)
-                newTopIndex = itemTop;
-        }
-        else
-        {
-            int pageHeight = FilesRect.bottom - FilesRect.top;
-            if (itemBottom > TopIndex + pageHeight)
-            {
-                if (!scroll || itemTop >= TopIndex + pageHeight)
-                    newTopIndex = itemBottom - pageHeight;
-            }
-        }
+        // Icons || Thumbnails (common/PaneGrid.h)
+        const int itemTop = FilesRect.top + (index / ColumnsCount) * ItemHeight;
+        const int itemBottom = itemTop + ItemHeight;
+        const int newTopIndex = PaneGridEnsureVisibleTop(TopIndex, index, ColumnsCount, ItemHeight,
+                                                         FilesRect.bottom - FilesRect.top, scroll != FALSE);
 
         if (newTopIndex != TopIndex)
         {
@@ -738,10 +705,9 @@ void CFilesBox::GetVisibleItems(int* firstIndex, int* count)
 
     case vmBrief:
     {
-        // vmBrief
+        // vmBrief (common/PaneViewport.h)
         *firstIndex = TopIndex;
-        *count = (EntireColumnsCount + (ItemWidth * EntireColumnsCount < FilesRect.right - FilesRect.left ? 1 : 0)) *
-                 EntireItemsInColumn;
+        *count = PaneBriefVisibleCount(BriefMetrics(), ItemWidth, FilesRect.right - FilesRect.left);
         break;
     }
 
@@ -749,15 +715,8 @@ void CFilesBox::GetVisibleItems(int* firstIndex, int* count)
     case vmThumbnails:
     case vmTiles:
     {
-        // Icons || Thumbnails
-        if (ItemHeight != 0)
-        {
-            *firstIndex = (TopIndex / ItemHeight) * ColumnsCount;
-            int last = ((TopIndex + FilesRect.bottom - FilesRect.top - 1) / ItemHeight) * ColumnsCount +
-                       ColumnsCount - 1;
-            if (last >= *firstIndex)
-                *count = last - *firstIndex + 1;
-        }
+        // Icons || Thumbnails (common/PaneGrid.h)
+        PaneGridVisibleRange(TopIndex, ColumnsCount, ItemHeight, FilesRect.bottom - FilesRect.top, *firstIndex, *count);
         break;
     }
     }
@@ -797,24 +756,12 @@ BOOL CFilesBox::IsItemVisible(int index, BOOL* isFullyVisible)
 
     case vmBrief:
     {
-        // vmBrief
-        int leftCol = TopIndex / EntireItemsInColumn;
-        int col = index / EntireItemsInColumn;
-        if (col < leftCol)
-            return FALSE; // too far left
-        else
-        {
-            if (col >= leftCol + EntireColumnsCount)
-            {
-                if (ItemWidth * (col - leftCol) >= FilesRect.right - FilesRect.left)
-                    return FALSE; // too far right
-            }
-            else
-            {
-                if (isFullyVisible != NULL)
-                    *isFullyVisible = TRUE;
-            }
-        }
+        // vmBrief (common/PaneViewport.h)
+        bool whole = false;
+        if (!PaneBriefItemVisible(TopIndex, index, BriefMetrics(), ItemWidth, FilesRect.right - FilesRect.left, &whole))
+            return FALSE; // left or right of the columns shown
+        if (whole && isFullyVisible != NULL)
+            *isFullyVisible = TRUE;
         break;
     }
 
@@ -822,15 +769,12 @@ BOOL CFilesBox::IsItemVisible(int index, BOOL* isFullyVisible)
     case vmThumbnails:
     case vmTiles:
     {
-        // Icons || Thumbnails
-        int itemTop = FilesRect.top + (index / ColumnsCount) * ItemHeight;
-        int itemBottom = itemTop + ItemHeight;
-        if (itemBottom <= TopIndex)
-            return FALSE; // item is completely above the visible area
-        if (itemTop >= TopIndex + FilesRect.bottom - FilesRect.top)
-            return FALSE; // item is completely below the visible area
+        // Icons || Thumbnails (common/PaneGrid.h)
+        bool whole = false;
+        if (!PaneGridItemVisible(TopIndex, index, ColumnsCount, ItemHeight, FilesRect.bottom - FilesRect.top, &whole))
+            return FALSE; // above or below the visible area
         if (isFullyVisible != NULL)
-            *isFullyVisible = (itemTop >= TopIndex && itemBottom <= TopIndex + FilesRect.bottom - FilesRect.top);
+            *isFullyVisible = whole;
         break;
     }
     }
@@ -858,24 +802,9 @@ int CFilesBox::PredictTopIndex(int index)
 
     case vmBrief:
     {
-        // vmBrief
-        int leftCol = TopIndex / EntireItemsInColumn;
-        int newLeftCol = leftCol;
-
-        int col = index / EntireItemsInColumn;
-
-        if (col < leftCol)
-            newLeftCol = col;
-        else
-        {
-            if (col >= leftCol + EntireColumnsCount)
-            {
-                newLeftCol = col - EntireColumnsCount + 1;
-                if (newLeftCol > ColumnsCount - EntireColumnsCount)
-                    newLeftCol = ColumnsCount - EntireColumnsCount;
-            }
-        }
-        newTopIndex = newLeftCol * EntireItemsInColumn;
+        // vmBrief (common/PaneViewport.h)
+        newTopIndex = PaneBriefEnsureVisibleTop(TopIndex, index, BriefMetrics(), ItemWidth, FilesRect.right - FilesRect.left,
+                                                false);
         break;
     }
 
@@ -883,22 +812,9 @@ int CFilesBox::PredictTopIndex(int index)
     case vmThumbnails:
     case vmTiles:
     {
-        // Icons || Thumbnails
-
-        // compute the item position
-        int itemTop = FilesRect.top + (index / ColumnsCount) * ItemHeight;
-        int itemBottom = itemTop + ItemHeight;
-
-        if (itemTop < TopIndex)
-        {
-            newTopIndex = itemTop;
-        }
-        else
-        {
-            int pageHeight = FilesRect.bottom - FilesRect.top;
-            if (itemBottom > TopIndex + pageHeight)
-                newTopIndex = itemBottom - pageHeight;
-        }
+        // Icons || Thumbnails (common/PaneGrid.h)
+        newTopIndex = PaneGridEnsureVisibleTop(TopIndex, index, ColumnsCount, ItemHeight, FilesRect.bottom - FilesRect.top,
+                                               false);
         break;
     }
     }
@@ -951,6 +867,27 @@ void CFilesBox::EnsureItemVisible2(int newTopIndex, int index)
     Parent->VisibleItemsArraySurround.InvalidateArr();
 }
 
+// a scroll bar's code as common/PaneViewport.h names it
+static PaneScroll PaneScrollFromCode(int scrollCode)
+{
+    switch (scrollCode)
+    {
+    case SB_LINEUP:
+        return PaneScroll::LineUp;
+    case SB_LINEDOWN:
+        return PaneScroll::LineDown;
+    case SB_PAGEUP:
+        return PaneScroll::PageUp;
+    case SB_PAGEDOWN:
+        return PaneScroll::PageDown;
+    case SB_THUMBPOSITION:
+    case SB_THUMBTRACK:
+        return PaneScroll::Position;
+    default:
+        return PaneScroll::None; // SB_ENDSCROLL (after a bar's drag), SB_TOP, SB_BOTTOM: no move
+    }
+}
+
 void CFilesBox::OnHScroll(int scrollCode, int pos)
 {
     if (Parent->DragBox && !Parent->ScrollingWindow) // dragging the cage - block mouse wheel scrolling
@@ -959,44 +896,9 @@ void CFilesBox::OnHScroll(int scrollCode, int pos)
     {
         if (FilesRect.right - FilesRect.left + 1 > ItemWidth)
             return;
-        int newXOffset = XOffset;
-        switch (scrollCode)
-        {
-        case SB_LINEUP:
-        {
-            newXOffset -= ItemHeight;
-            break;
-        }
-
-        case SB_LINEDOWN:
-        {
-            newXOffset += ItemHeight;
-            break;
-        }
-
-        case SB_PAGEUP:
-        {
-            newXOffset -= FilesRect.right - FilesRect.left;
-            break;
-        }
-
-        case SB_PAGEDOWN:
-        {
-            newXOffset += FilesRect.right - FilesRect.left;
-            break;
-        }
-
-        case SB_THUMBPOSITION:
-        case SB_THUMBTRACK:
-        {
-            newXOffset = pos;
-            break;
-        }
-        }
-        if (newXOffset < 0)
-            newXOffset = 0;
-        if (newXOffset >= ItemWidth - (FilesRect.right - FilesRect.left) + 1)
-            newXOffset = ItemWidth - (FilesRect.right - FilesRect.left);
+        // common/PaneViewport.h
+        int newXOffset = PaneHScrollOffset(XOffset, ItemWidth, FilesRect.right - FilesRect.left, ItemHeight,
+                                           PaneScrollFromCode(scrollCode), pos);
         if (newXOffset != XOffset)
         {
             MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
@@ -1033,44 +935,14 @@ void CFilesBox::OnHScroll(int scrollCode, int pos)
         if (EntireColumnsCount >= ColumnsCount)
             return;
         int leftColumn = TopIndex / EntireItemsInColumn;
-        int newLeftColumn = TopIndex / EntireItemsInColumn;
-        switch (scrollCode)
-        {
-        case SB_LINEUP:
-        {
-            newLeftColumn -= 1;
-            break;
-        }
-
-        case SB_LINEDOWN:
-        {
-            newLeftColumn += 1;
-            break;
-        }
-
-        case SB_PAGEUP:
-        {
-            newLeftColumn -= EntireColumnsCount;
-            break;
-        }
-
-        case SB_PAGEDOWN:
-        {
-            newLeftColumn += EntireColumnsCount;
-            break;
-        }
-
-        case SB_THUMBPOSITION:
-        case SB_THUMBTRACK:
-        {
-            newLeftColumn = pos;
-            break;
-        }
-        }
-        if (newLeftColumn < 0)
-            newLeftColumn = 0;
-        if (newLeftColumn > ColumnsCount - EntireColumnsCount)
-            newLeftColumn = ColumnsCount - EntireColumnsCount;
+        // by a column, a page of whole columns or to the thumb (common/PaneViewport.h)
+        const PaneScroll code = scrollCode == SB_LINEUP     ? PaneScroll::LineUp
+                                : scrollCode == SB_LINEDOWN ? PaneScroll::LineDown
+                                : scrollCode == SB_PAGEUP   ? PaneScroll::PageUp
+                                : scrollCode == SB_PAGEDOWN ? PaneScroll::PageDown
+                                : scrollCode == SB_THUMBPOSITION || scrollCode == SB_THUMBTRACK ? PaneScroll::Position
+                                                                                                 : PaneScroll::None;
+        int newLeftColumn = PaneBriefScrollTop(TopIndex, BriefMetrics(), code, pos) / EntireItemsInColumn;
         if (newLeftColumn != leftColumn)
         {
             MainWindow->CancelPanelsUI(); // cancel QuickSearch and QuickEdit
@@ -1105,52 +977,10 @@ void CFilesBox::OnVScroll(int scrollCode, int pos)
     int newTopIndex = TopIndex;
     if (ViewMode == vmDetailed)
     {
-        // Detailed
+        // Detailed (common/PaneViewport.h)
         if (EntireItemsInColumn + 1 > ItemsCount)
             return;
-        switch (scrollCode)
-        {
-        case SB_LINEUP:
-        {
-            newTopIndex--;
-            break;
-        }
-
-        case SB_LINEDOWN:
-        {
-            newTopIndex++;
-            break;
-        }
-
-        case SB_PAGEUP:
-        {
-            int delta = EntireItemsInColumn - 1;
-            if (delta <= 0)
-                delta = 1;
-            newTopIndex -= delta;
-            break;
-        }
-
-        case SB_PAGEDOWN:
-        {
-            int delta = EntireItemsInColumn - 1;
-            if (delta <= 0)
-                delta = 1;
-            newTopIndex += delta;
-            break;
-        }
-
-        case SB_THUMBPOSITION:
-        case SB_THUMBTRACK:
-        {
-            newTopIndex = pos;
-            break;
-        }
-        }
-        if (newTopIndex < 0)
-            newTopIndex = 0;
-        if (newTopIndex >= ItemsCount - EntireItemsInColumn + 1)
-            newTopIndex = ItemsCount - EntireItemsInColumn;
+        newTopIndex = PaneVScrollTop(TopIndex, ItemsCount, EntireItemsInColumn, PaneScrollFromCode(scrollCode), pos);
 
         if (newTopIndex != TopIndex)
         {
@@ -1181,50 +1011,9 @@ void CFilesBox::OnVScroll(int scrollCode, int pos)
     {
         // Icons || Thumbnails
 
-        // what was this test for? It interferes with scrolling when the panel height is smaller than the thumbnail/icon
-        //    if (EntireItemsInColumn * ItemHeight >= FilesRect.bottom - FilesRect.top)
-        //      return;
-        int lineDelta = ItemHeight;
-        if (ItemHeight >= FilesRect.bottom - FilesRect.top)
-            lineDelta = max(1, FilesRect.bottom - FilesRect.top); // guard against negative or zero delta
-        switch (scrollCode)
-        {
-        case SB_LINEUP:
-        {
-            newTopIndex -= lineDelta;
-            break;
-        }
-
-        case SB_LINEDOWN:
-        {
-            newTopIndex += lineDelta;
-            break;
-        }
-
-        case SB_PAGEUP:
-        case SB_PAGEDOWN:
-        {
-            int delta = EntireItemsInColumn * lineDelta; //FilesRect.bottom - FilesRect.top;
-            if (delta <= 0)
-                delta = 1;
-            if (scrollCode == SB_PAGEUP)
-                newTopIndex -= delta;
-            else
-                newTopIndex += delta;
-            break;
-        }
-
-        case SB_THUMBPOSITION:
-        case SB_THUMBTRACK:
-        {
-            newTopIndex = pos;
-            break;
-        }
-        }
-        if (newTopIndex > ItemsInColumn * ItemHeight - (FilesRect.bottom - FilesRect.top))
-            newTopIndex = ItemsInColumn * ItemHeight - (FilesRect.bottom - FilesRect.top);
-        if (newTopIndex < 0)
-            newTopIndex = 0;
+        // a line a row, a page the rows shown whole, in pixels (common/PaneGrid.h)
+        newTopIndex = PaneGridScrollTop(TopIndex, GridMetrics(), ItemHeight, FilesRect.bottom - FilesRect.top,
+                                        PaneScrollFromCode(scrollCode), pos);
 
         if (newTopIndex != TopIndex)
         {
@@ -1253,10 +1042,38 @@ void CFilesBox::OnVScroll(int scrollCode, int pos)
     }
 }
 
+SalAccessibleNode CFilesBox::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::List, LoadStrW(IDS_ACC_FILELIST), SalAccessibleClientRect(HWindow));
+}
+
+int CFilesBox::AccessibleChildCount() const
+{
+    return Parent->GetViewMode() == vmDetailed ? ItemsCount : 0;
+}
+
+SalAccessibleNode CFilesBox::AccessibleChild(int index) const
+{
+    // row 'index' at its place in the file area (scrolled rows lie outside it)
+    const int top = FilesRect.top + (index - TopIndex) * ItemHeight;
+    return Parent->AccessibleRow(index, {FilesRect.left - XOffset, top, FilesRect.right, top + ItemHeight});
+}
+
 LRESULT
 CFilesBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CFilesBox::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
     switch (uMsg)
     {
     case WM_CREATE:
@@ -1587,21 +1404,13 @@ CFilesBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             si.fMask = SIF_POS | SIF_RANGE | SIF_PAGE;
             GetScrollInfo(HHScrollBar, SB_CTL, &si);
 
-            DWORD wheelScroll = 1;
-            if (ViewMode == vmDetailed)
-            {
-                wheelScroll = ItemHeight * GetMouseWheelScrollChars();
-                wheelScroll = max(1, min(wheelScroll, si.nPage - 1)); // limit at most to page size
-            }
-
-            MouseHWheelAccumulator += 1000 * zDelta;
-            int stepsPerChar = max(1, (1000 * WHEEL_DELTA) / wheelScroll);
-            int charsToScroll = MouseHWheelAccumulator / stepsPerChar;
+            // Detailed: an item's height times the characters per notch, at most a page less one;
+            // Brief: a column (common/PaneViewport.h)
+            const int wheelScroll = PaneSidewaysWheelScroll(ViewMode == vmDetailed, ItemHeight,
+                                                            GetMouseWheelScrollChars(), si.nPage);
+            const int charsToScroll = PaneWheelLines(MouseHWheelAccumulator, zDelta, wheelScroll);
             if (charsToScroll != 0)
-            {
-                MouseHWheelAccumulator -= charsToScroll * stepsPerChar;
                 OnHScroll(SB_THUMBPOSITION, si.nPos + charsToScroll);
-            }
         }
         return 0;
     }
@@ -1622,10 +1431,10 @@ CFilesBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         // and then route it so that it is delivered to the window under the cursor, as we always did
 
         // if the message arrived "recently" through the other channel, ignore this one
-        if (MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (GetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
+        if (MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (SalGetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
             return 0;
         MouseWheelMSGThroughHook = FALSE;
-        MouseWheelMSGTime = GetTickCount();
+        MouseWheelMSGTime = SalGetTickCount();
 
         MSG msg;
         DWORD pos = GetMessagePos();
@@ -1681,24 +1490,15 @@ CFilesBox::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             {
                 GetScrollInfo(HVScrollBar, SB_CTL, &si);
 
-                DWORD wheelScroll = max(1, ItemHeight);
-                if (ViewMode == vmDetailed)
-                {
-                    wheelScroll = GetMouseWheelScrollLines();             // can be up to WHEEL_PAGESCROLL(0xffffffff)
-                    wheelScroll = max(1, min(wheelScroll, si.nPage - 1)); // limit at most to page height
-                }
+                int wheelScroll = max(1, ItemHeight);
+                if (ViewMode == vmDetailed) // the system's lines (up to WHEEL_PAGESCROLL), at most a page less one
+                    wheelScroll = PaneDetailedWheelScroll(GetMouseWheelScrollLines(), (int)si.nPage);
 
-                // wheelScrollLines under WinVista with IntelliMouse Explorer 4.0 and IntelliPoint drivers is 40 at maximum wheel speed
-                // stepsPerLine would then be 120 / 31 = 3.870967..., after truncation 3, which is a large rounding error
-                // therefore I multiply values by 1000 to push the error three orders further
-                MouseWheelAccumulator += 1000 * zDelta;
-                int stepsPerLine = max(1, (1000 * WHEEL_DELTA) / wheelScroll);
-                int linesToScroll = MouseWheelAccumulator / stepsPerLine;
+                // accumulated in thousandths of a notch: 40 lines per notch (IntelliPoint at full speed)
+                // would truncate 120 / 31 badly otherwise (common/PaneViewport.h)
+                const int linesToScroll = PaneWheelLines(MouseWheelAccumulator, zDelta, wheelScroll);
                 if (linesToScroll != 0)
-                {
-                    MouseWheelAccumulator -= linesToScroll * stepsPerLine;
                     OnVScroll(SB_THUMBPOSITION, si.nPos - linesToScroll);
-                }
             }
         }
 
@@ -1829,17 +1629,11 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
     case vmBrief:
     {
         int itemY = y / ItemHeight;
-        if (itemY <= EntireItemsInColumn - 1)
-            itemIndex = TopIndex + (x / ItemWidth) * EntireItemsInColumn + itemY;
-        else if (nearest)
-            itemIndex = TopIndex + (x / ItemWidth) * EntireItemsInColumn + EntireItemsInColumn - 1;
-
-        if (!nearest && Configuration.FullRowSelect)
-        {
-            int xPos = x % ItemWidth;
-            if (xPos >= ItemWidth - 10) // adjustment - we must leave space for cage dragging
-                itemIndex = INT_MAX;
-        }
+        // the item under the point, the last 10 pixels left for the selection box (common/PaneViewport.h)
+        itemIndex = PaneBriefIndexAt(x, y, TopIndex, EntireItemsInColumn, ItemWidth, ItemHeight, nearest != FALSE,
+                                     Configuration.FullRowSelect != FALSE);
+        if (itemIndex < 0)
+            itemIndex = INT_MAX;
 
         labelR.top = itemY * ItemHeight;
         labelR.bottom = labelR.top + ItemHeight;
@@ -1851,8 +1645,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
     case vmDetailed:
     {
         int itemY = y / ItemHeight;
-        if (x + XOffset < ItemWidth || nearest)
-            itemIndex = itemY + TopIndex;
+        PaneDetailedRowAt(x, y, TopIndex, XOffset, ItemHeight, ItemWidth, nearest != FALSE, itemIndex); // common/PaneViewport.h
 
         labelR.top = itemY * ItemHeight;
         labelR.bottom = labelR.top + ItemHeight;
@@ -1865,12 +1658,9 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
     case vmThumbnails:
     case vmTiles:
     {
-        int itemY = (y + TopIndex) / ItemHeight;
-        int itemX = x / ItemWidth;
-        if (itemX < ColumnsCount)
-            itemIndex = itemY * ColumnsCount + itemX;
-        else if (nearest)
-            itemIndex = itemY * ColumnsCount + ColumnsCount - 1;
+        // the cell under the point (common/PaneGrid.h); none: INT_MAX, which 'nearest' makes the last item below
+        const int index = PaneGridIndexAt(x, y, TopIndex, GridMetrics(), ItemsCount, ItemWidth, ItemHeight, nearest != FALSE);
+        itemIndex = index < 0 ? INT_MAX : index;
         break;
     }
     }
@@ -1915,10 +1705,8 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
 
             if (f->Name[0] == '.' && f->Name[1] == '.' && f->Name[2] == 0)
             {
-                if (ViewMode == vmBrief)
-                    width = ItemWidth - 10; // 10 - so that we are not stretched across the entire width
-                else
-                    width = Parent->Columns[0].Width - 1;
+                // 10 - so that we are not stretched across the entire width (common/PaneQuickRename.h)
+                width = PaneLabelWidth(ViewMode == vmDetailed, true, GetIconSizePx(ICONSIZE_16), 0, Parent->Columns[0].Width, ItemWidth);
                 goto SKIP_MES;
             }
 
@@ -1935,10 +1723,9 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             // have quietly dropped the user's FileNameFormat from this column measurement.
             formatedFileName = AlterFileNameW(f->Name, Configuration.FileNameFormat, 0, isDir != FALSE);
             GetTextExtentPoint32W(dc, formatedFileName.c_str(), widthPlan.NameLength, &sz);
-            width += 2 + sz.cx + 3;
-
-            if (ViewMode == vmDetailed && width > (int)Parent->Columns[0].Width)
-                width = Parent->Columns[0].Width;
+            // the icon, the text with its margins, within the Name column (common/PaneQuickRename.h)
+            width = PaneLabelWidth(ViewMode == vmDetailed, false, GetIconSizePx(ICONSIZE_16), sz.cx, Parent->Columns[0].Width,
+                                   ItemWidth);
 
             SelectObject(dc, hOldFont);
             HANDLES(ReleaseDC(HWindow, dc));
@@ -1983,7 +1770,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             if (itemIndex < Parent->Dirs->Count)
             {
                 f = &Parent->Dirs->At(itemIndex);
-                if (itemIndex == 0 && *f->Name == '.' && *(f->Name + 1) == '.' && *(f->Name + 2) == 0) // "up-dir" can appear only as the first item
+                if (PaneRowKindAt(itemIndex, Parent->Dirs->Count, f->Name) == PaneRowKind::UpDir) // "up-dir" can appear only as the first item
                     isItemUpDir = TRUE;
             }
             else
@@ -2048,12 +1835,11 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             int iconW = GetIconSizePx(ICONSIZE_48);
             int iconH = GetIconSizePx(ICONSIZE_48);
 
-            // detect a click on the icon
+            // the icon's square (its right edge places the text box)
             rect.top = TileIconOffsetY(ItemHeight, iconH);
-            rect.left = TILE_LEFT_MARGIN;
+            rect.left = PaneTilesLeftMargin;
             rect.right = rect.left + iconW;
             rect.bottom = rect.top + iconH;
-            BOOL hitIcon = PtInRect(&rect, pt);
 
             CFileData* f;
             int isDir = 0;
@@ -2066,7 +1852,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
                 f = &Parent->Files->At(itemIndex - Parent->Dirs->Count);
 
             int itemWidth = rect.right - rect.left; // item width
-            int maxTextWidth = ItemWidth - TILE_LEFT_MARGIN - GetIconSizePx(ICONSIZE_48) - TILE_LEFT_MARGIN - 4;
+            int maxTextWidth = PaneTilesMaxTextWidth(ItemWidth, GetIconSizePx(ICONSIZE_48));
             int widthNeeded = 0;
 
             HDC hDC = ItemBitmap.HMemDC;
@@ -2090,7 +1876,8 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             labelR.top = (ItemHeight - textH) / 2; // center it
             labelR.bottom = labelR.top + textH;
 
-            BOOL hitText = PtInRect(&labelR, pt);
+            // on the icon or the text (common/PaneGrid.h, shared with the Qt frontend)
+            const bool hit = PaneTilesHit(pt.x, pt.y, ItemHeight, iconW, FontCharHeight, widthNeeded - 5, visibleLines);
 
             // move labelR to the actual position
             int itemY = (y + TopIndex) / ItemHeight;
@@ -2101,7 +1888,7 @@ int CFilesBox::GetIndex(int x, int y, BOOL nearest, RECT* labelRect)
             labelR.right += itemX * ItemWidth;
 
             // if neither the icon nor the text was clicked, ignore the item
-            if (!hitIcon && !hitText)
+            if (!hit)
                 itemIndex = INT_MAX;
         }
     }
@@ -2237,15 +2024,17 @@ void CFilesBox::SetupScrollBars(DWORD flags)
         si.nMin = 0;
         if (ViewMode == vmDetailed)
         {
-            // Detailed
-            si.nMax = ItemWidth;
-            si.nPage = FilesRect.right - FilesRect.left + 1;
+            // Detailed (common/PaneViewport.h)
+            const PaneScrollInfo info = PaneHScrollInfo(XOffset, ItemWidth, FilesRect.right - FilesRect.left);
+            si.nMax = info.max;
+            si.nPage = info.page;
         }
         else
         {
-            // Brief
-            si.nMax = ColumnsCount;            // total number of columns
-            si.nPage = EntireColumnsCount + 1; // number of fully visible columns
+            // Brief: in columns (common/PaneViewport.h)
+            const PaneScrollInfo info = PaneBriefHScrollInfo(TopIndex, BriefMetrics());
+            si.nMax = info.max;
+            si.nPage = info.page;
         }
         if (OldHorzSI.cbSize == 0 || OldHorzSI.nPos != si.nPos || OldHorzSI.nMax != si.nMax ||
             OldHorzSI.nPage != si.nPage)
@@ -2280,15 +2069,17 @@ void CFilesBox::SetupScrollBars(DWORD flags)
 
         if (ViewMode == vmDetailed)
         {
-            // Detailed
-            si.nMax = ItemsCount;
-            si.nPage = EntireItemsInColumn + 1;
+            // Detailed (common/PaneViewport.h)
+            const PaneScrollInfo info = PaneVScrollInfo(TopIndex, ItemsCount, EntireItemsInColumn);
+            si.nMax = info.max;
+            si.nPage = info.page;
         }
         else
         {
-            // Icons || Thumbnails
-            si.nMax = ItemsInColumn * ItemHeight;
-            si.nPage = FilesRect.bottom - FilesRect.top + 1;
+            // Icons || Thumbnails: in pixels (common/PaneGrid.h)
+            const PaneScrollInfo info = PaneGridVScrollInfo(TopIndex, GridMetrics(), ItemHeight, FilesRect.bottom - FilesRect.top);
+            si.nMax = info.max;
+            si.nPage = info.page;
         }
 
         if (OldVertSI.cbSize == 0 || OldVertSI.nPos != si.nPos || OldVertSI.nMax != si.nMax ||
@@ -2326,16 +2117,9 @@ void CFilesBox::CheckAndCorrectBoundaries()
         {
             // ensure scrolling when the window grows and we are almost at the right or bottom edge but can still scroll
             int newXOffset = XOffset;
-            if (newXOffset > 0 && ItemWidth - newXOffset < (FilesRect.right - FilesRect.left) + 1)
-                newXOffset = ItemWidth - (FilesRect.right - FilesRect.left);
-            if (ItemWidth < (FilesRect.right - FilesRect.left) + 1)
-                newXOffset = 0;
-
             int newTopIndex = TopIndex;
-            if (newTopIndex > 0 && ItemsCount - newTopIndex < EntireItemsInColumn + 1)
-                newTopIndex = ItemsCount - EntireItemsInColumn;
-            if (ItemsCount < EntireItemsInColumn + 1)
-                newTopIndex = 0;
+            PaneCorrectBoundaries(newTopIndex, newXOffset, ItemsCount, EntireItemsInColumn, ItemWidth,
+                                  FilesRect.right - FilesRect.left); // common/PaneViewport.h
 
             if (newXOffset != XOffset || newTopIndex != TopIndex)
             {
@@ -2372,10 +2156,10 @@ void CFilesBox::CheckAndCorrectBoundaries()
 
     case vmBrief:
     {
-        int col = ItemsCount / EntireItemsInColumn - TopIndex / EntireItemsInColumn;
-        if (col * ItemWidth < FilesRect.right - FilesRect.left - ItemWidth)
+        // the last columns shown when the ones from the first leave an item's width empty (common/PaneViewport.h)
         {
-            int newTopIndex = (ColumnsCount - EntireColumnsCount) * EntireItemsInColumn;
+            int newTopIndex = PaneBriefCorrectTop(TopIndex, ItemsCount, BriefMetrics(), ItemWidth,
+                                                  FilesRect.right - FilesRect.left);
             if (newTopIndex != TopIndex)
             {
                 TopIndex = newTopIndex;
@@ -2394,12 +2178,8 @@ void CFilesBox::CheckAndCorrectBoundaries()
     {
         if (FilesRect.right - FilesRect.left > 0 && FilesRect.bottom - FilesRect.top > 0)
         {
-            // ensure scrolling when the window grows and we are almost at the right or bottom edge but can still scroll
-            int newTopIndex = TopIndex;
-            if (newTopIndex > 0 && ItemsInColumn * ItemHeight - newTopIndex < FilesRect.bottom - FilesRect.top)
-                newTopIndex = ItemsInColumn * ItemHeight - (FilesRect.bottom - FilesRect.top);
-            if (newTopIndex < 0)
-                newTopIndex = 0;
+            // ensure scrolling when the window grows and we are almost at the bottom edge but can still scroll (common/PaneGrid.h)
+            const int newTopIndex = PaneGridCorrectTop(TopIndex, GridMetrics(), ItemHeight, FilesRect.bottom - FilesRect.top);
 
             if (newTopIndex != TopIndex)
             {
@@ -2434,42 +2214,24 @@ void CFilesBox::LayoutChilds(BOOL updateAndCheck)
     {
         int deferCount = 0;
 
+        // the horizontal scrollbar across the bottom, the vertical one at the right, the header
+        // line across the top (common/ui/HeaderLineLayout.h, shared with the Qt frontend)
+        const FilesBoxLayout layout = ComputeFilesBoxLayout(
+            ClientRect.right, ClientRect.bottom, FontCharHeight, HHScrollBar != NULL, GetSystemMetrics(SM_CYHSCROLL),
+            HVScrollBar != NULL, GetSystemMetrics(SM_CXVSCROLL), HeaderLine.HWindow != NULL);
+        auto toRect = [](const HeaderLineRect& r) { return RECT{r.left, r.top, r.right, r.bottom}; };
+        BottomBarRect = toRect(layout.bottomBar);
+        VScrollRect = toRect(layout.vScroll);
         if (HHScrollBar != NULL)
-        {
-            int scrollH = GetSystemMetrics(SM_CYHSCROLL);
-
-            // place the horizontal scrollbar
-            BottomBarRect.left = 0;
-            BottomBarRect.top = FilesRect.bottom - scrollH;
-            BottomBarRect.right = FilesRect.right;
-            BottomBarRect.bottom = FilesRect.bottom;
             deferCount++;
-            FilesRect.bottom -= scrollH;
-        }
-        else
-            ZeroMemory(&BottomBarRect, sizeof(BottomBarRect));
-
-        // place the vertical scrollbar
         if (HVScrollBar != NULL)
-        {
-            int scrollW = GetSystemMetrics(SM_CXVSCROLL);
-            VScrollRect.left = FilesRect.right - scrollW;
-            VScrollRect.top = 0;
-            VScrollRect.right = FilesRect.right;
-            VScrollRect.bottom = FilesRect.bottom;
             deferCount++;
-            FilesRect.right -= scrollW;
-        }
-        else
-            ZeroMemory(&VScrollRect, sizeof(VScrollRect));
-
         if (HeaderLine.HWindow != NULL)
         {
-            HeaderRect = FilesRect;
-            HeaderRect.bottom = HeaderRect.top + FontCharHeight + 4;
-            FilesRect.top = HeaderRect.bottom;
+            HeaderRect = toRect(layout.header);
             deferCount++;
         }
+        FilesRect = toRect(layout.files);
 
         RECT oldBR;
         if (HHScrollBar != NULL)
@@ -2521,14 +2283,10 @@ void CFilesBox::LayoutChilds(BOOL updateAndCheck)
                     (leftPanel && Parent->ViewTemplate->LeftSmartMode ||
                      !leftPanel && Parent->ViewTemplate->RightSmartMode))
                 {
-                    DWORD newNameWidth = Parent->GetResidualColumnWidth(Parent->FullWidthOfNameCol);
-                    DWORD minWidth = Parent->WidthOfMostOfNames;
-                    if (minWidth > (DWORD)(0.75 * (FilesRect.right - FilesRect.left)))
-                        minWidth = (DWORD)(0.75 * (FilesRect.right - FilesRect.left));
-                    if (minWidth < nameCol->MinWidth)
-                        minWidth = nameCol->MinWidth;
-                    if (newNameWidth < minWidth)
-                        newNameWidth = minWidth;
+                    // common/ui/DetailedColumnWidths.h: what the panel leaves Name, never below the floor
+                    DWORD newNameWidth = (DWORD)SmartNameColumnWidth(Parent->GetResidualColumnWidth(Parent->FullWidthOfNameCol),
+                                                                     (int)Parent->WidthOfMostOfNames, (int)nameCol->MinWidth,
+                                                                     FilesRect.right - FilesRect.left);
                     if (newNameWidth != nameCol->Width) // Name column width changed
                     {
                         int delta = newNameWidth - nameCol->Width;
@@ -2554,7 +2312,7 @@ void CFilesBox::LayoutChilds(BOOL updateAndCheck)
             {
                 if (oldEntireItemsInColumn != EntireItemsInColumn)
                 {
-                    TopIndex = (TopIndex / EntireItemsInColumn) * EntireItemsInColumn;
+                    TopIndex = PaneBriefSnapTop(TopIndex, EntireItemsInColumn); // common/PaneViewport.h
                     InvalidateRect(HWindow, &FilesRect, FALSE);
                 }
                 break;

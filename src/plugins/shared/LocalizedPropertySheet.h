@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <windows.h>
@@ -36,10 +37,6 @@ inline LANGID ProcessDialogLanguage()
     return 0;
 }
 
-// The modal PropertySheetW call owns this font through every page, centering
-// callback and native teardown. Pages retain their resource fonts and geometry.
-// No HWND subclass is needed: WinLib's temporary centering controller may detach
-// by restoring GWLP_WNDPROC, independently of native comctl32 subclasses.
 inline constexpr UINT PropertySheetLanguageFontMessage = WM_APP + 0x1ab9;
 class PropertySheetLanguageFont
 {
@@ -64,8 +61,6 @@ public:
             if (language != 0x0804 && language != 0x0412) return false;
             Window = sheet;
             bool applied = false;
-            // Dialog roots may not retain WM_GETFONT. Use each visible control's
-            // own font so custom faces and independently chosen metrics survive.
             for (auto child = GetWindow(sheet, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
             {
                 const auto id = GetDlgCtrlID(child);
@@ -99,4 +94,4 @@ public:
         catch (...) { return false; }
     }
 };
-} // namespace sally::ui
+}

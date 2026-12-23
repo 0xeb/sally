@@ -18,7 +18,7 @@ constexpr uint8_t MarkerApp15 = 0xEF;
 constexpr uint8_t MarkerCom = 0xFE;
 constexpr uint8_t MarkerSos = 0xDA;
 constexpr uint8_t MarkerEoi = 0xD9;
-constexpr size_t MaxSegmentPayload = 65533; // the length field (65535) counts itself
+constexpr size_t MaxSegmentPayload = 65533;
 const uint8_t ExifSignature[6] = {'E', 'x', 'i', 'f', 0, 0};
 const uint8_t JfxxSignature[5] = {'J', 'F', 'X', 'X', 0};
 constexpr uint8_t JfxxJpegExtension = 0x10;
@@ -26,13 +26,12 @@ constexpr uint8_t JfxxJpegExtension = 0x10;
 struct Segment
 {
     uint8_t Marker = 0;
-    size_t Start = 0;  // the segment's 0xFF
-    size_t Length = 0; // marker, length field and payload
+    size_t Start = 0;
+    size_t Length = 0;
     size_t PayloadStart() const { return Start + 4; }
     size_t PayloadLength() const { return Length >= 4 ? Length - 4 : 0; }
 };
 
-// The segments from SOI up to and including SOS; 'scan' is where SOS starts.
 bool ParseHeader(const std::vector<uint8_t>& file, std::vector<Segment>& segments, size_t& scan)
 {
     segments.clear();
@@ -45,14 +44,14 @@ bool ParseHeader(const std::vector<uint8_t>& file, std::vector<Segment>& segment
     {
         if (file[pos] != 0xFF)
             return false;
-        while (pos + 1 < size && file[pos + 1] == 0xFF) // fill bytes
+        while (pos + 1 < size && file[pos + 1] == 0xFF)
             ++pos;
         if (pos + 1 >= size)
             return false;
         const uint8_t marker = file[pos + 1];
         if (marker == MarkerEoi)
             return false;
-        if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) // no length field
+        if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7))
         {
             segments.push_back({marker, pos, 2});
             pos += 2;
@@ -105,7 +104,6 @@ void AppendRange(std::vector<uint8_t>& out, const std::vector<uint8_t>& file, si
                file.begin() + static_cast<std::ptrdiff_t>(start + length));
 }
 
-// A TIFF block (the EXIF payload after "Exif\0\0").
 class Tiff
 {
 public:
@@ -140,8 +138,6 @@ public:
                               (static_cast<uint32_t>(p[2]) << 8) | static_cast<uint32_t>(p[3]);
     }
 
-    // The bytes an IFD at 'offset' covers: its entries, next pointer and out-of-line values,
-    // following the Exif, GPS and Interoperability sub-IFDs. False when the IFD is out of range.
     bool IfdExtent(uint32_t offset, size_t& end, std::set<uint32_t>& visited, int depth) const
     {
         if (depth > 4 || !visited.insert(offset).second || !Has(offset, 2))
@@ -162,13 +158,11 @@ public:
                     end = std::max(end, static_cast<size_t>(value + bytes));
             }
             if ((tag == 0x8769 || tag == 0x8825 || tag == 0xA005) && bytes == 4)
-                IfdExtent(U32(entry + 8), end, visited, depth + 1); // a broken sub-IFD is skipped
+                IfdExtent(U32(entry + 8), end, visited, depth + 1);
         }
         return true;
     }
 
-    // Where the IFD at 'offset' and every value it refers to begin (thumbnail and strips
-    // included), or Size() when it refers to nothing in range.
     size_t IfdStart(uint32_t offset) const
     {
         size_t start = offset;
@@ -181,7 +175,7 @@ public:
             const uint64_t bytes = static_cast<uint64_t>(TypeSize(type)) * U32(entry + 4);
             if (bytes > 4 && Has(U32(entry + 8), bytes))
                 start = std::min<size_t>(start, U32(entry + 8));
-            if ((tag == 0x0201 || tag == 0x0111) && U32(entry + 4) >= 1) // the thumbnail, the first strip
+            if ((tag == 0x0201 || tag == 0x0111) && U32(entry + 4) >= 1)
             {
                 const uint32_t data = bytes > 4 ? U32(U32(entry + 8)) : (type == 3 ? U16(entry + 8) : U32(entry + 8));
                 if (data < m_size)
@@ -191,7 +185,6 @@ public:
         return start;
     }
 
-    // The value of a SHORT or LONG entry 'tag' of the IFD at 'offset'.
     bool FindNumber(uint32_t offset, uint16_t tag, uint32_t& number) const
     {
         const size_t count = U16(offset);
@@ -243,7 +236,6 @@ public:
             m_bytes[offset + (m_little ? i : 3 - i)] = static_cast<uint8_t>((value >> (8 * i)) & 0xFF);
     }
 
-    // One 12-byte IFD entry; a SHORT value sits in the first two bytes of the value field.
     void Entry(size_t offset, uint16_t tag, uint16_t type, uint32_t count, uint32_t value)
     {
         Put16(offset, tag);
@@ -261,11 +253,10 @@ private:
     bool m_little;
 };
 
-// The EXIF thumbnail's IFD: Compression = 6 (JPEG), 72 x 72 dpi, the thumbnail's offset and length.
 constexpr size_t NewIfd1Entries = 6;
 constexpr size_t NewIfd1Size = 2 + NewIfd1Entries * 12 + 4;
 
-} // namespace
+}
 
 JpegThumbnailKind ClassifyJpegForThumbnail(const std::vector<uint8_t>& file)
 {
@@ -305,8 +296,6 @@ JpegRewriteStatus ReplaceExifThumbnail(const std::vector<uint8_t>& file, const s
     const size_t nextPointer = ifd0 + 2 + static_cast<size_t>(tiff.U16(ifd0)) * 12;
     const uint32_t ifd1 = tiff.U32(nextPointer);
 
-    // Keep everything up to the old IFD1 when nothing else lies past it; without an IFD1 the
-    // new one is appended (bytes past the known tags may belong to a maker note).
     size_t keep = tiff.Size();
     if (ifd1 != 0 && ifd1 < tiff.Size())
     {
@@ -318,7 +307,7 @@ JpegRewriteStatus ReplaceExifThumbnail(const std::vector<uint8_t>& file, const s
     std::vector<uint8_t> block(file.begin() + static_cast<std::ptrdiff_t>(tiffStart),
                                file.begin() + static_cast<std::ptrdiff_t>(tiffStart + keep));
     if (block.size() % 2 != 0)
-        block.push_back(0); // TIFF offsets are even
+        block.push_back(0);
     const size_t ifdOffset = block.size();
     const size_t xResolution = ifdOffset + NewIfd1Size;
     const size_t yResolution = xResolution + 8;
@@ -332,13 +321,13 @@ JpegRewriteStatus ReplaceExifThumbnail(const std::vector<uint8_t>& file, const s
     writer.Put32(nextPointer, static_cast<uint32_t>(ifdOffset));
     writer.Put16(ifdOffset, static_cast<uint16_t>(NewIfd1Entries));
     size_t entry = ifdOffset + 2;
-    writer.Entry(entry, 0x0103, 3, 1, 6); // Compression: JPEG
+    writer.Entry(entry, 0x0103, 3, 1, 6);
     writer.Entry(entry += 12, 0x011A, 5, 1, static_cast<uint32_t>(xResolution));
     writer.Entry(entry += 12, 0x011B, 5, 1, static_cast<uint32_t>(yResolution));
-    writer.Entry(entry += 12, 0x0128, 3, 1, 2); // ResolutionUnit: inch
+    writer.Entry(entry += 12, 0x0128, 3, 1, 2);
     writer.Entry(entry += 12, 0x0201, 4, 1, static_cast<uint32_t>(thumbnailOffset));
     writer.Entry(entry += 12, 0x0202, 4, 1, static_cast<uint32_t>(thumbnail.size()));
-    writer.Put32(entry + 12, 0); // no further IFD
+    writer.Put32(entry + 12, 0);
     for (const size_t rational : {xResolution, yResolution})
     {
         writer.Put32(rational, 72);
@@ -383,7 +372,7 @@ JpegRewriteStatus InsertJfxxThumbnail(const std::vector<uint8_t>& file, const st
     for (const Segment& segment : segments)
     {
         if (IsJfxxSegment(file, segment))
-            continue; // replaced
+            continue;
         if (!inserted && segment.Marker != MarkerApp0)
         {
             AppendSegment(out, MarkerApp0, payload);
@@ -472,4 +461,4 @@ size_t JpegScanOffset(const std::vector<uint8_t>& file)
     return ParseHeader(file, segments, scan) ? scan : 0;
 }
 
-} // namespace pictview
+}

@@ -14,4 +14,4 @@ struct WideTextRange
     std::size_t Length;
 };
 
-} // namespace sally::unicode
+}

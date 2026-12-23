@@ -383,21 +383,21 @@ BOOL ExportValueData(int root, LPCWSTR key, LPCWSTR value, LPCWSTR tmpFileName, 
         return Error(IDS_LOWMEM);
 
     // create or open the temporary file
-    HANDLE file = CreateFileW(tmpFileName, GENERIC_WRITE, FILE_SHARE_READ, NULL,
+    HANDLE file = gFileSystem->CreateFile(tmpFileName, GENERIC_WRITE, FILE_SHARE_READ, NULL,
                               CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
         return Error(IDS_CREATETEMP);
 
     DWORD written = 0;
     const DWORD size = static_cast<DWORD>(viewerData.size());
-    const BOOL writeOK = WriteFile(file,
+    const BOOL writeOK = gFileSystem->WriteToHandle(file,
                                    viewerData.empty() ? nullptr : viewerData.data(),
-                                   size, &written, NULL) &&
+                                   size, &written).success &&
                          written == size;
 
     DWORD err;
     SG->SalGetFileSize(file, *newFileSize, err); // ignore errors
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 
     return writeOK || Error(IDS_WRITETEMP);
 }

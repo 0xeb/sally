@@ -337,7 +337,7 @@ void CZipPack::Recover()
         */
     if (!WriteCentrDir() && !WriteEOCentrDirRecord() &&
         !Flush(TempFile, TempFile->OutputBuffer, TempFile->BufferPosition, NULL) &&
-        SetEndOfFile(TempFile->File))
+        gFileSystem->SetHandleEnd(TempFile->File).success)
     {
         RecoverOK = true;
     }

@@ -11,8 +11,6 @@
 #include <vector>
 namespace sally::plugin_actions
 {
-// One publisher per provider module. Host calls and descriptor allocation happen
-// outside its lock. A queued replacement is rechecked against actual visibility.
 class DynamicActionPublisher
 {
 public:

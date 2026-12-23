@@ -1,0 +1,34 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prehliada a extrahuje FAT 12, 16, a 32 obrazy disku.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Chyba otvárania súboru \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Chyba načítania súboru \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Chyba analýzy súboru \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {"text": "Boot sektor je poškodený alebo súbor nie je FAT 12, 16, alebo 32 obraz.", "translated": true},
+    "IDS_ERROR_READING_DIR": {
+      "text": "Chyba načítania adresára zo súboru \"%s\".\n%s\nSektor: %d, Offset: 0x%s\n\nSúbor nie je platný FAT 12, 16, alebo 32 obraz.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "Chyba načítania súboru zo súboru \"%s\".\n%s\nCluster: %d\n\nSúbor nie je platný FAT 12, 16, alebo 32 obraz.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Chyba zápisu súboru", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "Súbor \"%s\" sa zdá byť obrazom celého pevného disku.\nTaké obrazy nie sú UnFAT pluginom podporované.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "Extrahovanie FAT obrazu - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrahujem: %s", "translated": true}
+  }
+}

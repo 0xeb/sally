@@ -1,0 +1,23 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "웹 뷰어", "translated": true},
+    "IDS_UNABLETOOPENIE": {"text": "웹 뷰어를 열 수 없습니다.\nMicrosoft Edge WebView2 런타임이 설치되어 있는지 확인하십시오.", "translated": true},
+    "IDS_ERRORTITLE": {"text": "오류", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Microsoft Edge WebView2 기반의 가벼운 HTML, XML, Markdown 뷰어입니다.", "translated": true},
+    "IDS_ABOUT": {"text": "플러그인 정보", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "웹 뷰어에서 이 파일을 표시할 수 없습니다.", "translated": true},
+    "IDS_VIEW": {"text": "보기(&V)", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "배경(&B)", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "바둑판 무늬(&C)", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "밝게(&L)", "translated": true},
+    "IDS_SVG_DARK": {"text": "어둡게(&D)", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "명령 팔레트", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "새로 고침(&R)", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "끝내기(&X)", "translated": true}
+  }
+}

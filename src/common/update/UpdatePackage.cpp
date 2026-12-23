@@ -260,4 +260,4 @@ bool CheckStagedRelease(const std::wstring& filesFolder, const std::wstring& ver
     return true;
 }
 
-} // namespace Sally::Update
+}

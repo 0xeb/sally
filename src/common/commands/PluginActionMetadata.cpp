@@ -18,7 +18,6 @@ namespace sally::commands
 {
 namespace
 {
-// Untrusted resource/descriptor input bounds, not capacities for semantic text.
 constexpr std::size_t MaxBytes = 4 * 1024 * 1024;
 constexpr std::size_t MaxRecords = 65536;
 
@@ -110,8 +109,6 @@ PluginMetadataError ValidatePluginActionMetadata(const PluginActionMetadata& met
     }
     if (added != parents.size())
         return PluginMetadataError::InvalidContext;
-    // Number each subtree as a half-open interval. Per-chord interval sets below
-    // detect overlapping owners without quadratic scans of sibling contexts.
     std::map<std::wstring, std::pair<std::size_t, std::size_t>> intervals;
     std::vector<std::pair<std::wstring, bool>> stack;
     for (const auto& parent : parents)
@@ -188,8 +185,6 @@ PluginMetadataError ValidatePluginActionMetadata(const PluginActionMetadata& met
                 return PluginMetadataError::InvalidBinding;
             if (row.MenuCommand)
             {
-                // Host menu defaults retain the legacy panel-only scope. The
-                // normal profile editor can propose other supported contexts.
                 if (binding.Context != L"main.panel") return PluginMetadataError::InvalidBinding;
                 const auto found = menuChordOwners.emplace(binding.Key, action.Id);
                 if (!found.second && found.first->second != action.Id)
@@ -371,7 +366,7 @@ std::shared_ptr<CommandCatalog> AddPluginResourceActions(const CommandCatalog& b
         {
             const auto id = PluginResourceContextId(source.OwnerKey, context.Id);
             if (graph.Contains(id))
-                return {}; // never graft a declaration onto another live owner
+                return {};
             parents.emplace(id, context.Parent.empty() ? std::wstring{} : PluginResourceContextId(source.OwnerKey, context.Parent));
         }
         for (const auto& pair : parents)

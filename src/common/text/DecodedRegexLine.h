@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "common/Win32TextCodec.h"
@@ -12,9 +13,6 @@
 
 namespace sally::text
 {
-    // The retained regex engine consumes UTF-8 bytes. Its matches are projected back
-    // to whole original decoded cells so neither UTF-16 units nor UTF-8 bytes become
-    // partial selections. This adapter does not change the engine's byte-domain dialect.
     class DecodedRegexLine
     {
         struct Cell
@@ -107,4 +105,4 @@ namespace sally::text
             return true;
         }
     };
-} // namespace sally::text
+}

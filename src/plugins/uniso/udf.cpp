@@ -11,7 +11,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #include "udf_ostacompress.h"
 #include "uniso_text.h"
@@ -58,7 +58,7 @@ UDFTimeStampToFileTime(CUDF::CTimeStamp& stamp, FILETIME* ft)
     int offset;
 
     UDFTimeStampToSystemTime(stamp, &st);
-    SystemTimeToFileTime(&st, ft);
+    SalSystemTimeToFileTime(&st, ft);
     offset = stamp.TypeAndTimezone & 0x0FFF;
     if ((1 == (stamp.TypeAndTimezone >> 12)) && (0xFFF != offset))
     { // Valid timezone, offset in minutes
@@ -1116,12 +1116,12 @@ int CUDF::UnpackFile(CSalamanderForOperationsAbstract* salamander, const std::ws
             // because it was created with the read-only attribute, we must clear
             // the R attribute so the file can be deleted
             attrs &= ~FILE_ATTRIBUTE_READONLY;
-            if (!SetFileAttributesW(name.c_str(), attrs))
+            if (!gFileSystem->SetFileAttributes(name.c_str(), attrs).success)
                 Error(LangStr(IDS_CANT_SET_ATTRS).c_str(), GetLastError(), silent == 1);
 
             // the user cancelled the operation
             // delete the incomplete file afterwards
-            if (!DeleteFileW(name.c_str()))
+            if (!gFileSystem->DeleteFile(name.c_str()).success)
                 Error(LangStr(IDS_CANT_DELETE_TEMP_FILE).c_str(), GetLastError(), silent == 1);
         }
         else

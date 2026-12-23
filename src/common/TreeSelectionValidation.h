@@ -1,21 +1,17 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "FolderTree.h"
 
 namespace sally::tree
 {
-// Selected-folder liveness is independent of expanded branches and linked Files.
-// Parent probes never change the accepted selection until a readable parent wins.
 class TreeSelectionValidation
 {
 public:
     enum class Outcome { Stale, Healthy, ProbeParent, Recovered, Failed };
     TreeSelectionValidation(std::uint64_t session, std::uint64_t lifetime) : Session(session), Lifetime(lifetime) {}
-    // Host context is updated on activation and synchronization changes as well
-    // as immediately before admission/completion. Its epoch invalidates even a
-    // hide/show or unlink/relink cycle whose final path happens to be unchanged.
     struct Context
     {
         bool Visible = true, NewerDemand = false;

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalTimeConvert.h"
+
 template <typename CHAR>
 class CClusterHeap
 {
@@ -573,7 +575,7 @@ BOOL CFATSnapshot<CHAR>::DecodeDirectoryClusters(BYTE* buffer, DWORD len, DIR_IT
                         firstchar = towupper(firstchar);
                         char encoded[2];
                         BOOL usedDefault = FALSE;
-                        const int encodedSize = WideCharToMultiByte(
+                        const int encodedSize = SalWideCharToMultiByte(
                             CP_OEMCP, WC_NO_BEST_FIT_CHARS, &firstchar, 1,
                             encoded, _countof(encoded), NULL, &usedDefault);
                         if (encodedSize > 0 && !usedDefault)
@@ -689,10 +691,10 @@ BOOL CFATSnapshot<CHAR>::DecodeDirectoryClusters(BYTE* buffer, DWORD len, DIR_IT
             // filesize
 
             // filetime
-            DosDateTimeToFileTime(entry->CrtDate, entry->CrtTime, &record->TimeCreation);
-            LocalFileTimeToFileTime(&record->TimeCreation, &record->TimeCreation);
-            DosDateTimeToFileTime(entry->WrtDate, entry->WrtTime, &record->TimeLastWrite);
-            LocalFileTimeToFileTime(&record->TimeLastWrite, &record->TimeLastWrite);
+            SalDosDateTimeToFileTime(entry->CrtDate, entry->CrtTime, &record->TimeCreation);
+            SalLocalFileTimeToFileTime(&record->TimeCreation, &record->TimeCreation);
+            SalDosDateTimeToFileTime(entry->WrtDate, entry->WrtTime, &record->TimeLastWrite);
+            SalLocalFileTimeToFileTime(&record->TimeLastWrite, &record->TimeLastWrite);
             record->TimeLastAccess = record->TimeLastWrite;
 
             // for files store number of first cluster and size (streams and duplicates search)
@@ -948,7 +950,7 @@ BOOL CFATSnapshot<CHAR>::LoadExistingDirectories()
                 item.dir->Streams = NULL; // just to be sure
 
                 // update progress
-                this->Progress->SetProgress(MulDiv(ClustersProcessed, 1000, ClustersTotal));
+                this->Progress->SetProgress(SalMulDiv(ClustersProcessed, 1000, ClustersTotal));
 #ifdef TRACE_ENABLE
                 ndirs++;
 #endif
@@ -1381,7 +1383,7 @@ BOOL CFATSnapshot<CHAR>::ScanVacantClusters()
 
         // update progress
         ClustersProcessed += numcl * SCAN_WEIGHT;
-        this->Progress->SetProgress(MulDiv(ClustersProcessed, 1000, ClustersTotal));
+        this->Progress->SetProgress(SalMulDiv(ClustersProcessed, 1000, ClustersTotal));
         if (this->Progress->GetWantCancel())
         {
             delete[] buffer;
@@ -1617,7 +1619,7 @@ BOOL CFATSnapshot<CHAR>::ReloadScannedClusters()
             ClustersProcessed++;
         }
         if (!(i % 5))
-            this->Progress->SetProgress(MulDiv(ClustersProcessed, 1000, ClustersTotal));
+            this->Progress->SetProgress(SalMulDiv(ClustersProcessed, 1000, ClustersTotal));
         if (this->Progress->GetWantCancel())
             return FALSE;
     }
@@ -2148,8 +2150,8 @@ BOOL CFATSnapshot<CHAR>::AddFileOrDir(FILE_RECORD_I<CHAR>* dir, CHAR* name, BOOL
     r->Attr = isdir ? FILE_ATTRIBUTE_DIRECTORY : 0;
     r->Flags = flags;
     SYSTEMTIME st;
-    GetSystemTime(&st);
-    SystemTimeToFileTime(&st, &r->TimeCreation);
+    SalGetSystemTime(&st);
+    SalSystemTimeToFileTime(&st, &r->TimeCreation);
     r->TimeLastWrite = r->TimeCreation;
     r->TimeLastAccess = r->TimeCreation;
     r->FileNames = fn;

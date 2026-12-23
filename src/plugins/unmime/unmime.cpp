@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugindarkmode.h"
 #include "SallyUrls.h"
 #include <string>
 
 #include "unmime.rh"
 #include "unmime.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "parser.h"
 #include "decoder.h"
 #include "unmime.h"
@@ -206,7 +207,7 @@ INT_PTR CALLBACK DlgProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 void CPluginInterface::Configuration(HWND parent)
 {
-    DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONFIG), parent, DlgProc, 0);
+    SalDialogBoxParam(HLanguage, IDD_CONFIG, parent, DlgProc, 0);
 }
 
 void CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* salamander)
@@ -265,11 +266,11 @@ BOOL CPluginInterfaceForArchiver::ListArchive(CSalamanderForOperationsAbstract* 
     ArchiveData->RefCount = 0;
 
     // get the filetime of the "archive" - files inside will have the same time
-    HANDLE hFile = CreateFileW(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hFile = gFileSystem->CreateFile(fileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (hFile != INVALID_HANDLE_VALUE)
     {
-        GetFileTime(hFile, NULL, NULL, &ArchiveData->ft);
-        CloseHandle(hFile);
+        gFileSystem->GetHandleFileTime(hFile, NULL, NULL, &ArchiveData->ft);
+        gFileSystem->CloseFileHandle(hFile);
     }
 
     // analyze the file
@@ -448,11 +449,11 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
     }
     CArchiveData ArchiveData;
     // get the filetime of the "archive" - files inside will have the same time
-    HANDLE hFile = CreateFileW(fileName, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hFile = gFileSystem->CreateFile(fileName, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if (hFile != INVALID_HANDLE_VALUE)
     {
-        GetFileTime(hFile, NULL, NULL, &ArchiveData.ft);
-        CloseHandle(hFile);
+        gFileSystem->GetHandleFileTime(hFile, NULL, NULL, &ArchiveData.ft);
+        gFileSystem->CloseFileHandle(hFile);
     }
     // openprogressdialog
     const std::wstring title = SPLFormatStringOwned(LangStr(IDS_EXTRTITLE).c_str(), SalamanderGeneral->SalPathFindFileName(fileName));
@@ -475,9 +476,9 @@ BOOL CPluginInterfaceForArchiver::UnpackWholeArchive(CSalamanderForOperationsAbs
     int i;
     for (i = 0; i < ArchiveData.ParserOutput.Markers.Count; i++)
     {
-        CStartMarker* m = (CStartMarker*)ArchiveData.ParserOutput.Markers[i];
-        if (m->iMarkerType == MARKER_START)
+        if (ArchiveData.ParserOutput.Markers[i]->iMarkerType == MARKER_START)
         {
+            CStartMarker* m = static_cast<CStartMarker*>(ArchiveData.ParserOutput.Markers[i]);
             if (m->bEmpty)
                 continue;
             if (m->iBadBlock)
@@ -587,7 +588,7 @@ void ShowOneTimeMessage(HWND HParent, int msg, BOOL* pChecked)
 
 BOOL SafeWriteFile(HANDLE hFile, LPVOID lpBuffer, DWORD nBytesToWrite, DWORD* pnBytesWritten, const wchar_t* fileName)
 {
-    while (!WriteFile(hFile, lpBuffer, nBytesToWrite, pnBytesWritten, NULL))
+    while (!gFileSystem->WriteToHandle(hFile, lpBuffer, nBytesToWrite, pnBytesWritten).success)
     {
         int lastErr = GetLastError();
         const std::wstring error = SPLGetErrorTextOwned(SalamanderGeneral, lastErr);

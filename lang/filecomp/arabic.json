@@ -1,0 +1,557 @@
+{
+  "format": "sally-lang/1",
+  "module": "filecomp",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "مقارنة الملفات", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_COMPAREFILES": {"text": "مقارنة الملفات...", "translated": true},
+    "IDS_READFILE": {"text": "تعذرت القراءة من الملف '%s'. ", "translated": true},
+    "IDS_ACCESFILE": {"text": "تعذر الوصول إلى الملف '%s'. ", "translated": true},
+    "IDS_INTERNALERROR": {"text": "خطأ داخلي في خوارزمية المقارنة.", "translated": true},
+    "IDS_LARGEFILE": {"text": "تعذر فتح الملف '%s' للمقارنة النصية، الملف كبير جدًا.\nاستخدم المقارنة الثنائية.", "translated": true},
+    "IDS_OPEN": {"text": "تعذر فتح الملف: '%s'. ", "translated": true},
+    "IDS_NODIFFERRENCE": {"text": "الملفان متطابقان.", "translated": true},
+    "IDS_BINARYDIFFER": {"text": "الملفان الثنائيان مختلفان.", "translated": true},
+    "IDS_MAXLINES": {"text": "تم بلوغ الحد الأقصى لعدد الأسطر", "translated": true},
+    "IDS_DIFFERENCES": {"text": "الاختلاف(&D)", "translated": true},
+    "IDS_MISSINGPATH": {"text": "اسم الملف مفقود.", "translated": true},
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_SELECTALL": {"text": "تحديد الكل(&A)", "translated": true},
+    "IDS_RECOMPARE": {"text": "إعادة المقارنة (Ctrl+R)", "translated": true},
+    "IDS_COPY": {"text": "نسخ(&C)", "translated": true},
+    "IDS_COPYCLIP": {"text": "نسخ إلى الحافظة (Ctrl+C)", "translated": true},
+    "IDS_FIRSTDIFF": {"text": "الانتقال إلى الاختلاف الأول (Alt+Home)", "translated": true},
+    "IDS_PREVDIFF": {"text": "الانتقال إلى الاختلاف السابق (Alt+سهم لأعلى)", "translated": true},
+    "IDS_NEXTDIFF": {"text": "الانتقال إلى الاختلاف التالي (Alt+سهم لأسفل)", "translated": true},
+    "IDS_LASTDIFF": {"text": "الانتقال إلى الاختلاف الأخير (Alt+End)", "translated": true},
+    "IDS_CANCELED": {"text": "تم إلغاء العملية.", "translated": true},
+    "IDS_CLOSEDIFF": {"text": "هل تريد إغلاق مقارنة الملفات؟", "translated": true},
+    "IDS_COMMONTEXT": {"text": "النص غير المتغير", "translated": true},
+    "IDS_SELECTEDTEXT": {"text": "النص المحدد", "translated": true},
+    "IDS_CHANGEDTEXT": {"text": "النص المتغير", "translated": true},
+    "IDS_FOCUSEDCHANGE": {"text": "النص المتغير في الاختلاف المُركَّز عليه", "translated": true},
+    "IDS_FOCUSEDFRAME": {"text": "إطار حول الاختلاف المُركَّز عليه", "translated": true},
+    "IDS_COMMONCOLORS": {"text": "الألوان العامة", "translated": true},
+    "IDS_LEFTCOLORS": {"text": "ألوان اللوحة اليسرى", "translated": true},
+    "IDS_RIGHTCOLORS": {"text": "ألوان اللوحة اليمنى", "translated": true},
+    "IDS_MAINWNDHEADER": {
+      "text": "{!}%s %s: %s %s- مقارنة الملفات - %d {اختلافات|0|اختلاف|1|اختلافان|2|اختلافات|10|اختلافًا}",
+      "translated": true
+    },
+    "IDS_MAINWNDHEADER_NODIF": {"text": "%s %s: %s %s- مقارنة الملفات - لا توجد اختلافات", "translated": true},
+    "IDS_POSITIVEVALUE": {"text": "يرجى إدخال قيمة موجبة", "translated": true},
+    "IDS_SELECTFIRST": {"text": "تحديد الملف الأول", "translated": true},
+    "IDS_SELECTSECOND": {"text": "تحديد الملف الثاني", "translated": true},
+    "IDS_FILEDOESNOTEXIST": {"text": "الملف %s غير موجود.\nيرجى تحديد اسم ملف صالح.", "translated": true},
+    "IDS_ALLFILES": {"text": "كل الملفات (*.*)", "translated": true},
+    "IDS_CONFIGURATION": {"text": "تكوين...", "translated": true},
+    "IDS_FONTDESCRIPTION": {"text": "%d نقطة %s", "translated": true},
+    "IDS_ACCESFILE2": {"text": "تعذر الوصول إلى الملف. ", "translated": true},
+    "IDS_BINREPORT1": {"text": "{!}%d: تغيّر %s {بايتات|0|بايت|1|بايتان|2|بايتات|10|بايتًا} عند الإزاحة %s", "translated": true},
+    "IDS_BINREPORT2": {"text": "{!}تغيّر %s {بايتات|0|بايت|1|بايتان|2|بايتات|10|بايتًا} عند الإزاحة %s", "translated": true},
+    "IDS_ADD1": {"text": "%d: إدراج السطر %d من الملف الأيمن (%s) بعد السطر %d في الملف الأيسر (%s)", "translated": true},
+    "IDS_ADD2": {"text": "%d: إدراج الأسطر %d-%d من الملف الأيمن (%s) بعد السطر %d في الملف الأيسر (%s)", "translated": true},
+    "IDS_DELETE1": {"text": "%d: حذف السطر %d من الملف الأيسر (%s)", "translated": true},
+    "IDS_DELETE2": {"text": "%d: حذف الأسطر %d-%d من الملف الأيسر (%s)", "translated": true},
+    "IDS_CHANGEFROM1": {"text": "%d: تغيير السطر %d في الملف الأيسر (%s) إلى", "translated": true},
+    "IDS_CHANGEFROM2": {"text": "%d: تغيير الأسطر %d-%d في الملف الأيسر (%s) إلى", "translated": true},
+    "IDS_CHANGETO1": {"text": "%s السطر %d من الملف الأيمن (%s)", "translated": true},
+    "IDS_CHANGETO2": {"text": "%s الأسطر %d-%d من الملف الأيمن (%s)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING": {"text": "%s : %s - مقارنة الملفات - جارٍ حساب الاختلافات (اضغط ESC للإلغاء)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING2": {"text": "%s %s: %s %s - مقارنة الملفات - جارٍ حساب الاختلافات", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS": {"text": "%s : %s - مقارنة الملفات - جارٍ حساب الاختلافات (اكتمل %d%%)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS_FOUND": {"text": "{!}%s : %s - مقارنة الملفات - جارٍ حساب الاختلافات (اكتمل %d%%، عُثر على %d{})", "translated": true},
+    "IDS_MAINWNDHEADERTOOMANY": {"text": "%s : %s - مقارنة الملفات - أكثر من 32 768 اختلافًا", "translated": true},
+    "IDS_OK": {"text": "موافق", "translated": true},
+    "IDS_CANCEL": {"text": "إلغاء", "translated": true},
+    "IDS_OPTIONSCHANGED": {"text": "تغيرت خيارات المقارنة الافتراضية.\nهل تريد إعادة مقارنة الملفات بالخيارات الجديدة؟", "translated": true},
+    "IDS_FOCUSEDCHANGE2": {"text": "الاختلاف المُركَّز عليه", "translated": true},
+    "IDS_COMMONFOCUSED": {"text": "النص غير المتغير في الاختلاف المُركَّز عليه", "translated": true},
+    "IDS_COMMONFOCUSED2": {"text": "غير متغير + مُركَّز عليه", "translated": true},
+    "IDS_DETAILCANCEL": {
+      "text": "لقد ألغيت العملية أثناء حساب الاختلافات التفصيلية. قد يستغرق تحليل الاختلافات التفصيلية وقتًا طويلاً، خاصةً للملفات التي تحتوي على كتل كبيرة مختلفة.\n\nهل تريد إيقاف الاختلافات التفصيلية وتشغيل المقارنة مرة أخرى؟",
+      "translated": true
+    },
+    "IDS_INVALIDNUMBER": {"text": "رقم غير صالح!", "translated": true},
+    "IDS_NOTVALIDFILE": {"text": "تعذر فتح '%s'.", "translated": true},
+    "IDS_SPLERROR": {"text": "مقارنة الملفات - خطأ", "translated": true},
+    "IDS_INVALIDARGS": {
+      "text": "وسيطات غير صالحة. الاستخدام:\n\tfilecomp.exe [الخيارات] الملف1 الملف2\nالخيارات:\n\t-w\tالانتظار حتى إغلاق مقارنة الملفات.\n\t--wait\tالانتظار حتى إغلاق مقارنة الملفات.",
+      "translated": true
+    },
+    "IDS_MSGERR": {"text": "تعذر إرسال رسالة إلى المكوّن الإضافي \"مقارنة الملفات\".", "translated": true},
+    "IDS_LAUNCHSAL": {"text": "تعذر تشغيل Sally.", "translated": true},
+    "IDS_MSGERR2": {
+      "text": "تعذر إرسال رسالة إلى المكوّن الإضافي \"مقارنة الملفات\". تأكد من تعيين الخيار \"تحميل المكوّن الإضافي عند بدء تشغيل Sally\" في تكوين مقارنة الملفات.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "مقارنة مرئية بين ملفين نصيين أو ثنائيين.", "translated": true},
+    "IDS_CONFIGURATIONTITLE": {"text": "تكوين مقارنة الملفات", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_ERRORUNICODE": {"text": "فشل التحويل إلى Unicode.", "translated": true},
+    "IDS_ENCMENU_AUTO": {"text": "تلقائي", "translated": true},
+    "IDS_ENCMENU_ASCII8": {"text": "ASCII-8", "translated": true},
+    "IDS_ENCMENU_ASCII8NOINPUTENC": {"text": "بدون تحويل الإدخال", "translated": true},
+    "IDS_ENCMENU_ASCII8AUTOINPUTENC": {"text": "تحويل تلقائي للإدخال", "translated": true},
+    "IDS_ENCMENU_UNICODE": {"text": "Unicode", "translated": true},
+    "IDS_ENCMENU_UTF8": {"text": "UTF-8", "translated": true},
+    "IDS_ENCMENU_UTF16LE": {"text": "UTF-16", "translated": true},
+    "IDS_ENCMENU_UTF16BE": {"text": "UTF-16 (البايت الأعلى أولاً)", "translated": true},
+    "IDS_ENCMENU_UTF32LE": {"text": "UTF-32", "translated": true},
+    "IDS_ENCMENU_UTF32BE": {"text": "UTF-32 (البايت الأعلى أولاً)", "translated": true},
+    "IDS_AUTOINPUTENC": {"text": "، تحويل تلقائي للإدخال", "translated": true},
+    "IDS_NOINPUTENC": {"text": "، بدون تحويل الإدخال", "translated": true},
+    "IDS_MAXLEFTVIEW": {"text": "تكبير عرض الملف الأيسر(&V)\tCtrl+,", "translated": true},
+    "IDS_MAXTOPVIEW": {"text": "تكبير عرض الملف العلوي(&O)\tCtrl+,", "translated": true},
+    "IDS_MAXRIGHTVIEW": {"text": "تكبير عرض الملف الأيمن(&G)\tCtrl+.", "translated": true},
+    "IDS_MAXBOTTOMVIEW": {"text": "تكبير عرض الملف السفلي(&M)\tCtrl+.", "translated": true},
+    "IDS_ERROR_COPY_LARGE_SELECTION": {"text": "التحديد كبير جدًا بحيث لا يمكن نسخه إلى الحافظة.", "translated": true},
+    "IDS_ERROR_COPY_OOM": {"text": "لا تتوفر ذاكرة كافية لنسخ النص المحدد إلى الحافظة.", "translated": true},
+    "IDS_ERROR_COPY_FAILED": {"text": "تعذر نسخ النص المحدد إلى الحافظة.", "translated": true},
+    "IDS_LOWMEM_TRY_BINARY": {
+      "text": "فشلت المقارنة في الوضع النصي لعدم توفر ذاكرة كافية أو لأن الملفات كبيرة جدًا. يمكنك تجربة المقارنة الثنائية.",
+      "translated": true
+    },
+    "IDS_ALLDIFFSIGNORED": {"text": "يبدو أن الملفين متساويان. تم تجاهل الاختلافات بينهما وفقًا للإعدادات.", "translated": true},
+    "13100": {"text": "لوحة الأوامر", "translated": true},
+    "13101": {"text": "لوحة الأوامر", "translated": true},
+    "13102": {"text": "لوحة الأوامر", "translated": true},
+    "13103": {"text": "لوحة الأوامر", "translated": true},
+    "13104": {"text": "لوحة الأوامر", "translated": true},
+    "13105": {"text": "تحديد الملف الأول", "translated": true},
+    "13106": {"text": "تحديد الملف الثاني", "translated": true},
+    "13107": {"text": "خيارات متقدمة(&A)...", "translated": true},
+    "13108": {"text": "خط مخصص...", "translated": true},
+    "13109": {"text": "خط تلقائي", "translated": true},
+    "13110": {"text": "استعادة الافتراضيات(&R)", "translated": true},
+    "13111": {"text": "الألوان الشائعة / النص غير المتغير / أرقام الأسطر: / لون نص مخصص...", "translated": true},
+    "13112": {"text": "الألوان الشائعة / النص غير المتغير / أرقام الأسطر: / لون النص التلقائي", "translated": true},
+    "13113": {"text": "الألوان الشائعة / النص غير المتغير / أرقام الأسطر: / لون خلفية مخصص...", "translated": true},
+    "13114": {"text": "الألوان الشائعة / النص غير المتغير / أرقام الأسطر: / لون الخلفية التلقائي", "translated": true},
+    "13115": {"text": "الألوان الشائعة / النص غير المتغير / النص: / لون نص مخصص...", "translated": true},
+    "13116": {"text": "الألوان الشائعة / النص غير المتغير / النص: / لون النص التلقائي", "translated": true},
+    "13117": {"text": "الألوان الشائعة / النص غير المتغير / النص: / لون خلفية مخصص...", "translated": true},
+    "13118": {"text": "الألوان الشائعة / النص غير المتغير / النص: / لون الخلفية التلقائي", "translated": true},
+    "13119": {"text": "الألوان الشائعة / النص المحدد / النص: / لون نص مخصص...", "translated": true},
+    "13120": {"text": "الألوان الشائعة / النص المحدد / النص: / لون النص التلقائي", "translated": true},
+    "13121": {"text": "الألوان الشائعة / النص المحدد / النص: / لون خلفية مخصص...", "translated": true},
+    "13122": {"text": "الألوان الشائعة / النص المحدد / النص: / لون الخلفية التلقائي", "translated": true},
+    "13123": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / أرقام الأسطر: / لون مخصص للنص...", "translated": true},
+    "13124": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / أرقام الأسطر: / اللون التلقائي للنص", "translated": true},
+    "13125": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / أرقام الأسطر: / لون مخصص للخلفية...", "translated": true},
+    "13126": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / أرقام الأسطر: / اللون التلقائي للخلفية", "translated": true},
+    "13127": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / النص: / لون مخصص للنص...", "translated": true},
+    "13128": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / النص: / اللون التلقائي للنص", "translated": true},
+    "13129": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / النص: / لون مخصص للخلفية...", "translated": true},
+    "13130": {"text": "ألوان اللوحة اليسرى / النص المتغيّر / النص: / اللون التلقائي للخلفية", "translated": true},
+    "13131": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / أرقام الأسطر: / لون مخصص للنص...",
+      "translated": true
+    },
+    "13132": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / أرقام الأسطر: / اللون التلقائي للنص",
+      "translated": true
+    },
+    "13133": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / أرقام الأسطر: / لون مخصص للخلفية...",
+      "translated": true
+    },
+    "13134": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / أرقام الأسطر: / اللون التلقائي للخلفية",
+      "translated": true
+    },
+    "13135": {"text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / النص: / لون مخصص للنص...", "translated": true},
+    "13136": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / النص: / اللون التلقائي للنص",
+      "translated": true
+    },
+    "13137": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / النص: / لون مخصص للخلفية...",
+      "translated": true
+    },
+    "13138": {
+      "text": "ألوان اللوحة اليسرى / النص المتغيّر في الاختلاف المركّز / النص: / اللون التلقائي للخلفية",
+      "translated": true
+    },
+    "13139": {
+      "text": "ألوان اللوحة اليسرى / النص غير المتغيّر في الاختلاف المركّز / النص: / لون مخصص للنص...",
+      "translated": true
+    },
+    "13140": {
+      "text": "ألوان اللوحة اليسرى / النص غير المتغيّر في الاختلاف المركّز / النص: / اللون التلقائي للنص",
+      "translated": true
+    },
+    "13141": {
+      "text": "ألوان اللوحة اليسرى / النص غير المتغيّر في الاختلاف المركّز / النص: / لون مخصص للخلفية...",
+      "translated": true
+    },
+    "13142": {
+      "text": "ألوان اللوحة اليسرى / النص غير المتغيّر في الاختلاف المركّز / النص: / اللون التلقائي للخلفية",
+      "translated": true
+    },
+    "13143": {"text": "ألوان اللوحة اليسرى / الإطار حول الاختلاف المركّز / أرقام الأسطر: / لون مخصص...", "translated": true},
+    "13144": {"text": "ألوان اللوحة اليسرى / الإطار حول الاختلاف المركّز / أرقام الأسطر: / لون تلقائي", "translated": true},
+    "13145": {"text": "ألوان اللوحة اليسرى / الإطار حول الاختلاف المركّز / النص: / لون مخصص...", "translated": true},
+    "13146": {"text": "ألوان اللوحة اليسرى / الإطار حول الاختلاف المركّز / النص: / لون تلقائي", "translated": true},
+    "13147": {"text": "ألوان اللوحة اليمنى / النص المتغير / أرقام الأسطر: / لون مخصص للنص...", "translated": true},
+    "13148": {"text": "ألوان اللوحة اليمنى / النص المتغير / أرقام الأسطر: / لون تلقائي للنص", "translated": true},
+    "13149": {"text": "ألوان اللوحة اليمنى / النص المتغير / أرقام الأسطر: / لون مخصص للخلفية...", "translated": true},
+    "13150": {"text": "ألوان اللوحة اليمنى / النص المتغير / أرقام الأسطر: / لون تلقائي للخلفية", "translated": true},
+    "13151": {"text": "ألوان اللوحة اليمنى / النص المتغير / النص: / لون مخصص للنص...", "translated": true},
+    "13152": {"text": "ألوان اللوحة اليمنى / النص المتغير / النص: / لون تلقائي للنص", "translated": true},
+    "13153": {"text": "ألوان اللوحة اليمنى / النص المتغير / النص: / لون مخصص للخلفية...", "translated": true},
+    "13154": {"text": "ألوان اللوحة اليمنى / النص المتغير / النص: / لون تلقائي للخلفية", "translated": true},
+    "13155": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / أرقام الأسطر: / لون مخصص للنص...",
+      "translated": true
+    },
+    "13156": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / أرقام الأسطر: / لون تلقائي للنص",
+      "translated": true
+    },
+    "13157": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / أرقام الأسطر: / لون مخصص للخلفية...",
+      "translated": true
+    },
+    "13158": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / أرقام الأسطر: / لون تلقائي للخلفية",
+      "translated": true
+    },
+    "13159": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / النص: / لون مخصص للنص...",
+      "translated": true
+    },
+    "13160": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / النص: / لون تلقائي للنص",
+      "translated": true
+    },
+    "13161": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / النص: / لون مخصص للخلفية...",
+      "translated": true
+    },
+    "13162": {
+      "text": "ألوان اللوحة اليمنى / النص المتغير في الاختلاف المُركَّز عليه / النص: / لون تلقائي للخلفية",
+      "translated": true
+    },
+    "13163": {
+      "text": "ألوان اللوحة اليمنى / النص غير المتغير في الاختلاف المُركَّز عليه / النص: / لون مخصص للنص...",
+      "translated": true
+    },
+    "13164": {
+      "text": "ألوان اللوحة اليمنى / النص غير المتغير في الاختلاف المُركَّز عليه / النص: / لون تلقائي للنص",
+      "translated": true
+    },
+    "13165": {
+      "text": "ألوان اللوحة اليمنى / النص غير المتغير في الاختلاف المُركَّز عليه / النص: / لون مخصص للخلفية...",
+      "translated": true
+    },
+    "13166": {
+      "text": "ألوان اللوحة اليمنى / النص غير المتغير في الاختلاف المُركَّز عليه / النص: / لون تلقائي للخلفية",
+      "translated": true
+    },
+    "13167": {"text": "ألوان اللوحة اليمنى / إطار حول الاختلاف المُركَّز عليه / أرقام الأسطر: / لون مخصص...", "translated": true},
+    "13168": {"text": "ألوان اللوحة اليمنى / إطار حول الاختلاف المُركَّز عليه / أرقام الأسطر: / لون تلقائي", "translated": true},
+    "13169": {"text": "ألوان اللوحة اليمنى / إطار حول الاختلاف المُركَّز عليه / النص: / لون مخصص...", "translated": true},
+    "13170": {"text": "ألوان اللوحة اليمنى / إطار حول الاختلاف المُركَّز عليه / النص: / لون تلقائي", "translated": true},
+    "13171": {"text": "ترميز الملف الأول / تلقائي", "translated": true},
+    "13172": {"text": "ترميز الملف الأول / دون تحويل الإدخال", "translated": true},
+    "13173": {"text": "ترميز الملف الأول / تحويل الإدخال تلقائيًا", "translated": true},
+    "13174": {"text": "ترميز الملف الأول / UTF-8", "translated": true},
+    "13175": {"text": "ترميز الملف الأول / UTF-16", "translated": true},
+    "13176": {"text": "ترميز الملف الأول / UTF-16 (Big Endian)", "translated": true},
+    "13177": {"text": "ترميز الملف الأول / UTF-32", "translated": true},
+    "13178": {"text": "ترميز الملف الأول / UTF-32 (Big Endian)", "translated": true},
+    "13179": {"text": "ترميز الملف الثاني / تلقائي", "translated": true},
+    "13180": {"text": "ترميز الملف الثاني / دون تحويل للإدخال", "translated": true},
+    "13181": {"text": "ترميز الملف الثاني / تحويل تلقائي للإدخال", "translated": true},
+    "13182": {"text": "ترميز الملف الثاني / UTF-8", "translated": true},
+    "13183": {"text": "ترميز الملف الثاني / UTF-16", "translated": true},
+    "13184": {"text": "ترميز الملف الثاني / UTF-16 (Big Endian)", "translated": true},
+    "13185": {"text": "ترميز الملف الثاني / UTF-32", "translated": true},
+    "13186": {"text": "ترميز الملف الثاني / UTF-32 (Big Endian)", "translated": true},
+    "13187": {"text": "ترميز الملف الأول / تلقائي", "translated": true},
+    "13188": {"text": "ترميز الملف الأول / دون تحويل الإدخال", "translated": true},
+    "13189": {"text": "ترميز الملف الأول / تحويل الإدخال تلقائيًا", "translated": true},
+    "13190": {"text": "ترميز الملف الأول / UTF-8", "translated": true},
+    "13191": {"text": "ترميز الملف الأول / UTF-16", "translated": true},
+    "13192": {"text": "ترميز الملف الأول / UTF-16 (Big Endian)", "translated": true},
+    "13193": {"text": "ترميز الملف الأول / UTF-32", "translated": true},
+    "13194": {"text": "ترميز الملف الأول / UTF-32 (Big Endian)", "translated": true},
+    "13195": {"text": "ترميز الملف الثاني / تلقائي", "translated": true},
+    "13196": {"text": "ترميز الملف الثاني / دون تحويل للإدخال", "translated": true},
+    "13197": {"text": "ترميز الملف الثاني / تحويل تلقائي للإدخال", "translated": true},
+    "13198": {"text": "ترميز الملف الثاني / UTF-8", "translated": true},
+    "13199": {"text": "ترميز الملف الثاني / UTF-16", "translated": true},
+    "13200": {"text": "ترميز الملف الثاني / UTF-16 (Big Endian)", "translated": true},
+    "13201": {"text": "ترميز الملف الثاني / UTF-32", "translated": true},
+    "13202": {"text": "ترميز الملف الثاني / UTF-32 (Big Endian)", "translated": true},
+    "IDS_ACTION_CM_ABOUT": {"text": "حول", "translated": true},
+    "IDS_ACTION_CM_ANTICYCLEVIEW": {"text": "التبديل بين طرق عرض الملفات للخلف", "translated": true},
+    "IDS_ACTION_CM_AUTOCOPY": {"text": "نسخ التحديد تلقائياً إلى الحافظة", "translated": true},
+    "IDS_ACTION_CM_CBACTIVATE": {"text": "التركيز على قائمة الاختلافات", "translated": true},
+    "IDS_ACTION_CM_COMPARE": {"text": "مقارنة...", "translated": true},
+    "IDS_ACTION_CM_COPY": {"text": "نسخ", "translated": true},
+    "IDS_ACTION_CM_CYCLEVIEW": {"text": "التبديل بين طرق عرض الملفات للأمام", "translated": true},
+    "IDS_ACTION_CM_DETAILDIFF": {"text": "فروقات تفصيلية", "translated": true},
+    "IDS_ACTION_CM_EXIT": {"text": "خروج", "translated": true},
+    "IDS_ACTION_CM_FIRSTDIFF": {"text": "الاختلاف الأول", "translated": true},
+    "IDS_ACTION_CM_HELP": {"text": "المحتويات", "translated": true},
+    "IDS_ACTION_CM_HELPKEYBOARD": {"text": "اختصارات لوحة المفاتيح", "translated": true},
+    "IDS_ACTION_CM_LASTDIFF": {"text": "الاختلاف الأخير", "translated": true},
+    "IDS_ACTION_CM_MAXIMIZE": {"text": "تكبير النافذة أو استعادتها", "translated": true},
+    "IDS_ACTION_CM_MAXLEFTVIEW": {"text": "تكبير عرض الملف الأول", "translated": true},
+    "IDS_ACTION_CM_MAXRIGHTVIEW": {"text": "تكبير عرض الملف الثاني", "translated": true},
+    "IDS_ACTION_CM_NEXTDIFF": {"text": "الاختلاف التالي", "translated": true},
+    "IDS_ACTION_CM_ONLYDIFFERENCES": {"text": "إظهار الفروقات فقط", "translated": true},
+    "IDS_ACTION_CM_OPTIONS": {"text": "التكوين...", "translated": true},
+    "IDS_ACTION_CM_PREVDIFF": {"text": "الاختلاف السابق", "translated": true},
+    "IDS_ACTION_CM_RECOMPARE": {"text": "إعادة المقارنة", "translated": true},
+    "IDS_ACTION_CM_SAMESIZEVIEW": {"text": "ضبط عرضَي الملفات بحجم متساوٍ", "translated": true},
+    "IDS_ACTION_CM_SELECTALL": {"text": "تحديد الكل", "translated": true},
+    "IDS_ACTION_CM_SHOWCARET": {"text": "إظهار مؤشر الكتابة", "translated": true},
+    "IDS_ACTION_CM_SHOWWHITESPACE": {"text": "إظهار المسافات البيضاء", "translated": true},
+    "IDS_ACTION_CM_SWITCHWINDOW": {"text": "تبديل جزء الملفات", "translated": true},
+    "IDS_ACTION_CM_VIEW_HORIZONTAL": {"text": "عرض أفقي", "translated": true},
+    "IDS_ACTION_CM_WORDWRAP": {"text": "التفاف النص", "translated": true},
+    "IDS_ACTION_ENCODING_FIRST": {"text": "ترميز الملف الأول", "translated": true},
+    "IDS_ACTION_ENCODING_SECOND": {"text": "ترميز الملف الثاني", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "لوحة الأوامر", "translated": true}
+  },
+  "dialogs": {
+    "IDD_COMPAREFILES": {
+      "caption": "مقارنة الملفات",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "مقارنة الملف(&C):", "translated": true},
+        "IDC_STATIC_2": {"text": "مع الملف(&W):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDADVANCED": {"text": "خيارات متقدمة(&A)...", "translated": true}
+      }
+    },
+    "IDD_CFGCOLORS": {
+      "caption": "الألوان",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "العنصر(&I)", "translated": true},
+        "IDC_STATIC_2": {"text": "أرقام الأسطر:", "translated": true},
+        "IDC_STATIC_3": {"text": "النص:", "translated": true},
+        "IDB_LINENUM1": {"text": "نص", "translated": true},
+        "IDB_TEXT1": {"text": "نص", "translated": true},
+        "IDB_LINENUM2": {"text": "نص", "translated": true},
+        "IDB_TEXT2": {"text": "نص", "translated": true},
+        "IDB_LINENUM3": {"text": "نص", "translated": true},
+        "IDB_TEXT3": {"text": "نص", "translated": true},
+        "IDB_LINENUM4": {"text": "نص", "translated": true},
+        "IDB_TEXT4": {"text": "نص", "translated": true},
+        "IDB_DEFAULT": {"text": "استعادة الافتراضيات(&R)", "translated": true},
+        "IDC_STATIC_4": {"text": "معاينة", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDOPTIONS": {
+      "caption": "خيارات متقدمة",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "التجاهل", "translated": true},
+        "IDC_IGNOREALLSPACE": {"text": "كل المسافات البيضاء(&W)", "translated": true},
+        "IDC_IGNORESPACECHANGE": {"text": "التغييرات في مقدار المسافات البيضاء(&H)", "translated": true},
+        "IDC_IGNORECASE": {"text": "حالة الأحرف(&C)", "translated": true},
+        "IDC_STATIC_3": {"text": "نوع الملفات", "translated": true},
+        "IDR_AUTO": {"text": "اكتشاف تلقائي(&A)", "translated": true},
+        "IDR_ALWAYSBINARY": {"text": "ثنائي(&B)", "translated": true},
+        "IDR_ALWAYSTEXT": {"text": "نصي(&T)", "translated": true},
+        "IDC_STATIC_15": {"text": "ترميز الملفات النصية:", "translated": true},
+        "IDC_STATIC_5": {"text": "الملف الأول:", "translated": true},
+        "IDC_STATIC_6": {"text": "الملف الثاني:", "translated": true},
+        "IDC_STATIC_7": {"text": "نهايات الأسطر", "translated": true},
+        "IDC_STATIC_9": {"text": "الملف الأول(&F):", "translated": true},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true},
+        "IDC_CR1": {"text": "CR", "translated": true},
+        "IDC_LF1": {"text": "LF", "translated": true},
+        "IDC_NULL1": {"text": "NULL", "translated": true},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true},
+        "IDC_CR2": {"text": "CR", "translated": true},
+        "IDC_LF2": {"text": "LF", "translated": true},
+        "IDC_NULL2": {"text": "NULL", "translated": true},
+        "IDC_STATIC_10": {"text": "الملف الثاني:", "translated": true},
+        "IDC_STATIC_11": {"text": "خيارات Unicode", "translated": true},
+        "IDC_NORMALIZATION_FORM": {"text": "دمج علامات التشكيل في أحرف مُركّبة مسبقًا(&D)", "translated": true},
+        "IDC_USEINFUTURE": {"text": "استخدام هذه الإعدادات في المقارنات المستقبلية(&U)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CFGGENERAL": {
+      "caption": "عام",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "تحديد الملفات", "translated": true},
+        "IDC_CONFIRM": {"text": "تأكيد تحديد الملفات قبل تشغيل مقارنة الملفات(&S)", "translated": true},
+        "IDC_STATIC_3": {"text": "خيارات عرض الملفات", "translated": true},
+        "IDC_STATIC_5": {"text": "عدد أسطر السياق المعروضة عند عرض الاختلافات فقط(&N):", "translated": true},
+        "IDC_STATIC_6": {"text": "حجم علامة الجدولة(&T):", "translated": true},
+        "IDC_STATIC_7": {"text": "حرف المسافة البيضاء(&W):", "translated": true},
+        "IDC_DETAILDIFFS": {"text": "إظهار الاختلافات التفصيلية افتراضيًا(&D)", "translated": true},
+        "IDC_VIEW_HORIZONTAL": {"text": "تقسيم عرض الملفات أفقيًا(&H)", "translated": true},
+        "IDC_STATIC_8": {"text": "خط عرض الملفات", "translated": true},
+        "IDB_FONT": {"text": "الخط(&F)", "translated": true},
+        "IDC_STATIC_10": {"text": "أخرى", "translated": true},
+        "IDC_LOADONSTART": {"text": "تحميل المكوّن الإضافي عند بدء تشغيل Sally(&L)", "translated": true}
+      }
+    },
+    "IDD_CFGDEFOPTIONS": {
+      "caption": "خيارات المقارنة الافتراضية",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "التجاهل", "translated": true},
+        "IDC_IGNOREALLSPACE": {"text": "كل المسافات البيضاء(&W)", "translated": true},
+        "IDC_IGNORESPACECHANGE": {"text": "التغييرات في مقدار المسافات البيضاء(&H)", "translated": true},
+        "IDC_IGNORECASE": {"text": "حالة الأحرف(&C)", "translated": true},
+        "IDC_STATIC_3": {"text": "نوع الملفات", "translated": true},
+        "IDR_AUTO": {"text": "اكتشاف تلقائي(&A)", "translated": true},
+        "IDR_ALWAYSBINARY": {"text": "ثنائي(&B)", "translated": true},
+        "IDR_ALWAYSTEXT": {"text": "نصي(&T)", "translated": true},
+        "IDC_STATIC_13": {"text": "ترميز الملفات النصية:", "translated": true},
+        "IDC_STATIC_5": {"text": "الملف الأول:", "translated": true},
+        "IDC_STATIC_6": {"text": "الملف الثاني:", "translated": true},
+        "IDC_STATIC_7": {"text": "نهايات الأسطر", "translated": true},
+        "IDC_STATIC_9": {"text": "الملف الأول:", "translated": true},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true},
+        "IDC_CR1": {"text": "CR", "translated": true},
+        "IDC_LF1": {"text": "LF", "translated": true},
+        "IDC_NULL1": {"text": "NULL", "translated": true},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true},
+        "IDC_CR2": {"text": "CR", "translated": true},
+        "IDC_LF2": {"text": "LF", "translated": true},
+        "IDC_NULL2": {"text": "NULL", "translated": true},
+        "IDC_STATIC_10": {"text": "الملف الثاني:", "translated": true},
+        "IDC_STATIC_11": {"text": "خيارات Unicode", "translated": true},
+        "IDC_NORMALIZATION_FORM": {"text": "دمج علامات التشكيل في أحرف مُركّبة مسبقًا(&D)", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_MENU": {
+      "items": [
+        {
+          "text": "ملف(&F)",
+          "translated": true,
+          "items": [
+            {"name": "CM_COMPARE", "text": "مقارنة...\tCtrl+O", "translated": true},
+            {"name": "CM_RECOMPARE", "text": "إعادة المقارنة\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "CM_EXIT", "text": "خروج(&X)\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "تحرير(&E)",
+          "translated": true,
+          "items": [
+            {"name": "CM_COPY", "text": "نسخ\tCtrl+C", "translated": true}
+          ]
+        },
+        {
+          "text": "عرض(&V)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SHOWWHITESPACE", "text": "Show &White Space\tCtrl+W", "translated": false},
+            {"name": "CM_WORDWRAP", "text": "التفاف الأسطر(&R)", "translated": true},
+            {"name": "CM_ONLYDIFFERENCES", "text": "Show Only &Differences\tCtrl+D", "translated": false},
+            {"name": "CM_DETAILDIFF", "text": "D&etailed Differences\tF4", "translated": false},
+            {"separator": true},
+            {"name": "CM_FIRSTDIFF", "text": "&First Difference\tAlt+Home", "translated": false},
+            {"name": "CM_PREVDIFF", "text": "&Previous Difference\tAlt+Up Arrow", "translated": false},
+            {"name": "CM_NEXTDIFF", "text": "&Next Difference\tAlt+Down Arrow", "translated": false},
+            {"name": "CM_LASTDIFF", "text": "&Last Difference\tAlt+End", "translated": false},
+            {"separator": true},
+            {"name": "CM_SHOWCARET", "text": "&Show Caret\tF2", "translated": false},
+            {"separator": true},
+            {"name": "CM_MAXLEFTVIEW", "text": "Maximize Left File &View\tCtrl+,", "translated": false},
+            {"name": "CM_MAXRIGHTVIEW", "text": "Maximize Ri&ght File View\tCtrl+.", "translated": false},
+            {"name": "CM_SAMESIZEVIEW", "text": "Si&ze File Views Equally\tCtrl+E", "translated": false},
+            {"name": "CM_MAXIMIZE", "text": "&Toggle Full Screen\tF11", "translated": false},
+            {"name": "CM_VIEW_HORIZONTAL", "text": "&Horizontal View\tCtrl+H", "translated": false}
+          ]
+        },
+        {
+          "text": "خيارات(&O)",
+          "translated": true,
+          "items": [
+            {"name": "CM_AUTOCOPY", "text": "نسخ التحديد تلقائيًا إلى الحافظة(&A)", "translated": true},
+            {"separator": true},
+            {"name": "CM_OPTIONS", "text": "التكوين(&C)...", "translated": true}
+          ]
+        },
+        {
+          "text": "تعليمات(&H)",
+          "translated": true,
+          "items": [
+            {"name": "CM_HELP", "text": "المحتويات(&C)\tF1", "translated": true},
+            {"name": "CM_HELPKEYBOARD", "text": "مفاتيح الاختصار(&K)", "translated": true},
+            {"separator": true},
+            {"name": "CM_ABOUT", "text": "حول(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_MENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_SELECTALL", "text": "تحديد الكل(&A)", "translated": true},
+            {"name": "CM_COPY", "text": "نسخ(&C)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_1COLOR_MENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_CUSTOMBACKGROUND", "text": "لون مخصص...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "لون تلقائي", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_2COLOR_MENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_CUSTOMTEXT", "text": "لون مخصص للنص...", "translated": true},
+            {"name": "CM_AUTOTEXT", "text": "لون تلقائي للنص", "translated": true},
+            {"separator": true},
+            {"name": "CM_CUSTOMBACKGROUND", "text": "لون مخصص للخلفية...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "لون تلقائي للخلفية", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_FONT_MENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_CUSTOMFONT", "text": "خط مخصص...", "translated": true},
+            {"name": "CM_AUTOFONT", "text": "خط تلقائي", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// SALLY_WINDOW_PLACEMENT_POLICY_STANDALONE lets the headless test compile this real
-// translation unit without Sally's precompiled header.
 #ifndef SALLY_WINDOW_PLACEMENT_POLICY_STANDALONE
 #include "precomp.h"
 #endif
@@ -39,11 +37,10 @@ std::int64_t OverlapArea(const RECT& a, const RECT& b)
         return 0;
     return ix * iy;
 }
-} // namespace
+}
 
 RECT SanitizeWindowRect(RECT rect, const RECT* monitors, int monitorCount, int minW, int minH)
 {
-    // Normalize.
     if (rect.right < rect.left)
     {
         long t = rect.left;
@@ -67,13 +64,11 @@ RECT SanitizeWindowRect(RECT rect, const RECT* monitors, int monitorCount, int m
     w = Clamp(w, 0, LONG_MAX);
     h = Clamp(h, 0, LONG_MAX);
 
-    // No monitor info: just enforce the minimum size at the saved top-left.
     if (monitors == NULL || monitorCount <= 0)
     {
         return SizedRect(rect.left, rect.top, w, h);
     }
 
-    // Best-overlapping monitor for the (min-sized) rect.
     RECT probe = SizedRect(rect.left, rect.top, w, h);
     int best = -1;
     std::int64_t bestArea = 0;
@@ -87,7 +82,6 @@ RECT SanitizeWindowRect(RECT rect, const RECT* monitors, int monitorCount, int m
         }
     }
 
-    // Enough of the window is visible on some monitor if at least a quarter-min tile shows.
     const auto minVisible = static_cast<std::int64_t>(minW / 2) * (minH / 2);
     const bool visible = best >= 0 && bestArea >= minVisible;
 
@@ -97,9 +91,8 @@ RECT SanitizeWindowRect(RECT rect, const RECT* monitors, int monitorCount, int m
     const bool fits = (w <= mw) && (h <= mh);
 
     if (visible && !degenerate && fits)
-        return probe; // already sane, on-screen and no bigger than its monitor - leave it.
+        return probe;
 
-    // Degenerate, off-screen or oversize: clamp to the monitor and move it on-screen.
     if (w > mw)
         w = mw;
     if (h > mh)

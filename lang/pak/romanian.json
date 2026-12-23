@@ -1,0 +1,80 @@
+{
+  "format": "sally-lang/1",
+  "module": "pak",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\pak.atp", "textVersion": "1.71", "version": "1,7,1,180"},
+  "strings": {
+    "IDS_PAK_ERROPEN": {"text": "Nu pot deschide fisierul: %s", "translated": true},
+    "IDS_PAK_ERRINIT": {"text": "Nu pot initializa interfata paklib. Este deja un fisier deschis.", "translated": true},
+    "IDS_PAK_ERROPEN2": {"text": "Nu pot deschide fisierul. Este un fisier deja deschis.", "translated": true},
+    "IDS_PAK_ERRGETFILESIZE": {"text": "Nu pot obtine marimea fisierului: %s", "translated": true},
+    "IDS_PAK_INVLAIDDATA": {"text": "Data format e invalida.", "translated": true},
+    "IDS_PAK_LOWMEMORY": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_PAK_CENTRDIR": {"text": "directorul curent central PAK", "translated": true},
+    "IDS_PAK_ERRSETFILEPTR": {"text": "Nu pot seta pointer de fisier: %s", "translated": true},
+    "IDS_PAK_ERRREADFILE": {"text": "Nu pot citi din fisierul: %s", "translated": true},
+    "IDS_PAK_ERRGETFILEPTR": {"text": "Nu pot obtine pointerul de fisier: %s", "translated": true},
+    "IDS_PAK_ERRWRITEFILE": {"text": "Nu pot scrie in fisierul: %s", "translated": true},
+    "IDS_PAK_TOOLONGNAME": {"text": "Nu pot adauga fisierul, nume prea lung.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "PAK", "translated": true},
+    "IDS_LOWMEM": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_ERRLIST": {"text": "Nu pot adauga fisierul la lista.", "translated": true},
+    "IDS_ERRLOADPAKLIB": {"text": "Nu pot incarca paklib.dll sau sa obtin adresa procedurii: ", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Dezarhivez Arhiva PAK - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pregatesc data...", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "dezarhivez...", "translated": true},
+    "IDS_EXTRACTING": {"text": "dezarhivez: ", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nu pot termina operatiunea, nume prea lung.", "translated": true},
+    "IDS_UNABLESEEK": {"text": "Nu pot seta pointerul de fisier: ", "translated": true},
+    "IDS_UNABLEGETFIELPOS": {"text": "Nu pot obtine pointerul de fisier: ", "translated": true},
+    "IDS_UNABLEWRITE": {"text": "Nu pot scrie in fisier:", "translated": true},
+    "IDS_ERROPEN": {"text": "Nu pot deschide fisierul: ", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nu pot termina operatiunea, masca prea lunga.", "translated": true},
+    "IDS_DELPROGTITLE": {"text": "Sterg din Arhiva PAK - %s", "translated": true},
+    "IDS_DELFILES": {"text": "sterg...", "translated": true},
+    "IDS_DELETING": {"text": "sterg: ", "translated": true},
+    "IDS_CANCELING": {"text": "anulez operatiunea, va rugam asteptati...", "translated": true},
+    "IDS_ADDPROGTITLE": {"text": "Arhivez in Arhiva PAK - %s", "translated": true},
+    "IDS_TOOLARGE": {"text": "Nu pot adauga fisierul: Fisierul e prea mare.", "translated": true},
+    "IDS_ADDFILES": {"text": "arhivez...", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "Nu pot adauga fisierul, nume prea lung.", "translated": true},
+    "IDS_PACKING": {"text": "arhivez: ", "translated": true},
+    "IDS_UNABLEREAD": {"text": "Nu pot citi din fisier: ", "translated": true},
+    "IDS_ERRCONNECT": {"text": "Nu pot conecta plugin la Sally.", "translated": true},
+    "IDS_OPTIMIZING": {"text": "optimizez, va rugam asteptati...", "translated": true},
+    "IDS_OPTPROGTITLE": {"text": "Optimizez Arhiva PAK - %s", "translated": true},
+    "IDS_NEEDOPT": {
+      "text": "Stergerea fisierelor nu a fost terminata cu succes. Va trebui sa rulezi optimizare PAK din meniul de Plugin al PAK pentru a pastra risipirea spatiului discului.",
+      "translated": true
+    },
+    "IDS_MENUOPTIMIZE": {"text": "&Optimizeaza PAK", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "Ne pare rau, plugin-ul a expirat. Va rugam verificati pe web site-ul nostru pentru o noua versiune.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage arhive Quake Pak.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true}
+  },
+  "dialogs": {
+    "IDD_OPTIMIZE": {
+      "caption": "Optimizeaza Arhiva PAK",
+      "translated": true,
+      "size": [212, 73],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Marime valida data:", "translated": true, "rect": [8, 9, 69, 8]},
+        "IDC_VALIDSIZE": {"text": "", "translated": true, "rect": [82, 9, 118, 8]},
+        "IDC_STATIC_2": {"text": "Marimea totala fisier:", "translated": true, "rect": [8, 20, 73, 8]},
+        "IDC_TOTALSIZE": {"text": "", "translated": true, "rect": [82, 20, 118, 8]},
+        "IDC_STATIC_3": {"text": "Spatiu pierdut:", "translated": true, "rect": [8, 31, 53, 8]},
+        "IDC_WASTEDSPACE": {"text": "", "translated": true, "rect": [82, 31, 118, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [8, 44, 196, 1]},
+        "IDOK": {"text": "Optimizeaza", "translated": true, "rect": [46, 53, 55, 14]},
+        "IDCANCEL": {"text": "Anuleaza", "translated": true, "rect": [111, 53, 55, 14]}
+      }
+    }
+  }
+}

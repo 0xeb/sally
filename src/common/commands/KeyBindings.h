@@ -26,18 +26,12 @@ struct Resolution
     std::wstring ActionId;
 };
 
-// Missing entry inherits; present empty entry explicitly unbinds. Unknown action
-// entries remain in Overrides so disabling a plugin cannot destroy its settings.
 struct BindingSettings
 {
     std::wstring Preset;
     bool LegacyTabPresetImported = false;
     BindingMap Overrides;
-    // One-time migration receipts retain the exact legacy DWORD, including an
-    // explicit removal and unsupported flag bits. Resetting a binding must not
-    // cause an older compatibility record to be imported again on the next start.
     std::map<std::wstring, std::uint32_t> LegacyPluginBindings;
-    // Unknown TLV records are carried byte-for-byte through configuration edits.
     std::vector<std::vector<std::uint8_t>> UnknownRecords;
     bool operator==(const BindingSettings& other) const;
 };
@@ -79,8 +73,6 @@ public:
     bool Unbind(const std::wstring& id);
     bool Reset(const std::wstring& id);
     bool ResetAll();
-    // Swap exactly two selected aliases, preserving every other alias. The
-    // candidate graph is validated before either action is changed.
     bool Swap(const std::wstring& first, std::size_t firstIndex,
               const std::wstring& second, std::size_t secondIndex);
 
@@ -91,7 +83,6 @@ private:
     BindingSettings Current;
 };
 
-// A reader keeps an immutable generation without holding the publication mutex.
 class BindingService
 {
 public:
@@ -110,9 +101,6 @@ private:
     std::uint64_t NextGeneration = 1;
 };
 
-// One owner-thread editor session. It owns a draft separately from the last
-// applied settings. Save stages all allocations/validation before calling the
-// profile writer, so failed saves neither publish nor discard the draft.
 class BindingSession
 {
 public:

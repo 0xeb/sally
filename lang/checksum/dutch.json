@@ -1,0 +1,136 @@
+{
+  "format": "sally-lang/1",
+  "module": "checksum",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\checksum.atp", "textVersion": "2.2", "version": "2,2,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Controlesom", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Over plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Bereken en controleren van SFV, MD5, SHA-1, SHA-256, en SHA-512 checksum.", "translated": true},
+    "IDS_OUTOFMEM": {"text": "Onvoldoende geheugen", "translated": true},
+    "IDS_ERROROPENING": {"text": "Fout bij openen van bestand", "translated": true},
+    "IDS_READERROR": {"text": "Lees fout", "translated": true},
+    "IDS_WRITEERROR": {"text": "Schrijf fout", "translated": true},
+    "IDS_SKIPPED": {"text": "Overgeslagen", "translated": true},
+    "IDS_CALCULATING": {"text": "Berekenen...", "translated": true},
+    "IDS_CANCELED": {"text": "Geannuleerd", "translated": true},
+    "IDS_HINT": {
+      "text": "Klik met de rechtermuisknop op een item om de controlesom te kopiëren naar het klembord.",
+      "translated": true
+    },
+    "IDS_COPYTOCBOARD_CRC": {"text": "Kopieer &CRC waarde naar klembord\tCtrl+C", "translated": true},
+    "IDS_COPYTOCBOARD_MD5": {"text": "Kopieer &MD5 controlesom naar klembord\tCtrl+M", "translated": true},
+    "IDS_COPYTOCBOARD_SHA1": {"text": "Kopieer SHA-&1 controlesom naar klembord\tCtrl+1", "translated": true},
+    "IDS_COPYTOCBOARD_SHA256": {"text": "Kopieer SHA-&256 controlesom naar klembord\tCtrl+2", "translated": true},
+    "IDS_COPYTOCBOARD_SHA512": {"text": "Kopieer SHA-&512 controlesom naar klembord\tCtrl+5", "translated": true},
+    "IDS_REMOVEITEM": {"text": "&Verwijder item\tVerwijder", "translated": true},
+    "IDS_SAVE_OVERWRITE": {"text": "Het bestand '%s' bestaat reeds.\nWilt u dit overschijven?", "translated": true},
+    "IDS_ERRORCREATINGFILE": {"text": "Fout bij het maken van bestand.", "translated": true},
+    "IDS_SKIPPEDFILES": {
+      "text": "Bestanden die tijdens de berekening zijn overgeslagen of geannuleerd zijn niet opgeslagen.",
+      "translated": true
+    },
+    "IDS_ERROROPENING2": {"text": "Fout bij openen van bestand '%s'.", "translated": true},
+    "IDS_MISSING": {"text": "Ontbreekt", "translated": true},
+    "IDS_BADEXT": {
+      "text": "Het geselecteerde bestand heeft geen SFV, MD5, SHA1, SHA256 als SHA512 extensie. Wilt u toch doorgaan?",
+      "translated": true
+    },
+    "IDS_BADFILE": {
+      "text": "Het geselecteerde bestand is geen geldig SFV, MD5, SHA-1, SHA-256, of SHA-512 bestand.",
+      "translated": true
+    },
+    "IDS_VERIFYING": {"text": "Controleren van...", "translated": true},
+    "IDS_OK": {"text": "OK", "translated": true},
+    "IDS_CORRUPT": {"text": "Beschadigd", "translated": true},
+    "IDS_MENU_VERIFY": {"text": "&Controleren van controlesommen...", "translated": true},
+    "IDS_MENU_CALCULATE": {"text": "Controlesommen &berekenen...", "translated": true},
+    "IDS_CONFIG_CONFLICT": {"text": "De configuratie is reeds geopend.", "translated": true},
+    "IDS_CONFIG_CHANGES_EFFECT": {
+      "text": "De wijzigingen zijn de eerst volgende keer van kracht wanneer u kiest voor 'Berekenen controllesommen'.",
+      "translated": true
+    },
+    "IDS_ALLOK": {"text": "Alle bestanden zijn OK", "translated": true},
+    "IDS_RESULT": {"text": "%d beschadigd, %d vermist, %d overgeslagen", "translated": true},
+    "IDS_BUSY": {
+      "text": "Sally is bezig. Het gevraagde commando kan niet worden uitgevoerd, gelieve probeert u het later opnieuw.",
+      "translated": true
+    },
+    "IDS_CLOSE": {"text": "&Sluiten", "translated": true},
+    "IDS_READINGTREE": {"text": "Lezen van mapstructuur, een ongenblik geduld a.u.b...", "translated": true},
+    "IDS_ERRORREADINGDIR": {"text": "Fout bij het lezen van map", "translated": true},
+    "IDS_NOFILES": {"text": "Geen bestanden", "translated": true},
+    "IDS_VERIFYTITLE": {"text": "Controleren van controlesommen", "translated": true},
+    "IDS_COLUMN_FILE": {"text": "Bestand", "translated": true},
+    "IDS_COLUMN_SIZE": {"text": "Grootte", "translated": true},
+    "IDS_COLUMN_STATUS": {"text": "Status", "translated": true},
+    "IDS_COLUMN_CRC": {"text": "CRC", "translated": true},
+    "IDS_COLUMN_MD5": {"text": "MD5", "translated": true},
+    "IDS_COLUMN_SHA1": {"text": "SHA-1", "translated": true},
+    "IDS_COLUMN_SHA256": {"text": "SHA-256", "translated": true},
+    "IDS_COLUMN_SHA512": {"text": "SHA-512", "translated": true},
+    "IDS_SAVE_TITLE": {"text": "Controlesom bestand opslaan", "translated": true},
+    "IDS_SAVE_FILTER_CRC": {"text": "SFV bestanden (*.sfv)|*.sfv|", "translated": true},
+    "IDS_SAVE_FILTER_MD5": {"text": "MD5 bestanden (*.md5)|*.md5|", "translated": true},
+    "IDS_SAVE_FILTER_SHA1": {"text": "SHA-1 bestanden (*.sha1)|*.sha1|", "translated": true},
+    "IDS_SAVE_FILTER_SHA256": {"text": "SHA-256 bestanden (*.sha256)|*.sha256|", "translated": true},
+    "IDS_SAVE_FILTER_SHA512": {"text": "SHA-512 bestanden (*.sha512)|*.sha512|", "translated": true},
+    "IDS_VERIFY_CRC": {"text": "Controleren van CRC", "translated": true},
+    "IDS_VERIFY_MD5": {"text": "Controleren van MD5", "translated": true},
+    "IDS_VERIFY_SHA1": {"text": "Controleren van SHA-1", "translated": true},
+    "IDS_VERIFY_SHA256": {"text": "Controleren van SHA-256", "translated": true},
+    "IDS_VERIFY_SHA512": {"text": "Controleren van SHA-512", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Kan bewerking niet afmaken omdat de naam te lang is.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Opdrachtenpalet", "translated": true},
+    "IDS_ACTION_SAVE": {"text": "&Opslaan...", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "Con&figureren...", "translated": true},
+    "IDS_ACTION_FOCUS": {"text": "Be&stand tonen", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CALCULATE": {
+      "caption": "Berekenen controlesom",
+      "translated": true,
+      "size": [362, 84],
+      "controls": {
+        "IDC_LIST_FILES": {"text": "Lijst1", "translated": true, "rect": [5, 5, 352, 54]},
+        "IDC_LABEL": {"text": "Berekenen:", "translated": true, "rect": [5, 68, 41, 8]},
+        "IDC_PROGRESS": {"text": "Voortgang1", "translated": true, "rect": [49, 68, 106, 8]},
+        "IDC_BUTTON_CONFIGURE": {"text": "Con&figureren...", "translated": true, "rect": [162, 65, 61, 14]},
+        "IDC_BUTTON_SAVE": {"text": "&Opslaan...", "translated": true, "rect": [229, 65, 61, 14]},
+        "IDC_BUTTON_CLOSE": {"text": "&Stoppen", "translated": true, "rect": [296, 65, 61, 14]},
+        "IDC_LABEL_HINT": {"text": "klembord hint", "translated": true, "rect": [5, 68, 49, 8]}
+      }
+    },
+    "IDD_CONFIGURATION": {
+      "caption": "Controlesom configuratie",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": " Berekenen controllesommen ", "translated": true},
+        "IDC_CFG_CRC": {"text": "&CRC/SFV", "translated": true},
+        "IDC_CFG_MD5": {"text": "&MD5", "translated": true},
+        "IDC_CFG_SHA1": {"text": "SHA-&1", "translated": true},
+        "IDC_CFG_SHA256": {"text": "SHA-&256", "translated": true},
+        "IDC_CFG_SHA512": {"text": "SHA-&512", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    },
+    "IDD_VERIFY": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDC_LIST_FILES": {"text": "Lijst1", "translated": true},
+        "IDC_LABEL": {"text": "Controleren van:", "translated": true, "rect": [5, 68, 58, 8]},
+        "IDC_PROGRESS": {"text": "Voortgang1", "translated": true, "rect": [67, 68, 76, 8]},
+        "IDC_LABEL_RESULT": {"text": "", "translated": true},
+        "IDC_BUTTON_FOCUS": {"text": "Be&stand tonen", "translated": true},
+        "IDC_BUTTON_CLOSE": {"text": "S&toppen", "translated": true}
+      }
+    }
+  }
+}

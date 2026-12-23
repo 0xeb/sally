@@ -5,6 +5,7 @@
 #pragma once
 
 #include "GUI.CChildWindow.h"
+#include "TreeMap.PathSeparator.h"
 #include "Utils.CZString.h"
 #include "Utils.CStringFormatter.h"
 #include "Utils.CZColors.h"
@@ -109,6 +110,9 @@ protected:
     }
     void UpdateValues()
     {
+        // the view's folder as the window's text (rule/plugin-diskmap/accessible): what a screen reader reads
+        if (this->_hWnd != NULL)
+            SetWindowTextW(this->_hWnd, this->_path.c_str());
         if (this->_disksize >= 0)
         {
             this->_sFormatter->FormatHumanFileSize(this->_sizestrlong, this->_disksize);
@@ -129,7 +133,7 @@ protected:
         p++;
         while (p < strlen)
         {
-            while (p < strlen && str[p] != L'\\')
+            while (p < strlen && str[p] != DISKMAP_PATH_SEPARATOR)
                 p++;
             this->_nodes.push_back({p, 0});
             ++nodeid;
@@ -259,19 +263,19 @@ protected:
                 int remwidth = width - this->_dotsWidth;
 
                 int p = 0;
-                while (p < strlen && dx[p] <= remwidth && str[p] != L'\\')
+                while (p < strlen && dx[p] <= remwidth && str[p] != DISKMAP_PATH_SEPARATOR)
                 {
                     shortenedPath += str[p];
                     p++;
                 }
-                BOOL found = (str[p] == L'\\');
+                BOOL found = (str[p] == DISKMAP_PATH_SEPARATOR);
 
-                while (p < strlen && dx[p] <= remwidth && str[p] == L'\\')
+                while (p < strlen && dx[p] <= remwidth && str[p] == DISKMAP_PATH_SEPARATOR)
                 {
                     shortenedPath += str[p];
                     p++;
                 }
-                BOOL whole = (str[p] != L'\\');
+                BOOL whole = (str[p] != DISKMAP_PATH_SEPARATOR);
 
                 shortenedPath += L"...";
 
@@ -714,7 +718,7 @@ public:
         else
         {
             //if the root "C:\" already ends with a trailing backslash
-            if (this->_rootLen > 0 && this->_path[static_cast<size_t>(this->_rootLen - 1)] == L'\\')
+            if (this->_rootLen > 0 && this->_path[static_cast<size_t>(this->_rootLen - 1)] == DISKMAP_PATH_SEPARATOR)
             {
                 this->_path.resize(static_cast<size_t>(this->_rootLen));
                 this->_path.append(subpath->GetString(), subpath->GetLength());
@@ -723,7 +727,7 @@ public:
             {
                 //normal paths do not end with a backslash, so append one
                 this->_path.resize(static_cast<size_t>(this->_rootLen));
-                this->_path += L'\\';
+                this->_path += DISKMAP_PATH_SEPARATOR;
                 this->_path.append(subpath->GetString(), subpath->GetLength());
             }
         }
@@ -922,7 +926,7 @@ public:
 
     static BOOL RegisterClass()
     {
-        static ATOM a = NULL;
+        static ATOM a = 0;
         if (!a)
         {
             WNDCLASSEXW wcex;
@@ -944,7 +948,7 @@ public:
 
             a = ::RegisterClassExW(&wcex);
         }
-        BOOL ret = (a != NULL);
+        BOOL ret = (a != 0);
         return ret;
     }
     static BOOL UnregisterClass()

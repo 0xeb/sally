@@ -7,9 +7,6 @@
 
 namespace sally::plugin_actions
 {
-// Each instance belongs to its dialog's UI thread. SDK callback data has a
-// separate lifetime: closing clears the target before unregistering, and a
-// queued unregister retains the callback cell until its owner thread drains it.
 class ActionEndpoint
 {
 public:
@@ -22,7 +19,6 @@ public:
         SallyActionQueryCallbackV1 query, SallyActionExecuteV1 execute,
         SallyActionBindingsChangedV1 changed = nullptr);
     void Close() noexcept;
-    // SDK Disconnect runs only after every endpoint callback has drained.
     static void ConnectionDisconnected(std::uint64_t connection) noexcept;
     bool Connected() const { return Connection != nullptr; }
     bool Ready() const;

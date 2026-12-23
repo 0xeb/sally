@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "PanelDestination.h"
@@ -7,8 +8,6 @@
 
 namespace sally::tabs
 {
-// A dialog owns a frozen value. Completion may run on a worker thread; the
-// native adapter marshals it through a lifetime-bound mailbox, never a panel.
 struct OperationDestination
 {
     std::wstring Family;
@@ -27,8 +26,6 @@ struct OperationDestination
         return path;
     }
 };
-// Explicit queued drops carry the original completion identity into a plugin's
-// later execution. They provide no suggestion: the confirmed drop path wins.
 class ExplicitDestinationScope
 {
     inline static thread_local const OperationDestination* Current = nullptr;

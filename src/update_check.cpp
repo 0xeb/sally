@@ -30,19 +30,15 @@ using namespace Sally::Update;
 namespace
 {
 
-// In SALAMANDER_ROOT_REG\Configuration, beside Configuration.UpdateCheckMode ("Update Check
-// Mode"). They are written when a check starts and ends, not with the rest of the configuration.
 const wchar_t* const kModeValue = L"Update Check Mode";
 const wchar_t* const kLastCheckValue = L"Update Check Last";
 const wchar_t* const kNotBeforeValue = L"Update Check Not Before";
-// Another release feed (an HTTPS mirror), set by hand; not in the user interface.
 const wchar_t* const kFeedValue = L"Update Feed Url";
 
 const wchar_t* const kCheckVerDll = L"checkver\\checkver.dll";
 HANDLE ScheduledStop = NULL;
 HANDLE ScheduledThread = NULL;
 
-// What RetireCheckVer took over, written once the configuration has its final place.
 bool HavePendingSettings = false;
 ULONGLONG PendingLastCheck = 0;
 std::wstring PendingFeedUrl;
@@ -126,7 +122,6 @@ std::wstring ReadFeedUrl()
                                                                                                          : std::wstring();
 }
 
-// CheckVer's settings, from the configuration being loaded.
 CheckVerSettings ReadCheckVerSettings()
 {
     CheckVerSettings old;
@@ -151,7 +146,6 @@ CheckVerSettings ReadCheckVerSettings()
         old.ReleaseFeedUrl = feed;
     gRegistry->CloseKey(key);
 
-    // When CheckVer would have opened next: a SYSTEMTIME in local time, zero for "at the next start".
     HKEY stamps = NULL;
     if (gRegistry->OpenKeyRead(HKEY_CURRENT_USER, (path + L"\\TimeStamp.hidden").c_str(), stamps).success)
     {
@@ -207,14 +201,12 @@ unsigned ScheduledCheckBody(void* param)
     SetThreadNameInVCAndTrace(L"UpdateCheck");
     const DWORD mode = static_cast<DWORD>(reinterpret_cast<UINT_PTR>(param));
     const bool onStartup = mode == kCheckOnStartup;
-    // Shutdown must wake the initial delay and join this worker before services die.
     if (WaitForSingleObject(ScheduledStop, AutomaticCheckDelayMs(mode)) != WAIT_TIMEOUT)
         return 0;
 
     const ULONGLONG started = NowUtc();
     if (!IsCheckDue(mode, ReadTime(kLastCheckValue), ReadTime(kNotBeforeValue), started))
         return 0;
-    // Another Sally starting now does not check too.
     if (!onStartup)
         WriteTime(kNotBeforeValue, started + kFileTimeHour);
     DWORD error = 0;
@@ -226,13 +218,12 @@ unsigned ScheduledCheckBody(void* param)
             WriteTime(kNotBeforeValue, started + kFileTimeDay);
         return 0;
     }
-    // The updater ends at once unless it shows a newer release; then when its window closes.
     WaitResult waited;
     do
     {
         if (WaitForSingleObject(ScheduledStop, 0) == WAIT_OBJECT_0)
         {
-            gProcess->CloseProcess(process); // leave an already-open updater independent
+            gProcess->CloseProcess(process);
             return 0;
         }
         waited = gProcess->WaitForProcess(process, 100);
@@ -258,7 +249,7 @@ unsigned ScheduledCheckEH(void* param)
 #ifndef CALLSTK_DISABLE
     __try
     {
-#endif // CALLSTK_DISABLE
+#endif
         return ScheduledCheckBody(param);
 #ifndef CALLSTK_DISABLE
     }
@@ -267,18 +258,17 @@ unsigned ScheduledCheckEH(void* param)
         TerminateProcess(GetCurrentProcess(), 1);
         return 1;
     }
-#endif // CALLSTK_DISABLE
+#endif
 }
 
 DWORD WINAPI ScheduledCheck(void* param)
 {
 #ifndef CALLSTK_DISABLE
     CCallStack stack;
-#endif // CALLSTK_DISABLE
+#endif
     return ScheduledCheckEH(param);
 }
 
-// An update result the updater left for this Sally folder.
 bool HasUpdateResultFor(const std::wstring& installRoot, std::wstring& resultFile)
 {
     const std::wstring work = UpdateWorkFolder();
@@ -300,7 +290,7 @@ bool HasUpdateResultFor(const std::wstring& installRoot, std::wstring& resultFil
                CSTR_EQUAL;
 }
 
-} // namespace
+}
 
 namespace UpdateCheck
 {
@@ -310,7 +300,6 @@ void RemoveRetiredFiles()
     const std::wstring folder = InstallFolder();
     if (folder.empty())
         return;
-    // Two Sallys starting together do not sweep at once.
     HANDLE mutex = HANDLES(CreateMutex(NULL, FALSE, L"Local\\SallyRetiredFiles"));
     if (mutex != NULL)
         WaitForSingleObject(mutex, 5000);
@@ -334,7 +323,6 @@ BOOL RetireCheckVer(HWND parent, BOOL canDeletePluginKey)
 {
     CALL_STACK_MESSAGE1("UpdateCheck::RetireCheckVer()");
     BOOL changed = FALSE;
-    // Once: when this configuration has no update check of its own yet.
     const std::wstring path = ConfigurationKey();
     HKEY key = NULL;
     bool stored = false;
@@ -352,7 +340,6 @@ BOOL RetireCheckVer(HWND parent, BOOL canDeletePluginKey)
         PendingFeedUrl = migrated.FeedUrl;
         changed = TRUE;
     }
-    // Its registry key goes with it (its settings are taken over above).
     int index = -1;
     if (Plugins.FindDLL(kCheckVerDll, index) && Plugins.Remove(parent, index, canDeletePluginKey))
         changed = TRUE;
@@ -379,7 +366,6 @@ void OnStarted()
         }
     }
 
-    // Restarted by the updater: it shows how the update went (once, even when two Sallys start).
     const std::wstring installRoot = InstallFolder();
     std::wstring resultFile;
     if (HasUpdateResultFor(installRoot, resultFile))
@@ -394,7 +380,7 @@ void OnStarted()
         {
             AllowSetForegroundWindow(gProcess->GetProcessId(process));
             gProcess->CloseProcess(process);
-            return; // no scheduled check right after an update
+            return;
         }
         TRACE_I("UpdateCheck::OnStarted(): cannot start the updater for the report, error " << error);
     }
@@ -470,7 +456,7 @@ void CheckNow(HWND parent)
     (void)parent;
 }
 
-} // namespace UpdateCheck
+}
 
 namespace UpdateCheck
 {
@@ -488,4 +474,4 @@ LRESULT HandleAppearanceRequest(HWND parent, WPARAM receiver)
     Sally::Appearance::Send(parent, reinterpret_cast<HWND>(receiver), CurrentAppearance());
     return TRUE;
 }
-} // namespace UpdateCheck
+}

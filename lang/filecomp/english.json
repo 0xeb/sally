@@ -1,0 +1,1588 @@
+{
+  "format": "sally-lang/1",
+  "module": "filecomp",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1000, "text": "File Comparator"},
+    "IDS_LOWMEM": {"id": 1001, "text": "Insufficient memory."},
+    "IDS_COMPAREFILES": {"id": 1002, "text": "Compare Files..."},
+    "IDS_READFILE": {"id": 1004, "text": "Unable to read from the file '%s'. "},
+    "IDS_ACCESFILE": {"id": 1005, "text": "Unable to access the file '%s'. "},
+    "IDS_INTERNALERROR": {"id": 1006, "text": "Internal error in the comparison algorithm."},
+    "IDS_LARGEFILE": {"id": 1007, "text": "Unable to open file '%s' for text comparison, file is too large.\nUse binary compare."},
+    "IDS_OPEN": {"id": 1008, "text": "Unable to open file: '%s'. "},
+    "IDS_NODIFFERRENCE": {"id": 1009, "text": "The files are identical."},
+    "IDS_BINARYDIFFER": {"id": 1010, "text": "Binary files differ."},
+    "IDS_MAXLINES": {"id": 1011, "text": "Maximal line count reached"},
+    "IDS_DIFFERENCES": {"id": 1012, "text": "&Difference"},
+    "IDS_MISSINGPATH": {"id": 1014, "text": "Missing file name."},
+    "IDS_ERROR": {"id": 1015, "text": "Error"},
+    "IDS_SELECTALL": {"id": 1016, "text": "Select &All"},
+    "IDS_RECOMPARE": {"id": 1017, "text": "Recompare (Ctrl+R)"},
+    "IDS_COPY": {"id": 1018, "text": "&Copy"},
+    "IDS_COPYCLIP": {"id": 1019, "text": "Copy To Clipboard (Ctr+C)"},
+    "IDS_FIRSTDIFF": {"id": 1020, "text": "Go To First Difference (Alt+Home)"},
+    "IDS_PREVDIFF": {"id": 1021, "text": "Go To Previous Difference (Alt+Up Arrow)"},
+    "IDS_NEXTDIFF": {"id": 1022, "text": "Go To Next Difference (Alt+Down Arrow)"},
+    "IDS_LASTDIFF": {"id": 1023, "text": "Go To Last Difference (Alt+End)"},
+    "IDS_CANCELED": {"id": 1025, "text": "Operation canceled."},
+    "IDS_CLOSEDIFF": {"id": 1026, "text": "Do you wish to close File Comparator?"},
+    "IDS_COMMONTEXT": {"id": 1027, "text": "Unchanged text"},
+    "IDS_SELECTEDTEXT": {"id": 1028, "text": "Selected text"},
+    "IDS_CHANGEDTEXT": {"id": 1029, "text": "Changed text"},
+    "IDS_FOCUSEDCHANGE": {"id": 1030, "text": "Changed text in focused difference"},
+    "IDS_FOCUSEDFRAME": {"id": 1031, "text": "Frame around focused difference"},
+    "IDS_COMMONCOLORS": {"id": 1032, "text": "Common colors"},
+    "IDS_LEFTCOLORS": {"id": 1033, "text": "Left panel colors"},
+    "IDS_RIGHTCOLORS": {"id": 1034, "text": "Right panel colors"},
+    "IDS_MAINWNDHEADER": {"id": 1035, "text": "{!}%s %s: %s %s- File Comparator - %d Difference{|1|s}"},
+    "IDS_MAINWNDHEADER_NODIF": {"id": 1036, "text": "%s %s: %s %s- File Comparator - No Differences"},
+    "IDS_POSITIVEVALUE": {"id": 1041, "text": "Please enter positive value"},
+    "IDS_SELECTFIRST": {"id": 1042, "text": "Select First File"},
+    "IDS_SELECTSECOND": {"id": 1043, "text": "Select Second File"},
+    "IDS_FILEDOESNOTEXIST": {"id": 1044, "text": "File %s does not exist.\nPlease specify a valid file name."},
+    "IDS_ALLFILES": {"id": 1045, "text": "All Files (*.*)"},
+    "IDS_CONFIGURATION": {"id": 1046, "text": "Configure..."},
+    "IDS_FONTDESCRIPTION": {"id": 1047, "text": "%d pt. %s", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ACCESFILE2": {"id": 1050, "text": "Unable to access the file. "},
+    "IDS_BINREPORT1": {
+      "id": 1051,
+      "text": "{!}%d: %s byte{|1|s} changed at offset %s",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_BINREPORT2": {
+      "id": 1052,
+      "text": "{!}%s byte{|1|s} changed at offset %s",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ADD1": {
+      "id": 1053,
+      "text": "%d: Insert line %d from right file (%s) after line %d in left file (%s)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ADD2": {
+      "id": 1054,
+      "text": "%d: Insert lines %d-%d from right file (%s) after line %d in left file (%s)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_DELETE1": {
+      "id": 1055,
+      "text": "%d: Delete line %d from left file (%s)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_DELETE2": {
+      "id": 1056,
+      "text": "%d: Delete lines %d-%d from left file (%s)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_CHANGEFROM1": {
+      "id": 1057,
+      "text": "%d: Change line %d in left file (%s) to",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_CHANGEFROM2": {
+      "id": 1058,
+      "text": "%d: Change lines %d-%d in left file (%s) to",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_CHANGETO1": {
+      "id": 1059,
+      "text": "%s line %d from right file (%s)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_CHANGETO2": {
+      "id": 1060,
+      "text": "%s lines %d-%d from right file (%s)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MAINWNDHEADERCOMPUTING": {"id": 1061, "text": "%s : %s - File Comparator - Computing Differences (press ESC to cancel)"},
+    "IDS_MAINWNDHEADERCOMPUTING2": {"id": 1062, "text": "%s %s: %s %s - File Comparator - Computing Differences"},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS": {"id": 1063, "text": "%s : %s - File Comparator - Computing Differences (%d%% Done)"},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS_FOUND": {"id": 1064, "text": "{!}%s : %s - File Comparator - Computing Differences (%d%% Done, %d Found{})"},
+    "IDS_MAINWNDHEADERTOOMANY": {"id": 1065, "text": "%s : %s - File Comparator - More than 32 768 differences"},
+    "IDS_OK": {"id": 1066, "text": "OK", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_CANCEL": {"id": 1067, "text": "Cancel", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_OPTIONSCHANGED": {
+      "id": 1068,
+      "text": "Default compare options have changed.\nRecompare files with the new options?",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_FOCUSEDCHANGE2": {"id": 1069, "text": "Focused difference"},
+    "IDS_COMMONFOCUSED": {"id": 1070, "text": "Unchanged text in focused difference"},
+    "IDS_COMMONFOCUSED2": {"id": 1071, "text": "Unchanged + focused"},
+    "IDS_DETAILCANCEL": {
+      "id": 1072,
+      "text": "You have canceled operation while computing detailed differences. The analysis of detailed differences may take a lot of time, especially for files with large differing blocks.\n\nDo you wish to turn the detailed differences off and run the comparison again?",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_INVALIDNUMBER": {
+      "id": 1073,
+      "text": "Invalid number!",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_NOTVALIDFILE": {
+      "id": 1074,
+      "text": "Cannot open '%s'.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_SPLERROR": {"id": 1075, "text": "File Comparator - Error"},
+    "IDS_INVALIDARGS": {
+      "id": 1076,
+      "text": "Invalid arguments. Usage:\n\tfilecomp.exe [options] first second\nOptions are:\n\t-w\tWait until File Comparator closes.\n\t--wait\tWait until File Comparator closes.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MSGERR": {
+      "id": 1077,
+      "text": "Cannot send message to File Comparator plugin.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_LAUNCHSAL": {
+      "id": 1078,
+      "text": "Unable to launch Sally.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MSGERR2": {
+      "id": 1079,
+      "text": "Cannot send message to File Comparator plugin. Ensure 'Launch on Sally start' option is set in File Comparator configuration.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1080, "text": "Visual comparison of two text or binary files."},
+    "IDS_CONFIGURATIONTITLE": {
+      "id": 1081,
+      "text": "File Comparator Configuration",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ABOUT": {"id": 1082, "text": "About Plugin"},
+    "IDS_ERRORUNICODE": {
+      "id": 1083,
+      "text": "Conversion to Unicode failed.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ENCMENU_AUTO": {"id": 1084, "text": "Automatic", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ENCMENU_ASCII8": {"id": 1085, "text": "ASCII-8", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ENCMENU_ASCII8NOINPUTENC": {
+      "id": 1086,
+      "text": "No input conversion",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ENCMENU_ASCII8AUTOINPUTENC": {
+      "id": 1087,
+      "text": "Automatic input conversion",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ENCMENU_UNICODE": {"id": 1088, "text": "Unicode", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ENCMENU_UTF8": {"id": 1089, "text": "UTF-8", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ENCMENU_UTF16LE": {"id": 1090, "text": "UTF-16", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ENCMENU_UTF16BE": {
+      "id": 1091,
+      "text": "UTF-16 (Big Endian)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ENCMENU_UTF32LE": {"id": 1092, "text": "UTF-32", "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""},
+    "IDS_ENCMENU_UTF32BE": {
+      "id": 1093,
+      "text": "UTF-32 (Big Endian)",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_AUTOINPUTENC": {
+      "id": 1094,
+      "text": ", automatic input conversion",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_NOINPUTENC": {
+      "id": 1095,
+      "text": ", no input conversion",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MAXLEFTVIEW": {
+      "id": 1096,
+      "text": "Maximize Left File &View\tCtrl+,",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MAXTOPVIEW": {
+      "id": 1097,
+      "text": "Maximize T&op File View\tCtrl+,",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MAXRIGHTVIEW": {
+      "id": 1098,
+      "text": "Maximize Ri&ght File View\tCtrl+.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_MAXBOTTOMVIEW": {
+      "id": 1099,
+      "text": "Maximize Botto&m File View\tCtrl+.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ERROR_COPY_LARGE_SELECTION": {
+      "id": 1100,
+      "text": "The selection is too large for copying to the clipboard.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ERROR_COPY_OOM": {
+      "id": 1101,
+      "text": "Not enough memory to copy the selected text to the clipboard.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ERROR_COPY_FAILED": {
+      "id": 1102,
+      "text": "Could not copy the selected text to the clipboard.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_LOWMEM_TRY_BINARY": {
+      "id": 1103,
+      "text": "The comparison in text mode failed because not enough memory is available or the files are too large. You may try binary comparison.",
+      "group": "font description in configuration dialog box   \"10 pt. MS Shell Dlg\""
+    },
+    "IDS_ALLDIFFSIGNORED": {"id": 1104, "text": "The files appear equal. Differences between them were ignored according to settings."},
+    "IDS_ACTION_PALETTE": {"id": 13000, "text": "Command palette"},
+    "IDS_ACTION_CM_EXIT": {"id": 13001, "text": "Exit"},
+    "IDS_ACTION_CM_MAXIMIZE": {"id": 13002, "text": "Maximize or restore window"},
+    "IDS_ACTION_CM_VIEW_HORIZONTAL": {"id": 13003, "text": "Horizontal View"},
+    "IDS_ACTION_CM_COPY": {"id": 13004, "text": "Copy"},
+    "IDS_ACTION_CM_FIRSTDIFF": {"id": 13005, "text": "First Difference"},
+    "IDS_ACTION_CM_PREVDIFF": {"id": 13006, "text": "Previous Difference"},
+    "IDS_ACTION_CM_NEXTDIFF": {"id": 13007, "text": "Next Difference"},
+    "IDS_ACTION_CM_LASTDIFF": {"id": 13008, "text": "Last Difference"},
+    "IDS_ACTION_CM_SELECTALL": {"id": 13009, "text": "Select All"},
+    "IDS_ACTION_CM_COMPARE": {"id": 13010, "text": "Compare..."},
+    "IDS_ACTION_CM_RECOMPARE": {"id": 13011, "text": "Recompare"},
+    "IDS_ACTION_CM_ONLYDIFFERENCES": {"id": 13012, "text": "Show Only Differences"},
+    "IDS_ACTION_CM_OPTIONS": {"id": 13013, "text": "Configuration..."},
+    "IDS_ACTION_CM_SHOWWHITESPACE": {"id": 13014, "text": "Show White Space"},
+    "IDS_ACTION_CM_SHOWCARET": {"id": 13015, "text": "Show Caret"},
+    "IDS_ACTION_CM_CBACTIVATE": {"id": 13016, "text": "Focus difference list"},
+    "IDS_ACTION_CM_SWITCHWINDOW": {"id": 13017, "text": "Switch file pane"},
+    "IDS_ACTION_CM_HELP": {"id": 13018, "text": "Contents"},
+    "IDS_ACTION_CM_ABOUT": {"id": 13019, "text": "About"},
+    "IDS_ACTION_CM_DETAILDIFF": {"id": 13020, "text": "Detailed Differences"},
+    "IDS_ACTION_CM_MAXLEFTVIEW": {"id": 13021, "text": "Maximize first file view"},
+    "IDS_ACTION_CM_MAXRIGHTVIEW": {"id": 13022, "text": "Maximize second file view"},
+    "IDS_ACTION_CM_SAMESIZEVIEW": {"id": 13023, "text": "Size File Views Equally"},
+    "IDS_ACTION_CM_CYCLEVIEW": {"id": 13024, "text": "Cycle file views forward"},
+    "IDS_ACTION_CM_ANTICYCLEVIEW": {"id": 13025, "text": "Cycle file views backward"},
+    "IDS_ACTION_CM_HELPKEYBOARD": {"id": 13026, "text": "Keyboard Shortcuts"},
+    "IDS_ACTION_CM_AUTOCOPY": {"id": 13027, "text": "Auto-Copy Selection to Clipboard"},
+    "IDS_ACTION_CM_WORDWRAP": {"id": 13028, "text": "Word Wrap"},
+    "13100": {"id": 13100, "text": "Command palette"},
+    "13101": {"id": 13101, "text": "Command palette"},
+    "13102": {"id": 13102, "text": "Command palette"},
+    "13103": {"id": 13103, "text": "Command palette"},
+    "13104": {"id": 13104, "text": "Command palette"},
+    "13105": {"id": 13105, "text": "Select First File"},
+    "13106": {"id": 13106, "text": "Select Second File"},
+    "13107": {"id": 13107, "text": "&Advanced..."},
+    "13108": {"id": 13108, "text": "Custom Font..."},
+    "13109": {"id": 13109, "text": "Automatic Font"},
+    "13110": {"id": 13110, "text": "&Restore Defaults"},
+    "13111": {"id": 13111, "text": "Common colors / Unchanged text / Line numbers: / Custom Color of Text..."},
+    "13112": {"id": 13112, "text": "Common colors / Unchanged text / Line numbers: / Automatic Color of Text"},
+    "13113": {"id": 13113, "text": "Common colors / Unchanged text / Line numbers: / Custom Color of Background..."},
+    "13114": {"id": 13114, "text": "Common colors / Unchanged text / Line numbers: / Automatic Color of Background"},
+    "13115": {"id": 13115, "text": "Common colors / Unchanged text / Text: / Custom Color of Text..."},
+    "13116": {"id": 13116, "text": "Common colors / Unchanged text / Text: / Automatic Color of Text"},
+    "13117": {"id": 13117, "text": "Common colors / Unchanged text / Text: / Custom Color of Background..."},
+    "13118": {"id": 13118, "text": "Common colors / Unchanged text / Text: / Automatic Color of Background"},
+    "13119": {"id": 13119, "text": "Common colors / Selected text / Text: / Custom Color of Text..."},
+    "13120": {"id": 13120, "text": "Common colors / Selected text / Text: / Automatic Color of Text"},
+    "13121": {"id": 13121, "text": "Common colors / Selected text / Text: / Custom Color of Background..."},
+    "13122": {"id": 13122, "text": "Common colors / Selected text / Text: / Automatic Color of Background"},
+    "13123": {"id": 13123, "text": "Left panel colors / Changed text / Line numbers: / Custom Color of Text..."},
+    "13124": {"id": 13124, "text": "Left panel colors / Changed text / Line numbers: / Automatic Color of Text"},
+    "13125": {"id": 13125, "text": "Left panel colors / Changed text / Line numbers: / Custom Color of Background..."},
+    "13126": {"id": 13126, "text": "Left panel colors / Changed text / Line numbers: / Automatic Color of Background"},
+    "13127": {"id": 13127, "text": "Left panel colors / Changed text / Text: / Custom Color of Text..."},
+    "13128": {"id": 13128, "text": "Left panel colors / Changed text / Text: / Automatic Color of Text"},
+    "13129": {"id": 13129, "text": "Left panel colors / Changed text / Text: / Custom Color of Background..."},
+    "13130": {"id": 13130, "text": "Left panel colors / Changed text / Text: / Automatic Color of Background"},
+    "13131": {
+      "id": 13131,
+      "text": "Left panel colors / Changed text in focused difference / Line numbers: / Custom Color of Text..."
+    },
+    "13132": {
+      "id": 13132,
+      "text": "Left panel colors / Changed text in focused difference / Line numbers: / Automatic Color of Text"
+    },
+    "13133": {
+      "id": 13133,
+      "text": "Left panel colors / Changed text in focused difference / Line numbers: / Custom Color of Background..."
+    },
+    "13134": {
+      "id": 13134,
+      "text": "Left panel colors / Changed text in focused difference / Line numbers: / Automatic Color of Background"
+    },
+    "13135": {"id": 13135, "text": "Left panel colors / Changed text in focused difference / Text: / Custom Color of Text..."},
+    "13136": {"id": 13136, "text": "Left panel colors / Changed text in focused difference / Text: / Automatic Color of Text"},
+    "13137": {
+      "id": 13137,
+      "text": "Left panel colors / Changed text in focused difference / Text: / Custom Color of Background..."
+    },
+    "13138": {
+      "id": 13138,
+      "text": "Left panel colors / Changed text in focused difference / Text: / Automatic Color of Background"
+    },
+    "13139": {"id": 13139, "text": "Left panel colors / Unchanged text in focused difference / Text: / Custom Color of Text..."},
+    "13140": {"id": 13140, "text": "Left panel colors / Unchanged text in focused difference / Text: / Automatic Color of Text"},
+    "13141": {
+      "id": 13141,
+      "text": "Left panel colors / Unchanged text in focused difference / Text: / Custom Color of Background..."
+    },
+    "13142": {
+      "id": 13142,
+      "text": "Left panel colors / Unchanged text in focused difference / Text: / Automatic Color of Background"
+    },
+    "13143": {"id": 13143, "text": "Left panel colors / Frame around focused difference / Line numbers: / Custom Color..."},
+    "13144": {"id": 13144, "text": "Left panel colors / Frame around focused difference / Line numbers: / Automatic Color"},
+    "13145": {"id": 13145, "text": "Left panel colors / Frame around focused difference / Text: / Custom Color..."},
+    "13146": {"id": 13146, "text": "Left panel colors / Frame around focused difference / Text: / Automatic Color"},
+    "13147": {"id": 13147, "text": "Right panel colors / Changed text / Line numbers: / Custom Color of Text..."},
+    "13148": {"id": 13148, "text": "Right panel colors / Changed text / Line numbers: / Automatic Color of Text"},
+    "13149": {"id": 13149, "text": "Right panel colors / Changed text / Line numbers: / Custom Color of Background..."},
+    "13150": {"id": 13150, "text": "Right panel colors / Changed text / Line numbers: / Automatic Color of Background"},
+    "13151": {"id": 13151, "text": "Right panel colors / Changed text / Text: / Custom Color of Text..."},
+    "13152": {"id": 13152, "text": "Right panel colors / Changed text / Text: / Automatic Color of Text"},
+    "13153": {"id": 13153, "text": "Right panel colors / Changed text / Text: / Custom Color of Background..."},
+    "13154": {"id": 13154, "text": "Right panel colors / Changed text / Text: / Automatic Color of Background"},
+    "13155": {
+      "id": 13155,
+      "text": "Right panel colors / Changed text in focused difference / Line numbers: / Custom Color of Text..."
+    },
+    "13156": {
+      "id": 13156,
+      "text": "Right panel colors / Changed text in focused difference / Line numbers: / Automatic Color of Text"
+    },
+    "13157": {
+      "id": 13157,
+      "text": "Right panel colors / Changed text in focused difference / Line numbers: / Custom Color of Background..."
+    },
+    "13158": {
+      "id": 13158,
+      "text": "Right panel colors / Changed text in focused difference / Line numbers: / Automatic Color of Background"
+    },
+    "13159": {"id": 13159, "text": "Right panel colors / Changed text in focused difference / Text: / Custom Color of Text..."},
+    "13160": {"id": 13160, "text": "Right panel colors / Changed text in focused difference / Text: / Automatic Color of Text"},
+    "13161": {
+      "id": 13161,
+      "text": "Right panel colors / Changed text in focused difference / Text: / Custom Color of Background..."
+    },
+    "13162": {
+      "id": 13162,
+      "text": "Right panel colors / Changed text in focused difference / Text: / Automatic Color of Background"
+    },
+    "13163": {"id": 13163, "text": "Right panel colors / Unchanged text in focused difference / Text: / Custom Color of Text..."},
+    "13164": {"id": 13164, "text": "Right panel colors / Unchanged text in focused difference / Text: / Automatic Color of Text"},
+    "13165": {
+      "id": 13165,
+      "text": "Right panel colors / Unchanged text in focused difference / Text: / Custom Color of Background..."
+    },
+    "13166": {
+      "id": 13166,
+      "text": "Right panel colors / Unchanged text in focused difference / Text: / Automatic Color of Background"
+    },
+    "13167": {"id": 13167, "text": "Right panel colors / Frame around focused difference / Line numbers: / Custom Color..."},
+    "13168": {"id": 13168, "text": "Right panel colors / Frame around focused difference / Line numbers: / Automatic Color"},
+    "13169": {"id": 13169, "text": "Right panel colors / Frame around focused difference / Text: / Custom Color..."},
+    "13170": {"id": 13170, "text": "Right panel colors / Frame around focused difference / Text: / Automatic Color"},
+    "13171": {"id": 13171, "text": "First file encoding / Automatic"},
+    "13172": {"id": 13172, "text": "First file encoding / No input conversion"},
+    "13173": {"id": 13173, "text": "First file encoding / Automatic input conversion"},
+    "13174": {"id": 13174, "text": "First file encoding / UTF-8"},
+    "13175": {"id": 13175, "text": "First file encoding / UTF-16"},
+    "13176": {"id": 13176, "text": "First file encoding / UTF-16 (Big Endian)"},
+    "13177": {"id": 13177, "text": "First file encoding / UTF-32"},
+    "13178": {"id": 13178, "text": "First file encoding / UTF-32 (Big Endian)"},
+    "13179": {"id": 13179, "text": "Second file encoding / Automatic"},
+    "13180": {"id": 13180, "text": "Second file encoding / No input conversion"},
+    "13181": {"id": 13181, "text": "Second file encoding / Automatic input conversion"},
+    "13182": {"id": 13182, "text": "Second file encoding / UTF-8"},
+    "13183": {"id": 13183, "text": "Second file encoding / UTF-16"},
+    "13184": {"id": 13184, "text": "Second file encoding / UTF-16 (Big Endian)"},
+    "13185": {"id": 13185, "text": "Second file encoding / UTF-32"},
+    "13186": {"id": 13186, "text": "Second file encoding / UTF-32 (Big Endian)"},
+    "13187": {"id": 13187, "text": "First file encoding / Automatic"},
+    "13188": {"id": 13188, "text": "First file encoding / No input conversion"},
+    "13189": {"id": 13189, "text": "First file encoding / Automatic input conversion"},
+    "13190": {"id": 13190, "text": "First file encoding / UTF-8"},
+    "13191": {"id": 13191, "text": "First file encoding / UTF-16"},
+    "13192": {"id": 13192, "text": "First file encoding / UTF-16 (Big Endian)"},
+    "13193": {"id": 13193, "text": "First file encoding / UTF-32"},
+    "13194": {"id": 13194, "text": "First file encoding / UTF-32 (Big Endian)"},
+    "13195": {"id": 13195, "text": "Second file encoding / Automatic"},
+    "13196": {"id": 13196, "text": "Second file encoding / No input conversion"},
+    "13197": {"id": 13197, "text": "Second file encoding / Automatic input conversion"},
+    "13198": {"id": 13198, "text": "Second file encoding / UTF-8"},
+    "13199": {"id": 13199, "text": "Second file encoding / UTF-16"},
+    "13200": {"id": 13200, "text": "Second file encoding / UTF-16 (Big Endian)"},
+    "13201": {"id": 13201, "text": "Second file encoding / UTF-32"},
+    "13202": {"id": 13202, "text": "Second file encoding / UTF-32 (Big Endian)"},
+    "IDS_ACTION_ENCODING_FIRST": {"id": 13203, "text": "First file encoding"},
+    "IDS_ACTION_ENCODING_SECOND": {"id": 13204, "text": "Second file encoding"}
+  },
+  "dialogs": {
+    "IDD_COMPAREFILES": {
+      "id": 100,
+      "rect": [10, 24, 227, 93],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Compare Files",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Static",
+          "text": "&Compare file:",
+          "rect": [10, 9, 207, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_PATH1",
+          "id": 101,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [10, 19, 195, 130],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDB_BROWSE1",
+          "id": 104,
+          "class": "Button",
+          "text": "...",
+          "rect": [207, 19, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 301,
+          "class": "Static",
+          "text": "&With file:",
+          "rect": [10, 37, 207, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDE_PATH2",
+          "id": 102,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [10, 47, 195, 130],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDB_BROWSE2",
+          "id": 105,
+          "class": "Button",
+          "text": "...",
+          "rect": [207, 47, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [29, 71, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [88, 71, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDADVANCED",
+          "id": 103,
+          "class": "Button",
+          "text": "&Advanced...",
+          "rect": [147, 71, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CFGCOLORS": {
+      "id": 105,
+      "rect": [15, 24, 254, 221],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Colors",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Static",
+          "text": "&Item",
+          "rect": [6, 6, 20, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_ITEMS",
+          "id": 106,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [6, 16, 149, 82],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 301,
+          "class": "Static",
+          "text": "Line numbers:",
+          "rect": [163, 38, 51, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 302,
+          "class": "Static",
+          "text": "Text:",
+          "rect": [216, 38, 24, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDS_DESCRIPTION1",
+          "id": 107,
+          "class": "Static",
+          "text": "",
+          "rect": [11, 51, 144, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_RIGHT"]
+        },
+        {
+          "name": "IDS_DESCRIPTION2",
+          "id": 108,
+          "class": "Static",
+          "text": "",
+          "rect": [11, 67, 144, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_RIGHT"]
+        },
+        {
+          "name": "IDS_DESCRIPTION3",
+          "id": 109,
+          "class": "Static",
+          "text": "",
+          "rect": [11, 83, 144, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_RIGHT"]
+        },
+        {
+          "name": "IDS_DESCRIPTION4",
+          "id": 110,
+          "class": "Static",
+          "text": "",
+          "rect": [11, 99, 144, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_RIGHT"]
+        },
+        {
+          "name": "IDB_LINENUM1",
+          "id": 111,
+          "class": "Button",
+          "text": "text",
+          "rect": [163, 48, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_TEXT1",
+          "id": 115,
+          "class": "Button",
+          "text": "text",
+          "rect": [216, 48, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_LINENUM2",
+          "id": 112,
+          "class": "Button",
+          "text": "text",
+          "rect": [163, 64, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_TEXT2",
+          "id": 116,
+          "class": "Button",
+          "text": "text",
+          "rect": [216, 64, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_LINENUM3",
+          "id": 113,
+          "class": "Button",
+          "text": "text",
+          "rect": [163, 80, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_TEXT3",
+          "id": 117,
+          "class": "Button",
+          "text": "text",
+          "rect": [216, 80, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_LINENUM4",
+          "id": 114,
+          "class": "Button",
+          "text": "text",
+          "rect": [163, 96, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_TEXT4",
+          "id": 118,
+          "class": "Button",
+          "text": "text",
+          "rect": [216, 96, 30, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_DEFAULT",
+          "id": 120,
+          "class": "Button",
+          "text": "&Restore Defaults",
+          "rect": [176, 202, 70, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDS_PREVIEW2",
+          "id": 121,
+          "class": "Static",
+          "text": "",
+          "rect": [127, 129, 119, 68],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "exstyle": ["WS_EX_STATICEDGE"]
+        },
+        {
+          "name": "IDS_PREVIEW1",
+          "id": 122,
+          "class": "Static",
+          "text": "",
+          "rect": [6, 129, 120, 68],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"],
+          "exstyle": ["WS_EX_STATICEDGE"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 303,
+          "class": "Static",
+          "text": "Preview",
+          "rect": [6, 120, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        }
+      ]
+    },
+    "IDD_ADVANCEDOPTIONS": {
+      "id": 130,
+      "rect": [70, 33, 217, 286],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Advanced Options",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Static",
+          "text": "Ignores",
+          "rect": [5, 6, 28, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 301,
+          "class": "Static",
+          "text": "",
+          "rect": [35, 10, 178, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_IGNOREALLSPACE",
+          "id": 131,
+          "class": "Button",
+          "text": "All &white space",
+          "rect": [11, 16, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_IGNORESPACECHANGE",
+          "id": 132,
+          "class": "Button",
+          "text": "C&hanges in the amount of white space",
+          "rect": [11, 28, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_IGNORECASE",
+          "id": 134,
+          "class": "Button",
+          "text": "&Case",
+          "rect": [11, 40, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 302,
+          "class": "Static",
+          "text": "Files Type",
+          "rect": [5, 60, 36, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 303,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 64, 170, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_AUTO",
+          "id": 138,
+          "class": "Button",
+          "text": "&Autodetect",
+          "rect": [11, 70, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_NOTIFY", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_ALWAYSBINARY",
+          "id": 137,
+          "class": "Button",
+          "text": "&Binary",
+          "rect": [11, 82, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_NOTIFY", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_ALWAYSTEXT",
+          "id": 135,
+          "class": "Button",
+          "text": "&Text",
+          "rect": [11, 94, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_NOTIFY", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_15",
+          "id": 314,
+          "class": "Static",
+          "text": "Encoding of text files:",
+          "rect": [11, 111, 75, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 304,
+          "class": "Static",
+          "text": "First file:",
+          "rect": [11, 126, 31, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 305,
+          "class": "Static",
+          "text": "Second file:",
+          "rect": [11, 143, 45, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_LEFTENC",
+          "id": 151,
+          "class": "Edit",
+          "text": "",
+          "rect": [56, 124, 137, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "ES_READONLY", "ES_LEFT"]
+        },
+        {
+          "name": "IDE_RIGHTENC",
+          "id": 152,
+          "class": "Edit",
+          "text": "",
+          "rect": [56, 141, 137, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "ES_READONLY", "ES_LEFT"]
+        },
+        {
+          "name": "IDB_LEFTENC",
+          "id": 153,
+          "class": "Button",
+          "text": "",
+          "rect": [196, 124, 14, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_RIGHTENC",
+          "id": 154,
+          "class": "Button",
+          "text": "",
+          "rect": [196, 141, 14, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 306,
+          "class": "Static",
+          "text": "Line Ends",
+          "rect": [5, 163, 35, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 307,
+          "class": "Static",
+          "text": "",
+          "rect": [42, 167, 171, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 308,
+          "class": "Static",
+          "text": "&First file:",
+          "rect": [11, 175, 31, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CRLF1",
+          "id": 139,
+          "class": "Button",
+          "text": "CR/LF",
+          "rect": [59, 173, 35, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CR1",
+          "id": 141,
+          "class": "Button",
+          "text": "CR",
+          "rect": [98, 173, 35, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LF1",
+          "id": 143,
+          "class": "Button",
+          "text": "LF",
+          "rect": [137, 173, 35, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NULL1",
+          "id": 145,
+          "class": "Button",
+          "text": "NULL",
+          "rect": [176, 173, 33, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CRLF2",
+          "id": 140,
+          "class": "Button",
+          "text": "CR/LF",
+          "rect": [59, 185, 35, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CR2",
+          "id": 142,
+          "class": "Button",
+          "text": "CR",
+          "rect": [98, 185, 35, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LF2",
+          "id": 144,
+          "class": "Button",
+          "text": "LF",
+          "rect": [137, 185, 35, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NULL2",
+          "id": 146,
+          "class": "Button",
+          "text": "NULL",
+          "rect": [176, 185, 33, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 309,
+          "class": "Static",
+          "text": "Second file:",
+          "rect": [11, 187, 45, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_11",
+          "id": 310,
+          "class": "Static",
+          "text": "Unicode Options",
+          "rect": [5, 205, 57, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_12",
+          "id": 311,
+          "class": "Static",
+          "text": "",
+          "rect": [64, 209, 149, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NORMALIZATION_FORM",
+          "id": 147,
+          "class": "Button",
+          "text": "Combine &diacritic marks to precomposed characters",
+          "rect": [11, 215, 186, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_13",
+          "id": 312,
+          "class": "Static",
+          "text": "",
+          "rect": [4, 237, 209, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_USEINFUTURE",
+          "id": 136,
+          "class": "Button",
+          "text": "&Use these settings in future comparisons",
+          "rect": [11, 242, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_14",
+          "id": 313,
+          "class": "Static",
+          "text": "",
+          "rect": [4, 257, 209, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [48, 266, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [104, 266, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [160, 266, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CFGGENERAL": {
+      "id": 140,
+      "rect": [28, 34, 254, 221],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "General",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Static",
+          "text": "Files selection",
+          "rect": [6, 7, 49, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 301,
+          "class": "Static",
+          "text": "",
+          "rect": [57, 11, 191, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CONFIRM",
+          "id": 142,
+          "class": "Button",
+          "text": "Confirm files &selection before launching File Comparator",
+          "rect": [12, 17, 199, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 302,
+          "class": "Static",
+          "text": "File view options",
+          "rect": [6, 36, 58, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 303,
+          "class": "Static",
+          "text": "",
+          "rect": [66, 40, 182, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 304,
+          "class": "Static",
+          "text": "&Number of context lines to show if only differences are viewed:",
+          "rect": [12, 48, 214, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_CONTEXT",
+          "id": 141,
+          "class": "Edit",
+          "text": "",
+          "rect": [227, 46, 16, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 305,
+          "class": "Static",
+          "text": "&Tab size:",
+          "rect": [12, 62, 33, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_TABSIZE",
+          "id": 143,
+          "class": "Edit",
+          "text": "",
+          "rect": [92, 60, 16, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 306,
+          "class": "Static",
+          "text": "&White space character:",
+          "rect": [12, 76, 79, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_WHITESPACE",
+          "id": 138,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [92, 74, 55, 98],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_DETAILDIFFS",
+          "id": 139,
+          "class": "Button",
+          "text": "Show &detailed differences by default",
+          "rect": [12, 91, 189, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_VIEW_HORIZONTAL",
+          "id": 140,
+          "class": "Button",
+          "text": "Split file view &horizontally",
+          "rect": [12, 103, 189, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 307,
+          "class": "Static",
+          "text": "File view font",
+          "rect": [6, 121, 46, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 308,
+          "class": "Static",
+          "text": "",
+          "rect": [54, 125, 194, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDB_FONT",
+          "id": 137,
+          "class": "Button",
+          "text": "&Font",
+          "rect": [12, 134, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDE_FONT",
+          "id": 136,
+          "class": "Edit",
+          "text": "",
+          "rect": [65, 134, 165, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "ES_READONLY", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 309,
+          "class": "Static",
+          "text": "Other",
+          "rect": [6, 156, 21, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_11",
+          "id": 310,
+          "class": "Static",
+          "text": "",
+          "rect": [29, 160, 219, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LOADONSTART",
+          "id": 144,
+          "class": "Button",
+          "text": "&Load plugin on Sally start",
+          "rect": [12, 166, 162, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        }
+      ]
+    },
+    "IDD_CFGDEFOPTIONS": {
+      "id": 150,
+      "rect": [31, 27, 254, 221],
+      "style": ["WS_CHILD", "WS_CAPTION", "DS_CONTROL", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Default Compare Options",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Static",
+          "text": "Ignores",
+          "rect": [6, 7, 28, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 301,
+          "class": "Static",
+          "text": "",
+          "rect": [36, 11, 212, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_IGNOREALLSPACE",
+          "id": 131,
+          "class": "Button",
+          "text": "All &white space",
+          "rect": [13, 17, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_IGNORESPACECHANGE",
+          "id": 132,
+          "class": "Button",
+          "text": "C&hanges in the amount of white space",
+          "rect": [13, 29, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_IGNORECASE",
+          "id": 134,
+          "class": "Button",
+          "text": "&Case",
+          "rect": [13, 41, 160, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 302,
+          "class": "Static",
+          "text": "Files Type",
+          "rect": [6, 59, 36, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 303,
+          "class": "Static",
+          "text": "",
+          "rect": [44, 63, 204, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_AUTO",
+          "id": 138,
+          "class": "Button",
+          "text": "&Autodetect",
+          "rect": [13, 69, 74, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_ALWAYSBINARY",
+          "id": 137,
+          "class": "Button",
+          "text": "&Binary",
+          "rect": [13, 81, 74, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_ALWAYSTEXT",
+          "id": 135,
+          "class": "Button",
+          "text": "&Text",
+          "rect": [13, 93, 74, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_13",
+          "id": 312,
+          "class": "Static",
+          "text": "Encoding of text files:",
+          "rect": [13, 110, 74, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 304,
+          "class": "Static",
+          "text": "First file:",
+          "rect": [13, 125, 45, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_6",
+          "id": 305,
+          "class": "Static",
+          "text": "Second file:",
+          "rect": [13, 142, 45, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_LEFTENC",
+          "id": 151,
+          "class": "Edit",
+          "text": "",
+          "rect": [61, 123, 164, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "ES_READONLY", "ES_LEFT"]
+        },
+        {
+          "name": "IDE_RIGHTENC",
+          "id": 152,
+          "class": "Edit",
+          "text": "",
+          "rect": [61, 140, 164, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "ES_READONLY", "ES_LEFT"]
+        },
+        {
+          "name": "IDB_LEFTENC",
+          "id": 153,
+          "class": "Button",
+          "text": "",
+          "rect": [228, 123, 14, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDB_RIGHTENC",
+          "id": 154,
+          "class": "Button",
+          "text": "",
+          "rect": [228, 140, 14, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_7",
+          "id": 306,
+          "class": "Static",
+          "text": "Line Ends",
+          "rect": [6, 158, 35, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_8",
+          "id": 307,
+          "class": "Static",
+          "text": "",
+          "rect": [43, 162, 205, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_9",
+          "id": 308,
+          "class": "Static",
+          "text": "First file:",
+          "rect": [13, 170, 47, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_CRLF1",
+          "id": 139,
+          "class": "Button",
+          "text": "CR/LF",
+          "rect": [61, 168, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CR1",
+          "id": 141,
+          "class": "Button",
+          "text": "CR",
+          "rect": [101, 168, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LF1",
+          "id": 143,
+          "class": "Button",
+          "text": "LF",
+          "rect": [141, 168, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NULL1",
+          "id": 145,
+          "class": "Button",
+          "text": "NULL",
+          "rect": [181, 168, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CRLF2",
+          "id": 140,
+          "class": "Button",
+          "text": "CR/LF",
+          "rect": [61, 180, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CR2",
+          "id": 142,
+          "class": "Button",
+          "text": "CR",
+          "rect": [101, 180, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_LF2",
+          "id": 144,
+          "class": "Button",
+          "text": "LF",
+          "rect": [141, 180, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_DISABLED", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NULL2",
+          "id": 146,
+          "class": "Button",
+          "text": "NULL",
+          "rect": [181, 180, 39, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_10",
+          "id": 309,
+          "class": "Static",
+          "text": "Second file:",
+          "rect": [13, 182, 47, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_11",
+          "id": 310,
+          "class": "Static",
+          "text": "Unicode Options",
+          "rect": [6, 197, 57, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_12",
+          "id": 311,
+          "class": "Static",
+          "text": "",
+          "rect": [65, 201, 183, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_NORMALIZATION_FORM",
+          "id": 147,
+          "class": "Button",
+          "text": "Combine &diacritic marks to precomposed characters",
+          "rect": [13, 207, 186, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        }
+      ]
+    }
+  },
+  "menus": {
+    "IDM_MENU": {
+      "id": 600,
+      "items": [
+        {
+          "popup": "&File",
+          "items": [
+            {"name": "CM_COMPARE", "id": 610, "text": "Compare...\tCtrl+O"},
+            {"name": "CM_RECOMPARE", "id": 611, "text": "Recompare\tCtrl+R"},
+            {"separator": true},
+            {"name": "CM_EXIT", "id": 601, "text": "E&xit\tAlt+F4"}
+          ]
+        },
+        {
+          "popup": "&Edit",
+          "items": [
+            {"name": "CM_COPY", "id": 604, "text": "Copy\tCtrl+C"}
+          ]
+        },
+        {
+          "popup": "&View",
+          "items": [
+            {"name": "CM_SHOWWHITESPACE", "id": 620, "text": "Show &White Space\tCtrl+W"},
+            {"name": "CM_WORDWRAP", "id": 639, "text": "Word W&rap"},
+            {"name": "CM_ONLYDIFFERENCES", "id": 618, "text": "Show Only &Differences\tCtrl+D"},
+            {"name": "CM_DETAILDIFF", "id": 631, "text": "D&etailed Differences\tF4"},
+            {"separator": true},
+            {"name": "CM_FIRSTDIFF", "id": 605, "text": "&First Difference\tAlt+Home"},
+            {"name": "CM_PREVDIFF", "id": 606, "text": "&Previous Difference\tAlt+Up Arrow"},
+            {"name": "CM_NEXTDIFF", "id": 607, "text": "&Next Difference\tAlt+Down Arrow"},
+            {"name": "CM_LASTDIFF", "id": 608, "text": "&Last Difference\tAlt+End"},
+            {"separator": true},
+            {"name": "CM_SHOWCARET", "id": 621, "text": "&Show Caret\tF2"},
+            {"separator": true},
+            {"name": "CM_MAXLEFTVIEW", "id": 632, "text": "Maximize Left File &View\tCtrl+,"},
+            {"name": "CM_MAXRIGHTVIEW", "id": 633, "text": "Maximize Ri&ght File View\tCtrl+."},
+            {"name": "CM_SAMESIZEVIEW", "id": 634, "text": "Si&ze File Views Equally\tCtrl+E"},
+            {"name": "CM_MAXIMIZE", "id": 602, "text": "&Toggle Full Screen\tF11"},
+            {"name": "CM_VIEW_HORIZONTAL", "id": 603, "text": "&Horizontal View\tCtrl+H"}
+          ]
+        },
+        {
+          "popup": "&Options",
+          "items": [
+            {"name": "CM_AUTOCOPY", "id": 638, "text": "&Auto-Copy Selection to Clipboard"},
+            {"separator": true},
+            {"name": "CM_OPTIONS", "id": 619, "text": "&Configuration..."}
+          ]
+        },
+        {
+          "popup": "&Help",
+          "items": [
+            {"name": "CM_HELP", "id": 629, "text": "&Contents\tF1"},
+            {"name": "CM_HELPKEYBOARD", "id": 637, "text": "&Keyboard Shortcuts"},
+            {"separator": true},
+            {"name": "CM_ABOUT", "id": 630, "text": "&About"}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_MENU": {
+      "id": 601,
+      "items": [
+        {
+          "popup": "",
+          "items": [
+            {"name": "CM_SELECTALL", "id": 609, "text": "Select &All"},
+            {"name": "CM_COPY", "id": 604, "text": "&Copy"}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_1COLOR_MENU": {
+      "id": 602,
+      "items": [
+        {
+          "popup": "",
+          "items": [
+            {"name": "CM_CUSTOMBACKGROUND", "id": 616, "text": "Custom Color..."},
+            {"name": "CM_AUTOBACKGROUND", "id": 617, "text": "Automatic Color"}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_2COLOR_MENU": {
+      "id": 603,
+      "items": [
+        {
+          "popup": "",
+          "items": [
+            {"name": "CM_CUSTOMTEXT", "id": 614, "text": "Custom Color of Text..."},
+            {"name": "CM_AUTOTEXT", "id": 615, "text": "Automatic Color of Text"},
+            {"separator": true},
+            {"name": "CM_CUSTOMBACKGROUND", "id": 616, "text": "Custom Color of Background..."},
+            {"name": "CM_AUTOBACKGROUND", "id": 617, "text": "Automatic Color of Background"}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_FONT_MENU": {
+      "id": 604,
+      "items": [
+        {
+          "popup": "",
+          "items": [
+            {"name": "CM_CUSTOMFONT", "id": 624, "text": "Custom Font..."},
+            {"name": "CM_AUTOFONT", "id": 625, "text": "Automatic Font"}
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -4,13 +4,20 @@
 
 #pragma once
 
-extern __forceinline void* MemAlloc(long bytes, void* heapInfo);
+// inlined across files by MSVC (__forceinline on an extern function); elsewhere plain functions
+#ifdef _MSC_VER
+#define ZIP_MEMAPI_INLINE __forceinline
+#else
+#define ZIP_MEMAPI_INLINE
+#endif
 
-extern __forceinline int MemFree(void* pointer, void* heapInfo);
+extern ZIP_MEMAPI_INLINE void* MemAlloc(long bytes, void* heapInfo);
 
-extern __forceinline void MemCopy(void* destination, const void* source, long length);
+extern ZIP_MEMAPI_INLINE int MemFree(void* pointer, void* heapInfo);
 
-extern __forceinline void MemZero(void* pointer, long length);
+extern ZIP_MEMAPI_INLINE void MemCopy(void* destination, const void* source, long length);
+
+extern ZIP_MEMAPI_INLINE void MemZero(void* pointer, long length);
 
 #ifndef NULL
 #define NULL 0

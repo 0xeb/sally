@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/IFileSystem.h"
 #include "common/commands/ViewerEnumerationSources.h"
 #include <atomic>
 #include "common/fsutil.h" // GetRootPathW
@@ -29,6 +30,8 @@
 #include "geticon.h"
 #include "shiconov.h"
 #include "common/widepath.h"
+#include "common/StoredSelection.h"
+#include "common/IconReadOrder.h"
 
 namespace
 {
@@ -37,14 +40,8 @@ bool GetVolumeRootForPathW(const std::wstring& path, std::wstring& root)
     if (path.empty())
         return false;
 
-    // A volume root cannot exceed the supplied path except for the trailing separator.
-    // Size from that semantic input instead of adding an arbitrary MAX_PATH reserve.
-    std::vector<wchar_t> buffer(path.length() + 2);
-    if (GetVolumePathNameW(path.c_str(), buffer.data(), (DWORD)buffer.size()))
-    {
-        root = buffer.data();
+    if (gFileSystem->QueryVolumePathName(path.c_str(), root).success)
         return !root.empty();
-    }
 
     return false;
 }
@@ -55,18 +52,26 @@ BOOL GetVolumeInformationForPathW(const std::wstring& path, LPDWORD flags)
     if (!GetVolumeRootForPathW(path, root))
         return FALSE;
 
-    DWORD dummyMaximumComponentLength;
-    return GetVolumeInformationW(root.c_str(), NULL, 0, NULL,
-                                 &dummyMaximumComponentLength, flags, NULL, 0);
+    VolumeInformation info;
+    const FileResult result = gFileSystem->QueryVolumeInformation(
+        root.c_str(), VolumeInfoMaxComponent | (flags != NULL ? VolumeInfoFlags : 0u), info);
+    if (!result.success)
+    {
+        SetLastError(result.errorCode);
+        return FALSE;
+    }
+    if (flags != NULL)
+        *flags = info.flags;
+    return TRUE;
 }
 
 UINT GetDriveTypeForPathW(const std::wstring& path)
 {
     std::wstring root;
     if (GetVolumeRootForPathW(path, root))
-        return GetDriveTypeW(root.c_str());
+        return gFileSystem->QueryDriveType(root.c_str());
 
-    return GetDriveTypeW(path.c_str());
+    return gFileSystem->QueryDriveType(path.c_str());
 }
 } // namespace
 
@@ -437,7 +442,7 @@ BOOL CFilesWindowAncestor::SamePath(CFilesWindowAncestor* other)
 void IconThreadThreadFBodyAux(const wchar_t* path, SHFILEINFO& shi, CIconSizeEnum iconSize)
 {
     CALL_STACK_MESSAGE_NONE
-    __try
+    SAL_TRY
     {
         // do not let a default icon be returned; if it fails, simple icons are used
         if (!GetFileIcon(path, &shi.hIcon, iconSize, FALSE, FALSE))
@@ -448,12 +453,38 @@ void IconThreadThreadFBodyAux(const wchar_t* path, SHFILEINFO& shi, CIconSizeEnu
         //SHGetFileInfo(path, 0, &shi, sizeof(shi),
         //              SHGFI_ICON | SHGFI_SMALLICON | SHGFI_SHELLICONSIZE);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 4))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 4))
     {
         FGIExceptionHasOccured++;
         shi.hIcon = NULL;
     }
 }
+
+// The panel's visible rows (VisibleItemsArray, and VisibleItemsArraySurround for the page around
+// them) as the shared read order asks for them: an icon entry by its name, an overlay by its row
+class CPanelIconReadRows : public IconReadVisibleRows
+{
+public:
+    explicit CPanelIconReadRows(CFilesWindow* window) : Window(window) {}
+
+    bool Valid(int* version) override
+    {
+        return Window->VisibleItemsArray.IsArrValid(version) != FALSE;
+    }
+
+    bool Contains(int index, bool overlay, bool surround, bool* valid, int* version) override
+    {
+        CVisibleItemsArray& rows = surround ? Window->VisibleItemsArraySurround : Window->VisibleItemsArray;
+        BOOL arrValid = FALSE;
+        const BOOL contains = overlay ? rows.ArrContainsIndex(index, &arrValid, version)
+                                      : rows.ArrContains(Window->IconCache->At(index).NameAndData, &arrValid, version);
+        *valid = arrValid != FALSE;
+        return contains != FALSE;
+    }
+
+private:
+    CFilesWindow* Window;
+};
 
 unsigned IconThreadThreadFBody(void* parameter)
 {
@@ -481,7 +512,7 @@ unsigned IconThreadThreadFBody(void* parameter)
     while (run)
     {
         if (wait == WAIT_TIMEOUT) // otherwise wait is already set from work mode
-            wait = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+            wait = SalWaitForMultipleObjects(2, handles, FALSE, INFINITE);
 
         switch (wait)
         {
@@ -497,18 +528,24 @@ unsigned IconThreadThreadFBody(void* parameter)
             // give the main thread some time to draw and to quickly interrupt when changing directories
             // (now used only as a "pause" during which RefreshDirectory() can push new icons into the cache, see 'WaitBeforeReadingIcons')
             if (window->WaitBeforeReadingIcons > 0)
-                Sleep(window->WaitBeforeReadingIcons);
+                SalSleep(window->WaitBeforeReadingIcons);
             if (window->WaitOneTimeBeforeReadingIcons > 0)
             {
                 DWORD time = window->WaitOneTimeBeforeReadingIcons;
                 window->WaitOneTimeBeforeReadingIcons = 0;
-                Sleep(time); // wait before starting to read icon overlays; during this wait all notifications about changes from Tortoise SVN should arrive (see IconOverlaysChangedOnPath())
+                // the panel closing ends the wait: its destructor gives this thread little time
+                if (SalWaitForSingleObject(window->ICEventTerminate, time) == WAIT_OBJECT_0)
+                {
+                    run = FALSE;
+                    break;
+                }
+                // wait before starting to read icon overlays; during this wait all notifications about changes from Tortoise SVN should arrive (see IconOverlaysChangedOnPath())
             }
 
-            HANDLES(EnterCriticalSection(&window->ICSleepSection));
+            window->ICSleepSection.Enter();
 
             // should we start new work (wake-up -> sleep -> wake-up) or terminate?
-            wait = WaitForMultipleObjects(2, handles, FALSE, 0);
+            wait = SalWaitForMultipleObjects(2, handles, FALSE, 0);
 
             //        BOOL postRefresh = FALSE;
             if (wait == WAIT_TIMEOUT && !window->ICStopWork)
@@ -593,113 +630,29 @@ unsigned IconThreadThreadFBody(void* parameter)
                 BOOL failed = FALSE;
                 BOOL destroyPluginIcon = TRUE;
 
-                int selectMode = 1;
-                // 1 = sequential traversal (VisibleItemsArray.IsArrValid() == FALSE),
-                // 2 = traversal according to VisibleItemsArray,
-                // 3 = traversal according to VisibleItemsArraySurround,
-                // 4 = sequential traversal (VisibleItemsArray.IsArrValid() == TRUE)
+                // the order of the entries (common/IconReadOrder.h): the visible rows, a page around
+                // them, the rest; new icons, new thumbnails, old icons, old thumbnails; a disk's first
+                // round reads each part's overlays after its icons
+                IconReadOrder order(static_cast<int>(wanted), firstRound && window->Is(ptDisk) && iconReadersIconOverlayIds != NULL,
+                                    readOnlyVisibleItems != FALSE, readThumbnails && firstRound);
+                CPanelIconReadRows visibleRows(window);
 
-                BOOL canReadIconOverlays = firstRound && window->Is(ptDisk) && iconReadersIconOverlayIds != NULL;
-                BOOL readIconOverlaysNow = FALSE; // TRUE = reading overlays now, FALSE = reading icons + thumbnails
-
-                //          TRACE_I("wanted=" << wanted << ", selectMode=" << selectMode);
-
-                int lastVisArrVersion = -1;
-                BOOL someNameSkipped = FALSE;
                 int thumbnailFlag = 0;
                 int i = 0;
                 while (1)
                 {
-                    BOOL callWaitForObjects = TRUE;                                                                        // optimization only - while searching for an item (takes almost no time) WaitForMultipleObjects is not called
-                    if (i < (readIconOverlaysNow ? window->Files->Count + window->Dirs->Count : window->IconCache->Count)) // loading an icon from a file/directory or retrieving icon overlay for a file/directory
+                    BOOL callWaitForObjects = TRUE; // optimization only - while searching for an item (takes almost no time) WaitForMultipleObjects is not called
+                    const IconReadStep step = order.Next(window->IconCache->Count, window->Files->Count + window->Dirs->Count,
+                                                         visibleRows, i);
+                    if (step == IconReadStep::Done)
+                        break; // finished - wanted 0 and 2 or 0, 4, 2 and 6 or just 3 or -1 (error)
+                    wanted = static_cast<DWORD>(order.Wanted());
+                    const BOOL readIconOverlaysNow = step == IconReadStep::Overlay; // TRUE = an overlay, FALSE = an icon or a thumbnail
                     {
                         CIconData* iconData = readIconOverlaysNow ? NULL : &window->IconCache->At(i);
 
-                        BOOL skipName = FALSE;
-                        if (selectMode == 1)
                         {
-                            int visArrVer;
-                            if (window->VisibleItemsArray.IsArrValid(&visArrVer))
-                            {
-                                i = 0;
-                                lastVisArrVersion = visArrVer;
-                                selectMode = 2;
-                                //                  TRACE_I("selectMode=" << selectMode);
-                                readIconOverlaysNow = FALSE;
-                                //                  TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                                continue;
-                            }
-                        }
-                        else
-                        {
-                            if (selectMode == 2 || selectMode == 3)
-                            {
-                                int visArrVer;
-                                BOOL visArrValid;
-                                BOOL cont;
-                                if (selectMode == 2)
-                                {
-                                    if (readIconOverlaysNow)
-                                        cont = window->VisibleItemsArray.ArrContainsIndex(i, &visArrValid, &visArrVer);
-                                    else
-                                        cont = window->VisibleItemsArray.ArrContains(iconData->NameAndData,
-                                                                                     &visArrValid, &visArrVer);
-                                }
-                                else
-                                {
-                                    if (readIconOverlaysNow)
-                                        cont = window->VisibleItemsArraySurround.ArrContainsIndex(i, &visArrValid, &visArrVer);
-                                    else
-                                        cont = window->VisibleItemsArraySurround.ArrContains(iconData->NameAndData,
-                                                                                             &visArrValid, &visArrVer);
-                                }
-                                if (!cont && visArrValid && visArrVer == lastVisArrVersion)
-                                    skipName = TRUE;
-                                else
-                                {
-                                    if (!visArrValid)
-                                    {
-                                        i = 0;
-                                        selectMode = 1;
-                                        //                      TRACE_I("selectMode=" << selectMode);
-                                        readIconOverlaysNow = FALSE;
-                                        //                      TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                                        continue;
-                                    }
-                                    else
-                                    {
-                                        if (visArrVer != lastVisArrVersion)
-                                        {
-                                            i = 0;
-                                            lastVisArrVersion = visArrVer;
-                                            selectMode = 2;
-                                            //                        TRACE_I("selectMode=" << selectMode);
-                                            readIconOverlaysNow = FALSE;
-                                            //                        TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                                            continue;
-                                        }
-                                    }
-                                }
-                            }
-                            else // selectMode == 4
-                            {
-                                int visArrVer;
-                                if (window->VisibleItemsArray.IsArrValid(&visArrVer) && visArrVer != lastVisArrVersion)
-                                {
-                                    i = 0;
-                                    lastVisArrVersion = visArrVer;
-                                    selectMode = 2;
-                                    //                    TRACE_I("selectMode=" << selectMode);
-                                    readIconOverlaysNow = FALSE;
-                                    //                    TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                                    continue;
-                                }
-                            }
-                        }
-
-                        if (!skipName)
-                        {
-                            if (readIconOverlaysNow) // new icons/thumbnails for the selected area (see 'selectMode') are loaded, now we read icon overlays
+                            if (readIconOverlaysNow) // new icons/thumbnails for the order's part are loaded, now we read icon overlays
                             {
                                 CFileData* fileData = i < window->Dirs->Count ? &window->Dirs->At(i) : &window->Files->At(i - window->Dirs->Count);
                                 if (fileData->IconOverlayDone == 0 && (i > 0 || wcscmp(fileData->Name, L"..") != 0))
@@ -723,7 +676,7 @@ unsigned IconThreadThreadFBody(void* parameter)
 
                                     if (window->ICSleep)
                                         goto GO_SLEEP_MODE;
-                                    HANDLES(LeaveCriticalSection(&window->ICSleepSection));
+                                    window->ICSleepSection.Leave();
 
                                     // let the icon be loaded from the file; the icon reader may enter sleep mode during loading
                                     // fileNameW, not fileData->Name: the lock was released above, so
@@ -738,7 +691,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                                                                    isGoogleDrivePath);
                                     //                    TRACE_I("Getting icon overlay index is done.");
 
-                                    HANDLES(EnterCriticalSection(&window->ICSleepSection));
+                                    window->ICSleepSection.Enter();
                                     if (window->ICSleep)
                                         goto GO_SLEEP_MODE; // panel already wants to switch to sleep mode
 
@@ -790,12 +743,12 @@ unsigned IconThreadThreadFBody(void* parameter)
 
                                             if (window->ICSleep)
                                                 goto GO_SLEEP_MODE;
-                                            HANDLES(LeaveCriticalSection(&window->ICSleepSection));
+                                            window->ICSleepSection.Leave();
 
                                             if (waitBeforeFirstReadIcon)
                                             {
                                                 waitBeforeFirstReadIcon = FALSE;
-                                                Sleep(500);
+                                                SalSleep(500);
                                             }
 
                                             CALL_STACK_MESSAGE3("IconThreadThreadFBody::GetFileIcon(%ls, %d)", iconPathW.c_str(), iconSize);
@@ -808,7 +761,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             else
                                                 shi.hIcon = NULL;
 
-                                            HANDLES(EnterCriticalSection(&window->ICSleepSection));
+                                            window->ICSleepSection.Enter();
                                         }
                                         else // icon in a plug-in FS - reading cannot be interrupted (risk of PluginData being destroyed)
                                         {
@@ -868,13 +821,13 @@ unsigned IconThreadThreadFBody(void* parameter)
 
                                             if (window->ICSleep)
                                                 goto GO_SLEEP_MODE;
-                                            HANDLES(LeaveCriticalSection(&window->ICSleepSection));
+                                            window->ICSleepSection.Leave();
 
                                             if (waitBeforeFirstReadIcon)
                                             {
                                                 waitBeforeFirstReadIcon = FALSE;
                                                 //                          TRACE_I("Waiting 500ms before reading first icon in second round to have bigger chance to succeed.");
-                                                Sleep(500); // take a short break before the second attempt to load the icon
+                                                SalSleep(500); // take a short break before the second attempt to load the icon
                                             }
 
                                             if (doExtractIcons)
@@ -914,7 +867,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                 }
                                             }
 
-                                            HANDLES(EnterCriticalSection(&window->ICSleepSection));
+                                            window->ICSleepSection.Enter();
                                         }
                                         else // wanted == 4 or 6; loading thumbnails from a plug-in ("thumbnail loader")
                                         {
@@ -981,12 +934,12 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             if (window->IconCache->GetIcon(iconData->GetIndex(),
                                                                            &iconList, &iconListIndex))
                                             {
-                                                HANDLES(EnterCriticalSection(&window->ICSectionUsingIcon));
+                                                window->ICSectionUsingIcon.Enter();
 
                                                 iconList->ReplaceIcon(iconListIndex, shi.hIcon);
                                                 iconData->SetFlag(1); // already loaded
 
-                                                HANDLES(LeaveCriticalSection(&window->ICSectionUsingIcon));
+                                                window->ICSectionUsingIcon.Leave();
 
                                                 // find the index of the item for which we loaded the icon
 
@@ -1072,7 +1025,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                             {
                                                 BOOL thumbnailCreated = FALSE;
 
-                                                HANDLES(EnterCriticalSection(&window->ICSectionUsingThumb));
+                                                window->ICSectionUsingThumb.Enter();
                                                 thumbMaker.TransformThumbnail();
                                                 if (thumbMaker.RenderToThumbnailData(thumbnailData))
                                                 {
@@ -1081,7 +1034,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                                         iconData->SetReadingDone(0); // another round will follow, so mark as not "done"
                                                     thumbnailCreated = TRUE;
                                                 }
-                                                HANDLES(LeaveCriticalSection(&window->ICSectionUsingThumb));
+                                                window->ICSectionUsingThumb.Leave();
 
                                                 if (thumbnailCreated)
                                                 {
@@ -1110,96 +1063,10 @@ unsigned IconThreadThreadFBody(void* parameter)
                                     callWaitForObjects = FALSE; // no work -> no waiting
                             }
                         }
-                        else
-                        {
-                            someNameSkipped = TRUE;     // at least one name was skipped
-                            callWaitForObjects = FALSE; // no work -> no waiting
-                        }
                     }
-                    else
-                    {
-                        if (canReadIconOverlays && !readIconOverlaysNow)
-                        { // now we are going to read icon overlays
-                            i = 0;
-                            readIconOverlaysNow = TRUE;
-                            //                TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                            continue;
-                        }
-                        else
-                        {
-                            readIconOverlaysNow = FALSE;
-                            //                TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                        }
-
-                        if (!readOnlyVisibleItems && (selectMode == 2 || selectMode == 3))
-                        {
-                            i = 0;
-                            selectMode++;
-                            //                TRACE_I("selectMode=" << selectMode);
-                            continue;
-                        }
-
-                        // the first icon-reading round is over, so all icon overlays are loaded -> prevent needless attempts to read them again
-                        canReadIconOverlays = FALSE;
-
-                        // loading order: new icons, new thumbnails, old icons, old thumbnails
-                        BOOL done = FALSE; // TRUE == break, everything is loaded
-                        switch (wanted)
-                        {
-                        case 0: // new icons have already been loaded
-                        {
-                            // if thumbnails should be read and this is the first round (plug-ins do not work
-                            // randomly like the system, so if they fail the first time they will never load), read
-                            // new thumbnails (wanted == 4)
-                            if (readThumbnails && firstRound)
-                                wanted = 4;
-                            else
-                                wanted = 2; // otherwise reload old (inherited) icons
-                            break;
-                        }
-
-                        case 4: // new thumbnails have already been loaded
-                        {
-                            wanted = 2; // reload old (inherited) icons
-                            break;
-                        }
-
-                        case 2: // old icons have already been loaded
-                        {
-                            if (readThumbnails && firstRound)
-                                wanted = 6; // reload old (inherited + low-quality/smaller) thumbnails
-                            else
-                                done = TRUE;
-                            break;
-                        }
-
-                        default:
-                            done = TRUE;
-                            break;
-                        }
-                        if (done)
-                            break; // finished - wanted 0 and 2 or 0, 4, 2 and 6 or just 3 or -1 (error)
-
-                        //              TRACE_I("wanted=" << wanted);
-
-                        if (selectMode == 4)
-                        {
-                            i = 0;
-                            selectMode = 2;
-                            //                TRACE_I("selectMode=" << selectMode);
-                            readIconOverlaysNow = FALSE;
-                            //                TRACE_I("readIconOverlaysNow=" << readIconOverlaysNow);
-                            continue;
-                        }
-
-                        i = -1;                     // ensure 'i' becomes zero
-                        callWaitForObjects = FALSE; // no work -> no waiting
-                    }
-
-                    i++;
                     if (callWaitForObjects)
                     {
-                        wait = WaitForMultipleObjects(2, handles, FALSE, 0);
+                        wait = SalWaitForMultipleObjects(2, handles, FALSE, 0);
                         // we will not ignore the "work" signal because each "sleep->wake-up" means starting work from the beginning
                         if (wait != WAIT_TIMEOUT)
                             break; // process the wait event
@@ -1217,11 +1084,11 @@ unsigned IconThreadThreadFBody(void* parameter)
                         {
                             if (window->ICSleep)
                                 goto GO_SLEEP_MODE;
-                            HANDLES(LeaveCriticalSection(&window->ICSleepSection));
+                            window->ICSleepSection.Leave();
 
-                            wait = WaitForMultipleObjects(2, handles, FALSE, 100); // give some time for usermenu icon loading
+                            wait = SalWaitForMultipleObjects(2, handles, FALSE, 100); // give some time for usermenu icon loading
 
-                            HANDLES(EnterCriticalSection(&window->ICSleepSection));
+                            window->ICSleepSection.Enter();
                             if (window->ICSleep)
                                 goto GO_SLEEP_MODE; // the panel already wants to switch to sleep mode
 
@@ -1231,7 +1098,7 @@ unsigned IconThreadThreadFBody(void* parameter)
                                 break; // process the wait event
                             }
                             int visArrVer; // check if the visible area changed; if so we must start reading icons again
-                            if (someNameSkipped && window->VisibleItemsArray.IsArrValid(&visArrVer) && visArrVer != lastVisArrVersion)
+                            if (order.SomeSkipped() && window->VisibleItemsArray.IsArrValid(&visArrVer) && visArrVer != order.LastVersion())
                             {
                                 //                  TRACE_I("Change of visible items array...");
                                 break;
@@ -1247,13 +1114,13 @@ unsigned IconThreadThreadFBody(void* parameter)
                     {
                         if (!UserMenuIconBkgndReader.IsReadingIcons()) // if usermenu icons are done, read icons outside the visible area
                         {
-                            //                if (someNameSkipped) TRACE_I("Usermenu icons done, going to read the rest of icons in panel...");
+                            //                if (order.SomeSkipped()) TRACE_I("Usermenu icons done, going to read the rest of icons in panel...");
                             readOnlyVisibleItems = FALSE;
                             readOnlyVisibleItemsDueToUMI = FALSE;
                         }
                         //              else
-                        //                if (someNameSkipped) TRACE_I("Going to reread visible icons in panel...");
-                        if (someNameSkipped)
+                        //                if (order.SomeSkipped()) TRACE_I("Going to reread visible icons in panel...");
+                        if (order.SomeSkipped())
                         {
                             repeatedRound = TRUE; // an extra round (we do not want to read icon overlays again)
                             goto SECOND_ROUND;
@@ -1301,7 +1168,7 @@ unsigned IconThreadThreadFBody(void* parameter)
             }
 
             window->ICSleep = FALSE;
-            HANDLES(LeaveCriticalSection(&window->ICSleepSection));
+            window->ICSleepSection.Leave();
 
             /*    // replaced with goto SECOND_ROUND (reading the entire directory again freezes on network drives)
         if (postRefresh)  // moved Sleep(500) out of the critical section—it was freezing unnecessarily...
@@ -1337,17 +1204,17 @@ unsigned IconThreadThreadFEH(void* param)
 {
     CALL_STACK_MESSAGE_NONE
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return IconThreadThreadFBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread IconReader: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this call still performs some operations)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this call still performs some operations)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -1372,7 +1239,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     WidthOfMostOfNames = 0;
     ColumnsTemplateIsForDisk = FALSE; // just initialization; set later in BuildColumnsTemplate()
     StopThumbnailLoading = FALSE;
-    UserWorkedOnThisPath = FALSE;
+    // UserWorkedOnThisPath starts unmarked
 
     UnpackedAssocFiles.SetPanel(this);
     QuickRenameWindow.SetPanel(this);
@@ -1385,19 +1252,16 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     InactWinOptimizedReading = FALSE;
     WaitBeforeReadingIcons = 0;
     WaitOneTimeBeforeReadingIcons = 0;
-    EndOfIconReadingTime = GetTickCount() - 10000;
-    ICEventTerminate = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
-    ICEventWork = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    EndOfIconReadingTime = SalGetTickCount() - 10000;
+    ICEventTerminate = SalCreateEvent(false, false);
+    ICEventWork = SalCreateEvent(false, false);
     ICSleep = FALSE;
     ICWorking = FALSE;
     ICStopWork = FALSE;
-    HANDLES(InitializeCriticalSection(&ICSleepSection));
-    HANDLES(InitializeCriticalSection(&ICSectionUsingIcon));
-    HANDLES(InitializeCriticalSection(&ICSectionUsingThumb));
     DWORD ThreadID;
     IconCacheThread = NULL;
     if (parent != NULL && ICEventTerminate != NULL && ICEventWork != NULL)
-        IconCacheThread = HANDLES(CreateThread(NULL, 0, IconThreadThreadF, this, 0, &ThreadID));
+        IconCacheThread = SalCreateThread(IconThreadThreadF, this, &ThreadID);
     if (parent == NULL)
     {
         IconCache = NULL;
@@ -1459,9 +1323,8 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     SmEndNotifyTimerSet = FALSE;
     RefreshDirExTimerSet = FALSE;
     RefreshDirExLParam = 0;
-    InactiveRefreshTimerSet = FALSE;
+    InactiveRefresh.Reset();
     InactRefreshLParam = 0;
-    LastInactiveRefreshStart = LastInactiveRefreshEnd = 0;
 
     NeedRefreshAfterIconsReading = FALSE;
     RefreshAfterIconsReadingTime = 0;
@@ -1474,7 +1337,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     FocusFirstNewItem = FALSE;
     RenameFirstNewItem = FALSE;
 
-    ExecuteAssocEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL));
+    ExecuteAssocEvent = SalCreateEvent(true, false);
     AssocUsed = FALSE;
 
     FilterEnabled = FALSE;
@@ -1524,7 +1387,7 @@ CFilesWindow::CFilesWindow(CMainWindow* parent)
     NumberOfItemsInCurDir = 0;
 
     NeedIconOvrRefreshAfterIconsReading = FALSE;
-    LastIconOvrRefreshTime = GetTickCount() - ICONOVR_REFRESH_PERIOD;
+    LastIconOvrRefreshTime = SalGetTickCount() - ICONOVR_REFRESH_PERIOD;
     IconOvrRefreshTimerSet = FALSE;
 }
 
@@ -1543,30 +1406,33 @@ CFilesWindow::~CFilesWindow()
 
     if (IconCacheThread != NULL)
     {
-        SetEvent(ICEventTerminate); // icon reader, terminate yourself!
-        if (WaitForSingleObject(IconCacheThread, 1000) == WAIT_TIMEOUT)
-        { // it has one second to exit gracefully, then a kill is necessary (the window is being deallocated)
+        SalSetEvent(ICEventTerminate); // icon reader, terminate yourself!
+        // it has one second to exit gracefully, then a kill is necessary (the window is being deallocated); but only a
+        // thread stuck in the shell (ICWorking) is killed that soon: one that just tidies up on a busy computer would
+        // take the lock it holds with it, and the next to need it would wait for ever
+        DWORD ended = SalWaitForSingleObject(IconCacheThread, 1000);
+        if (ended == WAIT_TIMEOUT && !ICWorking)
+            ended = SalWaitForSingleObject(IconCacheThread, 9000);
+        if (ended == WAIT_TIMEOUT)
+        {
             TRACE_E("Terminating Icon Thread");
-            TerminateThread(IconCacheThread, 666);
-            WaitForSingleObject(IconCacheThread, INFINITE); // wait until the thread really ends; sometimes it takes quite a while
+            SalTerminateThread(IconCacheThread, 666);
+            SalWaitForSingleObject(IconCacheThread, INFINITE); // wait until the thread really ends; sometimes it takes quite a while
         }
-        HANDLES(CloseHandle(IconCacheThread));
+        SalCloseThread(IconCacheThread);
     }
 
-    HANDLES(DeleteCriticalSection(&ICSectionUsingThumb));
-    HANDLES(DeleteCriticalSection(&ICSectionUsingIcon));
-    HANDLES(DeleteCriticalSection(&ICSleepSection));
     if (ICEventTerminate != NULL)
-        HANDLES(CloseHandle(ICEventTerminate));
+        SalCloseEvent(ICEventTerminate);
     if (ICEventWork != NULL)
-        HANDLES(CloseHandle(ICEventWork));
+        SalCloseEvent(ICEventWork);
 
     if (IconCache != NULL)
         delete IconCache;
     if (ContextSubmenuNew != NULL)
         delete ContextSubmenuNew;
     if (ExecuteAssocEvent != NULL)
-        HANDLES(CloseHandle(ExecuteAssocEvent));
+        SalCloseEvent(ExecuteAssocEvent);
 }
 
 void CFilesWindow::ClearHistory()
@@ -1582,18 +1448,18 @@ void CFilesWindow::SleepIconCacheThread()
     CALL_STACK_MESSAGE1("CFilesWindow::SleepIconCacheThread()");
     ICSleep = TRUE;          // to interrupt the icon-reading loop (ICSleepSection may not be left at all)
     ICStopWork = TRUE;       // to interrupt the icon-reading loop if ICStopWork has already been processed
-    ResetEvent(ICEventWork); // to interrupt the icon-reading loop if ICStopWork has not been processed yet
+    SalResetEvent(ICEventWork); // to interrupt the icon-reading loop if ICStopWork has not been processed yet
     // wait until the icon reader enters a part where sleep mode is possible
-    HANDLES(EnterCriticalSection(&ICSleepSection));
+    ICSleepSection.Enter();
     ICSleep = ICWorking; // TRUE only if the icon reader is stuck in SHGetFileInfo
-    HANDLES(LeaveCriticalSection(&ICSleepSection));
+    ICSleepSection.Leave();
 }
 
 void CFilesWindow::WakeupIconCacheThread()
 {
     CALL_STACK_MESSAGE_NONE
     ICStopWork = FALSE;    // so that the work is not interrupted right from the start
-    SetEvent(ICEventWork); // switch to work mode without waiting for a response
+    SalSetEvent(ICEventWork); // switch to work mode without waiting for a response
     MSG msg;               // remove any WM_USER_ICONREADING_END that would set IconCacheValid = TRUE
     while (PeekMessageW(&msg, HWindow, WM_USER_ICONREADING_END, WM_USER_ICONREADING_END, PM_REMOVE))
         ;
@@ -1630,9 +1496,9 @@ BOOL CFilesWindow::CanUnloadPlugin(HWND parent, CPluginInterfaceAbstract* plugin
                     UseThumbnails = FALSE;            // prevent an unwanted icon-reader wake-up (WakeupIconCacheThread())
                     if (!CriticalShutdown)
                     {
-                        HANDLES(EnterCriticalSection(&TimeCounterSection));
+                        TimeCounterSection.Enter();
                         int t1 = MyTimeCounter++;
-                        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                        TimeCounterSection.Leave();
                         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1); // ensure the icon cache is refilled (ideally after the plug-in unload/remove)
                     }
                 }
@@ -1849,32 +1715,25 @@ void CFilesWindow::SelectUnselect(BOOL forceIncludeDirs, BOOL select, BOOL showM
         if (mask.PrepareMasks(err))
         {
             int dirsCount = Dirs->Count;
-            int count = dirsCount + Files->Count;
-            int start;
-            if (Dirs->Count > 0 && wcscmp(Dirs->At(0).Name, L"..") == 0)
-                start = 1;
-            else
-                start = 0;
-            int i = includeDirs ? start : Dirs->Count;
-            BOOL changed = FALSE;
-            for (; i < count; i++)
-            {
-                CFileData* d = (i < dirsCount) ? &Dirs->At(i) : &Files->At(i - dirsCount);
-                // wide: d->Name is already the exact wide name (NameW retired,
-                // it was a redundant mirror of the same value). AgreeMasks self-computes the
-                // extension from NULL.
-                if (!showMaskDlg || mask.AgreeMasks(d->Name, NULL)) // in the case of *.* we will not call agree mask
+            // the shared rules (common/PaneSelection.h): from the first directory (or file), the names
+            // the mask accepts - every name for Select All
+            PaneSelectionRows rows = SelectionRows();
+            bool matched = false;
+            const PaneSelectionChange change = PaneSetSelWhere(
+                rows, select != FALSE, includeDirs ? 0 : dirsCount,
+                [&](int i)
                 {
-                    SetSel(select, d);
-                    changed = TRUE;
-                }
-            }
-            if (changed)
+                    const CFileData* d = (i < dirsCount) ? &Dirs->At(i) : &Files->At(i - dirsCount);
+                    return !showMaskDlg || mask.AgreeMasks(d->Name, NULL); // in the case of *.* we will not call agree mask
+                },
+                &matched);
+            SelectedCount += change.delta;
+            if (matched)
             {
                 PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
                 RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
             }
-            else
+            else if (showMaskDlg) // a mask that matched nothing; Select All in an empty folder says nothing
                 gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_NOMATCHESFOUND));
         }
     }
@@ -1904,12 +1763,8 @@ void CFilesWindow::InvertSelection(BOOL forceIncludeDirs)
     int lastIndex = Dirs->Count + Files->Count - 1;
     if (firstIndex <= lastIndex)
     {
-        int i;
-        for (i = firstIndex; i <= lastIndex; i++)
-        {
-            CFileData* item = (i < Dirs->Count) ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
-            SetSel(item->Selected != 1, item);
-        }
+        PaneSelectionRows rows = SelectionRows(); // the shared rules (common/PaneSelection.h)
+        SelectedCount += PaneInvertSel(rows, firstIndex).delta;
         RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
         PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
     }
@@ -2103,40 +1958,18 @@ void CFilesWindow::RestoreGlobalSelection()
                 CFileData* file = isDir ? &Dirs->At(i) : &Files->At(i - Dirs->Count);
                 if (clipboard)
                     isDir = FALSE; // when using the clipboard everything is in Files
-                switch (operation)
-                {
-                case lsoCOPY:
-                {
-                    SetSel(selection->Contains(isDir, file->Name), file);
-                    break;
-                }
-
-                case lsoOR:
-                {
-                    if (selection->Contains(isDir, file->Name))
-                        SetSel(TRUE, file);
-                    break;
-                }
-
-                case lsoDIFF:
-                {
-                    if (file->Selected)
-                        SetSel(!selection->Contains(isDir, file->Name), file);
-                    break;
-                }
-
-                case lsoAND:
-                {
-                    SetSel(file->Selected && selection->Contains(isDir, file->Name), file);
-                    break;
-                }
-
-                default:
+                // common/StoredSelection.h: the four operations, shared with the Qt frontends
+                static const StoredSelectionOperation operations[] = {
+                    StoredSelectionOperation::Replace, StoredSelectionOperation::Add,
+                    StoredSelectionOperation::Remove, StoredSelectionOperation::Intersect};
+                if (operation < lsoCOPY || operation > lsoAND)
                 {
                     TRACE_E("Unknown operation: " << operation);
-                    break;
+                    continue;
                 }
-                }
+                SetSel(StoredSelectionApply(operations[operation - lsoCOPY], file->Selected != FALSE,
+                                            selection->Contains(isDir, file->Name) != FALSE),
+                       file);
             }
             RepaintListBox(DRAWFLAG_DIRTY_ONLY | DRAWFLAG_SKIP_VISTEST);
             PostMessage(HWindow, WM_USER_SELCHANGED, 0, 0);
@@ -2261,9 +2094,9 @@ void CFilesWindow::ShowHideNames(int mode)
         if (mode == 1 || mode == 2)
             HiddenNames.SetCaseSensitive(IsCaseSensitive());
         HiddenNames.Sort();
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         PostMessage(HWindow, WM_USER_REFRESH_DIR, 0, t1);
     }
 }
@@ -2306,9 +2139,7 @@ void CFilesWindow::GotoRoot()
             }
             else
             {
-                root = GetRootPath(GetPathW());
-                if (!root.empty() && root[0] == L'\\')
-                    root.pop_back(); // UNC paths should not end with '\\'
+                root = PathRootTarget(PathFlavor::Windows, GetPathW()); // common/PaneNavigation.h (a share without its '\\')
                 ChangePathToDisk(HWindow, root.c_str());
             }
         }
@@ -2377,7 +2208,7 @@ void CFilesWindow::OpenActiveFolder()
     CALL_STACK_MESSAGE1("CFilesWindow::OpenActiveFolder()");
     if (Is(ptDisk) && CheckPath(TRUE) == ERROR_SUCCESS)
     {
-        UserWorkedOnThisPath = TRUE;
+        UserWorkedOnThisPath.Mark();
         const wchar_t* path = GetPathW();
 
 #ifndef _WIN64
@@ -2452,7 +2283,7 @@ void CFilesWindow::OpenActiveFolder()
              GetPluginFS()->NotEmpty() &&
              GetPluginFS()->IsServiceSupported(FS_SERVICE_OPENACTIVEFOLDER))
     {
-        UserWorkedOnThisPath = TRUE;
+        UserWorkedOnThisPath.Mark();
         GetPluginFS()->OpenActiveFolder(GetPluginFS()->GetPluginFSName(), HWindow);
     }
 }
@@ -2487,47 +2318,16 @@ BOOL CFilesWindow::CommonRefresh(HWND parent, int suggestedTopIndex, const wchar
     if (refreshListBox)
     {
         // find the item that should be selected
+        // common/PaneNavigation.h: the exact requested name among the directories, else among the
+        // files (e.g., when returning from a ZIP archive), else the first matching aside from case
         int suggestedFocusIndex = -1;
-        int suggestedFocusIndexIgnCase = -1;
         if (suggestedFocusName != NULL)
         {
-            // One wide comparison. The wide confirmation that used to be ANDed on
-            // here existed to stop a collided CP_ACP mirror matching the wrong row; with
-            // CFileData::Name wide (P1.3 deleted NameW) there is no narrow mirror to collide, and
-            // EffectiveItemNameW's narrow+wide pair no longer has a second half to reconcile.
-            int i;
-            for (i = 0; i < Dirs->Count; i++)
-            {
-                if (StrICmpW(Dirs->At(i).Name, suggestedFocusName) == 0)
-                {
-                    if (suggestedFocusIndexIgnCase == -1)
-                        suggestedFocusIndexIgnCase = i;
-                    if (wcscmp(Dirs->At(i).Name, suggestedFocusName) == 0)
-                    {
-                        suggestedFocusIndex = i;
-                        break; // found the exact requested name
-                    }
-                }
-            }
-            if (suggestedFocusIndex == -1) // search among files as well (e.g., when returning from a ZIP archive)
-            {
-                for (i = 0; i < Files->Count; i++)
-                {
-                    if (StrICmpW(Files->At(i).Name, suggestedFocusName) == 0)
-                    {
-                        if (suggestedFocusIndexIgnCase == -1)
-                            suggestedFocusIndexIgnCase = i + Dirs->Count;
-                        if (wcscmp(Files->At(i).Name, suggestedFocusName) == 0)
-                        {
-                            suggestedFocusIndex = i + Dirs->Count;
-                            break; // found the exact requested name
-                        }
-                    }
-                }
-            }
-            // if the exact requested name was not found, use the name matching aside from case (if any)
-            if (suggestedFocusIndex == -1)
-                suggestedFocusIndex = suggestedFocusIndexIgnCase;
+            const int dirCount = Dirs->Count;
+            suggestedFocusIndex = PaneFindNamedRow(
+                suggestedFocusName, dirCount + Files->Count,
+                [this, dirCount](int n) { return std::wstring(n < dirCount ? Dirs->At(n).Name : Files->At(n - dirCount).Name); },
+                [](const std::wstring& a, const std::wstring& b) { return StrICmpW(a.c_str(), b.c_str()) == 0; });
         }
 
         //TRACE_I("refresh listbox: begin");

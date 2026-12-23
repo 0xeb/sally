@@ -13,6 +13,7 @@
 */
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "automationplug.h"
 #include "cfgdlg.h"
 #include "directory_list.h"
@@ -659,7 +660,7 @@ void CAutomationConfigDialog::OnBrowseBtnClicked()
         HMENU Menu = nullptr;
         ~PopupScope() { if (Menu) DestroyMenu(Menu); Actions.EndMenu(); }
     } scope{m_actions};
-    const auto menu = scope.Menu = LoadMenuW(g_hLangInst, MAKEINTRESOURCEW(IDM_BROWSE));
+    const auto menu = scope.Menu = SalLoadMenu(g_hLangInst, IDM_BROWSE);
     if (!menu) return;
     const auto popup = GetSubMenu(menu, 0);
     for (const auto command : {ID_BROWSE, ID_SALDIR, ID_ENVVAR})

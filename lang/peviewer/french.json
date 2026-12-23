@@ -1,0 +1,50 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Visualiseur de fichier exécutable", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Impossible d'ouvrir le fichier %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "La création d'un fichier temporaire a échoué.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Une exception s'est produite.\n\nFichier visualisé: %s\n\nSi vous pensez que le fichier visualisé n'est pas corrompu, veuillez ouvrir un ticket sur https://github.com/0xeb/sally/issues et y joindre ce fichier.\nNous reproduirons et réparerons le bogue du visualiseur. Merci de votre coopération!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Affiche des informations sur les fichiers exécutables de type EXE, DLL, etc.", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "Aucune section d'exécutable n'a été sélectionnée dans la configuration du module.\nUtilisez le menu Options > Configuration de module > Visualiseur de fichier exécutable\ndans la feznêtre principale d'Sally pour définir les sections visibles.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Palette de commandes", "translated": true},
+    "IDS_ACTION_ADD": {"text": "&Ajouter", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "&Retirer", "translated": true},
+    "IDS_ACTION_UP": {"text": "Vers le &haut", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "Vers le ba&s", "translated": true},
+    "IDS_ACTION_RESET": {"text": "RA&Z", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Configuration du Visualiseur de fichier exécutable",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Sections disponi&bles:", "translated": true, "rect": [7, 7, 72, 8]},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "&Ajouter ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- &Retirer", "translated": true},
+        "IDC_STATIC_2": {"text": "Sections &visibles:", "translated": true},
+        "IDC_SELECTEDLB": {"text": "", "translated": true},
+        "IDC_UP": {"text": "Vers le &haut", "translated": true},
+        "IDC_DOWN": {"text": "Vers le ba&s", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true},
+        "IDC_RESET": {"text": "RA&Z", "translated": true}
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/lang/LanguageCatalog.h"
 
 #include "ui/IPrompter.h"
 #include "common/unicode/helpers.h"
@@ -18,6 +19,8 @@
 #include "mainwnd.h"
 #include "gui.h"
 #include "shellib.h"
+#include "common/ui/SelectMaskDialog.h"
+#include "common/ui/SizeResultsText.h"
 #include "web_link_url.h"
 
 #include <uxtheme.h>
@@ -751,7 +754,7 @@ CCommonDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             CallEndStopRefresh = FALSE;
 
         // when opening the dialog set the plug-ins' msgbox parent to this dialog (main thread only)
-        if (Modal && MainThreadID == GetCurrentThreadId())
+        if (Modal && MainThreadID == SalGetCurrentThreadId())
         {
             HOldPluginMsgBoxParent = PluginMsgBoxParent;
             PluginMsgBoxParent = HWindow;
@@ -843,27 +846,16 @@ void CSizeResultsDlg::UpdateEstimate()
         if (Sizes->Count != Files)
             TRACE_E("Sizes array is not consistent with number of files.");
 
-        CQuadWord estimated(0, 0);
-        CQuadWord s;
-        int i;
-        for (i = 0; i < Sizes->Count; i++)
-        {
-            s = Sizes->At(i);
-            if (s == CQuadWord(0, 0))
-                continue;
-            estimated += s - ((s - CQuadWord(1, 0)) % CQuadWord(bytesPerCluster, 0)) +
-                         CQuadWord(bytesPerCluster - 1, 0);
-        }
+        // common/ui/SizeResultsText.h, shared with the Qt frontend
+        std::vector<std::uint64_t> sizes;
+        for (int i = 0; i < Sizes->Count; i++)
+            sizes.push_back(Sizes->At(i).Value);
+        CQuadWord estimated;
+        estimated.SetUI64(SizeResultsEstimated(sizes, static_cast<std::uint64_t>(bytesPerCluster)));
 
         SetWindowTextW(GetDlgItem(HWindow, IDC_EST_SIZE), PrintDiskSize(estimated, 1).c_str());
-
-        std::wstring utilizationText = L"0 %";
-        if (estimated != CQuadWord(0, 0))
-        {
-            utilizationText = FormatStrW(L"%-1.4lg %%", 100 * Size.GetDouble() / estimated.GetDouble());
-            PointToLocalDecimalSeparator(utilizationText);
-        }
-        SetWindowTextW(GetDlgItem(HWindow, IDC_EST_UTIL), utilizationText.c_str());
+        SetWindowTextW(GetDlgItem(HWindow, IDC_EST_UTIL),
+                       SizeResultsEstimateUtilizationText(Size.Value, estimated.Value, DecimalSeparator).c_str());
 
         EnableWindow(GetDlgItem(HWindow, IDC_EST_SIZE), TRUE);
         EnableWindow(GetDlgItem(HWindow, IDC_EST_UTIL), TRUE);
@@ -907,20 +899,8 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (Occupied != CQuadWord(-1, -1))
         {
             SetWindowTextW(GetDlgItem(HWindow, IDS_OCCUPIED), PrintDiskSize(Occupied, 1).c_str());
-            std::wstring utilizationText = L"0 %";
-            if (Occupied != CQuadWord(0, 0))
-            {
-                double result = 100 * Size.GetDouble() / Occupied.GetDouble();
-                // patch for a 2GB sparse file where 3.052e+006 % was shown instead of 3051757.83 %
-                // for values above 1000, lg prints exponential form so we use lf
-                // for smaller numbers lg is better because it prints 100 rather than 100.00
-                if (result > 1000)
-                    utilizationText = FormatStrW(L"%-1.2lf %%", result);
-                else
-                    utilizationText = FormatStrW(L"%-1.4lg %%", result);
-                PointToLocalDecimalSeparator(utilizationText);
-            }
-            SetWindowTextW(GetDlgItem(HWindow, IDS_DISKUTILIZATION), utilizationText.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDS_DISKUTILIZATION),
+                           SizeResultsUtilizationText(Size.Value, Occupied.Value, DecimalSeparator).c_str());
         }
         else
         {
@@ -932,13 +912,8 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (Compressed != CQuadWord(-1, -1))
         {
             SetWindowTextW(GetDlgItem(HWindow, IDS_COMPSIZE), PrintDiskSize(Compressed, 1).c_str());
-            std::wstring ratioText = L"100 %";
-            if (Size != CQuadWord(0, 0))
-            {
-                ratioText = FormatStrW(L"%-1.4lg %%", 100 * Compressed.GetDouble() / Size.GetDouble());
-                PointToLocalDecimalSeparator(ratioText);
-            }
-            SetWindowTextW(GetDlgItem(HWindow, IDS_COMPRATIO), ratioText.c_str());
+            SetWindowTextW(GetDlgItem(HWindow, IDS_COMPRATIO),
+                           SizeResultsCompressRatioText(Size.Value, Compressed.Value, DecimalSeparator).c_str());
         }
         else
         {
@@ -971,15 +946,14 @@ CSizeResultsDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SendMessage(hCombo, CB_LIMITTEXT, 11, 0);
 
         int selIndex = -1;
-        DWORD arr[] = {512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, (DWORD)-1};
-        int i;
-        for (i = 0; arr[i] != -1; i++)
+        const std::vector<std::uint32_t>& arr = SizeResultsClusterSizes();
+        for (size_t i = 0; i < arr.size(); i++)
         {
             const std::wstring clusterText = std::to_wstring(arr[i]);
             SendMessageW(hCombo, CB_ADDSTRING, 0,
                          (LPARAM)clusterText.c_str());
             if (clusterSize == arr[i])
-                selIndex = i;
+                selIndex = static_cast<int>(i);
         }
 
         if (selIndex != -1)
@@ -1039,14 +1013,12 @@ void CSelectDialog::Validate(CTransferInfo& ti)
     {
         if (ti.Type == ttDataFromWindow)
         {
-            const std::wstring candidate = GetWindowTextStringW(hWnd);
-            CMaskGroup mask(candidate.c_str());
-            int errorPos;
-            if (!mask.PrepareMasks(errorPos))
+            const SelectMaskCheck check = SelectMaskValidate(GetWindowTextStringW(hWnd));
+            if (!check.valid)
             {
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_INCORRECTSYNTAX));
                 SetFocus(hWnd);
-                SendMessageW(hWnd, CB_SETEDITSEL, 0, MAKELPARAM(errorPos, errorPos + 1));
+                SendMessageW(hWnd, CB_SETEDITSEL, 0, MAKELPARAM(check.errorPos, check.errorPos + 1));
                 ti.ErrorOn(IDE_FILEMASK);
             }
         }
@@ -1279,16 +1251,35 @@ CLanguageSelectorDialog::CLanguageSelectorDialog(HWND hParent, std::wstring& lan
 
 int CLanguageSelectorDialog::Execute()
 {
-    // the dialog comes from sally.exe in whatever language the process prefers at the moment
-    // (at first start: the closest match to the user's Windows languages, else English)
-    const wchar_t* exitButtonLabel = NULL;
-    const int exitButtonLabelLength = LoadStringW(Modul, IDS_SELLANGEXITBUTTON,
-                                                   reinterpret_cast<wchar_t*>(&exitButtonLabel), 0);
-    if (exitButtonLabelLength > 0)
-        ExitButtonLabel.assign(exitButtonLabel, exitButtonLabelLength);
+    // the dialog in the running language; at first start, in the language preselected (the
+    // closest match to the user's Windows languages, else English): from that language's catalog
+    HINSTANCE hTmpLanguage = NULL;
+    if (OpenedFromConfiguration)
+        Modul = HLanguage;
     else
+    {
+        const int index = GetPreferredLanguageIndex(LanguageTag.c_str());
+        std::wstring langDirectory;
+        if (index >= 0 && index < (int)Items.size() && BuildModuleRelativePathW(HInstance, L"lang", langDirectory))
+        {
+            const auto* builtin = sally::languages::FindByLangId(Items[index].LanguageID);
+            const wchar_t* persisted = builtin ? builtin->PersistedName : L"english.slg";
+            std::wstring path = langDirectory;
+            SalPathAppendW(path, SalLanguageFileName(langDirectory, persisted).c_str());
+            hTmpLanguage = gModuleLoader->Load(path.c_str());
+        }
+        if (hTmpLanguage != NULL)
+            Modul = hTmpLanguage;
+    }
+    if (!gModuleLoader->LoadStringResource(Modul, IDS_SELLANGEXITBUTTON, ExitButtonLabel))
         ExitButtonLabel = L"Exit";
-    return (int)CCommonDialog::Execute();
+    int ret = (int)CCommonDialog::Execute();
+    if (hTmpLanguage != NULL)
+    {
+        Modul = NULL;
+        gModuleLoader->Free(hTmpLanguage);
+    }
+    return ret;
 }
 
 void CLanguageSelectorDialog::FillControls()
@@ -1362,7 +1353,10 @@ int CLanguageSelectorDialog::GetPreferredLanguageIndex(const wchar_t* selectLang
     int englishIndex = 0;
     for (int i = 0; i < (int)Items.size(); i++)
     {
-        if (selectLanguageTag != NULL && _wcsicmp(Items[i].Tag.c_str(), selectLanguageTag) == 0)
+        const auto* builtin = sally::languages::FindByLangId(Items[i].LanguageID);
+        if (selectLanguageTag != NULL &&
+            (_wcsicmp(Items[i].Tag.c_str(), selectLanguageTag) == 0 ||
+             (builtin && SalSameLanguage(builtin->PersistedName, selectLanguageTag))))
             return i;
         if (Items[i].LanguageID == sally::languages::kEnglishLangId)
             englishIndex = i;

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 //
 // ****************************************************************************
@@ -182,7 +183,7 @@ void CPluginFSInterface::Event(int event, DWORD param)
         DWORD paramLimit = 4; // maximum one second waiting for the connection (we wait to see whether the worker will try to hand over the connection)
         DWORD ti;
         if (ControlConnection != NULL &&
-            ControlConnection->GetIsSocketConnectedLastCallTime(&ti) && GetTickCount() - ti < 5000)
+            ControlConnection->GetIsSocketConnectedLastCallTime(&ti) && SalGetTickCount() - ti < 5000)
         {
             paramLimit = 24; // maximum five seconds waiting for the connection (we know the worker is trying to hand it over)
         }
@@ -244,12 +245,12 @@ void CPluginFSInterface::ReleaseObject(HWND parent)
         }
 
         // if the closed FS is in a panel, LeftPanelCtrlCon or RightPanelCtrlCon needs to be cleared
-        HANDLES(EnterCriticalSection(&PanelCtrlConSect));
+        PanelCtrlConSect.Enter();
         if (LeftPanelCtrlCon == ControlConnection)
             LeftPanelCtrlCon = NULL;
         if (RightPanelCtrlCon == ControlConnection)
             RightPanelCtrlCon = NULL;
-        HANDLES(LeaveCriticalSection(&PanelCtrlConSect));
+        PanelCtrlConSect.Leave();
 
         DeleteSocket(ControlConnection);
         ControlConnection = NULL;
@@ -980,7 +981,7 @@ void CPluginFSInterface::SendUserFTPCommand(HWND parent)
                             std::wstring newUserPartText;
                             if (BuildUserPartText(newUserPartText, newPath.c_str()))
                             {
-                                ChangePathOnlyGetCurPathTime = GetTickCount(); // optimize ChangePath() called right after obtaining the working path
+                                ChangePathOnlyGetCurPathTime = SalGetTickCount(); // optimize ChangePath() called right after obtaining the working path
                                 struct OwnPathChange
                                 {
                                     decltype(CommandPathAdmission)& Admission;
@@ -1065,7 +1066,7 @@ void CPluginFSInterface::ContextMenu(const wchar_t* fsName, HWND parent, int men
     if (type == fscmPathInPanel || type == fscmPanel || // menus for the current path and for the panel are identical
         type == fscmItemsInPanel)                       // the item menu will contain commands for items
     {
-        HMENU main = LoadMenuW(HLanguage, MAKEINTRESOURCEW(IDM_ACTPATHCONTEXTMENU));
+        HMENU main = SalLoadMenu(HLanguage, IDM_ACTPATHCONTEXTMENU);
         if (main != NULL)
         {
             HMENU subMenu;
@@ -1349,8 +1350,8 @@ void CSimpleListPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAb
                         SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_LINENUMCOLUMNDESC).c_str());
 
     CColumn column;
-    lstrcpynW(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_RAWLISTCOLUMN).c_str(), COLUMN_NAME_MAX);
-    lstrcpynW(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_RAWLISTCOLUMNDESC).c_str(), COLUMN_DESCRIPTION_MAX);
+    SalStrCopyN(column.Name, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_RAWLISTCOLUMN).c_str(), COLUMN_NAME_MAX);
+    SalStrCopyN(column.Description, SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_RAWLISTCOLUMNDESC).c_str(), COLUMN_DESCRIPTION_MAX);
     column.GetText = GetRowText;
     column.SupportSorting = 0;
     column.LeftAlignment = 1;
@@ -1990,8 +1991,8 @@ void CFTPListingPluginDataInterface::GetLastWriteDateAndTime(const CFileData& fi
         {
             FILETIME ft;
             SYSTEMTIME st;
-            FileTimeToLocalFileTime(&file.LastWrite, &ft);
-            FileTimeToSystemTime(&ft, &st);
+            SalFileTimeToLocalFileTime(&file.LastWrite, &ft);
+            SalFileTimeToSystemTime(&ft, &st);
             date->Year = st.wYear;
             date->Month = (BYTE)st.wMonth;
             date->Day = (BYTE)st.wDay;

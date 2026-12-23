@@ -255,18 +255,18 @@ bool FormatFileTimestamp(const FILETIME& utc, std::wstring& text)
 {
     FILETIME local;
     SYSTEMTIME system;
-    if (!FileTimeToLocalFileTime(&utc, &local) || !FileTimeToSystemTime(&local, &system))
+    if (!SalFileTimeToLocalFileTime(&utc, &local) || !SalFileTimeToSystemTime(&local, &system))
         return false;
 
-    const int dateLength = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, &system, NULL, NULL, 0);
-    const int timeLength = GetTimeFormatW(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &system, NULL, NULL, 0);
+    const int dateLength = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &system, NULL, NULL, 0);
+    const int timeLength = SalGetTimeFormat(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &system, NULL, NULL, 0);
     if (dateLength <= 0 || timeLength <= 0)
         return false;
 
     std::wstring date(static_cast<size_t>(dateLength), L'\0');
     std::wstring clock(static_cast<size_t>(timeLength), L'\0');
-    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, &system, NULL, date.data(), dateLength) <= 0 ||
-        GetTimeFormatW(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &system, NULL, clock.data(), timeLength) <= 0)
+    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_LONGDATE, &system, NULL, date.data(), dateLength) <= 0 ||
+        SalGetTimeFormat(LOCALE_USER_DEFAULT, LOCALE_NOUSEROVERRIDE, &system, NULL, clock.data(), timeLength) <= 0)
         return false;
     date.resize(static_cast<size_t>(dateLength - 1));
     clock.resize(static_cast<size_t>(timeLength - 1));
@@ -278,7 +278,7 @@ void AppendCommonFileInfo(HWND edit, const std::wstring& fileName)
 {
     AppendFileInfoText(edit, fileName + L"\r\n\r\n");
 
-    HANDLE file = CreateFileW(fileName.c_str(), GENERIC_READ,
+    HANDLE file = gFileSystem->CreateFile(fileName.c_str(), GENERIC_READ,
                               FILE_SHARE_READ | FILE_SHARE_WRITE,
                               NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE)
@@ -286,10 +286,10 @@ void AppendCommonFileInfo(HWND edit, const std::wstring& fileName)
 
     FILETIME fileTime = {};
     CQuadWord fileSize(0, 0);
-    GetFileTime(file, NULL, NULL, &fileTime);
+    gFileSystem->GetHandleFileTime(file, NULL, NULL, &fileTime);
     DWORD err;
     const BOOL haveSize = SalGeneral->SalGetFileSize(file, fileSize, err);
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 
     std::wstring timestamp;
     if (FormatFileTimestamp(fileTime, timestamp))
@@ -390,7 +390,7 @@ BOOL CParserInterfaceDBF::GetFieldInfo(DWORD index, CFieldInfo* info)
     if (info->Name == NULL)
         info->NameMax = (int)strlen((char*)field->name) + 1;
     else
-        lstrcpynA(info->Name, (char*)field->name, info->NameMax);
+        SalStrCopyN(info->Name, (char*)field->name, info->NameMax);
     if (field->type == DBF_FTYPE_NUM ||
         field->type == DBF_FTYPE_DATE ||
         field->type == DBF_FTYPE_FLOAT ||
@@ -523,7 +523,7 @@ char* Int64ToCurrency(char* buffer, __int64 number)
     char DecimalSeparator[1] = {'.'};
 
     _i64toa(number, buffer, 10);
-    int l = lstrlenA(buffer);
+    int l = SalStrLen(buffer);
     if (l > 4)
     {
         char* s = buffer + l - 4;
@@ -597,15 +597,15 @@ CParserInterfaceDBF::GetCellText(DWORD index, size_t* textLen)
         size_t buffLen = 0;
         SYSTEMTIME st;
         ZeroMemory(&st, sizeof(st));
-        lstrcpynA(Buffer, text, 5);
+        SalStrCopyN(Buffer, text, 5);
         st.wYear = atoi(Buffer);
-        lstrcpynA(Buffer, text + 4, 3);
+        SalStrCopyN(Buffer, text + 4, 3);
         st.wMonth = atoi(Buffer);
-        lstrcpynA(Buffer, text + 6, 3);
+        SalStrCopyN(Buffer, text + 6, 3);
         st.wDay = atoi(Buffer);
         if (st.wYear != 0 && st.wMonth != 0 && st.wDay != 0)
         {
-            buffLen = GetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, Buffer, 99);
+            buffLen = SalGetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, Buffer, 99);
             if (buffLen == 0)
             {
                 sprintf(Buffer, "%u.%u.%u", st.wDay, st.wMonth, st.wYear);
@@ -638,7 +638,7 @@ CParserInterfaceDBF::GetCellText(DWORD index, size_t* textLen)
             if (Win32EncodeAcpLossy(LangStr(value == sally::dbviewer::LogicalCellValue::True ? IDS_TRUE : IDS_FALSE),
                                     encoded)
                     .Succeeded())
-                lstrcpynA(Buffer, encoded.c_str(), (int)sizeof(Buffer));
+                SalStrCopyN(Buffer, encoded.c_str(), (int)sizeof(Buffer));
         }
         *textLen = strlen(Buffer);
         return Buffer;
@@ -1084,7 +1084,7 @@ BOOL CParserInterfaceCSV::GetFieldInfo(DWORD index, CFieldInfo* info)
         if (info->Name == NULL)
             info->NameMax = (int)strlen(colName.s) + 1;
         else
-            lstrcpynA(info->Name, colName.s, info->NameMax);
+            SalStrCopyN(info->Name, colName.s, info->NameMax);
     }
     else
     {

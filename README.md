@@ -11,10 +11,10 @@
 [![Stars](https://img.shields.io/github/stars/0xeb/sally?style=social)](https://github.com/0xeb/sally)
 [![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](LICENSE)
 
-Sally is a fast, keyboard-first dual-panel file manager for Windows power users. It keeps the classic [Open Salamander](https://github.com/OpenSalamander/salamander) workflow alive and moves it forward for current machines: tabs in both panels, Folder Tree tabs and linked navigation, Unicode and long paths, dark mode, Windows Terminal integration, native ARM64, modern viewing, active plugin packaging, Wine compatibility, built-in languages, and a real release pipeline.
+Sally is a fast, keyboard-first dual-panel file manager for Windows, Linux and macOS. It keeps the classic [Open Salamander](https://github.com/OpenSalamander/salamander) workflow alive and moves it forward for current machines: tabs in both panels, Folder Tree tabs and linked navigation, Unicode and long paths, dark mode, Windows Terminal integration, native ARM64, modern viewing, active plugin packaging, native Linux and macOS builds, built-in languages, and a real release pipeline.
 
 <p align="center">
-  <a href="https://github.com/0xeb/sally/releases/latest"><img alt="Download Sally" src="https://img.shields.io/badge/Download-Sally_for_Windows-1e6fd9?style=for-the-badge"></a>
+  <a href="https://github.com/0xeb/sally/releases/latest"><img alt="Download Sally" src="https://img.shields.io/badge/Download-Sally-1e6fd9?style=for-the-badge"></a>
   <a href="https://paypal.me/EliasBachaalany"><img alt="Donate with PayPal" src="https://img.shields.io/badge/Donate-PayPal-0070e0?style=for-the-badge&logo=paypal&logoColor=white"></a>
   <a href="https://buymeacoffee.com/0xeb"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
   <a href="https://github.com/0xeb/sally"><img alt="Star Sally on GitHub" src="https://img.shields.io/github/stars/0xeb/sally?style=for-the-badge&logo=github&label=Star&color=24292f"></a>
@@ -214,11 +214,11 @@ Current Sally builds package a broad first-party plugin set instead of leaving u
 
 Sally is not a one-off binary drop. The release machinery is part of the product.
 
-- Runtime zips for x64, x86, and ARM64, including Windows on ARM.
+- Runtime zips for Windows (x64, x86 and ARM64, including Windows on ARM), Linux (x64 and ARM64) and macOS (Apple silicon), from one release workflow.
 - Separate debug-symbol zips for crash dump investigation.
 - Integrated GitHub release checks over HTTPS, with the update window in `utils\salupdate.exe`;
   use Help > Check For New Versions or the configurable automatic schedule.
-- [Wine compatibility work](#running-on-linux-with-wine) makes Sally run under Wine (10.0 and newer) by avoiding hard dependency on `imageres.dll` and falling back to `shell32.dll` resources where needed.
+- [Native Linux and macOS builds](#linux-and-macos) share one core with Windows: file operations, panels, Find, viewers, configuration, plugin hosting and commands.
 - Modern CMake build covers Sally, bundled plugins, trace server, shell extension, helper tools, every UI language, and release population.
 - Clang-CL/xwin toolchains support Windows x64 and ARM64 cross-compilation with the MSVC ABI.
 
@@ -228,10 +228,10 @@ Sally ships 11 maintained UI languages across supported release packages:
 
 Chinese (Simplified), Czech, Dutch, French, German, Hungarian, Korean, Romanian, Russian, Slovak, and Spanish.
 
-Every language is built into `sally.exe` and the plugins, so there are no
-language packs to download or keep in sync. Translations live next to the English
-resources as ordinary `.rc` files, and fixes are welcome as issues or pull requests
-(see [Translations](#translations)).
+Every UI text, dialog and menu lives in one language catalog per module:
+`lang/<module>/english.json` defines them, and `lang/<module>/<language>.json`
+holds each translation. Native Sally and the Qt frontend read the same files.
+Translation updates are welcome as pull requests.
 
 ## Downloads
 
@@ -256,25 +256,27 @@ salupdate.exe "%USERPROFILE%\Downloads\Sally-v1.0.51-x64.zip"
 
 Replace the filename with your downloaded release and follow the prompts.
 
-## Running on Linux with Wine
+## Linux and macOS
 
-Sally is a native Windows application, but it runs well under
-[Wine](https://www.winehq.org/) on Linux — no Windows and no virtual machine
-required. The screenshot below shows Sally 1.0.22 on Ubuntu 24.04 (x64) under Wine;
-it is an earlier-release compatibility illustration.
+Sally runs natively on Linux (x64 and ARM64) and on Macs with Apple silicon. It is the same
+Sally: one core, shared with Windows, drives the dual panels and tabs, the keyboard workflow,
+Find, the viewers, configuration and the Command Palette, and the archive plugins open ZIP,
+7-Zip, RAR, TAR, ARJ, LHA, ISO, CHM and more. On a Mac, Sally keeps the Ctrl shortcuts you
+know from Windows and Linux and works with Finder.
 
-<p align="center">
-  <img src="doc/images/sally-wine.png" alt="Earlier Sally 1.0.22 release running under Wine on an Ubuntu/GNOME x64 desktop" width="900">
-</p>
-
-Grab an x64 runtime zip from the [Releases](https://github.com/0xeb/sally/releases)
-page and launch it with `wine sally.exe`. Sally needs no .NET or Wine Mono/Gecko.
-See [Linux and Wine](https://get-sally.app/download/#wine) on the website and the [Wine guide](doc/WINE.md) for install steps, a download/run walkthrough,
-a launcher wrapper, and troubleshooting.
+For the foreseeable future Sally is released in two lines, side by side: **Sally**, the native
+Windows release, and **Sally Qt**, for Linux, macOS and Windows. Sally Qt
+is in alpha and a work in progress: on Linux and macOS, plugins built on Windows services (FTP,
+Registry Editor, Undelete, Network, the image and media viewers and others) are not there yet. Download the
+`sally-qt-linux-*` or `sally-qt-macos-arm64` zip from the
+[Releases](https://github.com/0xeb/sally/releases) page; on Linux, unzip it and run
+`./sally-qt`, on macOS move `Sally.app` to Applications. See
+[Linux and macOS](https://get-sally.app/download/#linux-macos) on the website for details,
+and please [report what you find](https://github.com/0xeb/sally/issues).
 
 ## Support Sally
 
-Sally is free, with no ads, no telemetry and no paid edition. If it saves you time, a donation pays for the next fix, and a star helps a small Windows project get found.
+Sally is free, with no ads, no telemetry and no paid edition. If it saves you time, a donation pays for the next fix, and a star helps a small independent project get found.
 
 An optional supporter key acknowledges your contribution locally. Import or paste it through **Help → Support Sally → Enter supporter key**; verification works offline. Your name and support dates are available in About, with an optional title-bar acknowledgement. Automatic updates are included with active support. File management, plugins and manual updates remain free when the support term ends. See [Support Sally](https://get-sally.app/support-sally/) for contribution and key-delivery details.
 
@@ -309,27 +311,14 @@ cmake --build build --config RelWithDebInfo --target populate
 
 Output: `build/out/sally/<Config>_<Arch>/`
 
-When you run Sally from `build/out`, rebuild and repopulate that exact configuration first. For example, use `cmake --build build --config Release --target populate` before launching `build/out/sally/Release_x64/` so the plugin DLLs stay in sync.
+When you run Sally from `build/out`, rebuild and repopulate that exact configuration first. For example, use `cmake --build build --config Release --target populate` before launching `build/out/sally/Release_x64/` so plugin DLLs and the `lang/*.json` language catalogs stay in sync.
 
 ## Contributing
 
 Contributions are welcome. See the [Developer Guide](doc/DEV.md) for repository structure, build targets, and internals.
 
-### Translations
-
-Sally's languages are in `src/lang/<tag>/lang.rc` (for example `src/lang/de-DE/lang.rc`),
-and each translated plugin has its own in `src/plugins/<plugin>/lang/<tag>/lang.rc`. The
-English originals are the `lang.rc` files one level up.
-
-- To fix a translation, edit the text in the translated `lang.rc` and open a pull request.
-  If a longer text needs more room, adjust the size or position of the affected controls,
-  but keep every resource ID, style and the order of controls identical to the English file.
-- To report a wrong or missing translation instead, open an issue that names the language
-  and the dialog, menu or message.
-- To add a language, create a `<tag>/lang.rc` for Sally and every translated plugin, add its
-  line to each module's `languages.rc`, and add an entry to `src/common/BuiltinLanguages.h`.
-
-The [Developer Guide](doc/DEV.md#translations) has the details.
+If you want to help with UI translations, edit the relevant
+`lang/<module>/<language>.json` catalogs and open a pull request.
 
 Spotted a mistake in the [manual](https://get-sally.app/manual/)? Open an issue with the
 page address and the correction.

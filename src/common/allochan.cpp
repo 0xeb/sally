@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalStr.h"
+#include "common/SalThread.h"
+#include "common/SalTime.h"
+#include "common/IProcess.h"
 
 #include <windows.h>
 #include <ostream>
@@ -87,22 +91,22 @@ wchar_t __AllocHandlerWarningAbort[200] = L"Do you really want to terminate this
 void SetAllocHandlerMessage(const wchar_t* message, const wchar_t* title, const wchar_t* warningIgnore, const wchar_t* warningAbort)
 {
     if (message != NULL)
-        lstrcpynW(__AllocHandlerMessage, message, 500);
+        SalStrCopyN(__AllocHandlerMessage, message, 500);
     if (title != NULL)
-        lstrcpynW(__AllocHandlerTitle, title, 200);
+        SalStrCopyN(__AllocHandlerTitle, title, 200);
     if (warningIgnore != NULL)
-        lstrcpynW(__AllocHandlerWarningIgnore, warningIgnore, 500);
+        SalStrCopyN(__AllocHandlerWarningIgnore, warningIgnore, 500);
     if (warningAbort != NULL)
-        lstrcpynW(__AllocHandlerWarningAbort, warningAbort, 200);
+        SalStrCopyN(__AllocHandlerWarningAbort, warningAbort, 200);
 }
 
 int C__AllocHandlerInit::AltapNewHandler(size_t size)
 {
     TRACE_ET(L"AltapNewHandler: not enough memory to allocate " << size << L" bytes!");
     int ret = 1;
-    int ti = GetTickCount();
+    int ti = SalGetTickCount();
     EnterCriticalSection(&__AllocHandlerInit.CriticalSection);
-    if (GetTickCount() - ti <= 500) // show message-box only if we haven't just forced the user to solve the same problem in another thread
+    if (SalGetTickCount() - ti <= 500) // show message-box only if we haven't just forced the user to solve the same problem in another thread
     {
         wchar_t buf[550];
         _snwprintf_s(buf, _countof(buf) - 1, __AllocHandlerMessage, size);
@@ -113,7 +117,7 @@ int C__AllocHandlerInit::AltapNewHandler(size_t size)
             if (res == 0)
             {
                 TRACE_ET(L"AltapNewHandler: unable to open message-box!");
-                Sleep(1000); // let the machine rest and try to show msgbox again
+                SalSleep(1000); // let the machine rest and try to show msgbox again
             }
         } while (res == 0);
         if (res == IDABORT) // terminate
@@ -124,11 +128,11 @@ int C__AllocHandlerInit::AltapNewHandler(size_t size)
                 if (res == 0)
                 {
                     TRACE_ET(L"AltapNewHandler: unable to open message-box with abort-warning!");
-                    Sleep(1000); // let the machine rest and try to show msgbox again
+                    SalSleep(1000); // let the machine rest and try to show msgbox again
                 }
             } while (res == 0);
             if (res == IDYES)
-                TerminateProcess(GetCurrentProcess(), 777); // harder exit (ExitProcess still calls something)
+                gProcess->TerminateCurrentProcess(777); // harder exit (ExitProcess still calls something)
         }
         else
         {
@@ -140,7 +144,7 @@ int C__AllocHandlerInit::AltapNewHandler(size_t size)
                     if (res == 0)
                     {
                         TRACE_ET(L"AltapNewHandler: unable to open message-box with ignore-warning!");
-                        Sleep(1000); // let the machine rest and try to show msgbox again
+                        SalSleep(1000); // let the machine rest and try to show msgbox again
                     }
                 } while (res == 0);
                 if (res == IDYES)

@@ -1,0 +1,37 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "Over de plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Blader en extraheer FAT 12, 16, en 32 schijf kopieën.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Fout bij het openen van bestand \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Fout bij het lezen van bestand \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Fout bij het ontleden van bestand \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {
+      "text": "De bootsector is beschadigd of dit bestand is geen geldig FAT 12, 16, of 32 kopiebestand.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_DIR": {
+      "text": "Fout bij het lezen van directory naar bestand \"%s\".\n%s\nSector: %d, Offset: 0x%s\n\nBestand is geen geldig FAT 12, 16, of 32 kopiebestand.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "Fout bij het lezen van bestand naar bestand \"%s\".\n%s\nCluster: %d\n\nBestand is geen geldig FAT 12, 16, of 32 kopiebestand.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Fout bij het schrijven naar bestand", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "Het bestand \"%s\" lijkt een kopiebestand te zijn van een gehele harde schijf.\nZulke kopiebestanden worden niet ondersteund door de UnFAT plugin.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "Uitpakken van FAT kopiebestand - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "uitpakken van: %s", "translated": true}
+  }
+}

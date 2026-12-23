@@ -15,9 +15,8 @@
 #endif //APSTUDIO_INVOKED
 
 //
-// VERSIONINFO template for sally.exe and the plugins (SPL); each module defines its
-// VERSINFO_xxx values in its own versinfo.rh2. The translations are not separate files: every
-// language is compiled into the module itself.
+// the VERSIONINFO template of Sally and its plugins: each module defines the
+// VERSINFO_xxx values in its versinfo.rh2 (the language texts are in lang/*.json)
 // VarFileInfo\Translation is shown in the file properties on the Details page as "Language".
 //
 

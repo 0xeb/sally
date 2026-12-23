@@ -23,7 +23,7 @@
 #include "common.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "extract.h"
 #include "inflate.h"
 #include "explode.h"
@@ -35,7 +35,7 @@
 #include "dialogs.h"
 
 CZipUnpack::CZipUnpack(const wchar_t* zipName, const char* zipRoot, CSalamanderForOperationsAbstract* salamander,
-                       std::vector<std::wstring>* archiveVolumes) : CZipCommon(zipName, zipRoot, salamander, archiveVolumes), Passwords(8)
+                       std::vector<std::wstring>* archiveVolumes) : CZipCommon(zipName, zipRoot, salamander, archiveVolumes)
 {
     CALL_STACK_MESSAGE3("CZipUnpack::CZipUnpack(%ls, %s, )", zipName, zipRoot);
     Heap = HeapCreate(HEAP_NO_SERIALIZE, INITIAL_HEAP_SIZE, MAXIMUM_HEAP_SIZE);
@@ -311,7 +311,7 @@ int CZipUnpack::FindFile(const char* name, CFileInfo* fileInfo, int nItem)
             if (tempNameLenSigned < 0)
                 continue;
             unsigned int tempNameLen = (unsigned)tempNameLenSigned;
-            unsigned int nameLen = lstrlenA(name);
+            unsigned int nameLen = SalStrLen(name);
 
             if (tempNameLen == nameLen)
             {
@@ -442,7 +442,7 @@ int CZipUnpack::MatchFilesToMask(TIndirectArray2<std::string>& maskArray)
                     errorID = IDS_LOWMEM;
                     break;
                 }
-                lstrcpyA(fileInfo->Name, tempName);
+                SalStrCopy(fileInfo->Name, tempName);
                 if (!ExtrFiles->Add(fileInfo))
                 {
                     delete fileInfo;
@@ -1202,7 +1202,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                     } while (retry);
                     if (!errorID)
                     {
-                        SetFileAttributesW(outputPath.c_str(), fileInfo->FileAttr & FILE_ATTTRIBUTE_MASK);
+                        gFileSystem->SetFileAttributes(outputPath.c_str(), fileInfo->FileAttr & FILE_ATTTRIBUTE_MASK);
                         if (success)
                         {
                             *success = TRUE;
@@ -1292,10 +1292,10 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                     {
                                         // try the cached passwords
                                         int i;
-                                        for (i = 0; i < Passwords.Count; i++)
+                                        for (i = 0; i < static_cast<int>(Passwords.size()); i++)
                                         {
                                             if (SalamanderCrypt->AESInit(&AESContext, aesExtraField.Strength,
-                                                                         Passwords[i], strlen(Passwords[i]),
+                                                                         Passwords[i].c_str(), Passwords[i].size(),
                                                                          salt, &pwdVer) == SAL_AES_ERR_GOOD_RETURN)
                                             {
                                                 if (memcmp(&pwdVer, &pwdVerFile, sizeof(pwdVerFile)) == 0)
@@ -1330,7 +1330,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                                     case SAL_AES_ERR_GOOD_RETURN:
                                                         if (memcmp(&pwdVer, &pwdVerFile, sizeof(pwdVerFile)) == 0)
                                                         {
-                                                            Passwords.Add(_strdup(pwd));
+                                                            Passwords.emplace_back(pwd);
                                                             fileInfo->DataOffset +=
                                                                 SAL_AES_SALT_LENGTH(aesExtraField.Strength) + sizeof(pwdVer);
                                                             Encrypted = true;
@@ -1388,8 +1388,8 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                     check = fileInfo->Flag & GPF_DATADESCR ? localHeader->Time >> 8 : fileInfo->Crc >> 24;
                                     bool bFound = false;
                                     int i;
-                                    for (i = 0; i < Passwords.Count; i++)
-                                        if (!InitKeys(Passwords[i], header, check, Keys))
+                                    for (i = 0; i < static_cast<int>(Passwords.size()); i++)
+                                        if (!InitKeys(Passwords[i].c_str(), header, check, Keys))
                                         {
                                             fileInfo->DataOffset += ENCRYPT_HEADER_SIZE;
                                             Encrypted = bFound = true;
@@ -1410,7 +1410,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                                 }
                                                 else
                                                 {
-                                                    Passwords.Add(_strdup(pwd));
+                                                    Passwords.emplace_back(pwd);
                                                     fileInfo->DataOffset += ENCRYPT_HEADER_SIZE;
                                                     Encrypted = true;
                                                 }
@@ -1526,13 +1526,13 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                         break;
                                     }
                                 }
-                                SetFileTime(OutputFile->File, &fileInfo->LastWrite,
+                                gFileSystem->SetHandleFileTime(OutputFile->File, &fileInfo->LastWrite,
                                             NULL, &fileInfo->LastWrite);
                                 CloseCFile(OutputFile);
                                 if (result || UserBreak)
-                                    DeleteFileW(outputPath.c_str());
+                                    gFileSystem->DeleteFile(outputPath.c_str());
                                 else
-                                    SetFileAttributesW(outputPath.c_str(), fileInfo->FileAttr & FILE_ATTTRIBUTE_MASK);
+                                    gFileSystem->SetFileAttributes(outputPath.c_str(), fileInfo->FileAttr & FILE_ATTTRIBUTE_MASK);
                             }
                             else
                                 remain = fileInfo->Size - ExtractedBytes;
@@ -1556,7 +1556,7 @@ int CZipUnpack::ExtractSingleFile(const wchar_t* targetDir, CFileInfo* fileInfo,
                                         if (!Test)
                                         {
                                             SalamanderGeneral->ClearReadOnlyAttr(outputPath.c_str());
-                                            DeleteFileW(outputPath.c_str());
+                                            gFileSystem->DeleteFile(outputPath.c_str());
                                         }
                                     }
                                     else
@@ -1849,7 +1849,7 @@ int CZipUnpack::SafeCreateCFile(CFile** file, const wchar_t* fileName, const wch
             }
             lastError = GetLastError();
             if ((*file)->File != INVALID_HANDLE_VALUE)
-                CloseHandle((*file)->File);
+                gFileSystem->CloseFileHandle((*file)->File);
             result = ProcessError(errorID, lastError, fileName, flags | flagsNoRetry, skipAll);
             if (result != ERR_RETRY)
             {

@@ -1,0 +1,32 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_FILECORRUPT": {"id": 1, "text": "Invalid LZH file or unknown file format."},
+    "IDS_CHECKSUMERROR": {"id": 2, "text": "Header checksum error.\nThe archive is corrupt - not all files can be listed."},
+    "IDS_LOWMEM": {"id": 3, "text": "Out of memory."},
+    "IDS_WRITEERROR": {"id": 4, "text": "Write error"},
+    "IDS_PLUGINNAME": {"id": 5, "text": "UnLHA"},
+    "IDS_OPENERROR": {"id": 6, "text": "Error opening the archive."},
+    "IDS_LIST": {"id": 7, "text": "Unable to add archive entry to the files list."},
+    "IDS_SYMLINK": {"id": 8, "text": "The archive contains one or more UNIX symbolic links, which won't be displayed."},
+    "IDS_UNPACKERROR": {"id": 10, "text": "Cannot unpack the file."},
+    "IDS_CRCERROR": {"id": 11, "text": "Error in compressed data. CRC doesn't match."},
+    "IDS_READERROR": {"id": 12, "text": "Error reading the archive."},
+    "IDS_EXTRPROGTITLE": {"id": 13, "text": "Unpacking LHA Archive - %s"},
+    "IDS_PREPAREDATA": {"id": 14, "text": "preparing data and creating directories..."},
+    "IDS_UNPACKING": {"id": 15, "text": "unpacking: "},
+    "IDS_EXTRACTFILES": {"id": 16, "text": "unpacking..."},
+    "IDS_TOOLONGNAME": {"id": 17, "text": "Can't finish operation because of too long path name."},
+    "IDS_TOOLONGMASK": {"id": 18, "text": "Can't finish operation because of too long mask."},
+    "IDS_METHOD": {"id": 19, "text": "Unknown compression method. The file cannot be unpacked."},
+    "IDS_METHOD2": {"id": 20, "text": "unknown method skipped..."},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 21, "text": "Browse and extract LHA archives."},
+    "IDS_ABOUT": {"id": 22, "text": "About Plugin"}
+  }
+}

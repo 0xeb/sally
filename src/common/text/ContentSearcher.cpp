@@ -1,17 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// ContentSearcher — see ContentSearcher.h. UI-free by construction: this TU must
-// keep compiling without precomp.h so tests can build it directly.
-
 #ifdef SALLY_CONTENT_SEARCHER_STANDALONE
+#ifndef NOMINMAX
 #define NOMINMAX
-#include <windows.h>
+#endif
+#include "common/SalWinTypes.h"
 #else
 #include "precomp.h"
 #endif
 
 #include "common/text/ContentSearcher.h"
+#include "common/SalCodePage.h"
+#include "common/SalText.h"
 
 #include <vector>
 
@@ -20,12 +21,10 @@ namespace sally::text
 namespace
 {
 
-// Decode a content window to wide text, keeping a raw byte offset per wide
-// character so a match can be reported at the offset Find and the viewer need.
 struct DecodedWindow
 {
     std::wstring text;
-    std::vector<std::int64_t> rawOffsets; // one per wchar_t in 'text'
+    std::vector<std::int64_t> rawOffsets;
 };
 
 DecodedWindow DecodeUtf16(const std::uint8_t* data, std::size_t size,
@@ -59,20 +58,14 @@ DecodedWindow DecodeUtf8(const std::uint8_t* data, std::size_t size,
         else if (lead >= 0xC0)
             length = 2;
         if (i + length > size)
-            break; // incomplete sequence at the window edge
+            break;
 
-        // MultiByteToWideChar one sequence at a time keeps the offset mapping
-        // exact, which a bulk conversion would lose. Sequences are 1-4 bytes,
-        // so this is not a hot-loop concern next to the file I/O.
         wchar_t decoded[2] = {};
-        const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+        const int n = SalMultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
                                          (const char*)(data + i), (int)length,
                                          decoded, 2);
         if (n <= 0)
         {
-            // Detection samples only the beginning of a file. Preserve access
-            // to valid text after a later malformed byte and resynchronize at
-            // the next byte, just as a replacement decoder would.
             out.text.push_back(L'\xFFFD');
             out.rawOffsets.push_back(baseOffset + (std::int64_t)i);
             ++i;
@@ -81,8 +74,6 @@ DecodedWindow DecodeUtf8(const std::uint8_t* data, std::size_t size,
         for (int k = 0; k < n; k++)
         {
             out.text.push_back(decoded[k]);
-            // Both halves of a surrogate pair map to the start of the sequence
-            // that produced them: that is the offset a caller can seek to.
             out.rawOffsets.push_back(baseOffset + (std::int64_t)i);
         }
         i += length;
@@ -90,28 +81,18 @@ DecodedWindow DecodeUtf8(const std::uint8_t* data, std::size_t size,
     return out;
 }
 
-// Case fold for the legacy BYTE path, through the active code page.
-//
-// Folding only 'a'-'z' is an ASCII rule, and these are ACP bytes: the engine this
-// replaced folded through a LowerCase[] table built with CharLowerA, so a
-// case-insensitive search matched accented letters. ASCII-only folding silently
-// dropped that - "Ä" stopped matching "ä" on every Western code page.
 const unsigned char* AcpUpperTable()
 {
     static const unsigned char* table = [] {
         static unsigned char buffer[256];
         for (int i = 0; i < 256; i++)
             buffer[i] = static_cast<unsigned char>(i);
-        // Index 0 must stay 0; CharUpperBuffA would stop at the NUL otherwise.
-        CharUpperBuffA(reinterpret_cast<LPSTR>(buffer + 1), 255);
+        SalCharUpperBuffA(reinterpret_cast<char*>(buffer + 1), 255);
         return buffer;
     }();
     return table;
 }
 
-// Byte search for the legacy path: straightforward and identical in semantics to
-// what the old engine did for representable needles. 'from' lets the caller
-// resume past a hit that whole-word filtering rejected.
 std::size_t FindBytes(const std::uint8_t* haystack, std::size_t haystackSize,
                       const std::string& needle, bool caseSensitive,
                       bool* outFound, std::size_t from = 0)
@@ -163,15 +144,10 @@ bool WholeWordAt(const std::wstring& text, std::size_t pos, std::size_t length)
     return true;
 }
 
-} // namespace
+}
 
 bool IsWordCharacterW(wchar_t c)
 {
-    // '_' counts as a word character, matching the byte-table behaviour the old
-    // engine had for the ASCII range. Everything the locale calls alphanumeric
-    // counts too, which is the part the 256-entry table could not do: it called
-    // every character outside the active code page a NON-word character, so
-    // whole-word matching was broken for every non-Latin script.
     if (c == L'_')
         return true;
     return iswalnum((wint_t)c) != 0;
@@ -186,28 +162,29 @@ bool NeedleIsRepresentableInAnsi(const std::wstring& needle, std::string* ansiOu
         return true;
     }
 
+    const bool utf8 = SalGetACP() == CP_UTF8;
+    const DWORD flags = utf8 ? WC_ERR_INVALID_CHARS : WC_NO_BEST_FIT_CHARS;
     BOOL usedDefault = FALSE;
-    const int needed = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS,
+    const int needed = SalWideCharToMultiByte(CP_ACP, flags,
                                           needle.c_str(), (int)needle.size(),
                                           nullptr, 0, nullptr, nullptr);
     if (needed <= 0)
         return false;
 
     std::string narrow((std::size_t)needed, '\0');
-    const int written = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS,
+    const int written = SalWideCharToMultiByte(CP_ACP, flags,
                                            needle.c_str(), (int)needle.size(),
-                                           &narrow[0], needed, "?", &usedDefault);
+                                           &narrow[0], needed, utf8 ? nullptr : "?",
+                                           utf8 ? nullptr : &usedDefault);
     if (written <= 0 || usedDefault)
         return false;
 
-    // Round-trip to be certain: best-fit is disabled above, but a code page can
-    // still map two different characters onto one byte.
-    const int back = MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS,
+    const int back = SalMultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS,
                                         narrow.c_str(), written, nullptr, 0);
     if (back <= 0)
         return false;
     std::wstring round((std::size_t)back, L'\0');
-    MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, narrow.c_str(), written,
+    SalMultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, narrow.c_str(), written,
                         &round[0], back);
     if (round != needle)
         return false;
@@ -252,9 +229,6 @@ SearchResult SearchContent(const std::uint8_t* content, std::size_t contentSize,
                                          ? needle
                                          : Fold(needle, FoldMode::Invariant);
 
-        // Folding is not guaranteed length-preserving. When it changed the length
-        // the offset mapping no longer lines up, so fall back to searching the
-        // unfolded text case-sensitively rather than report a wrong offset.
         const bool mappingIntact = haystack.size() == window.text.size();
         const std::wstring& searchIn = mappingIntact ? haystack : window.text;
         const std::wstring& searchFor = mappingIntact ? pattern : needle;
@@ -275,11 +249,9 @@ SearchResult SearchContent(const std::uint8_t* content, std::size_t contentSize,
             }
             from = pos + 1;
         }
-        return result; // NotFound in decoded content
+        return result;
     }
 
-    // Legacy byte content: the needle must be representable, or the question has
-    // no answer in this encoding.
     std::string needleA;
     if (!NeedleIsRepresentableInAnsi(needle, &needleA))
     {
@@ -287,10 +259,6 @@ SearchResult SearchContent(const std::uint8_t* content, std::size_t contentSize,
         return result;
     }
 
-    // Retry past a rejected hit, exactly as the decoded path above does. Filtering
-    // only the FIRST byte match and then giving up meant a file whose first
-    // occurrence sat inside a longer word ("foobar") reported no match even when a
-    // standalone one ("foo") followed later.
     std::size_t at = 0;
     std::size_t from = 0;
     for (;;)
@@ -302,7 +270,6 @@ SearchResult SearchContent(const std::uint8_t* content, std::size_t contentSize,
         if (!options.wholeWords)
             break;
 
-        // Word boundaries on the byte path, ASCII semantics as before.
         const bool leftOk = at == 0 || !(isalnum((unsigned char)content[at - 1]) ||
                                          content[at - 1] == '_');
         const std::size_t end = at + needleA.size();
@@ -318,4 +285,4 @@ SearchResult SearchContent(const std::uint8_t* content, std::size_t contentSize,
     return result;
 }
 
-} // namespace sally::text
+}

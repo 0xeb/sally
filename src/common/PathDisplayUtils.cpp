@@ -9,6 +9,12 @@
 
 #ifdef SALLY_WORKER_CORE_STANDALONE
 #include "common/WorkerCoreStandalone.h"
+#elif defined(SALLY_PATH_DISPLAY_STANDALONE)
+// the Qt frontend's build (no precompiled header): the portable seams alone
+#include "common/SalWinTypes.h"
+#include "common/SalLocale.h"
+#include "common/SalText.h"
+#define CALL_STACK_MESSAGE_NONE
 #else
 #include "precomp.h"
 #endif
@@ -77,11 +83,11 @@ std::wstring MapDisplayCase(const std::wstring& input, DWORD mode)
     if (input.empty() || input.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
         return input;
     const int length = static_cast<int>(input.size());
-    const int needed = LCMapStringW(LOCALE_INVARIANT, mode, input.data(), length, nullptr, 0);
+    const int needed = SalLCMapString(LOCALE_INVARIANT, mode, input.data(), length, nullptr, 0);
     if (needed <= 0)
         return input;
     std::wstring result(static_cast<size_t>(needed), L'\0');
-    if (LCMapStringW(LOCALE_INVARIANT, mode, input.data(), length, result.data(), needed) != needed)
+    if (SalLCMapString(LOCALE_INVARIANT, mode, input.data(), length, result.data(), needed) != needed)
         return input;
     return result;
 }

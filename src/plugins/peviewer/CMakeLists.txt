@@ -19,3 +19,10 @@ sal_add_plugin(NAME peviewer
   LIBS version
 )
 
+# The .NET metadata dumper needs <cor.h> (.NET Framework SDK). Without it the
+# plugin still builds, minus that one dumper.
+include(CheckIncludeFileCXX)
+check_include_file_cxx(cor.h SAL_PEVIEWER_HAVE_COR_H)
+if(NOT SAL_PEVIEWER_HAVE_COR_H)
+  target_compile_definitions(plugin_peviewer PRIVATE WITH_COR_METADATA_DUMPER=0)
+endif()

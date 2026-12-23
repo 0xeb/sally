@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 #include "GUI.MainWindow.h"
 
@@ -117,7 +118,7 @@ void CMainWindow::ActionMenuMessage(UINT message, WPARAM argument, LPARAM detail
         ActionSource->Destination.Capture();
         ActionMenuPending = ActionMenuDelivered = false; ActionMenuExpected = 0;
         ActionMenuCaptured = NamedActions.CaptureMenu(ActionMenuOrigin);
-        NamedActions.EndMenu(); // Opening guard is native-menu specific; do not disable the system palette.
+        NamedActions.EndMenu();
         ActionMenuOpening = true;
     }
     if (message == WM_INITMENU)

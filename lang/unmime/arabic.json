@@ -1,0 +1,43 @@
+{
+  "format": "sally-lang/1",
+  "module": "unmime",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnMIME", "translated": true},
+    "IDS_OPENERROR": {"text": "تعذر فتح الملف.", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_LIST": {"text": "تعذرت إضافة عنصر الأرشيف إلى قائمة الملفات.", "translated": true},
+    "IDS_UNKNOWN": {"text": "يحتوي هذا الملف على كتلة واحدة أو أكثر بترميز غير معروف.\nلن يتم فك ترميز هذه الكتل.", "translated": true},
+    "IDS_WRITEERROR": {"text": "خطأ في الكتابة", "translated": true},
+    "IDS_EXTRTITLE": {"text": "فك ضغط ملف بريد - %s", "translated": true},
+    "IDS_UNPACKING": {"text": "فك الضغط: ", "translated": true},
+    "IDS_PARSE": {"text": "جارٍ تحليل الملف...", "translated": true},
+    "IDS_BADBLOCK_DAMAGED": {"text": "كتلة %s واحدة أو أكثر تالفة أو ذات\nتنسيق غير معروف ولن يتم فك ترميزها.", "translated": true},
+    "IDS_BADBLOCK_CRC": {"text": "قيمة CRC غير صحيحة في كتلة %s واحدة أو أكثر.\nلن يتم فك ترميز هذه الكتل.", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض ملفات MIME/Base64 وUU/XXEncode وyEncode وBinHex واستخراج محتوياتها.", "translated": true},
+    "IDS_ABOUT_TITLE": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_RESOURCE_FORK_LOST": {"text": "تحذير: يحتوي هذا الملف على تفرع موارد Mac.\nلن يتم فك ضغط هذا التفرع.", "translated": true},
+    "IDS_DONT_SHOW_AGAIN": {"text": "عدم إظهار هذا مرة أخرى(&D)", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "تكوين UnMIME",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "خيارات السرد", "translated": true},
+        "IDC_CHECK_HEADERS": {"text": "سرد رؤوس البريد(&H)", "translated": true},
+        "IDC_CHECK_BODIES": {"text": "سرد نصوص الرسائل(&B)", "translated": true},
+        "IDC_CHECK_APPEND": {"text": "إلحاق معلومات مجموعة الأحرف باسم الملف إن لم تكن US-ASCII(&C)", "translated": true},
+        "IDC_CHECK_ATTACHMENTS": {"text": "سرد المرفقات(&A)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    }
+  }
+}

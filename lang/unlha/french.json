@@ -1,0 +1,39 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Fichier LZH invalide ou format de fichier inconnu.", "translated": true},
+    "IDS_CHECKSUMERROR": {
+      "text": "Erreur de checksum d'en-tête.\nL'archive est abîmée - l'affichage de tous les fichiers n'est pas possible.",
+      "translated": true
+    },
+    "IDS_LOWMEM": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Erreur en écriture", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Erreur d'ouverture de l'archive.", "translated": true},
+    "IDS_LIST": {"text": "Impossible d'ajouter des entrées d'archive à la liste de fichiers.", "translated": true},
+    "IDS_SYMLINK": {
+      "text": "L'archive contient un ou plusieurs liens symboliques UNIX, qui ne seront pas affichés.",
+      "translated": true
+    },
+    "IDS_UNPACKERROR": {"text": "Impossible de décompresser le fichier.", "translated": true},
+    "IDS_CRCERROR": {"text": "Erreur dans les données compressées. Les CRC ne correspondent pas.", "translated": true},
+    "IDS_READERROR": {"text": "Erreur de lecture de l'archive.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Décompression de l'archive LHA - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "préparation des données et création des répertoires...", "translated": true},
+    "IDS_UNPACKING": {"text": "décompression: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "décompression...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Impossible de terminer l'opération à cause d'un nom de chemin trop long.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Impossible de terminer l'opération à cause d'un masque trop long.", "translated": true},
+    "IDS_METHOD": {"text": "Méthode de compression inconnue.Le fichier ne peut être décompressé.", "translated": true},
+    "IDS_METHOD2": {"text": "méthode inconnue non traitée...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Parcourt et extrait les archives LHA.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true}
+  }
+}

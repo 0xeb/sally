@@ -36,17 +36,17 @@ function(sal_install_runtime)
     set(RELEASE_RUNTIME_LIBS)
     set(DEBUG_RUNTIME_LIBS)
     foreach(LIB ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
-      get_filename_component(RUNTIME_NAME "${LIB}" NAME)
-      if(RUNTIME_NAME STREQUAL "ucrtbased.dll")
+      file(TO_CMAKE_PATH "${LIB}" LIB_NORMALIZED)
+      get_filename_component(LIB_NAME "${LIB}" NAME)
+      if(LIB_NAME STREQUAL "ucrtbased.dll")
         list(APPEND DEBUG_RUNTIME_LIBS "${LIB}")
         continue()
-      elseif(LIB MATCHES "/ucrt/")
+      elseif(LIB_NORMALIZED MATCHES "/ucrt/")
         # Supported Windows versions already provide the release UCRT. Do not
         # change the Release payload while making Debug portable for VM checks.
         continue()
       endif()
-      string(FIND "${LIB}" "Debug" IS_DEBUG_PATH)
-      if(IS_DEBUG_PATH GREATER -1)
+      if(LIB_NORMALIZED MATCHES "/Debug" OR LIB_NAME MATCHES "d\\.dll$")
         list(APPEND DEBUG_RUNTIME_LIBS "${LIB}")
       else()
         list(APPEND RELEASE_RUNTIME_LIBS "${LIB}")
@@ -81,7 +81,6 @@ function(sal_install_plugins)
       RUNTIME DESTINATION "plugins/${PLUGIN_DIR_NAME}"
     )
   endforeach()
-
 endfunction()
 
 # Generate plugins.ver file for auto-discovery of new plugins

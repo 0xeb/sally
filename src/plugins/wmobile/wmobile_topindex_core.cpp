@@ -11,7 +11,6 @@ namespace wmobile
 namespace
 {
 
-// Length of 'path' ignoring one trailing separator, so "\a\b" and "\a\b\" measure the same.
 size_t LengthWithoutTrailingSeparator(const wchar_t* path)
 {
     size_t len = wcslen(path);
@@ -20,8 +19,6 @@ size_t LengthWithoutTrailingSeparator(const wchar_t* path)
     return len;
 }
 
-// Offset of the last separator that starts the final component, ignoring a trailing one.
-// For "\a\b" this is 2 (the separator before "b"); for "\a" it is 0.
 size_t ParentLength(const wchar_t* path)
 {
     const wchar_t* s = path + wcslen(path);
@@ -36,7 +33,7 @@ size_t ParentLength(const wchar_t* path)
     return (size_t)(s - path);
 }
 
-} // namespace
+}
 
 TopIndexMemory::TopIndexMemory(PathCompareN compare)
     : m_compare(compare), m_count(0)
@@ -54,18 +51,11 @@ void TopIndexMemory::Push(const wchar_t* path, int topIndex)
     if (path == nullptr)
         return;
 
-    // Is 'path' a direct child of what we remember - i.e. path == m_path + "\<name>"?
-    //
-    // The root is a legitimate parent. ParentLength("\Windows") is 0 and the remembered length of
-    // "\" is also 0, and that pair must MATCH: the original compared the two lengths and then ran
-    // a zero-length StrNICmp, which trivially succeeded. Demanding a non-zero parent instead made
-    // every first-level directory restart the sequence, so the root's scroll position was thrown
-    // away on the way back down and never restored on the way back up.
     bool isChild = false;
     size_t length = wcslen(path);
     if (length > 0 && path[length - 1] == L'\\')
         length--;
-    if (length != 0) // "" and "\" have no parent of their own to continue from
+    if (length != 0)
     {
         const size_t parent = ParentLength(path);
         const size_t remembered = LengthWithoutTrailingSeparator(m_path.c_str());
@@ -77,7 +67,6 @@ void TopIndexMemory::Push(const wchar_t* path, int topIndex)
     {
         if (m_count == kTopIndexMemSize)
         {
-            // Full: drop the OLDEST level so a deep descent keeps the most recent ones.
             for (int i = 0; i < kTopIndexMemSize - 1; i++)
                 m_indexes[i] = m_indexes[i + 1];
             m_count--;
@@ -106,8 +95,6 @@ bool TopIndexMemory::FindAndPop(const wchar_t* path, int& topIndex)
 
     if (asked != remembered || (asked != 0 && m_compare(path, m_path.c_str(), asked) != 0))
     {
-        // A different path means the user jumped rather than stepped up; the sequence is
-        // meaningless from here.
         Clear();
         return false;
     }
@@ -118,10 +105,9 @@ bool TopIndexMemory::FindAndPop(const wchar_t* path, int& topIndex)
         return false;
     }
 
-    // Step the remembered path up one level, so the next pop matches the parent.
     m_path.resize(ParentLength(m_path.c_str()));
     topIndex = m_indexes[--m_count];
     return true;
 }
 
-} // namespace wmobile
+}

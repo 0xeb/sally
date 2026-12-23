@@ -79,7 +79,6 @@ enum class ViewerTiffCompression
     Zip = 3,
 };
 
-// The old PictView's channel numbers (stored in its registry value).
 enum class ViewerHistogramChannel
 {
     Luminosity = 0,
@@ -93,15 +92,12 @@ struct ViewerHistogramPreferences
 {
     int WindowX = -1;
     int WindowY = -1;
-    int ChartWidth = 256;  // the histogram area's client size, as the old PictView stored it
-    int ChartHeight = 119; // 100 graph + 3 separator + 16 tone band
+    int ChartWidth = 256;
+    int ChartHeight = 119;
     ViewerHistogramChannel Channel = ViewerHistogramChannel::Rgb;
     bool ShowOtherChannels = true;
 };
 
-// Bar heights 0..1 per channel (indexed by ViewerHistogramChannel), scaled as the old
-// PictView did: against four times the average bucket of all channels (at least 10 pixels),
-// so a few huge spikes do not flatten the rest; taller buckets are clipped to 1.
 using HistogramLevels = std::array<std::array<double, 256>, 5>;
 HistogramLevels ComputeHistogramLevels(const struct ImageHistogram& histogram);
 
@@ -110,7 +106,7 @@ struct ViewerMetadataDetailsPreferences
     int WindowWidth = 520;
     int WindowHeight = 440;
     bool GroupHighlights = false;
-    std::vector<uint32_t> HighlightedTags; // Stable group/tag keys; legacy bare tags migrate on load
+    std::vector<uint32_t> HighlightedTags;
 };
 
 enum class ViewerHostEvent
@@ -131,7 +127,7 @@ struct ViewerPreferences
     bool IgnoreThumbnails = false;
     bool RememberSavePath = true;
     bool ShowSaveSuccessMessage = true;
-    bool ConfirmThumbnailUpdate = true; // Update Thumbnail asks first (legacy DontShowAnymore bit 1)
+    bool ConfirmThumbnailUpdate = true;
     bool ShowAlphaLossWarning = true;
     bool CaptureCursor = false;
     ViewerCaptureScope CaptureScope = ViewerCaptureScope::Desktop;
@@ -258,59 +254,37 @@ struct ViewerHostActions
 
 bool InitializeViewer(HINSTANCE instance, CSalamanderGeneralAbstract* general, CSalamanderGUIAbstract* gui);
 
-// Text from the plugin's string table, in the language Sally selected (every language is
-// compiled into the module and the resource loader picks it). The pointer stays valid for the
-// life of the module.
 const wchar_t* ViewerText(UINT id);
-// ViewerText(id) used as a printf format.
 std::wstring FormatViewerText(UINT id, ...);
-// A translated summary of an engine error, then its diagnostic and HRESULT.
 std::wstring ImageErrorMessage(const ImageError& error);
-// The pipette readout: IDS_RGBXY, or IDS_RGBXY_HEX for hexadecimal channels.
-// The pipette readout; an index >= 0 (palette images) is appended as ", Index: n".
 std::wstring FormatPipetteSample(int x, int y, int red, int green, int blue, bool hex, int index = -1);
-// Sally's plural syntax ("{!}%d color{|1|s}") for 'value', through the host when there is one.
 std::wstring ExpandPluralText(const wchar_t* format, uint64_t value);
-// The old PictView's zoom ladder: powers of the cube root of 2 (100, 126, 159, 200 %, ...),
-// up to 1600 %. The next level above or below 'scale' (1.0 = 100 %).
 double NextZoomLevel(double scale, bool zoomIn);
-// Where a selection [left, top, right, bottom) of a width x height image lands after a transform.
-// How much taller than wide one image pixel is drawn: DpiX / DpiY, inverted when the image was
-// turned a quarter. 1 for square pixels, unknown resolution or a far-fetched ratio.
 double PixelAspectRatio(double dpiX, double dpiY, bool quarterTurned);
 
-// One scrollbar over the pan offset (the image's offset from the centred position).
 struct ViewerScrollAxis
 {
-    bool Visible = false; // the image is larger than the view along this axis
-    int Maximum = 0;      // nMax: the drawn size - 1
-    int Page = 0;         // nPage: the view size
-    int Position = 0;     // 0 shows the image's left (top) edge
+    bool Visible = false;
+    int Maximum = 0;
+    int Page = 0;
+    int Position = 0;
 };
 ViewerScrollAxis ScrollAxisFromPan(long long drawSize, int viewSize, int pan);
 int PanFromScrollPosition(long long drawSize, int viewSize, int position);
-// The position after a WM_HSCROLL/WM_VSCROLL request (SB_LINEUP, SB_PAGEDOWN, SB_THUMBTRACK, ...).
 int ScrollPositionForRequest(int request, int position, int trackPosition, long long drawSize, int viewSize);
 RECT TransformSelectionRect(const RECT& selection, uint32_t width, uint32_t height, ImageSurfaceTransform transform);
-// Masks of formats added by installed codecs, offered in the Open dialog next to the built-in ones.
 void SetAdditionalOpenMasks(const std::wstring& masks);
 std::wstring GetAdditionalOpenMasks();
-// "16777216 colors", "256 colors", "CMYK": the old PictView's colour description.
 std::wstring DescribeImageColors(uint32_t bitsPerPixel, const GUID& pixelFormat);
-// The window title, as the old PictView wrote it (IDS_TITLE / IDS_TITLE_MULTI):
-// "name (W x H x colors [n of m] - zoom%) - PictView".
 std::wstring FormatViewerTitle(const std::wstring& name, uint32_t width, uint32_t height, const std::wstring& colors,
                                uint32_t frame, uint32_t frameCount, int zoomPercent);
 
-// Message boxes go through the host when one is attached (Sally's SalMessageBox, which follows
-// its theme and parent rules); the caption is the plugin's name.
 using ViewerMessageBoxFunction = int (*)(HWND parent, const wchar_t* text, const wchar_t* caption, UINT type);
 void SetViewerMessageBox(ViewerMessageBoxFunction messageBox);
 int ViewerMessageBox(HWND parent, const wchar_t* text, UINT type);
 void ReleaseViewer();
 bool CloseAllViewerWindows(bool force);
 bool AnyViewerWindowOpen();
-// The old PictView's recent lists drop an entry that no longer opens.
 void RemoveRecentFile(const std::wstring& path);
 void RemoveRecentDirectory(const std::wstring& path);
 ViewerCopyToHistory GetCopyToHistory();
@@ -325,9 +299,6 @@ void SetHistogramPreferences(const ViewerHistogramPreferences& preferences);
 ViewerMetadataDetailsPreferences GetMetadataDetailsPreferences();
 void SetMetadataDetailsPreferences(const ViewerMetadataDetailsPreferences& preferences);
 void NotifyViewerHostEvent(ViewerHostEvent event);
-// PictView Configuration, from the plugin or from a viewer: one dialog at a time (a second one
-// shows IDS_CFG_CONFLICT). On OK the preferences are stored, every open viewer applies them,
-// and the thumbnail-settings handler runs when thumbnail settings changed.
 bool EditViewerPreferences(HWND parent, HINSTANCE instance);
 void SetThumbnailSettingsChangedHandler(void (*handler)());
 void ShowAboutDialog(HWND parent);
@@ -359,4 +330,4 @@ BOOL OpenScreenCaptureViewerWindow(int left,
                                    UINT showCmd,
                                    BOOL alwaysOnTop);
 
-} // namespace pictview
+}

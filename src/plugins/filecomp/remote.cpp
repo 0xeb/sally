@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#ifndef SAL_POSIX_PLUGIN
 #include "remote_ipc_names.h"
+#endif
 #include <mutex>
 
 // ****************************************************************************
@@ -18,7 +20,7 @@ struct RemoteInstance
     HANDLE Stop = nullptr;
     HANDLE Thread = nullptr; // Owned by ThreadQueue through actual OS exit.
     bool Paused = false, StopRequested = false, Restore = false;
-    ~RemoteInstance() { if (Stop) CloseHandle(Stop); }
+    ~RemoteInstance() { if (Stop) SalCloseEvent(Stop); }
 };
 }
 namespace
@@ -29,8 +31,12 @@ bool ExitOnly = false;
 void ReleaseRemoteClient(const char* name)
 {
     if (!*name) return;
+#ifdef SAL_POSIX_PLUGIN
+    CMessageCenter::ReleaseWaiting(name);
+#else
     HANDLE event = OpenEventA(EVENT_MODIFY_STATE, FALSE, name);
     if (event) { SetEvent(event); CloseHandle(event); }
+#endif
 }
 }
 
@@ -58,7 +64,7 @@ void CRemoteComparator::StartLocked()
     try
     {
         auto instance = std::make_shared<sally::filecomp::RemoteInstance>();
-        instance->Stop = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        instance->Stop = SalCreateEvent(false, false);
         if (!instance->Stop) return;
         auto receiver = std::make_unique<CRemoteComparator>(instance);
         CurrentRemote = instance;
@@ -127,7 +133,7 @@ BOOL CRemoteComparator::Terminate(BOOL force)
         if (!retiring) return TRUE;
         retiring->Paused = retiring->StopRequested = true;
         retiring->Restore = false;
-        SetEvent(retiring->Stop);
+        SalSetEvent(retiring->Stop);
     }
     if (ThreadQueue.WaitForExit(retiring->Thread, force ? 200 : 1000)) return TRUE;
     if (!force)
@@ -163,10 +169,13 @@ CRemoteComparator::Body()
         if (ExitOnly || CurrentRemote != Instance || Instance->StopRequested) return 0;
     }
     BOOL ret;
+#ifndef SAL_POSIX_PLUGIN
+    // fcremote that started Sally waits for this (on POSIX it tries the message center's socket again instead)
     char startedEventName[128];
     sally::filecomp::BuildFileCompStartedEventNameForCurrentProcess(startedEventName, (int)sizeof(startedEventName));
     HANDLE started = CreateEventA(NULL, TRUE, FALSE, startedEventName);
-    SetEvent(started);
+    SalSetEvent(started);
+#endif
     while (1)
     {
         BOOL success;
@@ -179,8 +188,10 @@ CRemoteComparator::Body()
         if (success)
             MessageCenter->RecieveMessages(this);
     }
-    ResetEvent(started);
+#ifndef SAL_POSIX_PLUGIN
+    SalResetEvent(started);
     CloseHandle(started);
+#endif
     return ret ? 0 : -1;
 }
 
@@ -230,5 +241,8 @@ void CRemoteComparator::RecieveMessage(const CMessage* message)
             delete d;
     }
 
-    if (!ok) ReleaseRemoteClient(msg->ReleaseEvent);
+    if (!ok)
+    {
+        ReleaseRemoteClient(msg->ReleaseEvent);
+    }
 }

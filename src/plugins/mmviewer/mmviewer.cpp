@@ -3,6 +3,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
+#include "common/SalSync.h"
+#include "common/SalLocale.h"
+#include "common/SalStr.h"
+#include "common/SalText.h"
+#include "common/IShell.h"
+#include "common/SalCodePage.h"
+#include "common/SalCrt.h"
+#include "common/SalGuard.h"
 #include "SallyUrls.h"
 #include "viewer_registration.h"
 
@@ -247,7 +256,7 @@ BOOL GDIRelease()
 
 BOOL InitViewer()
 {
-    HAccel = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELERATORS));
+    HAccel = SalLoadAccelerators(DLLInstance, IDA_ACCELERATORS);
 
     HFONT hFont = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
     GetObject(hFont, sizeof(CfgLogFont), &CfgLogFont);
@@ -618,14 +627,14 @@ unsigned WINAPI ViewerThreadBody(void* param)
             else
             {
                 if (data->ReturnLock && *data->Lock != NULL)
-                    CloseHandle(*data->Lock);
+                    SalCloseEvent(*data->Lock);
             }
         }
     }
 
     CALL_STACK_MESSAGE1("ViewerThreadBody::SetEvent");
     BOOL openFile = data->Success;
-    SetEvent(data->Continue); // let the main thread continue, data are invalid from this point (=NULL)
+    SalSetEvent(data->Continue); // let the main thread continue, data are invalid from this point (=NULL)
     data = NULL;
 
     // if everything went smoothly, open the requested file in the window
@@ -678,7 +687,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     data.Lock = lock;
     data.LockOwner = lockOwner;
     data.Success = FALSE;
-    data.Continue = CreateEvent(NULL, FALSE, FALSE, NULL);
+    data.Continue = SalCreateEvent(false, false);
     data.EnumFilesSourceUID = enumFilesSourceUID;
     data.EnumFilesCurrentIndex = enumFilesCurrentIndex;
     if (data.Continue == NULL)
@@ -690,11 +699,11 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     if (ThreadQueue.Start(ViewerThreadEntry, &data))
     {
         // wait until the thread processes the passed data and returns the results
-        WaitForSingleObject(data.Continue, INFINITE);
+        SalWaitForSingleObject(data.Continue, INFINITE);
     }
     else
         data.Success = FALSE;
-    CloseHandle(data.Continue);
+    SalCloseEvent(data.Continue);
     return data.Success;
 }
 
@@ -834,7 +843,7 @@ HANDLE
 CViewerWindow::GetLock()
 {
     if (Lock == NULL)
-        Lock = CreateEvent(NULL, FALSE, FALSE, NULL);
+        Lock = SalCreateEvent(false, false);
     return Lock;
 }
 
@@ -1070,7 +1079,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL;
         }
         ReleaseGraphics();
@@ -1095,7 +1104,7 @@ CViewerWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         const auto action = sally::mmviewer::ActionForCommand(command);
         const auto original = SPLLoadStrOwned(SalGeneral, HLanguage, action ? action->Label : ToolBarButtons[tt->Index].ToolTipResID);
         const auto label = NamedActions.Connected() && action ? NamedActions.MenuLabel(command, original.c_str()) : original;
-        lstrcpynW(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
+        SalStrCopyN(tt->Buffer, label.c_str(), TOOLTIP_TEXT_MAX);
         SPLPrepareToolTipTextForAbiBuffer(SalamanderGUI, tt->Buffer,
                                           TOOLTIP_TEXT_MAX, FALSE);
         return TRUE;
@@ -1388,16 +1397,11 @@ bool IsUTF8Text(const char* s)
 
 void ExecuteFile(const wchar_t* fname)
 {
-    if (int((INT_PTR)ShellExecuteW(::GetDesktopWindow(), L"open", fname, L"", L".", SW_SHOW)) <= 32)
+    if (!SalShellExecute(::GetDesktopWindow(), L"open", fname, L"", L".", SW_SHOW).success)
     {
         // let the user choose what to associate it with
         const std::wstring parameters = std::wstring(L"shell32.dll, OpenAs_RunDLL \"") + fname + L"\"";
-        ShellExecuteW(NULL,
-                      L"open",
-                      L"rundll32.exe",
-                      parameters.c_str(),
-                      NULL,
-                      SW_SHOW);
+        SalShellExecute(NULL, L"open", L"rundll32.exe", parameters.c_str(), NULL, SW_SHOW);
     }
 }
 

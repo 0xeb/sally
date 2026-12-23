@@ -40,7 +40,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '/')
                 *(path + --l) = 0; // removal of trailing '/'
-            lstrcpynA(cutDir, lastSlash + 1, cutDirBufSize);
+            SalStrCopyN(cutDir, lastSlash + 1, cutDirBufSize);
         }
         if (prevSlash < path)
             *(lastSlash + 1) = 0; // "/somedir" or "/somedir/" -> "/"
@@ -64,7 +64,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '/' || *(path + l - 1) == '\\')
                 *(path + --l) = 0; // removal of trailing '/'
-            lstrcpynA(cutDir, lastSlash + 1, cutDirBufSize);
+            SalStrCopyN(cutDir, lastSlash + 1, cutDirBufSize);
         }
         if (prevSlash < path)
             *(lastSlash + 1) = 0; // "/somedir" or "/somedir/" -> "/"
@@ -87,7 +87,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '/' || *(path + l - 1) == '\\')
                 *(path + --l) = 0; // removal of trailing '/'
-            lstrcpynA(cutDir, lastSlash + 1, cutDirBufSize);
+            SalStrCopyN(cutDir, lastSlash + 1, cutDirBufSize);
         }
         if (prevSlash < path)
             *(lastSlash + 1) = 0; // "C:/somedir" or "C:/somedir/" -> "C:/"
@@ -106,7 +106,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             name++;
             if (cutDirBufSize > 0)
-                lstrcpynA(cutDir, name, cutDirBufSize);
+                SalStrCopyN(cutDir, name, cutDirBufSize);
             *name = 0;
             return TRUE;
         }
@@ -127,7 +127,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                     {
                         *end = 0; // we remove the original closing ']'
                         if (cutDirBufSize > 0)
-                            lstrcpynA(cutDir, s + 1, cutDirBufSize);
+                            SalStrCopyN(cutDir, s + 1, cutDirBufSize);
                         *s++ = ']';
                         *s = 0;
                         return TRUE;
@@ -138,8 +138,8 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                         {
                             *end = 0; // we remove the original closing ']'
                             if (cutDirBufSize > 0)
-                                lstrcpynA(cutDir, s + 1, cutDirBufSize);
-                            lstrcpynA(s + 1, "000000]", pathBufSize - (int)((s - path) + 1));
+                                SalStrCopyN(cutDir, s + 1, cutDirBufSize);
+                            SalStrCopyN(s + 1, "000000]", pathBufSize - (int)((s - path) + 1));
                             return TRUE;
                         }
                     }
@@ -166,7 +166,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
                 {
                     *end = 0; // we remove the original closing '\''
                     if (cutDirBufSize > 0)
-                        lstrcpynA(cutDir, s + 1, cutDirBufSize);
+                        SalStrCopyN(cutDir, s + 1, cutDirBufSize);
                     if (*s == '\'')
                         s++; // "'pub'" -> we must keep the first '\''
                     *s++ = '\'';
@@ -189,7 +189,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         {
             if (*(path + l - 1) == '.')
                 *(path + --l) = 0; // removal of trailing '.'
-            lstrcpynA(cutDir, lastDot + 1, cutDirBufSize);
+            SalStrCopyN(cutDir, lastDot + 1, cutDirBufSize);
         }
         *lastDot = 0;
         return TRUE;
@@ -222,7 +222,7 @@ BOOL FTPCutDirectory(CFTPServerPathType type, char* path, int pathBufSize,
         else
             prevPeriod = lastPeriod;
         if (cutDirBufSize > 0)
-            lstrcpynA(cutDir, prevPeriod + 1, cutDirBufSize);
+            SalStrCopyN(cutDir, prevPeriod + 1, cutDirBufSize);
         *(prevPeriod + (willBeRoot ? 1 : 0)) = 0;
         return TRUE;
     }
@@ -1619,7 +1619,7 @@ BOOL FTPGetIBMz_VMRootPath(char* root, int rootSize, const char* path)
         if (*s != 0)
         {
             s++;
-            lstrcpynA(root, path, (int)min(s - path + 1, rootSize));
+            SalStrCopyN(root, path, (int)min(s - path + 1, rootSize));
             return TRUE;
         }
     }
@@ -1771,7 +1771,7 @@ BOOL FTPFormatIPv4Address(DWORD address, std::wstring& output) noexcept
     in_addr ipv4Address;
     ipv4Address.s_addr = address;
     wchar_t apiBuffer[INET_ADDRSTRLEN]; // RFC-defined maximum including NUL
-    if (InetNtopW(AF_INET, &ipv4Address, apiBuffer, _countof(apiBuffer)) == NULL)
+    if (SalInetNtop(AF_INET, &ipv4Address, apiBuffer, _countof(apiBuffer)) == NULL)
         return FALSE;
     try
     {
@@ -2073,9 +2073,9 @@ BOOL FTPGetDataSizeInfoFromSrvReply(CQuadWord& size, const char* reply, int repl
             continue;
         while (s < end && *s <= ' ')
             s++;
-        if (s >= end || !IsCharAlpha(*s))
+        if (s >= end || !SalIsCharAlpha(*s))
             continue;
-        while (s < end && IsCharAlpha(*s))
+        while (s < end && SalIsCharAlpha(*s))
             s++;
         if (s >= end || *s != ')')
             continue;
@@ -2099,7 +2099,7 @@ void FTPMakeVMSDirName(char* vmsDirNameBuf, int vmsDirNameBufSize, const char* d
     if (dirNameLen >= vmsDirNameBufSize)
         dirNameLen = vmsDirNameBufSize - 1;
     memcpy(vmsDirNameBuf, dirName, dirNameLen);
-    lstrcpynA(vmsDirNameBuf + dirNameLen, ".DIR;1", vmsDirNameBufSize - dirNameLen);
+    SalStrCopyN(vmsDirNameBuf + dirNameLen, ".DIR;1", vmsDirNameBufSize - dirNameLen);
 }
 
 BOOL FTPMakeVMSDirName(std::string& vmsDirName, const char* dirName) noexcept
@@ -2218,7 +2218,7 @@ BOOL FTPIBMz_VmCutTwoDirectories(char* path, int pathBufSize, char* cutDir, int 
     else
         prevPrevPeriod = prevPeriod;
     if (cutDirBufSize > 0)
-        lstrcpynA(cutDir, prevPrevPeriod + 1, cutDirBufSize);
+        SalStrCopyN(cutDir, prevPrevPeriod + 1, cutDirBufSize);
     *(prevPrevPeriod + (willBeRoot ? 1 : 0)) = 0;
     return TRUE;
 }
@@ -2316,14 +2316,14 @@ BOOL FTPCutFirstDirFromRelativePath(CFTPServerPathType pathType, char* path, cha
         if (s != NULL) // "aaa/bbb"
         {
             *s = 0;
-            lstrcpynA(cut, path, cutBufSize);
+            SalStrCopyN(cut, path, cutBufSize);
             memmove(path, s + 1, strlen(s + 1) + 1);
         }
         else // "aaa"
         {
             if (*path == 0)
                 return FALSE;
-            lstrcpynA(cut, path, cutBufSize);
+            SalStrCopyN(cut, path, cutBufSize);
             *path = 0;
         }
         return TRUE;
@@ -2338,14 +2338,14 @@ BOOL FTPCutFirstDirFromRelativePath(CFTPServerPathType pathType, char* path, cha
         if (*s != 0) // "aaa/bbb" or "aaa\\bbb"
         {
             *s = 0;
-            lstrcpynA(cut, path, cutBufSize);
+            SalStrCopyN(cut, path, cutBufSize);
             memmove(path, s + 1, strlen(s + 1) + 1);
         }
         else // "aaa"
         {
             if (*path == 0)
                 return FALSE;
-            lstrcpynA(cut, path, cutBufSize);
+            SalStrCopyN(cut, path, cutBufSize);
             *path = 0;
         }
         return TRUE;
@@ -2363,7 +2363,7 @@ BOOL FTPCutFirstDirFromRelativePath(CFTPServerPathType pathType, char* path, cha
                 int l = (int)(s - (path + 2));
                 if (l >= cutBufSize)
                     l = cutBufSize - 1;
-                lstrcpynA(cut, path + 2, l + 1);
+                SalStrCopyN(cut, path + 2, l + 1);
                 if (*s == '.')
                 {
                     s++;
@@ -2387,14 +2387,14 @@ BOOL FTPCutFirstDirFromRelativePath(CFTPServerPathType pathType, char* path, cha
             if (s != NULL) // "aaa.bbb"
             {
                 *s = 0;
-                lstrcpynA(cut, path, cutBufSize);
+                SalStrCopyN(cut, path, cutBufSize);
                 memmove(path, s + 1, strlen(s + 1) + 1);
             }
             else // "aaa"
             {
                 if (*path == 0)
                     return FALSE;
-                lstrcpynA(cut, path, cutBufSize);
+                SalStrCopyN(cut, path, cutBufSize);
                 *path = 0;
             }
         }
@@ -2409,14 +2409,14 @@ BOOL FTPCutFirstDirFromRelativePath(CFTPServerPathType pathType, char* path, cha
         if (s != NULL) // "aaa.bbb"
         {
             *s = 0;
-            lstrcpynA(cut, path, cutBufSize);
+            SalStrCopyN(cut, path, cutBufSize);
             memmove(path, s + 1, strlen(s + 1) + 1);
         }
         else // "aaa"
         {
             if (*path == 0)
                 return FALSE;
-            lstrcpynA(cut, path, cutBufSize);
+            SalStrCopyN(cut, path, cutBufSize);
             *path = 0;
         }
         return TRUE;

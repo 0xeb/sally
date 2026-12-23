@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 
 static std::wstring ExpandPluralWide(int resID, int parametersCount,
                                      const CQuadWord* parameters)
@@ -68,34 +70,21 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
     if (ItemsImageList != NULL)
     {
         ImageList_SetImageCount(ItemsImageList, 2); // initialization
-        const char* Shell32DLLName = "shell32.dll";
-        HINSTANCE iconsDLL;
-        if (WindowsVistaAndLater)
-            iconsDLL = HANDLES(LoadLibraryExA("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
-        else
-            iconsDLL = HANDLES(LoadLibraryExA(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
+        // the bundled folder and file icons (StockIconTable.h)
         BOOL err = FALSE;
-        if (iconsDLL != NULL)
+        int i;
+        for (i = 0; i < 2; i++)
         {
-            int i;
-            for (i = 0; i < 2; i++)
+            StockIcon icon = (i == 0 ? StockIcon::Folder /* directory */ : StockIcon::File /* non-assoc. file */);
+            HICON hIcon = LoadStockIconFromModule(DLLInstance, StockIconTable, icon, 16);
+            if (hIcon != NULL)
             {
-                int resID = (i == 0 ? 4 /* directory */ : 1 /* non-assoc. file */);
-                int vistaResID = (i == 0 ? 4 /* directory */ : 2 /* non-assoc. file */);
-                HICON hIcon = (HICON)HANDLES(LoadImage(iconsDLL, MAKEINTRESOURCE(WindowsVistaAndLater ? vistaResID : resID),
-                                                       IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
-                if (hIcon != NULL)
-                {
-                    ImageList_ReplaceIcon(ItemsImageList, i, hIcon);
-                    HANDLES(DestroyIcon(hIcon));
-                }
-                else
-                    err = TRUE;
+                ImageList_ReplaceIcon(ItemsImageList, i, hIcon);
+                DestroyIcon(hIcon);
             }
-            HANDLES(FreeLibrary(iconsDLL));
+            else
+                err = TRUE;
         }
-        else
-            err = TRUE;
         if (err)
         {
             ImageList_Destroy(ItemsImageList);
@@ -109,7 +98,7 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
 
     IsDirtyStatus = FALSE;
     IsDirtyProgress = FALSE;
-    LastUpdateOfProgressByWorker = GetTickCount() - OPERDLG_STATUSUPDATEPERIOD;
+    LastUpdateOfProgressByWorker = SalGetTickCount() - OPERDLG_STATUSUPDATEPERIOD;
     IsDirtyConsListView = FALSE;
     IsDirtyItemsListView = FALSE;
     HasDelayedUpdateTimer = FALSE;
@@ -126,7 +115,7 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
     UserWasActive = FALSE;
     DelayAfterCancel = FALSE;
     CloseDlgWhenOperFin = Config.CloseOperationDlgWhenOperFinishes;
-    ClearChkboxTime = GetTickCount() - 1000;
+    ClearChkboxTime = SalGetTickCount() - 1000;
     LastFocusedControl = NULL;
     LastActivityTime = 0;
 
@@ -139,7 +128,7 @@ COperationDlg::COperationDlg(HWND parent, HWND centerToWnd, CFTPOperation* oper,
 
     ShowLowDiskWarning = FALSE;
     LastNeededDiskSpace.Set(0, 0);
-    LastGetDiskFreeSpace = GetTickCount() - OPERDLG_GETDISKSPACEPERIOD;
+    LastGetDiskFreeSpace = SalGetTickCount() - OPERDLG_GETDISKSPACEPERIOD;
     LowDiskSpaceHint = NULL;
     GetDiskFreeSpaceThread = NULL;
 
@@ -363,7 +352,7 @@ BOOL COperationDlg::UpdateDataInDialog()
     if (IsDirtyStatus || IsDirtyProgress && reportProgressChange)
     {
         if (IsDirtyProgress)
-            LastUpdateOfProgressByWorker = GetTickCount();
+            LastUpdateOfProgressByWorker = SalGetTickCount();
         IsDirtyStatus = FALSE;
         IsDirtyProgress = FALSE;
 
@@ -688,10 +677,10 @@ BOOL COperationDlg::UpdateDataInDialog()
             (operType == fotCopyDownload || operType == fotMoveDownload) &&
             waiting > CQuadWord(0, 0) &&
             GetDiskFreeSpaceThread != NULL &&
-            GetTickCount() - LastGetDiskFreeSpace >= OPERDLG_GETDISKSPACEPERIOD)
+            SalGetTickCount() - LastGetDiskFreeSpace >= OPERDLG_GETDISKSPACEPERIOD)
         {
             LastNeededDiskSpace = waiting;
-            LastGetDiskFreeSpace = GetTickCount();
+            LastGetDiskFreeSpace = SalGetTickCount();
             GetDiskFreeSpaceThread->ScheduleGetDiskFreeSpace();
         }
         else
@@ -1285,7 +1274,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
                     {
                     case IDOK: // Accept once
                     {
-                        LastActivityTime = GetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
+                        LastActivityTime = SalGetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
                         Oper->SetCertificate(unverifiedCertificate);
                         // notify all workers with a connection error
                         WorkersList->PostLoginChanged(-1);
@@ -1296,7 +1285,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
                     {
                         //              SetUserWasActive();  // commented out to keep the operation window "untouched" after ESC from the Solve Error dialog
                         DelayAfterCancel = TRUE;
-                        LastActivityTime = GetTickCount();
+                        LastActivityTime = SalGetTickCount();
                         break;
                     }
 
@@ -1315,7 +1304,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
                         {
                             dlgRes = -1;             // just to avoid looping
                             DelayAfterCancel = TRUE; // simulate Cancel
-                            LastActivityTime = GetTickCount();
+                            LastActivityTime = SalGetTickCount();
                         }
                         else
                         {
@@ -1323,7 +1312,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
                             {                // the server certificate is already trusted (the user probably imported it manually)
                                 dlgRes = -1; // just to avoid looping
                                 unverifiedCertificate->SetVerified(true);
-                                LastActivityTime = GetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
+                                LastActivityTime = SalGetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
                                 Oper->SetCertificate(unverifiedCertificate);
                                 // notify all workers with a connection error
                                 WorkersList->PostLoginChanged(-1);
@@ -1337,7 +1326,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
             else // the certificate is already fine (showing the dialog would be pointless?)
             {
                 unverifiedCertificate->SetVerified(true);
-                LastActivityTime = GetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
+                LastActivityTime = SalGetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
                 Oper->SetCertificate(unverifiedCertificate);
                 // notify all workers with a connection error
                 WorkersList->PostLoginChanged(-1);
@@ -1382,7 +1371,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
             }
             if (res == IDOK)
             {
-                LastActivityTime = GetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
+                LastActivityTime = SalGetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
                 if (!Oper->SetLoginErrorDlgInfo(proxyScriptParams.Password.c_str(),
                                                 proxyScriptParams.Account.c_str(), dlg.RetryWithoutAsking,
                                                 proxyUsed, proxyScriptParams.ProxyUser.c_str(),
@@ -1395,7 +1384,7 @@ void COperationDlg::SolveErrorOnConnection(int index)
             {
                 //        SetUserWasActive();  // commented out to keep the operation window "untouched" after ESC from the Solve Error dialog
                 DelayAfterCancel = TRUE;
-                LastActivityTime = GetTickCount();
+                LastActivityTime = SalGetTickCount();
             }
         }
     }
@@ -1412,7 +1401,7 @@ void COperationDlg::SetUserWasActive()
         {
             CheckDlgButton(HWindow, IDC_OPCLOSEWINWHENDONE, BST_UNCHECKED);
             DlgWillCloseIfOpFinWithSkips = FALSE;
-            ClearChkboxTime = GetTickCount();
+            ClearChkboxTime = SalGetTickCount();
         }
     }
 }
@@ -1430,7 +1419,7 @@ void COperationDlg::SolveErrorOnItem(int itemUID)
     }
     if (changedIndex != -2) // if there was at least some change
     {
-        LastActivityTime = GetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
+        LastActivityTime = SalGetTickCount() - OPERDLG_SHOWERRMINIDLETIME; // simulate "idle" so the next error can appear immediately
         if (!ShowOnlyErrors && changedIndex != -1)
             RefreshItems(FALSE, changedIndex); // refresh the changed item
         else
@@ -1442,7 +1431,7 @@ void COperationDlg::SolveErrorOnItem(int itemUID)
     {
         //    SetUserWasActive();  // commented out to keep the operation window "untouched" after ESC from the Solve Error dialog
         DelayAfterCancel = TRUE;
-        LastActivityTime = GetTickCount();
+        LastActivityTime = SalGetTickCount();
     }
 }
 

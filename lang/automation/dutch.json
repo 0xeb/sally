@@ -1,0 +1,104 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automatisering", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Automatiseert algemene taken door scripts.", "translated": true},
+    "IDS_ABOUT": {"text": "Over plugin", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Automatisering script fout", "translated": true},
+    "IDS_LINE": {"text": "Regel:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Kolom:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Fout:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Geselecteerd script uitvoeren", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Bewerkingsstatus", "translated": true},
+    "IDS_SOURCE": {"text": "Bron:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Open script menu", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(geen script)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Uitvoeren script '%s' mislukt.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Onbekende fout.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Afbreken", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t&Foutopsporen\t2\t&Afbreken", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Script map", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Selecteer script bibiliotheekmap.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Script afbreken", "translated": true},
+    "IDS_ABORTTIP": {"text": "Uitgevoerd script afbreken\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {
+      "text": "Sally venster is vergrendeld door de Automatisering plugin. Laat de script uitvoering voltooien a.u.b.",
+      "translated": true
+    },
+    "IDS_ENGINECREATEFAIL": {"text": "Initialiseren van het scriptengine mislukt.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Ongeldig archief.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Huidige pad kan niet worden gesloten.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Het pad was afgekapt.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {
+      "text": "Kan de eigenschap niet wijzigen of methode %s aanroepen terwijl het venster wordt getoond.",
+      "translated": true
+    },
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {
+      "text": "Kan de eigenschap niet wijzigen of methode %s aanroepen terwijl het venster is verborgen.",
+      "translated": true
+    },
+    "IDS_E_PLUGLOADFAIL": {"text": "Laden van plugin mislukt.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Plugin fout.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Verplaatsen van het bestand naar de schijfcache mislukt.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Bestandsmasker syntaxfout.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Alleen componenten kunnen worden toegevoegd aan de container.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Formulieren kunnen niet worden toegevoegd aan de container.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "Script uitvoering werd afgebroken door de gebruiker.", "translated": true},
+    "4000": {"text": "Scriptmap toevoegen", "translated": true},
+    "4001": {"text": "Scriptmap bewerken", "translated": true},
+    "4002": {"text": "Scriptmap uit lijst verwijderen", "translated": true},
+    "4003": {"text": "Scriptmap omhoog verplaatsen", "translated": true},
+    "4004": {"text": "Scriptmap omlaag verplaatsen", "translated": true},
+    "4005": {"text": "Bladeren naar scriptmap", "translated": true},
+    "4006": {"text": "Sally-mapvariabele invoegen", "translated": true},
+    "4007": {"text": "Omgevingsvariabele invoegen", "translated": true},
+    "4090": {"text": "Opdrachtenpalet", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Invoervak",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Prompt:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "OK", "translated": true},
+        "2": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Automatisering configuratie",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "&Script mappen:", "translated": true},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Inschakelen script &foutopsporing", "translated": true, "rect": [8, 102, 122, 10]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true},
+        "IDHELP": {"text": "&Help", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Bladeren…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Sally map", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Omgevingsvariabele", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

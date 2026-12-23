@@ -1,0 +1,130 @@
+{
+  "format": "sally-lang/1",
+  "module": "checksum",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\checksum.atp", "textVersion": "2.2", "version": "2,2,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Prüfsumme", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Über Checksum", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "SFV-, MD5-, SHA-1-, SHA-256 und SHA-512-Prüfsummen verifizieren/berechnen.", "translated": true},
+    "IDS_OUTOFMEM": {"text": "Nicht genügend Speicher", "translated": true},
+    "IDS_ERROROPENING": {"text": "Kann die Datei nicht öffnen", "translated": true},
+    "IDS_READERROR": {"text": "Lesefehler", "translated": true},
+    "IDS_WRITEERROR": {"text": "Schreibfehler", "translated": true},
+    "IDS_SKIPPED": {"text": "Übersprungen", "translated": true},
+    "IDS_CALCULATING": {"text": "Berechne...", "translated": true},
+    "IDS_CANCELED": {"text": "Abgebrochen", "translated": true},
+    "IDS_HINT": {"text": "Rechtsklick auf einen Eintrag kopiert die Prüfsumme in die Zwischenablage.", "translated": true},
+    "IDS_COPYTOCBOARD_CRC": {"text": "Kopiere &CRC-Wert in die Zwischenablage\tStrg+C", "translated": true},
+    "IDS_COPYTOCBOARD_MD5": {"text": "Kopiere &MD5-Prüfsumme in die Zwischenablage\tStrg+M", "translated": true},
+    "IDS_COPYTOCBOARD_SHA1": {"text": "Kopiere SHA-&1-Prüfsumme in die Zwischenablage\tStrg+1", "translated": true},
+    "IDS_COPYTOCBOARD_SHA256": {"text": "Kopiere SHA-&256-Prüfsumme in die Zwischenablage\tStrg+2", "translated": true},
+    "IDS_COPYTOCBOARD_SHA512": {"text": "Kopiere SHA-&512-Prüfsumme in die Zwischenablage\tStrg+5", "translated": true},
+    "IDS_REMOVEITEM": {"text": "&Eintrag entfernen\tEntf", "translated": true},
+    "IDS_SAVE_OVERWRITE": {"text": "Die Datei '%s' existiert bereits.\nSoll sie überschrieben werden?", "translated": true},
+    "IDS_ERRORCREATINGFILE": {"text": "Fehler beim Erstellen der Datei.", "translated": true},
+    "IDS_SKIPPEDFILES": {
+      "text": "Dateien, die während der Berechnung übersprungen/abgebrochen wurden, wurden nicht gespeichert.",
+      "translated": true
+    },
+    "IDS_ERROROPENING2": {"text": "Kann die Datei '%s' nicht öffnen.", "translated": true},
+    "IDS_MISSING": {"text": "Fehlt", "translated": true},
+    "IDS_BADEXT": {
+      "text": "Die ausgewählte Datei hat weder eine SFV- noch eine MD5-, SHA1-, SHA256- oder SHA512-Erweiterung. Möchten Sie trotzdem fortfahren?",
+      "translated": true
+    },
+    "IDS_BADFILE": {
+      "text": "Die ausgewählte Datei ist keine gültige SFV-, MD5-, SHA-1-, SHA-256- oder SHA-512-Datei.",
+      "translated": true
+    },
+    "IDS_VERIFYING": {"text": "Verifiziere...", "translated": true},
+    "IDS_OK": {"text": "OK", "translated": true},
+    "IDS_CORRUPT": {"text": "Beschädigt", "translated": true},
+    "IDS_MENU_VERIFY": {"text": "Prüfsummen &verifizieren...", "translated": true},
+    "IDS_MENU_CALCULATE": {"text": "Prüfsummen &berechnen...", "translated": true},
+    "IDS_CONFIG_CONFLICT": {"text": "Die Konfiguration ist bereits geöffnet.", "translated": true},
+    "IDS_CONFIG_CHANGES_EFFECT": {"text": "Die Änderungen werden erst beim nächsten Öffnen der Prüfsummenberechnung wirksam.", "translated": true},
+    "IDS_ALLOK": {"text": "Alle Dateien OK", "translated": true},
+    "IDS_RESULT": {"text": "%d beschädigt, %d fehlen, %d übersprungen", "translated": true},
+    "IDS_BUSY": {
+      "text": "Sally ist ausgelastet. Das angeforderte Kommando kann nicht ausgeführt werden, versuchen Sie es später noch einmal.",
+      "translated": true
+    },
+    "IDS_CLOSE": {"text": "&Schließen", "translated": true},
+    "IDS_READINGTREE": {"text": "Lese Verzeichnisbaum, bitte warten...", "translated": true},
+    "IDS_ERRORREADINGDIR": {"text": "Kann das Verzeichnis nicht lesen", "translated": true},
+    "IDS_NOFILES": {"text": "Keine Dateien", "translated": true},
+    "IDS_VERIFYTITLE": {"text": "Verifiziere Prüfsummen", "translated": true},
+    "IDS_COLUMN_FILE": {"text": "Datei", "translated": true},
+    "IDS_COLUMN_SIZE": {"text": "Größe", "translated": true},
+    "IDS_COLUMN_STATUS": {"text": "Status", "translated": true},
+    "IDS_COLUMN_CRC": {"text": "CRC", "translated": true},
+    "IDS_COLUMN_MD5": {"text": "MD5", "translated": true},
+    "IDS_COLUMN_SHA1": {"text": "SHA-1", "translated": true},
+    "IDS_COLUMN_SHA256": {"text": "SHA-256", "translated": true},
+    "IDS_COLUMN_SHA512": {"text": "SHA-512", "translated": true},
+    "IDS_SAVE_TITLE": {"text": "Prüfsummendatei speichern", "translated": true},
+    "IDS_SAVE_FILTER_CRC": {"text": "SFV Dateien (*.sfv)|*.sfv|", "translated": true},
+    "IDS_SAVE_FILTER_MD5": {"text": "MD5 Dateien (*.md5)|*.md5|", "translated": true},
+    "IDS_SAVE_FILTER_SHA1": {"text": "SHA-1 Dateien (*.sha1)|*.sha1|", "translated": true},
+    "IDS_SAVE_FILTER_SHA256": {"text": "SHA-256 Dateien (*.sha256)|*.sha256|", "translated": true},
+    "IDS_SAVE_FILTER_SHA512": {"text": "SHA-512 Dateien (*.sha512)|*.sha512|", "translated": true},
+    "IDS_VERIFY_CRC": {"text": "Verifiziere CRC", "translated": true},
+    "IDS_VERIFY_MD5": {"text": "Verifiziere MD5", "translated": true},
+    "IDS_VERIFY_SHA1": {"text": "Verifiziere SHA-1", "translated": true},
+    "IDS_VERIFY_SHA256": {"text": "Verifiziere SHA-256", "translated": true},
+    "IDS_VERIFY_SHA512": {"text": "Verifiziere SHA-512", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Vorgang kann nicht beendet werden, weil der Name zu lang ist.", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "Befehlspalette", "translated": true},
+    "IDS_ACTION_SAVE": {"text": "&Speichern...", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "&Konfigurieren...", "translated": true},
+    "IDS_ACTION_FOCUS": {"text": "&Fokus", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CALCULATE": {
+      "caption": "Prüfsummenberechnung",
+      "translated": true,
+      "size": [362, 84],
+      "controls": {
+        "IDC_LIST_FILES": {"text": "Liste1", "translated": true, "rect": [5, 5, 352, 54]},
+        "IDC_LABEL": {"text": "Berechne:", "translated": true, "rect": [5, 68, 37, 8]},
+        "IDC_PROGRESS": {"text": "Fortschritt1", "translated": true, "rect": [45, 68, 110, 8]},
+        "IDC_BUTTON_CONFIGURE": {"text": "&Konfigurieren...", "translated": true, "rect": [162, 65, 61, 14]},
+        "IDC_BUTTON_SAVE": {"text": "&Speichern...", "translated": true, "rect": [229, 65, 61, 14]},
+        "IDC_BUTTON_CLOSE": {"text": "&Beenden", "translated": true, "rect": [296, 65, 61, 14]},
+        "IDC_LABEL_HINT": {"text": "Hinweis Zwischenablage", "translated": true, "rect": [5, 68, 84, 8]}
+      }
+    },
+    "IDD_CONFIGURATION": {
+      "caption": "Prüfsummen - Konfiguration",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": " Prüfsummenberechnung ", "translated": true},
+        "IDC_CFG_CRC": {"text": "&CRC/SFV", "translated": true},
+        "IDC_CFG_MD5": {"text": "&MD5", "translated": true},
+        "IDC_CFG_SHA1": {"text": "SHA-&1", "translated": true},
+        "IDC_CFG_SHA256": {"text": "SHA-&256", "translated": true},
+        "IDC_CFG_SHA512": {"text": "SHA-&512", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true},
+        "IDHELP": {"text": "Hilfe", "translated": true}
+      }
+    },
+    "IDD_VERIFY": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDC_LIST_FILES": {"text": "Liste1", "translated": true},
+        "IDC_LABEL": {"text": "Prüfe:", "translated": true, "rect": [5, 68, 23, 8]},
+        "IDC_PROGRESS": {"text": "Fortschritt1", "translated": true, "rect": [31, 68, 112, 8]},
+        "IDC_LABEL_RESULT": {"text": "", "translated": true},
+        "IDC_BUTTON_FOCUS": {"text": "&Fokus", "translated": true},
+        "IDC_BUTTON_CLOSE": {"text": "&Beenden", "translated": true}
+      }
+    }
+  }
+}

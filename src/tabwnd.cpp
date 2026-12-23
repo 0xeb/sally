@@ -13,7 +13,7 @@
 #include "tabwnd.h"
 #include "foldertree.h"
 #include "syncglyph.h"
-#include "sort.h"
+#include "common/PanelSort.h"
 #include "salshlib.h"
 #include "common/IFileSystem.h"
 #include "command_actions_native.h"
@@ -117,13 +117,13 @@ void DrawLock(HDC dc, const RECT& r, COLORREF color)
     DeleteObject(pen);
 }
 
-int SyncGlyphSize() { return (std::max)(20, EnvFontCharHeight + 4); }
-int CloseSize() { return (std::max)(9, EnvFontCharHeight * 2 / 3); }
-int SortBadgeWidth() { return (std::max)(32, EnvFontCharHeight * 2); }
-int Padding() { return (std::max)(6, EnvFontCharHeight / 2); }
+int SyncGlyphSize() { return StripMarkerSize(EnvFontCharHeight); }
+int CloseSize() { return StripCloseSize(EnvFontCharHeight); }
+int SortBadgeWidth() { return StripSortWidth(EnvFontCharHeight); }
+int Padding() { return StripPadding(EnvFontCharHeight); }
 // The line on top of the active tab: thick enough to find the active tab among colored tabs at a
 // glance, and scaled with the font so it keeps its weight at higher display scaling.
-int ActiveLineSize() { return (std::max)(5, EnvFontCharHeight / 3); }
+int ActiveLineSize() { return StripAccentHeight(EnvFontCharHeight); }
 
 // Posted to the strip when folders were dropped on it: they open after the drag-and-drop loop
 // (possibly Sally's own, from a panel) has returned.
@@ -276,7 +276,7 @@ void CTabWindow::DestroyWindow()
 int CTabWindow::GetNeededHeight()
 {
     CALL_STACK_MESSAGE_NONE
-    return 4 + EnvFontCharHeight + 6;
+    return StripHeight(EnvFontCharHeight);
 }
 
 void CTabWindow::Repaint()

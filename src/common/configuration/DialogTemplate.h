@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <cstddef>
@@ -38,12 +39,8 @@ namespace sally::configuration
         std::vector<DialogControl> Controls;
     };
 
-    // Parse the resource itself, without creating windows or reading live edit
-    // controls. Search metadata must never include user-entered paths or passwords.
     bool ReadDialogTemplate(const void* bytes, std::size_t size, DialogTemplate& output);
 
-    // Preserve dialog-unit coordinates, control IDs, styles and creation data while
-    // selecting the font before USER32 measures and creates the dialog and controls.
     bool SetDialogTemplateFont(const void* bytes, std::size_t size, const DialogFont& font,
                                std::vector<std::uint8_t>& output);
-} // namespace sally::configuration
+}

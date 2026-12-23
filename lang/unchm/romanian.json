@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Nu pot deschide fisier.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Eroare nespecificata.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Dezarhivez Arhiva CHM", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Eroare dezarhivare fisier.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Nu pot deschide acest fisier.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Memorie insuficienta.", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage fisierele CHM.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Nu pot crea director temporar.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Nu pot sterge fisier temporar.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Format fisier necunoscut sau imagine CHM invalida.\n\nDaca esti sigur ca este o imagine CHM valida, va rugam sa deschideti un issue la https://github.com/0xeb/sally/issues si sa ne ajutati sa suportam acest format.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Nu pot deschide acest fisier.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Crearea fisierului temporar a esuat.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Nu pot seta atribute fisier.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Nu pot crea director '%s'.", "translated": true},
+    "IDS_YES": {"text": "Da", "translated": true},
+    "IDS_NO": {"text": "Nu", "translated": true},
+    "IDS_ERROR": {"text": "Eroare", "translated": true},
+    "IDS_WARNING": {"text": "Atentie", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Eroare interna plugin.", "translated": true},
+    "IDS_READERROR": {"text": "Eroare citire", "translated": true},
+    "IDS_WRITEERROR": {"text": "Eroare scriere", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Numar invalid.", "translated": true},
+    "IDS_CANCELOPER": {"text": "anulez operatiunea, va rugam asteaptati...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB Library Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

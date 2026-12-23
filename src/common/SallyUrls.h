@@ -16,7 +16,6 @@ namespace Sally::Urls
     inline constexpr wchar_t Discussions[] = L"https://github.com/0xeb/sally/discussions";
     inline constexpr wchar_t Issues[] = L"https://github.com/0xeb/sally/issues";
 
-    // UTF-8 addresses for callers that compose byte-oriented reports or metadata.
     inline constexpr char RepositoryUtf8[] = "https://github.com/0xeb/sally";
     inline constexpr char ReleasesUtf8[] = "https://github.com/0xeb/sally/releases";
     inline constexpr char NewIssueUtf8[] = "https://github.com/0xeb/sally/issues/new";

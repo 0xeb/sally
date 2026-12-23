@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "peutils.h"
+#include "common/IModuleLoader.h"
 
 BOOL DllExportsSalamanderEntry(const wchar_t* dllPath)
 {
-    HMODULE hMod = LoadLibraryExW(dllPath, NULL, DONT_RESOLVE_DLL_REFERENCES);
+    HMODULE hMod = gModuleLoader->Load(dllPath, DONT_RESOLVE_DLL_REFERENCES);
     if (hMod == NULL)
         return FALSE;
-    BOOL found = (GetProcAddress(hMod, "SalamanderPluginEntry") != NULL);
-    FreeLibrary(hMod);
+    BOOL found = (gModuleLoader->GetSymbol(hMod, "SalamanderPluginEntry") != NULL);
+    gModuleLoader->Free(hMod);
     return found;
 }

@@ -68,5 +68,5 @@ inline BOOL DeleteFileExact(const PathContext& path)
         SetLastError(result.errorCode);
     return result.success ? TRUE : FALSE;
 }
-} // namespace safe_file
-} // namespace sally
+}
+}

@@ -4,6 +4,11 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+#include "common/FilesArray.h"
+#include "common/PaneHistory.h"
+#include "common/RunPolicies.h"
+
 //****************************************************************************
 //
 // InitializeGraphics
@@ -28,56 +33,7 @@ class CMenuPopup;
 //
 // ****************************************************************************
 
-class CFilesArray : public TDirectArray<CFileData>
-{
-protected:
-    BOOL DeleteData; // should destructors of removed elements be called?
-
-public:
-    // j.r. is increasing the delta to 800 because when entering larger directories (several thousand files)
-    // Enlarge() starts to really eat CPU according to the profiler
-    CFilesArray(int base = 200, int delta = 800) : TDirectArray<CFileData>(base, delta) { DeleteData = TRUE; }
-    ~CFilesArray() { Destroy(); }
-
-    void SetDeleteData(BOOL deleteData) { DeleteData = deleteData; }
-
-    void DestroyMembers()
-    {
-        if (DeleteData)
-            TDirectArray<CFileData>::DestroyMembers();
-        else
-            TDirectArray<CFileData>::DetachMembers();
-    }
-
-    void Destroy()
-    {
-        if (!DeleteData)
-            DetachMembers();
-        TDirectArray<CFileData>::Destroy();
-    }
-
-    void Delete(int index)
-    {
-        if (DeleteData)
-            TDirectArray<CFileData>::Delete(index);
-        else
-            TDirectArray<CFileData>::Detach(index);
-    }
-
-    virtual void CallDestructor(CFileData& member)
-    {
-#ifdef _DEBUG
-        if (!DeleteData)
-            TRACE_E("Unexpected situation in CFilesArray::CallDestructor()");
-#endif // _DEBUG
-        // Name is wide now and NameW is gone (P1.3): there is no second
-        // wide name to free. The allocator is unchanged - these still come from
-        // Salamander's heap via the one-allocator rule CFileData documents.
-        free(member.Name);
-        if (member.DosName != NULL)
-            free(member.DosName);
-    }
-};
+// CFilesArray: common/FilesArray.h
 
 //****************************************************************************
 //
@@ -161,7 +117,7 @@ public:
     HICON GetIcon();
     BOOL Execute(CFilesWindow* panel); // returns TRUE if the change succeeded (FALSE - stays in place)
 
-    BOOL IsTheSamePath(CPathHistoryItem& item, CPluginFSInterfaceEncapsulation* curPluginFS); // returns TRUE when paths match (each type compares differently)
+    BOOL IsTheSamePath(const CPathHistoryItem& item, CPluginFSInterfaceEncapsulation* curPluginFS) const; // returns TRUE when paths match (each type compares differently)
 
     friend class CPathHistory;
 };
@@ -169,13 +125,13 @@ public:
 class CPathHistory
 {
 protected:
-    TIndirectArray<CPathHistoryItem> Paths;
-    int ForwardIndex;            // -1 means 0 items for forward; otherwise, from this index
-                                 // to the end of the Paths array is forward
-    BOOL Lock;                   // is the object "locked" (changes are unwelcome - used by Execute - we
-                                 // do not store our panel path changes... (interrupting history would be inappropriate)
-    BOOL DontChangeForwardIndex; // TRUE = ForwardIndex must stay at -1 (pure backward)
-    CPathHistoryItem* NewItem;   // allocated if Lock is raised during AddPathUnique (for later processing)
+    // the entries and their order, the forward part, the lock while an entry executes and the
+    // AddPathUnique parked meanwhile: the rules shared with the Qt panes (common/PaneHistory.h)
+    PaneHistory<CPathHistoryItem> Paths;
+    BOOL DontChangeForwardIndex; // TRUE = no forward part ever (pure backward)
+
+    // IsTheSamePath against the current plugin FS, as each method compares
+    static PaneHistory<CPathHistoryItem>::Same SameAs(CPluginFSInterfaceEncapsulation* curPluginFS);
 
 public:
     CPathHistory(BOOL dontChangeForwardIndex = FALSE);
@@ -236,13 +192,9 @@ public:
     // index of the selected item in the forward/backward menu (indexed: forward from one, backward from two)
     void Execute(int index, BOOL forward, CFilesWindow* panel, BOOL allItems = FALSE, BOOL removeItem = FALSE);
 
-    BOOL HasForward() { return ForwardIndex != -1; }
-    BOOL HasBackward()
-    {
-        int count = (ForwardIndex == -1) ? Paths.Count : ForwardIndex;
-        return count > 1;
-    }
-    BOOL HasPaths() { return Paths.Count > 0; }
+    BOOL HasForward() { return Paths.HasForward(); }
+    BOOL HasBackward() { return Paths.HasBackward(); }
+    BOOL HasPaths() { return Paths.HasPaths(); }
 
     void SaveToRegistry(HKEY hKey, const wchar_t* name, BOOL onlyClear);
     void LoadFromRegistry(HKEY hKey, const wchar_t* name);
@@ -575,7 +527,7 @@ struct CSharesItem
 class CShares
 {
 protected:
-    CRITICAL_SECTION CS;                // section used to synchronize object data
+    CSalLock CS;                // section used to synchronize object data
     TIndirectArray<CSharesItem> Data;   // list of shares
     TIndirectArray<CSharesItem> Wanted; // list of references into Data interesting for searching
     BOOL SubsetOnly;
@@ -631,7 +583,7 @@ extern CSalamanderHelp SalamanderHelp;
 // CLanguage
 //
 
-// One of the languages built into sally.exe (see common/BuiltinLanguages.h).
+// One of Sally's languages (common/BuiltinLanguages.h) with a catalog in lang/.
 class CLanguage
 {
 public:
@@ -639,13 +591,13 @@ public:
     std::wstring Tag;         // BCP-47, e.g. "cs-CZ"; also the Configuration\Language value
     std::wstring DisplayName;   // the language's own name, e.g. "Čeština (Česko)"
 
-    // translation credits, read from the language's own IDS_LANGMETA_xxx strings
+    // translation credits, from the language's own catalog (its IDS_LANGMETA_xxx strings)
     std::wstring Author;
     std::wstring Web;
     std::wstring Comment;
 
 public:
-    // FALSE if 'languageID' is not a built-in language; 'module' NULL = sally.exe
+    // FALSE if 'languageID' is not a built-in language with a catalog; 'module' NULL = sally.exe
     BOOL Init(LANGID languageID, HMODULE module = NULL);
 };
 
@@ -660,7 +612,7 @@ public:
 class CSystemPolicies
 {
 private:
-    DWORD NoRun;
+    RunPolicies Run; // NoRun, RestrictRun, DisallowRun and their lists (common/RunPolicies.h)
     DWORD NoDrives;
     // DWORD NoViewOnDrive;
     DWORD NoFind;
@@ -669,11 +621,7 @@ private:
     // DWORD NoEntireNetwork;
     // DWORD NoComputersNearMe;
     DWORD NoNetConnectDisconnect;
-    DWORD RestrictRun;
-    DWORD DisallowRun;
     DWORD NoDotBreakInLogicalCompare;
-    TDirectArray<wchar_t*> RestrictRunList;
-    TDirectArray<wchar_t*> DisallowRunList;
 
 public:
     CSystemPolicies();
@@ -688,7 +636,7 @@ public:
     //
     // 0 - The policy is disabled or not configured. The Run command appears.
     // 1 - The policy is enabled. The Run command is removed.
-    DWORD GetNoRun() { return NoRun; }
+    DWORD GetNoRun() { return Run.noRun; }
 
     // Your application must hide any drives that are hidden by the system when this
     // policy is enabled; this includes any buttons, menu options, icons, or any other
@@ -772,7 +720,7 @@ public:
     DWORD GetNoNetConnectDisconnect() { return NoNetConnectDisconnect; }
 
     // are there restrictions imposed on launching applications?
-    BOOL GetMyRunRestricted() { return RestrictRun != 0 || DisallowRun != 0; }
+    BOOL GetMyRunRestricted() { return Run.Restricted(); }
     // is the file 'fileName' restricted (it can also be a full path)
     BOOL GetMyCanRun(const wchar_t* fileName);
 
@@ -783,11 +731,6 @@ public:
 private:
     // sets all values to the enabled state and destroys the list of strings
     void EnableAll();
-    // loads all keys and adds them to the list
-    // returns FALSE if there was not enough memory to allocate the list
-    BOOL LoadList(TDirectArray<wchar_t*>* list, HKEY hRootKey, const wchar_t* keyName);
-    // returns TRUE if 'name' is in the list
-    BOOL FindNameInList(TDirectArray<wchar_t*>* list, const wchar_t* name);
 };
 
 extern CSystemPolicies SystemPolicies;
@@ -932,7 +875,7 @@ private:
     int Index;                                   // index into the WayPoints array pointing to a free slot
     int Count;                                   // number of valid items
     BOOL Stopped;                                // TRUE/FALSE = storing waypoints enabled/disabled
-    CRITICAL_SECTION CS;                         // section used to synchronize object data
+    CSalLock CS;                         // section used to synchronize object data
 
 public:
     CWayPointsKeeper();
@@ -948,9 +891,9 @@ public:
     // returns the number of valid waypoints
     int GetCount()
     {
-        HANDLES(EnterCriticalSection(&CS));
+        CS.Enter();
         int count = Count;
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
         return count;
     }
 
@@ -1240,12 +1183,8 @@ void GetNetworkDrives(DWORD& netDrives, std::wstring* netRemotePaths = NULL);
 void GetNetworkDrivesBody(DWORD& netDrives, std::wstring* netRemotePaths,
                           BYTE* buffer, DWORD bufferSize); // direct scratch buffer is for bug-report use
 
-// returns the SID (as a string) for our process
-// the returned SID must be freed using a call to LocalFree
-//   LPWSTR sid;
-//   if (GetStringSid(&sid))
-//     LocalFree(sid);
-BOOL GetStringSid(LPWSTR* stringSid);
+// returns the SID (as a string) of the user running our process (IProcess::GetCurrentUserId)
+BOOL GetStringSid(std::wstring& stringSid);
 
 // returns the MD5 hash computed from the SID, giving us a 16-byte array from a variable-length SID
 // 'sidMD5' must point to an array of 16 bytes

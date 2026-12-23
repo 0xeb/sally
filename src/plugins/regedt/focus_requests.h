@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <chrono>
 #include <map>
@@ -8,9 +9,6 @@
 #include <string>
 namespace sally::regedt_actions
 {
-// One copied request per never-reused private SDK command. No worker-owned
-// std::wstring is shared with the main thread, and late delivery cannot consume
-// a newer request. Host destination validation is a separate admission boundary.
 class FocusRequests
 {
 public:

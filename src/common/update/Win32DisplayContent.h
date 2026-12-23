@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "DisplayContent.h"
 #include <windows.h>
@@ -21,4 +22,4 @@ namespace Sally::Update
         void Start(HWND window, UINT message, const std::string& version, const std::wstring& metadataUrl,
                    const std::wstring& signatureUrl, const std::wstring& cacheRoot);
     };
-} // namespace Sally::Update
+}

@@ -10,9 +10,6 @@
 
 namespace sally::bytes
 {
-// Formats content that is intentionally byte-owned (serialized scripts,
-// archive metadata, and byte-oriented engines). UI and filesystem text must
-// use the UTF-16 formatter instead.
 inline std::string Format(const char* format, ...)
 {
     if (format == nullptr)
@@ -32,4 +29,4 @@ inline std::string Format(const char* format, ...)
     va_end(args);
     return written < 0 ? std::string() : std::string(buffer.data(), written);
 }
-} // namespace sally::bytes
+}

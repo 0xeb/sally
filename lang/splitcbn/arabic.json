@@ -1,0 +1,134 @@
+{
+  "format": "sally-lang/1",
+  "module": "splitcbn",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "التقسيم والدمج", "translated": true},
+    "IDS_OPENERROR": {"text": "خطأ في فتح الملف.", "translated": true},
+    "IDS_SELECTDIR": {"text": "حدد المجلد الهدف.", "translated": true},
+    "IDS_ZEROSIZE": {"text": "الملف ليس كبيرًا بما يكفي لتقسيمه.", "translated": true},
+    "IDS_INSERTDISK": {"text": "أدخل قرصًا مهيأً به مساحة حرة كافية.", "translated": true},
+    "IDS_FIXEDNOSENSE": {"text": "لا معنى لاستخدام الكشف التلقائي على محرك أقراص ثابت.\nهل تريد المتابعة؟", "translated": true},
+    "IDS_OUTOFSPACE": {"text": "لا توجد مساحة حرة كافية على القرص الهدف.", "translated": true},
+    "IDS_OUTOFMEM": {"text": "نفدت الذاكرة.", "translated": true},
+    "IDS_READERROR": {"text": "خطأ في القراءة", "translated": true},
+    "IDS_WRITEERROR": {"text": "خطأ في الكتابة", "translated": true},
+    "IDS_INSERTNEXT": {"text": "أدخل القرص التالي واضغط موافق.", "translated": true},
+    "IDS_SPLIT": {"text": "تقسيم", "translated": true},
+    "IDS_COMBINE": {"text": "دمج", "translated": true},
+    "IDS_TOOMANYPARTS": {"text": "عدد الأجزاء أكبر من 100.\nهل تريد المتابعة فعلًا؟", "translated": true},
+    "IDS_WRITING": {"text": "جارٍ الكتابة", "translated": true},
+    "IDS_TOOLONGNAME": {
+      "text": "اسم الملف الأصلي طويل جدًا وقد لا يعمل الملف الدفعي الناتج على بعض الأنظمة. هل تريد المتابعة؟",
+      "translated": true
+    },
+    "IDS_ADDFILTER": {"text": "كل الملفات (*.*)", "translated": true},
+    "IDS_ADDTITLE": {"text": "إضافة ملفات جزئية", "translated": true},
+    "IDS_BROWSETITLE": {"text": "اختيار الملف الهدف", "translated": true},
+    "IDS_CRCERROR": {
+      "text": "فشل التحقق من CRC.\n\nالملفات الجزئية تالفة أو غير مكتملة أو تم دمجها\nبترتيب خاطئ. من المحتمل أن يكون ملف الإخراج غير صالح.",
+      "translated": true
+    },
+    "IDS_PROCESSING": {"text": "جارٍ المعالجة", "translated": true},
+    "IDS_ZEROFILES": {"text": "لا يوجد ما يمكن دمجه.", "translated": true},
+    "IDS_CANCEL": {"text": "هل تريد إلغاء هذه العملية؟", "translated": true},
+    "IDS_CRCTITLE": {"text": "اختبار CRC", "translated": true},
+    "IDS_CRCDEC": {"text": "%lu (عشري)", "translated": true},
+    "IDS_CRCHEX": {"text": "%X (ست عشري)", "translated": true},
+    "IDS_CRCNOTFOUND": {"text": "غير موجود", "translated": true},
+    "IDS_CALCCRC": {"text": "حساب CRC", "translated": true},
+    "IDS_SPLITTITLE": {"text": "تقسيم \"%%s\" (%s بايت) إلى:", "translated": true},
+    "IDS_144FLOPPY": {"text": "1.44 ميغابايت (قرص مرن 3.5\")", "translated": true},
+    "IDS_720FLOPPY": {"text": "720 كيلوبايت (قرص مرن 3.5\")", "translated": true},
+    "IDS_12FLOPPY": {"text": "1.2 ميغابايت (قرص مرن 5.25\")", "translated": true},
+    "IDS_360FLOPPY": {"text": "360 كيلوبايت (قرص مرن 5.25\")", "translated": true},
+    "IDS_AUTODETECT": {"text": "الكشف التلقائي", "translated": true},
+    "IDS_FILECRCTITLE": {"text": "قيمة CRC32 للملف \"%s\" هي:", "translated": true},
+    "IDS_BATTOOLONG": {"text": "خطأ في إنشاء الملف الدفعي.", "translated": true},
+    "IDS_BYTES": {"text": "بايت", "translated": true},
+    "IDS_BYTE": {"text": "بايت", "translated": true},
+    "IDS_PATHERROR": {"text": "خطأ في المسار", "translated": true},
+    "IDS_TARGETPATHEXIST": {"text": "المسار الهدف غير موجود. هل تريد إنشاءه؟", "translated": true},
+    "IDS_WINPATH": {"text": "لا يمكن الدمج إلى مسار ليس مسار Windows.", "translated": true},
+    "IDS_SPECIFYFILE": {"text": "المسار المُدخل لا يحدد ملفًا.", "translated": true},
+    "IDS_MENU1": {"text": "تقسيم الملف(&S)...", "translated": true},
+    "IDS_MENU2": {"text": "دمج الملفات(&C)...", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "تقسيم الملفات ودمجها.", "translated": true},
+    "IDS_BATFILE_GENBYSAL": {"text": "تم إنشاؤه بواسطة Sally", "translated": true},
+    "IDS_BATFILE_CTRL_C_TO_QUIT": {"text": "اضغط Ctrl-C للخروج.", "translated": true},
+    "IDS_BATFILE_DESCR": {"text": "سيعيد هذا الملف الدفعي إنشاء الملف '%s'.", "translated": true},
+    "IDS_100MB_ZIP": {"text": "100 ميغابايت (ZIP)", "translated": true},
+    "IDS_250MB_ZIP": {"text": "250 ميغابايت (ZIP)", "translated": true},
+    "IDS_120MB_LS120": {"text": "120 ميغابايت (LS-120)", "translated": true},
+    "IDS_650MB_CDR": {"text": "650 ميغابايت (CD-R)", "translated": true},
+    "IDS_700MB_CDR": {"text": "700 ميغابايت (CD-R)", "translated": true},
+    "IDS_TOOLONGNAME2": {"text": "تعذر إنهاء العملية لأن الاسم طويل جدًا.", "translated": true},
+    "IDS_ACTION_ADD": {"text": "إضافة(&A)...", "translated": true},
+    "IDS_ACTION_CONFIGURE": {"text": "تكوين(&C)...", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "لأسفل(&D)", "translated": true},
+    "IDS_ACTION_PALETTE": {"text": "لوحة الأوامر", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "إزالة(&R)", "translated": true},
+    "IDS_ACTION_UP": {"text": "لأعلى(&U)", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "تكوين التقسيم والدمج",
+      "translated": true,
+      "controls": {
+        "IDC_CHECK_INCLUDE": {"text": "تضمين الامتداد الأصلي في أسماء ملفات الإخراج(&I)", "translated": true},
+        "IDC_CHECK_CREATE": {"text": "إنشاء ملف دفعي للدمج(&B)", "translated": true},
+        "IDC_CHECK_SPLITOTHER": {"text": "التقسيم إلى اللوحة الأخرى(&O)", "translated": true},
+        "IDC_CHECK_SPLITSUB": {"text": "التقسيم إلى مجلد فرعي باسم الملف المصدر(&S)", "translated": true},
+        "IDC_CHECK_COMBINEOTHER": {"text": "الدمج إلى اللوحة الأخرى(&C)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_SPLIT": {
+      "caption": "تقسيم",
+      "translated": true,
+      "controls": {
+        "IDC_RADIO_SIZE": {"text": "حجم كل جزء(&S):", "translated": true},
+        "IDC_RADIO_NUMBER": {"text": "عدد الأجزاء(&N):", "translated": true},
+        "IDC_STATIC_1": {"text": "حجم الجزء الأخير:", "translated": true},
+        "IDC_BUTTON_CONFIG": {"text": "تكوين(&C)...", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_COMBINE": {
+      "caption": "دمج",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الملفات الجزئية(&P):", "translated": true},
+        "IDC_BUTTON_UP": {"text": "لأعلى(&U)", "translated": true},
+        "IDC_BUTTON_DOWN": {"text": "لأسفل(&D)", "translated": true},
+        "IDC_BUTTON_ADD": {"text": "إضافة(&A)...", "translated": true},
+        "IDC_BUTTON_REMOVE": {"text": "إزالة(&R)", "translated": true},
+        "IDC_BUTTON_CRC": {"text": "CRC(&C)...", "translated": true},
+        "IDC_STATIC_2": {"text": "الدمج إلى(&T):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CRC": {
+      "caption": "اختبار CRC",
+      "translated": true,
+      "controls": {
+        "IDCANCEL": {"text": "إغلاق", "translated": true},
+        "IDC_STATIC_1": {"text": "قيمة CRC المحسوبة:", "translated": true},
+        "IDC_STATIC_2": {"text": "قيمة CRC الأصلية:", "translated": true}
+      }
+    }
+  }
+}

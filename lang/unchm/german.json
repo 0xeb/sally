@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "Die Datei kann nicht geöffnet werden.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Unbekannter Fehler.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Entpacke CHM-Archiv", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Fehler beim Entpacken der Datei.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "Diese Datei kann nicht verarbeitet werden.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Nicht genügend Arbeitsspeicher.", "translated": true},
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Durchsucht und entpackt CHM-Dateien.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Kann kein temporäres Verzeichnis erstellen.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Kann temporäre Datei nicht löschen.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Unbekanntes Dateiformat oder ungültiges CHM-Abbild.\n\nWenn Sie sicher sind, dass dies ein gültiges CHM-Abbild ist, erstellen Sie bitte ein Issue auf https://github.com/0xeb/sally/issues und helfen uns dieses Format zu unterstützen.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "Diese Datei kann nicht geöffnet werden.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Erstellen einer temporären Datei ist fehlgeschlagen.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "Dateiattribute können nicht gesetzt werden.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Verzeichnis '%s' kann nicht erstellt werden.", "translated": true},
+    "IDS_YES": {"text": "Ja", "translated": true},
+    "IDS_NO": {"text": "Nein", "translated": true},
+    "IDS_ERROR": {"text": "Fehler", "translated": true},
+    "IDS_WARNING": {"text": "Warnung", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Interner Pluginfehler.", "translated": true},
+    "IDS_READERROR": {"text": "Lesefehler", "translated": true},
+    "IDS_WRITEERROR": {"text": "Schreibfehler", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Ungültige Zahl.", "translated": true},
+    "IDS_CANCELOPER": {"text": "Vorgang wird abgebrochen, Bitte warten...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB Bibliothek Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Automation", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Automatisiert allgemeine Aufgaben mit Hilfe von Skripts.", "translated": true},
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Automation Skriptfehler", "translated": true},
+    "IDS_LINE": {"text": "Zeile:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Spalte:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Fehler:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Ausgewähltes Skript starten", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Fortschritt des Vorgangs", "translated": true},
+    "IDS_SOURCE": {"text": "Quelle:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Skriptmenü öffnen", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(kein Skript)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Skript '%s' konnte nicht ausgeführt werden.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Unbekannter Fehler.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Abbrechen", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t&Debug\t2\t&Abbrechen", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Skriptverzeichnis", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Skriptablageverzeichnis wählen.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Skript abbrechen", "translated": true},
+    "IDS_ABORTTIP": {"text": "Laufendes Skript abbrechen\tStrg+Untbr", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {
+      "text": "Das Fenster von Sally ist durch das Automation-Plugin blockiert. Bitte beenden Sie das laufende Skript.",
+      "translated": true
+    },
+    "IDS_ENGINECREATEFAIL": {"text": "Fehler bei der Initialisierung des Scriptmoduls.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Ungültiges Archiv.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Aktueller Pfad kann nicht geschlossen werden.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Der Pfad wurde abgeschnitten.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {
+      "text": "Während das Fenster gezeigt wird, kann weder die Eigenschaft geändert noch die Methode %s aufgerufen werden.",
+      "translated": true
+    },
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {
+      "text": "Während das Fenster ausgeblendet ist, kann weder die Eigenschaft geändert noch die Methode %s aufgerufen werden.",
+      "translated": true
+    },
+    "IDS_E_PLUGLOADFAIL": {"text": "Das Plugin konnte nicht geladen werden.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Plugin fehlerhaft.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Das Verschieben der Datei in den Festplattencache ist fehlgeschlagen.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Syntaxfehler in Dateimaske.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Nur Komponenten können dem Container hinzugefügt werden.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Formulare können dem Container nicht hinzugefügt werden.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "Die Skriptausführung wurde vom Benutzer abgebrochen.", "translated": true},
+    "4000": {"text": "Skriptverzeichnis hinzufügen", "translated": true},
+    "4001": {"text": "Skriptverzeichnis bearbeiten", "translated": true},
+    "4002": {"text": "Skriptverzeichnis aus Liste entfernen", "translated": true},
+    "4003": {"text": "Skriptverzeichnis nach oben verschieben", "translated": true},
+    "4004": {"text": "Skriptverzeichnis nach unten verschieben", "translated": true},
+    "4005": {"text": "Skriptverzeichnis auswählen", "translated": true},
+    "4006": {"text": "Sally-Verzeichnisvariable einfügen", "translated": true},
+    "4007": {"text": "Umgebungsvariable einfügen", "translated": true},
+    "4090": {"text": "Befehlspalette", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Eingabefeld",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Abfrage:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "OK", "translated": true},
+        "2": {"text": "Abbrechen", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Automation Konfiguration",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "&Skriptverzeichnisse:", "translated": true},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "Skript&debuggen ermöglichen", "translated": true, "rect": [8, 102, 110, 10]},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true},
+        "IDHELP": {"text": "&Hilfe", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Durchsuchen…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Sally-Verzeichnis", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Umgebungsvariable", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

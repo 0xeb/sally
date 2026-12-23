@@ -4,6 +4,12 @@
 
 #pragma once
 
+#include "common/SpeedMeter.h"
+#include "common/SpeedLimit.h"
+#include "common/OperationsQueue.h"
+
+#include "common/SalLock.h"
+
 #include <vector>
 #include <string>
 #include <functional>
@@ -110,54 +116,29 @@ struct CProgressData
 
 //
 // ****************************************************************************
-// CTransferSpeedMeter
+// CTransferSpeedMeter, CProgressSpeedMeter
 //
-// measures data transfer speed (borrowed from the FTP plugin)
+// the transfer's speed and the progress's (for the time left): common/SpeedMeter.h, native's
+// numbers (TRSPMETER_*, PRSPMETER_*) as its traits; GetTickCount's time read here
 
 #define TRSPMETER_ACTSPEEDSTEP 200        // for calculating transfer speed: sample interval in milliseconds (must not be 0)
-#define TRSPMETER_ACTSPEEDNUMOFSTEPS 25   // for calculating transfer speed: number of samples used (more samples make the drop smoother when the first entry falls out of the queue)
-#define TRSPMETER_NUMOFSTOREDPACKETS 40   // for calculating transfer speed: number of recent "packets" to remember (for low-speed speed calculations) (must not be 0)
-#define TRSPMETER_STPCKTSMININTERVAL 2000 // for calculating transfer speed: minimum time span between the first and last stored "packet" when using them for (low-speed) speed calculations
+#define TRSPMETER_ACTSPEEDNUMOFSTEPS 25   // for calculating transfer speed: number of samples used
+#define TRSPMETER_NUMOFSTOREDPACKETS 40   // for calculating transfer speed: number of recent "packets" to remember (must not be 0)
+#define TRSPMETER_STPCKTSMININTERVAL 2000 // for calculating transfer speed: minimum time span between the first and last stored "packet"
+static_assert(TRSPMETER_ACTSPEEDSTEP == SalTransferSpeedTraits::Step && TRSPMETER_ACTSPEEDNUMOFSTEPS == SalTransferSpeedTraits::Steps &&
+                  TRSPMETER_NUMOFSTOREDPACKETS == SalTransferSpeedTraits::Packets &&
+                  TRSPMETER_STPCKTSMININTERVAL == SalTransferSpeedTraits::PacketsMinInterval,
+              "the transfer meter's numbers");
 
-class CTransferSpeedMeter
+// WARNING: access to this object only in critical section COperations::StatusCS
+class CTransferSpeedMeter : public SalSpeedMeter<SalTransferSpeedTraits>
 {
-protected:
-    // WARNING: access to this object only in critical section COperations::StatusCS
-
-    // transfer speed calculation:
-    DWORD TransferedBytes[TRSPMETER_ACTSPEEDNUMOFSTEPS + 1]; // circular queue storing bytes transferred during the last N intervals (time intervals) + a working slot (accumulating the current interval)
-    int ActIndexInTrBytes;                                   // index of the last (current) entry in TransferedBytes
-    DWORD ActIndexInTrBytesTimeLim;                          // timestamp boundary (ms) for the last entry in TransferedBytes (bytes keep accumulating until this time)
-    int CountOfTrBytesItems;                                 // number of slots in TransferedBytes (completed ones + the working slot)
-
-    DWORD LastPacketsSize[TRSPMETER_NUMOFSTOREDPACKETS + 1]; // circular queue with sizes of the last N+1 "packets"
-    DWORD LastPacketsTime[TRSPMETER_NUMOFSTOREDPACKETS + 1]; // circular queue with receive times of the last N+1 "packets"
-    int ActIndexInLastPackets;                               // index in LastPacketsSize and LastPacketsTime for writing the next received "packet" (when full it also points to the oldest "packet")
-    int CountOfLastPackets;                                  // number of "packets" in LastPacketsSize/LastPacketsTime (number of valid entries)
-    DWORD MaxPacketSize;                                     // largest packet size we expect
-
 public:
-    BOOL ResetSpeed; // TRUE = the meter should be reset before the next speed measuring (call JustConnected) - the speed drop was so large we ended up displaying zero speed
-
-public:
-    CTransferSpeedMeter();
-
-    // resets the object for reuse
-    // may be called from any thread
-    void Clear();
-
     // writes the transfer speed in bytes per second to 'speed' (must not be NULL)
-    // may be called from any thread
-    void GetSpeed(CQuadWord* speed);
+    void GetSpeed(CQuadWord* speed) { speed->SetUI64(Speed(SalGetTickCount())); }
 
     // call when speed measurement begins
-    // may be called from any thread
-    void JustConnected();
-
-    // call after some of the data are transfered; report a data chunk: 'count' bytes
-    // transferred in 'time'; 'maxPacketSize' is the largest amount expected
-    // before the next BytesReceived() call
-    void BytesReceived(DWORD count, DWORD time, DWORD maxPacketSize);
+    void JustConnected() { SalSpeedMeter::JustConnected(SalGetTickCount()); }
 
     // tunes 'progressBufferLimit' according to current received packets data;
     // 'lastFileBlockCount' is the limit we must not cross (we consider only continuous
@@ -168,53 +149,24 @@ public:
                                    DWORD lastFileStartTime);
 };
 
-//
-// ****************************************************************************
-// CProgressSpeedMeter
-//
-// object for the progress rate measuring - to estimate time remaining
-
 #define PRSPMETER_ACTSPEEDSTEP 500         // for calculating progress speed: sample interval in milliseconds (must not be 0)
-#define PRSPMETER_ACTSPEEDNUMOFSTEPS 60    // for calculating progress speed: number of samples (more samples make the drop smoother when the first entry falls out of the queue)
-#define PRSPMETER_NUMOFSTOREDPACKETS 100   // for calculating progress speed: number of recent "packets" to remember (for low-speed speed calculations) (must not be 0)
-#define PRSPMETER_STPCKTSMININTERVAL 10000 // for calculating progress speed: minimum time span between the first and last stored "packet" when using them for (low-speed) speed calculations
+#define PRSPMETER_ACTSPEEDNUMOFSTEPS 60    // for calculating progress speed: number of samples
+#define PRSPMETER_NUMOFSTOREDPACKETS 100   // for calculating progress speed: number of recent "packets" to remember (must not be 0)
+#define PRSPMETER_STPCKTSMININTERVAL 10000 // for calculating progress speed: minimum time span between the first and last stored "packet"
+static_assert(PRSPMETER_ACTSPEEDSTEP == SalProgressSpeedTraits::Step && PRSPMETER_ACTSPEEDNUMOFSTEPS == SalProgressSpeedTraits::Steps &&
+                  PRSPMETER_NUMOFSTOREDPACKETS == SalProgressSpeedTraits::Packets &&
+                  PRSPMETER_STPCKTSMININTERVAL == SalProgressSpeedTraits::PacketsMinInterval,
+              "the progress meter's numbers");
 
-class CProgressSpeedMeter
+// WARNING: access this object only in critical section COperations::StatusCS
+class CProgressSpeedMeter : public SalSpeedMeter<SalProgressSpeedTraits>
 {
-protected:
-    // WARNING: access this object only in critical section COperations::StatusCS
-
-    // progress speed calculation:
-    DWORD TransferedBytes[PRSPMETER_ACTSPEEDNUMOFSTEPS + 1]; // circular queue storing bytes transferred during the last N intervals (time intervals) + a working slot (accumulating the current interval)
-    int ActIndexInTrBytes;                                   // index of the last (current) entry in TransferedBytes
-    DWORD ActIndexInTrBytesTimeLim;                          // timestamp boundary (ms) for the last entry in TransferedBytes (bytes keep accumulating until this time)
-    int CountOfTrBytesItems;                                 // number of slots in TransferedBytes (completed ones + the working slot)
-
-    DWORD LastPacketsSize[PRSPMETER_NUMOFSTOREDPACKETS + 1]; // circular queue with sizes of the last N+1 "packets"
-    DWORD LastPacketsTime[PRSPMETER_NUMOFSTOREDPACKETS + 1]; // circular queue with receive times of the last N+1 "packets"
-    int ActIndexInLastPackets;                               // index in LastPacketsSize and LastPacketsTime for writing the next received "packet" (when full it also points to the oldest "packet")
-    int CountOfLastPackets;                                  // number of "packets" in LastPacketsSize/LastPacketsTime (number of valid entries)
-    DWORD MaxPacketSize;                                     // largest packet size we expect
-
 public:
-    CProgressSpeedMeter();
-
-    // resets the object for reuse
-    // may be called from any thread
-    void Clear();
-
     // writes the progress speed in bytes per second to 'speed' (must not be NULL)
-    // may be called from any thread
-    void GetSpeed(CQuadWord* speed);
+    void GetSpeed(CQuadWord* speed) { speed->SetUI64(Speed(SalGetTickCount())); }
 
     // call when progress measurement begins
-    // may be called from any thread
-    void JustConnected();
-
-    // call after some of the data are transfered; report a data chunk: 'count' bytes
-    // transferred in 'time'; 'maxPacketSize' is the largest amount expected
-    // before the next BytesReceived() call
-    void BytesReceived(DWORD count, DWORD time, DWORD maxPacketSize);
+    void JustConnected() { SalSpeedMeter::JustConnected(SalGetTickCount()); }
 };
 
 enum COperationCode
@@ -510,7 +462,7 @@ public:
 
 private:
     // for the status line in the progress dialog (Copy and Move only)
-    CRITICAL_SECTION StatusCS;              // critical section protecting TransferSpeedMeter, ProgressSpeedMeter, and
+    CSalLock StatusCS;              // critical section protecting TransferSpeedMeter, ProgressSpeedMeter, and
     CTransferSpeedMeter TransferSpeedMeter; // meter for data transfers (Read/WriteFile)
     CProgressSpeedMeter ProgressSpeedMeter; // meter for calculating "time left" (also tracks directory creation speed, empty copies, etc.; uses the same operation sizes as the progress meter)
     CQuadWord TransferredFileSize;          // bytes already copied/transferred (the final sum should match TotalFileSize unless on-disk data change)
@@ -519,10 +471,7 @@ private:
     // data for the speed limit, used only inside StatusCS
     BOOL UseSpeedLimit;             // TRUE = the speed limit is in use
     DWORD SpeedLimit;               // speed limit value (in bytes per second), WARNING: must never be zero!
-    DWORD SleepAfterWrite;          // how many ms to wait after a packet of size LastBufferLimit; -1 = the value must be computed (after the first packet)
-    int LastBufferLimit;            // packet size, WARNING: must never be zero!
-    DWORD LastSetupTime;            // GetTickCount() captured when we last computed the speed limit parameters + any braking
-    CQuadWord BytesTrFromLastSetup; // bytes transferred since LastSetupTime
+    SalSpeedLimitBrake Brake;       // the pauses after the blocks (common/SpeedLimit.h, shared with the Qt frontend)
 
     // for asynchronous copying only: buffer limiter data (keeps progress updates flowing by preventing oversized buffers); used only inside StatusCS
     BOOL UseProgressBufferLimit;  // TRUE = use the buffer size limiter (asynchronous copying)
@@ -534,7 +483,7 @@ private:
 public:
     COperations(int base, int delta, const wchar_t* waitInQueueSubject, const wchar_t* waitInQueueFrom,
                 const wchar_t* waitInQueueTo);
-    ~COperations() { HANDLES(DeleteCriticalSection(&StatusCS)); }
+    ~COperations() {  }
 
 
 
@@ -580,22 +529,18 @@ public:
 class COperationsQueue // queue of disk Copy/Move operations
 {
 protected:
-    CRITICAL_SECTION QueueCritSect; // object's critical section
+    CSalLock QueueCritSect; // object's critical section
 
-    // OperDlgs and OperPaused arrays have the same number of elements and share indices (each operation uses the same index in both arrays)
-    TDirectArray<HWND> OperDlgs;    // array of HWND handles: dialogs of operations in the queue
-    TDirectArray<DWORD> OperPaused; // int array describing queue operation state: 2/1/0 = "manually-paused"/"auto-paused"/"running"
+    // the operations' dialogs in their order, each running, auto-paused or manually paused
+    // (common/OperationsQueue.h, shared with the Qt frontend)
+    SalOperationsQueue<HWND> Queue;
 
 public:
-    COperationsQueue() : OperDlgs(5, 10), OperPaused(5, 10)
-    {
-        HANDLES(InitializeCriticalSection(&QueueCritSect));
-    }
+    COperationsQueue() {}
     ~COperationsQueue()
     {
-        if (OperDlgs.Count > 0 || OperPaused.Count > 0)
+        if (!Queue.Empty())
             TRACE_E("~COperationsQueue(): unexpected situation: operation queue is not empty!");
-        HANDLES(DeleteCriticalSection(&QueueCritSect));
     }
 
     // adds an operation to the queue; returns TRUE on success, otherwise the addition failed (not enough memory);
@@ -702,20 +647,6 @@ typedef VOID(__stdcall* PIO_APC_ROUTINE)(
     IN PVOID ApcContext,
     IN PIO_STATUS_BLOCK IoStatusBlock,
     IN ULONG Reserved);
-
-typedef NTSTATUS(__stdcall* NTFSCONTROLFILE)(
-    _In_ HANDLE FileHandle,
-    _In_opt_ HANDLE Event,
-    _In_opt_ PIO_APC_ROUTINE ApcRoutine,
-    _In_opt_ PVOID ApcContext,
-    _Out_ PIO_STATUS_BLOCK IoStatusBlock,
-    _In_ ULONG FsControlCode,
-    _In_opt_ PVOID InputBuffer,
-    _In_ ULONG InputBufferLength,
-    _Out_opt_ PVOID OutputBuffer,
-    _In_ ULONG OutputBufferLength);
-
-extern NTFSCONTROLFILE DynNtFsControlFile;
 
 // Enumerates alternate data streams (ADS) of a file/directory ('isDir' is
 // FALSE/TRUE). Names remain dynamically owned UTF-16; stream contents remain

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "SplashArtwork.h"
 
 namespace Sally::Artwork
 {
-    // Area filtering preserves premultiplied alpha when reducing detailed artwork.
     inline std::vector<unsigned char> ScalePixels(const unsigned char* source, int sw, int sh, int width, int height)
     {
         if (!source || sw < 1 || sh < 1 || width < 1 || height < 1)
@@ -97,4 +97,4 @@ namespace Sally::Artwork
             }
         return pixels;
     }
-} // namespace Sally::Artwork
+}

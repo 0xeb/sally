@@ -71,7 +71,8 @@ static int file_read_ul(png_t* png, unsigned *out)
 	if(file_read(png, buf, 1, 4) != 4)
 		return PNG_FILE_ERROR;
 
-	*out = (buf[0]<<24) | (buf[1]<<16) | (buf[2]<<8) | buf[3];
+	/* Sally (kb/qt QT-043): unsigned, or a byte of 128 and over shifted into the sign bit is undefined */
+	*out = ((unsigned)buf[0]<<24) | ((unsigned)buf[1]<<16) | ((unsigned)buf[2]<<8) | buf[3];
 
 	return PNG_NO_ERROR;
 }
@@ -99,7 +100,7 @@ static unsigned get_ul(unsigned char* buf)
 
 	memcpy(foo, buf, 4);
 
-	result = (foo[0]<<24) | (foo[1]<<16) | (foo[2]<<8) | foo[3];
+	result = ((unsigned)foo[0]<<24) | ((unsigned)foo[1]<<16) | ((unsigned)foo[2]<<8) | foo[3];
 
 	return result;
 }

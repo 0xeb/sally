@@ -25,8 +25,6 @@ private:
     std::atomic<std::uintptr_t> Last;
 };
 
-// An opaque message ticket never carries a borrowed pointer. Replacing a close
-// request retires the prior message; reconstructing the window starts empty.
 class DeferredCloseRequest
 {
 public:

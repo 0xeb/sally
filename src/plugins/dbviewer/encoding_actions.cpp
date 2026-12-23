@@ -84,7 +84,6 @@ EncodingDescriptors::EncodingDescriptors(std::shared_ptr<const EncodingSnapshot>
     for (std::size_t i = 0; i < Rows.size(); ++i)
     {
         const auto& action = Snapshot->Actions[i];
-        // Names carry the SDK menu mnemonics; the host strips them consistently.
         Labels[i] = prefix + action.Input.Name;
         auto& row = Rows[i]; row.Size = sizeof(row); row.Version = SALLY_ACTIONS_ABI_V1;
         row.Id = Text(action.Id); row.Adapter = action.Adapter; row.Label = Text(Labels[i]);

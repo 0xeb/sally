@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "update/BootUpdateCourtesy.h"
 
 #ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
@@ -14,7 +15,6 @@ namespace Sally::Update
 namespace
 {
     constexpr wchar_t BootKey[] = L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters";
-    // Deliberately independent of profiles and SALLY_CONFIG_ROOT.
     constexpr wchar_t SharedKey[] = L"Software\\Sally\\Shared\\ManagedUpdateBoot";
 
     class Storage final : public IBootCourtesyStorage
@@ -97,13 +97,11 @@ IBootUpdateCourtesy& Win32BootUpdateCourtesy()
 }
 void InitializeBootUpdateCourtesy()
 {
-    // No UI work or startup wait. Direct updater admission initializes the same
-    // persisted decision if it runs before this background request completes.
     QueueUserWorkItem([](void*) -> DWORD {
         Provider provider;
         provider.Evaluate();
         return 0;
     }, nullptr, WT_EXECUTEDEFAULT);
 }
-} // namespace Sally::Update
+}
 #endif

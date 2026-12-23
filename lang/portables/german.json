@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\portables.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}%d ausgewählte{|0|s|1|} Gerät{1:e|0||1|e}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "Keine Geräte", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "Tragbare Geräte", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "Verwaltet tragbare Geräte.", "translated": true}
+  }
+}

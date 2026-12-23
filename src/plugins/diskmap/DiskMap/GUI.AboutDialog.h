@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLanguageUi.h"
+
 class CAboutDialog
 {
 protected:
@@ -32,7 +34,7 @@ public:
     static void ShowModal(HINSTANCE hInstance, HWND hWndParent)
     {
         //DialogBox(this->_hInstance, MAKEINTRESOURCE(IDD_ABOUTBOX), this->_hWnd, About);
-        DialogBox(hInstance, MAKEINTRESOURCE(IDD_ABOUTBOX), hWndParent, CAboutDialog::s_About);
+        SalDialogBoxParam(hInstance, IDD_ABOUTBOX, hWndParent, CAboutDialog::s_About, 0);
     }
 #endif // SALAMANDER
 

@@ -16,7 +16,7 @@
 #include "array2.h"
 #include "chicon.h"
 #include "resedit.h"
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 
 CIcon* LoadIconsFromDirectory(HINSTANCE module, LPICONDIR directory, BOOL isIco);
 LPICONDIR LoadIconDirectoryByResName(HINSTANCE module, LPWSTR lpszName);
@@ -38,11 +38,11 @@ BOOL ChangeSfxIconAndAddManifest(const wchar_t* sfxFile, CIcon* icons, int icons
     TIndirectArray2<wchar_t> IDsArray(16, FALSE);
     BOOL ret = FALSE;
 
-    HINSTANCE module = LoadLibraryExW(sfxFile, NULL, LOAD_LIBRARY_AS_DATAFILE);
+    HINSTANCE module = gModuleLoader->Load(sfxFile, LOAD_LIBRARY_AS_DATAFILE);
     if (module)
     {
         LoadIDsList(module, IDsArray);
-        FreeLibrary(module);
+        gModuleLoader->Free(module);
 
         DWORD size = sizeof(MEMICONDIR) + (iconsCount - 1) * sizeof(MEMICONDIRENTRY);
         LPMEMICONDIR dir = (LPMEMICONDIR)malloc(size);
@@ -120,7 +120,7 @@ int LoadIcons(const wchar_t* iconFile, DWORD index, CIcon** icons, int* count)
 
     if (isIco)
     {
-        module = (HINSTANCE)CreateFileW(iconFile, GENERIC_READ, FILE_SHARE_READ,
+        module = (HINSTANCE)gFileSystem->CreateFile(iconFile, GENERIC_READ, FILE_SHARE_READ,
                                        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (module == INVALID_HANDLE_VALUE)
             return 1;
@@ -129,7 +129,7 @@ int LoadIcons(const wchar_t* iconFile, DWORD index, CIcon** icons, int* count)
     }
     else
     {
-        module = LoadLibraryExW(iconFile, NULL, LOAD_LIBRARY_AS_DATAFILE);
+        module = gModuleLoader->Load(iconFile, LOAD_LIBRARY_AS_DATAFILE);
         if (!module)
         {
             int err = GetLastError();
@@ -162,7 +162,7 @@ int LoadIcons(const wchar_t* iconFile, DWORD index, CIcon** icons, int* count)
     if (isIco)
         CloseHandle((HANDLE)module);
     else
-        FreeLibrary(module);
+        gModuleLoader->Free(module);
     SetLastError(0);
     return ret;
 }
@@ -345,7 +345,7 @@ LPVOID LoadIconDataFromICO(HANDLE icoFile, DWORD offset, DWORD size)
     CALL_STACK_MESSAGE3("LoadIconDataFromICO(, 0x%X, 0x%X)", offset, size);
     LONG dummy;
     dummy = 0;
-    if (SetFilePointer(icoFile, offset, &dummy, FILE_BEGIN) == 0xFFFFFFFF && GetLastError() != NO_ERROR)
+    if (SalSetFilePointerCompat(icoFile, offset, &dummy, FILE_BEGIN) == 0xFFFFFFFF && GetLastError() != NO_ERROR)
         return FALSE;
 
     LPVOID data = malloc(size);

@@ -3,7 +3,7 @@
 
 #include "CoreViewerCatalog.h"
 #include "CoreActionCatalog.h"
-#include <windows.h>
+#include "CatalogCodes.h"
 #include "../../resource.rh2"
 #include "../../texts.rh2"
 #include "../../lang/lang.rh"

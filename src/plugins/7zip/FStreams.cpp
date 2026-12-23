@@ -5,12 +5,12 @@
 #include "precomp.h"
 
 #include "FStreams.h"
-#include "7Zip.h"
+#include "7zip.h"
 #include "7zclient.h"
 #include "7zthreads.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 BOOL ShowRetryAbortBox(HWND hParentWnd, int resID, DWORD err, ...)
 {
@@ -71,7 +71,7 @@ CRetryableOutFileStream::CRetryableOutFileStream(HWND _hParentWnd) : FileStream(
 {
 }
 
-STDMETHODIMP CRetryableOutFileStream::Write(const void* data, UInt32 size, UInt32* processedSize)
+STDMETHODIMP CRetryableOutFileStream::Write(const void* data, UInt32 size, UInt32* processedSize) Z7_COM7F_E
 {
     UInt32 written;
     HRESULT ret;
@@ -101,7 +101,7 @@ CRetryableInFileStream::CRetryableInFileStream(HWND _hParentWnd) : FileStream(ne
 {
 }
 
-STDMETHODIMP CRetryableInFileStream::Read(void* data, UInt32 size, UInt32* processedSize)
+STDMETHODIMP CRetryableInFileStream::Read(void* data, UInt32 size, UInt32* processedSize) Z7_COM7F_E
 {
     UInt32 read;
     HRESULT ret;

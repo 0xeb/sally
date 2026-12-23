@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLock.h"
 
 static char* DupControlConnectionText(const char* text)
 {
@@ -26,7 +27,7 @@ CLogs Logs; // logs of all connections to FTP servers
 
 CControlConnectionSocket* LeftPanelCtrlCon = NULL;
 CControlConnectionSocket* RightPanelCtrlCon = NULL;
-CRITICAL_SECTION PanelCtrlConSect; // critical section for access to LeftPanelCtrlCon and RightPanelCtrlCon
+CSalLock PanelCtrlConSect; // critical section for access to LeftPanelCtrlCon and RightPanelCtrlCon
 
 //
 // ****************************************************************************
@@ -35,9 +36,8 @@ CRITICAL_SECTION PanelCtrlConSect; // critical section for access to LeftPanelCt
 
 CControlConnectionSocket::CControlConnectionSocket() : Events(5, 5), TextPolicy(FtpLocalTextCodePage())
 {
-    HANDLES(InitializeCriticalSection(&EventCritSect));
     EventsUsedCount = 0;
-    NewEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL)); // auto, nonsignaled
+    NewEvent = SalCreateEvent(false, false); // auto, nonsignaled
     if (NewEvent == NULL)
         TRACE_E("Unable to create synchronization event object needed for handling of socket events.");
     RewritableEvent = FALSE;
@@ -89,7 +89,7 @@ CControlConnectionSocket::CControlConnectionSocket() : Events(5, 5), TextPolicy(
     KeepAliveCommand = Config.KeepAliveCommand;
     KeepAliveStart = 0;
     KeepAliveCmdAllBytesWritten = TRUE;
-    KeepAliveFinishedEvent = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL)); // auto, nonsignaled
+    KeepAliveFinishedEvent = SalCreateEvent(false, false); // auto, nonsignaled
     if (KeepAliveFinishedEvent == NULL)
         TRACE_E("Unable to create synchronization event object needed for handling of keep alive commands.");
     KeepAliveDataCon = NULL;
@@ -101,7 +101,7 @@ CControlConnectionSocket::CControlConnectionSocket() : Events(5, 5), TextPolicy(
 CControlConnectionSocket::~CControlConnectionSocket()
 {
     if (KeepAliveFinishedEvent != NULL)
-        HANDLES(CloseHandle(KeepAliveFinishedEvent));
+        SalCloseEvent(KeepAliveFinishedEvent);
 
     // std::string members (ConnectionLostMsg, InitFTPCommands, ListCommand,
     // ServerSystem, ServerFirstReply) are automatically freed
@@ -117,8 +117,7 @@ CControlConnectionSocket::~CControlConnectionSocket()
     FTPSecureWipe(Password);
     FTPSecureWipe(Account);
     if (NewEvent != NULL)
-        HANDLES(CloseHandle(NewEvent));
-    HANDLES(DeleteCriticalSection(&EventCritSect));
+        SalCloseEvent(NewEvent);
 
     // Logs cannot touch the "control connection" (nested critical sections are forbidden),
     // this call synchronizes only the validity of the pointer to the "control connection" (not the object contents,
@@ -133,7 +132,7 @@ CFTPServer* CControlConnectionSocket::CreateBookmark(const wchar_t* name, const 
     CFTPServer* bookmark = new CFTPServer;
     if (bookmark == NULL)
         return NULL;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     const BOOL anonymous = User == L"anonymous";
     const BOOL good = bookmark->Set(name, Host.c_str(), path, anonymous,
                                     anonymous ? NULL : User.c_str(), NULL, 0, FALSE,
@@ -145,7 +144,7 @@ CFTPServer* CControlConnectionSocket::CreateBookmark(const wchar_t* name, const 
                                     UseLIST_aCommand ? LIST_a_CMD_TEXT : ListCommand.c_str(),
                                     KeepAliveSendEvery, KeepAliveStopAfter, KeepAliveCommand,
                                     EncryptControlConnection, EncryptDataConnection, CompressData, pathIsEscaped);
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (!good)
     {
         delete bookmark;
@@ -157,7 +156,7 @@ CFTPServer* CControlConnectionSocket::CreateBookmark(const wchar_t* name, const 
 DWORD
 CControlConnectionSocket::GetTimeFromStart()
 {
-    DWORD t = GetTickCount();
+    DWORD t = SalGetTickCount();
     return t - StartTime; // works even for t < StartTime (tick counter wraparound)
 }
 
@@ -177,7 +176,7 @@ BOOL CControlConnectionSocket::AddEvent(CControlConnectionSocketEvent event, DWO
     CALL_STACK_MESSAGE5("CControlConnectionSocket::AddEvent(%d, %u, %u, %d)",
                         (int)event, data1, data2, rewritable);
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&EventCritSect));
+    EventCritSect.Enter();
     CControlConnectionSocketEventData* e = NULL;
     if (RewritableEvent && EventsUsedCount > 0)
         e = Events[EventsUsedCount - 1];
@@ -212,9 +211,9 @@ BOOL CControlConnectionSocket::AddEvent(CControlConnectionSocketEvent event, DWO
         RewritableEvent = rewritable;
         ret = TRUE;
     }
-    HANDLES(LeaveCriticalSection(&EventCritSect));
+    EventCritSect.Leave();
     if (ret)
-        SetEvent(NewEvent);
+        SalSetEvent(NewEvent);
     return ret;
 }
 
@@ -222,7 +221,7 @@ BOOL CControlConnectionSocket::GetEvent(CControlConnectionSocketEvent* event, DW
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::GetEvent(,,)");
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&EventCritSect));
+    EventCritSect.Enter();
     if (EventsUsedCount > 0)
     {
         CControlConnectionSocketEventData* e = Events[0];
@@ -242,9 +241,9 @@ BOOL CControlConnectionSocket::GetEvent(CControlConnectionSocketEvent* event, DW
         RewritableEvent = FALSE;
         ret = TRUE;
         if (EventsUsedCount > 0)
-            SetEvent(NewEvent); // there is another one
+            SalSetEvent(NewEvent); // there is another one
     }
-    HANDLES(LeaveCriticalSection(&EventCritSect));
+    EventCritSect.Leave();
     return ret;
 }
 
@@ -257,7 +256,7 @@ void CControlConnectionSocket::WaitForEventOrESC(HWND parent, CControlConnection
                         milliseconds, waitForUserIfaceFinish);
 
     const DWORD cycleTime = 200; // period of testing the ESC key press in ms (200 = 5 times per second)
-    DWORD timeStart = GetTickCount();
+    DWORD timeStart = SalGetTickCount();
     DWORD restOfWaitTime = milliseconds; // remaining waiting time
 
     HANDLE watchedEvent;
@@ -267,7 +266,7 @@ void CControlConnectionSocket::WaitForEventOrESC(HWND parent, CControlConnection
         if ((watchedEvent = userIface->GetFinishedEvent()) == NULL)
         {
             TRACE_E("Unexpected situation in CControlConnectionSocket::WaitForEventOrESC(): userIface->GetFinishedEvent() returned NULL!");
-            Sleep(200); // so the whole machine does not freeze...
+            SalSleep(200); // so the whole machine does not freeze...
             *event = ccsevUserIfaceFinished;
             *data1 = 0;
             *data2 = 0;
@@ -299,7 +298,7 @@ void CControlConnectionSocket::WaitForEventOrESC(HWND parent, CControlConnection
         {
             // cannot read the event now, leave it for next time
             if (waitRes == WAIT_OBJECT_0 && !watchingUserIface)
-                SetEvent(NewEvent);
+                SalSetEvent(NewEvent);
 
             MSG msg; // discard buffered ESC
             while (PeekMessageW(&msg, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
@@ -349,7 +348,7 @@ void CControlConnectionSocket::WaitForEventOrESC(HWND parent, CControlConnection
         }
         if (milliseconds != INFINITE) // recalculate the remaining waiting time (based on real time)
         {
-            DWORD t = GetTickCount() - timeStart; // works even when the tick counter wraps around
+            DWORD t = SalGetTickCount() - timeStart; // works even when the tick counter wraps around
             if (t < (DWORD)milliseconds)
                 restOfWaitTime = (DWORD)milliseconds - t;
             else
@@ -424,7 +423,7 @@ BOOL CControlConnectionSocket::SetConnectionParameters(const wchar_t* host, unsi
         }
     }
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     CFTPProxyServer* oldProxyServer = ProxyServer;
     ProxyServer = stagedProxyServer;
     stagedProxyServer = NULL;
@@ -444,7 +443,7 @@ BOOL CControlConnectionSocket::SetConnectionParameters(const wchar_t* host, unsi
     EncryptControlConnection = encryptControlConnection;
     EncryptDataConnection = encryptDataConnection;
     CompressData = compressData;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     delete oldProxyServer;
     FTPSecureWipe(stagedPassword);
     return TRUE;
@@ -452,9 +451,9 @@ BOOL CControlConnectionSocket::SetConnectionParameters(const wchar_t* host, unsi
 
 CFtpTextCodec CControlConnectionSocket::GetTextCodec()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     const CFtpTextCodec codec = TextPolicy.GetCodec();
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return codec;
 }
 
@@ -537,16 +536,16 @@ BOOL GetLocaleDateTimePart(const SYSTEMTIME& time, BOOL date,
 {
     try
     {
-        const int length = date ? GetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
+        const int length = date ? SalGetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
                                                   NULL, NULL, 0)
-                                : GetTimeFormatA(LOCALE_USER_DEFAULT, 0, &time,
+                                : SalGetTimeFormatA(LOCALE_USER_DEFAULT, 0, &time,
                                                   NULL, NULL, 0);
         if (length > 0)
         {
             std::string staged(static_cast<size_t>(length), '\0');
-            const int written = date ? GetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
+            const int written = date ? SalGetDateFormatA(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time,
                                                         NULL, staged.data(), length)
-                                     : GetTimeFormatA(LOCALE_USER_DEFAULT, 0, &time,
+                                     : SalGetTimeFormatA(LOCALE_USER_DEFAULT, 0, &time,
                                                         NULL, staged.data(), length);
             if (written == length)
             {
@@ -695,7 +694,7 @@ BOOL CControlConnectionSocket::StartControlConnection(HWND parent, std::wstring&
     CWaitWindow waitWnd(parent, TRUE);
 
     BOOL commandAllocationFailed = FALSE;
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     const CFtpTextCodec loginTextCodec(FALSE, TextPolicy.GetLegacyCodePage());
     std::wstring initialUser;
     commandAllocationFailed = !FtpStoreWideText(User, initialUser);
@@ -718,7 +717,7 @@ BOOL CControlConnectionSocket::StartControlConnection(HWND parent, std::wstring&
     srvAddr.s_addr = auxServerIP;
     ResetWorkingPathCache();         // after connecting to the server it is necessary to determine the working dir
     ResetCurrentTransferModeCache(); // after connecting to the server it is necessary to set the transfer mode (it should be ASCII, but we do not trust it)
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (!commandAllocationFailed)
         user.swap(initialUser);
 
@@ -878,13 +877,13 @@ RETRY_LABEL:
                 waitWnd.SetText(waitText.c_str());
                 waitWnd.Create(GetWaitTime(showWaitWndTime));
 
-                DWORD start = GetTickCount();
+                DWORD start = SalGetTickCount();
                 while (state == sccsGetIP)
                 {
                     // wait for an event on the socket (receiving the resolved IP address) or ESC
                     CControlConnectionSocketEvent event;
                     DWORD data1, data2;
-                    DWORD now = GetTickCount();
+                    DWORD now = SalGetTickCount();
                     if (now - start > (DWORD)serverTimeout)
                         now = start + (DWORD)serverTimeout;
                     WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -921,9 +920,9 @@ RETRY_LABEL:
                     {
                         if (data1 != INADDR_NONE) // we have an IP
                         {
-                            HANDLES(EnterCriticalSection(&SocketCritSect));
+                            SocketCritSect.Enter();
                             auxServerIP = ServerIP = data1;
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
 
                             state = sccsConnect;
                         }
@@ -960,12 +959,12 @@ RETRY_LABEL:
 
             // A new socket starts in the explicit legacy fallback. UTF-8 is
             // enabled only after this session accepts OPTS UTF8 ON.
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             TextPolicy.ResetForConnection();
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             SYSTEMTIME st;
-            GetLocalTime(&st);
+            SalGetLocalTime(&st);
             std::string dateText;
             std::string timeText;
             std::string timestamp;
@@ -978,7 +977,7 @@ RETRY_LABEL:
                 break;
             }
 
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             std::string connectionLogHeader;
             std::string logUser;
             std::string logProxyUser;
@@ -1041,7 +1040,7 @@ RETRY_LABEL:
             }
             logUID = LogUID;
 
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             if (!headerReady)
             {
@@ -1083,10 +1082,10 @@ RETRY_LABEL:
                     break;
                 }
                 // Only accepted input may update the stored proxy credential.
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 const BOOL stored = ProxyServer == NULL ||
                                     ProxyServer->SetProxyPassword(proxyScriptParams.ProxyPassword.c_str());
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
                 if (!stored)
                 {
                     fatalErrorTextID = IDS_OPERDOPPR_LOWMEM;
@@ -1124,13 +1123,13 @@ RETRY_LABEL:
                 waitWnd.SetText(waitText.c_str());
                 waitWnd.Create(GetWaitTime(showWaitWndTime));
 
-                DWORD start = GetTickCount();
+                DWORD start = SalGetTickCount();
                 while (state == sccsConnect)
                 {
                     // wait for an event on the socket (opening the connection to the server) or ESC
                     CControlConnectionSocketEvent event;
                     DWORD data1, data2;
-                    DWORD now = GetTickCount();
+                    DWORD now = SalGetTickCount();
                     if (now - start > (DWORD)serverTimeout)
                         now = start + (DWORD)serverTimeout;
                     WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -1369,10 +1368,10 @@ RETRY_LABEL:
                     CControlConnectionSocketEvent event;
                     DWORD data1, data2;
                     BOOL run = TRUE;
-                    DWORD start = GetTickCount();
+                    DWORD start = SalGetTickCount();
                     while (run)
                     {
-                        DWORD now = GetTickCount();
+                        DWORD now = SalGetTickCount();
                         if (now - start < (DWORD)delayBetweenConRetries * 1000)
                         { // rebuild the text for the retry wait window (contains the countdown)
                             DWORD wait = delayBetweenConRetries * 1000 - (now - start);
@@ -1485,13 +1484,13 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             waitWnd.SetText(LangStr(IDS_WAITINGFORLOGIN).c_str());
             waitWnd.Create(GetWaitTime(showWaitWndTime));
 
-            DWORD start = GetTickCount();
+            DWORD start = SalGetTickCount();
             while (state == sccsServerReady)
             {
                 // wait for an event on the socket (server reply) or ESC
                 CControlConnectionSocketEvent event;
                 DWORD data1, data2;
-                DWORD now = GetTickCount();
+                DWORD now = SalGetTickCount();
                 if (now - start > (DWORD)serverTimeout)
                     now = start + (DWORD)serverTimeout;
                 WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -1532,7 +1531,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                     int replySize;
                     int replyCode;
 
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     while (ReadFTPReply(&reply, &replySize, &replyCode)) // while we have some server response
                     {
                         if (useWelcomeMessage)
@@ -1626,7 +1625,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                         }
                         SkipFTPReply(replySize);
                     }
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
 
                     if (event == ccsevClosed)
                     {
@@ -1728,14 +1727,14 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     goto ENTER_PROXYHOST_AGAIN;
                                 }
 
-                                HANDLES(EnterCriticalSection(&SocketCritSect));
+                                SocketCritSect.Enter();
                                 if (ProxyServer != NULL)
                                 {
                                     ProxyServer->SetProxyHost(proxyScriptParams.ProxyHost.c_str());
                                     if (portNum != 0)
                                         ProxyServer->SetProxyPort(portNum);
                                 }
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                             }
                         }
                         if (proxyScriptParams.NeedProxyPassword)
@@ -1763,10 +1762,10 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                             }
                             else // values changed -> we must update the originals
                             {
-                                HANDLES(EnterCriticalSection(&SocketCritSect));
+                                SocketCritSect.Enter();
                                 BOOL stored = ProxyServer == NULL ||
                                               ProxyServer->SetProxyPassword(proxyScriptParams.ProxyPassword.c_str());
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                                 if (!stored)
                                 {
                                     fatalErrorTextID = IDS_OPERDOPPR_LOWMEM;
@@ -1806,9 +1805,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     state = sccsFatalError;
                                     break;
                                 }
-                                HANDLES(EnterCriticalSection(&SocketCritSect));
+                                SocketCritSect.Enter();
                                 User.swap(stagedUser);
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                                 user.swap(returnedUser);
                                 Logs.ChangeUser(logUID, proxyScriptParams.User.c_str());
                             }
@@ -1847,9 +1846,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     state = sccsFatalError;
                                     break;
                                 }
-                                HANDLES(EnterCriticalSection(&SocketCritSect));
+                                SocketCritSect.Enter();
                                 Password.swap(stagedPassword);
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                                 FTPSecureWipe(stagedPassword);
                             }
                         }
@@ -1885,9 +1884,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                     state = sccsFatalError;
                                     break;
                                 }
-                                HANDLES(EnterCriticalSection(&SocketCritSect));
+                                SocketCritSect.Enter();
                                 Account.swap(stagedAccount);
-                                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                SocketCritSect.Leave();
                                 FTPSecureWipe(stagedAccount);
                             }
                         }
@@ -1963,14 +1962,14 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                 waitWnd.SetText(waitText.c_str());
                                 waitWnd.Create(GetWaitTime(showWaitWndTime));
 
-                                DWORD start = GetTickCount();
+                                DWORD start = SalGetTickCount();
                                 BOOL replyReceived = FALSE;
                                 while (!allBytesWritten || state == sccsProcessLoginScript && !replyReceived)
                                 {
                                     // wait for an event on the socket (server reply) or ESC
                                     CControlConnectionSocketEvent event;
                                     DWORD data1, data2;
-                                    DWORD now = GetTickCount();
+                                    DWORD now = SalGetTickCount();
                                     if (now - start > (DWORD)serverTimeout)
                                         now = start + (DWORD)serverTimeout;
                                     WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -2015,7 +2014,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         int replySize;
                                         int replyCode;
 
-                                        HANDLES(EnterCriticalSection(&SocketCritSect));
+                                        SocketCritSect.Enter();
                                         BOOL sectLeaved = FALSE;
                                         while (ReadFTPReply(&reply, &replySize, &replyCode)) // while we have some server response
                                         {
@@ -2078,7 +2077,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                             fastRetry = TRUE; // user-induced delay, some servers do not like it (ftp.novell.com - kills after 20s)
                                                             BOOL proxyUsed = ProxyServer != NULL;
 
-                                                            HANDLES(LeaveCriticalSection(&SocketCritSect)); // must leave the section - opening a dialog will take a while...
+                                                            SocketCritSect.Leave(); // must leave the section - opening a dialog will take a while...
                                                             sectLeaved = TRUE;
 
                                                             waitWnd.Show(FALSE);
@@ -2144,7 +2143,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                                     else
                                                                     {
                                                                         // Publish only no-throw swaps while holding the socket lock.
-                                                                        HANDLES(EnterCriticalSection(&SocketCritSect));
+                                                                        SocketCritSect.Enter();
                                                                         if (ProxyServer != NULL)
                                                                         {
                                                                             ProxyServer->ProxyUser.swap(stagedProxyUser);
@@ -2153,7 +2152,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                                                         User.swap(stagedUser);
                                                                         Password.swap(stagedPassword);
                                                                         Account.swap(stagedAccount);
-                                                                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                                                        SocketCritSect.Leave();
                                                                         user.swap(returnedUser);
                                                                         Logs.ChangeUser(logUID, proxyScriptParams.User.c_str());
                                                                     }
@@ -2225,7 +2224,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                             SkipFTPReply(replySize);
                                         }
                                         if (!sectLeaved)
-                                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                            SocketCritSect.Leave();
 
                                         if (event == ccsevClosed)
                                         {
@@ -2420,7 +2419,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                         int replySize;
                                         int replyCode;
 
-                                        HANDLES(EnterCriticalSection(&SocketCritSect));
+                                        SocketCritSect.Enter();
                                         while (ReadFTPReply(&reply, &replySize, &replyCode)) // while we have some server response
                                         {
                                             Logs.LogServerMessage(logUID, reply, replySize, TextPolicy);
@@ -2450,7 +2449,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                             }
                                             SkipFTPReply(replySize);
                                         }
-                                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                        SocketCritSect.Leave();
 
                                         if (event == ccsevClosed)
                                         {
@@ -2604,9 +2603,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                            GetWaitTime(showWaitWndTime), NULL, &utf8ReplyCode, NULL,
                            FALSE, FALSE, FALSE, &canRetry, &nextRetryMessage, NULL))
         {
-            HANDLES(EnterCriticalSection(&SocketCritSect));
+            SocketCritSect.Enter();
             TextPolicy.ApplyUtf8OptionsReply(utf8ReplyCode);
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
         }
         else
             ret = FALSE;
@@ -2644,7 +2643,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
 
         // send the initial FTP commands
         std::string cmdBuf;
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         try
         {
             cmdBuf = InitFTPCommands;
@@ -2659,7 +2658,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
             ret = FALSE;
             TRACE_E(LOW_MEMORY);
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         if (ret && !cmdBuf.empty())
         {
@@ -2712,9 +2711,9 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
                                &ftpReplyCode, &systemReply, FALSE, FALSE, FALSE, &canRetry,
                                &nextRetryMessage, NULL))
             {
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 ServerSystem.swap(systemReply);
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
             }
             else
                 ret = FALSE; // error -> connection closed - go perform the "retry"
@@ -2856,16 +2855,16 @@ void CControlConnectionSocket::ActivateWelcomeMsg()
 
 char* CControlConnectionSocket::AllocServerSystemReply()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     char* ret = DupControlConnectionText(ServerSystem.c_str());
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
 char* CControlConnectionSocket::AllocServerFirstReply()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     char* ret = DupControlConnectionText(ServerFirstReply.c_str());
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }

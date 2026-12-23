@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include <crtdbg.h>
 #include <ostream>
 #include <commctrl.h>
@@ -19,12 +20,12 @@
 
 #include "array2.h"
 
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "config.h"
 #include "typecons.h"
 #include "zip.rh"
 #include "zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "chicon.h"
 #include "common.h"
 #include "add_del.h"
@@ -135,8 +136,7 @@ CCommentDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CCommentDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_COMMENT),
-                          Parent, CommentDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_COMMENT, Parent, CommentDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -348,8 +348,7 @@ CWaitForDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CWaitForDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_WAITFOR),
-                          Parent, WaitForDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_WAITFOR, Parent, WaitForDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -465,8 +464,7 @@ CChangeTextsDialog::Proceed()
 {
     if (!Admission) return IDCANCEL;
     CALL_STACK_MESSAGE1("CChangeTextDialog::Proceed()");
-    return DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CHANGELANG),
-                          Parent, ChangeTextDlgProc, (LPARAM)this);
+    return SalDialogBoxParam(HLanguage, IDD_CHANGELANG, Parent, ChangeTextDlgProc, (LPARAM)this);
 }
 
 INT_PTR
@@ -551,7 +549,7 @@ BOOL LoadSfxLangs(HWND dlg, const wchar_t* selectedSfxFile, bool isConfig)
     for (i = 0; i < SfxLanguages->Count; i++)
     {
         lang = (*SfxLanguages)[i];
-        if (GetLocaleInfoW(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
+        if (SalGetLocaleInfo(MAKELCID(MAKELANGID(lang->LangID, SUBLANG_NEUTRAL), SORT_DEFAULT), LOCALE_SLANGUAGE, langName, 128))
         {
             wchar_t* c = wcschr(langName, L' ');
             if (c)
@@ -563,9 +561,9 @@ BOOL LoadSfxLangs(HWND dlg, const wchar_t* selectedSfxFile, bool isConfig)
 
                 const std::wstring fileName = ZipTextToWide(lang->FileName.c_str());
                 if (selectedSfxFile != NULL &&
-                    CompareStringOrdinal(fileName.c_str(), -1, selectedSfxFile, -1, TRUE) == CSTR_EQUAL)
+                    SalCompareStringOrdinal(fileName.c_str(), -1, selectedSfxFile, -1, TRUE) == CSTR_EQUAL)
                 {
-                    lstrcpyW(selLang, langName);
+                    SalStrCopy(selLang, langName);
                 }
             }
         }
@@ -601,7 +599,7 @@ BOOL LoadLangChache(HWND parent)
     std::wstring pattern = directory;
     SPLSalPathAppendOwned(pattern, L"sfx\\*.sfx");
     WIN32_FIND_DATAW fd;
-    HANDLE find = FindFirstFileW(pattern.c_str(), &fd);
+    HANDLE find = gFileSystem->FindFirstFile(pattern.c_str(), &fd);
     if (find == INVALID_HANDLE_VALUE)
     {
         int le = GetLastError();
@@ -660,7 +658,7 @@ BOOL LoadLangChache(HWND parent)
             }
         }
 
-        ret = FindNextFileW(find, &fd);
+        ret = gFileSystem->FindNextFile(find, &fd);
         le = GetLastError();
         if (!ret && le != ERROR_NO_MORE_FILES)
         {
@@ -669,7 +667,7 @@ BOOL LoadLangChache(HWND parent)
         }
     } while (ret);
 
-    FindClose(find);
+    gFileSystem->CloseFind(find);
     if (SfxLanguages->Count == 0)
     {
         delete SfxLanguages;
@@ -707,6 +705,6 @@ int FormatNumber(__UINT64 number, wchar_t* buffer, const wchar_t* text)
     while (dest >= buf1)
         *dest2++ = *dest--;
     *dest2++ = L' ';
-    lstrcpyW(dest2, text);
-    return lstrlenW(buffer);
+    SalStrCopy(dest2, text);
+    return SalStrLen(buffer);
 }

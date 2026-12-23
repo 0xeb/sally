@@ -46,7 +46,7 @@ int HandleFileException(EXCEPTION_POINTERS* e, LPVOID fileMem, DWORD fileMemSize
 /* return file signature */
 DWORD CPEFile::ImageFileType(int* exceptionCount)
 {
-    __try
+    SAL_TRY
     {
         /* dos file signature comes first */
         if (*(USHORT*)lpFile == IMAGE_DOS_SIGNATURE)
@@ -69,7 +69,7 @@ DWORD CPEFile::ImageFileType(int* exceptionCount)
         else
             return 0; /* unknown file type */
     }
-    __except (HandleFileException(GetExceptionInformation(), lpFile, fileSize))
+    SAL_EXCEPT(HandleFileException(GetExceptionInformation(), lpFile, fileSize))
     {
         // file error
         if (exceptionCount != NULL)
@@ -881,7 +881,7 @@ void CSectionTableDumper::DumpCore(CFileStream* outStream)
     for (i = 0; i < nSections; i++, psh++)
     {
         char sctName[9];
-        lstrcpynA(sctName, (const char*)psh->Name, 9);
+        SalStrCopyN(sctName, (const char*)psh->Name, 9);
         if (i > 0)
             outStream->fprintf("\n");
         outStream->fprintf("  Section Header #%d\n", i + 1);
@@ -1135,7 +1135,7 @@ BOOL DumpFileInfo(LPVOID lpFile, DWORD fileSize, FILE* outStream)
 
     BuildPEDumperChain(PEFile, peDumperChain, _countof(peDumperChain), &peDumperChainLength);
 
-    __try
+    SAL_TRY
     {
         for (DWORD i = 0; i < peDumperChainLength; i++)
         {
@@ -1156,7 +1156,7 @@ BOOL DumpFileInfo(LPVOID lpFile, DWORD fileSize, FILE* outStream)
         if (peDumperChainLength == 0 || stream.IsEmpty())
             WriteHiddenSectionsMessage(stream);
     }
-    __except (HandleFileException(GetExceptionInformation(), lpFile, fileSize))
+    SAL_EXCEPT(HandleFileException(GetExceptionInformation(), lpFile, fileSize))
     {
         // file error
         stream.fprintf("\n---- EXCEPTION: Error reading file.\n\n");
@@ -1172,14 +1172,14 @@ BOOL DumpFileInfo(LPVOID lpFile, DWORD fileSize, FILE* outStream)
 
 void CNTDumperWithExceptionHandler::Dump(CFileStream* outStream)
 {
-    __try
+    SAL_TRY
     {
         if (m_peFile.ImageFileType(NULL) == IMAGE_NT_SIGNATURE)
         {
             DumpCore(outStream);
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         outStream->fprintf("\n---- EXCEPTION: ");
         if (!outStream->WriteWide(GetExceptionMessage()))
@@ -1546,8 +1546,9 @@ bool CFileVersionResourceDumper::ReadXxxFileInfo(CFileStream* outStream, BinaryR
     }*/
 
         // XxxFileInfo::szKey
-        LPCWSTR szKey;
-        readOk = subReader.TryReadUnicodeStringZ(szKey);
+        std::wstring key;
+        readOk = subReader.TryReadUnicodeStringZ(key);
+        LPCWSTR szKey = key.c_str();
         if (!readOk)
         {
             break;
@@ -1617,9 +1618,10 @@ bool CFileVersionResourceDumper::ReadStringTable(CFileStream* outStream, BinaryR
     }*/
 
         // StringTable::szKey
-        LPCWSTR szKey;
-        DWORD cchKey;
-        readOk = subReader.TryReadUnicodeStringZ(szKey, cchKey);
+        std::wstring key;
+        readOk = subReader.TryReadUnicodeStringZ(key);
+        LPCWSTR szKey = key.c_str();
+        DWORD cchKey = (DWORD)key.size();
         if (!readOk)
         {
             break;
@@ -1706,14 +1708,16 @@ bool CFileVersionResourceDumper::ReadString(CFileStream* outStream, BinaryReader
     }*/
 
         // String::szKey
-        LPCWSTR szKey;
-        DWORD cchKey;
-        readOk = subReader.TryReadUnicodeStringZ(szKey, cchKey);
+        std::wstring key;
+        readOk = subReader.TryReadUnicodeStringZ(key);
+        LPCWSTR szKey = key.c_str();
+        DWORD cchKey = (DWORD)key.size();
         if (!readOk)
         {
             break;
         }
 
+        std::wstring value;
         LPCWSTR szValue = NULL;
         DWORD cchValue = 0U;
         if (wValueLength > 0)
@@ -1724,7 +1728,9 @@ bool CFileVersionResourceDumper::ReadString(CFileStream* outStream, BinaryReader
                 break;
             }
 
-            readOk = subReader.TryReadUnicodeStringZ(szValue, cchValue);
+            readOk = subReader.TryReadUnicodeStringZ(value);
+            szValue = value.c_str();
+            cchValue = (DWORD)value.size();
             if (!readOk)
             {
                 break;
@@ -2468,10 +2474,10 @@ static HMODULE LoadFusionLibrary()
     HMODULE hFusion = NULL;
     HMODULE hMsCorEE;
 
-    hMsCorEE = LoadLibraryW(L"mscoree.dll");
+    hMsCorEE = gModuleLoader->Load(L"mscoree.dll");
     if (hMsCorEE != NULL)
     {
-        PFN_LoadLibraryShim pfnLoadLibraryShim = (PFN_LoadLibraryShim)GetProcAddress(hMsCorEE, "LoadLibraryShim");
+        PFN_LoadLibraryShim pfnLoadLibraryShim = (PFN_LoadLibraryShim)gModuleLoader->GetSymbol(hMsCorEE, "LoadLibraryShim");
         if (pfnLoadLibraryShim != NULL)
         {
             HRESULT hr;
@@ -2481,7 +2487,7 @@ static HMODULE LoadFusionLibrary()
                 hFusion = NULL;
             }
         }
-        FreeLibrary(hMsCorEE);
+        gModuleLoader->Free(hMsCorEE);
     }
 
     return hFusion;
@@ -2494,7 +2500,7 @@ static HRESULT CreateAssemblyNameObjectHelper(IAssemblyName** ppAssemblyName, LP
         HMODULE hMod = LoadFusionLibrary();
         if (hMod != NULL)
         {
-            PFN_CreateAssemblyNameObject pfn = (PFN_CreateAssemblyNameObject)GetProcAddress(hMod, "CreateAssemblyNameObject");
+            PFN_CreateAssemblyNameObject pfn = (PFN_CreateAssemblyNameObject)gModuleLoader->GetSymbol(hMod, "CreateAssemblyNameObject");
             if (pfn == NULL)
             {
                 pfn = CreateAssemblyNameObjectNotImpl;
@@ -2502,7 +2508,7 @@ static HRESULT CreateAssemblyNameObjectHelper(IAssemblyName** ppAssemblyName, LP
 
             if (InterlockedCompareExchangePointer((volatile PVOID*)&g_pfnCreateAssemblyNameObject, pfn, NULL) != NULL)
             {
-                FreeLibrary(hMod);
+                gModuleLoader->Free(hMod);
             }
         }
         else
@@ -2705,12 +2711,12 @@ int CCorMetadataDumper::GetAssemblyNameSortBoost(const CStringList::XCHAR* pszAs
 {
     int boost = 0;
 
-    if (StrStrIW(pszAssemblyName, L"mscorlib") == pszAssemblyName)
+    if (SalStrStrI(pszAssemblyName, L"mscorlib") == pszAssemblyName)
     {
         // mscorlib always goes first...
         boost = 100;
     }
-    else if (StrStrIW(pszAssemblyName, L"System") == pszAssemblyName)
+    else if (SalStrStrI(pszAssemblyName, L"System") == pszAssemblyName)
     {
         // ...then the system assemblies...
         boost = 50;

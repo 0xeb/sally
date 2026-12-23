@@ -8,7 +8,7 @@
 #include "open.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "dialogs.h"
 
 #include "Common/StringConvert.h"
@@ -22,17 +22,17 @@ CArchiveOpenCallbackImp::~CArchiveOpenCallbackImp()
 {
 }
 
-STDMETHODIMP CArchiveOpenCallbackImp::SetTotal(const UInt64* /*files*/, const UInt64* /*bytes*/)
+STDMETHODIMP CArchiveOpenCallbackImp::SetTotal(const UInt64* /*files*/, const UInt64* /*bytes*/) Z7_COM7F_E
 {
     return S_OK;
 }
 
-STDMETHODIMP CArchiveOpenCallbackImp::SetCompleted(const UInt64* /*files*/, const UInt64* /*bytes*/)
+STDMETHODIMP CArchiveOpenCallbackImp::SetCompleted(const UInt64* /*files*/, const UInt64* /*bytes*/) Z7_COM7F_E
 {
     return S_OK;
 }
 
-STDMETHODIMP CArchiveOpenCallbackImp::CryptoGetTextPassword(BSTR* password)
+STDMETHODIMP CArchiveOpenCallbackImp::CryptoGetTextPassword(BSTR* password) Z7_COM7F_E
 {
     PasswordRequested = true;
     if (!PasswordDefined)
@@ -52,12 +52,12 @@ STDMETHODIMP CArchiveOpenCallbackImp::CryptoGetTextPassword(BSTR* password)
 }
 
 STDMETHODIMP CArchiveOpenCallbackImp::GetStream(const wchar_t* name,
-                                                IInStream** inStream)
+                                                IInStream** inStream) Z7_COM7F_E
 {
     return S_OK;
 }
 
-STDMETHODIMP CArchiveOpenCallbackImp::GetProperty(PROPID propID, PROPVARIANT* value)
+STDMETHODIMP CArchiveOpenCallbackImp::GetProperty(PROPID propID, PROPVARIANT* value) Z7_COM7F_E
 {
     return S_OK;
 }

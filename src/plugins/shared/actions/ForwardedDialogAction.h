@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "DialogActionWindow.h"
 
 namespace sally::plugin_actions
 {
-// Thin native-command adapter. Pickers return into their original consumer,
-// which must accept Continuation() before publishing staged results.
 class ForwardedDialogAction
 {
 public:

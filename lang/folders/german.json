@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "folders",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\folders.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Ordner", "translated": true},
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Durchsucht Ordner wie Desktop, Systemsteuerung, Papierkorb usw.", "translated": true},
+    "IDS_DRIVEMENUTEXT": {"text": "'\tDesktop", "translated": true}
+  }
+}

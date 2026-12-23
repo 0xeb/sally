@@ -14,9 +14,6 @@ namespace pictview
 {
 enum class MetadataActionKind { Highlight, Copy, Group };
 
-// A dialog owns immutable entries; focus is their original entry index, never
-// the mutable sorted list row or a possibly repeated EXIF tag. Every relevant
-// mutation advances the generation, including focus A -> B -> A.
 class MetadataActionState
 {
 public:

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 #include <aclapi.h>
 #include <crtdbg.h>
@@ -1099,7 +1100,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR /*cmdLine*/, i
                 MainWindow = new CMainWindow;
                 if (MainWindow != NULL)
                 {
-                    HMENU hMainMenu = LoadMenuW(HInstance, MAKEINTRESOURCEW(IDM_MAIN));
+                    HMENU hMainMenu = SalLoadMenu(HInstance, IDM_MAIN);
                     DWORD exStyle;
                     exStyle = ConfigData.UseToolbarCaption ? WS_EX_TOOLWINDOW : 0;
                     if (MainWindow->CreateEx(exStyle,
@@ -1147,7 +1148,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR /*cmdLine*/, i
 
                             if (InitializeServer(MainWindow->HWindow))
                             {
-                                HACCEL hAccel = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDA_MAIN));
+                                HACCEL hAccel = SalLoadAccelerators(hInstance, IDA_MAIN);
 
                                 // Application loop
                                 MSG msg;

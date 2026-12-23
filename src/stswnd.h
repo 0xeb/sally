@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/ui/AccessibleSpec.h"
+
 #include <string>
 #include <vector>
 
@@ -63,9 +65,14 @@ struct CHotTrackItem
     int Pixels;       // length in pixels
 };
 
-class CStatusWindow : public CWindow
+class CStatusWindow : public CWindow, public SalAccessibleProvider
 {
 public:
+    // accessibility: the directory line or the information line
+    SalAccessibleNode AccessibleSelf() const override;
+    int AccessibleChildCount() const override;
+    SalAccessibleNode AccessibleChild(int index) const override;
+    bool AccessibleDoDefaultAction(int index) override;
     CMainToolBar* ToolBar;
     CFilesWindow* FilesWindow;
 

@@ -2,6 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Sally Authors
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#ifdef SALLY_SEARCH_ENGINES_STANDALONE
+// without the native core (the Qt frontend): the types, the case table
+#include "SalWinTypes.h" // <windows.h> on Windows
+#include "SalText.h"
+#include <cstdlib>
+#include <cstring>
+#include <limits.h>
+#else
 #include "precomp.h"
 
 #include <windows.h>
@@ -9,19 +17,39 @@
 #include <ostream>
 #include <limits.h>
 #include <commctrl.h> // I need LPCOLORMAP
+#endif
 
-#if defined(_DEBUG) && defined(_MSC_VER) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
+#if defined(_DEBUG) && defined(_MSC_VER) && !defined(SALLY_SEARCH_ENGINES_STANDALONE) // without passing file+line to 'new' operator, list of memory leaks shows only 'crtdbg.h(552)'
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
 #endif
 
 #pragma warning(3 : 4706) // warning C4706: assignment within conditional expression
 
+#ifdef SALLY_SEARCH_ENGINES_STANDALONE
+#define TRACE_E(text)
+// the case table the byte engines fold through, filled as str.cpp's InitializeCase fills it
+BYTE LowerCase[256];
+#include "moore.h"
+
+namespace
+{
+struct CLowerCaseTable
+{
+    CLowerCaseTable()
+    {
+        for (int i = 0; i < 256; i++)
+            LowerCase[i] = (char)(UINT_PTR)SalCharLowerA((char*)(UINT_PTR)i);
+    }
+} LowerCaseTable;
+}
+#else
 #include "trace.h"
 #include "messages.h"
 #include "handles.h"
 
 #include "str.h"
 #include "moore.h"
+#endif
 
 //
 // ****************************************************************************

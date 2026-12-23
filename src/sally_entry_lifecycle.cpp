@@ -4,6 +4,14 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "common/Win32CompatibilityMode.h"
+#include "common/CommandLinePath.h"
+#include "common/ColorSchemes.h"
+#include <algorithm>
+#include "common/ui/BottomBarSpec.h"
+#include "common/ui/DriveBarSpec.h"
+#include "common/ui/StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 #include "command_actions_native.h"
 #ifdef SAL_ENABLE_BOOT_UPDATE_COURTESY
 #include "common/update/BootUpdateCourtesy.h"
@@ -19,6 +27,7 @@
 
 #include "allochan.h"
 #include "common/fsutil.h" // GetRootPath / IsUNCPathW / IsTheSamePath
+#include "common/PathModel.h"      // PathsHaveTheSameRoot
 #include "menu.h"
 #include "cfgdlg.h"
 #include "plugins.h"
@@ -36,6 +45,7 @@
 #include "common/IEnvironment.h"
 #include "common/ExternalToolRunner.h"
 #include "common/IRegistry.h"
+#include "common/IPathService.h"
 #include "ui/IPrompter.h"
 #include "editwnd.h"
 #include "find.h"
@@ -53,6 +63,8 @@
 #include "color.h"
 #include "toolbar.h"
 #include "darkmode.h"
+#include "common/lang/LanguageCatalog.h"
+
 #include "bottombar_keycaps.h"
 #include "salext_cleanup.h"
 #include "common/Win32UpdateFileOps.h"
@@ -94,11 +106,8 @@ static BOOL FileExistsWLocal(const wchar_t* path)
 
 static BOOL GetOurPathInRoamingAPPDATAW(std::wstring& path)
 {
-    wchar_t buf[MAX_PATH];
-    buf[0] = L'\0';
-    if (SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, SHGFP_TYPE_CURRENT, buf) != S_OK)
+    if (!gShell->GetKnownFolderPath(FOLDERID_RoamingAppData, path).success)
         return FALSE;
-    path.assign(buf);
     if (!path.empty() && path.back() != L'\\')
         path.push_back(L'\\');
     path.append(L"Sally");
@@ -107,35 +116,16 @@ static BOOL GetOurPathInRoamingAPPDATAW(std::wstring& path)
 
 static BOOL BuildModuleRelativePathW(HINSTANCE module, const wchar_t* relativePath, std::wstring& path)
 {
-    DWORD capacity = 256;
-    for (;;)
-    {
-        std::wstring modulePath;
-        modulePath.resize(capacity);
-
-        SetLastError(ERROR_SUCCESS);
-        DWORD len = GetModuleFileNameW(module, &modulePath[0], capacity);
-        if (len == 0)
-            return FALSE;
-
-        DWORD err = GetLastError();
-        // Some Windows versions report truncation as capacity - 1 plus ERROR_INSUFFICIENT_BUFFER.
-        BOOL truncated = len >= capacity || (len == capacity - 1 && err == ERROR_INSUFFICIENT_BUFFER);
-        if (!truncated)
-        {
-            modulePath.resize(len);
-            size_t slash = modulePath.find_last_of(L"\\/");
-            if (slash == std::wstring::npos)
-                return FALSE;
-            path.assign(modulePath, 0, slash + 1);
-            path.append(relativePath);
-            return TRUE;
-        }
-
-        if (capacity > MAXDWORD / 2)
-            return FALSE;
-        capacity *= 2;
-    }
+    std::wstring modulePath; // IPathService grows the buffer until the name fits
+    const PathResult named = gPathService->GetModuleFileName(module, modulePath);
+    if (!named.success)
+        return FALSE;
+    size_t slash = modulePath.find_last_of(L"\\/");
+    if (slash == std::wstring::npos)
+        return FALSE;
+    path.assign(modulePath, 0, slash + 1);
+    path.append(relativePath);
+    return TRUE;
 }
 
 // -profile <name> (common/ConfigProfile.h): the configuration lives in its own key, and no other
@@ -190,6 +180,8 @@ extern "C"
 #include "usermenu.h"
 #include "execute.h"
 #include "drivelst.h"
+#include "common/ui/StatusLinePalette.h"
+#include "common/ui/ColorHls.h"
 
 #ifndef SALLY_E2E_HOST
 #pragma comment(linker, "/ENTRY:MyEntryPoint") // we want our own application entry point
@@ -373,9 +365,8 @@ HACCEL AccelTable1 = NULL;
 
 HINSTANCE NtDLL = NULL;             // handle to ntdll.dll
 HINSTANCE Shell32DLL = NULL;        // handle to shell32.dll (icons)
-HINSTANCE ImageResDLL = NULL;       // handle to imageres.dll (icons - Vista)
 HINSTANCE User32DLL = NULL;         // handle to user32.dll (DisableProcessWindowsGhosting)
-HINSTANCE HLanguage = NULL;         // module with language-dependent resources: sally.exe once the UI language is applied
+HINSTANCE HLanguage = NULL;         // the UI language's catalog (lang/<language>.json): language-dependent resources
 WORD LanguageID = 0;                // LANGID of the UI language
 
 std::wstring OpenReadmeInNotepad; // used only when launched from installer: filename to open in notepad during IDLE (start notepad)
@@ -594,217 +585,23 @@ SALCOLOR ViewerColors[NUMBER_OF_VIEWERCOLORS] =
         RGBF(0, 0, 0, SCF_DEFAULT),       // VIEWER_BK_SELECTED
 };
 
-COLORREF SalamanderColors[NUMBER_OF_COLORS] =
-    {
-        // pen colors for frame around item
-        RGBF(0, 0, 0, SCF_DEFAULT),       // FOCUS_ACTIVE_NORMAL
-        RGBF(0, 0, 0, SCF_DEFAULT),       // FOCUS_ACTIVE_SELECTED
-        RGBF(128, 128, 128, 0),           // FOCUS_FG_INACTIVE_NORMAL
-        RGBF(128, 128, 128, 0),           // FOCUS_FG_INACTIVE_SELECTED
-        RGBF(255, 255, 255, SCF_DEFAULT), // FOCUS_BK_INACTIVE_NORMAL
-        RGBF(255, 255, 255, SCF_DEFAULT), // FOCUS_BK_INACTIVE_SELECTED
+// the predefined schemes, shared with the Qt frontend (common/ColorSchemes.h); filled in this unit's static
+// initialization, before anything reads them
+COLORREF SalamanderColors[NUMBER_OF_COLORS];
+COLORREF ExplorerColors[NUMBER_OF_COLORS];
+COLORREF NortonColors[NUMBER_OF_COLORS];
+COLORREF NavigatorColors[NUMBER_OF_COLORS];
 
-        // text colors of items in panel
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_NORMAL
-        RGBF(255, 0, 0, 0),         // ITEM_FG_SELECTED
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_FOCUSED
-        RGBF(255, 0, 0, 0),         // ITEM_FG_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_HIGHLIGHT
-
-        // background colors of items in panel
-        RGBF(255, 255, 255, SCF_DEFAULT), // ITEM_BK_NORMAL
-        RGBF(255, 255, 255, SCF_DEFAULT), // ITEM_BK_SELECTED
-        RGBF(232, 232, 232, 0),           // ITEM_BK_FOCUSED
-        RGBF(232, 232, 232, 0),           // ITEM_BK_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT),       // ITEM_BK_HIGHLIGHT
-
-        // colors for icon blend
-        RGBF(255, 128, 128, SCF_DEFAULT), // ICON_BLEND_SELECTED
-        RGBF(128, 128, 128, 0),           // ICON_BLEND_FOCUSED
-        RGBF(255, 0, 0, 0),               // ICON_BLEND_FOCSEL
-
-        // progress bar colors
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_FG_NORMAL
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_FG_SELECTED
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_BK_NORMAL
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_BK_SELECTED
-
-        // hot item colors
-        RGBF(0, 0, 255, SCF_DEFAULT),     // HOT_PANEL
-        RGBF(128, 128, 128, SCF_DEFAULT), // HOT_ACTIVE
-        RGBF(128, 128, 128, SCF_DEFAULT), // HOT_INACTIVE
-
-        // panel caption colors
-        RGBF(255, 255, 255, SCF_DEFAULT), // ACTIVE_CAPTION_FG
-        RGBF(0, 0, 128, SCF_DEFAULT),     // ACTIVE_CAPTION_BK
-        RGBF(255, 255, 255, SCF_DEFAULT), // INACTIVE_CAPTION_FG
-        RGBF(128, 128, 128, SCF_DEFAULT), // INACTIVE_CAPTION_BK
-
-        // pen colors for frame around thumbnails
-        RGBF(192, 192, 192, 0), // THUMBNAIL_FRAME_NORMAL
-        RGBF(0, 0, 0, 0),       // THUMBNAIL_FRAME_FOCUSED
-        RGBF(255, 0, 0, 0),     // THUMBNAIL_FRAME_SELECTED
-        RGBF(128, 0, 0, 0),     // THUMBNAIL_FRAME_FOCSEL
-};
-
-COLORREF ExplorerColors[NUMBER_OF_COLORS] =
-    {
-        // pen colors for frame around item
-        RGBF(0, 0, 0, SCF_DEFAULT),       // FOCUS_ACTIVE_NORMAL
-        RGBF(255, 255, 0, 0),             // FOCUS_ACTIVE_SELECTED
-        RGBF(128, 128, 128, 0),           // FOCUS_FG_INACTIVE_NORMAL
-        RGBF(0, 0, 128, 0),               // FOCUS_FG_INACTIVE_SELECTED
-        RGBF(255, 255, 255, SCF_DEFAULT), // FOCUS_BK_INACTIVE_NORMAL
-        RGBF(255, 255, 0, 0),             // FOCUS_BK_INACTIVE_SELECTED
-
-        // text colors of items in panel
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_NORMAL
-        RGBF(255, 255, 255, 0),     // ITEM_FG_SELECTED
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_FOCUSED
-        RGBF(255, 255, 255, 0),     // ITEM_FG_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_HIGHLIGHT
-
-        // background colors of items in panel
-        RGBF(255, 255, 255, SCF_DEFAULT), // ITEM_BK_NORMAL
-        RGBF(0, 0, 128, 0),               // ITEM_BK_SELECTED
-        RGBF(232, 232, 232, 0),           // ITEM_BK_FOCUSED
-        RGBF(0, 0, 128, 0),               // ITEM_BK_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT),       // ITEM_BK_HIGHLIGHT
-
-        // colors for icon blend
-        RGBF(0, 0, 128, SCF_DEFAULT), // ICON_BLEND_SELECTED
-        RGBF(128, 128, 128, 0),       // ICON_BLEND_FOCUSED
-        RGBF(0, 0, 128, 0),           // ICON_BLEND_FOCSEL
-
-        // progress bar colors
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_FG_NORMAL
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_FG_SELECTED
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_BK_NORMAL
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_BK_SELECTED
-
-        // hot item colors
-        RGBF(0, 0, 255, SCF_DEFAULT),     // HOT_PANEL
-        RGBF(128, 128, 128, SCF_DEFAULT), // HOT_ACTIVE
-        RGBF(128, 128, 128, SCF_DEFAULT), // HOT_INACTIVE
-
-        // panel caption colors
-        RGBF(255, 255, 255, SCF_DEFAULT), // ACTIVE_CAPTION_FG
-        RGBF(0, 0, 128, SCF_DEFAULT),     // ACTIVE_CAPTION_BK
-        RGBF(255, 255, 255, SCF_DEFAULT), // INACTIVE_CAPTION_FG
-        RGBF(128, 128, 128, SCF_DEFAULT), // INACTIVE_CAPTION_BK
-
-        // pen colors for frame around thumbnails
-        RGBF(192, 192, 192, 0), // THUMBNAIL_FRAME_NORMAL
-        RGBF(0, 0, 128, 0),     // THUMBNAIL_FRAME_FOCUSED
-        RGBF(0, 0, 128, 0),     // THUMBNAIL_FRAME_SELECTED
-        RGBF(0, 0, 128, 0),     // THUMBNAIL_FRAME_FOCSEL
-};
-
-COLORREF NortonColors[NUMBER_OF_COLORS] =
-    {
-        // pen colors for frame around item
-        RGBF(0, 128, 128, 0), // FOCUS_ACTIVE_NORMAL
-        RGBF(0, 128, 128, 0), // FOCUS_ACTIVE_SELECTED
-        RGBF(0, 128, 128, 0), // FOCUS_FG_INACTIVE_NORMAL
-        RGBF(0, 128, 128, 0), // FOCUS_FG_INACTIVE_SELECTED
-        RGBF(0, 0, 128, 0),   // FOCUS_BK_INACTIVE_NORMAL
-        RGBF(0, 0, 128, 0),   // FOCUS_BK_INACTIVE_SELECTED
-
-        // text colors of items in panel
-        RGBF(0, 255, 255, 0),       // ITEM_FG_NORMAL
-        RGBF(255, 255, 0, 0),       // ITEM_FG_SELECTED
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_FOCUSED
-        RGBF(255, 255, 0, 0),       // ITEM_FG_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_HIGHLIGHT
-
-        // background colors of items in panel
-        RGBF(0, 0, 128, 0),         // ITEM_BK_NORMAL
-        RGBF(0, 0, 128, 0),         // ITEM_BK_SELECTED
-        RGBF(0, 128, 128, 0),       // ITEM_BK_FOCUSED
-        RGBF(0, 128, 128, 0),       // ITEM_BK_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_BK_HIGHLIGHT
-
-        // colors for icon blend
-        RGBF(255, 255, 0, SCF_DEFAULT), // ICON_BLEND_SELECTED
-        RGBF(128, 128, 128, 0),         // ICON_BLEND_FOCUSED
-        RGBF(255, 255, 0, 0),           // ICON_BLEND_FOCSEL
-
-        // progress bar colors
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_FG_NORMAL
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_FG_SELECTED
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_BK_NORMAL
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_BK_SELECTED
-
-        // hot item colors
-        RGBF(0, 0, 255, SCF_DEFAULT),     // HOT_PANEL
-        RGBF(128, 128, 128, SCF_DEFAULT), // HOT_ACTIVE
-        RGBF(128, 128, 128, SCF_DEFAULT), // HOT_INACTIVE
-
-        // panel caption colors
-        RGBF(255, 255, 255, SCF_DEFAULT), // ACTIVE_CAPTION_FG
-        RGBF(0, 0, 128, SCF_DEFAULT),     // ACTIVE_CAPTION_BK
-        RGBF(255, 255, 255, SCF_DEFAULT), // INACTIVE_CAPTION_FG
-        RGBF(128, 128, 128, SCF_DEFAULT), // INACTIVE_CAPTION_BK
-
-        // pen colors for frame around thumbnails
-        RGBF(192, 192, 192, 0), // THUMBNAIL_FRAME_NORMAL
-        RGBF(0, 128, 128, 0),   // THUMBNAIL_FRAME_FOCUSED
-        RGBF(255, 255, 0, 0),   // THUMBNAIL_FRAME_SELECTED
-        RGBF(255, 255, 0, 0),   // THUMBNAIL_FRAME_FOCSEL
-};
-
-COLORREF NavigatorColors[NUMBER_OF_COLORS] =
-    {
-        // pen colors for frame around item
-        RGBF(0, 128, 128, 0), // FOCUS_ACTIVE_NORMAL
-        RGBF(0, 128, 128, 0), // FOCUS_ACTIVE_SELECTED
-        RGBF(0, 128, 128, 0), // FOCUS_FG_INACTIVE_NORMAL
-        RGBF(0, 128, 128, 0), // FOCUS_FG_INACTIVE_SELECTED
-        RGBF(0, 0, 128, 0),   // FOCUS_BK_INACTIVE_NORMAL
-        RGBF(0, 0, 128, 0),   // FOCUS_BK_INACTIVE_SELECTED
-
-        // text colors of items in panel
-        RGBF(255, 255, 255, 0),     // ITEM_FG_NORMAL
-        RGBF(255, 255, 0, 0),       // ITEM_FG_SELECTED
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_FOCUSED
-        RGBF(255, 255, 0, 0),       // ITEM_FG_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_FG_HIGHLIGHT
-
-        // background colors of items in panel
-        RGBF(80, 80, 80, 0),        // ITEM_BK_NORMAL
-        RGBF(80, 80, 80, 0),        // ITEM_BK_SELECTED
-        RGBF(0, 128, 128, 0),       // ITEM_BK_FOCUSED
-        RGBF(0, 128, 128, 0),       // ITEM_BK_FOCSEL
-        RGBF(0, 0, 0, SCF_DEFAULT), // ITEM_BK_HIGHLIGHT
-
-        // colors for icon blend
-        RGBF(255, 255, 0, SCF_DEFAULT), // ICON_BLEND_SELECTED
-        RGBF(128, 128, 128, 0),         // ICON_BLEND_FOCUSED
-        RGBF(255, 255, 0, 0),           // ICON_BLEND_FOCSEL
-
-        // progress bar colors
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_FG_NORMAL
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_FG_SELECTED
-        RGBF(255, 255, 255, SCF_DEFAULT), // PROGRESS_BK_NORMAL
-        RGBF(0, 0, 192, SCF_DEFAULT),     // PROGRESS_BK_SELECTED
-
-        // hot item colors
-        RGBF(0, 0, 255, SCF_DEFAULT),     // HOT_PANEL
-        RGBF(173, 182, 205, SCF_DEFAULT), // HOT_ACTIVE
-        RGBF(212, 212, 212, SCF_DEFAULT), // HOT_INACTIVE
-
-        // panel caption colors
-        RGBF(255, 255, 255, SCF_DEFAULT), // ACTIVE_CAPTION_FG
-        RGBF(0, 0, 128, SCF_DEFAULT),     // ACTIVE_CAPTION_BK
-        RGBF(255, 255, 255, SCF_DEFAULT), // INACTIVE_CAPTION_FG
-        RGBF(128, 128, 128, SCF_DEFAULT), // INACTIVE_CAPTION_BK
-
-        // pen colors for frame around thumbnails
-        RGBF(192, 192, 192, 0), // THUMBNAIL_FRAME_NORMAL
-        RGBF(0, 128, 128, 0),   // THUMBNAIL_FRAME_FOCUSED
-        RGBF(255, 255, 0, 0),   // THUMBNAIL_FRAME_SELECTED
-        RGBF(255, 255, 0, 0),   // THUMBNAIL_FRAME_FOCSEL
-};
+namespace
+{
+const bool PredefinedSchemesFilled = [] {
+    std::copy(sally::colors::SallyScheme.begin(), sally::colors::SallyScheme.end(), SalamanderColors);
+    std::copy(sally::colors::ExplorerScheme.begin(), sally::colors::ExplorerScheme.end(), ExplorerColors);
+    std::copy(sally::colors::NortonScheme.begin(), sally::colors::NortonScheme.end(), NortonColors);
+    std::copy(sally::colors::NavigatorScheme.begin(), sally::colors::NavigatorScheme.end(), NavigatorColors);
+    return true;
+}();
+} // namespace
 
 COLORREF CustomColors[NUMBER_OF_CUSTOMCOLORS] =
     {
@@ -952,8 +749,8 @@ BOOL SalamanderIsNotBusy(DWORD* lastIdleTime)
     if (!SalamanderBusy)
         return TRUE;
     DWORD oldLastIdleTime = LastSalamanderIdleTime;
-    if (GetTickCount() - oldLastIdleTime <= 100)                                   // if SalamanderBusy hasn't been set for too long (e.g., open modal dialog)
-        Sleep(100);                                                                // wait to see if SalamanderBusy changes
+    if (SalGetTickCount() - oldLastIdleTime <= 100)                                   // if SalamanderBusy hasn't been set for too long (e.g., open modal dialog)
+        SalSleep(100);                                                                // wait to see if SalamanderBusy changes
     return !SalamanderBusy || (int)(LastSalamanderIdleTime - oldLastIdleTime) > 0; // not "busy" or at least oscillating
 }
 
@@ -1006,31 +803,19 @@ void InitLocales()
     int i;
     for (i = 0; i < 256; i++)
     {
-        IsNotAlphaNorNum[i] = !IsCharAlphaNumeric((char)i);
-        IsAlpha[i] = IsCharAlpha((char)i);
+        IsNotAlphaNorNum[i] = !SalIsCharAlphaNumeric((char)i);
+        IsAlpha[i] = SalIsCharAlpha((char)i);
     }
 
-    const auto loadLocaleText = [](LCTYPE type, const wchar_t* fallback)
-    {
-        const int required = GetLocaleInfoW(LOCALE_USER_DEFAULT, type, NULL, 0);
-        if (required <= 1)
-            return std::wstring(fallback);
-        std::wstring value(static_cast<size_t>(required), L'\0');
-        const int written = GetLocaleInfoW(LOCALE_USER_DEFAULT, type, value.data(), required);
-        if (written <= 1)
-            return std::wstring(fallback);
-        value.resize(static_cast<size_t>(written - 1));
-        return value;
-    };
-    DecimalSeparator = loadLocaleText(LOCALE_SDECIMAL, L".");
-    ThousandsSeparator = loadLocaleText(LOCALE_STHOUSAND, L" ");
+    DecimalSeparator = SalUserLocaleText(LOCALE_SDECIMAL, L".");
+    ThousandsSeparator = SalUserLocaleText(LOCALE_STHOUSAND, L" ");
 }
 
 // ****************************************************************************
 
 HICON GetFileOrPathIconAuxW(const wchar_t* path, BOOL large, BOOL isDir)
 {
-    __try
+    SAL_TRY
     {
         SHFILEINFO shi;
         if (!GetFileIcon(path, &shi.hIcon, large ? ICONSIZE_32 : ICONSIZE_16, TRUE, isDir))
@@ -1044,7 +829,7 @@ HICON GetFileOrPathIconAuxW(const wchar_t* path, BOOL large, BOOL isDir)
             HANDLES_ADD(__htIcon, __hoLoadImage, shi.hIcon);
         return shi.hIcon;
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 13))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 13))
     {
         FGIExceptionHasOccured++;
     }
@@ -1054,7 +839,7 @@ HICON GetFileOrPathIconAuxW(const wchar_t* path, BOOL large, BOOL isDir)
 HICON GetDriveIconW(const wchar_t* root, UINT type, BOOL accessible, BOOL large)
 {
     CALL_STACK_MESSAGE5("GetDriveIconW(%ls, %u, %d, %d)", root, type, accessible, large);
-    int id;
+    StockIcon icon;
     switch (type)
     {
     case DRIVE_REMOVABLE: // icons for 3.5", 5.25"
@@ -1062,51 +847,55 @@ HICON GetDriveIconW(const wchar_t* root, UINT type, BOOL accessible, BOOL large)
         HICON i = GetFileOrPathIconAuxW(root, large, TRUE);
         if (i != NULL)
             return i;
-        id = 28; // 3 1/2" floppy drive
+        icon = StockIcon::DriveRemovable; // 3 1/2" floppy drive
         break;
     }
 
-    case DRIVE_REMOTE:
-        id = (accessible ? 33 : 31);
-        break;
-    case DRIVE_CDROM:
-        id = 30;
-        break;
-    case DRIVE_RAMDISK:
-        id = 34;
-        break;
-
     default:
     {
-        id = 32;
+        // common/ui/DriveBarSpec.h, shared with the Qt frontend
+        bool holdsWindowsDirectory = false;
         if (type == DRIVE_FIXED && root[1] == L':')
         {
             std::wstring winW;
-            if (gEnvironment->GetWindowsDirectory(winW).success &&
-                winW.length() > 1 && winW[1] == L':' && winW[0] == root[0])
-                id = 36;
+            holdsWindowsDirectory = gEnvironment->GetWindowsDirectory(winW).success && winW.length() > 1 &&
+                                    winW[1] == L':' && winW[0] == root[0];
         }
+        icon = DriveBarDriveIcon((DriveKind)type, accessible != FALSE, holdsWindowsDirectory);
         break;
     }
     }
     int iconSize = IconSizes[large ? ICONSIZE_32 : ICONSIZE_16];
-    return SalLoadIcon(ImageResDLL, id, iconSize);
+    return SalLoadStockIcon(icon, iconSize);
 
     // JRYFIXME - investigate whether IconLRFlags can be removed? (W7+)
+}
 
-    /* JRYFIXME - grep all sources for LoadImage / IMAGE_ICON
-  return (HICON)HANDLES(LoadImage(ImageResDLL, MAKEINTRESOURCE(id), IMAGE_ICON,
-                                  large ? ICON32_CX : ICON16_CX,
-                                  large ? ICON32_CX : ICON16_CX,
-                                  IconLRFlags));
-  */
+int SalStockIconResourceId(StockIcon icon)
+{
+    return StockIconResourceId(StockIconTable, icon);
+}
+
+HICON SalLoadStockIcon(StockIcon icon, int iconSize)
+{
+    const int resourceId = SalStockIconResourceId(icon);
+    if (resourceId == 0)
+    {
+        TRACE_E("SalLoadStockIcon: icon " << StockIconFileName(icon) << " is not bundled");
+        return NULL;
+    }
+    return SalLoadIcon(HInstance, resourceId, iconSize);
 }
 
 HICON SalLoadIcon(HINSTANCE hDLL, int id, int iconSize)
 {
     //return (HICON)HANDLES(LoadImage(hDLL, MAKEINTRESOURCE(id), IMAGE_ICON, iconSize, iconSize, IconLRFlags));
-    HICON hIcon;
-    LoadIconWithScaleDown(hDLL, MAKEINTRESOURCEW(id), iconSize, iconSize, &hIcon);
+    // NULL when the icon cannot be loaded (the module is missing or lacks the id): every
+    // caller checks for NULL. The handle used to
+    // be left uninitialised on failure and callers drew and destroyed garbage (black icons).
+    HICON hIcon = NULL;
+    if (hDLL == NULL || FAILED(LoadIconWithScaleDown(hDLL, MAKEINTRESOURCEW(id), iconSize, iconSize, &hIcon)))
+        return NULL;
     HANDLES_ADD(__htIcon, __hoLoadImage, hIcon);
     return hIcon;
 }
@@ -1117,45 +906,8 @@ HICON SalLoadIcon(HINSTANCE hDLL, int id, int iconSize)
 
 BOOL HasTheSameRootPath(const wchar_t* path1, const wchar_t* path2)
 {
-    if (towlower(path1[0]) == towlower(path2[0]) && path1[1] == path2[1])
-    {
-        if (path1[1] == L':')
-            return TRUE; // same root for normal ("c:\path") path
-        else
-        {
-            if (path1[0] == L'\\' && path1[1] == L'\\') // both UNC
-            {
-                const wchar_t* s1 = path1 + 2;
-                const wchar_t* s2 = path2 + 2;
-                while (*s1 != 0 && *s1 != L'\\')
-                {
-                    if (towlower(*s1) == towlower(*s2))
-                    {
-                        s1++;
-                        s2++;
-                    }
-                    else
-                        break; // different machines
-                }
-                if (*s1 != 0 && *s1++ == *s2++) // skip '\\'
-                {
-                    while (*s1 != 0 && *s1 != L'\\')
-                    {
-                        if (towlower(*s1) == towlower(*s2))
-                        {
-                            s1++;
-                            s2++;
-                        }
-                        else
-                            break; // different drives
-                    }
-                    return (*s1 == 0 && (*s2 == 0 || *s2 == L'\\')) || *s1 == *s2 ||
-                           (*s2 == 0 && (*s1 == 0 || *s1 == L'\\'));
-                }
-            }
-        }
-    }
-    return FALSE;
+    // common/PathModel.h, shared with the Qt frontend
+    return PathsHaveTheSameRoot(PathFlavor::Windows, path1, path2) ? TRUE : FALSE;
 }
 
 // ****************************************************************************
@@ -1176,11 +928,11 @@ BOOL HasTheSameRootPathAndVolume(const wchar_t* p1, const wchar_t* p2)
         std::wstring resPath(p1);
         ResolveSubstsW(resPath);
         std::wstring root = GetRootPath(resPath.c_str());
-        if (!IsUNCPathW(root.c_str()) && GetDriveTypeW(root.c_str()) == DRIVE_FIXED) // it makes sense to look for reparse points only on fixed drives
+        if (!IsUNCPathW(root.c_str()) && gFileSystem->QueryDriveType(root.c_str()) == DRIVE_FIXED) // it makes sense to look for reparse points only on fixed drives
         {
             // if it's not a root path, we'll try traversing through reparse points
-            wchar_t p1Volume[100] = L"1";
-            wchar_t p2Volume[100] = L"2";
+            std::wstring p1Volume = L"1";
+            std::wstring p2Volume = L"2";
             BOOL cutPathIsPossible = TRUE;
             CLocalPathResolutionW res1;
             ResolveLocalPathWithReparsePointsW(p1, res1);
@@ -1190,11 +942,11 @@ BOOL HasTheSameRootPathAndVolume(const wchar_t* p1, const wchar_t* p2)
 
             if (p1NetPath.empty()) // cannot get volume from network path, won't even try
             {
-                while (!GetVolumeNameForVolumeMountPointW(ourPath.c_str(), p1Volume, 100))
+                while (!gFileSystem->QueryVolumeGuidPath(ourPath.c_str(), p1Volume).success)
                 {
                     if (!cutPathIsPossible || !CutDirectoryW(ourPath))
                     {
-                        wcscpy(p1Volume, L"fail"); // even root didn't succeed, unexpected (unfortunately happens on substed drives under W2K - debugged at Bachaalany - on failure for both paths we return MATCH, because it's more likely)
+                        p1Volume = L"fail"; // even root didn't succeed, unexpected (unfortunately happens on substed drives under W2K - debugged at Bachaalany - on failure for both paths we return MATCH, because it's more likely)
                         break;
                     }
                     SalPathAddBackslashW(ourPath);
@@ -1215,16 +967,16 @@ BOOL HasTheSameRootPathAndVolume(const wchar_t* p1, const wchar_t* p2)
 
             if (p2NetPath.empty() && ret) // cannot get volume from network path, won't even try + if already decided, also won't try
             {
-                while (!GetVolumeNameForVolumeMountPointW(ourPath.c_str(), p2Volume, 100))
+                while (!gFileSystem->QueryVolumeGuidPath(ourPath.c_str(), p2Volume).success)
                 {
                     if (!cutPathIsPossible || !CutDirectoryW(ourPath))
                     {
-                        wcscpy(p2Volume, L"fail"); // even root didn't succeed, unexpected (unfortunately happens on substed drives under W2K - debugged at Bachaalany - on failure for both paths we return MATCH, because it's more likely)
+                        p2Volume = L"fail"; // even root didn't succeed, unexpected (unfortunately happens on substed drives under W2K - debugged at Bachaalany - on failure for both paths we return MATCH, because it's more likely)
                         break;
                     }
                     SalPathAddBackslashW(ourPath);
                 }
-                if (wcscmp(p1Volume, p2Volume) != 0)
+                if (p1Volume != p2Volume)
                     ret = FALSE;
             }
         }
@@ -1257,10 +1009,10 @@ BOOL PathsAreOnTheSameVolumeW(const wchar_t* path1, const wchar_t* path2, BOOL* 
 
     if (!IsUNCPathW(path1) && !IsUNCPathW(path2)) // volumes on UNC paths don't make sense to resolve
     {
-        wchar_t p1Volume[100] = L"1";
-        wchar_t p2Volume[100] = L"2";
-        UINT drvType1 = GetDriveTypeW(root1.c_str());
-        UINT drvType2 = GetDriveTypeW(root2.c_str());
+        std::wstring p1Volume = L"1";
+        std::wstring p2Volume = L"2";
+        UINT drvType1 = gFileSystem->QueryDriveType(root1.c_str());
+        UINT drvType2 = gFileSystem->QueryDriveType(root2.c_str());
         if (drvType1 != DRIVE_REMOTE && drvType2 != DRIVE_REMOTE) // except for network there's a chance to get volume name
         {
             std::wstring path1NetPath, path2NetPath;
@@ -1279,7 +1031,7 @@ BOOL PathsAreOnTheSameVolumeW(const wchar_t* path1, const wchar_t* path2, BOOL* 
             int numOfGetVolNamesFailed = 0;
             if (path1NetPath.empty()) // cannot get volume name from network path, won't even try
             {
-                while (!GetVolumeNameForVolumeMountPointW(ourPath.c_str(), p1Volume, 100))
+                while (!gFileSystem->QueryVolumeGuidPath(ourPath.c_str(), p1Volume).success)
                 {
                     if (!cutPathIsPossible || !CutDirectoryW(ourPath))
                     { // even root didn't return success (happens on substed drives); on failure for
@@ -1307,7 +1059,7 @@ BOOL PathsAreOnTheSameVolumeW(const wchar_t* path1, const wchar_t* path2, BOOL* 
             {
                 if (path1NetPath.empty())
                 {
-                    while (!GetVolumeNameForVolumeMountPointW(ourPath.c_str(), p2Volume, 100))
+                    while (!gFileSystem->QueryVolumeGuidPath(ourPath.c_str(), p2Volume).success)
                     {
                         if (!cutPathIsPossible || !CutDirectoryW(ourPath))
                         {
@@ -1321,7 +1073,7 @@ BOOL PathsAreOnTheSameVolumeW(const wchar_t* path1, const wchar_t* path2, BOOL* 
                         // the only certain case is when a volume name was obtained for BOTH paths
                         if (numOfGetVolNamesFailed == 0 && resIsOnlyEstimation != NULL)
                             *resIsOnlyEstimation = FALSE;
-                        if (numOfGetVolNamesFailed == 1 || wcscmp(p1Volume, p2Volume) != 0)
+                        if (numOfGetVolNamesFailed == 1 || p1Volume != p2Volume)
                             ret = FALSE;
                         trySimpleTest = FALSE;
                     }
@@ -1373,15 +1125,7 @@ BOOL PathsAreOnTheSameVolumeW(const wchar_t* path1, const wchar_t* path2, BOOL* 
 
 BOOL IsDirError(DWORD err)
 {
-    return err == ERROR_NETWORK_ACCESS_DENIED ||
-           err == ERROR_ACCESS_DENIED ||
-           err == ERROR_SECTOR_NOT_FOUND ||
-           err == ERROR_SHARING_VIOLATION ||
-           err == ERROR_BAD_PATHNAME ||
-           err == ERROR_FILE_NOT_FOUND ||
-           err == ERROR_PATH_NOT_FOUND ||
-           err == ERROR_INVALID_NAME ||   // if there's a diacritic in path on English Windows, this error is reported instead of ERROR_PATH_NOT_FOUND
-           err == ERROR_INVALID_FUNCTION; // reported for one guy on WinXP on network drive Y: when Salam was accessing a path that no longer existed (no shortening occurred and the guy was in deep trouble ;-) Shift+F7 on Y:\ solved it)
+    return PathErrorCutsToParent(err) ? TRUE : FALSE; // common/PaneNavigation.h
 }
 
 // ****************************************************************************
@@ -1443,69 +1187,16 @@ BOOL CutDirectory(wchar_t* path, wchar_t** cutDir)
 
 COLORREF GetHilightColor(COLORREF clr1, COLORREF clr2)
 {
-    WORD h1, l1, s1;
-    ColorRGBToHLS(clr1, &h1, &l1, &s1);
-    BYTE gray1 = GetGrayscaleFromRGB(GetRValue(clr1), GetGValue(clr1), GetBValue(clr1));
-    BYTE gray2 = GetGrayscaleFromRGB(GetRValue(clr2), GetGValue(clr2), GetBValue(clr2));
-    COLORREF res;
-    if (gray2 < 170 && gray1 <= 220)
-    {
-        unsigned wantedGray = (unsigned)gray1 + 20 + (220 - (unsigned)gray1) / 2;
-        if (wantedGray < (unsigned)gray2 + 100)
-            wantedGray = (unsigned)gray2 + 100;
-        if (wantedGray > 255)
-            wantedGray = 255;
-        BOOL first = TRUE;
-        while (first || l1 != 240)
-        {
-            first = FALSE;
-            l1 += 5;
-            if (l1 > 240)
-                l1 = 240;
-            res = ColorHLSToRGB(h1, l1, s1);
-            if ((unsigned)GetGrayscaleFromRGB(GetRValue(res), GetGValue(res), GetBValue(res)) >= wantedGray)
-                break;
-        }
-    }
-    else
-    {
-        if ((gray1 >= gray2 ? gray1 - gray2 : gray2 - gray1) > 85 ||
-            gray2 < 85 ||
-            gray1 < 75)
-        {
-            if (gray1 > gray2)
-            {
-                res = RGB((4 * (unsigned)GetRValue(clr1) + 3 * (unsigned)GetRValue(clr2)) / 7,
-                          (4 * (unsigned)GetGValue(clr1) + 3 * (unsigned)GetGValue(clr2)) / 7,
-                          (4 * (unsigned)GetBValue(clr1) + 3 * (unsigned)GetBValue(clr2)) / 7);
-            }
-            else
-            {
-                res = RGB(((unsigned)GetRValue(clr1) + (unsigned)GetRValue(clr2)) / 2,
-                          ((unsigned)GetGValue(clr1) + (unsigned)GetGValue(clr2)) / 2,
-                          ((unsigned)GetBValue(clr1) + (unsigned)GetBValue(clr2)) / 2);
-            }
-        }
-        else
-        {
-            res = RGB(0, 0, 0);
-        }
-    }
-    return res;
+    // a hot item's colour from its text colour over its background (common/ui/ColorHls.h, shared
+    // with the Qt frontend)
+    return sally::ui::ColorHilight(clr1, clr2);
 }
 
 COLORREF GetFullRowHighlight(COLORREF bkHighlightColor) // returns "heuristic" highlight for full row mode
 {
-    // some heuristics: light background will be "slightly" darkened and dark background "slightly" lightened
-    WORD h, l, s;
-    ColorRGBToHLS(bkHighlightColor, &h, &l, &s);
-
-    if (l < 121) // [DARK]  0-120 -> lighten Luminance progressively 0..120 -> +40..+20
-        l += 20 + 20 * (120 - l) / 120;
-    else // [LIGHT] 121-240 -> darken Luminance by constant 20
-        l -= 20;
-
-    return ColorHLSToRGB(h, l, s);
+    // some heuristics: light background will be "slightly" darkened and dark background "slightly"
+    // lightened (common/ui/ColorHls.h, shared with the Qt frontend)
+    return sally::ui::ColorFullRowHighlight(bkHighlightColor);
 }
 
 void UpdateDefaultColors(SALCOLOR* colors, CHighlightMasks* highlightMasks, BOOL processColors, BOOL processMasks, BOOL customScheme)
@@ -1589,13 +1280,11 @@ void UpdateDefaultColors(SALCOLOR* colors, CHighlightMasks* highlightMasks, BOOL
         {
             // we prefer the same text color as for active title, but sometimes this color is too
             // close to background color, then we try the inactive title text color
+            // (common/ui/StatusLinePalette.h, shared with the Qt frontend)
             COLORREF clrBk = GetCOLORREF(colors[INACTIVE_CAPTION_BK]);
-            COLORREF clrFgAc = sysCaptionText;
-            COLORREF clrFgIn = sysInactiveCaptionText;
-            BYTE grayBk = GetGrayscaleFromRGB(GetRValue(clrBk), GetGValue(clrBk), GetBValue(clrBk));
-            BYTE grayFgAc = GetGrayscaleFromRGB(GetRValue(clrFgAc), GetGValue(clrFgAc), GetBValue(clrFgAc));
-            BYTE grayFgIn = GetGrayscaleFromRGB(GetRValue(clrFgIn), GetGValue(clrFgIn), GetBValue(clrFgIn));
-            SetRGBPart(&colors[INACTIVE_CAPTION_FG], (abs(grayFgAc - grayBk) >= abs(grayFgIn - grayBk)) ? clrFgAc : clrFgIn);
+            auto rgb = [](COLORREF c) { return SalRgb{GetRValue(c), GetGValue(c), GetBValue(c)}; };
+            const SalRgb fg = StatusLineInactiveCaptionText(rgb(clrBk), rgb(sysCaptionText), rgb(sysInactiveCaptionText));
+            SetRGBPart(&colors[INACTIVE_CAPTION_FG], RGB(fg.R, fg.G, fg.B));
         }
 
         // hot item colors
@@ -1682,13 +1371,12 @@ DWORD GetImageListColorFlags()
 int LoadColorTable(int id, RGBQUAD* rgb, int rgbCount)
 {
     int count = 0;
-    HRSRC hRsrc = FindResource(HInstance, MAKEINTRESOURCE(id), RT_RCDATA);
-    if (hRsrc)
+    const void* data = NULL;
+    DWORD size = 0;
+    if (gModuleLoader->GetResourceData(HInstance, MAKEINTRESOURCE(id), RT_RCDATA, data, size))
     {
-        void* data = LoadResource(HInstance, hRsrc);
         if (data)
         {
-            DWORD size = SizeofResource(HInstance, hRsrc);
             if (size > 0)
             {
                 int max = min(rgbCount, (WORD)size / 3);
@@ -1882,11 +1570,11 @@ BOOL GetShortcutOverlay()
     /*  
   //#include <CommonControls.h>
 
-  // reading overlay icons from system image-list, unnecessarily slow, we load them directly from imageres.dll
+  // reading overlay icons from system image-list, unnecessarily slow, we load the bundled icons instead
   // I'm leaving this code here just in case we need to find out where those icons are again
   typedef DECLSPEC_IMPORT HRESULT (WINAPI *F__SHGetImageList)(int iImageList, REFIID riid, void **ppvObj);
 
-  F__SHGetImageList MySHGetImageList = (F__SHGetImageList)GetProcAddress(Shell32DLL, "SHGetImageList"); // Min: XP
+  F__SHGetImageList MySHGetImageList = (F__SHGetImageList)gModuleLoader->GetSymbol(Shell32DLL, "SHGetImageList"); // Min: XP
   if (MySHGetImageList != NULL)
   {
     int shareIndex = SHGetIconOverlayIndex(NULL, IDO_SHGIOI_SHARE);
@@ -1975,18 +1663,8 @@ BOOL GetShortcutOverlay()
     {
         if (HShortcutOverlays[i] == NULL)
         {
-            // Try imageres.dll first (icon 163 = shortcut arrow)
-            if (ImageResDLL != NULL)
-            {
-                HShortcutOverlays[i] = (HICON)HANDLES(LoadImage(ImageResDLL, MAKEINTRESOURCE(163),
-                                                                IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
-            }
-            // Fallback to shell32.dll (icon 29 = shortcut arrow) for Wine compatibility
-            if (HShortcutOverlays[i] == NULL && Shell32DLL != NULL)
-            {
-                HShortcutOverlays[i] = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(29),
-                                                                IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
-            }
+            // the bundled shortcut arrow
+            HShortcutOverlays[i] = SalLoadStockIcon(StockIcon::OverlayShortcut, IconSizes[i]);
         }
     }
     return (HShortcutOverlays[ICONSIZE_16] != NULL &&
@@ -2085,12 +1763,12 @@ void GetSystemDPI(HDC hDC)
 static HICON GetDirectoryIconSEH(const wchar_t* path, CIconSizeEnum sizeIndex)
 {
     HICON hIcon = NULL;
-    __try
+    SAL_TRY
     {
         if (!GetFileIcon(path, &hIcon, sizeIndex, FALSE, FALSE))
             hIcon = NULL;
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 15))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 15))
     {
         FGIExceptionHasOccured++;
         hIcon = NULL;
@@ -2112,7 +1790,7 @@ static HFONT CreateBottomTBCapFont()
     LOGFONT lf;
     if (EnvFont == NULL || GetObject(EnvFont, sizeof(lf), &lf) == 0)
         return NULL;
-    lf.lfHeight = lf.lfHeight * 4 / 5; // lfHeight is negative, so this is 80% of the size
+    lf.lfHeight = BottomBarCapFontHeight(lf.lfHeight); // 80% (common/ui/BottomBarSpec.h)
     lf.lfWeight = FW_NORMAL;
     return CreateFontIndirect(&lf);
 }
@@ -2163,7 +1841,8 @@ static HBITMAP CreateBottomTBKeyCapStrip(int capW, int capH, COLORREF fill, COLO
     {
         wchar_t keyText[8];
         swprintf_s(keyText, L"F%d", keyIndex + 1);
-        RECT cap = {keyIndex * capW, 0, (keyIndex + 1) * capW - 1, capH}; // 1px gap between caps
+        const BottomBarCapRect c = BottomBarKeyCapRect(keyIndex, {capW, capH}); // 1px gap between caps
+        RECT cap = {c.left, c.top, c.right, c.bottom};
         DrawBottomBarKeyCap(hDC, &cap, keyText, fill, textColor, outline);
     }
 
@@ -2250,74 +1929,38 @@ BOOL InitializeGraphics(BOOL colorsOnly)
     if (!colorsOnly)
     {
         // Load shell32.dll first - always available (including under Wine)
-        Shell32DLL = HANDLES(LoadLibraryExA("shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
+        Shell32DLL = gModuleLoader->Load(L"shell32.dll", LOAD_LIBRARY_AS_DATAFILE);
         if (Shell32DLL == NULL)
         {
             TRACE_E("Unable to load library shell32.dll.");
             return FALSE;
         }
 
-        // Try to load imageres.dll - may fail under Wine (not included)
-        ImageResDLL = HANDLES(LoadLibraryExA("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
-        BOOL hasImageResDLL = (ImageResDLL != NULL);
-        if (!hasImageResDLL)
-        {
-            TRACE_I("imageres.dll not available - using shell32.dll fallback (Wine compatibility)");
-        }
-
-        // Use imageres.dll if available, otherwise fall back to shell32.dll
-        HINSTANCE iconDLL = hasImageResDLL ? ImageResDLL : Shell32DLL;
-        int iconIndex;
+        // Stock icons come from Sally's own bundled copies (common/ui/StockIcons.h), not
+        // from the system at run time: identical under every Windows build and Wine.
         int i;
 
-        // Shared folder overlays: imageres.dll icon 164, or shell32.dll icon 28 as fallback
-        iconIndex = hasImageResDLL ? 164 : 28;
+        // shared folder overlays
         for (i = 0; i < ICONSIZE_COUNT; i++)
-        {
-            HSharedOverlays[i] = (HICON)HANDLES(LoadImage(iconDLL, MAKEINTRESOURCE(iconIndex),
-                                                          IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
-        }
+            HSharedOverlays[i] = SalLoadStockIcon(StockIcon::OverlayShared, IconSizes[i]);
         GetShortcutOverlay(); // HShortcutOverlayXX
 
-        // Slow file overlays: imageres.dll icon 97, or shell32.dll icon 14 as fallback
-        iconIndex = hasImageResDLL ? 97 : 14;
+        // slow file overlays
         for (i = 0; i < ICONSIZE_COUNT; i++)
-        {
-            HSlowFileOverlays[i] = (HICON)HANDLES(LoadImage(iconDLL, MAKEINTRESOURCE(iconIndex),
-                                                            IMAGE_ICON, IconSizes[i], IconSizes[i], IconLRFlags));
-        }
+            HSlowFileOverlays[i] = SalLoadStockIcon(StockIcon::OverlaySlowFile, IconSizes[i]);
 
-        HGroupIcon = SalLoadImage(4, 20, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags);
-        HFavoritIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(319), IMAGE_ICON, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags));
-        if (HFavoritIcon == NULL)
-        {
-            HFavoritIcon = (HICON)HANDLES(LoadImage(Shell32DLL, MAKEINTRESOURCE(43), IMAGE_ICON, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags));
-        }
+        HGroupIcon = SalLoadImage(StockIcon::Folder, IconSizes[ICONSIZE_16], IconSizes[ICONSIZE_16], IconLRFlags);
+        HFavoritIcon = SalLoadStockIcon(StockIcon::Favorites, IconSizes[ICONSIZE_16]);
 
-        // Check critical icons - shortcut overlays and group icon are required
+        // every one of these is bundled: a missing one is a packaging error
         BOOL iconCheckFailed = FALSE;
-        if (HShortcutOverlays[ICONSIZE_16] == NULL ||
-            HShortcutOverlays[ICONSIZE_32] == NULL ||
-            HShortcutOverlays[ICONSIZE_48] == NULL ||
-            HGroupIcon == NULL)
+        for (i = ICONSIZE_16; i <= ICONSIZE_48; i++)
         {
-            iconCheckFailed = TRUE;
-        }
-
-        // Only require shared/slow overlays if imageres.dll was available
-        if (hasImageResDLL)
-        {
-            if (HSharedOverlays[ICONSIZE_16] == NULL ||
-                HSharedOverlays[ICONSIZE_32] == NULL ||
-                HSharedOverlays[ICONSIZE_48] == NULL ||
-                HSlowFileOverlays[ICONSIZE_16] == NULL ||
-                HSlowFileOverlays[ICONSIZE_32] == NULL ||
-                HSlowFileOverlays[ICONSIZE_48] == NULL ||
-                HFavoritIcon == NULL)
-            {
+            if (HShortcutOverlays[i] == NULL || HSharedOverlays[i] == NULL || HSlowFileOverlays[i] == NULL)
                 iconCheckFailed = TRUE;
-            }
         }
+        if (HGroupIcon == NULL || HFavoritIcon == NULL)
+            iconCheckFailed = TRUE;
 
         if (iconCheckFailed)
         {
@@ -2414,17 +2057,16 @@ BOOL InitializeGraphics(BOOL colorsOnly)
             return FALSE;
         }
 
-        // extract icons from shell32:
+        // the bundled icons of the simple symbols:
         int indexes[] = {symbolsExecutable, symbolsDirectory, symbolsNonAssociated, symbolsAssociated, -1};
-        int resID[] = {3, 4, 1, 2, -1};
-        int vistaResID[] = {15, 4, 2, 90, -1};
+        StockIcon icons[] = {StockIcon::Executable, StockIcon::Folder, StockIcon::File, StockIcon::Document}; // per indexes[]
         HICON hIcon;
         for (i = 0; indexes[i] != -1; i++)
         {
             int sizeIndex;
             for (sizeIndex = 0; sizeIndex < ICONSIZE_COUNT; sizeIndex++)
             {
-                hIcon = SalLoadImage(vistaResID[i], resID[i], IconSizes[sizeIndex], IconSizes[sizeIndex], IconLRFlags);
+                hIcon = SalLoadImage(icons[i], IconSizes[sizeIndex], IconSizes[sizeIndex], IconLRFlags);
                 if (hIcon != NULL)
                 {
                     SimpleIconLists[sizeIndex]->ReplaceIcon(indexes[i], hIcon);
@@ -2438,7 +2080,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
                     HANDLES(DestroyIcon(hIcon));
                 }
                 else
-                    TRACE_E("Cannot retrieve icon from IMAGERES.DLL or SHELL32.DLL resID=" << resID[i]);
+                    TRACE_E("Cannot load the bundled icon " << StockIconFileName(icons[i]));
             }
         }
         std::wstring systemDirW;
@@ -2449,7 +2091,7 @@ BOOL InitializeGraphics(BOOL colorsOnly)
         {
             // directory icon
             hIcon = haveSystemDir ? GetDirectoryIconSEH(systemDirW.c_str(), (CIconSizeEnum)sizeIndex) : NULL;
-            if (hIcon != NULL) // if we can't get the icon, there's still the 4th one from shell32.dll
+            if (hIcon != NULL) // if we can't get the icon, there's still the bundled folder icon
             {
                 SimpleIconLists[sizeIndex]->ReplaceIcon(symbolsDirectory, hIcon);
                 NOHANDLES(DestroyIcon(hIcon));
@@ -2580,12 +2222,16 @@ BOOL InitializeGraphics(BOOL colorsOnly)
     // Measured from the reference build the reporter praised: in dark mode the cap is only
     // slightly lighter than the bar - RGB(56,56,56) on RGB(32,32,32) - with a dark outline and
     // LIGHT text. Deliberately not an inverted white block.
-    COLORREF capFillEnabled = capsUseDark ? RGB(70, 70, 74) : RGB(214, 214, 214);
-    COLORREF capTextEnabled = capsUseDark ? RGB(232, 232, 232) : RGB(30, 30, 30);
-    COLORREF capEdgeEnabled = capsUseDark ? RGB(25, 25, 28) : RGB(120, 120, 120);
-    COLORREF capFillGrayed = capsUseDark ? RGB(58, 58, 61) : RGB(228, 228, 228);
-    COLORREF capTextGrayed = capsUseDark ? RGB(132, 132, 132) : RGB(140, 140, 140);
-    COLORREF capEdgeGrayed = capsUseDark ? RGB(30, 30, 33) : RGB(175, 175, 175);
+    // (common/ui/BottomBarSpec.h, shared with the Qt frontend)
+    auto rgb = [](SalRgb c) { return RGB(c.R, c.G, c.B); };
+    const BottomBarCapColors enabledCaps = BottomBarKeyCapColors(capsUseDark != FALSE, true);
+    const BottomBarCapColors grayedCaps = BottomBarKeyCapColors(capsUseDark != FALSE, false);
+    COLORREF capFillEnabled = rgb(enabledCaps.Fill);
+    COLORREF capTextEnabled = rgb(enabledCaps.Text);
+    COLORREF capEdgeEnabled = rgb(enabledCaps.Edge);
+    COLORREF capFillGrayed = rgb(grayedCaps.Fill);
+    COLORREF capTextGrayed = rgb(grayedCaps.Text);
+    COLORREF capEdgeGrayed = rgb(grayedCaps.Edge);
     HBITMAP hBottomTB = CreateBottomTBKeyCapStrip(capW, capH, capFillGrayed, capTextGrayed, capEdgeGrayed);
     HBITMAP hHotBottomTB = CreateBottomTBKeyCapStrip(capW, capH, capFillEnabled, capTextEnabled, capEdgeEnabled);
     if (hBottomTB == NULL || hHotBottomTB == NULL)
@@ -2829,13 +2475,8 @@ void ReleaseGraphics(BOOL colorsOnly)
         }
         if (Shell32DLL != NULL)
         {
-            HANDLES(FreeLibrary(Shell32DLL));
+            gModuleLoader->Free(Shell32DLL);
             Shell32DLL = NULL;
-        }
-        if (ImageResDLL != NULL)
-        {
-            HANDLES(FreeLibrary(ImageResDLL));
-            ImageResDLL = NULL;
         }
     }
 }
@@ -2949,7 +2590,7 @@ HRESULT GetComCtlVersion(LPDWORD pdwMajor, LPDWORD pdwMinor)
 {
     HINSTANCE hComCtl;
     //load the DLL
-    hComCtl = HANDLES(LoadLibraryW(L"comctl32.dll"));
+    hComCtl = gModuleLoader->Load(L"comctl32.dll");
     if (hComCtl)
     {
         HRESULT hr = S_OK;
@@ -2962,7 +2603,7 @@ HRESULT GetComCtlVersion(LPDWORD pdwMajor, LPDWORD pdwMinor)
         // GetProcAddress's 2nd argument is always LPCSTR - exported symbol names are ANSI-only,
         // there is no GetProcAddressW - so a plain narrow literal, not TEXT(), is correct
         // regardless of this project's own UNICODE define.
-        pDllGetVersion = (DLLGETVERSIONPROC)GetProcAddress(hComCtl, "DllGetVersion"); // has no header
+        pDllGetVersion = (DLLGETVERSIONPROC)gModuleLoader->GetSymbol(hComCtl, "DllGetVersion"); // has no header
         if (pDllGetVersion)
         {
             DLLVERSIONINFO dvi;
@@ -2988,7 +2629,7 @@ HRESULT GetComCtlVersion(LPDWORD pdwMajor, LPDWORD pdwMinor)
             *pdwMajor = 4;
             *pdwMinor = 0;
         }
-        HANDLES(FreeLibrary(hComCtl));
+        gModuleLoader->Free(hComCtl);
         return hr;
     }
     TRACE_E("LoadLibrary on comctl32.dll failed");
@@ -3120,40 +2761,6 @@ struct VS_VERSIONINFO_HEADER
     WORD wType;
 };
 
-BOOL GetModuleVersion(HINSTANCE hModule, WORD* major, WORD* minor)
-{
-    HRSRC hRes = FindResource(hModule, MAKEINTRESOURCE(VS_VERSION_INFO), RT_VERSION);
-    if (hRes == NULL)
-        return FALSE;
-
-    HGLOBAL hVer = LoadResource(hModule, hRes);
-    if (hVer == NULL)
-        return FALSE;
-
-    DWORD resSize = SizeofResource(hModule, hRes);
-    const BYTE* first = (BYTE*)LockResource(hVer);
-    if (resSize == 0 || first == 0)
-        return FALSE;
-
-    const BYTE* iterator = first + sizeof(VS_VERSIONINFO_HEADER);
-
-    DWORD signature = 0xFEEF04BD;
-
-    while (memcmp(iterator, &signature, 4) != 0)
-    {
-        iterator++;
-        if (iterator + 4 >= first + resSize)
-            return FALSE;
-    }
-
-    VS_FIXEDFILEINFO* ffi = (VS_FIXEDFILEINFO*)iterator;
-
-    *major = HIWORD(ffi->dwFileVersionMS);
-    *minor = LOWORD(ffi->dwFileVersionMS);
-
-    return TRUE;
-}
-
 //****************************************************************************
 //
 // CMessagesKeeper
@@ -3202,7 +2809,7 @@ void TurnOFFWindowGhosting() // when "ghosting" is not turned off, safe-wait win
 {
     if (User32DLL != NULL)
     {
-        FDisableProcessWindowsGhosting disableProcessWindowsGhosting = (FDisableProcessWindowsGhosting)GetProcAddress(User32DLL, "DisableProcessWindowsGhosting"); // Min: XP
+        FDisableProcessWindowsGhosting disableProcessWindowsGhosting = (FDisableProcessWindowsGhosting)gModuleLoader->GetSymbol(User32DLL, "DisableProcessWindowsGhosting"); // Min: XP
         if (disableProcessWindowsGhosting != NULL)
             disableProcessWindowsGhosting();
     }
@@ -3236,7 +2843,7 @@ int MyRTCErrorFunc(int errType, const wchar_t* file, int line,
     // Prevent re-entrance.
     static long running = 0;
     while (InterlockedExchange(&running, 1))
-        Sleep(0);
+        SalSleep(0);
     // Now, disable all RTC failures.
     int numErrors = _RTC_NumErrors();
     int* errors = (int*)_alloca(numErrors);
@@ -3331,101 +2938,23 @@ void StartNotepadW(const wchar_t* file)
     result.CloseProcess();
 }
 
-BOOL RunningInCompatibilityMode()
-{
-    // If running under XP or later OS, there's a risk that an eager user enabled
-    // Compatibility Mode. If so, we'll show a warning.
-    // WARNING: Application Verifier sets Windows version higher than it really is,
-    // it does this when testing app for "Windows 7 Software Logo".
-    WORD kernel32major, kernel32minor;
-    if (GetModuleVersion(GetModuleHandleA("kernel32.dll"), &kernel32major, &kernel32minor))
-    {
-        TRACE_I("kernel32.dll: " << kernel32major << ":" << kernel32minor);
-        // we must call GetVersionEx, because it returns values according to the set Compatibility Mode
-        // (SalIsWindowsVersionOrGreater ignores the set Compatibility Mode)
-        // Explicitly OSVERSIONINFOA (not the wchar_t-generic OSVERSIONINFO) - the code below
-        // deliberately resolves and calls "GetVersionExA" by name, so the struct it fills
-        // must always be the A layout regardless of this project's own UNICODE define.
-        OSVERSIONINFOA os;
-        os.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
-
-        // just avoiding deprecated warning, GetVersionEx should be available always and everywhere
-        typedef BOOL(WINAPI * FDynGetVersionExA)(LPOSVERSIONINFOA lpVersionInformation);
-        FDynGetVersionExA DynGetVersionExA = (FDynGetVersionExA)GetProcAddress(GetModuleHandleA("kernel32.dll"),
-                                                                               "GetVersionExA");
-        if (DynGetVersionExA == NULL)
-        {
-            TRACE_E("RunningInCompatibilityMode(): unable to get address of GetVersionEx()");
-            return FALSE;
-        }
-
-        DynGetVersionExA(&os);
-        TRACE_I("GetVersionEx(): " << os.dwMajorVersion << ":" << os.dwMinorVersion);
-
-        // current version of Salamander is manifested for Windows 10
-        const DWORD SAL_MANIFESTED_FOR_MAJOR = 10;
-        const DWORD SAL_MANIFESTED_FOR_MINOR = 0;
-
-        // GetVersionEx will never return more than os.dwMajorVersion == SAL_MANIFESTED_FOR_MAJOR
-        // and os.dwMinorVersion == SAL_MANIFESTED_FOR_MINOR, so if kernel32.dll is higher
-        // version, we can't 100% detect Compatibility Mode, need to manifest Salamander for
-        // new Windows and update SAL_MANIFESTED_FOR_MAJOR and SAL_MANIFESTED_FOR_MINOR
-        // constants, we detect at least Compatibility Mode set to older Windows than
-        // Salamander is manifested for
-        if (kernel32major > SAL_MANIFESTED_FOR_MAJOR ||
-            kernel32major == SAL_MANIFESTED_FOR_MAJOR && kernel32minor > SAL_MANIFESTED_FOR_MINOR)
-        {
-            kernel32major = SAL_MANIFESTED_FOR_MAJOR;
-            kernel32minor = SAL_MANIFESTED_FOR_MINOR;
-            TRACE_I("kernel32.dll version was limited by Salamander's manifest to: " << kernel32major << ":" << kernel32minor);
-        }
-        if (kernel32major > os.dwMajorVersion || kernel32major == os.dwMajorVersion && kernel32minor > os.dwMinorVersion)
-            return TRUE;
-    }
-    return FALSE;
-}
-
+// the shared resolution (common/CommandLinePath.h) with native's hot paths and plugin file systems
 static std::wstring ResolveCommandLinePath(const std::wstring& argument,
                                            BOOL hotpathForJumplist)
 {
-    if (argument.empty())
-        return {};
-
-    std::wstring result = argument;
-    if (hotpathForJumplist)
-    {
-        std::wstring expanded;
-        if (ExpandHotPath(NULL, argument.c_str(), expanded, FALSE))
-            result.swap(expanded);
-        else
-            TRACE_E("ExpandHotPath failed.");
-    }
-    else
-    {
-        // ExpandEnvironmentStringsW reports the required size including NUL.
-        // Query first so semantic command-line paths never inherit a ceiling.
-        DWORD required = ExpandEnvironmentStringsW(argument.c_str(), NULL, 0);
-        if (required != 0)
-        {
-            std::vector<wchar_t> expanded(required);
-            DWORD written = ExpandEnvironmentStringsW(argument.c_str(),
-                                                       expanded.data(), required);
-            if (written != 0 && written <= required)
-                result.assign(expanded.data());
-            else
-                TRACE_E("ExpandEnvironmentStrings failed.");
-        }
-        else
-            TRACE_E("ExpandEnvironmentStrings failed.");
-    }
-
-    std::wstring curDir;
-    if (!IsPluginFSPath(result.c_str()) &&
-        gEnvironment->GetCurrentDirectory(curDir).success)
-    {
-        SalGetFullNameW(result, NULL, curDir.c_str(), NULL, NULL);
-    }
-    return result;
+    const sally::cmdline::ResolvedPath resolved = sally::cmdline::ResolveCommandLinePath(
+        argument, hotpathForJumplist != FALSE, *gEnvironment,
+        [](const std::wstring& hotPath, std::wstring& expanded)
+        { return ExpandHotPath(NULL, hotPath.c_str(), expanded, FALSE) != FALSE; },
+        [](const std::wstring& path)
+        { return IsPluginFSPath(path.c_str()) != FALSE; },
+        [](std::wstring& path, const std::wstring& curDir)
+        { SalGetFullNameW(path, NULL, curDir.c_str(), NULL, NULL); });
+    if (resolved.failure == sally::cmdline::ResolveFailure::HotPath)
+        TRACE_E("ExpandHotPath failed.");
+    else if (resolved.failure == sally::cmdline::ResolveFailure::Environment)
+        TRACE_E("ExpandEnvironmentStrings failed.");
+    return resolved.path;
 }
 
 // If parameters are valid, returns TRUE. All semantic text remains dynamically
@@ -3571,7 +3100,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     // _CrtSetBreakAlloc function allows to break on this block
     // _CrtSetBreakAlloc(7700);
 
-    LastCrtCheckMemoryTime = GetTickCount();
+    LastCrtCheckMemoryTime = SalGetTickCount();
 
     // this case of overwriting end of memory will trigger protection -- a messagebox will appear in IDLE
     // and debug messages will be poured into TraceServer
@@ -3610,7 +3139,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     L"Compilation Error", MB_OK | MB_ICONSTOP);
     }
 
-    MainThreadID = GetCurrentThreadId();
+    MainThreadID = SalGetCurrentThreadId();
     HInstance = hInstance;
     CALL_STACK_MESSAGE4("WinMainBody(0x%p, , %s, %d)", hInstance, cmdLine, cmdShow);
     if (!ApplyConfigurationProfile())
@@ -3619,7 +3148,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     // Well, I'm not to blame for this... what to do when the competition does it, we must
     // too - inspired by Explorer.
     // And I was wondering why their paint runs so nicely.
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
     SetTraceProcessNameW(MAINWINDOW_NAME);
     SetThreadNameInVCAndTrace(L"Main");
@@ -3640,13 +3169,13 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     //                                    WPMessageHookProc,
     //                                    NULL, GetCurrentThreadId());
 
-    User32DLL = NOHANDLES(LoadLibraryA("user32.dll"));
+    User32DLL = gModuleLoader->Load(L"user32.dll");
     if (User32DLL == NULL)
         TRACE_E("Unable to load library user32.dll."); // not a fatal error
 
     TurnOFFWindowGhosting();
 
-    NtDLL = HANDLES(LoadLibraryA("NTDLL.DLL"));
+    NtDLL = gModuleLoader->Load(L"NTDLL.DLL");
     if (NtDLL == NULL)
         TRACE_E("Unable to load library ntdll.dll."); // not a fatal error
 
@@ -3654,7 +3183,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     CHARSETINFO ci;
     memset(&ci, 0, sizeof(ci));
     wchar_t bufANSI[10];
-    if (GetLocaleInfoW(LOCALE_USER_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE, bufANSI, 10))
+    if (SalGetLocaleInfo(LOCALE_USER_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE, bufANSI, 10))
     {
         if (TranslateCharsetInfo((DWORD*)(DWORD_PTR)MAKELONG(_wtoi(bufANSI), 0), &ci, TCI_SRCCODEPAGE))
         {
@@ -3663,9 +3192,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     }
 
     // due to using memory-mapped files, it's necessary to get allocation granularity
-    SYSTEM_INFO si;
-    GetSystemInfo(&si);
-    AllocationGranularity = si.dwAllocationGranularity;
+    AllocationGranularity = gFileSystem->QueryMappingGranularity();
 
     // Windows Versions supported by Open Salamander
     //
@@ -3691,12 +3218,12 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     EXIT_1:
         if (User32DLL != NULL)
         {
-            NOHANDLES(FreeLibrary(User32DLL));
+            gModuleLoader->Free(User32DLL);
             User32DLL = NULL;
         }
         if (NtDLL != NULL)
         {
-            HANDLES(FreeLibrary(NtDLL));
+            gModuleLoader->Free(NtDLL);
             NtDLL = NULL;
         }
         return myExitCode;
@@ -3713,9 +3240,10 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     if (GetProcessIntegrityLevel(&integrityLevel) && integrityLevel >= SECURITY_MANDATORY_HIGH_RID)
         RunningAsAdmin = TRUE;
 
-    // if possible, we'll use GetNativeSystemInfo, otherwise we'll keep the result of GetSystemInfo
+    // native processor architecture (GetNativeSystemInfo exists since XP; without it: not 64-bit)
     typedef void(WINAPI * PGNSI)(LPSYSTEM_INFO);
-    PGNSI pGNSI = (PGNSI)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetNativeSystemInfo"); // Min: XP
+    SYSTEM_INFO si = {}; // Windows-version gating (Windows64Bit): stays Win32 with the other version flags
+    PGNSI pGNSI = (PGNSI)gModuleLoader->GetSymbol(gModuleLoader->GetLoaded(L"kernel32.dll"), "GetNativeSystemInfo"); // Min: XP
     if (pGNSI != NULL)
         pGNSI(&si);
     Windows64Bit = si.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64;
@@ -3784,8 +3312,8 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     }
     LoadSaveToRegistryMutex.Leave();
 
-    // every language is built into sally.exe; the configuration names one by its BCP-47 tag
-    // (e.g. cs-CZ, see common/BuiltinLanguages.h)
+    // Sally's languages are its catalogs (lang/<language>.json); the configuration names one by its
+    // BCP-47 tag (e.g. cs-CZ) or persisted name (e.g. czech.slg, see common/BuiltinLanguages.h)
     const std::vector<LANGID> builtinLanguages = GetBuiltinLanguageIDs(HInstance);
     if (builtinLanguages.empty())
     {
@@ -3795,6 +3323,8 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
         goto EXIT_1a;
     }
     LANGID langID = sally::languages::LangIdFromTag(Configuration.LanguageTag.c_str());
+    if (langID == 0)
+        langID = sally::languages::LangIdFromPersistedName(SalPersistedLanguageName(Configuration.LanguageTag).c_str());
     if (!sally::languages::Contains(builtinLanguages, langID))
         langID = 0;
 
@@ -3836,16 +3366,36 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     }
     Configuration.LanguageTag = sally::languages::TagFromLangId(langID);
 
-    // from now on the Win32 resource loader picks this language's copy of every string, dialog
-    // and menu - in sally.exe and in every plugin DLL, on every thread - with English for anything
-    // a translation lacks
+    // a plugin that carries its languages as resources (not as catalogs) shows this language too:
+    // the Win32 resource loader picks its copy of every string, dialog and menu, with English for
+    // anything a translation lacks
     {
         ULONG count = 0;
         const std::wstring preferred = sally::languages::PreferredUILanguagesList(langID, &count);
         if (!SetProcessPreferredUILanguages(MUI_LANGUAGE_NAME, preferred.c_str(), &count))
             TRACE_EW(L"SetProcessPreferredUILanguages() failed for " << Configuration.LanguageTag << L", error " << GetLastError());
     }
-    HLanguage = HInstance; // every call site loads language-dependent resources through HLanguage
+    // Sally's strings, dialogs and menus come from the language's catalog, with English for
+    // anything a translation lacks; every call site loads them through HLanguage
+    {
+        std::wstring langDirectory, path;
+        if (BuildModuleRelativePathW(NULL, L"lang", langDirectory))
+        {
+            const auto* builtin = sally::languages::FindByLangId(langID);
+            const std::wstring persistedName = builtin != nullptr ? builtin->PersistedName : Configuration.LanguageTag;
+            path = langDirectory;
+            SalPathAppendW(path, SalLanguageFileName(langDirectory, persistedName).c_str());
+        }
+        HLanguage = path.empty() ? NULL : gModuleLoader->Load(path.c_str());
+        if (HLanguage == NULL)
+        {
+            std::wstring errorText = FormatStrW(L"File %s is not a valid language catalog.\n"
+                                                L"Please reinstall Sally.",
+                                                path.c_str());
+            MessageBoxW(NULL, errorText.c_str(), SALAMANDER_TEXT_VERSIONW(), MB_OK | MB_ICONERROR);
+            goto EXIT_1a;
+        }
+    }
     LanguageID = langID;
     Configuration.LoadedLanguageTag = Configuration.LanguageTag;
 
@@ -3865,10 +3415,12 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
         gPrompter->ShowError(SALAMANDER_TEXT_VERSIONW(), LoadStrW(IDS_INVALIDCMDLINE));
 
     EXIT_2:
+        if (HLanguage != NULL)
+            gModuleLoader->Free(HLanguage);
         goto EXIT_1a;
     }
 
-    if (RunningInCompatibilityMode())
+    if (Win32RunningInCompatibilityMode())
     {
         CCommonDialog dlg(HLanguage, IDD_COMPATIBILITY_MODE, NULL);
         if (dlg.Execute() == IDCANCEL)
@@ -3879,7 +3431,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     // beta version is time-limited, see BETA_EXPIRATION_DATE
     // if today is the day specified by this variable or any later, we'll show a window and end
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
     SYSTEMTIME* expire = &BETA_EXPIRATION_DATE;
     if (st.wYear > expire->wYear ||
         (st.wYear == expire->wYear && st.wMonth > expire->wMonth) ||
@@ -4064,7 +3616,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     {
         SplashScreenCloseIfExist();
     EXIT_9:
-        TerminateThread();
+        SalTerminateThread();
         goto EXIT_8;
     }
     if (!InitializeViewer())
@@ -4387,11 +3939,11 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                     }
 
                     // from now on closed paths will be remembered
-                    MainWindow->CanAddToDirHistory = TRUE;
+                    MainWindow->CanAddToDirHistory.Open();
 
                     // users want to have start-up path in history even if they didn't dirty it
-                    MainWindow->LeftPanel->UserWorkedOnThisPath = TRUE;
-                    MainWindow->RightPanel->UserWorkedOnThisPath = TRUE;
+                    MainWindow->LeftPanel->UserWorkedOnThisPath.Mark();
+                    MainWindow->RightPanel->UserWorkedOnThisPath.Mark();
 
                     // let process list know that we're running and have main window (it's possible to activate us with OnlyOneInstance)
                     // Publish before discovery: -o may only activate the same effective profile.
@@ -4427,7 +3979,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                             msg.message != sally::commands::MainActionTargetMessage)
                         { // except for "connect", "shutdown", "do-paste" and "close-main-wnd" messages, all others begin BUSY mode
                             SalamanderBusy = TRUE;
-                            LastSalamanderIdleTime = GetTickCount();
+                            LastSalamanderIdleTime = SalGetTickCount();
                         }
 
                         if ((msg.message == WM_SYSKEYDOWN || msg.message == WM_KEYDOWN) &&
@@ -4485,7 +4037,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                             // once every three seconds check heap consistency
                             if (_CrtSetDbgFlag(_CRTDBG_REPORT_FLAG) & _CRTDBG_ALLOC_MEM_DF)
                             {
-                                if (GetTickCount() - LastCrtCheckMemoryTime > 3000) // every three seconds
+                                if (SalGetTickCount() - LastCrtCheckMemoryTime > 3000) // every three seconds
                                 {
                                     if (!_CrtCheckMemory())
                                     {
@@ -4494,7 +4046,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                             hParent = MainWindow->HWindow;
                                         MessageBoxW(hParent, L"_CrtCheckMemory failed. Look to the Trace Server for details.", L"Sally", MB_OK | MB_ICONERROR);
                                     }
-                                    LastCrtCheckMemoryTime = GetTickCount();
+                                    LastCrtCheckMemoryTime = SalGetTickCount();
                                 }
                             }
 #endif //_DEBUG
@@ -4577,7 +4129,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                             auto focusHold = origin ? sally::commands::MainActions(*MainWindow).HoldPaletteFocus() : std::shared_ptr<void>{};
                                             int id = cmd - 500;
                                             SalamanderBusy = TRUE; // about to execute a menu command - we are "busy" again
-                                            LastSalamanderIdleTime = GetTickCount();
+                                            LastSalamanderIdleTime = SalGetTickCount();
                                             if (data != NULL && data->GetLoaded())
                                             {
                                                 if (data->GetPluginInterfaceForMenuExt()->NotEmpty())
@@ -4586,13 +4138,13 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                                                         id, data->DLLName.c_str(), data->Version.c_str());
 
                                                     // lower thread priority to "normal" (so operations do not overload the machine)
-                                                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                                                    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
                                                     CSalamanderForOperations sm(MainWindow->GetActivePanel());
                                                     data->GetPluginInterfaceForMenuExt()->ExecuteMenuItem(&sm, MainWindow->HWindow, id, 0);
 
                                                     // raise thread priority again, operation completed
-                                                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                                                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                                                 }
                                                 else
                                                 {
@@ -4634,14 +4186,14 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                     if (data != NULL) // open Pack/Unpack dialog at the plug-in's request
                                     {
                                         SalamanderBusy = TRUE; // about to execute a menu command - we are "busy" again
-                                        LastSalamanderIdleTime = GetTickCount();
+                                        LastSalamanderIdleTime = SalGetTickCount();
                                         if (data->OpenPackDlg)
                                         {
                                             CFilesWindow* activePanel = MainWindow->GetActivePanel();
                                             if (activePanel != NULL && activePanel->Is(ptDisk))
                                             { // open Pack dialog
                                                 MainWindow->CancelPanelsUI();
-                                                activePanel->UserWorkedOnThisPath = TRUE;
+                                                activePanel->UserWorkedOnThisPath.Mark();
                                                 activePanel->StoreSelection(); // store selection for Restore Selection command
                                                 activePanel->Pack(MainWindow->GetNonActivePanel(), pluginIndex,
                                                                   data->Name.c_str(), data->PackDlgDelFilesAfterPacking);
@@ -4659,7 +4211,7 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
                                                 if (activePanel != NULL && activePanel->Is(ptDisk))
                                                 { // open Unpack dialog
                                                     MainWindow->CancelPanelsUI();
-                                                    activePanel->UserWorkedOnThisPath = TRUE;
+                                                    activePanel->UserWorkedOnThisPath.Mark();
                                                     activePanel->StoreSelection(); // store selection for Restore Selection command
                                                     activePanel->Unpack(MainWindow->GetNonActivePanel(), pluginIndex,
                                                                         data->Name.c_str(), data->UnpackDlgUnpackMask.empty() ? NULL : data->UnpackDlgUnpackMask.c_str());
@@ -4705,14 +4257,14 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     SplashScreenCloseIfExist();
 
     // restore thread priority to the original state
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
     //--- give all windows 1 second to close, then let them detach
     int timeOut = 10;
     int winsCount = WindowsManager.GetCount();
     while (timeOut-- && winsCount > 0)
     {
-        Sleep(100);
+        SalSleep(100);
         int c = WindowsManager.GetCount();
         if (winsCount > c) // windows are still decreasing, wait at least one more second
         {
@@ -4727,11 +4279,11 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
 #endif
     //---
     DestroySafeWaitWindow(TRUE); // "terminate" command for the safe-wait-message thread
-    Sleep(1000);                 // give all viewer threads time to finish
+    SalSleep(1000);                 // give all viewer threads time to finish
     NBWNetAC3Thread.Close(TRUE); // kill the running thread (move to AuxThreads), block further actions
     TerminateAuxThreads();       // terminate the rest forcibly
                                  //---
-    TerminateThread();
+    SalTerminateThread();
     ReleaseFileNamesEnumForViewers();
     ReleaseShellIconOverlays();
     ReleaseSalShLib();
@@ -4746,16 +4298,17 @@ int WinMainBody(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR cmdLine,
     ReleaseGraphics(FALSE);
     ReleaseConstGraphics();
 
-    HLanguage = NULL; // sally.exe itself, nothing to free
+    gModuleLoader->Free(HLanguage);
+    HLanguage = NULL;
 
     if (NtDLL != NULL)
     {
-        HANDLES(FreeLibrary(NtDLL));
+        gModuleLoader->Free(NtDLL);
         NtDLL = NULL;
     }
     if (User32DLL != NULL)
     {
-        NOHANDLES(FreeLibrary(User32DLL));
+        gModuleLoader->Free(User32DLL);
         User32DLL = NULL;
     }
 
@@ -4782,7 +4335,7 @@ int WINAPI
 WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR cmdLine, int cmdShow)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
 
@@ -4795,11 +4348,11 @@ WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR cmdLine, int cmdShow
         return result;
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread Main: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (this one still calls something)
+        gProcess->TerminateCurrentProcess(1); // harder exit (this one still calls something)
         return 1;
     }
 #endif // CALLSTK_DISABLE

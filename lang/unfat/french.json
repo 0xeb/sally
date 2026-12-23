@@ -1,0 +1,37 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Parcourt et extrait les images disque de FAT 12, 16, et 32.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Erreur d'ouverture du fichier \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Erreur de lecture du fichier \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Erreur d'analyse du fichier \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {
+      "text": "Le secteur d'amorçage est abîmé ou ce fichier n'est pas une image de FAT 12, 16, ou 32.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_DIR": {
+      "text": "Erreur de lecture du répertoire depuis le fichier \"%s\".\n%s\nSecteur: %d, Offset: 0x%s\n\nLe fichier n'est pas une image valide de FAT 12, 16, ou 32.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "Erreur de lecture du fichier depuis le fichier \"%s\".\n%s\nGroupe: %d\n\nLe fichier n'est pas une image valide de FAT 12, 16, ou 32.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Erreur d'écriture du fichier", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "Le fichier \"%s\" semble être l'image de tout un disque dur.\nUne telle image n'est pas supportée par le module UnFAT.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "Extraction de l'image FAT - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "extraction de: %s", "translated": true}
+  }
+}

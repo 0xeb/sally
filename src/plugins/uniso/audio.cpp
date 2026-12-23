@@ -11,7 +11,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 // ****************************************************************************
 //
@@ -55,8 +55,8 @@ BOOL CAudio::AddFileDir(const wchar_t* path, const wchar_t* fileName,
     fd.PluginData = 0;
 
     SYSTEMTIME st;
-    GetSystemTime(&st);
-    SystemTimeToFileTime(&st, &fd.LastWrite);
+    SalGetSystemTime(&st);
+    SalSystemTimeToFileTime(&st, &fd.LastWrite);
 
     fd.DosName = NULL;
 

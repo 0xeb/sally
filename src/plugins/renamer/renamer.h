@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #define CURRENT_CONFIG_VERSION 1
 
 // menu ID definitions
@@ -43,13 +45,13 @@ extern BOOL AlwaysOnTop;
 
 struct CCS
 {
-    CRITICAL_SECTION cs;
+    CSalLock cs;
 
-    CCS() { InitializeCriticalSection(&cs); }
-    ~CCS() { DeleteCriticalSection(&cs); }
+    CCS() {  }
+    ~CCS() {  }
 
-    void Enter() { EnterCriticalSection(&cs); }
-    void Leave() { LeaveCriticalSection(&cs); }
+    void Enter() { cs.Enter(); }
+    void Leave() { cs.Leave(); }
 };
 
 // ****************************************************************************

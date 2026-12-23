@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Visor Web", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "No se puede abrir el Visor Web.\nPor favor, asegúrese de que Microsoft Edge WebView2 Runtime está instalado.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Error", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Visor ligero de HTML, XML y Markdown basado en Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "El visor web no pudo mostrar este archivo.", "translated": true},
+    "IDS_VIEW": {"text": "&Ver", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Fondo", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Tablero", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Claro", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Oscuro", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Paleta de comandos", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "&Refrescar", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "Sa&lir", "translated": true}
+  }
+}

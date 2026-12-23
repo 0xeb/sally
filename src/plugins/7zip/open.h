@@ -21,19 +21,19 @@ public:
 
     // IArchiveOpenCallback
     STDMETHOD(SetTotal)
-    (const UInt64* files, const UInt64* bytes);
+    (const UInt64* files, const UInt64* bytes) Z7_COM7F_E;
     STDMETHOD(SetCompleted)
-    (const UInt64* files, const UInt64* bytes);
+    (const UInt64* files, const UInt64* bytes) Z7_COM7F_E;
 
     // ICryptoGetTextPassword
     STDMETHOD(CryptoGetTextPassword)
-    (BSTR* password);
+    (BSTR* password) Z7_COM7F_E;
 
     // IArchiveOpenVolumeCallback
     STDMETHOD(GetProperty)
-    (PROPID propID, PROPVARIANT* value);
+    (PROPID propID, PROPVARIANT* value) Z7_COM7F_E;
     STDMETHOD(GetStream)
-    (const wchar_t* name, IInStream** inStream);
+    (const wchar_t* name, IInStream** inStream) Z7_COM7F_E;
 
 private:
     UString& Password;

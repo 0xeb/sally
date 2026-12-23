@@ -1,0 +1,55 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Netzwerk", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Ermöglicht den Zugriff auf Computer im Netzwerk.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Kommentar", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> ausgewählte{s|1|} Objekt{1:|1|e}", "translated": true},
+    "IDS_MENUITEM": {"text": "Netzwerk", "translated": true},
+    "IDS_REFRESHING": {"text": "Durchsuche Netzwerk…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "Netzwerk ist nicht verfügbar.", "translated": true},
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 auf %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Lokaler Computer", "translated": true},
+    "IDS_TSHOST": {"text": "Host-Computer", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Laufwerke von %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Netzwerk - Konfiguration",
+      "translated": true,
+      "size": [245, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "&Administrative Freigaben anzeigen", "translated": true, "rect": [7, 7, 128, 10]},
+        "IDC_HIDESYSSHARES": {
+          "text": "Administrative Freigaben als &versteckte Elemente anzeigen",
+          "translated": true,
+          "rect": [13, 22, 209, 10]
+        },
+        "IDC_NETSHORTCUTS": {
+          "text": "Elemente der &Netzwerkumgebung im Stammverzeichnis anzeigen",
+          "translated": true,
+          "rect": [7, 37, 232, 10]
+        },
+        "IDC_SHOWWORKGRP": {"text": "Netzwerk&computer im Stammverzeichnis anzeigen", "translated": true, "rect": [7, 52, 180, 10]},
+        "IDC_SHOWTSC": {
+          "text": "&Laufwerke die über Remotedesktop verbunden sind anzeigen",
+          "translated": true,
+          "rect": [7, 67, 218, 10]
+        },
+        "IDC_PRELOAD": {"text": "Netzwerk beim &Start von Sally durchsuchen", "translated": true, "rect": [7, 82, 205, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 231, 1]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [42, 106, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [97, 106, 50, 14]},
+        "IDHELP": {"text": "Hilfe", "translated": true, "rect": [152, 106, 50, 14]}
+      }
+    }
+  }
+}

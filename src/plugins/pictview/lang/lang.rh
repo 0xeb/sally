@@ -24,8 +24,7 @@
 #define IDS_PV_ZOOM_1600 8815
 
 //{{NO_DEPENDENCIES}}
-// Microsoft Visual C++ generated include file.
-// Used by lang.rc
+// The ids of this module's language catalog (sally/lang/<module>/*.json).
 //
 #define DLG_ABOUT                       2000
 #define IDC_ABOUT_FRAME                 2001

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "PanelTabs.h"
+#include "PathModel.h"
+#include "ui/ColorHls.h"
 
 #include <algorithm>
 
@@ -83,7 +85,7 @@ void PanelTabSet::RecordSuccessfulDestination(const std::wstring& family, PanelL
         SuccessfulDestinations[family] = std::move(location);
 }
 
-std::size_t PanelTabSet::InsertAfterActive(TabRecord record, bool atEnd)
+std::size_t PanelTabSet::InsertAfterActive(TabRecord record, bool atEnd, InsertMode mode)
 {
     if (IsFull())
         return npos;
@@ -91,12 +93,15 @@ std::size_t PanelTabSet::InsertAfterActive(TabRecord record, bool atEnd)
     if (!record.Id) return npos;
     record.Lifetime = record.Id;
     record.Locked = false;
-    record.Role = TabRole::Browser;
     record.PairKey = 0; record.SyncMarker = 0; record.PendingLocation.reset();
     record.ClearCopiedTreeIdentity();
     record.BeforeTree.reset();
-    record.ExpandedFolders.clear();
-    record.TreeTopFolder.clear();
+    if (mode == InsertMode::New)
+    {
+        record.Role = TabRole::Browser;
+        record.ExpandedFolders.clear();
+        record.TreeTopFolder.clear();
+    }
     const std::size_t at = atEnd ? Tabs.size() : ActiveIndex + 1;
     Tabs.insert(Tabs.begin() + static_cast<std::ptrdiff_t>(at), std::move(record));
     return at;
@@ -130,7 +135,7 @@ PanelTabSet::CloseResult PanelTabSet::Erase(std::size_t index, bool remember)
     if (index < ActiveIndex)
         --ActiveIndex;
     else if (index == ActiveIndex && ActiveIndex >= Tabs.size())
-        ActiveIndex = Tabs.size() - 1; // the closed tab was the last: its left neighbour
+        ActiveIndex = Tabs.size() - 1;
     return CloseResult::Closed;
 }
 
@@ -140,7 +145,6 @@ std::size_t PanelTabSet::CloseOthers(std::size_t index)
         return 0;
     std::size_t closed = 0;
     const std::uint32_t keep = Tabs[index].Id;
-    // Close from the right so indexes on the left stay valid; locked tabs stay.
     for (std::size_t i = Tabs.size(); i-- > 0;)
     {
         if (i == index || Tabs[i].Locked || Tabs.size() <= 1)
@@ -180,7 +184,6 @@ bool PanelTabSet::Rename(std::size_t index, const std::wstring& title)
 {
     if (index >= Tabs.size())
         return false;
-    // surrounding blanks are not part of a name
     const std::size_t first = title.find_first_not_of(L" \t");
     const std::size_t last = title.find_last_not_of(L" \t");
     auto trimmed = first == std::wstring::npos ? std::wstring() : title.substr(first, last - first + 1);
@@ -285,7 +288,7 @@ bool IsDriveRoot(const std::wstring& path)
            (path.size() == 2 || path[2] == L'\\' || path[2] == L'/');
 }
 
-} // namespace
+}
 
 std::wstring DisplayTitle(const TabRecord& record, const std::wstring& filesTitle)
 {
@@ -307,7 +310,6 @@ std::wstring DisplayTitle(const TabRecord& record, const std::wstring& filesTitl
         std::wstring title = LastPart(record.Primary);
         const std::wstring inner = LastPart(record.Secondary);
         if (!inner.empty())
-            // "pack.zip > docs" with U+203A; escaped, as the sally target is not compiled with /utf-8
             title += L" \u203A " + inner;
         return title;
     }
@@ -320,21 +322,27 @@ std::wstring DisplayTitle(const TabRecord& record, const std::wstring& filesTitl
     return std::wstring();
 }
 
-std::wstring FullLocation(const TabRecord& record)
+std::wstring ArchiveLocationPath(const std::wstring& file, const std::wstring& inner, wchar_t separator)
+{
+    const auto first = inner.find_first_not_of(L"\\/");
+    if (first == std::wstring::npos)
+        return file;
+    std::wstring path = separator == L'\\' ? TrimSeparators(file) : file;
+    if (!path.empty() && path.back() != separator)
+        path += separator;
+    for (size_t i = first; i < inner.size(); ++i)
+        path += inner[i] == L'\\' || inner[i] == L'/' ? separator : inner[i];
+    return path;
+}
+
+std::wstring FullLocation(const TabRecord& record, wchar_t separator)
 {
     switch (record.Kind)
     {
     case LocationKind::Disk:
         return record.Primary;
     case LocationKind::Archive:
-    {
-        if (record.Secondary.empty())
-            return record.Primary;
-        std::wstring inner = record.Secondary;
-        if (!inner.empty() && inner[0] != L'\\')
-            inner = L"\\" + inner;
-        return TrimSeparators(record.Primary) + inner;
-    }
+        return ArchiveLocationPath(record.Primary, record.Secondary, separator);
     case LocationKind::PluginFS:
         return record.Primary + L":" + record.Secondary;
     }
@@ -353,30 +361,44 @@ bool ColorFromDialogCommand(int command, int focusedControl, int firstButton, in
 
 bool ShadesFor(TabColor color, bool dark, TabColorShades& shades)
 {
-    // Red, Orange, Amber, Green, Teal, Blue, Purple, Pink (the reviewed design sketch's shades)
-    static const COLORREF lightTint[] = {RGB(0xf9, 0xd9, 0xdd), RGB(0xf6, 0xdf, 0xc6), RGB(0xf5, 0xe8, 0xb3), RGB(0xd6, 0xea, 0xd9),
-                                         RGB(0xce, 0xe9, 0xe7), RGB(0xd5, 0xe5, 0xfa), RGB(0xe3, 0xd9, 0xf5), RGB(0xf0, 0xd9, 0xeb)};
-    static const COLORREF lightLine[] = {RGB(0xae, 0x30, 0x42), RGB(0xa6, 0x5a, 0x15), RGB(0x8a, 0x6b, 0x00), RGB(0x24, 0x74, 0x3a),
-                                         RGB(0x00, 0x74, 0x6a), RGB(0x24, 0x69, 0xb0), RGB(0x75, 0x45, 0xb3), RGB(0x9e, 0x3e, 0x87)};
-    static const COLORREF darkTint[] = {RGB(0x64, 0x38, 0x3e), RGB(0x61, 0x45, 0x2e), RGB(0x58, 0x4e, 0x29), RGB(0x31, 0x4f, 0x3a),
-                                        RGB(0x28, 0x50, 0x4d), RGB(0x30, 0x4c, 0x70), RGB(0x4c, 0x3d, 0x66), RGB(0x60, 0x3e, 0x56)};
-    static const COLORREF darkLine[] = {RGB(0xff, 0x92, 0x9f), RGB(0xff, 0xb2, 0x70), RGB(0xed, 0xce, 0x65), RGB(0x88, 0xd2, 0x9a),
-                                        RGB(0x6e, 0xd5, 0xc7), RGB(0x92, 0xbf, 0xff), RGB(0xc6, 0xa6, 0xff), RGB(0xef, 0xa2, 0xd6)};
+    using ui::ColorRgb;
+    static constexpr std::uint32_t lightTint[] = {ColorRgb(0xf9, 0xd9, 0xdd), ColorRgb(0xf6, 0xdf, 0xc6), ColorRgb(0xf5, 0xe8, 0xb3), ColorRgb(0xd6, 0xea, 0xd9),
+                                                  ColorRgb(0xce, 0xe9, 0xe7), ColorRgb(0xd5, 0xe5, 0xfa), ColorRgb(0xe3, 0xd9, 0xf5), ColorRgb(0xf0, 0xd9, 0xeb)};
+    static constexpr std::uint32_t lightLine[] = {ColorRgb(0xae, 0x30, 0x42), ColorRgb(0xa6, 0x5a, 0x15), ColorRgb(0x8a, 0x6b, 0x00), ColorRgb(0x24, 0x74, 0x3a),
+                                                  ColorRgb(0x00, 0x74, 0x6a), ColorRgb(0x24, 0x69, 0xb0), ColorRgb(0x75, 0x45, 0xb3), ColorRgb(0x9e, 0x3e, 0x87)};
+    static constexpr std::uint32_t darkTint[] = {ColorRgb(0x64, 0x38, 0x3e), ColorRgb(0x61, 0x45, 0x2e), ColorRgb(0x58, 0x4e, 0x29), ColorRgb(0x31, 0x4f, 0x3a),
+                                                 ColorRgb(0x28, 0x50, 0x4d), ColorRgb(0x30, 0x4c, 0x70), ColorRgb(0x4c, 0x3d, 0x66), ColorRgb(0x60, 0x3e, 0x56)};
+    static constexpr std::uint32_t darkLine[] = {ColorRgb(0xff, 0x92, 0x9f), ColorRgb(0xff, 0xb2, 0x70), ColorRgb(0xed, 0xce, 0x65), ColorRgb(0x88, 0xd2, 0x9a),
+                                                 ColorRgb(0x6e, 0xd5, 0xc7), ColorRgb(0x92, 0xbf, 0xff), ColorRgb(0xc6, 0xa6, 0xff), ColorRgb(0xef, 0xa2, 0xd6)};
     const int index = static_cast<int>(color) - 1;
     if (index < 0 || index >= kTabColorCount - 1)
         return false;
     shades.Tint = dark ? darkTint[index] : lightTint[index];
     shades.Line = dark ? darkLine[index] : lightLine[index];
-    shades.Text = dark ? RGB(0xf2, 0xf2, 0xf2) : RGB(0x1c, 0x1c, 0x1c);
+    shades.Text = dark ? ColorRgb(0xf2, 0xf2, 0xf2) : ColorRgb(0x1c, 0x1c, 0x1c);
     return true;
 }
 
 namespace
 {
+    constexpr size_t Utf16Units(wchar_t ch)
+    {
+        if constexpr (sizeof(wchar_t) > 2)
+            return static_cast<std::uint32_t>(ch) > 0xffffu ? 2 : 1;
+        return 1;
+    }
+
 std::wstring EncodeNames(const std::vector<std::wstring>& names)
 {
     std::wstring value;
-    for (const auto& name : names) value += std::to_wstring(name.size()) + L":" + name;
+    for (const auto& name : names)
+    {
+        size_t units = name.size();
+        if constexpr (sizeof(wchar_t) > 2)
+            for (const auto ch : name)
+                units += Utf16Units(ch) - 1;
+        value += std::to_wstring(units) + L":" + name;
+    }
     return value;
 }
 std::vector<std::wstring> DecodeNames(const std::wstring& value)
@@ -389,11 +411,20 @@ std::vector<std::wstring> DecodeNames(const std::wstring& value)
         while (at < value.size() && value[at] >= L'0' && value[at] <= L'9')
         {
             const size_t digit = value[at++] - L'0';
-            if (count > (value.size() - digit) / 10) return {};
+            if (count > (SIZE_MAX - digit) / 10)
+                return {};
             count = count * 10 + digit; ++digits;
         }
-        if (!digits || at == value.size() || value[at++] != L':' || count > value.size() - at) return {};
-        names.emplace_back(value.substr(at, count)); at += count;
+        if (!digits || at == value.size() || value[at++] != L':')
+            return {};
+        const auto start = at;
+        while (count != 0)
+        {
+            if (at == value.size() || Utf16Units(value[at]) > count)
+                return {};
+            count -= Utf16Units(value[at++]);
+        }
+        names.emplace_back(value.substr(start, at - start));
     }
     return names;
 }
@@ -402,7 +433,7 @@ std::vector<std::wstring> DecodeNames(const std::wstring& value)
 TabValues Encode(const TabRecord& record)
 {
     TabValues values;
-    values.Numbers[kTabValueKind] = static_cast<DWORD>(record.Kind);
+    values.Numbers[kTabValueKind] = static_cast<std::uint32_t>(record.Kind);
     values.Numbers[kTabValueSchema] = 2;
     if (record.TreeModeEntry || record.TreeModeReturn || record.ReturnAnchor || record.BeforeTree)
     {
@@ -427,37 +458,38 @@ TabValues Encode(const TabRecord& record)
     if (!record.SelectedNames.empty()) values.Strings[kTabValueSelection] = EncodeNames(record.SelectedNames);
     if (record.PendingLocation && record.PairKey)
     {
-        values.Numbers[kTabValuePendingKind] = static_cast<DWORD>(record.PendingLocation->Kind);
+        values.Numbers[kTabValuePendingKind] = static_cast<std::uint32_t>(record.PendingLocation->Kind);
         values.Strings[kTabValuePendingPath] = record.PendingLocation->Primary;
         values.Strings[kTabValuePendingInner] = record.PendingLocation->Secondary;
     }
     values.Strings[kTabValuePath] = record.Primary;
     if (!record.Secondary.empty())
         values.Strings[kTabValueInner] = record.Secondary;
-    values.Numbers[kTabValueView] = static_cast<DWORD>(record.ViewTemplate);
-    values.Numbers[kTabValueSort] = static_cast<DWORD>(record.SortType);
+    values.Numbers[kTabValueView] = static_cast<std::uint32_t>(record.ViewTemplate);
+    values.Numbers[kTabValueSort] = static_cast<std::uint32_t>(record.SortType);
     values.Numbers[kTabValueReverse] = record.ReverseSort ? 1 : 0;
     values.Numbers[kTabValueFilterEnabled] = record.FilterEnabled ? 1 : 0;
     if (!record.Filter.empty())
         values.Strings[kTabValueFilter] = record.Filter;
     if (!record.FocusedName.empty())
         values.Strings[kTabValueFocus] = record.FocusedName;
-    values.Numbers[kTabValueTop] = static_cast<DWORD>(record.TopIndex < 0 ? 0 : record.TopIndex);
+    values.Numbers[kTabValueTop] = static_cast<std::uint32_t>(record.TopIndex < 0 ? 0 : record.TopIndex);
     if (!record.Title.empty())
         values.Strings[kTabValueTitle] = record.Title;
     if (record.Locked)
         values.Numbers[kTabValueLocked] = 1;
     if (record.LightColor != TabColor::Default)
-        values.Numbers[kTabValueLightColor] = static_cast<DWORD>(record.LightColor);
+        values.Numbers[kTabValueLightColor] = static_cast<std::uint32_t>(record.LightColor);
     if (record.DarkColor != TabColor::Default)
-        values.Numbers[kTabValueDarkColor] = static_cast<DWORD>(record.DarkColor);
+        values.Numbers[kTabValueDarkColor] = static_cast<std::uint32_t>(record.DarkColor);
     return values;
 }
 
 bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, TabRecord& record)
 {
     record = TabRecord();
-    auto number = [&](const wchar_t* name, DWORD fallback) {
+    auto number = [&](const wchar_t* name, std::uint32_t fallback)
+    {
         const auto found = values.Numbers.find(name);
         return found == values.Numbers.end() ? fallback : found->second;
     };
@@ -465,8 +497,8 @@ bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, Tab
         const auto found = values.Strings.find(name);
         return found == values.Strings.end() ? std::wstring() : found->second;
     };
-    const DWORD kind = number(kTabValueKind, 0);
-    if (kind > static_cast<DWORD>(LocationKind::PluginFS))
+    const auto kind = number(kTabValueKind, 0);
+    if (kind > static_cast<std::uint32_t>(LocationKind::PluginFS))
         return false;
     record.Kind = static_cast<LocationKind>(kind);
     record.Primary = text(kTabValuePath);
@@ -474,13 +506,16 @@ bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, Tab
         return false;
     const bool legacy = values.Numbers.find(kTabValueSchema) == values.Numbers.end();
     const bool current = number(kTabValueSchema, 0) == 2;
-    const DWORD role = legacy ? number(kTabValueRole, 0) : current ? number(kTabValuePresentation, 0) : 0;
+    const auto role = legacy ? number(kTabValueRole, 0) : current ? number(kTabValuePresentation, 0)
+                                                                  : 0;
     record.DecodedSchema = legacy ? 1 : current ? 2 : 0;
     record.LegacyRole = legacy ? static_cast<int>(role) : 0;
-    const bool localSyntax = record.Primary.size() >= 3 &&
-        ((record.Primary[0] >= L'A' && record.Primary[0] <= L'Z') || (record.Primary[0] >= L'a' && record.Primary[0] <= L'z')) &&
-        record.Primary[1] == L':' && (record.Primary[2] == L'\\' || record.Primary[2] == L'/');
-    record.Role = role == 1 && record.Kind == LocationKind::Disk && localSyntax ? TabRole::Tree : TabRole::Browser;
+    const bool drivePath = record.Primary.size() >= 3 &&
+                           ((record.Primary[0] >= L'A' && record.Primary[0] <= L'Z') || (record.Primary[0] >= L'a' && record.Primary[0] <= L'z')) &&
+                           record.Primary[1] == L':' && (record.Primary[2] == L'\\' || record.Primary[2] == L'/');
+    const bool posixPath = NativePathFlavor() == PathFlavor::Posix && record.Primary.front() == L'/' &&
+                           (record.Primary.size() == 1 || record.Primary[1] != L'/');
+    record.Role = role == 1 && record.Kind == LocationKind::Disk && (drivePath || posixPath) ? TabRole::Tree : TabRole::Browser;
     record.ShowFolders = legacy ? role != 2 : current ? number(kTabValueShowFolders, 1) != 0 : true;
     const auto key = text(legacy ? kTabValuePair : kTabValueLink);
     if ((current && role <= 1 && (role != 1 || record.Role == TabRole::Tree)) ||
@@ -507,26 +542,26 @@ bool Decode(const TabValues& values, int viewTemplateCount, int maxSortType, Tab
     record.SyncMarker = current && marker <= 32 ? marker : 0;
     const auto pending = text(kTabValuePendingPath);
     const auto pendingKind = number(kTabValuePendingKind, 0xffffffffUL);
-    if (current && record.PairKey && !pending.empty() && pendingKind <= static_cast<DWORD>(LocationKind::PluginFS))
+    if (current && record.PairKey && !pending.empty() && pendingKind <= static_cast<std::uint32_t>(LocationKind::PluginFS))
         record.PendingLocation = PanelLocation{static_cast<LocationKind>(pendingKind), pending, text(kTabValuePendingInner)};
-    const DWORD view = number(kTabValueView, 2);
-    record.ViewTemplate = viewTemplateCount > 0 && view < static_cast<DWORD>(viewTemplateCount) ? static_cast<int>(view) : 2;
+    const auto view = number(kTabValueView, 2);
+    record.ViewTemplate = viewTemplateCount > 0 && view < static_cast<std::uint32_t>(viewTemplateCount) ? static_cast<int>(view) : 2;
     if (viewTemplateCount > 0 && record.ViewTemplate >= viewTemplateCount)
         record.ViewTemplate = 0;
-    const DWORD sort = number(kTabValueSort, 0);
-    record.SortType = sort <= static_cast<DWORD>(maxSortType) ? static_cast<int>(sort) : 0;
+    const auto sort = number(kTabValueSort, 0);
+    record.SortType = sort <= static_cast<std::uint32_t>(maxSortType) ? static_cast<int>(sort) : 0;
     record.ReverseSort = number(kTabValueReverse, 0) != 0;
     record.FilterEnabled = number(kTabValueFilterEnabled, 0) != 0;
     record.Filter = text(kTabValueFilter);
     record.FocusedName = text(kTabValueFocus);
-    const DWORD top = number(kTabValueTop, 0);
+    const auto top = number(kTabValueTop, 0);
     record.TopIndex = top > 0x7fffffffUL ? 0 : static_cast<int>(top);
     record.Title = text(kTabValueTitle);
     record.Locked = number(kTabValueLocked, 0) != 0;
-    // a color this version does not know reads as Default
-    const auto color = [&](const wchar_t* name) {
-        const DWORD value = number(name, 0);
-        return value < static_cast<DWORD>(kTabColorCount) ? static_cast<TabColor>(value) : TabColor::Default;
+    const auto color = [&](const wchar_t* name)
+    {
+        const auto value = number(name, 0);
+        return value < static_cast<std::uint32_t>(kTabColorCount) ? static_cast<TabColor>(value) : TabColor::Default;
     };
     record.LightColor = color(kTabValueLightColor);
     record.DarkColor = color(kTabValueDarkColor);
@@ -577,10 +612,6 @@ StripLayout LayOutStrip(const std::vector<int>& preferred, std::size_t active, c
     StripLayout layout;
     const std::size_t count = preferred.size();
     layout.Slots.resize(count);
-    // The + keeps a fixed place at the right edge; tabs and the overflow button share the rest,
-    // so the overflow button sits immediately left of the +.
-    // In a very narrow strip with tabs, the overflow button (the only mouse route to the tab list)
-    // keeps its full width before the + is placed.
     StripMetrics space = metrics;
     const int reserved = metrics.NewTabWidth + (count ? (std::max)(0, metrics.OverflowWidth) : 0);
     if (metrics.NewTabWidth > 0 && metrics.Available >= reserved)
@@ -606,7 +637,6 @@ StripLayout LayOutStrip(const std::vector<int>& preferred, std::size_t active, c
 
     if (total > space.Available)
     {
-        // Shrink every tab evenly first; they keep at least MinWidth.
         const int even = static_cast<int>(space.Available / static_cast<long long>(count));
         if (even >= minWidth)
         {
@@ -618,10 +648,7 @@ StripLayout LayOutStrip(const std::vector<int>& preferred, std::size_t active, c
         }
         else
         {
-            // Not even the narrowest tabs fit: show a window of tabs around the active one and an
-            // overflow button that lists all of them.
             layout.Overflow = true;
-            // A strip too narrow for even one tab keeps just the overflow button, inside the strip.
             const int room = (std::max)(0, space.Available - space.OverflowWidth);
             std::size_t visible = static_cast<std::size_t>(room / minWidth);
             if (visible > count)
@@ -671,7 +698,6 @@ std::size_t DropGapAt(const StripLayout& layout, int x)
 std::wstring NewTabButtonLabel(const std::wstring& menuText)
 {
     std::wstring text = menuText.substr(0, menuText.find(L'	'));
-    // a trailing "(&X)" group exists only to carry the mnemonic
     const std::size_t open = text.size() >= 4 ? text.size() - 4 : std::wstring::npos;
     if (open != std::wstring::npos && text[open] == L'(' && text[open + 1] == L'&' && text[open + 3] == L')')
     {
@@ -710,4 +736,4 @@ StripHit HitTestStrip(const StripLayout& layout, int x)
     return hit;
 }
 
-} // namespace sally::tabs
+}

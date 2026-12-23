@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <string>
 
 namespace sally::archives
 {
-// Parent text survives retries. Only Target() is normalized by the caller;
-// a previous effective target must never become a new parent.
 struct UnpackDestination
 {
     std::wstring Parent;
@@ -15,6 +14,7 @@ struct UnpackDestination
     std::wstring SourceFolder;
     std::wstring ArchiveStem;
     bool CreateSubfolder = false;
+    wchar_t Separator = L'\\';
 
     std::wstring Target() const
     {
@@ -22,10 +22,10 @@ struct UnpackDestination
         if (CreateSubfolder && !ArchiveStem.empty())
         {
             if (!result.empty() && result.back() != L'\\' && result.back() != L'/')
-                result += L'\\';
+                result += Separator;
             result += ArchiveStem;
         }
         return result;
     }
 };
-} // namespace sally::archives
+}

@@ -1,13 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Deliberately does NOT include precomp.h.
-//
-// This file is compiled into the core AND into every plugin. Plugins each have their own
-// precomp.h, and from src/ the name resolves to Sally's core one instead, which redefines the
-// trace classes and breaks every plugin build. Nothing here needs it: the module is plain Win32
-// and stands on its own includes, which also lets the headless test compile it directly.
 #include "combo_dark_paint.h"
+
+#include "common/ui/ComboListItem.h"
 
 #include <vector>
 
@@ -22,7 +18,6 @@ BOOL ComboDarkGetEditChildRect(HWND combo, RECT* editRectInParent)
         return FALSE;
 
     HWND item = cbi.hwndItem;
-    // NULL or self both mean "no edit child" - see the header for why self is fatal.
     if (item == NULL || item == combo || !IsWindow(item))
         return FALSE;
 
@@ -41,16 +36,6 @@ void ComboDarkDrawSelectedItem(HWND combo, HDC dc, const RECT& client, const REC
     LRESULT sel = SendMessage(combo, CB_GETCURSEL, 0, 0);
     if (sel == CB_ERR)
         return;
-    // [merge:main->unicode] Explicitly the W forms, and a wchar_t buffer.
-    //
-    // This arrived from main as TCHAR / SendMessage / DrawText, which in the real (non-UNICODE)
-    // build resolve to the A forms. Sally's dialogs are Unicode windows, so SendMessageA against
-    // one makes USER32 down-convert the item text through CP_ACP - and this function exists
-    // precisely to draw the selected item of a drop-list combo, i.e. the one place nothing else
-    // will redraw it. The result was every non-ANSI entry rendering as "?????", in the core and
-    // in all six plugins that compile this file. The length query must match the text query:
-    // CB_GETLBTEXTLEN answers in BYTES under A and in CHARACTERS under W, so mixing them
-    // under-allocates.
     LRESULT len = SendMessageW(combo, CB_GETLBTEXTLEN, (WPARAM)sel, 0);
     if (len == CB_ERR || len <= 0)
         return;
@@ -59,11 +44,9 @@ void ComboDarkDrawSelectedItem(HWND combo, HDC dc, const RECT& client, const REC
     if (SendMessageW(combo, CB_GETLBTEXT, (WPARAM)sel, (LPARAM)text.data()) == CB_ERR)
         return;
 
-    RECT item = client;
-    item.left += 3;
-    item.right = (dropButton.right > dropButton.left) ? dropButton.left - 1 : client.right - 1;
-    item.top += 1;
-    item.bottom -= 1;
+    const CommandLineRect area = ComboDarkItemRect({client.left, client.top, client.right, client.bottom},
+                                                   {dropButton.left, dropButton.top, dropButton.right, dropButton.bottom});
+    RECT item = {area.left, area.top, area.right, area.bottom};
     if (item.right <= item.left || item.bottom <= item.top)
         return;
 

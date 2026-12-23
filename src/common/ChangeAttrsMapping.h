@@ -15,7 +15,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "SalWinTypes.h" // <windows.h> on Windows
 
 namespace sally
 {

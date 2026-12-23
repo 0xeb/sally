@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalLock.h"
+
 #include "common/widepath.h"
 
 // ****************************************************************************
@@ -46,8 +48,8 @@ public:
 class CCodeTables
 {
 protected:
-    CRITICAL_SECTION LoadCS;    // critical section for loading data from convert.cfg (read only afterwards)
-    CRITICAL_SECTION PreloadCS; // critical section for preloading data
+    CSalLock LoadCS;    // critical section for loading data from convert.cfg (read only afterwards)
+    CSalLock PreloadCS; // critical section for preloading data
     BOOL Loaded;
     CCodeTable* Table; // loaded table currently in use
 

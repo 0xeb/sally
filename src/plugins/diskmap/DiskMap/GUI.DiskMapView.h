@@ -24,6 +24,7 @@ protected:
 
     CAnimation* _anim;
     CLoadAnimation* _loadAnim;
+    std::wstring _shown; // the window's text: what the map shows (rule/plugin-diskmap/accessible)
 
     CLogger* _logger;
     CFileInfoTooltip* _tooltip;
@@ -124,9 +125,12 @@ protected:
         RECT rect;
         GetClientRect(this->_hWnd, &rect);
 
+        // what the map shows, as its window's text (rule/plugin-diskmap/accessible): what a screen reader reads
+        std::wstring shown;
         if (this->_anim)
         {
             this->_anim->Paint(hdc, rect);
+            shown = CZResourceString::GetString(IDS_DISKMAP_LOAD_TITLE);
         }
         else if (this->_diskmap && this->_diskmap->IsViewEmpty())
         {
@@ -134,14 +138,24 @@ protected:
             // whose every child was unreadable. Painting the (now cleared) pixmap would leave a
             // featureless rectangle with no way to tell that apart from a failure.
             this->DrawCenteredNotice(hdc, rect, IDS_DISKMAP_EMPTY_TITLE, IDS_DISKMAP_EMPTY_FOOTER);
+            shown = CZResourceString::GetString(IDS_DISKMAP_EMPTY_TITLE);
         }
         else if (this->_diskmap && this->_diskmap->Paint(hdc, rect))
         {
             //OK... no body - everything drawn in DiskMap::Paint()
+            // the selected rectangle's path, else the view's folder
+            if (!this->GetSelectedFileName(shown) && this->_diskmap->GetViewDir() != NULL)
+                this->_diskmap->GetViewDir()->GetFullName(shown);
         }
         else
         {
             this->DrawCenteredNotice(hdc, rect, IDS_DISKMAP_ABORT_TITLE, IDS_DISKMAP_ABORT_FOOTER);
+            shown = CZResourceString::GetString(IDS_DISKMAP_ABORT_TITLE);
+        }
+        if (shown != this->_shown)
+        {
+            this->_shown = shown;
+            SetWindowTextW(this->_hWnd, shown.c_str());
         }
 
 #ifdef TIMINGTEST
@@ -307,7 +321,7 @@ protected:
         }
         else
         {
-            MoveCursor(NULL);
+            MoveCursor(0);
         }
     }
     void HideTooltip()
@@ -702,6 +716,11 @@ public:
     {
         if (this->_diskmap->Abort())
         {
+            // the search's end (OnAppDirPopulated) never comes after an abort (its notifications are off): the
+            // loading animation goes here, so the map reads "File search cancelled..." (rule/plugin-diskmap/search)
+            delete this->_anim;
+            this->_anim = NULL;
+            this->_loadAnim = NULL;
             this->UpdateMapView();
             return TRUE;
         }
@@ -831,7 +850,7 @@ public:
 
     static BOOL RegisterClass()
     {
-        static ATOM a = NULL;
+        static ATOM a = 0;
         if (!a)
         {
             WNDCLASSEXW wcex;
@@ -852,7 +871,7 @@ public:
 
             a = ::RegisterClassExW(&wcex);
         }
-        BOOL ret = (a != NULL);
+        BOOL ret = (a != 0);
         return ret;
     }
     static BOOL UnregisterClass()

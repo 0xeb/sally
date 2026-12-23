@@ -1,0 +1,179 @@
+{
+ "format": "sally-lang/1",
+ "module": "salupdate",
+ "language": "english",
+ "langid": 1033,
+ "author": "Sally",
+ "web": "https://github.com/0xeb/sally/discussions",
+ "comment": "English version (the updater's src/salupdate/texts.rc2)",
+ "strings": {
+  "IDS_UPDATER_TITLE": {
+   "id": 100,
+   "text": "Sally Update"
+  },
+  "IDS_UPDATER_USAGE": {
+   "id": 101,
+   "text": "To update Sally from a downloaded release, open its .zip file with this program, or drop the .zip file onto it:\n\nsalupdate.exe Sally-v<version>-<processor>.zip [--yes]\n\n--yes answers every question with Yes and runs without messages, except errors. The release's SHA256SUMS file, when it lies next to the .zip file, is used to check it."
+  },
+  "IDS_UPDATER_NOT_IN_SALLY": {
+   "id": 102,
+   "text": "This updater is not in a Sally folder:\n%s\n\nRun the salupdate.exe in Sally's utils folder, or name the Sally folder with --install <folder>."
+  },
+  "IDS_UPDATER_BAD_PACKAGE": {
+   "id": 103,
+   "text": "%s cannot be installed:\n%s"
+  },
+  "IDS_UPDATER_CHECKSUM_MISMATCH": {
+   "id": 104,
+   "text": "%s does not match its SHA-256 checksum in %s.\n\nThe file is damaged or not the published one. It was not installed."
+  },
+  "IDS_UPDATER_UNVERIFIED": {
+   "id": 105,
+   "text": "No SHA-256 checksum for %s was found next to it (the release's Sally-v...-SHA256SUMS.txt), so it cannot be checked against the published release.\n\nInstall it anyway?"
+  },
+  "IDS_UPDATER_CONFIRM_NEWER": {
+   "id": 106,
+   "text": "Install Sally %s from %s?\n\nThe installed version is %s."
+  },
+  "IDS_UPDATER_CONFIRM_SAME": {
+   "id": 107,
+   "text": "Sally %s is already installed. Install it again from %s?"
+  },
+  "IDS_UPDATER_CONFIRM_OLDER": {
+   "id": 108,
+   "text": "%s holds Sally %s, which is older than the installed %s.\n\nInstall the older version?"
+  },
+  "IDS_UPDATER_WILL_CLOSE": {
+   "id": 109,
+   "text": "Sally is running (windows: %d). It will close, and start again after the update."
+  },
+  "IDS_UPDATER_OTHERS_RUNNING": {
+   "id": 110,
+   "text": "Close these programs started from the Sally folder, then try again:\n%s"
+  },
+  "IDS_UPDATER_DONE": {
+   "id": 111,
+   "text": "Sally was updated from %s to %s."
+  },
+  "IDS_UPDATER_FAILED": {
+   "id": 112,
+   "text": "The update to %s failed and nothing was changed:\n%s"
+  },
+  "IDS_UPDATER_INCOMPLETE": {
+   "id": 113,
+   "text": "The update to %s failed and some files could not be restored:\n%s\n\nPlease unpack the release into the Sally folder again."
+  },
+  "IDS_UPDATER_ABORTED": {
+   "id": 114,
+   "text": "The update to %s did not take place because Sally did not close."
+  },
+  "IDS_UPDATER_RECOVERED": {
+   "id": 115,
+   "text": "An update that was interrupted was found and undone; Sally is as it was before."
+  },
+  "IDS_UPDATER_RECOVER_FAILED": {
+   "id": 116,
+   "text": "An interrupted update could not be undone:\n%s\n\nPlease unpack the release into the Sally folder again."
+  },
+  "IDS_UPDATER_WRONG_PROCESSOR": {
+   "id": 117,
+   "text": "%s is a Sally for another processor than the installed one. It was not installed."
+  },
+  "IDS_UPDATER_CHECKING": {
+   "id": 118,
+   "text": "Checking GitHub for a newer Sally release..."
+  },
+  "IDS_UPDATER_NEWER": {
+   "id": 119,
+   "text": "A newer Sally release is available."
+  },
+  "IDS_UPDATER_LATEST": {
+   "id": 120,
+   "text": "You have the latest Sally release."
+  },
+  "IDS_UPDATER_INSTALLED_VERSION": {
+   "id": 121,
+   "text": "Installed version: %s"
+  },
+  "IDS_UPDATER_RELEASE_VERSION": {
+   "id": 122,
+   "text": "Latest release: %s"
+  },
+  "IDS_UPDATER_CHECK_FAILED": {
+   "id": 123,
+   "text": "Sally could not check for updates: %s"
+  },
+  "IDS_UPDATER_BAD_FEED": {
+   "id": 124,
+   "text": "GitHub did not answer with a Sally release (%s)."
+  },
+  "IDS_UPDATER_NOT_INSTALLABLE": {
+   "id": 125,
+   "text": "This release cannot be installed from here. Download it from its release page."
+  },
+  "IDS_UPDATER_DOWNLOADING": {
+   "id": 126,
+   "text": "Downloading %s..."
+  },
+  "IDS_UPDATER_VERIFYING": {
+   "id": 127,
+   "text": "Checking the download against the release's SHA-256 checksum..."
+  },
+  "IDS_UPDATER_PREPARING": {
+   "id": 128,
+   "text": "Unpacking Sally %s..."
+  },
+  "IDS_UPDATER_CONFIRM_INSTALL": {
+   "id": 129,
+   "text": "Sally will close, install version %s and start again.\n\nDo you want to continue?"
+  },
+  "IDS_UPDATER_CONFIRM_INSTALL_OTHERS": {
+   "id": 130,
+   "text": "Sally will close, install version %s and start again.\nOther Sally windows started from the same folder will close too: %d.\n\nDo you want to continue?"
+  },
+  "IDS_UPDATER_STOPPED": {
+   "id": 131,
+   "text": "The update stopped: %s"
+  },
+  "IDS_UPDATER_NO_CHECKSUM": {
+   "id": 132,
+   "text": "The release publishes no SHA-256 checksum for %s."
+  },
+  "IDS_UPDATER_DOWNLOAD_MISMATCH": {
+   "id": 133,
+   "text": "The download does not match the SHA-256 checksum published with the release."
+  },
+  "IDS_UPDATER_DOWNLOAD_INCOMPLETE": {
+   "id": 134,
+   "text": "The download is incomplete."
+  },
+  "IDS_UPDATER_INSTALL_BUTTON": {
+   "id": 135,
+   "text": "&Install and Restart"
+  },
+  "IDS_UPDATER_RELEASE_PAGE_BUTTON": {
+   "id": 136,
+   "text": "Open the &release page"
+  },
+  "IDS_UPDATER_CLOSE_BUTTON": {
+   "id": 137,
+   "text": "C&lose"
+  },
+  "IDS_UPDATER_YES": {
+   "id": 139,
+   "text": "&Yes"
+  },
+  "IDS_UPDATER_NO": {
+   "id": 140,
+   "text": "&No"
+  },
+  "IDS_UPDATER_OK": {
+   "id": 141,
+   "text": "OK"
+  },
+  "IDS_UPDATER_NOTES_LABEL": {
+   "id": 138,
+   "text": "What's new:"
+  }
+ }
+}

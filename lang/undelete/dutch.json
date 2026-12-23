@@ -1,0 +1,246 @@
+{
+  "format": "sally-lang/1",
+  "module": "undelete",
+  "language": "dutch",
+  "langid": 1043,
+  "author": "Cor van der Smissen, Marco Fung, Patrick Vijgeboom, S.V. (Stephan) Rietveld",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Nederlandse versie",
+  "translator": {"project": "translator\\sally 4.0\\projects\\dutch\\undelete.atp", "textVersion": "1.11", "version": "1,1,1,180"},
+  "strings": {
+    "IDS_UNDELETE": {"text": "Herstellen", "translated": true},
+    "IDS_LOWMEM": {"text": "Niet genoeg geheugen.", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Hersteld verwijderde bestanden van FAT of NTFS partitie's.", "translated": true},
+    "IDS_ABOUTTITLE": {"text": "Over plugin", "translated": true},
+    "IDS_ERRORREADINGMFT": {"text": "Fout tijdens het lezen van de MFT clusters.", "translated": true},
+    "IDS_MFTRECORDDAMAGED": {"text": "Fout tijdens het lezen van de MFT: de eerste record is beschadigd.", "translated": true},
+    "IDS_ROOTNOTFOUND": {"text": "Kan de hoofdmap niet vinden.", "translated": true},
+    "IDS_VDIRECTORY": {"text": "Map%06d", "translated": true},
+    "IDS_ERRORNOTNTFS": {"text": "Interne fout: volume is geen NTFS.", "translated": true},
+    "IDS_ERRORNOTOPEN": {"text": "Interne fout: volume is niet open.", "translated": true},
+    "IDS_ERROROPENINGVOLUME": {"text": "Fout bij het openen van volume.", "translated": true},
+    "IDS_ERRORREADINGBOOT": {"text": "Fout bij het lezen van de boot sector.", "translated": true},
+    "IDS_ALLDELETEDFILES": {"text": "{Alle verwijderde bestanden}", "translated": true},
+    "IDS_PATHDISK": {"text": "In het pad moet zich een schijf bevinden.", "translated": true},
+    "IDS_PATHNOTFOUND": {"text": "Pad niet gevonden.", "translated": true},
+    "IDS_PATHFILE": {"text": "Het pad leidt naar een bestand. Kan het bestand niet openen.", "translated": true},
+    "IDS_READINGMFT": {"text": "Lezen van MFT...", "translated": true},
+    "IDS_ERROROPENINGPROGRESS": {"text": "Fout bij het openen van het status venster.", "translated": true},
+    "IDS_OPENINGVOLUME": {"text": "Openen van volume...", "translated": true},
+    "IDS_ERRORVOLUMETYPE": {"text": "Niet-herkende volume type, alleen FAT 12, 16, 32 en NTFS volumes zijn ondersteund.", "translated": true},
+    "IDS_ERRORREADINGFAT": {"text": "Fout bij het lezen van FAT.", "translated": true},
+    "IDS_ERRORREADINGDIRCLUSTERS": {"text": "Fout bij het lezen van mappen clusters.", "translated": true},
+    "IDS_ERRORNOTFAT": {"text": "Interne fout: volume is geen FAT.", "translated": true},
+    "IDS_READINGEXISTINGDIRS": {"text": "Leest bestaande mappen...", "translated": true},
+    "IDS_LOADINGFAT": {"text": "FAT lezen...", "translated": true},
+    "IDS_READINGDELETEDDIRS": {"text": "Leest verwijderde mappen...", "translated": true},
+    "IDS_SCANNINGVACANTCLUSTERS": {"text": "Scannen van vacante clusters...", "translated": true},
+    "IDS_SCANNINGFOUND": {"text": "{!}Scannen van vacante clusters... (%d mappen cluster{|1|s} gevonden)", "translated": true},
+    "IDS_REUSESCANNEDINFO": {"text": "Wilt u eerdere informatie hergebruiken van de afgelopen cluster scan?", "translated": true},
+    "IDS_ALWAYSCHOOSEYES": {"text": "Kies altijd Ja (indien nodig is dit te wijzigen in het configuratie venster)", "translated": true},
+    "IDS_RELOADINGCLUSTERS": {"text": "Herladen van eerder gevonden clusters...", "translated": true},
+    "IDS_FLOPPY350": {"text": "3.5 Floppy", "translated": true},
+    "IDS_FLOPPY525": {"text": "5.25 Floppy", "translated": true},
+    "IDS_FLOPPY800": {"text": "8.0 Floppy", "translated": true},
+    "IDS_COMPACT_DISK": {"text": "Compact Disk", "translated": true},
+    "IDS_LOCAL_DISK": {"text": "Lokale schijf", "translated": true},
+    "IDS_REMOVABLE_DISK": {"text": "Verwisselbare schijf", "translated": true},
+    "IDS_PATHTOOLONG": {"text": "Doel pad is te lang", "translated": true},
+    "IDS_QUESTION": {"text": "Vragen", "translated": true},
+    "IDS_WANTCANCEL": {"text": "Wilt u deze operatie annuleren?", "translated": true},
+    "IDS_BADPATH": {
+      "text": "Herstellen naar archief-bestanden of plug-in; bestandssysteem wordt niet ondersteund.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "Fout", "translated": true},
+    "IDS_VIEW": {"text": "Bekijk", "translated": true},
+    "IDS_TEMPDIR": {
+      "text": "Om de bestanden te bekijken op %c: moet u alternatieve tijdelijke map specificeren op een andere logische schijf dan %c:",
+      "translated": true
+    },
+    "IDS_VOLENUMERATE": {"text": "Fout bij het opsommen van de systeemvolumes.", "translated": true},
+    "IDS_IMAGENOTFOUND": {"text": "Het gespecificeerde bestand is niet gevonden.", "translated": true},
+    "IDS_WAIT": {"text": "Herstellen van bestand naar een tijdelijke map, een ogenblik geduld alstublieft", "translated": true},
+    "IDS_ENCRYPTEDWARNING": {
+      "text": "Het doel volume ondersteunt geen Encrypting File System (EFS).\n\nVersleutelde bestanden worden hersteld in een back-up formaat, welke gebruikt kunnen worden om de bestanden later te herstellen op een NTFS partitie gebruik makende van het commando \"Plugins/Undelete/Herstel versleutelde bestanden van back-up\".",
+      "translated": true
+    },
+    "IDS_DONTSHOWAGAIN": {"text": "Niet meer tonen", "translated": true},
+    "IDS_CHOOSETEMPDIR": {"text": "Kies een alternatieve tijdelijke map:", "translated": true},
+    "IDS_SAMEPARTITION": {
+      "text": "Het lijkt erop dat u probeert te herstellen naar dezelfde logische schijf als waar de verwijderde bestanden zijn gevestigd. U zou de opdracht tot het herstellen van bestanden, altijd naar een andere partitie laten verwijzen. Anders loopt u het risico dat deze bestanden zichzelf overschreven of u kunt hierdoor andere verwijderde bestanden verliezen..\n\nTip: als u niet over meerdere partitie's beschikt, kunt u altijd een ander medium gebruiken (bijv.: Floppy of USB-schijf).",
+      "translated": true
+    },
+    "IDS_ANALYZINGDIRS": {"text": "Analyseren van mappen...", "translated": true},
+    "IDS_UNDELETECMD": {"text": "&Herstellen van verwijderde bestanden en mappen...", "translated": true},
+    "IDS_ERRORENCRYPTED": {"text": "Kan het versleutelde bestand niet herstellen: ", "translated": true},
+    "IDS_RESTORECMD": {"text": "Herstel &versleutelde bestanden van back-up...", "translated": true},
+    "IDS_CANNOTVIEW": {
+      "text": "Kan het bestand niet bekijken - de tijdelijke map ondersteunt geen Encrypting File System (EFS)",
+      "translated": true
+    },
+    "IDS_CHOOSETARGET": {"text": "Kies de doelmap", "translated": true},
+    "IDS_READINGTREE": {"text": "Lezen van map structuur...", "translated": true},
+    "IDS_RESTORE": {"text": "Herstel", "translated": true},
+    "IDS_RESTORING": {"text": "Herstellen van", "translated": true},
+    "IDS_NOEFS": {"text": "Het doel volume ondersteunt geen Encrypting File System (EFS).", "translated": true},
+    "IDS_READINGDIRS": {"text": "Mappen lezen...", "translated": true},
+    "IDS_METAFILES": {"text": "{Metabestanden}", "translated": true},
+    "IDS_INCOMPLETEMFT": {
+      "text": "Het herstel was niet in staat om de gehele MFT (Master File Table) te scannen. Wilt u gedeeltelijke resultaten weergeven?",
+      "translated": true
+    },
+    "IDS_VOLUME_MOUNT": {"text": "Mount Point", "translated": true},
+    "IDS_VOLUME_NAME": {"text": "Naam", "translated": true},
+    "IDS_VOLUME_FORMAT": {"text": "Formaat", "translated": true},
+    "IDS_VOLUME_SIZE": {"text": "Grootte", "translated": true},
+    "IDS_VOLUME_FREE": {"text": "Vrij", "translated": true},
+    "IDS_VOLUME_FREEPROC": {"text": "% Vrij", "translated": true},
+    "IDS_VOLUME_VOLID": {"text": "GUID Pad", "translated": true},
+    "IDS_BITMAPISEMPTY": {"text": "$Bitmap heeft grootte van nul. Schade aan bestanden schatting wordt overgeslagen.", "translated": true},
+    "IDS_BITMAPNOTFOUND": {
+      "text": "Localisatie van $Bitmap is mislukt op dit volume. Schade aan bestanden schatting is afgebroken.",
+      "translated": true
+    },
+    "IDS_BITMAPNOSTREAM": {
+      "text": "Localisatie standaard stream van het bestand $Bitmap is mislukt. Schade aan bestanden schatting is afgebroken.",
+      "translated": true
+    },
+    "IDS_LOWMEMBITMAP": {
+      "text": "Onvoldoende geheugen om het cluster bitmap bestande te laden. Schade aan bestanden schatting wordt overgeslagen.",
+      "translated": true
+    },
+    "IDS_ERRORREADINGBMP": {
+      "text": "Fout bij het lezen van $Bitmap bestand. Schade aan bestanden schatting is afgebroken.",
+      "translated": true
+    },
+    "IDS_CONDITION": {"text": "Conditie", "translated": true},
+    "IDS_CONDITIONDESC": {"text": "Schatting van bestandsschade", "translated": true},
+    "IDS_CONDITION_GOOD": {"text": "Goed", "translated": true},
+    "IDS_CONDITION_FAIR": {"text": "Tamelijk", "translated": true},
+    "IDS_CONDITION_POOR": {"text": "Slecht", "translated": true},
+    "IDS_CONDITION_LOST": {"text": "Verloren", "translated": true},
+    "IDS_CONDITION_UNKNOWN": {"text": "Onbekend", "translated": true},
+    "IDS_UNDELETEINCHDRVMENU": {"text": "\tHerstellen", "translated": true},
+    "IDS_PARTIALRECOVER": {
+      "text": "Het volgende bstand kon niet compleet hersteld worden: %s\n\nWilt u het bestand gedeeltelijk herstellen?",
+      "translated": true
+    },
+    "IDS_PARTIALRECOVER_DONTASK": {"text": "Kies de volgende keer hetzelfde antwoord", "translated": true},
+    "IDS_ERRORRECOVER": {"text": "Fout bij herstellen bestand %s", "translated": true},
+    "IDS_SELECTVOLUME": {"text": "Selecteer een volume of kies een schijfkopie.", "translated": true},
+    "4000": {"text": "Schijfkopie: Bladeren...", "translated": true},
+    "4001": {"text": "Kies een alternatieve tijdelijke map", "translated": true},
+    "4002": {"text": "Kies de doelmap", "translated": true},
+    "4003": {"text": "Beschadigde bestandsnaam bevestigen (Alles)", "translated": true},
+    "4090": {"text": "Opdrachtenpalet", "translated": true}
+  },
+  "dialogs": {
+    "IDD_SNAPSHOTPROGRESSDLG": {
+      "caption": "Herstellen",
+      "translated": true,
+      "controls": {
+        "IDC_LABEL_FILENAME": {"text": "", "translated": true},
+        "IDC_PROGRESSBAR": {"text": "", "translated": true, "rect": [39, 32, 288, 12]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [145, 54, 50, 14]},
+        "IDC_STATIC_1": {"text": "Totaal:", "translated": true, "rect": [12, 33, 26, 8]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Herstellen",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Selecteer de &schijf welke u wilt analyseren", "translated": true},
+        "IDC_LIST_VOLUMES": {"text": "", "translated": true},
+        "IDC_CHECK_IMAGE": {"text": "Sch&ijfkopie", "translated": true, "rect": [14, 166, 55, 10]},
+        "IDC_EDIT_IMAGE": {"text": "", "translated": true},
+        "IDC_BUTTON_BROWSE": {"text": "&Bladeren...", "translated": true},
+        "IDC_CHECK_SCANVACANT": {"text": "Scannen van &vacante clusters op FAT partitie's", "translated": true},
+        "IDC_CHECK_SHOWEXISTING": {"text": "Laat b&estaande bestanden en mappen zien", "translated": true},
+        "IDC_CHECK_SHOWZEROFILES": {"text": "Laat bestanden met grootte van n&ul zien", "translated": true},
+        "IDC_CHECK_SHOWEMPTYDIRS": {"text": "&Laat lege mappen zien", "translated": true},
+        "IDC_CHECK_SHOWMETAFILES": {"text": "Laat &metabestanden zien", "translated": true},
+        "IDC_CHECK_ESTIMATEDAMAGE": {"text": "S&chat beschadigde bestanden", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true},
+        "IDHELP": {"text": "Help", "translated": true}
+      }
+    },
+    "IDD_COPYPROGRESSDLG": {
+      "caption": "Herstellen",
+      "translated": true,
+      "size": [363, 102],
+      "controls": {
+        "IDC_LABEL_UNDELETING": {"text": "Herstellen van", "translated": true, "rect": [3, 11, 50, 8]},
+        "IDC_LABEL_SOURCE": {"text": "", "translated": true, "rect": [57, 11, 301, 8]},
+        "IDC_STATIC_1": {"text": "naar", "translated": true, "rect": [3, 23, 50, 8]},
+        "IDC_LABEL_DEST": {"text": "", "translated": true, "rect": [57, 23, 301, 8]},
+        "IDC_STATIC_2": {"text": "Bestand:", "translated": true, "rect": [3, 41, 50, 8]},
+        "IDC_PROGRESS_FILE": {"text": "", "translated": true, "rect": [57, 40, 293, 12]},
+        "IDC_STATIC_3": {"text": "Totaal:", "translated": true, "rect": [3, 56, 50, 8]},
+        "IDC_PROGRESS_TOTAL": {"text": "", "translated": true, "rect": [57, 55, 293, 12]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [156, 78, 50, 14]}
+      }
+    },
+    "IDD_FILENAME": {
+      "caption": "Beschadigde bestanden",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "De eerste letter van het volgende bestandsnaam kon niet worden hersteld. Gelieve het originele karakter in te vullen.",
+          "translated": true
+        },
+        "IDC_EDIT_FILENAME": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDC_BUTTON_ALL": {"text": "&Alles", "translated": true},
+        "IDCANCEL": {"text": "Annuleren", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Undelete configuratie",
+      "translated": true,
+      "size": [397, 100],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Alternatieve &tijdelijke map om bestanden te bekijken:", "translated": true, "rect": [7, 7, 180, 8]},
+        "IDC_EDIT_TEMPPATH": {"text": "", "translated": true, "rect": [7, 17, 362, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true, "rect": [375, 17, 16, 14]},
+        "IDC_CHECK_ALWAYSREUSE": {
+          "text": "He&rgebruik altijd de eerder gebruikte cluster scan infomatie op FAT",
+          "translated": true,
+          "rect": [7, 39, 238, 10]
+        },
+        "IDC_CHECK_SAMEPARTITION": {
+          "text": "Geef geen waarschuwing wanneer er wordt hersteld naar &dezelfde logische schijf",
+          "translated": true,
+          "rect": [7, 50, 286, 10]
+        },
+        "IDC_CHECK_EFS": {
+          "text": "&Geef geen waarschuwing voordat het herstel plaatsvindt van de versleutelde bestanden op FAT of exFAT",
+          "translated": true,
+          "rect": [7, 61, 364, 10]
+        },
+        "IDOK": {"text": "OK", "translated": true, "rect": [231, 80, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [286, 80, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [341, 80, 50, 14]}
+      }
+    },
+    "IDD_RESTORE": {
+      "caption": "Herstel versleutelde bestande van een back-up",
+      "translated": true,
+      "size": [286, 95],
+      "controls": {
+        "IDC_STATIC_1": {
+          "text": "Deze functie zal versleutelde bestanden herstellen, welke eerder zijn hersteld, naar een partitie zonder Encrypting File System (EFS) ondersteuning, zoals FAT. Gewone bestanden (anders dan *.bak) zullen ongewijzigd worden gekopieërd.",
+          "translated": true,
+          "rect": [7, 7, 272, 24]
+        },
+        "IDC_LABEL_SOURCE": {"text": "&Herstellen %s naar:", "translated": true, "rect": [7, 41, 272, 8]},
+        "IDC_EDIT_TARGET": {"text": "", "translated": true, "rect": [7, 51, 254, 14]},
+        "IDC_BUTTON_BROWSE": {"text": "...", "translated": true, "rect": [265, 51, 14, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [62, 74, 50, 14]},
+        "IDCANCEL": {"text": "Annuleren", "translated": true, "rect": [118, 74, 50, 14]},
+        "IDHELP": {"text": "Help", "translated": true, "rect": [174, 74, 50, 14]}
+      }
+    }
+  }
+}

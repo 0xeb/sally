@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <cstddef>
@@ -11,8 +12,6 @@
 namespace sally::unicode
 {
 
-// Decodes OPENFILENAMEW's result buffer. A single selection is one full path;
-// multiple selections are a directory followed by file names and a second NUL.
 inline std::vector<std::wstring> DecodeOpenFileSelection(const wchar_t* buffer,
                                                          size_t capacity)
 {
@@ -51,4 +50,4 @@ inline std::vector<std::wstring> DecodeOpenFileSelection(const wchar_t* buffer,
     return paths;
 }
 
-} // namespace sally::unicode
+}

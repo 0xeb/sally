@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "UnicodeHistoryUtils.h"
+#include "../common/HistoryList.h"
+#include "../common/HotPathState.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -41,23 +43,12 @@ void AddValueToWideHistory(wchar_t** historyArr, int historyItemsCount,
     if (historyItemsCount <= 0 || historyArr == NULL || value == NULL || *value == L'\0')
         return;
 
-    int from = -1;
-    for (int i = 0; i < historyItemsCount; i++)
+    const int from = HistoryFrontSlot(historyItemsCount, [&](int i) {
+        return historyArr[i] != NULL && ((!caseSensitiveValue && _wcsicmp(historyArr[i], value) == 0) ||
+                                         (caseSensitiveValue && wcscmp(historyArr[i], value) == 0));
+    });
+    if (from != -1)
     {
-        if (historyArr[i] != NULL &&
-            ((!caseSensitiveValue && _wcsicmp(historyArr[i], value) == 0) ||
-             (caseSensitiveValue && wcscmp(historyArr[i], value) == 0)))
-        {
-            from = i;
-            break;
-        }
-    }
-
-    if (from == -1 || from > 0)
-    {
-        if (from == -1)
-            from = historyItemsCount - 1;
-
         wchar_t* text = DupWideStr(value);
         if (text != NULL)
         {
@@ -78,12 +69,7 @@ BOOL ShouldUseWidePair(BOOL gotWideName, BOOL gotWidePath)
 
 void EscapeHotPathDollars(std::wstring& text)
 {
-    size_t pos = 0;
-    while ((pos = text.find(L'$', pos)) != std::wstring::npos)
-    {
-        text.insert(pos, 1, L'$');
-        pos += 2;
-    }
+    text = HotPathLiteralExpression(text);
 }
 
 BOOL AppendUserMenuArgument(std::wstring& list, const wchar_t* name, size_t nameLength,

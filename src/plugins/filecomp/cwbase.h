@@ -33,13 +33,13 @@ protected:
         }
     };
 
-    template <class CChar>
+    template <class CProxyChar>
     struct CCharProxy
     {
-        CChar Char;
-        const CChar* Position;
+        CProxyChar Char;
+        const CProxyChar* Position;
         size_t CharLine;
-        CCharProxy(CChar c, const CChar* position, size_t line)
+        CCharProxy(CProxyChar c, const CProxyChar* position, size_t line)
             : Char(c), Position(position), CharLine(line) {}
         bool operator==(const CCharProxy& proxy) const { return Char == proxy.Char; }
     };

@@ -10,17 +10,17 @@ static BOOL FormatOperationLogDateTime(const SYSTEMTIME& value, BOOL date,
     try
     {
         const int needed = date
-                               ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
+                               ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
                                                 &value, NULL, NULL, 0)
-                               : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value,
+                               : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value,
                                                 NULL, NULL, 0);
         if (needed > 0)
         {
             std::wstring staged(static_cast<size_t>(needed), L'\0');
             const int written = date
-                                    ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
+                                    ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE,
                                                      &value, NULL, staged.data(), needed)
-                                    : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value,
+                                    : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value,
                                                      NULL, staged.data(), needed);
             if (written == needed)
             {
@@ -436,7 +436,7 @@ void CFTPOperation::SetQueue(CFTPQueue* queue)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetQueue()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (Queue == NULL)
         Queue = queue;
     else
@@ -444,7 +444,7 @@ void CFTPOperation::SetQueue(CFTPQueue* queue)
         TRACE_E("Unexpected situation in CFTPOperation::SetQueue(): queue already exists!");
         delete queue;
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 CFTPQueue*
@@ -452,11 +452,11 @@ CFTPOperation::GetQueue()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetQueue()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (Queue == NULL)
         TRACE_E("Unexpected situation in CFTPOperation::GetQueue(): queue doesn't exist!");
     CFTPQueue* ret = Queue;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -465,11 +465,11 @@ CFTPOperation::AllocNewWorker()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::AllocNewWorker()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CFTPWorker* ret = new CFTPWorker(this, Queue, Host.c_str(), Port, User.c_str());
     if (ret == NULL)
         TRACE_E(LOW_MEMORY);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -477,7 +477,7 @@ void CFTPOperation::SendHeaderToLog(int logUID)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::SendHeaderToLog(%d)", logUID);
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ok = TRUE;
     // building the window title
     int titleResID = 0;
@@ -516,7 +516,7 @@ void CFTPOperation::SendHeaderToLog(int logUID)
             Logs.LogMessage(logUID, title.c_str(), -1);
 
             SYSTEMTIME st;
-            GetLocalTime(&st);
+            SalGetLocalTime(&st);
             std::wstring dateText;
             std::wstring timeText;
             if (!FormatOperationLogDateTime(st, TRUE, dateText) ||
@@ -539,7 +539,7 @@ void CFTPOperation::SendHeaderToLog(int logUID)
             ok = FALSE;
         }
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetChildItems(int notDone, int skipped, int failed, int uiNeeded)
@@ -547,12 +547,12 @@ void CFTPOperation::SetChildItems(int notDone, int skipped, int failed, int uiNe
     CALL_STACK_MESSAGE5("CFTPOperation::SetChildItems(%d, %d, %d, %d)",
                         notDone, skipped, failed, uiNeeded);
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     ChildItemsNotDone = notDone;
     ChildItemsSkipped = skipped;
     ChildItemsFailed = failed;
     ChildItemsUINeeded = uiNeeded;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::AddToNotDoneSkippedFailed(int notDone, int skipped, int failed, int uiNeeded,
@@ -560,7 +560,7 @@ void CFTPOperation::AddToNotDoneSkippedFailed(int notDone, int skipped, int fail
 {
     SLOW_CALL_STACK_MESSAGE1("CFTPOperation::AddToNotDoneSkippedFailed()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     ChildItemsNotDone += notDone;
     ChildItemsSkipped += skipped;
     ChildItemsFailed += failed;
@@ -578,7 +578,7 @@ void CFTPOperation::AddToNotDoneSkippedFailed(int notDone, int skipped, int fail
         {
             GlobalTransferSpeedMeter.Clear();
             GlobalTransferSpeedMeter.JustConnected();
-            GlobalLastActivityTime.Set(GetTickCount()); // retry counts as activity
+            GlobalLastActivityTime.Set(SalGetTickCount()); // retry counts as activity
         }
         ReportOperationStateChange();
     }
@@ -589,16 +589,16 @@ void CFTPOperation::AddToNotDoneSkippedFailed(int notDone, int skipped, int fail
                            state == opstFinishedWithSkips && (OperationDlg != NULL ? !OperationDlg->DlgWillCloseIfOpFinWithSkips : TRUE);
         PostChangeOnPathNotifications(softRefresh); // the line is free now (at least for this operation), so we can afford listing refreshes
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::IsASCIIFile(const wchar_t* name, const wchar_t* ext)
 {
     CALL_STACK_MESSAGE_NONE
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = ASCIIFileMasks != NULL && ASCIIFileMasks->AgreeMasks(name, ext);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -606,43 +606,43 @@ void CFTPOperation::AddToTotalSize(const CQuadWord& size, BOOL sizeInBytes)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::AddToTotalSize(,)");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (sizeInBytes)
         TotalSizeInBytes += size;
     else
         TotalSizeInBlocks += size;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SubFromTotalSize(const CQuadWord& size, BOOL sizeInBytes)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SubFromTotalSize(,)");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (sizeInBytes)
         TotalSizeInBytes -= size;
     else
         TotalSizeInBlocks -= size;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetOperationDlg(COperationDlg* operDlg)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetOperationDlg()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     OperationDlg = operDlg;
     ReportChangeInWorkerID = -2;  // dialog changed, reset reporting of changes
     ReportProgressChange = FALSE; // dialog changed, reset reporting of changes
     ReportChangeInItemUID = -3;   // dialog changed, reset reporting of changes
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::ActivateOperationDlg(HWND dropTargetWnd)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::ActivateOperationDlg()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = FALSE;
     if (OperationDlg != NULL)
     {
@@ -691,7 +691,7 @@ BOOL CFTPOperation::ActivateOperationDlg(HWND dropTargetWnd)
         else
             TRACE_E(LOW_MEMORY); // low memory, error
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -699,7 +699,7 @@ void CFTPOperation::CloseOperationDlg(HANDLE* dlgThread)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::CloseOperationDlg()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (OperationDlg != NULL)
     {
         OperationDlg->CloseDlg = TRUE; // there is no synchronized access to CloseDlg, hopefully unnecessarily
@@ -712,7 +712,7 @@ void CFTPOperation::CloseOperationDlg(HANDLE* dlgThread)
     }
     if (dlgThread != NULL)
         *dlgThread = OperationDlgThread;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::AddWorker(CFTPWorker* newWorker)
@@ -721,7 +721,7 @@ BOOL CFTPOperation::AddWorker(CFTPWorker* newWorker)
     BOOL ret = WorkersList.AddWorker(newWorker); // synchronization is inside WorkersList (the OperCritSect section is not needed here)
     if (ret)
     {
-        GlobalLastActivityTime.Set(GetTickCount()); // adding a worker counts as activity
+        GlobalLastActivityTime.Set(SalGetTickCount()); // adding a worker counts as activity
         OperationStatusMaybeChanged();
     }
     return ret;
@@ -736,7 +736,7 @@ void CFTPOperation::OperationStatusMaybeChanged()
     BOOL paused = !someIsWorkingAndNotPaused;
     BOOL stopping = WorkersList.EmptyOrAllShouldStop();
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (!paused &&
         ChildItemsNotDone - ChildItemsSkipped - ChildItemsFailed - ChildItemsUINeeded <= 0)
     { // workers are running but items are not => the operation is not running
@@ -746,7 +746,7 @@ void CFTPOperation::OperationStatusMaybeChanged()
     {
         if (OperationEnd == -1) // the operation is running
         {
-            OperationEnd = GetTickCount();
+            OperationEnd = SalGetTickCount();
             if (OperationEnd == -1)
                 OperationEnd++; // avoid colliding with the value -1 (shift the time by 1 ms)
         }
@@ -758,11 +758,11 @@ void CFTPOperation::OperationStatusMaybeChanged()
             GlobalTransferSpeedMeter.Clear();
             GlobalTransferSpeedMeter.JustConnected();
 
-            OperationStart = GetTickCount() - (OperationEnd - OperationStart);
+            OperationStart = SalGetTickCount() - (OperationEnd - OperationStart);
             OperationEnd = -1;
         }
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::InformWorkersAboutStop(int workerInd, CFTPWorker** victims,
@@ -805,7 +805,7 @@ BOOL CFTPOperation::DeleteWorkers(int workerInd, CFTPWorker** victims,
 BOOL CFTPOperation::InitOperDlg(COperationDlg* dlg)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::InitOperDlg()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ok = TRUE;
 
     // building the window title
@@ -871,14 +871,14 @@ BOOL CFTPOperation::InitOperDlg(COperationDlg* dlg)
         }
     }
 
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ok;
 }
 
 BOOL CFTPOperation::GetServerAddress(DWORD* serverIP, std::wstring& host, BOOL* hostReady) noexcept
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetServerAddress(, ,)");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = TRUE;
     *hostReady = TRUE;
     *serverIP = ServerIP;
@@ -890,18 +890,18 @@ BOOL CFTPOperation::GetServerAddress(DWORD* serverIP, std::wstring& host, BOOL* 
         }
         ret = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 void CFTPOperation::SetServerIP(DWORD serverIP)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetServerIP()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (ServerIP != serverIP && ServerIP != INADDR_NONE)
         TRACE_E("Unexpected situation in CFTPOperation::SetServerIP(): two different IP addresses for one host!");
     ServerIP = serverIP;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::GetConnectInfo(DWORD* serverIP, unsigned short* port, std::wstring& host,
@@ -917,7 +917,7 @@ BOOL CFTPOperation::GetConnectInfo(DWORD* serverIP, unsigned short* port, std::w
     DWORD stagedHostIP;
     unsigned short stagedHostPort;
     CFTPProxyServerType stagedProxyType = fpstNotUsed;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     stagedServerIP = ServerIP;
     stagedPort = ConnectToPort;
     BOOL stored = FtpStoreWideText(Host.c_str(), stagedHost);
@@ -929,7 +929,7 @@ BOOL CFTPOperation::GetConnectInfo(DWORD* serverIP, unsigned short* port, std::w
         stored = FtpStoreWideText(ProxyServer->ProxyUser, proxyUserW) &&
                  FtpStoreWideText(ProxyServer->ProxyPlainPassword, proxyPasswordW);
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     if (!stored)
     {
         FTPSecureWipe(proxyPasswordW);
@@ -950,7 +950,7 @@ BOOL CFTPOperation::GetConnectInfo(DWORD* serverIP, unsigned short* port, std::w
 BOOL CFTPOperation::GetConnectLogMsg(BOOL isReconnect, std::string& text, int attemptNumber, const char* dateTime)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::GetConnectLogMsg(%d, , , ,)", isReconnect);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     in_addr srvAddr;
     srvAddr.s_addr = ServerIP;
     std::string userBytes;
@@ -1001,14 +1001,14 @@ BOOL CFTPOperation::GetConnectLogMsg(BOOL isReconnect, std::string& text, int at
     }
     else
         result = result && FTPFormatString(text, LoadStr(IDS_WORKERCONLOGHDR), connectToHostBytes.c_str(), FTPFormatIPv4ForLog(srvAddr.s_addr).c_str(), ConnectToPort);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return result;
 }
 
 BOOL CFTPOperation::SetServerSystem(const char* reply, int replySize) noexcept
 {
     CALL_STACK_MESSAGE2("CFTPOperation::SetServerSystem(, %d)", replySize);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL result = TRUE;
     if (ServerSystem.empty())
     {
@@ -1017,14 +1017,14 @@ BOOL CFTPOperation::SetServerSystem(const char* reply, int replySize) noexcept
         if (result)
             ServerSystem.swap(staged);
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return result;
 }
 
 BOOL CFTPOperation::SetServerFirstReply(const char* reply, int replySize) noexcept
 {
     CALL_STACK_MESSAGE2("CFTPOperation::SetServerFirstReply(, %d)", replySize);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL result = TRUE;
     if (ServerFirstReply.empty())
     {
@@ -1033,7 +1033,7 @@ BOOL CFTPOperation::SetServerFirstReply(const char* reply, int replySize) noexce
         if (result)
             ServerFirstReply.swap(staged);
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return result;
 }
 
@@ -1042,7 +1042,7 @@ BOOL CFTPOperation::PrepareNextScriptCmd(std::string& command, std::string& logC
                                          std::string& errorDescription, BOOL* needUserInput)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::PrepareNextScriptCmd()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
 
     *cmdLen = 0;
     errorDescription.clear();
@@ -1092,35 +1092,35 @@ BOOL CFTPOperation::PrepareNextScriptCmd(std::string& command, std::string& logC
             FtpStoreProtocolBytes(LoadStr(IDS_OPERDOPPR_LOWMEM), errorDescription);
     }
 
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::AllocProxyForDataCon(CFTPProxyForDataCon** newDataConProxyServer)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::AllocProxyForDataCon()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     *newDataConProxyServer = ProxyServer == NULL ? NULL : ProxyServer->AllocProxyForDataCon(ServerIP, Host.c_str(), HostIP, Port);
     BOOL ret = ProxyServer == NULL || *newDataConProxyServer != NULL;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::GetRetryLoginWithoutAsking()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetRetryLoginWithoutAsking()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = RetryLoginWithoutAsking;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::GetInitFTPCommands(std::string& commands)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetInitFTPCommands(,)");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL result = FTPFormatString(commands, "%s", InitFTPCommands.c_str());
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return result;
 }
 
@@ -1138,7 +1138,7 @@ BOOL CFTPOperation::GetLoginErrorDlgInfo(std::wstring& user, std::wstring& passw
     std::wstring stagedAccount;
     std::wstring stagedProxyUser;
     std::wstring stagedProxyPassword;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL result = FtpStoreWideText(User.empty() ? L"anonymous" : User, stagedUser) &&
                   FtpStoreWideText(Password.empty() && User.empty() ? anonymousPasswordW : Password, stagedPassword) &&
                   FtpStoreWideText(Account, stagedAccount);
@@ -1147,7 +1147,7 @@ BOOL CFTPOperation::GetLoginErrorDlgInfo(std::wstring& user, std::wstring& passw
         result = result && FtpStoreWideText(ProxyServer->ProxyUser, stagedProxyUser) &&
                  FtpStoreWideText(ProxyServer->ProxyPlainPassword, stagedProxyPassword);
     *retryLoginWithoutAsking = RetryLoginWithoutAsking;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     FTPSecureWipe(anonymousPasswordW);
     if (!result)
     {
@@ -1175,7 +1175,7 @@ BOOL CFTPOperation::SetLoginErrorDlgInfo(const wchar_t* password, const wchar_t*
     if (!FtpStoreWideText(password != NULL ? password : L"", stagedPassword) ||
         !FtpStoreWideText(account != NULL ? account : L"", stagedAccount))
         return FALSE;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     Password.swap(stagedPassword);
     Account.swap(stagedAccount);
     RetryLoginWithoutAsking = retryLoginWithoutAsking;
@@ -1184,7 +1184,7 @@ BOOL CFTPOperation::SetLoginErrorDlgInfo(const wchar_t* password, const wchar_t*
         ProxyServer->SetProxyUser(proxyUser);
         ProxyServer->SetProxyPassword(proxyPassword);
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     FTPSecureWipe(stagedPassword);
     FTPSecureWipe(stagedAccount);
     return TRUE;
@@ -1194,7 +1194,7 @@ void CFTPOperation::ReportWorkerChange(int workerID, BOOL reportProgressChange)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::ReportWorkerChange()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (OperationDlg != NULL && OperationDlg->HWindow != NULL) // only if the dialog is open
     {
         if (reportProgressChange)
@@ -1212,20 +1212,20 @@ void CFTPOperation::ReportWorkerChange(int workerID, BOOL reportProgressChange)
     }
     else
         ReportChangeInWorkerID = -2; // the dialog is not open, reporting changes makes no sense
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 int CFTPOperation::GetChangedWorker(BOOL* reportProgressChange)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetChangedWorker()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = ReportChangeInWorkerID == -2 ? -1 : ReportChangeInWorkerID; // -2 should not occur (but to be safe, return "change in all")
     ReportChangeInWorkerID = -2;
     if (reportProgressChange != NULL)
         *reportProgressChange = ReportProgressChange;
     ReportProgressChange = FALSE;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1233,7 +1233,7 @@ void CFTPOperation::ReportItemChange(int itemUID)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::ReportItemChange()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (OperationDlg != NULL && OperationDlg->HWindow != NULL) // only if the dialog is open
     {
         if (ReportChangeInItemUID == -3) // not reporting any changes yet
@@ -1268,14 +1268,14 @@ void CFTPOperation::ReportItemChange(int itemUID)
     }
     else
         ReportChangeInItemUID = -3; // the dialog is not open, reporting changes makes no sense
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::GetChangedItems(int* firstUID, int* secondUID)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetChangedItems()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (ReportChangeInItemUID == -1 || ReportChangeInItemUID == -3)
     { // -3 should not occur (but to be safe, return "change in all")
         *firstUID = -1;
@@ -1295,7 +1295,7 @@ void CFTPOperation::GetChangedItems(int* firstUID, int* secondUID)
         }
     }
     ReportChangeInItemUID = -3;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::ReportOperationStateChange()
@@ -1303,13 +1303,13 @@ void CFTPOperation::ReportOperationStateChange()
     CALL_STACK_MESSAGE_NONE
     //  CALL_STACK_MESSAGE1("CFTPOperation::ReportOperationStateChange()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (OperationDlg != NULL && OperationDlg->HWindow != NULL && !OperStateChangedPosted)
     {                                                                     // only if the dialog is open and the report has not been posted yet (PostMessage)
         PostMessage(OperationDlg->HWindow, WM_APP_OPERSTATECHANGE, 0, 0); // notify the dialog that it should fetch the changes
         OperStateChangedPosted = TRUE;
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 COperationState
@@ -1318,7 +1318,7 @@ CFTPOperation::GetOperationState(BOOL calledFromSetupCloseButton)
     CALL_STACK_MESSAGE_NONE
     //  CALL_STACK_MESSAGE1("CFTPOperation::GetOperationState()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (calledFromSetupCloseButton)
         OperStateChangedPosted = FALSE; // it again makes sense to send messages about state changes
     COperationState state;
@@ -1335,7 +1335,7 @@ CFTPOperation::GetOperationState(BOOL calledFromSetupCloseButton)
     }
     if (calledFromSetupCloseButton)
         LastReportedOperState = state;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return state;
 }
 
@@ -1346,13 +1346,13 @@ void CFTPOperation::ReportDestinationIfComplete()
     if (!Queue || !Queue->AllItemsDone()) return;
     sally::plugin_actions::OperationDestination completed;
     std::wstring container, fsName;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (ChildItemsNotDone == 0 && ChildItemsSkipped == 0 && ChildItemsFailed == 0 && ChildItemsUINeeded == 0)
     {
         completed = std::move(Destination);
         container.swap(DestinationContainer); fsName.swap(DestinationFsName);
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     if (!container.empty())
         if (fsName.empty()) completed.Complete(true, container);
         else completed.Complete(true, fsName, 2, container);
@@ -1363,19 +1363,19 @@ void CFTPOperation::DebugGetCounters(int* childItemsNotDone, int* childItemsSkip
 {
     CALL_STACK_MESSAGE1("CFTPOperation::DebugGetCounters()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     *childItemsNotDone = ChildItemsNotDone;
     *childItemsSkipped = ChildItemsSkipped;
     *childItemsFailed = ChildItemsFailed;
     *childItemsUINeeded = ChildItemsUINeeded;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::PostChangeOnPathNotifications(BOOL softRefresh)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::PostChangeOnPathNotifications()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (SrcPathCanChange)
     {
         TRACE_I("PostChangeOnPathNotification: soft: " << softRefresh << ", source subdirs: " << SrcPathCanChangeInclSubdirs);
@@ -1388,7 +1388,7 @@ void CFTPOperation::PostChangeOnPathNotifications(BOOL softRefresh)
         BOOL isDiskPath = RemoteTargetPath == NULL;
         SalamanderGeneral->PostChangeOnPathNotification(TargetPath, TgtPathCanChangeInclSubdirs | (isDiskPath ? 0 : (softRefresh ? 0x02 /* soft refresh */ : 0)));
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 CFTPOperationType
@@ -1396,9 +1396,9 @@ CFTPOperation::GetOperationType()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetOperationType()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CFTPOperationType type = Type;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return type;
 }
 
@@ -1417,7 +1417,7 @@ int CFTPOperation::GetCopyProgress(CQuadWord* downloaded, CQuadWord* total, CQua
         *waiting = totalWithoutErrors - *downloaded;
     // else; occurs on servers where the byte size is unknown (the download is in progress, but we do not yet know the estimated total size)
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (TotalSizeInBlocks != CQuadWord(0, 0))
     {
         if (GetApproxByteSize(total, TotalSizeInBlocks))
@@ -1431,7 +1431,7 @@ int CFTPOperation::GetCopyProgress(CQuadWord* downloaded, CQuadWord* total, CQua
             *total = *downloaded;
         progress = (int)((CQuadWord(1000, 0) * *downloaded) / *total).Value;
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return progress;
 }
 
@@ -1450,7 +1450,7 @@ int CFTPOperation::GetCopyUploadProgress(CQuadWord* uploaded, CQuadWord* total, 
         *waiting = totalWithoutErrors - *uploaded;
     // else; happens for example with ASCII transfers where the source file is smaller than the target (a file with LF line endings uploaded to a Windows FTP server)
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     *total = TotalSizeInBytes;
     if (*total != CQuadWord(0, 0))
     {
@@ -1458,7 +1458,7 @@ int CFTPOperation::GetCopyUploadProgress(CQuadWord* uploaded, CQuadWord* total, 
             *total = *uploaded;
         progress = (int)((CQuadWord(1000, 0) * *uploaded) / *total).Value;
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return progress;
 }
 
@@ -1470,7 +1470,7 @@ void CFTPOperation::AddBlkSizeInfo(CQuadWord const& sizeInBytes, CQuadWord const
     // block size - e.g. a 1 byte file would be reported as 1 block regardless of the actual block size)
     if (sizeInBlocks > CQuadWord(1, 0))
     {
-        HANDLES(EnterCriticalSection(&OperCritSect));
+        OperCritSect.Enter();
         BlkSizeTotalInBytes += sizeInBytes;
         BlkSizeTotalInBlocks += sizeInBlocks;
         if (BlkSizeActualValue == -1)
@@ -1488,7 +1488,7 @@ void CFTPOperation::AddBlkSizeInfo(CQuadWord const& sizeInBytes, CQuadWord const
                     break;
             }
         }
-        HANDLES(LeaveCriticalSection(&OperCritSect));
+        OperCritSect.Leave();
     }
 }
 
@@ -1496,11 +1496,11 @@ BOOL CFTPOperation::GetApproxByteSize(CQuadWord* sizeInBytes, CQuadWord const& s
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetApproxByteSize()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = BlkSizeActualValue != -1;
     if (ret)
         *sizeInBytes = sizeInBlocks * CQuadWord(BlkSizeActualValue, 0);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1508,9 +1508,9 @@ BOOL CFTPOperation::IsBlkSizeKnown()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::IsBlkSizeKnown()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = BlkSizeActualValue != -1;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1519,21 +1519,21 @@ CFTPOperation::GetElapsedSeconds()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetElapsedSeconds()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     DWORD ret;
     if (OperationEnd == -1)
-        ret = GetTickCount() - OperationStart;
+        ret = SalGetTickCount() - OperationStart;
     else
         ret = OperationEnd - OperationStart;
     ret /= 1000;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::GetDataActivityInLastPeriod()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetDataActivityInLastPeriod()");
-    return (GetTickCount() - GlobalLastActivityTime.Get()) <= WORKER_STATUSUPDATETIMEOUT;
+    return (SalGetTickCount() - GlobalLastActivityTime.Get()) <= WORKER_STATUSUPDATETIMEOUT;
 }
 
 BOOL CFTPOperation::GetTargetPath(std::wstring& path) noexcept
@@ -1542,7 +1542,7 @@ BOOL CFTPOperation::GetTargetPath(std::wstring& path) noexcept
 
     std::wstring staged;
     BOOL ok = FALSE;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     try
     {
         staged = TargetPath != NULL ? TargetPath : L"";
@@ -1551,7 +1551,7 @@ BOOL CFTPOperation::GetTargetPath(std::wstring& path) noexcept
     catch (...)
     {
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     if (ok)
         path.swap(staged);
     return ok;
@@ -1561,23 +1561,23 @@ void CFTPOperation::GetDiskOperDefaults(CFTPDiskWork* diskWork)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetDiskOperDefaults()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     diskWork->CannotCreateDir = CannotCreateDir;
     diskWork->DirAlreadyExists = DirAlreadyExists;
     diskWork->CannotCreateFile = CannotCreateFile;
     diskWork->FileAlreadyExists = FileAlreadyExists;
     diskWork->RetryOnCreatedFile = RetryOnCreatedFile;
     diskWork->RetryOnResumedFile = RetryOnResumedFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 int CFTPOperation::GetCannotCreateDir()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetCannotCreateDir()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = CannotCreateDir;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1585,9 +1585,9 @@ int CFTPOperation::GetDirAlreadyExists()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetDirAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = DirAlreadyExists;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1595,9 +1595,9 @@ int CFTPOperation::GetCannotCreateFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetCannotCreateFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = CannotCreateFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1605,9 +1605,9 @@ int CFTPOperation::GetFileAlreadyExists()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetFileAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = FileAlreadyExists;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1615,9 +1615,9 @@ int CFTPOperation::GetRetryOnCreatedFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetRetryOnCreatedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = RetryOnCreatedFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1625,9 +1625,9 @@ int CFTPOperation::GetRetryOnResumedFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetRetryOnResumedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = RetryOnResumedFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1635,9 +1635,9 @@ int CFTPOperation::GetUnknownAttrs()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUnknownAttrs()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UnknownAttrs;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1645,9 +1645,9 @@ BOOL CFTPOperation::GetResumeIsNotSupported()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetResumeIsNotSupported()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = ResumeIsNotSupported;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1655,9 +1655,9 @@ BOOL CFTPOperation::GetDataConWasOpenedForAppendCmd()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetDataConWasOpenedForAppendCmd()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = DataConWasOpenedForAppendCmd;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1665,9 +1665,9 @@ int CFTPOperation::GetAsciiTrModeButBinFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetAsciiTrModeButBinFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = AsciiTrModeButBinFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1675,9 +1675,9 @@ int CFTPOperation::GetUploadCannotCreateDir()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadCannotCreateDir()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadCannotCreateDir;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1685,9 +1685,9 @@ int CFTPOperation::GetUploadDirAlreadyExists()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadDirAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadDirAlreadyExists;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1695,9 +1695,9 @@ int CFTPOperation::GetUploadCannotCreateFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadCannotCreateFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadCannotCreateFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1705,9 +1705,9 @@ int CFTPOperation::GetUploadFileAlreadyExists()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadFileAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadFileAlreadyExists;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1715,9 +1715,9 @@ int CFTPOperation::GetUploadRetryOnCreatedFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadRetryOnCreatedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadRetryOnCreatedFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1725,9 +1725,9 @@ int CFTPOperation::GetUploadRetryOnResumedFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadRetryOnResumedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadRetryOnResumedFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1735,9 +1735,9 @@ int CFTPOperation::GetUploadAsciiTrModeButBinFile()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUploadAsciiTrModeButBinFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret = UploadAsciiTrModeButBinFile;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1745,14 +1745,14 @@ void CFTPOperation::SetCertificate(CCertificate* certificate)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetCertificate()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CCertificate* old = pCertificate; // ensures AddRef is called via Release (in case pCertificate == certificate)
     pCertificate = certificate;
     if (pCertificate)
         pCertificate->AddRef();
     if (old)
         old->Release();
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 CCertificate*
@@ -1760,11 +1760,11 @@ CFTPOperation::GetCertificate()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetCertificate()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CCertificate* ret = pCertificate;
     if (ret != NULL)
         ret->AddRef();
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -1772,153 +1772,153 @@ void CFTPOperation::SetCannotCreateDir(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetCannotCreateDir()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CannotCreateDir = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetDirAlreadyExists(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetDirAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     DirAlreadyExists = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetCannotCreateFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetCannotCreateFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CannotCreateFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetFileAlreadyExists(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetFileAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     FileAlreadyExists = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetRetryOnCreatedFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetRetryOnCreatedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     RetryOnCreatedFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetRetryOnResumedFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetRetryOnResumedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     RetryOnResumedFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUnknownAttrs(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUnknownAttrs()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UnknownAttrs = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetResumeIsNotSupported(BOOL value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetResumeIsNotSupported()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     ResumeIsNotSupported = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetDataConWasOpenedForAppendCmd(BOOL value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetDataConWasOpenedForAppendCmd()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     DataConWasOpenedForAppendCmd = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetAsciiTrModeButBinFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetAsciiTrModeButBinFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     AsciiTrModeButBinFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadCannotCreateDir(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadCannotCreateDir()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadCannotCreateDir = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadDirAlreadyExists(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadDirAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadDirAlreadyExists = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadCannotCreateFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadCannotCreateFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadCannotCreateFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadFileAlreadyExists(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadFileAlreadyExists()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadFileAlreadyExists = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadRetryOnCreatedFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadRetryOnCreatedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadRetryOnCreatedFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadRetryOnResumedFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadRetryOnResumedFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadRetryOnResumedFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetUploadAsciiTrModeButBinFile(int value)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetUploadAsciiTrModeButBinFile()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UploadAsciiTrModeButBinFile = value;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::PostNewWorkAvailable(BOOL onlyOneItem)
@@ -1938,18 +1938,18 @@ CFTPOperation::GetFTPServerPathType(const char* path)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::GetFTPServerPathType(%s)", path);
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     CFTPServerPathType type = ::GetFTPServerPathType(ServerFirstReply.c_str(), ServerSystem.c_str(), path);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 
     return type;
 }
 
 CFtpTextCodec CFTPOperation::GetPathTextCodec()
 {
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     const CFtpTextCodec codec = IdentityCodec;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return codec;
 }
 
@@ -1957,9 +1957,9 @@ BOOL CFTPOperation::IsServerSystem(const char* systemName)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::IsServerSystem()");
 
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     const std::string_view sysName = FTPGetServerSystem(ServerSystem.c_str());
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 
     return systemName != NULL && FtpEqualAsciiTokenNoCase(sysName, systemName);
 }
@@ -1967,88 +1967,88 @@ BOOL CFTPOperation::IsServerSystem(const char* systemName)
 BOOL CFTPOperation::IsAlreadyExploredPath(const char* path)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::IsAlreadyExploredPath(%s)", path);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = ExploredPaths.ContainsPath(path);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::AddToExploredPaths(const char* path)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::AddToExploredPaths(%s)", path);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = ExploredPaths.AddPath(path);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::GetUsePassiveMode()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUsePassiveMode()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = UsePassiveMode;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 void CFTPOperation::SetUsePassiveMode(BOOL usePassiveMode)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::SetUsePassiveMode(%d)", usePassiveMode);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     UsePassiveMode = usePassiveMode;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::GetSizeCmdIsSupported()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetSizeCmdIsSupported()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = SizeCmdIsSupported;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 void CFTPOperation::SetSizeCmdIsSupported(BOOL sizeCmdIsSupported)
 {
     CALL_STACK_MESSAGE2("CFTPOperation::SetSizeCmdIsSupported(%d)", sizeCmdIsSupported);
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     SizeCmdIsSupported = sizeCmdIsSupported;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 BOOL CFTPOperation::GetListCommand(std::string& command)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetListCommand()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL result = FTPFormatString(command, "%s\r\n", !ListCommand.empty() ? ListCommand.c_str() : LIST_CMD_TEXT);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return result;
 }
 
 BOOL CFTPOperation::GetUseListingsCache()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUseListingsCache()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     BOOL ret = UseListingsCache;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 char* CFTPOperation::AllocServerSystemReply()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::AllocServerSystemReply()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     char* ret = DupOperationText(ServerSystem.c_str());
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 char* CFTPOperation::AllocServerFirstReply()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::AllocServerFirstReply()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     char* ret = DupOperationText(ServerFirstReply.c_str());
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -2056,9 +2056,9 @@ BOOL CFTPOperation::GetListingServerType(std::string& type) noexcept
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetListingServerType()");
     std::string staged;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     const BOOL ret = FtpStoreLocalTextBytes(ListingServerType, staged);
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     if (ret)
         type.swap(staged);
     return ret;
@@ -2067,7 +2067,7 @@ BOOL CFTPOperation::GetListingServerType(std::string& type) noexcept
 int CFTPOperation::GetTransferMode()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetTransferMode()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     int ret;
     if (AutodetectTrMode)
         ret = trmAutodetect;
@@ -2078,7 +2078,7 @@ int CFTPOperation::GetTransferMode()
         else
             ret = trmBinary;
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -2087,14 +2087,14 @@ void CFTPOperation::GetParamsForChAttrsOper(BOOL* selFiles, BOOL* selDirs, BOOL*
                                             int* operationsUnknownAttrs)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetParamsForChAttrsOper()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     *selFiles = ChAttrOfFiles;
     *selDirs = ChAttrOfDirs;
     *includeSubdirs = SrcPathCanChangeInclSubdirs;
     *attrAndMask = AttrAnd;
     *attrOrMask = AttrOr;
     *operationsUnknownAttrs = UnknownAttrs;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::AddToItemOrOperationCounters(int itemDir, int childItemsNotDone,
@@ -2111,9 +2111,9 @@ void CFTPOperation::AddToItemOrOperationCounters(int itemDir, int childItemsNotD
         }
         else
         {
-            HANDLES(EnterCriticalSection(&OperCritSect));
+            OperCritSect.Enter();
             CFTPQueue* queue = Queue;
-            HANDLES(LeaveCriticalSection(&OperCritSect));
+            OperCritSect.Leave();
             if (queue != NULL) // "always true"
             {
                 queue->AddToNotDoneSkippedFailed(itemDir, childItemsNotDone,
@@ -2129,46 +2129,46 @@ void CFTPOperation::GetParamsForDeleteOper(int* confirmDelOnNonEmptyDir, int* co
                                            int* confirmDelOnHiddenDir)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetParamsForDeleteOper()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (confirmDelOnNonEmptyDir != NULL)
         *confirmDelOnNonEmptyDir = ConfirmDelOnNonEmptyDir;
     if (confirmDelOnHiddenFile != NULL)
         *confirmDelOnHiddenFile = ConfirmDelOnHiddenFile;
     if (confirmDelOnHiddenDir != NULL)
         *confirmDelOnHiddenDir = ConfirmDelOnHiddenDir;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 void CFTPOperation::SetParamsForDeleteOper(int* confirmDelOnNonEmptyDir, int* confirmDelOnHiddenFile,
                                            int* confirmDelOnHiddenDir)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SetParamsForDeleteOper()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     if (confirmDelOnNonEmptyDir != NULL)
         ConfirmDelOnNonEmptyDir = *confirmDelOnNonEmptyDir;
     if (confirmDelOnHiddenFile != NULL)
         ConfirmDelOnHiddenFile = *confirmDelOnHiddenFile;
     if (confirmDelOnHiddenDir != NULL)
         ConfirmDelOnHiddenDir = *confirmDelOnHiddenDir;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 DWORD
 CFTPOperation::GiveLastErrorOccurenceTime()
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GiveLastErrorOccurenceTime()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     DWORD ret = ++LastErrorOccurenceTime;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPOperation::SearchWorkerWithNewError(int* index)
 {
     CALL_STACK_MESSAGE1("CFTPOperation::SearchWorkerWithNewError()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     DWORD lastErrorOccurenceTime = LastErrorOccurenceTime;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return WorkersList.SearchWorkerWithNewError(index, lastErrorOccurenceTime);
 }
 
@@ -2177,11 +2177,11 @@ BOOL CFTPOperation::CanMakeChangesOnPath(const wchar_t* user, const wchar_t* hos
 {
     CALL_STACK_MESSAGE1("CFTPOperation::CanMakeChangesOnPath()");
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     const wchar_t* normalizedUser = user != NULL && *user != 0 ? user : L"anonymous";
     const BOOL identityMatches = host != NULL && !Host.empty() && Port == port &&
                                   User == normalizedUser &&
-                                  CompareStringOrdinal(Host.c_str(), -1, host, -1, TRUE) == CSTR_EQUAL;
+                                  SalCompareStringOrdinal(Host.c_str(), -1, host, -1, TRUE) == CSTR_EQUAL;
     if (identityMatches && SrcPathCanChange && RemoteSourcePath != NULL)
     {
         ret = FTPIsPrefixOfServerPath(pathType,
@@ -2194,7 +2194,7 @@ BOOL CFTPOperation::CanMakeChangesOnPath(const wchar_t* user, const wchar_t* hos
                                       RemoteTargetPath,
                                       path, !TgtPathCanChangeInclSubdirs);
     }
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
@@ -2202,29 +2202,29 @@ BOOL CFTPOperation::IsUploadingToServer(const wchar_t* user, const wchar_t* host
 {
     CALL_STACK_MESSAGE1("CFTPOperation::IsUploadingToServer()");
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     const wchar_t* normalizedUser = user != NULL && *user != 0 ? user : L"anonymous";
     const BOOL identityMatches = host != NULL && !Host.empty() && Port == port &&
                                   User == normalizedUser &&
-                                  CompareStringOrdinal(Host.c_str(), -1, host, -1, TRUE) == CSTR_EQUAL;
+                                  SalCompareStringOrdinal(Host.c_str(), -1, host, -1, TRUE) == CSTR_EQUAL;
 
     if (identityMatches && (Type == fotCopyUpload || Type == fotMoveUpload) && RemoteTargetPath != NULL)
         ret = TRUE;
 
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
     return ret;
 }
 
 void CFTPOperation::GetUserHostPort(const wchar_t** user, const wchar_t*& host, unsigned short* port) noexcept
 {
     CALL_STACK_MESSAGE1("CFTPOperation::GetUserHostPort()");
-    HANDLES(EnterCriticalSection(&OperCritSect));
+    OperCritSect.Enter();
     host = Host.c_str();
     if (user != NULL)
         *user = User.empty() ? L"anonymous" : User.c_str();
     if (port != NULL)
         *port = Port;
-    HANDLES(LeaveCriticalSection(&OperCritSect));
+    OperCritSect.Leave();
 }
 
 //
@@ -2234,9 +2234,9 @@ void CFTPOperation::GetUserHostPort(const wchar_t** user, const wchar_t*& host, 
 
 CFTPQueueItem::CFTPQueueItem()
 {
-    HANDLES(EnterCriticalSection(&NextItemUIDCritSect));
+    NextItemUIDCritSect.Enter();
     UID = NextItemUID++;
-    HANDLES(LeaveCriticalSection(&NextItemUIDCritSect));
+    NextItemUIDCritSect.Leave();
 
     ParentUID = -1;
     Type = fqitNone;
@@ -2990,17 +2990,15 @@ void CFTPQueueItemChAttrExplore::SetItemChAttrExplore(const char* origRights)
 
 CUIDArray::CUIDArray(int base, int delta) : Data(base, delta)
 {
-    HANDLES(InitializeCriticalSection(&UIDListCritSect));
 }
 
 CUIDArray::~CUIDArray()
 {
-    HANDLES(DeleteCriticalSection(&UIDListCritSect));
 }
 
 BOOL CUIDArray::Add(int uid)
 {
-    HANDLES(EnterCriticalSection(&UIDListCritSect));
+    UIDListCritSect.Enter();
     BOOL ok = TRUE;
     Data.Add(uid);
     if (!Data.IsGood())
@@ -3008,13 +3006,13 @@ BOOL CUIDArray::Add(int uid)
         Data.ResetState();
         ok = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&UIDListCritSect));
+    UIDListCritSect.Leave();
     return ok;
 }
 
 BOOL CUIDArray::GetFirstUID(int& uid)
 {
-    HANDLES(EnterCriticalSection(&UIDListCritSect));
+    UIDListCritSect.Enter();
     BOOL ok = TRUE;
     if (Data.Count > 0)
     {
@@ -3029,6 +3027,6 @@ BOOL CUIDArray::GetFirstUID(int& uid)
         TRACE_E("Unexpected situation in CUIDArray::GetFirstUID(): no data!");
         ok = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&UIDListCritSect));
+    UIDListCritSect.Leave();
     return ok;
 }

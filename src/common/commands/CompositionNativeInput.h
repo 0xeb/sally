@@ -9,6 +9,7 @@ namespace sally::commands
 {
 inline constexpr wchar_t CompositionActiveProperty[] = L"Sally.ContextActionCompositionV1";
 inline constexpr wchar_t CompositionTerminatorProperty[] = L"Sally.ActionCompositionEndKeyV1";
+#ifdef _WIN32
 inline bool CompositionTerminatorPending(HWND window)
 {
     return GetPropW(window, CompositionTerminatorProperty) != nullptr;
@@ -17,8 +18,6 @@ inline bool IsCompositionTerminator(HWND window, WPARAM key)
 {
     return key && reinterpret_cast<std::uintptr_t>(GetPropW(window, CompositionTerminatorProperty)) == key;
 }
-// TSF may finish before delivering Escape/Enter. The IME already handled that
-// key; allowing a native combo to forward it can close or submit its dialog.
 inline bool ObserveCompositionInput(HWND window, UINT message, WPARAM key)
 {
     if (message == WM_IME_STARTCOMPOSITION) SetPropW(window, CompositionActiveProperty, reinterpret_cast<HANDLE>(1));
@@ -36,4 +35,9 @@ inline bool ObserveCompositionInput(HWND window, UINT message, WPARAM key)
     return key && (message == WM_KEYDOWN || message == WM_SYSKEYDOWN) &&
         reinterpret_cast<std::uintptr_t>(GetPropW(window, CompositionTerminatorProperty)) == key;
 }
+#else
+inline bool CompositionTerminatorPending(HWND) { return false; }
+inline bool IsCompositionTerminator(HWND, WPARAM) { return false; }
+inline bool ObserveCompositionInput(HWND, UINT, WPARAM) { return false; }
+#endif
 }

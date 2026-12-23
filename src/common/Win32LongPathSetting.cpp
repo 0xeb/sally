@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "Win32LongPathSetting.h"
 #include <shellapi.h>
 #include <string>
@@ -50,7 +51,6 @@ DWORD Win32LongPathSetting::Begin(HWND owner, bool enabled)
     if (Process || Launching || (state != LongPathState::Disabled && state != LongPathState::Enabled) ||
         (state == LongPathState::Enabled) == enabled) return ERROR_INVALID_STATE;
     RequestedEnabled = enabled;
-    // Query/retry the Windows directory; never resolve an elevated executable via PATH.
     std::vector<wchar_t> directory(1);
     for (;;)
     {
@@ -73,8 +73,6 @@ DWORD Win32LongPathSetting::Begin(HWND owner, bool enabled)
         L"add HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem /v LongPathsEnabled /t REG_DWORD /d 0 /f";
     request.lpDirectory = directory.data();
     request.nShow = SW_HIDE;
-    // ShellExecuteEx may pump this STA's messages while UAC is active. A timer
-    // must not mistake the not-yet-published process handle for launch failure.
     Launching = true;
     const BOOL launched = ShellExecuteExW(&request);
     const DWORD error = launched ? ERROR_SUCCESS : GetLastError();

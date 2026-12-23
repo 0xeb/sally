@@ -13,7 +13,6 @@ inline int ToolbarIconSize(unsigned dpi)
     return MulDiv(16, dpi == 0 ? 96 : dpi, 96);
 }
 
-// Two simple vector glyphs: wrapped text and stacked comparison panes.
 inline bool AppendToggleImages(HIMAGELIST images, int size)
 {
     HDC screen = GetDC(NULL);
@@ -52,7 +51,6 @@ inline bool AppendToggleImages(HIMAGELIST images, int size)
     return added == 6;
 }
 
-// The resource is a strip of 16-pixel images with a magenta transparency key.
 inline HIMAGELIST CreateToolbarImages(HBITMAP source, int iconSize)
 {
     BITMAP bitmap = {};
@@ -71,13 +69,11 @@ inline HIMAGELIST CreateToolbarImages(HBITMAP source, int iconSize)
     {
         HGDIOBJ oldSource = SelectObject(from, source);
         HGDIOBJ oldScaled = SelectObject(to, scaled);
-        // Keep the transparency key exact when magnifying the original pixel artwork.
         SetStretchBltMode(to, COLORONCOLOR);
         const BOOL drawn = StretchBlt(to, 0, 0, count * iconSize, iconSize, from, 0, 0,
                                       bitmap.bmWidth, bitmap.bmHeight, SRCCOPY);
         SelectObject(from, oldSource);
         SelectObject(to, oldScaled);
-        // ImageList_AddMasked selects the bitmap into its own DC.
         if (drawn)
         {
             images = ImageList_Create(iconSize, iconSize, ILC_COLORDDB | ILC_MASK, count, 1);
@@ -96,4 +92,4 @@ inline HIMAGELIST CreateToolbarImages(HBITMAP source, int iconSize)
         DeleteDC(to);
     return images;
 }
-} // namespace filecomp
+}

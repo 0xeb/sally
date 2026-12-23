@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalThread.h"
+
 class CLock
 {
 protected:
@@ -21,7 +23,7 @@ public:
     void Enter()
     {
         while (!this->TryEnter())
-            Sleep(0); // Sleep(0): reschedule this thread's time slice to another thread in our process
+            SalSleep(0); // Sleep(0): reschedule this thread's time slice to another thread in our process
     }
     void Leave()
     {

@@ -1,0 +1,59 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\nethood.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "Сеть", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Предоставляет сетевой доступ.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "Комментарий", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> выделены{й|1|х} объект{1:|1|а|4|ов}", "translated": true},
+    "IDS_MENUITEM": {"text": "Сеть", "translated": true},
+    "IDS_REFRESHING": {"text": "Просмотр сети…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "Сеть недоступна.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 на %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "Локальный компьютер", "translated": true},
+    "IDS_TSHOST": {"text": "Хост", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "Диски на %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Настройка",
+      "translated": true,
+      "size": [300, 127],
+      "controls": {
+        "IDC_SYSSHARES": {"text": "Отображать &административные общие ресурсы", "translated": true, "rect": [7, 7, 181, 10]},
+        "IDC_HIDESYSSHARES": {
+          "text": "О&тображать административные общие ресурсы как скрытые объекты",
+          "translated": true,
+          "rect": [13, 22, 258, 10]
+        },
+        "IDC_NETSHORTCUTS": {
+          "text": "Отображать ярлыки &сетевого окружения как папки верхнего уровня",
+          "translated": true,
+          "rect": [7, 37, 254, 10]
+        },
+        "IDC_SHOWWORKGRP": {
+          "text": "Отображать сетевые &компьютеры  как папки верхнего уровня",
+          "translated": true,
+          "rect": [7, 52, 232, 10]
+        },
+        "IDC_SHOWTSC": {
+          "text": "Отображать &диски, подключенные посредством удаленного рабочего стола",
+          "translated": true,
+          "rect": [7, 67, 281, 10]
+        },
+        "IDC_PRELOAD": {"text": "&Просматривать сеть при запуске Sally", "translated": true, "rect": [7, 82, 190, 10]},
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [7, 99, 287, 1]},
+        "IDOK": {"text": "ОК", "translated": true, "rect": [70, 106, 50, 14]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [125, 106, 50, 14]},
+        "IDHELP": {"text": "Справка", "translated": true, "rect": [180, 106, 50, 14]}
+      }
+    }
+  }
+}

@@ -7,6 +7,23 @@
 #include "Common/MyString.h"
 #include "Common/StringConvert.h"
 
+// An item's path as the engine names it, in its platform's form (Windows' '\\', POSIX's '/'), and as the plugin SDK
+// names it ('\\' everywhere)
+inline UString FromEnginePath(UString path)
+{
+#ifndef _WIN32
+    path.Replace(L'/', L'\\');
+#endif
+    return path;
+}
+inline UString ToEnginePath(UString path)
+{
+#ifndef _WIN32
+    path.Replace(L'\\', L'/');
+#endif
+    return path;
+}
+
 struct CUpdateInfo
 {
     bool NewData;

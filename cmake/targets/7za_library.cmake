@@ -9,8 +9,8 @@ function(sal_add_sevenzip_codec target)
   target_sources(${target} PRIVATE "${SEVENZIP_7ZA}/spl/splthread.c")
 
   target_include_directories(${target} PRIVATE
-    "${SEVENZIP_7ZA}/cpp"
-    "${SEVENZIP_7ZA}/c"
+    "${SEVENZIP_7ZA}/CPP"
+    "${SEVENZIP_7ZA}/C"
     "${SEVENZIP_7ZA}/spl"
   )
 
@@ -40,8 +40,16 @@ function(sal_add_sevenzip_codec target)
       /wd4267  # Size conversion
       /wd5043  # Exception specification mismatch (third-party code)
     )
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+      # Upstream 7-Zip has negative case labels on UInt32 switches, which MSVC
+      # accepts; clang-cl rejects them as narrowing.
+      target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-c++11-narrowing>)
+      # AES-NI intrinsics: MSVC allows them anywhere, clang needs the target
+      # feature on the file (Aes.c only calls them after a CPUID check).
+      set_source_files_properties("${SEVENZIP_7ZA}/C/AesOpt.c" PROPERTIES COMPILE_OPTIONS "-maes")
+    endif()
     target_link_options(${target} PRIVATE
-      /DEF:"${SEVENZIP_7ZA}/cpp/7zip/Archive/Archive2.def"
+      "/DEF:${SEVENZIP_7ZA}/CPP/7zip/Archive/Archive2.def"
       /MANIFEST:NO
     )
   endif()

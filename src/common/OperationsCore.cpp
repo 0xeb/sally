@@ -12,50 +12,10 @@
 #endif
 
 #include "worker.h"
+#include "common/OperationEngine.h"
 #include "common/unicode/PathIdentityPolicy.h"
 #include "common/unicode/PanelPathPolicy.h"
 #include "common/unicode/helpers.h"
-
-//
-// ****************************************************************************
-// CTransferSpeedMeter
-//
-
-CTransferSpeedMeter::CTransferSpeedMeter()
-{
-    Clear();
-}
-
-void CTransferSpeedMeter::Clear()
-{
-    ActIndexInTrBytes = 0;
-    ActIndexInTrBytesTimeLim = 0;
-    CountOfTrBytesItems = 0;
-    ActIndexInLastPackets = 0;
-    CountOfLastPackets = 0;
-    ResetSpeed = TRUE;
-    MaxPacketSize = 0;
-}
-
-//
-// ****************************************************************************
-// CProgressSpeedMeter
-//
-
-CProgressSpeedMeter::CProgressSpeedMeter()
-{
-    Clear();
-}
-
-void CProgressSpeedMeter::Clear()
-{
-    ActIndexInTrBytes = 0;
-    ActIndexInTrBytesTimeLim = 0;
-    CountOfTrBytesItems = 0;
-    ActIndexInLastPackets = 0;
-    CountOfLastPackets = 0;
-    MaxPacketSize = 0;
-}
 
 static std::wstring BuildOperationNameW(std::wstring widePath, const std::wstring& wideFileName)
 {
@@ -178,28 +138,25 @@ COperations::COperations(int base, int delta, const wchar_t* waitInQueueSubject,
     WaitInQueueSubject = waitInQueueSubject ? waitInQueueSubject : L"";
     WaitInQueueFrom = waitInQueueFrom ? waitInQueueFrom : L"";
     WaitInQueueTo = waitInQueueTo ? waitInQueueTo : L"";
-    HANDLES(InitializeCriticalSection(&StatusCS));
     TransferredFileSize = CQuadWord(0, 0);
     ProgressSize = CQuadWord(0, 0);
     UseSpeedLimit = FALSE;
     SpeedLimit = 1;
-    SleepAfterWrite = -1;
-    LastBufferLimit = 1;
-    LastSetupTime = GetTickCount();
-    BytesTrFromLastSetup = CQuadWord(0, 0);
+    Brake = SalSpeedLimitBrake();
+    Brake.LastSetupTime = SalGetTickCount();
     UseProgressBufferLimit = FALSE;
     ProgressBufferLimit = ASYNC_SLOW_COPY_BUF_SIZE;
-    LastProgBufLimTestTime = GetTickCount() - 1000;
+    LastProgBufLimTestTime = SalGetTickCount() - 1000;
     LastFileBlockCount = 0;
-    LastFileStartTime = GetTickCount();
+    LastFileStartTime = SalGetTickCount();
 }
 
 void COperations::SetSpeedLimit(BOOL useSpeedLimit, DWORD speedLimit)
 {
-    HANDLES(EnterCriticalSection(&StatusCS));
+    StatusCS.Enter();
     UseSpeedLimit = useSpeedLimit;
     SpeedLimit = speedLimit;
-    HANDLES(LeaveCriticalSection(&StatusCS));
+    StatusCS.Leave();
 }
 
 BOOL ShouldWarnNotEnoughSpaceForCopyMove(const COperations* script,
@@ -212,20 +169,23 @@ BOOL ShouldWarnNotEnoughSpaceForCopyMove(const COperations* script,
         return FALSE;
 
 #ifdef SALLY_WORKER_CORE_STANDALONE
-    const BOOL targetIsSamba = FALSE;
+    const bool targetIsSamba = false;
 #else
-    const BOOL targetIsSamba = targetPath != NULL && IsSambaDrivePathW(targetPath);
+    const bool targetIsSamba = targetPath != NULL && IsSambaDrivePathW(targetPath) != FALSE;
 #endif
 
-    const BOOL occupiedSpTooBig =
-        script->OccupiedSpace != CQuadWord(0, 0) &&
-        script->OccupiedSpace > script->FreeSpace &&
-        !targetIsSamba;
-    const BOOL fileSizeTooBig = script->TotalFileSize > script->FreeSpace;
-    if (!occupiedSpTooBig && !fileSizeTooBig)
+    sally::operations::TargetSpaceInput input;
+    input.bytesPerCluster = script->BytesPerCluster;
+    input.freeSpace = script->FreeSpace.Value;
+    input.totalFileSize = script->TotalFileSize.Value;
+    input.occupiedSpace = script->OccupiedSpace.Value;
+    input.targetIsSamba = targetIsSamba;
+
+    std::uint64_t required = 0;
+    if (!sally::operations::CheckTargetSpace(input, required))
         return FALSE;
 
     if (requiredSpace != NULL)
-        *requiredSpace = occupiedSpTooBig ? script->OccupiedSpace : script->TotalFileSize;
+        requiredSpace->SetUI64(required);
     return TRUE;
 }

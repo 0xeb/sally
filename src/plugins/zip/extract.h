@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <string>
+#include <vector>
+
 /*
 int MatchFiles(CDynamicArray *namesArray, CExtractInfo *info);
 int FindFile(const char *name, CFileInfo * fileInfo, CExtractInfo *info);
@@ -39,7 +42,7 @@ public:
     int OutputError;
     __UINT32 Crc;
     __UINT32 Keys[3]; //decryption keys
-    TIndirectArray2<char> Passwords;
+    std::vector<std::string> Passwords; // encoded ZIP passwords, owned for this extraction
     bool Encrypted;
     bool AllocateWholeFile;
     bool TestAllocateWholeFile;

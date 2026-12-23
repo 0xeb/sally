@@ -302,9 +302,9 @@ const wchar_t* CPreviewWindow::GetItemText(int index, int subItem)
     {
         // TODO: what time do we get from Salamander? what time do we get from FindXXFile?
         SYSTEMTIME st;
-        FileTimeToSystemTime(&item->LastWrite, &st);
+        SalFileTimeToSystemTime(&item->LastWrite, &st);
         wchar_t formatted[100] = {};
-        if (!GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, formatted, _countof(formatted)))
+        if (!SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, formatted, _countof(formatted)))
             _snwprintf_s(formatted, _TRUNCATE, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
         TextBuffer = formatted;
         ret = TextBuffer.c_str();
@@ -314,9 +314,9 @@ const wchar_t* CPreviewWindow::GetItemText(int index, int subItem)
     case CI_TIME:
     {
         SYSTEMTIME st;
-        FileTimeToSystemTime(&item->LastWrite, &st);
+        SalFileTimeToSystemTime(&item->LastWrite, &st);
         wchar_t formatted[100] = {};
-        if (!GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, formatted, _countof(formatted)))
+        if (!SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, formatted, _countof(formatted)))
             _snwprintf_s(formatted, _TRUNCATE, L"%d:%d:%d", st.wHour, st.wMinute, st.wSecond);
         TextBuffer = formatted;
         ret = TextBuffer.c_str();
@@ -497,7 +497,7 @@ int CPreviewWindow::CompareFunc(CSourceFile* f1, CSourceFile* f2, int sortBy)
         case CI_TIME:
         {
             if (f1->IsDir == f2->IsDir)
-                res = CompareFileTime(&f1->LastWrite, &f2->LastWrite);
+                res = SalCompareFileTime(&f1->LastWrite, &f2->LastWrite);
             else
                 res = f1->IsDir ? -1 : 1;
             break;

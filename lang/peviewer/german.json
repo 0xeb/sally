@@ -1,0 +1,51 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\peviewer.atp", "textVersion": "3.0", "version": "3,0,0,180"},
+  "strings": {
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "PE Dateibetrachter", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "Fehler beim Öffnen der Datei %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Fehler beim Erzeugen der temporären Datei.", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "Ausnahmefehler aufgetreten.\n\nAngesehene Datei: %s\n\nWenn die angezeigte Datei nach Ihrer Meinung nicht defekt ist, erstellen Sie bitte ein Issue auf https://github.com/0xeb/sally/issues und hängen Sie die Datei an.\nWir werden den Fehler im Betrachter beseitigen. Vielen Dank für die Kooperation!",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Zeigt Informationen über ausführbare Dateien an (EXE, DLL, usw.).", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "Es wurde kein ausgewählter PE Bereich in der Pluginkonfiguration gefunden.\nGehe zu Optionen > Pluginkonfiguration > PE Dateibetrachter\nim Sally-Hauptfenster, um sichtbare Bereiche einzurichten.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Befehlspalette", "translated": true},
+    "IDS_ACTION_ADD": {"text": "Hin&zufügen", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "Entfe&rnen", "translated": true},
+    "IDS_ACTION_UP": {"text": "Nach &oben", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "Nach &unten", "translated": true},
+    "IDS_ACTION_RESET": {"text": "Stan&dard", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "PE Dateibetrachter - Konfiguration",
+      "translated": true,
+      "size": [355, 154],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Verfügbare Bereiche:", "translated": true, "rect": [7, 7, 75, 8]},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "Hin&zufügen ->", "translated": true, "rect": [119, 17, 59, 14]},
+        "IDC_REMOVE": {"text": "<- Entfe&rnen", "translated": true, "rect": [119, 35, 59, 14]},
+        "IDC_STATIC_2": {"text": "&Sichtbare Bereiche:", "translated": true, "rect": [185, 7, 75, 8]},
+        "IDC_SELECTEDLB": {"text": "", "translated": true, "rect": [185, 17, 105, 130]},
+        "IDC_UP": {"text": "Nach &oben", "translated": true, "rect": [298, 17, 50, 14]},
+        "IDC_DOWN": {"text": "Nach &unten", "translated": true, "rect": [298, 35, 50, 14]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [298, 97, 50, 14]},
+        "IDCANCEL": {"text": "Abbrechen", "translated": true, "rect": [298, 115, 50, 14]},
+        "IDC_RESET": {"text": "Stan&dard", "translated": true, "rect": [298, 133, 50, 14]}
+      }
+    }
+  }
+}

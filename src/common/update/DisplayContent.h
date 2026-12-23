@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "supporter/Supporter.h"
 #include <map>
@@ -45,7 +46,6 @@ namespace Sally::Update
         bool Visible = false;
     };
     MarkdownDisplay BuildMarkdownDisplay(std::string_view markdown);
-    // RichEdit positions count UTF-16 units and one unit per paragraph break.
     constexpr size_t ReadingTextLimit = 2 * 65536 + 2 * 512 + 4;
     struct ReadingDisplay
     {
@@ -56,4 +56,4 @@ namespace Sally::Update
     ReadingDisplay BuildReadingDisplay(const MarkdownDisplay& notes, std::wstring_view notesHeading,
                                        const MarkdownDisplay& maintainer, std::wstring_view maintainerHeading);
     size_t RemapReadingPosition(const ReadingDisplay& previous, const ReadingDisplay& current, size_t position);
-} // namespace Sally::Update
+}

@@ -91,15 +91,15 @@ static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, cons
     DWORD attr = FILE_ATTRIBUTE_NORMAL;
     CQuadWord size(0, 0);
     WIN32_FIND_DATAW w32fd;
-    HANDLE hfind = FindFirstFileW(srcpath.c_str(), &w32fd);
+    HANDLE hfind = gFileSystem->FindFirstFile(srcpath.c_str(), &w32fd);
     if (hfind != INVALID_HANDLE_VALUE)
     {
         attr = w32fd.dwFileAttributes;
         size = CQuadWord(w32fd.nFileSizeLow, w32fd.nFileSizeHigh);
-        FindClose(hfind);
+        gFileSystem->CloseFind(hfind);
     }
     FILETIME times[3];
-    GetFileTime(srcfile.HFile, times, times + 1, times + 2);
+    gFileSystem->GetHandleFileTime(srcfile.HFile, times, times + 1, times + 2);
 
     // ensure it really is backup of encrypted file:
     // - extension must be .bak
@@ -108,10 +108,10 @@ static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, cons
         real = !_wcsicmp(srcpath.c_str() + srcpath.size() - 4, L".bak");
     // - it must contain 'ROBS' signature
     DWORD sig[3], numread;
-    if (real && ReadFile(srcfile.HFile, sig, sizeof(sig), &numread, NULL) &&
+    if (real && gFileSystem->ReadFromHandle(srcfile.HFile, sig, sizeof(sig), &numread).success &&
         numread == sizeof(sig) && (sig[1] != 0x004f0052 || sig[2] != 0x00530042))
         real = FALSE;
-    SetFilePointer(srcfile.HFile, 0, NULL, FILE_BEGIN);
+    SalSetFilePointerCompat(srcfile.HFile, 0, NULL, FILE_BEGIN);
 
     // remove .bak extension for target file, if it is real backup
     if (real)
@@ -195,18 +195,18 @@ static BOOL RestoreFile(const wchar_t* fileName, const wchar_t* sourcePath, cons
     // set time and attributes
     if (ret)
     {
-        HANDLE hf = CreateFileW(dstpath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+        HANDLE hf = gFileSystem->CreateFile(dstpath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
         if (hf != INVALID_HANDLE_VALUE)
         {
-            SetFileTime(hf, times, times + 1, times + 2);
-            CloseHandle(hf);
+            gFileSystem->SetHandleFileTime(hf, times, times + 1, times + 2);
+            gFileSystem->CloseFileHandle(hf);
         }
-        SetFileAttributesW(dstpath.c_str(), attr | FILE_ATTRIBUTE_ENCRYPTED);
+        gFileSystem->SetFileAttributes(dstpath.c_str(), attr | FILE_ATTRIBUTE_ENCRYPTED);
     }
     // on cancel remove incomplete file
     else if (Progress->GetWantCancel())
     {
-        DeleteFileW(dstpath.c_str());
+        gFileSystem->DeleteFile(dstpath.c_str());
     }
 
     return ret;
@@ -246,7 +246,7 @@ static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const
     std::wstring searchPath = srcpath;
     SPLSalPathAppendOwned(searchPath, L"*");
 
-    if ((hFind = HANDLES_Q(FindFirstFileW(searchPath.c_str(), &fd))) != INVALID_HANDLE_VALUE)
+    if ((hFind = HANDLES_Q(gFileSystem->FindFirstFile(searchPath.c_str(), &fd))) != INVALID_HANDLE_VALUE)
     {
         do
         {
@@ -257,15 +257,15 @@ static BOOL RestoreDir(const wchar_t* fileName, const wchar_t* sourcePath, const
                 else
                     ret = RestoreFile(fd.cFileName, srcpath.c_str(), dstpath.c_str(), complete);
             }
-        } while (ret && FindNextFileW(hFind, &fd));
+        } while (ret && gFileSystem->FindNextFile(hFind, &fd));
         if (ret && GetLastError() != ERROR_NO_MORE_FILES) complete = false;
-        HANDLES(FindClose(hFind));
+        HANDLES(gFileSystem->CloseFind(hFind).success);
     }
     else if (GetLastError() != ERROR_FILE_NOT_FOUND) complete = false;
     // set attribute
     DWORD attr = SalamanderGeneral->SalGetFileAttributes(srcpath.c_str());
     if (attr != INVALID_FILE_ATTRIBUTES)
-        SetFileAttributesW(dstpath.c_str(), attr);
+        gFileSystem->SetFileAttributes(dstpath.c_str(), attr);
 
     return ret;
 }
@@ -283,7 +283,7 @@ static QWORD GetDirSize(const std::wstring& parentPath, const wchar_t* dirname,
     SPLSalPathAppendOwned(searchPath, L"*");
     QWORD total = 0;
 
-    if ((hFind = HANDLES_Q(FindFirstFileW(searchPath.c_str(), &fd))) != INVALID_HANDLE_VALUE)
+    if ((hFind = HANDLES_Q(gFileSystem->FindFirstFile(searchPath.c_str(), &fd))) != INVALID_HANDLE_VALUE)
     {
         do
         {
@@ -298,13 +298,13 @@ static QWORD GetDirSize(const std::wstring& parentPath, const wchar_t* dirname,
             if (*cancel || (GetAsyncKeyState(VK_ESCAPE) & 0x8001) ||
                 SalamanderGeneral->GetSafeWaitWindowClosePressed())
             {
-                HANDLES(FindClose(hFind));
+                HANDLES(gFileSystem->CloseFind(hFind).success);
                 *cancel = TRUE;
                 return 0;
             }
-        } while (FindNextFileW(hFind, &fd));
+        } while (gFileSystem->FindNextFile(hFind, &fd));
         if (GetLastError() != ERROR_NO_MORE_FILES) complete = false;
-        HANDLES(FindClose(hFind));
+        HANDLES(gFileSystem->CloseFind(hFind).success);
     }
     else if (GetLastError() != ERROR_FILE_NOT_FOUND) complete = false;
     return total;
@@ -335,10 +335,10 @@ BOOL RestoreEncryptedFiles(const wchar_t* targetPath, HWND parent, bool* fullSuc
     std::wstring resolvedPath;
     UndeleteGetResolvedRootPath(targetPath, resolvedPath);
 
-    DWORD flags = 0;
-    if (!GetVolumeInformationW(resolvedPath.c_str(), NULL, 0, NULL, NULL, &flags, NULL, 0))
+    VolumeInformation volume;
+    if (!gFileSystem->QueryVolumeInformation(resolvedPath.c_str(), VolumeInfoFlags, volume).success)
         return String<wchar_t>::SysError(IDS_RESTORE, IDS_ERROROPENINGVOLUME);
-    if (!(flags & FILE_SUPPORTS_ENCRYPTION))
+    if (!(volume.flags & FILE_SUPPORTS_ENCRYPTION))
     {
         return String<wchar_t>::Error(IDS_RESTORE, IDS_NOEFS);
     }

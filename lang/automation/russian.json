@@ -1,0 +1,95 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\automation.atp", "textVersion": "1.7", "version": "1,7,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Автоматизация", "translated": true},
+    "IDS_DESCRIPTION": {"text": "Автоматизация регулярных задач с использованием сценариев.", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "Ошибка сценария автоматизации", "translated": true},
+    "IDS_LINE": {"text": "Строка:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "Столбец:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "Ошибка:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "Запустить выделенный сценарий", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "Ход выполнения работы", "translated": true},
+    "IDS_SOURCE": {"text": "Источник:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "Открыть меню сценариев", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(сценарий отсутствует)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "Не удалось запустить сценарий \"%s\".\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "Неизвестная ошибка.", "translated": true},
+    "IDS_ABORT": {"text": "1\t&Отмена", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\tО&тладка\t2\t&Отмена", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "Папка сценария", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "Выберите папку-репозиторий сценария.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "Отмена сценария", "translated": true},
+    "IDS_ABORTTIP": {"text": "Отменить исполнение сценария\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {"text": "Окно Sally заблокировано модулем автоматизации. Пожалуйста, завершите сценарий.", "translated": true},
+    "IDS_ENGINECREATEFAIL": {"text": "Не удалось инициализировать обработчик сценариев.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "Некорректный архив.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "Данный путь не может быть закрыт.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "Путь был сокращен.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "Невозможно изменить свойства или вызвать метод %s, пока окно открыто.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "Невозможно изменить свойства или вызвать метод %s, пока окно скрыто.", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "Не удалось загрузить модуль.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "Ошибка модуля.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "Не удалось переместить файл в кэш на диске.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "Ошибка синтаксиса маски файла.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "Только компоненты могут быть добавлены в контейнер.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "Формы не могут быть добавлены в контейнер.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "Выполнение сценария прервано пользователем.", "translated": true},
+    "4000": {"text": "Добавить папку сценариев", "translated": true},
+    "4001": {"text": "Изменить папку сценариев", "translated": true},
+    "4002": {"text": "Убрать папку сценариев из списка", "translated": true},
+    "4003": {"text": "Переместить папку сценариев вверх", "translated": true},
+    "4004": {"text": "Переместить папку сценариев вниз", "translated": true},
+    "4005": {"text": "Выбрать папку сценариев", "translated": true},
+    "4006": {"text": "Вставить переменную папки Sally", "translated": true},
+    "4007": {"text": "Вставить переменную среды", "translated": true},
+    "4090": {"text": "Палитра команд", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "Окно ввода",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "Запрос:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": true},
+        "1": {"text": "ОК", "translated": true},
+        "2": {"text": "Отмена", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "Настройка автоматизации",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "&Папки сценариев:", "translated": true, "rect": [8, 9, 66, 8]},
+        "IDC_DIRLIST": {"text": "", "translated": true},
+        "IDC_ENABLEDBG": {"text": "В&ключить отладку сценариев", "translated": true, "rect": [8, 102, 116, 10]},
+        "IDOK": {"text": "OK", "translated": true, "rect": [81, 121, 50, 14]},
+        "IDCANCEL": {"text": "Отмена", "translated": true},
+        "IDHELP": {"text": "&Справка", "translated": true, "rect": [201, 121, 50, 14]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": true,
+          "items": [
+            {"name": "ID_BROWSE", "text": "Обзор…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Папка Sally", "translated": true},
+            {"name": "ID_ENVVAR", "text": "Переменная окружения", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

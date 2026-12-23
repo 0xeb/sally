@@ -20,7 +20,7 @@
 #define new new (_NORMAL_BLOCK, __FILE__, __LINE__)
 #endif
 
-#include "DBFLib.h"
+#include "dbflib.h"
 
 #define strend(x) (x + strlen(x))
 #ifndef min

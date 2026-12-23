@@ -11,7 +11,6 @@
 
 CFTPWorkersList::CFTPWorkersList() : Workers(5, 10)
 {
-    HANDLES(InitializeCriticalSection(&WorkersListCritSect));
     NextWorkerID = 1;
     LastFoundErrorOccurenceTime = -1;
 }
@@ -20,14 +19,13 @@ CFTPWorkersList::~CFTPWorkersList()
 {
     if (Workers.Count > 0)
         TRACE_E("Unexpected situation in CFTPWorkersList::~CFTPWorkersList(): operation is destructed, but its workers still exist! count=" << Workers.Count);
-    HANDLES(DeleteCriticalSection(&WorkersListCritSect));
 }
 
 BOOL CFTPWorkersList::AddWorker(CFTPWorker* newWorker)
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::AddWorker()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = TRUE;
     newWorker->SetID(NextWorkerID++);
     Workers.Add(newWorker);
@@ -36,7 +34,7 @@ BOOL CFTPWorkersList::AddWorker(CFTPWorker* newWorker)
         Workers.ResetState();
         ret = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -45,7 +43,7 @@ BOOL CFTPWorkersList::InformWorkersAboutStop(int workerInd, CFTPWorker** victims
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::InformWorkersAboutStop(%d, , ,)", workerInd);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     if (workerInd != -1)
     {
@@ -72,7 +70,7 @@ BOOL CFTPWorkersList::InformWorkersAboutStop(int workerInd, CFTPWorker** victims
         }
         ret = i < Workers.Count;
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -81,7 +79,7 @@ BOOL CFTPWorkersList::InformWorkersAboutPause(int workerInd, CFTPWorker** victim
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::InformWorkersAboutPause(%d, , ,)", workerInd);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     if (workerInd != -1)
     {
@@ -108,7 +106,7 @@ BOOL CFTPWorkersList::InformWorkersAboutPause(int workerInd, CFTPWorker** victim
         }
         ret = i < Workers.Count;
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -116,7 +114,7 @@ BOOL CFTPWorkersList::CanCloseWorkers(int workerInd)
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::CanCloseWorkers(%d)", workerInd);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = TRUE;
     if (workerInd != -1)
     {
@@ -142,7 +140,7 @@ BOOL CFTPWorkersList::CanCloseWorkers(int workerInd)
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -151,7 +149,7 @@ BOOL CFTPWorkersList::ForceCloseWorkers(int workerInd, CFTPWorker** victims,
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::ForceCloseWorkers(%d, , ,)", workerInd);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     if (workerInd != -1)
     {
@@ -180,7 +178,7 @@ BOOL CFTPWorkersList::ForceCloseWorkers(int workerInd, CFTPWorker** victims,
         }
         ret = i < Workers.Count;
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -190,7 +188,7 @@ BOOL CFTPWorkersList::DeleteWorkers(int workerInd, CFTPWorker** victims,
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::DeleteWorkers(%d, , , ,)", workerInd);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     if (workerInd != -1)
     {
@@ -224,7 +222,7 @@ BOOL CFTPWorkersList::DeleteWorkers(int workerInd, CFTPWorker** victims,
         }
         ret = Workers.Count > 0;
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -232,9 +230,9 @@ int CFTPWorkersList::GetCount()
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::GetCount()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int ret = Workers.Count;
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -242,7 +240,7 @@ int CFTPWorkersList::GetFirstErrorIndex()
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::GetFirstErrorIndex()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int ret = -1;
     int i;
     for (i = 0; i < Workers.Count; i++)
@@ -253,7 +251,7 @@ int CFTPWorkersList::GetFirstErrorIndex()
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -261,7 +259,7 @@ int CFTPWorkersList::GetWorkerIndex(int workerID)
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::GetWorkerIndex()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int ret = -1;
     int i;
     for (i = 0; i < Workers.Count; i++)
@@ -272,7 +270,7 @@ int CFTPWorkersList::GetWorkerIndex(int workerID)
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -280,7 +278,7 @@ void CFTPWorkersList::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, std::wst
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::GetListViewDataFor()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     LVITEM* itemData = &(lvdi->item);
     if (index >= 0 && index < Workers.Count) // index is valid
     {
@@ -296,20 +294,20 @@ void CFTPWorkersList::GetListViewDataFor(int index, NMLVDISPINFO* lvdi, std::wst
             itemData->pszText = const_cast<LPWSTR>(text.c_str());
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
 }
 
 int CFTPWorkersList::GetWorkerID(int index)
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::GetWorkerID(%d)", index);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int id = -1;
     if (index >= 0 && index < Workers.Count) // index is valid
     {
         id = Workers[index]->GetID();
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return id;
 }
 
@@ -317,13 +315,13 @@ int CFTPWorkersList::GetLogUID(int index)
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::GetLogUID(%d)", index);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int uid = -1;
     if (index >= 0 && index < Workers.Count) // index is valid
     {
         uid = Workers[index]->GetLogUID();
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return uid;
 }
 
@@ -331,13 +329,13 @@ BOOL CFTPWorkersList::HaveError(int index)
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::HaveError(%d)", index);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     if (index >= 0 && index < Workers.Count) // index is valid
     {
         ret = Workers[index]->HaveError();
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -345,7 +343,7 @@ BOOL CFTPWorkersList::IsPaused(int index, BOOL* isWorking)
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::IsPaused(%d,)", index);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     if (index >= 0 && index < Workers.Count) // index is valid
     {
@@ -353,7 +351,7 @@ BOOL CFTPWorkersList::IsPaused(int index, BOOL* isWorking)
     }
     else
         *isWorking = FALSE;
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -361,7 +359,7 @@ BOOL CFTPWorkersList::SomeWorkerIsWorking(BOOL* someIsWorkingAndNotPaused)
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::SomeWorkerIsWorking()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     *someIsWorkingAndNotPaused = FALSE;
     BOOL isPaused, isWorking;
@@ -379,7 +377,7 @@ BOOL CFTPWorkersList::SomeWorkerIsWorking(BOOL* someIsWorkingAndNotPaused)
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -387,7 +385,7 @@ BOOL CFTPWorkersList::GetErrorDescr(int index, std::wstring& errorText, CCertifi
 {
     CALL_STACK_MESSAGE2("CFTPWorkersList::GetErrorDescr(%d, ,)", index);
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     if (unverifiedCertificate != NULL)
         *unverifiedCertificate = NULL;
     BOOL ret = FALSE;
@@ -402,7 +400,7 @@ BOOL CFTPWorkersList::GetErrorDescr(int index, std::wstring& errorText, CCertifi
         if (postActivate)
             postActivate = worker->GetPostTarget(&msg, &uid);
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     if (postActivate)
         SocketsThread->PostSocketMessage(msg, uid, WORKER_ACTIVATE, NULL);
     return ret;
@@ -415,7 +413,7 @@ void CFTPWorkersList::ActivateWorkers()
     int i = 0;
     while (1)
     {
-        HANDLES(EnterCriticalSection(&WorkersListCritSect));
+        WorkersListCritSect.Enter();
         CFTPWorker* worker = (i < Workers.Count) ? Workers[i] : NULL;
         int msg = -1;
         int uid = -1;
@@ -424,7 +422,7 @@ void CFTPWorkersList::ActivateWorkers()
         {
             postActivate = worker->GetPostTarget(&msg, &uid);
         }
-        HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+        WorkersListCritSect.Leave();
         if (postActivate)
             SocketsThread->PostSocketMessage(msg, uid, WORKER_ACTIVATE, NULL);
         if (worker == NULL)
@@ -440,7 +438,7 @@ void CFTPWorkersList::PostLoginChanged(int workerID)
     int i = 0;
     while (1)
     {
-        HANDLES(EnterCriticalSection(&WorkersListCritSect));
+        WorkersListCritSect.Enter();
         CFTPWorker* worker = (i < Workers.Count) ? Workers[i] : NULL;
         int uid = -1;
         int msg = -1;
@@ -453,7 +451,7 @@ void CFTPWorkersList::PostLoginChanged(int workerID)
                 send = worker->GetPostTarget(&msg, &uid);
             }
         }
-        HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+        WorkersListCritSect.Leave();
         if (send)
             SocketsThread->PostSocketMessage(msg, uid, WORKER_NEWLOGINPARAMS, NULL);
         if (worker == NULL)
@@ -469,7 +467,7 @@ BOOL CFTPWorkersList::GiveWorkToSleepingConWorker(CFTPWorker* sourceWorker)
     // ATTENTION: we may already be inside CSocketsThread::CritSect (and CSocket::SocketCritSect) !!!
 
     BOOL ret = FALSE;
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL postActivate = FALSE;
     CFTPWorker* worker;
     int sourceWorkerUID = -1;
@@ -496,7 +494,7 @@ BOOL CFTPWorkersList::GiveWorkToSleepingConWorker(CFTPWorker* sourceWorker)
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     if (postActivate)
     {
         if (sourceWorkerMsg != -1)
@@ -511,29 +509,29 @@ void CFTPWorkersList::AddCurrentDownloadSize(CQuadWord* downloaded)
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::AddCurrentDownloadSize()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int i;
     for (i = 0; i < Workers.Count; i++)
         Workers[i]->AddCurrentDownloadSize(downloaded);
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
 }
 
 void CFTPWorkersList::AddCurrentUploadSize(CQuadWord* uploaded)
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::AddCurrentUploadSize()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     int i;
     for (i = 0; i < Workers.Count; i++)
         Workers[i]->AddCurrentUploadSize(uploaded);
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
 }
 
 BOOL CFTPWorkersList::SearchWorkerWithNewError(int* index, DWORD lastErrorOccurenceTime)
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::SearchWorkerWithNewError()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL res = FALSE;
     if (LastFoundErrorOccurenceTime + 1 < lastErrorOccurenceTime + 1) // +1 is here because -1 is used as initialization values
     {                                                                 // it makes sense to search
@@ -561,7 +559,7 @@ BOOL CFTPWorkersList::SearchWorkerWithNewError(int* index, DWORD lastErrorOccure
             res = TRUE;
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return res;
 }
 
@@ -574,7 +572,7 @@ void CFTPWorkersList::PostNewWorkAvailable(BOOL onlyOneItem)
     if (onlyOneItem)
     {
         // first try to find a "sleeping" worker, preferably with an open connection
-        HANDLES(EnterCriticalSection(&WorkersListCritSect));
+        WorkersListCritSect.Enter();
         CFTPWorker* worker = NULL;
         int i, found = -1;
         for (i = 0; i < Workers.Count; i++)
@@ -608,7 +606,7 @@ void CFTPWorkersList::PostNewWorkAvailable(BOOL onlyOneItem)
             if (postWakeup)
                 worker->SetReceivingWakeup(TRUE);
         }
-        HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+        WorkersListCritSect.Leave();
 
         if (postWakeup) // if there is at least one "sleeping" worker, post a "wake-up" to them
             SocketsThread->PostSocketMessage(msg, uid, WORKER_WAKEUP, NULL);
@@ -624,7 +622,7 @@ void CFTPWorkersList::PostNewWorkAvailable(BOOL onlyOneItem)
             {
                 BOOL openCon, receivingWakeup;
                 CFTPWorker* worker = NULL;
-                HANDLES(EnterCriticalSection(&WorkersListCritSect));
+                WorkersListCritSect.Enter();
                 while (i < Workers.Count)
                 {
                     worker = Workers[i];
@@ -648,7 +646,7 @@ void CFTPWorkersList::PostNewWorkAvailable(BOOL onlyOneItem)
                     if (postWakeup)
                         worker->SetReceivingWakeup(TRUE);
                 }
-                HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+                WorkersListCritSect.Leave();
 
                 if (worker == NULL)
                     break; // there is no worker left in the array
@@ -666,7 +664,7 @@ BOOL CFTPWorkersList::EmptyOrAllShouldStop()
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::EmptyOrAllShouldStop()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = TRUE;
     int i;
     for (i = 0; i < Workers.Count; i++)
@@ -677,7 +675,7 @@ BOOL CFTPWorkersList::EmptyOrAllShouldStop()
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -685,7 +683,7 @@ BOOL CFTPWorkersList::AtLeastOneWorkerIsWaitingForUser()
 {
     CALL_STACK_MESSAGE1("CFTPWorkersList::AtLeastOneWorkerIsWaitingForUser()");
 
-    HANDLES(EnterCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Enter();
     BOOL ret = FALSE;
     int i;
     for (i = 0; i < Workers.Count; i++)
@@ -696,7 +694,7 @@ BOOL CFTPWorkersList::AtLeastOneWorkerIsWaitingForUser()
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&WorkersListCritSect));
+    WorkersListCritSect.Leave();
     return ret;
 }
 
@@ -707,19 +705,17 @@ BOOL CFTPWorkersList::AtLeastOneWorkerIsWaitingForUser()
 
 CReturningConnections::CReturningConnections(int base, int delta) : Data(base, delta)
 {
-    HANDLES(InitializeCriticalSection(&RetConsCritSect));
 }
 
 CReturningConnections::~CReturningConnections()
 {
     if (Data.Count > 0)
         TRACE_E("Unexpected situation in CReturningConnections::~CReturningConnections(): array is not empty!");
-    HANDLES(DeleteCriticalSection(&RetConsCritSect));
 }
 
 BOOL CReturningConnections::Add(int controlConUID, CFTPWorker* workerWithCon)
 {
-    HANDLES(EnterCriticalSection(&RetConsCritSect));
+    RetConsCritSect.Enter();
     BOOL ok = TRUE;
     CReturningConnectionData* newItem = new CReturningConnectionData(controlConUID, workerWithCon);
     if (newItem != NULL)
@@ -737,13 +733,13 @@ BOOL CReturningConnections::Add(int controlConUID, CFTPWorker* workerWithCon)
         TRACE_E(LOW_MEMORY);
         ok = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&RetConsCritSect));
+    RetConsCritSect.Leave();
     return ok;
 }
 
 BOOL CReturningConnections::GetFirstCon(int* controlConUID, CFTPWorker** workerWithCon)
 {
-    HANDLES(EnterCriticalSection(&RetConsCritSect));
+    RetConsCritSect.Enter();
     BOOL ok = TRUE;
     if (Data.Count > 0)
     {
@@ -759,28 +755,28 @@ BOOL CReturningConnections::GetFirstCon(int* controlConUID, CFTPWorker** workerW
         *workerWithCon = NULL;
         ok = FALSE;
     }
-    HANDLES(LeaveCriticalSection(&RetConsCritSect));
+    RetConsCritSect.Leave();
     return ok;
 }
 
 void CReturningConnections::CloseData()
 {
-    HANDLES(EnterCriticalSection(&RetConsCritSect));
+    RetConsCritSect.Enter();
     while (Data.Count > 0)
     {
         CFTPWorker* worker = Data[Data.Count - 1]->WorkerWithCon;
         Data.Delete(Data.Count - 1);
         if (!Data.IsGood())
             Data.ResetState();
-        HANDLES(LeaveCriticalSection(&RetConsCritSect));
+        RetConsCritSect.Leave();
 
         worker->ForceClose(); // forcefully close the socket (nothing should be waiting on close socket (calling CloseSocket() would suffice), but we play it safe - SocketClosed is set to TRUE immediately after adding to ReturningConnections)
         if (worker->CanDeleteFromRetCons())
             DeleteSocket(worker);
 
-        HANDLES(EnterCriticalSection(&RetConsCritSect));
+        RetConsCritSect.Enter();
     }
-    HANDLES(LeaveCriticalSection(&RetConsCritSect));
+    RetConsCritSect.Leave();
 }
 
 //
@@ -834,15 +830,14 @@ CDiskListingItem::CDiskListingItem(const wchar_t* name, BOOL isDir, const CQuadW
 
 CFTPDiskThread::CFTPDiskThread() : CThread(L"FTP Disk Thread"), Work(20, 50, dtNoDelete), FilesToClose(20, 50)
 {
-    HANDLES(InitializeCriticalSection(&DiskCritSect));
-    ContEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual, nonsignaled
+    ContEvent = SalCreateEvent(true, false); // manual, nonsignaled
     if (ContEvent == NULL)
         TRACE_E("CFTPDiskThread::CFTPDiskThread(): Unable to create synchronization event object.");
     ShouldTerminate = FALSE;
     WorkIsInProgress = FALSE;
     NextFileCloseIndex = 0;
     DoneFileCloseIndex = -1;
-    FileClosedEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual, nonsignaled
+    FileClosedEvent = SalCreateEvent(true, false); // manual, nonsignaled
     if (FileClosedEvent == NULL)
         TRACE_E("CFTPDiskThread::CFTPDiskThread(): Unable to create FileClosedEvent object.");
 }
@@ -860,25 +855,24 @@ CFTPDiskThread::~CFTPDiskThread()
     if (FilesToClose.Count > 0)
         TRACE_I("CFTPDiskThread::~CFTPDiskThread(): array with files to close is not empty!");
     if (ContEvent != NULL)
-        HANDLES(CloseHandle(ContEvent));
+        SalCloseEvent(ContEvent);
     if (FileClosedEvent != NULL)
-        HANDLES(CloseHandle(FileClosedEvent));
+        SalCloseEvent(FileClosedEvent);
     FileClosedEvent = NULL;
-    HANDLES(DeleteCriticalSection(&DiskCritSect));
 }
 
 void CFTPDiskThread::Terminate()
 {
-    HANDLES(EnterCriticalSection(&DiskCritSect));
+    DiskCritSect.Enter();
     ShouldTerminate = TRUE;
-    SetEvent(ContEvent);
-    HANDLES(LeaveCriticalSection(&DiskCritSect));
+    SalSetEvent(ContEvent);
+    DiskCritSect.Leave();
 }
 
 BOOL CFTPDiskThread::AddWork(CFTPDiskWork* work)
 {
     CALL_STACK_MESSAGE1("CFTPDiskThread::AddWork()");
-    HANDLES(EnterCriticalSection(&DiskCritSect));
+    DiskCritSect.Enter();
     BOOL ret = TRUE;
     Work.Add(work);
     if (!Work.IsGood())
@@ -887,15 +881,15 @@ BOOL CFTPDiskThread::AddWork(CFTPDiskWork* work)
         ret = FALSE;
     }
     if (Work.Count == 1)
-        SetEvent(ContEvent);
-    HANDLES(LeaveCriticalSection(&DiskCritSect));
+        SalSetEvent(ContEvent);
+    DiskCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPDiskThread::CancelWork(const CFTPDiskWork* work, BOOL* workIsInProgress)
 {
     CALL_STACK_MESSAGE1("CFTPDiskThread::CancelWork()");
-    HANDLES(EnterCriticalSection(&DiskCritSect));
+    DiskCritSect.Enter();
     BOOL ret = FALSE; // not found = the work is already finished and removed from the Work array
     if (workIsInProgress != NULL)
         *workIsInProgress = FALSE;
@@ -920,7 +914,7 @@ BOOL CFTPDiskThread::CancelWork(const CFTPDiskWork* work, BOOL* workIsInProgress
             break;
         }
     }
-    HANDLES(LeaveCriticalSection(&DiskCritSect));
+    DiskCritSect.Leave();
     return ret;
 }
 
@@ -929,7 +923,7 @@ BOOL CFTPDiskThread::AddFileToClose(const wchar_t* path, const wchar_t* name, HA
                                     BOOL deleteFile, CQuadWord* setEndOfFile, int* fileCloseIndex)
 {
     CALL_STACK_MESSAGE1("CFTPDiskThread::AddFileToClose()");
-    HANDLES(EnterCriticalSection(&DiskCritSect));
+    DiskCritSect.Enter();
     BOOL ret = FALSE;
     if (fileCloseIndex != NULL)
         *fileCloseIndex = -1;
@@ -951,31 +945,31 @@ BOOL CFTPDiskThread::AddFileToClose(const wchar_t* path, const wchar_t* name, HA
             NextFileCloseIndex++;
         }
         if (FilesToClose.Count == 1)
-            SetEvent(ContEvent);
+            SalSetEvent(ContEvent);
     }
     else
         TRACE_E(LOW_MEMORY);
-    HANDLES(LeaveCriticalSection(&DiskCritSect));
+    DiskCritSect.Leave();
     return ret;
 }
 
 BOOL CFTPDiskThread::WaitForFileClose(int fileCloseIndex, DWORD timeout)
 {
     CALL_STACK_MESSAGE3("CFTPDiskThread::WaitForFileClose(%d, %u)", fileCloseIndex, timeout);
-    DWORD ti = GetTickCount();
+    DWORD ti = SalGetTickCount();
     BOOL closed = FALSE;
     while (1)
     {
-        HANDLES(EnterCriticalSection(&DiskCritSect));
+        DiskCritSect.Enter();
         if (DoneFileCloseIndex != -1 && fileCloseIndex <= DoneFileCloseIndex)
             closed = TRUE;
-        HANDLES(LeaveCriticalSection(&DiskCritSect));
+        DiskCritSect.Leave();
         if (closed)
             break;
-        DWORD elapsed = GetTickCount() - ti;
+        DWORD elapsed = SalGetTickCount() - ti;
         if (FileClosedEvent != NULL)
         {
-            DWORD res = WaitForSingleObject(FileClosedEvent, timeout == INFINITE ? INFINITE : (elapsed < timeout ? timeout - elapsed : 0));
+            DWORD res = SalWaitForSingleObject(FileClosedEvent, timeout == INFINITE ? INFINITE : (elapsed < timeout ? timeout - elapsed : 0));
             if (res != WAIT_OBJECT_0)
             {
                 TRACE_I("CFTPDiskThread::WaitForFileClose(): waiting for file closure has timed out!");
@@ -986,7 +980,7 @@ BOOL CFTPDiskThread::WaitForFileClose(int fileCloseIndex, DWORD timeout)
         {
             if (timeout != INFINITE && elapsed >= timeout)
                 break; // timeout
-            Sleep(100);
+            SalSleep(100);
         }
     }
     return closed;
@@ -1244,7 +1238,7 @@ void DoCreateDir(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                     break;
                 }
                 // try another directory name
-                if (!CreateDirectoryW(fullName.c_str(), NULL))
+                if (!gFileSystem->CreateDirectory(fullName.c_str()).success)
                 {
                     winErr = GetLastError();
                     if (winErr != ERROR_ALREADY_EXISTS && winErr != ERROR_FILE_EXISTS)
@@ -1592,7 +1586,7 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                     break;
                 }
                 // try another file name
-                file = HANDLES_Q(CreateFileW(fullName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
+                file = HANDLES_Q(gFileSystem->CreateFile(fullName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
                                             CREATE_NEW, FILE_FLAG_SEQUENTIAL_SCAN, NULL));
                 if (file == INVALID_HANDLE_VALUE)
                 {
@@ -1634,7 +1628,7 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
         case 2: // resume (for already exists, transfer failed, and force action) + if reduceFileSize==TRUE we also need to shrink the file
         case 3: // resume or overwrite (for already exists, transfer failed, and force action)
         {
-            file = HANDLES_Q(CreateFileW(fullName.c_str(),
+            file = HANDLES_Q(gFileSystem->CreateFile(fullName.c_str(),
                                         GENERIC_READ /* we will read and check the overlap */ |
                                             GENERIC_WRITE,
                                         FILE_SHARE_READ, NULL,
@@ -1647,8 +1641,8 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                 if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY))
                 { // try to clear the read-only attribute and open the file again
                     readonly = TRUE;
-                    SetFileAttributesW(fullName.c_str(), attr & (~FILE_ATTRIBUTE_READONLY));
-                    file = HANDLES_Q(CreateFileW(fullName.c_str(),
+                    gFileSystem->SetFileAttributes(fullName.c_str(), attr & (~FILE_ATTRIBUTE_READONLY));
+                    file = HANDLES_Q(gFileSystem->CreateFile(fullName.c_str(),
                                                 GENERIC_READ /* we will read and check the overlap */ |
                                                     GENERIC_WRITE,
                                                 FILE_SHARE_READ, NULL,
@@ -1661,7 +1655,7 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
             {
                 denyOverwrite = TRUE; // the file was opened successfully; no point overwriting it if determining its size fails
                 CQuadWord size;
-                size.LoDWord = GetFileSize(file, &size.HiDWord);
+                size.LoDWord = SalGetFileSizeCompat(file, &size.HiDWord);
                 if (size.LoDWord != INVALID_FILE_SIZE || (winErr = GetLastError()) == NO_ERROR)
                 {
                     BOOL ok = TRUE;
@@ -1675,32 +1669,32 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                         size -= CQuadWord(resumeOverlap, 0);
 
                         CQuadWord curSeek = size;
-                        curSeek.LoDWord = SetFilePointer(file, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
+                        curSeek.LoDWord = SalSetFilePointerCompat(file, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
                         if (curSeek.LoDWord == INVALID_SET_FILE_POINTER && GetLastError() != NO_ERROR ||
                             curSeek != size)
                         { // error: cannot set seek in the file
                             ok = FALSE;
                             winErr = GetLastError();
-                            HANDLES(CloseHandle(file)); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
+                            gFileSystem->CloseFileHandle(file); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
                         }
                         else
                         {
-                            if (!SetEndOfFile(file))
+                            if (!gFileSystem->SetHandleEnd(file).success)
                             { // error: the file cannot be truncated
                                 ok = FALSE;
                                 winErr = GetLastError();
-                                HANDLES(CloseHandle(file)); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
+                                gFileSystem->CloseFileHandle(file); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
                             }
                             else
                             {
                                 curSeek.Set(0, 0);
-                                curSeek.LoDWord = SetFilePointer(file, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
+                                curSeek.LoDWord = SalSetFilePointerCompat(file, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
                                 if (curSeek.LoDWord == INVALID_SET_FILE_POINTER && GetLastError() != NO_ERROR ||
                                     curSeek != CQuadWord(0, 0))
                                 { // error: cannot seek back to the start of the file
                                     ok = FALSE;
                                     winErr = GetLastError();
-                                    HANDLES(CloseHandle(file)); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
+                                    gFileSystem->CloseFileHandle(file); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
                                 }
                             }
                         }
@@ -1719,14 +1713,14 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                 }
                 else // error when determining the file size, close the file and finish with an error
                 {
-                    HANDLES(CloseHandle(file)); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
+                    gFileSystem->CloseFileHandle(file); // no need to delete the file because it existed a moment ago (it likely hasn't disappeared => we did not create it)
                 }
             }
 
             if (action == 2 /* resume */ || denyOverwrite)
             {
                 if (readonly)
-                    SetFileAttributesW(fullName.c_str(), attr); // restore the read-only attribute (failed to open the file)
+                    gFileSystem->SetFileAttributes(fullName.c_str(), attr); // restore the read-only attribute (failed to open the file)
 
                 localWork.ProblemID = ITEMPR_CANNOTCREATETGTFILE;
                 localWork.WinError = winErr;
@@ -1745,10 +1739,10 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                 if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY))
                 { // try to clear the read-only attribute
                     readonly = TRUE;
-                    SetFileAttributesW(fullName.c_str(), attr & (~FILE_ATTRIBUTE_READONLY));
+                    gFileSystem->SetFileAttributes(fullName.c_str(), attr & (~FILE_ATTRIBUTE_READONLY));
                 }
             }
-            file = HANDLES_Q(CreateFileW(fullName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
+            file = HANDLES_Q(gFileSystem->CreateFile(fullName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
                                         CREATE_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL));
             if (file == INVALID_HANDLE_VALUE) // cannot open the file
             {
@@ -1761,9 +1755,9 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
                 // (on Samba it is possible to allow deleting read-only files, which makes deleting a read-only file possible,
                 //  otherwise it cannot be deleted because Windows cannot remove a read-only file and at the same time
                 //  the "read-only" attribute cannot be cleared on that file because the current user is not the owner)
-                if (DeleteFileW(fullName.c_str())) // if it is read-only, it can be deleted only on Samba with "delete readonly" enabled
+                if (gFileSystem->DeleteFile(fullName.c_str()).success) // if it is read-only, it can be deleted only on Samba with "delete readonly" enabled
                 {
-                    file = HANDLES_Q(CreateFileW(fullName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
+                    file = HANDLES_Q(gFileSystem->CreateFile(fullName.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL,
                                                 CREATE_ALWAYS, FILE_FLAG_SEQUENTIAL_SCAN, NULL));
                     winErr = GetLastError();
                 }
@@ -1781,7 +1775,7 @@ void DoCreateFile(CFTPDiskWork& localWork, BOOL& workDone, BOOL& needCopyBack)
             else
             {
                 if (readonly)
-                    SetFileAttributesW(fullName.c_str(), attr); // restore the read-only attribute (failed to delete the file)
+                    gFileSystem->SetFileAttributes(fullName.c_str(), attr); // restore the read-only attribute (failed to delete the file)
 
                 localWork.ProblemID = ITEMPR_CANNOTCREATETGTFILE;
                 localWork.WinError = winErr;
@@ -1799,7 +1793,7 @@ void DoCheckOrWriteToFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
     if (localWork.WorkFile != NULL)
     {
         CQuadWord fileSize;
-        fileSize.LoDWord = GetFileSize(localWork.WorkFile, &fileSize.HiDWord);
+        fileSize.LoDWord = SalGetFileSizeCompat(localWork.WorkFile, &fileSize.HiDWord);
         if (fileSize.LoDWord == INVALID_FILE_SIZE && GetLastError() != NO_ERROR)
         { // error: cannot determine the file size
             localWork.State = sqisFailed;
@@ -1824,7 +1818,7 @@ void DoCheckOrWriteToFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
                 else // set the seek position in the file
                 {
                     CQuadWord curSeek = localWork.CheckFromOffset;
-                    curSeek.LoDWord = SetFilePointer(localWork.WorkFile, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
+                    curSeek.LoDWord = SalSetFilePointerCompat(localWork.WorkFile, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
                     if (curSeek.LoDWord == INVALID_SET_FILE_POINTER && GetLastError() != NO_ERROR ||
                         curSeek != localWork.CheckFromOffset)
                     { // error: cannot set seek in the file
@@ -1843,7 +1837,7 @@ void DoCheckOrWriteToFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
                         {
                             DWORD check = min(bytesToCheck, 4096);
                             DWORD readBytes;
-                            if (!ReadFile(localWork.WorkFile, buf, check, &readBytes, NULL) ||
+                            if (!gFileSystem->ReadFromHandle(localWork.WorkFile, buf, check, &readBytes).success ||
                                 check != readBytes)
                             { // file read error
                                 localWork.State = sqisFailed;
@@ -1887,7 +1881,7 @@ void DoCheckOrWriteToFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
                     if (!skipSetSeekForWrite)
                     {
                         CQuadWord curSeek = localWork.WriteOrReadFromOffset;
-                        curSeek.LoDWord = SetFilePointer(localWork.WorkFile, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
+                        curSeek.LoDWord = SalSetFilePointerCompat(localWork.WorkFile, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
                         if (curSeek.LoDWord == INVALID_SET_FILE_POINTER && GetLastError() != NO_ERROR ||
                             curSeek != localWork.WriteOrReadFromOffset)
                         { // error: cannot set seek in the file
@@ -1902,8 +1896,8 @@ void DoCheckOrWriteToFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
                     if (writeFile)
                     {
                         DWORD writtenBytes;
-                        if (!WriteFile(localWork.WorkFile, localWork.FlushDataBuffer + flushBufOffset,
-                                       localWork.ValidBytesInFlushDataBuffer - flushBufOffset, &writtenBytes, NULL) ||
+                        if (!gFileSystem->WriteToHandle(localWork.WorkFile, localWork.FlushDataBuffer + flushBufOffset,
+                                       localWork.ValidBytesInFlushDataBuffer - flushBufOffset, &writtenBytes).success ||
                             writtenBytes != (DWORD)(localWork.ValidBytesInFlushDataBuffer - flushBufOffset))
                         {
                             localWork.State = sqisFailed;
@@ -1915,7 +1909,7 @@ void DoCheckOrWriteToFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
                         {
                             if (localWork.WriteOrReadFromOffset + CQuadWord(writtenBytes, 0) < fileSize)
                             {                                     // if the write finished before the end of the file, call SetEndOfFile (trim unwanted old data that should be overwritten)
-                                SetEndOfFile(localWork.WorkFile); // we do not test success; it does not really matter
+                                gFileSystem->SetHandleEnd(localWork.WorkFile); // we do not test success; it does not really matter
                             }
                         }
                     }
@@ -1943,7 +1937,7 @@ void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack)
             SPLSalPathAppendOwned(srcPath, L"*.*");
             const std::size_t srcPathEnd = srcPath.find_last_of(L'\\'); // cannot fail
             WIN32_FIND_DATAW fileData;
-            HANDLE search = HANDLES_Q(FindFirstFileW(srcPath.c_str(), &fileData));
+            HANDLE search = HANDLES_Q(gFileSystem->FindFirstFile(srcPath.c_str(), &fileData));
             if (search == INVALID_HANDLE_VALUE)
             {
                 DWORD err = GetLastError();
@@ -1998,9 +1992,9 @@ void DoListDirectory(CFTPDiskWork& localWork, BOOL& needCopyBack)
                         localWork.ProblemID = ITEMPR_LOWMEM;
                         break;
                     }
-                } while (FindNextFileW(search, &fileData));
+                } while (gFileSystem->FindNextFile(search, &fileData));
                 DWORD err = GetLastError();
-                HANDLES(FindClose(search));
+                HANDLES(gFileSystem->CloseFind(search).success);
                 if (localWork.State != sqisFailed && err != ERROR_NO_MORE_FILES)
                 {
                     localWork.State = sqisFailed;
@@ -2036,13 +2030,13 @@ void DoDeleteDir(CFTPDiskWork& localWork, BOOL& needCopyBack)
     {
         DWORD attr = SalamanderGeneral->SalGetFileAttributes(delPath.c_str());
         BOOL chAttrs = SalamanderGeneral->ClearReadOnlyAttr(delPath.c_str(), attr); // so it can be deleted ...
-        if (!RemoveDirectoryW(delPath.c_str()))
+        if (!gFileSystem->RemoveDirectory(delPath.c_str()).success)
         {
             DWORD err = GetLastError();
             if (err != ERROR_FILE_NOT_FOUND && err != ERROR_PATH_NOT_FOUND)
             { // if the directory no longer exists, everything is OK, otherwise print an error:
                 if (chAttrs)
-                    SetFileAttributesW(delPath.c_str(), attr); // deletion failed, so at least try to restore its attributes
+                    gFileSystem->SetFileAttributes(delPath.c_str(), attr); // deletion failed, so at least try to restore its attributes
                 localWork.State = sqisFailed;
                 localWork.ProblemID = ITEMPR_UNABLETODELETEDISKDIR;
                 localWork.WinError = err;
@@ -2065,13 +2059,13 @@ void DoDeleteFile(CFTPDiskWork& localWork, BOOL& needCopyBack)
     {
         DWORD attr = SalamanderGeneral->SalGetFileAttributes(delPath.c_str());
         BOOL chAttrs = SalamanderGeneral->ClearReadOnlyAttr(delPath.c_str(), attr); // so it can be deleted ...
-        if (!DeleteFileW(delPath.c_str()))
+        if (!gFileSystem->DeleteFile(delPath.c_str()).success)
         {
             DWORD err = GetLastError();
             if (err != ERROR_FILE_NOT_FOUND && err != ERROR_PATH_NOT_FOUND)
             { // if the file no longer exists, everything is OK, otherwise print an error:
                 if (chAttrs)
-                    SetFileAttributesW(delPath.c_str(), attr); // deletion failed, so at least try to restore its attributes
+                    gFileSystem->SetFileAttributes(delPath.c_str(), attr); // deletion failed, so at least try to restore its attributes
                 localWork.State = sqisFailed;
                 localWork.ProblemID = ITEMPR_UNABLETODELETEDISKFILE;
                 localWork.WinError = err;
@@ -2095,17 +2089,17 @@ void DoOpenFileForReading(CFTPDiskWork& localWork, BOOL& needCopyBack)
     BOOL ok = FALSE;
     if (BuildWideDiskChildPath(fileName, localWork.Path, localWork.Name))
     {
-        HANDLE in = HANDLES_Q(CreateFileW(fileName.c_str(), GENERIC_READ,
+        HANDLE in = HANDLES_Q(gFileSystem->CreateFile(fileName.c_str(), GENERIC_READ,
                                          FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                                          OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL));
         if (in != INVALID_HANDLE_VALUE)
         {
             CQuadWord size;
-            size.LoDWord = GetFileSize(in, &size.HiDWord);
+            size.LoDWord = SalGetFileSizeCompat(in, &size.HiDWord);
             if (size.LoDWord == INVALID_FILE_SIZE && GetLastError() != NO_ERROR)
             {
                 winError = GetLastError();
-                HANDLES(CloseHandle(in));
+                gFileSystem->CloseFileHandle(in);
             }
             else
             {
@@ -2135,7 +2129,7 @@ void DoReadFile(CFTPDiskWork& localWork, BOOL& needCopyBack, BOOL isASCIITrMode)
     if (localWork.WorkFile != NULL)
     {
         CQuadWord curSeek = localWork.WriteOrReadFromOffset;
-        curSeek.LoDWord = SetFilePointer(localWork.WorkFile, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
+        curSeek.LoDWord = SalSetFilePointerCompat(localWork.WorkFile, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
         if (curSeek.LoDWord == INVALID_SET_FILE_POINTER && GetLastError() != NO_ERROR ||
             curSeek != localWork.WriteOrReadFromOffset)
         { // error: cannot set seek in the file
@@ -2149,7 +2143,7 @@ void DoReadFile(CFTPDiskWork& localWork, BOOL& needCopyBack, BOOL isASCIITrMode)
             if (isASCIITrMode) // text transfer mode = CRLF for all EOLs, we will convert
             {
                 char buf[DATACON_UPLOADFLUSHBUFFERSIZE]; // buffer for reading from disk
-                if (ReadFile(localWork.WorkFile, buf, DATACON_UPLOADFLUSHBUFFERSIZE, &read, NULL))
+                if (gFileSystem->ReadFromHandle(localWork.WorkFile, buf, DATACON_UPLOADFLUSHBUFFERSIZE, &read).success)
                 {
                     char* textBuf = localWork.FlushDataBuffer;
                     char* textBufEndMinOne = textBuf + DATACON_UPLOADFLUSHBUFFERSIZE - 1;
@@ -2207,7 +2201,7 @@ void DoReadFile(CFTPDiskWork& localWork, BOOL& needCopyBack, BOOL isASCIITrMode)
             }
             else
             {
-                if (ReadFile(localWork.WorkFile, localWork.FlushDataBuffer, DATACON_UPLOADFLUSHBUFFERSIZE, &read, NULL))
+                if (gFileSystem->ReadFromHandle(localWork.WorkFile, localWork.FlushDataBuffer, DATACON_UPLOADFLUSHBUFFERSIZE, &read).success)
                 {
                     localWork.ValidBytesInFlushDataBuffer = read;
                     localWork.WriteOrReadFromOffset += CQuadWord(read, 0);
@@ -2243,20 +2237,20 @@ CFTPDiskThread::Body()
     while (1)
     {
         // check if there is any work or if the thread should terminate
-        HANDLES(EnterCriticalSection(&DiskCritSect));
+        DiskCritSect.Enter();
         BOOL wait = !ShouldTerminate && Work.Count == 0 && FilesToClose.Count == 0;
         if (wait)
-            ResetEvent(ContEvent);
-        HANDLES(LeaveCriticalSection(&DiskCritSect));
+            SalResetEvent(ContEvent);
+        DiskCritSect.Leave();
 
         if (wait) // wait if there is no work and the thread is not supposed to terminate
         {
             CALL_STACK_MESSAGE1("CFTPDiskThread::Body(): waiting...");
-            WaitForSingleObject(ContEvent, INFINITE);
+            SalWaitForSingleObject(ContEvent, INFINITE);
         }
 
         // pick up work or detect the thread termination request
-        HANDLES(EnterCriticalSection(&DiskCritSect));
+        DiskCritSect.Enter();
         BOOL endThread = ShouldTerminate;
         CFTPFileToClose* fileToClose = NULL;
         CFTPDiskWork* work = NULL;
@@ -2288,7 +2282,7 @@ CFTPDiskThread::Body()
                 }
             }
         }
-        HANDLES(LeaveCriticalSection(&DiskCritSect));
+        DiskCritSect.Leave();
         if (endThread)
             break; // terminate the thread
 
@@ -2302,7 +2296,7 @@ CFTPDiskThread::Body()
             {
                 if (fileToClose->DeleteIfEmpty)
                 {
-                    size.LoDWord = GetFileSize(fileToClose->File, &size.HiDWord);
+                    size.LoDWord = SalGetFileSizeCompat(fileToClose->File, &size.HiDWord);
                     delFile = (size == CQuadWord(0, 0)); // if GetFileSize fails the file is not deleted
                 }
             }
@@ -2312,11 +2306,11 @@ CFTPDiskThread::Body()
                 SYSTEMTIME st;
                 FILETIME ft, ft2;
                 if ((fileToClose->Date.Day == 0 || fileToClose->Time.Hour == 24) && // the date or time are "empty values" (we must obtain them from the file)
-                    (!GetFileTime(fileToClose->File, NULL, NULL, &ft) ||
-                     !FileTimeToLocalFileTime(&ft, &ft2) ||
-                     !FileTimeToSystemTime(&ft2, &st)))
+                    (!gFileSystem->GetHandleFileTime(fileToClose->File, NULL, NULL, &ft).success ||
+                     !SalFileTimeToLocalFileTime(&ft, &ft2) ||
+                     !SalFileTimeToSystemTime(&ft2, &st)))
                 {
-                    GetLocalTime(&st); // cannot read date&time from the file, so take the current time at least (we have to fill the "empty values" somehow)
+                    SalGetLocalTime(&st); // cannot read date&time from the file, so take the current time at least (we have to fill the "empty values" somehow)
                 }
                 if (fileToClose->Date.Day != 0) // if the date is not an "empty value"
                 {
@@ -2332,8 +2326,8 @@ CFTPDiskThread::Body()
                     st.wSecond = fileToClose->Time.Second;
                     st.wMilliseconds = fileToClose->Time.Millisecond;
                 }
-                if (!SystemTimeToFileTime(&st, &ft2) ||
-                    !LocalFileTimeToFileTime(&ft2, &ft))
+                if (!SalSystemTimeToFileTime(&st, &ft2) ||
+                    !SalLocalFileTimeToFileTime(&ft2, &ft))
                 {
                     DWORD err = GetLastError();
                     FTPGetErrorText(err, errorText);
@@ -2341,7 +2335,7 @@ CFTPDiskThread::Body()
                 }
                 else
                 {
-                    if (!SetFileTime(fileToClose->File, NULL, NULL, &ft))
+                    if (!gFileSystem->SetHandleFileTime(fileToClose->File, NULL, NULL, &ft).success)
                     {
                         DWORD err = GetLastError();
                         FTPGetErrorText(err, errorText);
@@ -2351,17 +2345,17 @@ CFTPDiskThread::Body()
             }
             if (!delFile && fileToClose->EndOfFile != CQuadWord(-1, -1))
             {
-                size.LoDWord = GetFileSize(fileToClose->File, &size.HiDWord);
+                size.LoDWord = SalGetFileSizeCompat(fileToClose->File, &size.HiDWord);
                 if (size.LoDWord != INVALID_FILE_SIZE || GetLastError() == NO_ERROR)
                 {
                     if (fileToClose->EndOfFile <= size)
                     {
                         CQuadWord curSeek = fileToClose->EndOfFile;
-                        curSeek.LoDWord = SetFilePointer(fileToClose->File, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
+                        curSeek.LoDWord = SalSetFilePointerCompat(fileToClose->File, curSeek.LoDWord, (LONG*)&curSeek.HiDWord, FILE_BEGIN);
                         if ((curSeek.LoDWord != INVALID_SET_FILE_POINTER || GetLastError() == NO_ERROR) &&
                             curSeek == fileToClose->EndOfFile)
                         {
-                            if (SetEndOfFile(fileToClose->File) == 0)
+                            if (gFileSystem->SetHandleEnd(fileToClose->File).success == 0)
                             {
                                 DWORD err = GetLastError();
                                 FTPGetErrorText(err, errorText);
@@ -2385,16 +2379,16 @@ CFTPDiskThread::Body()
                     TRACE_E("CFTPDiskThread::Body(): GetFileSize failed: " << errorText.c_str());
                 }
             }
-            HANDLES(CloseHandle(fileToClose->File));
+            gFileSystem->CloseFileHandle(fileToClose->File);
             if (delFile)
-                DeleteFileW(fileToClose->FileName.c_str());
+                gFileSystem->DeleteFile(fileToClose->FileName.c_str());
             delete fileToClose;
 
-            HANDLES(EnterCriticalSection(&DiskCritSect));
+            DiskCritSect.Enter();
             DoneFileCloseIndex++; // from -1 (none closed yet) go to zero, then increment by one
-            HANDLES(LeaveCriticalSection(&DiskCritSect));
+            DiskCritSect.Leave();
             if (FileClosedEvent != NULL)
-                PulseEvent(FileClosedEvent);
+                SalPulseEvent(FileClosedEvent);
         }
         else
         {
@@ -2479,7 +2473,7 @@ CFTPDiskThread::Body()
             }
 
             // determine whether the work needs to be cancelled
-            HANDLES(EnterCriticalSection(&DiskCritSect));
+            DiskCritSect.Enter();
             BOOL doCancel = FALSE;
             if (work != NULL && Work.Count > 0 && work == Work[0]) // the work being processed was not cancelled
             {
@@ -2503,7 +2497,7 @@ CFTPDiskThread::Body()
                     Work.ResetState();
             }
             WorkIsInProgress = FALSE;
-            HANDLES(LeaveCriticalSection(&DiskCritSect));
+            DiskCritSect.Leave();
 
             if (work != NULL)
             {
@@ -2514,7 +2508,7 @@ CFTPDiskThread::Body()
                 }
                 if (localWork.OpenedFile != NULL) // on cancel close the opened file handle
                 {
-                    HANDLES(CloseHandle(localWork.OpenedFile));
+                    gFileSystem->CloseFileHandle(localWork.OpenedFile);
                     localWork.OpenedFile = NULL;
                 }
                 if (localWork.DiskListing != NULL) // on cancel deallocate the allocated listing
@@ -2536,7 +2530,7 @@ CFTPDiskThread::Body()
                         {
                             std::wstring createdPath;
                             if (!BuildWideDiskChildPath(createdPath, localWork.Path, localWork.Name) ||
-                                !RemoveDirectoryW(createdPath.c_str()))
+                                !gFileSystem->RemoveDirectory(createdPath.c_str()).success)
                                 TRACE_E("CFTPDiskThread::Body(): cancelling disk operation: unable to remove directory");
                         }
                         break;
@@ -2550,7 +2544,7 @@ CFTPDiskThread::Body()
                         {
                             std::wstring createdPath;
                             if (!BuildWideDiskChildPath(createdPath, localWork.Path, localWork.Name) ||
-                                !DeleteFileW(createdPath.c_str())) // the created file cannot have the read-only attribute; otherwise it could not be opened for writing
+                                !gFileSystem->DeleteFile(createdPath.c_str()).success) // the created file cannot have the read-only attribute; otherwise it could not be opened for writing
                                 TRACE_E("CFTPDiskThread::Body(): cancelling disk operation: unable to remove file");
                         }
                         break;
@@ -2560,7 +2554,7 @@ CFTPDiskThread::Body()
                     {
                         if (workDone)
                         {
-                            if (!DeleteFileW(localWork.DirectFileName.c_str())) // the created file cannot have the read-only attribute
+                            if (!gFileSystem->DeleteFile(localWork.DirectFileName.c_str()).success) // the created file cannot have the read-only attribute
                                 TRACE_E("CFTPDiskThread::Body(): cancelling disk operation: unable to remove target file");
                         }
                         // break; // intentionally no break here!

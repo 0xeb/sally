@@ -57,5 +57,11 @@ sal_add_plugin(NAME zip
   NO_SHARED
 )
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/sfx_packages.cmake")
+if(WIN32 AND CMAKE_HOST_WIN32)
+  include("${CMAKE_CURRENT_SOURCE_DIR}/sfx_packages.cmake")
+elseif(WIN32)
+  # the self-extractor stubs are built with the installed x86 MSVC tools (vswhere), which only a Windows host has: a
+  # cross-build (clang-cl on Linux) makes the plugin without them
+  message(STATUS "zip: SFX packages need a Windows host's x86 MSVC tools; not built in this cross-build")
+endif()
 

@@ -1,0 +1,33 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnOLE2", "translated": true},
+    "IDS_LOWMEM": {"text": "الذاكرة غير كافية.", "translated": true},
+    "IDS_CANNOT_OPEN": {"text": "تعذر فتح الملف المركب %s.\n", "translated": true},
+    "IDS_MEMORY_ALLOCATOR": {"text": "تعذر الحصول على مخصص الذاكرة.\n", "translated": true},
+    "IDS_CANNOT_WRITE": {"text": "تعذرت الكتابة إلى الملف.\n", "translated": true},
+    "IDS_CANNOT_CREATE_FILE": {"text": "تعذر إنشاء الملف %s.\n", "translated": true},
+    "IDS_CANNOT_OPEN_STREAM": {"text": "تعذر فتح التدفق %s.\n", "translated": true},
+    "IDS_CANNOT_READ": {"text": "تعذرت القراءة من الملف.\n", "translated": true},
+    "IDS_UNKNOWN": {"text": "حدث خطأ غير معروف.", "translated": true},
+    "IDS_LIST": {"text": "تعذرت إضافة عنصر الأرشيف إلى قائمة الملفات.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "فك ضغط ملف مركب", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "جارٍ فك الضغط...", "translated": true},
+    "IDS_EXTRACTING": {"text": "فك الضغط: ", "translated": true},
+    "IDS_EXPIRE": {
+      "text": "عذرًا، انتهت صلاحية المكوّن الإضافي. يرجى زيارة موقعنا على الويب للحصول على إصدار أحدث.",
+      "translated": true
+    },
+    "IDS_ERROR": {"text": "خطأ", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "استعراض ملفات OLE المركبة واستخراج محتوياتها.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true}
+  }
+}

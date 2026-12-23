@@ -33,7 +33,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _MSC_VER
 #include <crtdbg.h>
+#endif
 
 #ifdef __GNUC__
 #define memcpy __builtin_memcpy
@@ -279,7 +281,7 @@ int LZXreset(struct LZXstate* pState)
 #define ENSURE_BITS(n) \
     while (bitsleft < (n)) \
     { \
-        bitbuf |= ((inpos[1] << 8) | inpos[0]) << (ULONG_BITS - 16 - bitsleft); \
+        bitbuf |= (((ULONG)inpos[1] << 8) | inpos[0]) << (ULONG_BITS - 16 - bitsleft); \
         bitsleft += 16; \
         inpos += 2; \
     }

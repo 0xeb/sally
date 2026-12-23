@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
+
 HWND FTPAttachItemRetryHint(HWND dialog)
 {
     for (int id : {IDC_SCRD_APPLYTOALL, IDC_SSCD_APPLYTOALL, IDC_SISE_APPLYTOALL})
@@ -16,13 +18,14 @@ HWND FTPAttachItemRetryHint(HWND dialog)
                                        dialog, NULL, DLLInstance, NULL);
         if (tooltip == NULL)
             return NULL;
+        std::wstring hint = SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_ITEMRETRYPOLICYHINT);
         TOOLINFOW tool = {};
         tool.cbSize = TTTOOLINFOW_V1_SIZE;
         tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
         tool.hwnd = dialog;
         tool.uId = reinterpret_cast<UINT_PTR>(checkbox);
-        tool.hinst = HLanguage;
-        tool.lpszText = MAKEINTRESOURCEW(IDS_ITEMRETRYPOLICYHINT);
+        tool.hinst = NULL;
+        tool.lpszText = const_cast<LPWSTR>(hint.c_str());
         if (!SendMessageW(tooltip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool)))
         {
             DestroyWindow(tooltip);
@@ -36,7 +39,6 @@ HWND FTPAttachItemRetryHint(HWND dialog)
     }
     return NULL;
 }
-
 static char* DupDialogString(const char* text)
 {
     if (text == NULL)
@@ -619,7 +621,7 @@ CSolveItemErrorDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (LOWORD(wParam) == IDOK) // dropdown menu on the Retry button
         {
             const auto menuID = ActionMenuResource();
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(menuID)); // we expose all commands in both variants ("join" would be missing in the situation when the directory exists + by default autorename is tried, which fails -> because of the error "already exists" looks like "cannot create")
+            HMENU main = SalLoadMenu(HLanguage, menuID); // we expose all commands in both variants ("join" would be missing in the situation when the directory exists + by default autorename is tried, which fails -> because of the error "already exists" looks like "cannot create")
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -781,7 +783,7 @@ CSolveItemErrUnkAttrDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         if (LOWORD(wParam) == IDOK) // dropdown menu on the Ignore button
         {
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(IDM_UNKATTRSERRIGNORE));
+            HMENU main = SalLoadMenu(HLanguage, IDM_UNKATTRSERRIGNORE);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -1190,7 +1192,7 @@ COperDlgListView::COperDlgListView() : CWindow(ooStatic)
     LastWidth = 0;
     ConsOrItems = FALSE;
     Scrolling = FALSE;
-    LastLButtonDownTime = GetTickCount() - 2000;
+    LastLButtonDownTime = SalGetTickCount() - 2000;
     LastLButtonDownLParam = -1;
 }
 
@@ -1257,13 +1259,13 @@ COperDlgListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (uMsg == WM_LBUTTONDOWN)
         {
             if (LastLButtonDownLParam == lParam &&                                       // mouse is in the same place
-                (int)(GetTickCount() - LastLButtonDownTime) < (int)GetDoubleClickTime()) // click within the limit for a double-click
+                (int)(SalGetTickCount() - LastLButtonDownTime) < (int)GetDoubleClickTime()) // click within the limit for a double-click
             {                                                                            // we generate WM_LBUTTONDBLCLK (needed on Vista)
                 uMsg = WM_LBUTTONDBLCLK;
-                LastLButtonDownTime = GetTickCount() - 2000; // so that one WM_LBUTTONDOWN is not enough for the next double-click
+                LastLButtonDownTime = SalGetTickCount() - 2000; // so that one WM_LBUTTONDOWN is not enough for the next double-click
                 break;
             }
-            LastLButtonDownTime = GetTickCount(); // remember the time of the first click
+            LastLButtonDownTime = SalGetTickCount(); // remember the time of the first click
             LastLButtonDownLParam = lParam;       // remember the location of the first click
         }
         if (HToolTip != NULL)
@@ -1444,7 +1446,6 @@ void COperDlgListView::HideToolTip(int onlyIfOnIndex)
 
 CGetDiskFreeSpaceThread::CGetDiskFreeSpaceThread(const std::wstring& path, HWND dialog) noexcept : CThread(L"GetDiskFreeSpaceThread")
 {
-    HANDLES(InitializeCriticalSection(&GetFreeSpaceCritSect));
     PathValid = FALSE;
     try
     {
@@ -1456,7 +1457,7 @@ CGetDiskFreeSpaceThread::CGetDiskFreeSpaceThread(const std::wstring& path, HWND 
     }
     FreeSpace.Set(-1, -1);
     Dialog = dialog;
-    WorkOrTerminate = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL)); // auto, non-signaled
+    WorkOrTerminate = SalCreateEvent(false, false); // auto, non-signaled
     if (WorkOrTerminate == NULL)
         TRACE_E("Unable to create event WorkOrTerminate!");
     TerminateThread = FALSE;
@@ -1464,25 +1465,24 @@ CGetDiskFreeSpaceThread::CGetDiskFreeSpaceThread(const std::wstring& path, HWND 
 
 CGetDiskFreeSpaceThread::~CGetDiskFreeSpaceThread()
 {
-    HANDLES(DeleteCriticalSection(&GetFreeSpaceCritSect));
     if (WorkOrTerminate != NULL)
-        HANDLES(CloseHandle(WorkOrTerminate));
+        SalCloseEvent(WorkOrTerminate);
 }
 
 void CGetDiskFreeSpaceThread::ScheduleTerminate()
 {
     CALL_STACK_MESSAGE1("CGetDiskFreeSpaceThread::Terminate()");
 
-    HANDLES(EnterCriticalSection(&GetFreeSpaceCritSect));
+    GetFreeSpaceCritSect.Enter();
     TerminateThread = TRUE;
-    HANDLES(LeaveCriticalSection(&GetFreeSpaceCritSect));
+    GetFreeSpaceCritSect.Leave();
 
-    SetEvent(WorkOrTerminate);
+    SalSetEvent(WorkOrTerminate);
 }
 
 void CGetDiskFreeSpaceThread::ScheduleGetDiskFreeSpace()
 {
-    SetEvent(WorkOrTerminate);
+    SalSetEvent(WorkOrTerminate);
 }
 
 CQuadWord
@@ -1490,9 +1490,9 @@ CGetDiskFreeSpaceThread::GetResult()
 {
     CALL_STACK_MESSAGE1("CGetDiskFreeSpaceThread::GetResult()");
 
-    HANDLES(EnterCriticalSection(&GetFreeSpaceCritSect));
+    GetFreeSpaceCritSect.Enter();
     CQuadWord res = FreeSpace;
-    HANDLES(LeaveCriticalSection(&GetFreeSpaceCritSect));
+    GetFreeSpaceCritSect.Leave();
 
     return res;
 }
@@ -1504,10 +1504,10 @@ CGetDiskFreeSpaceThread::Body()
 
     while (1)
     {
-        DWORD res = WaitForSingleObject(WorkOrTerminate, INFINITE);
+        DWORD res = SalWaitForSingleObject(WorkOrTerminate, INFINITE);
 
         // determine what we should do
-        HANDLES(EnterCriticalSection(&GetFreeSpaceCritSect));
+        GetFreeSpaceCritSect.Enter();
         std::wstring path;
         BOOL pathValid = FALSE;
         BOOL terminate = TerminateThread;
@@ -1519,7 +1519,7 @@ CGetDiskFreeSpaceThread::Body()
         catch (...)
         {
         }
-        HANDLES(LeaveCriticalSection(&GetFreeSpaceCritSect));
+        GetFreeSpaceCritSect.Leave();
         if (terminate)
             break; // we are done...
 
@@ -1527,17 +1527,17 @@ CGetDiskFreeSpaceThread::Body()
         freeSpace.Set(-1, -1);
         if (pathValid)
         {
-            DWORD ti = GetTickCount();
+            DWORD ti = SalGetTickCount();
             SalamanderGeneral->GetDiskFreeSpace(&freeSpace, path.c_str(), NULL);
-            if (GetTickCount() - ti > 10000)
+            if (SalGetTickCount() - ti > 10000)
                 freeSpace.Set(-1, -1); // discard results older than ten seconds (the situation is completely different anyway)
         }
 
-        HANDLES(EnterCriticalSection(&GetFreeSpaceCritSect));
+        GetFreeSpaceCritSect.Enter();
         FreeSpace = freeSpace;
         terminate = TerminateThread;
         HWND dialog = Dialog;
-        HANDLES(LeaveCriticalSection(&GetFreeSpaceCritSect));
+        GetFreeSpaceCritSect.Leave();
         if (terminate)
             break; // we are done...
         if (dialog != NULL)
@@ -1687,7 +1687,7 @@ CSolveItemErrorSimpleDlg::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (LOWORD(wParam) == IDOK) // dropdown menu on the Retry button
         {
             int menuID = IDM_DELETEERRORRETRY;
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(menuID));
+            HMENU main = SalLoadMenu(HLanguage, menuID);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -1808,7 +1808,7 @@ CSolveServerCmdErr::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             (DlgType == siscdtDeleteFile || DlgType == siscdtDeleteDir))
         {
             int menuID = IDM_DELETEERRORONSRVRETRY;
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(menuID));
+            HMENU main = SalLoadMenu(HLanguage, menuID);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);
@@ -1948,7 +1948,7 @@ CSolveServerCmdErr2::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         {
             int menuID = DlgType == siscdt2ResumeFile || DlgType == siscdt2UploadUnableToStore ? IDM_RESUMEERRORONRETRY : DlgType == siscdt2UploadTestIfFinished ? IDM_UPLTESTIFFINISHEDONRETRY
                                                                                                                                                                  : IDM_RESUMETESTFAILEDONRETRY;
-            HMENU main = LoadMenu(HLanguage, MAKEINTRESOURCE(menuID));
+            HMENU main = SalLoadMenu(HLanguage, menuID);
             if (main != NULL)
             {
                 HMENU subMenu = GetSubMenu(main, 0);

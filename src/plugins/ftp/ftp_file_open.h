@@ -5,8 +5,6 @@
 #include <string>
 #include <string_view>
 
-// Transport and presentation stay in main-thread adapters. The complete copy
-// must outlive asynchronous associations and Sally itself.
 class IFtpFileOpenHost
 {
 public:

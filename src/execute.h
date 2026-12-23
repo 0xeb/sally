@@ -9,6 +9,11 @@
 
 #include "common/unicode/WideTextRange.h"
 
+// the formats of a disk item's date and time cells (common/PaneColumnText.h): the user's locale and
+// time zone, the language's "invalid" text
+struct PaneCellFormats;
+PaneCellFormats FileDataInfoFormats();
+
 //******************************************************************************
 //
 // CComboboxEdit

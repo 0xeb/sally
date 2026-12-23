@@ -16,9 +16,6 @@ namespace sally::pack
 
 constexpr std::size_t kLegacyDosCommandLineLimit = 128;
 
-// External DOS archivers write listing names in the active OEM code page. Keep the
-// listing grammar byte-oriented, then cross into Sally's UTF-16 name/path contracts once,
-// after the parser has identified an exact byte span.
 inline bool DecodeOemListingText(const char* bytes, std::size_t length, std::wstring& wide)
 {
     if (bytes == nullptr)
@@ -32,10 +29,6 @@ inline bool DecodeOemListingText(const char* bytes, std::size_t length, std::wst
     return true;
 }
 
-// Returns masks from right to left while preserving the legacy pack-dialog grammar:
-// an odd semicolon run separates masks, an even run escapes to half as many literal
-// semicolons, and surrounding control/space characters are ignored. The caller owns
-// the mutable buffer; 'maskList' remains at its prefix or becomes null after the last mask.
 inline const wchar_t* NextMaskFromEnd(wchar_t*& maskList)
 {
     if (maskList == nullptr)
@@ -125,36 +118,14 @@ inline bool ShouldRejectLegacyCommandLine(bool supportsLongNames, std::size_t co
            commandLineLength >= kLegacyDosCommandLineLimit;
 }
 
-// How the file-list Sally writes for an external archiver must be encoded.
 enum class EListFileEncoding
 {
-    Oem,   // the default; what CharToOem has always produced
-    Ansi,  // CP_ACP, selected per packer by NeedANSIListFile
-    Utf8,  // the archiver was told to read the list as UTF-8
-    Utf16, // ...or as UTF-16LE
+    Oem,
+    Ansi,
+    Utf8,
+    Utf16,
 };
 
-// Reads the encoding out of the packer's own command line.
-//
-// This is deliberately NOT a separate setting. The list file is a protocol with the
-// archiver, and the archiver only reads it as UTF-8 because the command line told it to.
-// A checkbox next to the command line would be a second place to state the same fact, and
-// the two would drift - a user pasting a new command line would silently get a list file
-// in the wrong encoding, which is the failure this whole area already suffers from.
-// Deriving it means Sally cannot disagree with the tool it is driving.
-//
-// The grammar is RAR's -sc<charset><objects>, which Sally's own bundled RAR configuration
-// has always used: the shipped default carried -scol, meaning OEM for list files. So the
-// charset letter is read from the same switch that was already there. 'l' among the
-// objects is what makes the switch apply to list files at all; -scfg (UTF-8 for messages)
-// says nothing about them.
-//
-//   -scol  OEM list files      -scfl  UTF-8 list files
-//   -scal  ANSI list files     -scul  UTF-16 list files
-//
-// 'fallback' is returned when the command line says nothing, so the caller's existing
-// OEM/ANSI choice keeps deciding for every packer that has no such switch - which is all
-// of the DOS-era ones, none of which could read a Unicode list anyway.
 template <typename CharT>
 inline EListFileEncoding ListFileEncodingFromCommandLineImpl(const CharT* commandLine,
                                                              EListFileEncoding fallback)
@@ -164,8 +135,6 @@ inline EListFileEncoding ListFileEncodingFromCommandLineImpl(const CharT* comman
 
     for (const CharT* p = commandLine; *p != 0; ++p)
     {
-        // A switch, not a substring of a path: it must follow whitespace or a quote and
-        // start with '-' or '/'. "C:\-scfl\a.rar" must not be read as one.
         const bool atSwitchStart = (p == commandLine) || *(p - 1) == ' ' || *(p - 1) == '\t' ||
                                    *(p - 1) == '"';
         if (!atSwitchStart || (*p != '-' && *p != '/'))
@@ -178,7 +147,6 @@ inline EListFileEncoding ListFileEncodingFromCommandLineImpl(const CharT* comman
         if (charset == 0)
             continue;
 
-        // Objects run until the end of the switch. Require 'l' explicitly.
         bool appliesToListFiles = false;
         for (const CharT* o = p + 4; *o != 0 && *o != ' ' && *o != '\t' && *o != '"'; ++o)
         {
@@ -202,7 +170,7 @@ inline EListFileEncoding ListFileEncodingFromCommandLineImpl(const CharT* comman
         case 'o':
             return EListFileEncoding::Oem;
         default:
-            break; // an unknown charset letter is not a guess we should make
+            break;
         }
     }
     return fallback;
@@ -226,19 +194,11 @@ inline EListFileEncoding ListFileEncodingFromCommandLine(std::nullptr_t,
     return fallback;
 }
 
-// Whether an entry written in 'encoding' can carry any name at all, or only names the
-// system code page happens to spell. The single-byte encodings cannot, which is why the
-// narrowing guard still applies to them.
 inline bool ListFileEncodingIsUnicode(EListFileEncoding encoding)
 {
     return encoding == EListFileEncoding::Utf8 || encoding == EListFileEncoding::Utf16;
 }
 
-// The byte order mark a Unicode list file opens with. Empty for the single-byte
-// encodings, which have none and must keep their existing byte-for-byte output.
-//
-// RAR identifies a UTF-16 list by its BOM and writes one itself. UTF-8 does not strictly
-// need one, but a list that states what it is cannot be misread by a tool that guesses.
 inline std::string ListFileBom(EListFileEncoding encoding)
 {
     if (encoding == EListFileEncoding::Utf16)
@@ -248,16 +208,6 @@ inline std::string ListFileBom(EListFileEncoding encoding)
     return std::string();
 }
 
-// Encodes one entry, terminator included, for a Unicode list file.
-//
-// Returns the exact bytes to write. Kept pure and separate from the file handle because
-// this is the step the whole wide path exists to reach - 'nameW' has never been through
-// the code page, so a name CP_ACP cannot spell survives here intact rather than arriving
-// as the question marks the single-byte branches have to refuse.
-//
-// CRLF, not LF: these lists are read by DOS-descended archivers, and the file is opened
-// in binary mode precisely so that nothing rewrites a 0x0A that is half of a UTF-16 code
-// unit rather than a line ending.
 inline std::string EncodeListFileEntry(EListFileEncoding encoding, const std::wstring& nameW)
 {
     if (encoding == EListFileEncoding::Utf16)
@@ -273,10 +223,6 @@ inline std::string EncodeListFileEntry(EListFileEncoding encoding, const std::ws
     return utf8;
 }
 
-// Encodes an entry for the complete list-file protocol. UTF-16 is byte-preserving,
-// while UTF-8 refuses malformed UTF-16. The OEM/ANSI branches refuse whenever the
-// selected code page cannot represent the name exactly; emitting a replacement '?'
-// would turn the intended archive name into a wildcard.
 inline bool TryEncodeListFileEntry(EListFileEncoding encoding, const std::wstring& nameW,
                                    std::string& bytes)
 {
@@ -290,7 +236,7 @@ inline bool TryEncodeListFileEntry(EListFileEncoding encoding, const std::wstrin
 
     const UINT codePage = encoding == EListFileEncoding::Utf8
                               ? CP_UTF8
-                              : (encoding == EListFileEncoding::Ansi ? ::GetACP() : ::GetOEMCP());
+                              : (encoding == EListFileEncoding::Ansi ? SalGetACP() : SalGetOEMCP());
     if (!Win32EncodeTextExact(codePage, nameW, encoded))
         return false;
 
@@ -299,4 +245,4 @@ inline bool TryEncodeListFileEntry(EListFileEncoding encoding, const std::wstrin
     return true;
 }
 
-} // namespace sally::pack
+}

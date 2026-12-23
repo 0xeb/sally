@@ -23,6 +23,7 @@
 #define GET_KEYSTATE_LPARAM(lParam) GET_FLAGS_LPARAM(lParam)
 
 #include "Utils.CZLocalizer.h"
+#include "common/SalLanguageUi.h"
 
 #include "../command_actions.h"
 #include <map>
@@ -67,20 +68,20 @@ public:
         this->_diskMapView->SetConnector(this);
         this->_directoryLine->SetConnector(this);
     }
-    BOOL DM_ZoomOut(int level)
+    BOOL DM_ZoomOut(int level) override
     {
         ActionStateChanged();
         return this->_diskMapView->ZoomOut(level);
     }
-    BOOL DL_SetSubPath(CZString const* path)
+    BOOL DL_SetSubPath(CZString const* path) override
     {
         return this->_directoryLine->SetSubPath(path);
     }
-    BOOL DL_SetDiskSize(INT64 size)
+    BOOL DL_SetDiskSize(INT64 size) override
     {
         return this->_directoryLine->SetDiskSize(size);
     }
-    CZDirectory* DM_GetViewDirectory(int parentlevel)
+    CZDirectory* DM_GetViewDirectory(int parentlevel) override
     {
         return this->_diskMapView->GetViewDirectory(parentlevel);
     }
@@ -89,7 +90,7 @@ public:
     {
         this->_salamander = salamander;
     }
-    CSalamanderCallbackAbstract* GetSalamander() { return this->_salamander; }
+    CSalamanderCallbackAbstract* GetSalamander() override { return this->_salamander; }
 #endif
 };
 
@@ -121,7 +122,7 @@ protected:
         {
             HMENU Value;
             ~MenuOwner() { if (Value) DestroyMenu(Value); }
-        } menu{LoadMenuW(CWindow::s_hResInstance, MAKEINTRESOURCEW(IDC_ZAREVAKDISKMAP))};
+        } menu{SalLoadMenu(CWindow::s_hResInstance, IDC_ZAREVAKDISKMAP)};
         const auto window = MyCreateWindow(
             isTopmost ? WS_EX_TOPMOST : 0,
             szMainWindowWindowClass,
@@ -609,7 +610,7 @@ public:
 
     static BOOL RegisterClass()
     {
-        static ATOM a = NULL;
+        static ATOM a = 0;
         if (!a)
         {
             WNDCLASSEXW wcex;
@@ -629,7 +630,7 @@ public:
             wcex.hIconSm = (HICON)LoadImageW(CWindow::s_hInstance, MAKEINTRESOURCEW(IDI_ZAREVAKDISKMAP), IMAGE_ICON, 16, 16, LR_CREATEDIBSECTION);
             a = ::RegisterClassExW(&wcex);
         }
-        BOOL ret = (a != NULL);
+        BOOL ret = (a != 0);
         ret &= CDiskMapView::RegisterClass();
         ret &= CDirectoryLine::RegisterClass();
         ret &= CLogWindow::RegisterClass();

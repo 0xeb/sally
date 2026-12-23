@@ -229,10 +229,10 @@ void CCfgPagePackers::StoreControls()
             needANSIListFile = (IsDlgButtonChecked(HWindow, IDC_P1_ANSI) == BST_CHECKED);
         }
         const std::wstring title = Config->GetPackerTitle(index);
-        Config->SetPacker(index, type, title.c_str(), ext.c_str(), FALSE,
-                          suplong, supmove,
-                          execcopy.c_str(), argscopy.c_str(),
-                          execmove.c_str(), argsmove.c_str(), needANSIListFile);
+        Config->StorePacker(index, type, title.c_str(), ext.c_str(), FALSE,
+                            suplong, supmove,
+                            execcopy.c_str(), argscopy.c_str(),
+                            execmove.c_str(), argsmove.c_str(), needANSIListFile);
     }
 }
 
@@ -376,8 +376,8 @@ CCfgPagePackers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE);
                             return TRUE;
                         }
-                        Config->SetPacker(index, CUSTOMPACKER_EXTERNAL, dispInfo->Text->c_str(), L"",
-                                          FALSE, TRUE, TRUE, L"", L"", L"", L"", FALSE);
+                        Config->StorePacker(index, CUSTOMPACKER_EXTERNAL, dispInfo->Text->c_str(), L"",
+                                            FALSE, TRUE, TRUE, L"", L"", L"", L"", FALSE);
                         EditLB->SetItemData();
                     }
                     else
@@ -635,9 +635,9 @@ void CCfgPageUnpackers::StoreControls()
             needANSI = (IsDlgButtonChecked(HWindow, IDC_P2_ANSI) == BST_CHECKED);
         }
         const std::wstring title = Config->GetUnpackerTitle(index);
-        Config->SetUnpacker(index, type, title.c_str(), ext.c_str(), FALSE,
-                            suplong,
-                            execcopy.c_str(), argscopy.c_str(), needANSI);
+        Config->StoreUnpacker(index, type, title.c_str(), ext.c_str(), FALSE,
+                              suplong,
+                              execcopy.c_str(), argscopy.c_str(), needANSI);
     }
 }
 
@@ -760,8 +760,8 @@ CCfgPageUnpackers::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
                             SetWindowLongPtr(HWindow, DWLP_MSGRESULT, TRUE);
                             return TRUE;
                         }
-                        Config->SetUnpacker(index, CUSTOMUNPACKER_EXTERNAL, dispInfo->Text->c_str(), L"",
-                                            FALSE, TRUE, L"", L"", FALSE);
+                        Config->StoreUnpacker(index, CUSTOMUNPACKER_EXTERNAL, dispInfo->Text->c_str(), L"",
+                                              FALSE, TRUE, L"", L"", FALSE);
                         EditLB->SetItemData();
                     }
                     else

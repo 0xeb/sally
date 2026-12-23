@@ -1,0 +1,2575 @@
+{
+  "format": "sally-lang/1",
+  "module": "ftp",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_FTPPLUGINTITLE": {"text": "عميل FTP", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "رقم غير صالح.", "translated": true},
+    "IDS_PLUGINNAME": {"text": "عميل FTP", "translated": true},
+    "IDS_PLUGINDESCR": {"text": "نقل الملفات والمجلدات عبر FTP.", "translated": true},
+    "IDS_ABOUTPLUGINTITLE": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_FTPERRORTITLE": {"text": "خطأ FTP", "translated": true},
+    "IDS_TOOLONGPATH": {"text": "تعذر إنهاء العملية لأن المسار طويل جدًا.", "translated": true},
+    "IDS_HOSTNAMEMISSING": {"text": "اسم المضيف مفقود في المسار المحدد.", "translated": true},
+    "IDS_INVALIDPORT": {"text": "المنفذ في المسار المحدد ليس رقمًا أو ليس ضمن النطاق من 1 إلى 65535.", "translated": true},
+    "IDS_CONFIGTITLE": {"text": "تكوين FTP", "translated": true},
+    "IDS_INCORRECTSYNTAX": {"text": "قناع الملفات غير صحيح نحويًا.", "translated": true},
+    "IDS_MUSTBEPOSITIVE": {"text": "يجب أن يكون الرقم موجبًا.", "translated": true},
+    "IDS_MUSTBEGRTHANZERO": {"text": "يجب أن يكون الرقم أكبر من صفر.", "translated": true},
+    "IDS_KAEVERYGRTHSTOP": {"text": "لا يجوز أن يكون وقت الإيقاف أقصر من فترة الإرسال (للسماح بإرسال واحد على الأقل).", "translated": true},
+    "IDS_KAEVERYTOOBIG": {"text": "لا يجوز أن تزيد فترة الإرسال على 10000 ثانية.", "translated": true},
+    "IDS_KASTOPTOOBIG": {"text": "لا يجوز أن يزيد وقت الإيقاف على 10000 دقيقة.", "translated": true},
+    "IDS_KEEPALIVECMDNOOP": {"text": "NOOP (بدون نقل بيانات)", "translated": true},
+    "IDS_KEEPALIVECMDPWD": {"text": "PWD (بدون نقل بيانات)", "translated": true},
+    "IDS_KEEPALIVECMDNLST": {"text": "NLST (مع نقل بيانات)", "translated": true},
+    "IDS_KEEPALIVECMDLIST": {"text": "LIST (مع نقل بيانات)", "translated": true},
+    "IDS_CONNECTFTPSERVER": {"text": "الاتصال بخادم FTP(&C)...", "translated": true},
+    "IDS_DISCONNECT": {"text": "قطع الاتصال(&D)...\tF12", "translated": true},
+    "IDS_ADDBOOKMARK": {"text": "إضافة إشارة مرجعية(&A)...", "translated": true},
+    "IDS_SHOWLOGS": {"text": "إظهار السجلات(&L)...", "translated": true},
+    "IDS_SENDFTPCOMMAND": {"text": "إرسال أمر FTP(&S)...", "translated": true},
+    "IDS_ORGBOOKMARKSCMD": {"text": "تنظيم الإشارات المرجعية(&O)...", "translated": true},
+    "IDS_SHOWRAWLISTING": {"text": "إظهار القائمة الأولية(&H)...", "translated": true},
+    "IDS_REFRESHPATH": {"text": "تحديث(&R)", "translated": true},
+    "IDS_LISTHIDDENFILES": {"text": "سرد الملفات والمجلدات المخفية (Unix)(&I)", "translated": true},
+    "IDS_SHOWCERT": {"text": "إظهار الشهادة(&W)...", "translated": true},
+    "IDS_QUICKCONNECT": {"text": "اتصال سريع", "translated": true},
+    "IDS_ADVSTRNONE": {"text": "لا توجد خيارات متقدمة", "translated": true},
+    "IDS_ADVSTRTARGETPATH": {"text": "المسار الهدف: %s", "translated": true},
+    "IDS_ADVSTRSERVERTYPE": {"text": "نوع الخادم: %s", "translated": true},
+    "IDS_ADVSTRPORT": {"text": "المنفذ: %d", "translated": true},
+    "IDS_ADVSTRSERVERPASVYES": {"text": "الوضع الخامل", "translated": true},
+    "IDS_ADVSTRSERVERPASVNO": {"text": "بدون الوضع الخامل", "translated": true},
+    "IDS_ADVSTRKEEPALIVEYES": {"text": "إبقاء الاتصال نشطًا بطريقة خاصة", "translated": true},
+    "IDS_ADVSTRKEEPALIVENO": {"text": "عدم إبقاء الاتصال نشطًا", "translated": true},
+    "IDS_ADVSTRMAXCONCURCON": {"text": "الحد الأقصى للاتصالات: %d", "translated": true},
+    "IDS_ADVSTRUNLIMITEDCON": {"text": "اتصالات غير محدودة", "translated": true},
+    "IDS_ADVSTRSPEEDLIM": {"text": "حد السرعة: %g كيلوبايت/ث", "translated": true},
+    "IDS_ADVSTRUNLIMITEDSPEED": {"text": "سرعة غير محدودة", "translated": true},
+    "IDS_ADVSTRTRMODBINARY": {"text": "وضع النقل: ثنائي", "translated": true},
+    "IDS_ADVSTRTRMODASCII": {"text": "وضع النقل: ASCII", "translated": true},
+    "IDS_ADVSTRTRMODAUTO": {"text": "وضع النقل: تلقائي", "translated": true},
+    "IDS_ADVSTRUSECACHEYES": {"text": "استخدام ذاكرة التخزين المؤقت", "translated": true},
+    "IDS_ADVSTRUSECACHENO": {"text": "عدم استخدام ذاكرة التخزين المؤقت", "translated": true},
+    "IDS_ADVSTRINITFTPCMDS": {"text": "الأوامر الأولية: %s", "translated": true},
+    "IDS_ADVSTRLISTCOMMAND": {"text": "أمر السرد: %s", "translated": true},
+    "IDS_ADVSTRPROXYSRV": {"text": "الوكيل: %s", "translated": true},
+    "IDS_ADVSTRPROXYNOTUSED": {"text": "غير مستخدم", "translated": true},
+    "IDS_ADVSTRSSLCONTRONLY": {"text": "التشفير", "translated": true},
+    "IDS_ADVSTRSSLCONTRDATA": {"text": "تشفير كامل", "translated": true},
+    "IDS_ADVSTRMODEZ": {"text": "MODE Z", "translated": true},
+    "IDS_ADVSTRNOMODEZ": {"text": "بدون MODE Z", "translated": true},
+    "IDS_SRVTYPEAUTODETECT": {"text": "اكتشاف تلقائي", "translated": true},
+    "IDS_TRANSFMODEDEFAULT": {"text": "افتراضي (راجع التكوين/الإعدادات الافتراضية)", "translated": true},
+    "IDS_TRANSFMODEBINARY": {"text": "ثنائي (بدون تغييرات أثناء النقل)", "translated": true},
+    "IDS_TRANSFMODEASCII": {"text": "ASCII (تحويل إلى نهايات الأسطر الافتراضية)", "translated": true},
+    "IDS_TRANSFMODEAUTO": {"text": "تلقائي (راجع أقنعة ASCII في التكوين/الإعدادات الافتراضية)", "translated": true},
+    "IDS_SELECTTARGETDIR": {"text": "حدد المجلد للوحة الهدف.", "translated": true},
+    "IDS_RENAMESRVTO": {"text": "إعادة تسمية «%s» إلى", "translated": true},
+    "IDS_COPYDATAFROM": {"text": "نسخ البيانات من الإشارة المرجعية «%s»(&C)", "translated": true},
+    "IDS_MAYNOTBEEMPTY": {"text": "لا يُسمح بقيمة فارغة هنا.", "translated": true},
+    "IDS_REMOVECONFIRM": {"text": "هل تريد بالتأكيد إزالة الإشارة المرجعية «%s»؟", "translated": true},
+    "IDS_HOSTMAYNOTBEEMPTY": {"text": "الرجاء إدخال عنوان خادم FTP (الاسم أو IP أو URL) قبل محاولة الاتصال.", "translated": true},
+    "IDS_ORGANIZEBOOKMARKS": {"text": "تنظيم الإشارات المرجعية", "translated": true},
+    "IDS_CLOSECONINPANEL": {
+      "text": "أنت تغادر خادم FTP في اللوحة. هل تريد قطع الاتصال أم الإبقاء على الاتصال بهذا الخادم؟\n\nإذا اخترت \"إبقاء\"، يمكنك الوصول إلى هذا الاتصال لاحقًا من قائمة تغيير محرك الأقراص.",
+      "translated": true
+    },
+    "IDS_ALWAYSNOTCLOSE": {
+      "text": "اختيار \"إبقاء\" دائمًا(&A)\tكيفية التراجع\tيمكنك تغيير هذا الخيار لاحقًا في صفحة التأكيدات في تكوين FTP",
+      "translated": true
+    },
+    "IDS_DISCONNECTBUTTON": {"text": "قطع الاتصال(&D)", "translated": true},
+    "IDS_KEEPCONBUTTON": {"text": "إبقاء(&K)", "translated": true},
+    "IDS_ADDBOOKMARKTITLE": {"text": "إضافة إشارة مرجعية", "translated": true},
+    "IDS_ADDBOOKMARKTEXT": {"text": "اسم الإشارة المرجعية الجديدة:", "translated": true},
+    "IDS_WINSOCKETSERROR": {"text": "تعذرت تهيئة مكتبة Windows Sockets.\n\nالخطأ: %s", "translated": true},
+    "IDS_WANTDISCONNECT": {"text": "هل تريد قطع الاتصال بخادم FTP؟", "translated": true},
+    "IDS_ALWAYSCLOSE": {
+      "text": "إغلاق الاتصال دون سؤال في المرة القادمة(&C)\tكيفية التراجع\tيمكنك تغيير هذا الخيار لاحقًا في صفحة التأكيدات في تكوين FTP",
+      "translated": true
+    },
+    "IDS_GETTINGIPOFSERVER": {"text": "جارٍ الحصول على عنوان IP للخادم «%s»، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_OPENINGCONTOSERVER": {"text": "جارٍ فتح اتصال بخادم FTP «%s» (IP: %s، المنفذ: %d)،\nاضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_WAITINGTORETRY": {"text": "تعذر الاتصال بالخادم «%s» (IP: %s، المنفذ: %d).\nالخطأ: %s", "translated": true},
+    "IDS_WAITINGTORETRY2": {"text": "تعذر الاتصال بالخادم «%s» (المنفذ: %d).\nالخطأ: %s", "translated": true},
+    "IDS_WAITINGTORETRYSUF": {
+      "text": "%s\n\nانتظار %d ثانية لإعادة الاتصال (المحاولة رقم %d من %d)، اضغط مفتاح ESC للإلغاء...",
+      "translated": true
+    },
+    "IDS_WAITINGFORLOGIN": {"text": "جارٍ انتظار مطالبة تسجيل الدخول، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_SENDINGLOGINCMD": {"text": "جارٍ إرسال الأمر «%s»، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_CLOSINGCONNECTION": {"text": "جارٍ إغلاق الاتصال بـ «%s»، اضغط مفتاح ESC لإنهائه فورًا...", "translated": true},
+    "IDS_SENDINGCOMMAND": {"text": "جارٍ إرسال الأمر «%s»، اضغط مفتاح ESC لإيقافه...", "translated": true},
+    "IDS_ABORTINGCOMMAND": {"text": "جارٍ إيقاف أمر FTP، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_OPENINGCONTOSERVER2": {"text": "جارٍ فتح اتصال بخادم FTP «%s» (المنفذ: %d)،\nاضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_PREPARINGACTDATACON": {"text": "جارٍ تحضير اتصال بيانات نشط، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_GETIPESC": {"text": "هل تريد إلغاء الحصول على عنوان IP للخادم؟", "translated": true},
+    "IDS_GETIPTIMEOUT": {"text": "انتهت مهلة الحصول على عنوان IP للخادم.", "translated": true},
+    "IDS_OPENCONESC": {"text": "هل تريد إلغاء فتح الاتصال بالخادم؟", "translated": true},
+    "IDS_OPENCONTIMEOUT": {"text": "انتهت مهلة فتح الاتصال بخادم FTP.", "translated": true},
+    "IDS_WAITFORLOGESC": {"text": "هل تريد إلغاء انتظار مطالبة تسجيل الدخول؟", "translated": true},
+    "IDS_WAITFORLOGTIMEOUT": {"text": "انتهت مهلة انتظار مطالبة تسجيل الدخول.", "translated": true},
+    "IDS_CLOSECONESC": {"text": "هل تريد إنهاء الاتصال فورًا؟", "translated": true},
+    "IDS_LOGMSGACTIONCANCELED": {"text": "ألغى المستخدم العملية.\r\n", "translated": true},
+    "IDS_LOGMSGDISCONTIMEOUT": {"text": "انتهت مهلة قطع الاتصال بالخادم. تم إنهاء الاتصال.\r\n", "translated": true},
+    "IDS_SENDCOMMANDESC": {"text": "هل تريد إيقاف أمر FTP؟", "translated": true},
+    "IDS_SENDCOMMANDESC2": {"text": "هل تريد إلغاء أمر FTP؟ سيتم إنهاء الاتصال بخادم FTP.", "translated": true},
+    "IDS_ABORTCOMMANDESC": {"text": "هل تريد إلغاء إيقاف أمر FTP؟ سيتم إنهاء الاتصال بخادم FTP.", "translated": true},
+    "IDS_SNDORABORCMDTIMEOUT": {"text": "انتهت مهلة إرسال أمر FTP أو إيقافه.", "translated": true},
+    "IDS_LISTCMDTIMEOUT": {
+      "text": "انتهت مهلة إرسال أمر السرد أو إيقافه. ملاحظة: إذا لم يبدأ نقل البيانات، فحاول\nتغيير وضع النقل (راجع مربع الحوار \"الاتصال بخادم FTP\" > متقدم > استخدام وضع النقل الخامل)",
+      "translated": true
+    },
+    "IDS_LOGMSGFATALERROR": {"text": "خطأ فادح في الاتصال مع الخادم. تم إنهاء الاتصال.\r\n", "translated": true},
+    "IDS_LOGMSGFATALERROR2": {"text": "حدث خطأ فادح. تم إنهاء الاتصال.\r\n", "translated": true},
+    "IDS_WAITRETRESC": {
+      "text": "اضغط الزر \"إيقاف\" للتخلي عن جميع محاولات تسجيل الدخول التالية. اضغط الزر \"إعادة المحاولة\" لتخطي الانتظار قبل محاولة تسجيل الدخول التالية. اضغط الزر \"انتظار\" لمتابعة الانتظار قبل محاولة تسجيل الدخول التالية.",
+      "translated": true
+    },
+    "IDS_WAITRETRESCABORTBTN": {"text": "إيقاف(&A)", "translated": true},
+    "IDS_WAITRETRESCRETRYBTN": {"text": "إعادة المحاولة(&R)", "translated": true},
+    "IDS_WAITRETRESCWAITBTN": {"text": "انتظار(&W)", "translated": true},
+    "IDS_OPENPROXYSRVCONTIMEOUT": {"text": "انتهت مهلة فتح الاتصال بالخادم الوكيل.", "translated": true},
+    "IDS_PREPACTDATACONESC": {"text": "هل تريد إلغاء تحضير اتصال البيانات النشط؟ سيتم إنهاء الاتصال بخادم FTP.", "translated": true},
+    "IDS_PREPACTDATACONTIMEOUT": {"text": "انتهت مهلة تحضير اتصال البيانات النشط.", "translated": true},
+    "IDS_UNKNOWNERROR": {"text": "خطأ غير معروف (ربما عدم كفاية موارد النظام).", "translated": true},
+    "IDS_GETIPERROR": {"text": "تعذر الحصول على عنوان IP للخادم «%s».\n\nالخطأ: %%s", "translated": true},
+    "IDS_OPENCONERROR": {"text": "تعذر فتح الاتصال بالخادم «%s» (IP: %s، المنفذ: %d).\n\nالخطأ: %%s", "translated": true},
+    "IDS_CONNECTIONLOSTERROR": {"text": "انقطع الاتصال بالخادم بشكل غير متوقع.", "translated": true},
+    "IDS_NOTFTPSERVERERROR": {
+      "text": "فشل الاتصال بالخادم. على الأرجح أنه ليس خادم FTP ولا خادم FTP وكيلًا.\n\nرد الخادم: %s",
+      "translated": true
+    },
+    "IDS_SENDCOMMANDERROR": {"text": "تعذر إرسال الأمر إلى الخادم.\n\nالخطأ: %s", "translated": true},
+    "IDS_LOGINERROR": {"text": "تعذر تسجيل الدخول إلى خادم FTP أو خادم FTP الوكيل.\n\nالخطأ: %s", "translated": true},
+    "IDS_ABORTCOMMANDERROR": {"text": "تعذر إيقاف الأمر.\n\nالخطأ: %s", "translated": true},
+    "IDS_GETCURWORKPATHERROR": {"text": "تعذر الحصول على مسار العمل الحالي على خادم FTP.\n\nرد الخادم: %s", "translated": true},
+    "IDS_CHANGEWORKPATHERROR": {"text": "تعذر تغيير المسار على خادم FTP.\n\nالمسار: %s\nرد الخادم: %s", "translated": true},
+    "IDS_CREATEDIRERROR": {"text": "تعذر إنشاء المجلد على خادم FTP.\n\nالمجلد: %s\nرد الخادم: %s", "translated": true},
+    "IDS_QUICKRENAMEERROR": {
+      "text": "تعذرت إعادة تسمية الملف أو المجلد على خادم FTP.\n\nالاسم: %s\nإعادة التسمية إلى: %s\nرد الخادم: %s",
+      "translated": true
+    },
+    "IDS_QUICKRENAMEFILEERR": {"text": "تعذرت إعادة تسمية الملف على خادم FTP.\n\nالاسم: %s\nإعادة التسمية إلى: %s\n", "translated": true},
+    "IDS_QUICKRENAMEFILEERRSUF1": {"text": "خطأ: الملف المصدر مؤمّن بواسطة عملية أخرى.", "translated": true},
+    "IDS_QUICKRENAMEFILEERRSUF2": {"text": "خطأ: الملف الهدف مؤمّن بواسطة عملية أخرى.", "translated": true},
+    "IDS_ERRINPROXYSCRIPT": {"text": "حدث خطأ أثناء معالجة البرنامج النصي للخادم الوكيل.\n\nالخطأ: %s", "translated": true},
+    "IDS_PROXYSRVADREMPTY": {"text": "عنوان الخادم الوكيل فارغ.", "translated": true},
+    "IDS_PROXYOPENCONERROR": {"text": "الخادم الوكيل غير قادر على فتح اتصال بخادم FTP «%s» (المنفذ: %d).\n\nالخطأ: %%s", "translated": true},
+    "IDS_PROXYSENDREQERROR": {"text": "تعذر إرسال الطلب إلى الخادم الوكيل.\n\nالخطأ: %%s", "translated": true},
+    "IDS_PROXYRECVREPERROR": {"text": "تعذر تلقي الرد من الخادم الوكيل.\n\nالخطأ: %%s", "translated": true},
+    "IDS_PROXYUNEXPECTEDREPLY": {"text": "تم تلقي رد غير متوقع من الخادم الوكيل. ربما حددت نوعًا غير صحيح للخادم الوكيل.", "translated": true},
+    "IDS_ENTERPASSTITLE": {"text": "إدخال كلمة المرور", "translated": true},
+    "IDS_ENTERPASSTEXT": {"text": "كلمة المرور(&P):", "translated": true},
+    "IDS_ENTERACCTTITLE": {"text": "إدخال الحساب", "translated": true},
+    "IDS_ENTERACCTTEXT": {"text": "الحساب(&A):", "translated": true},
+    "IDS_CONNECTINGTOAS1": {"text": "جارٍ الاتصال بـ «%s».", "translated": true},
+    "IDS_CONNECTINGTOAS2": {"text": "جارٍ الاتصال بـ «%s» باسم «%s».", "translated": true},
+    "IDS_HIDDENPASSWORD": {"text": "مخفية", "translated": true},
+    "IDS_LCONLOSTFORMATERROR": {"text": "انقطع الاتصال بخادم FTP في اللوحة اليسرى.\n\nالخطأ: %s", "translated": true},
+    "IDS_RCONLOSTFORMATERROR": {"text": "انقطع الاتصال بخادم FTP في اللوحة اليمنى.\n\nالخطأ: %s", "translated": true},
+    "IDS_DCONLOSTFORMATERROR": {"text": "انقطع الاتصال بخادم FTP.\n\nالخطأ: %s", "translated": true},
+    "IDS_NONEREPLY": {"text": "(لا شيء)", "translated": true},
+    "IDS_WARNWHENCONLOST": {
+      "text": "عدم إظهار هذه الرسالة في المرة القادمة(&D)\tكيفية التراجع\tيمكنك تغيير هذا الخيار لاحقًا في صفحة التأكيدات في تكوين FTP",
+      "translated": true
+    },
+    "IDS_LOGHEADER": {"text": "جارٍ الاتصال بـ «%s» (%s) على المنفذ %d.\r\nمعرّف السجل الفريد %d، الوقت %s.\r\n\r\n", "translated": true},
+    "IDS_RECONLOGHEADER": {
+      "text": "\r\n-----\r\n\r\nجارٍ إعادة الاتصال بـ «%s» (%s) على المنفذ %d (المحاولة رقم %d).\r\nالوقت %s.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_PRXSRVLOGHEADER": {
+      "text": "عنوان خادم FTP: %s، المنفذ: %d، المستخدم: %s\r\nاسم الخادم الوكيل: %s، النوع: %s\r\nعنوان الخادم الوكيل: %s، المنفذ: %d، المستخدم: %s\r\nجارٍ الاتصال بـ «%s» (%s) على المنفذ %d.\r\nمعرّف السجل الفريد %d، الوقت %s.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_PRXSRVRECONLOGHEADER": {
+      "text": "\r\n-----\r\n\r\nعنوان خادم FTP: %s، المنفذ: %d، المستخدم: %s\r\nاسم الخادم الوكيل: %s، النوع: %s\r\nعنوان الخادم الوكيل: %s، المنفذ: %d، المستخدم: %s\r\nجارٍ إعادة الاتصال بـ «%s» (%s) على المنفذ %d (المحاولة رقم %d).\r\nالوقت %s.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_NOLOGS": {"text": "لا توجد سجلات لعرضها.", "translated": true},
+    "IDS_FTPINLEFTPANEL": {"text": "اللوحة اليسرى", "translated": true},
+    "IDS_FTPINRIGHTPANEL": {"text": "اللوحة اليمنى", "translated": true},
+    "IDS_FTPNOTINPANEL": {"text": "ليس في لوحة", "translated": true},
+    "IDS_FTPOPERATION": {"text": "مستخدم لعملية", "translated": true},
+    "IDS_FTPDISCONNECTED": {"text": "غير متصل", "translated": true},
+    "IDS_OPERSTOPPED": {"text": "متوقف", "translated": true},
+    "IDS_FTPINACTIVE": {"text": "الاتصال غير نشط", "translated": true},
+    "IDS_FSHAVENOLOG": {
+      "text": "لا يوجد سجل لهذا الاتصال بخادم FTP. على الأرجح بدأ الاتصال والتسجيل معطّل (راجع صفحة السجلات في تكوين FTP).",
+      "translated": true
+    },
+    "IDS_CLEARLOGQUESTION": {"text": "هل تريد بالتأكيد مسح السجل «%s»؟", "translated": true},
+    "IDS_REMOVELOGQUESTION": {"text": "هل تريد بالتأكيد إزالة السجل «%s»؟", "translated": true},
+    "IDS_REMOVEALLLOGSQUESTION": {"text": "هل تريد إزالة السجلات التي لم تعد مرتبطة باتصال أو بمهمة؟ ستبقى السجلات قيد الاستخدام.", "translated": true},
+    "IDS_TEXTCOPIEDTOCLIPBOARD": {"text": "تم نسخ النص إلى الحافظة بنجاح.", "translated": true},
+    "IDS_COPYTOCLIPBOARDERROR": {"text": "تعذر نسخ النص إلى الحافظة.", "translated": true},
+    "IDS_SAVELOGFILTER": {"text": "ملفات السجل (*.log)|*.log|كل الملفات (*.*)|*.*|", "translated": true},
+    "IDS_SAVEASTITLE": {"text": "حفظ السجل باسم", "translated": true},
+    "IDS_SAVEALLASTITLE": {"text": "حفظ جميع السجلات باسم", "translated": true},
+    "IDS_SAVELOGERROR": {"text": "تعذر حفظ السجل في ملف.\n\nالخطأ: %s", "translated": true},
+    "IDS_CMDMAYNOTBEEMPTY": {"text": "لا يُسمح بأمر فارغ.", "translated": true},
+    "IDS_SECRETFTPCOMMAND": {"text": "(أمر سري)", "translated": true},
+    "IDS_SERVERREPLYTITLE": {"text": "رد خادم FTP على «%s»", "translated": true},
+    "IDS_RECONNECTTOSRV": {"text": "الاتصال بخادم FTP مغلق. هل تريد إعادة الاتصال بخادم FTP؟", "translated": true},
+    "IDS_ALWAYSRECONNECT": {
+      "text": "إعادة الاتصال دون سؤال في المرة القادمة(&R)\tكيفية التراجع\tيمكنك تغيير هذا الخيار لاحقًا في صفحة التأكيدات في تكوين FTP",
+      "translated": true
+    },
+    "IDS_LOGMSGLOGINSUCCESS": {"text": "تم تسجيل الدخول بنجاح، جارٍ الحصول على معلومات النظام...\r\n", "translated": true},
+    "IDS_LOGMSGCHANGINGPATH": {"text": "جارٍ تغيير المسار إلى «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGSENDINGUSRCMD": {"text": "جارٍ إرسال أمر المستخدم «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGREFRESHINGPATH": {"text": "جارٍ تحديث المسار «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGDETACHED": {"text": "غادر الاتصال اللوحة...\r\n", "translated": true},
+    "IDS_LOGMSGATTACHED": {"text": "عاد الاتصال إلى اللوحة...\r\n", "translated": true},
+    "IDS_LOGMSGDISCONNECT": {"text": "جارٍ قطع الاتصال بالخادم...\r\n", "translated": true},
+    "IDS_LOGMSGLISTINGCACHEDPATH": {"text": "جارٍ سرد المسار «%s» من ذاكرة التخزين المؤقت...\r\n", "translated": true},
+    "IDS_LOGMSGLISTINGPATH": {"text": "جارٍ سرد المسار «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGRESOLVINGLINK": {"text": "جارٍ تحليل الارتباط «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGVIEWCACHEDFILE": {"text": "جارٍ عرض الملف «%s» من ذاكرة التخزين المؤقت...\r\n", "translated": true},
+    "IDS_LOGMSGVIEWFILE": {"text": "جارٍ الحصول على الملف «%s» للعارض...\r\n", "translated": true},
+    "IDS_LOGMSGCREATEDIR": {"text": "جارٍ إنشاء المجلد «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGQUICKRENAME": {"text": "جارٍ إعادة تسمية «%s» إلى «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGDOWNLOADFILE": {"text": "جارٍ تنزيل الملف «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGUPLOADFILE": {"text": "جارٍ رفع الملف «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGPAUSE": {"text": "يريد المستخدم إيقاف هذا الاتصال مؤقتًا...\r\n", "translated": true},
+    "IDS_LOGMSGRESUME": {"text": "يريد المستخدم استئناف هذا الاتصال الموقوف مؤقتًا...\r\n", "translated": true},
+    "IDS_LOGMSGUPLOADISCOMPL": {"text": "تم رفع الملف «%s» بالكامل (حجم الملف على الخادم %s)...\r\n", "translated": true},
+    "IDS_LOGMSGUPLOADISCOMPL2": {"text": "تم رفع الملف النصي «%s» بالكامل...\r\n", "translated": true},
+    "IDS_LOGMSGUPLOADISNOTCOMPL": {"text": "لم يتم رفع الملف «%s» بالكامل (حجم الملف على الخادم ليس %s)...\r\n", "translated": true},
+    "IDS_LOGMSGUPLOADISNOTCOMPL2": {"text": "لم يتم رفع الملف النصي «%s» بالكامل...\r\n", "translated": true},
+    "IDS_LOGMSGDWNLOADFORCRESUM": {
+      "text": "فرض الاستئناف للملف «%s» (تم تلقي محتوى الملف بنجاح لكن الخادم لم يؤكد نجاح إرسال هذا الملف).\r\n",
+      "translated": true
+    },
+    "IDS_LOGMSGUPLOADRENFILE": {"text": "جارٍ إعادة تسمية الملف للرفع إلى «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGDOWNLOADFILE2": {"text": "جارٍ تنزيل الملف «%s» إلى «%s»...\r\n", "translated": true},
+    "IDS_UNABLETOREADLIST": {
+      "text": "تعذرت قراءة القائمة الكاملة للملفات والمجلدات من الخادم. قد تكون القائمة المعروضة في اللوحة غير مكتملة.",
+      "translated": true
+    },
+    "IDS_UNABLETOREADLISTSUFFIX": {"text": "\n\nالخطأ: %s", "translated": true},
+    "IDS_UNABLETOREADLISTSUFFIX2": {"text": "\n\nرد الخادم: %s", "translated": true},
+    "IDS_UNABLETOREADLISTSUFFIX3": {
+      "text": "\n\nالخطأ: %s\nملاحظة: إذا لم يبدأ نقل البيانات، فحاول تغيير وضع النقل (راجع مربع الحوار \"الاتصال بخادم FTP\" > متقدم > استخدام وضع النقل الخامل)",
+      "translated": true
+    },
+    "IDS_UNABLETOREADLISTSUFFIX4": {
+      "text": "\n\nرد الخادم: %s\nملاحظة: إذا لم يبدأ نقل البيانات، فحاول تغيير وضع النقل (راجع مربع الحوار \"الاتصال بخادم FTP\" > متقدم > استخدام وضع النقل الخامل)",
+      "translated": true
+    },
+    "IDS_LOGMSGPASVNOTSUPPORTED": {"text": "الوضع الخامل غير مدعوم على هذا الموقع، جارٍ تجربة الوضع النشط...\r\n", "translated": true},
+    "IDS_LISTPATHERROR": {
+      "text": "تعذرت قراءة قائمة الملفات والمجلدات للمسار الجديد على الخادم.\nهل تريد إظهار هذا المسار في اللوحة على أي حال؟\n\nالمسار: %s\nرد الخادم: %s",
+      "translated": true
+    },
+    "IDS_OPENACTDATACONERROR": {"text": "تعذر تحضير اتصال البيانات النشط.\n\nالخطأ: %s", "translated": true},
+    "IDS_LOGMSGUNABLETOOPEN": {"text": "تعذر فتح اتصال البيانات الخامل (IP: %s، المنفذ: %d)...\r\n", "translated": true},
+    "IDS_LOGMSGUNABLETOOPEN2": {"text": "تعذر فتح اتصال البيانات الخامل (IP: %s، المنفذ: %d)، الخطأ: %s...\r\n", "translated": true},
+    "IDS_LOGMSGDATACONTERMINATED": {"text": "تم إنهاء اتصال البيانات بناءً على طلب المستخدم...\r\n", "translated": true},
+    "IDS_LOGMSGDATACONRECON": {"text": "جارٍ إعادة اتصال البيانات...\r\n", "translated": true},
+    "IDS_LOGMSGDATCONERROR": {"text": "خطأ في اتصال البيانات: %s\r\n", "translated": true},
+    "IDS_LOGMSGUNEXPREPLY": {"text": "رد غير متوقع: ", "translated": true},
+    "IDS_LOGMSGNODATATRTIMEOUT": {"text": "تم إنهاء اتصال البيانات لأنه ظل خاملًا مدة طويلة جدًا...\r\n", "translated": true},
+    "IDS_LOGMSGDATACONNOTOPENED": {"text": "لم يتم فتح اتصال البيانات...\r\n", "translated": true},
+    "IDS_ERRDATACONNODATATRTIMEOUT": {"text": "تم إنهاء اتصال البيانات لأنه ظل خاملًا مدة طويلة جدًا.", "translated": true},
+    "IDS_ERRDATACONNOTOPENED": {"text": "لم يتم فتح اتصال البيانات.", "translated": true},
+    "IDS_LOGMSGUNABLETOCONPRX": {"text": "تعذر فتح الاتصال بالخادم الوكيل (IP: %s، المنفذ: %d)...\r\n", "translated": true},
+    "IDS_LOGMSGUNABLETOCONPRX2": {"text": "تعذر فتح الاتصال بالخادم الوكيل (IP: %s، المنفذ: %d)، الخطأ: %s...\r\n", "translated": true},
+    "IDS_ERRDATACONSSLCONNECTERROR": {"text": "تعذر إنشاء اتصال بيانات مشفر (SSL).", "translated": true},
+    "IDS_ERRDATACONDECOMPRERROR": {"text": "البيانات تالفة أو غير مكتملة ولذلك يتعذر فك ضغطها بشكل صحيح (MODE Z).", "translated": true},
+    "IDS_LOGMSGDECOMPRERROR": {"text": "تعذر فك ضغط البيانات (MODE Z)، فهي تالفة.\r\n", "translated": true},
+    "IDS_LINENUMCOLUMN": {"text": "السطر", "translated": true},
+    "IDS_LINENUMCOLUMNDESC": {"text": "أرقام أسطر القائمة الأولية لخادم FTP", "translated": true},
+    "IDS_RAWLISTCOLUMN": {"text": "القائمة", "translated": true},
+    "IDS_RAWLISTCOLUMNDESC": {"text": "القائمة الأولية لخادم FTP", "translated": true},
+    "IDS_LISTWNDDOWNLOADING": {"text": "جارٍ تنزيل قائمة الملفات والمجلدات من %s، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_LISTWNDDOWNLOADSPEED": {"text": "بسرعة %s/ث", "translated": true},
+    "IDS_LISTWNDCONNECTIONIDLE": {"text": "الاتصال خامل منذ %s", "translated": true},
+    "IDS_LISTWNDSTATUS1": {"text": "%s من %s (%s)", "translated": true},
+    "IDS_LISTWNDESTIMTIMEUNKNOWN": {"text": "(غير معروف)", "translated": true},
+    "IDS_LISTWNDABORTINGCOMMAND": {"text": "جارٍ إيقاف تنزيل قائمة الملفات والمجلدات، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_LISTWNDSENDCOMMANDESC": {
+      "text": "هل تريد إيقاف تنزيل القائمة؟ قد يؤدي ذلك إلى أن تكون قائمة الملفات والمجلدات في اللوحة غير مكتملة.\n\nملاحظة: إذا لم يبدأ نقل البيانات، فحاول تغيير وضع النقل (راجع مربع الحوار \"الاتصال بخادم FTP\" > متقدم > استخدام وضع النقل الخامل)",
+      "translated": true
+    },
+    "IDS_LISTWNDSENDCOMMANDESC2": {
+      "text": "هل تريد إلغاء تنزيل القائمة؟ سيتم إنهاء الاتصال بخادم FTP. قد يؤدي ذلك إلى أن تكون قائمة الملفات والمجلدات في اللوحة غير مكتملة.\n\nملاحظة: إذا لم يبدأ نقل البيانات، فحاول تغيير وضع النقل (راجع مربع الحوار \"الاتصال بخادم FTP\" > متقدم > استخدام وضع النقل الخامل)",
+      "translated": true
+    },
+    "IDS_LISTWNDABORTCOMMANDESC": {"text": "هل تريد إلغاء الإيقاف؟ سيتم إنهاء الاتصال بخادم FTP.", "translated": true},
+    "IDS_LISTWNDDOWNLOADINGFILE": {"text": "جارٍ تنزيل الملف %s من %s، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_LISTWNDDOWNLFILEABORTING": {"text": "جارٍ إيقاف تنزيل الملف، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_LISTWNDDOWNLFILESENDCMDESC": {"text": "هل تريد إيقاف التنزيل؟ قد يؤدي ذلك إلى عرض ملف غير مكتمل.", "translated": true},
+    "IDS_LISTWNDDOWNLFILESENDCMDESC2": {
+      "text": "هل تريد إلغاء التنزيل؟ سيتم إنهاء الاتصال بخادم FTP. قد يؤدي ذلك إلى عرض ملف غير مكتمل.",
+      "translated": true
+    },
+    "IDS_LISTWNDDOWNLFILETIMEOUT": {"text": "انتهت مهلة التنزيل.", "translated": true},
+    "IDS_RAWLISTINGTITLE": {"text": "القائمة الأولية", "translated": true},
+    "IDS_RAWLISTINGFILTER": {"text": "ملفات القوائم (*.txt)|*.txt|كل الملفات (*.*)|*.*|", "translated": true},
+    "IDS_RAWLISTSAVEASTITLE": {"text": "حفظ القائمة الأولية باسم", "translated": true},
+    "IDS_RAWLISTSAVEERROR": {"text": "تعذر حفظ القائمة الأولية في ملف.\nالخطأ: %s", "translated": true},
+    "IDS_SRVTYPEREMOVECONF": {"text": "هل تريد بالتأكيد إزالة دعم الخوادم من النوع «%s»؟", "translated": true},
+    "IDS_SRVTYPENEWTITLE": {"text": "نوع خادم جديد", "translated": true},
+    "IDS_SRVTYPENEWSUBJECT": {"text": "اسم نوع الخادم(&N):", "translated": true},
+    "IDS_SRVTYPERENAMETITLE": {"text": "إعادة تسمية نوع الخادم", "translated": true},
+    "IDS_SRVTYPECOPYFROM": {"text": "نسخ البيانات من نوع الخادم «%s»(&C)", "translated": true},
+    "IDS_SRVTYPEUSERDEF": {"text": "(معرّف من قبل المستخدم)", "translated": true},
+    "IDS_SRVTYPENOTUNIQUE": {"text": "نوع الخادم «%s» موجود بالفعل، الرجاء اختيار اسم آخر.", "translated": true},
+    "IDS_SRVTYPEFILEFILTER": {"text": "ملفات أنواع الخوادم (*.str)|*.str|كل الملفات (*.*)|*.*|", "translated": true},
+    "IDS_SRVTYPESAVEASTITLE": {"text": "تصدير نوع الخادم إلى", "translated": true},
+    "IDS_SRVTYPEEXPORTERROR": {"text": "تعذر تصدير نوع الخادم إلى ملف.\n\nالخطأ: %s", "translated": true},
+    "IDS_SRVTYPEIMPORTERROR": {"text": "تعذر استيراد نوع الخادم من ملف.\n\nالخطأ: %s", "translated": true},
+    "IDS_SRVTYPEIMPMOREDATA": {"text": "يحتوي الملف على سطر طويل جدًا أو على بيانات أكثر من المتوقع.", "translated": true},
+    "IDS_SRVTYPEIMPNOTSTRFILE": {"text": "الملف تالف أو ليس ملف نوع خادم صالحًا.", "translated": true},
+    "IDS_SRVTYPEIMPSYNERR": {"text": "تنسيق غير متوقع للملف أو عدم كفاية موارد النظام.", "translated": true},
+    "IDS_SRVTYPEOVERWRITE": {"text": "نوع الخادم «%s» موجود بالفعل. هل تريد استبداله؟", "translated": true},
+    "IDS_SRVTYPEIMPERRINRULES": {"text": "تحتوي قواعد التحليل على خطأ.", "translated": true},
+    "IDS_SRVTYPEIMPERRINACOND": {"text": "يحتوي شرط الاكتشاف التلقائي على خطأ.", "translated": true},
+    "IDS_ADCSTR_AND": {"text": "و", "translated": true},
+    "IDS_ADCSTR_OR": {"text": "أو", "translated": true},
+    "IDS_ADCSTR_NOT": {"text": "ليس", "translated": true},
+    "IDS_ADCSTR_LEFTPAR": {"text": "بداية تعبير فرعي", "translated": true},
+    "IDS_ADCSTR_RIGHTPAR": {"text": "نهاية تعبير فرعي", "translated": true},
+    "IDS_ADCSTR_SYSTCONTAINS": {"text": "رد SYST يحتوي على", "translated": true},
+    "IDS_ADCSTR_WELMSGCONTAINS": {"text": "رد الترحيب يحتوي على", "translated": true},
+    "IDS_ADCSTR_SYSTCONTAINSREG": {"text": "تم العثور على تعبير نمطي في رد SYST", "translated": true},
+    "IDS_ADCSTR_WELMSGCONTAINSREG": {"text": "تم العثور على تعبير نمطي في رد الترحيب", "translated": true},
+    "IDS_SRVTYPECOL_ID": {"text": "المعرّف", "translated": true},
+    "IDS_SRVTYPECOL_NAME": {"text": "الاسم", "translated": true},
+    "IDS_SRVTYPECOL_DESCR": {"text": "الوصف", "translated": true},
+    "IDS_SRVTYPECOL_TYPE": {"text": "النوع", "translated": true},
+    "IDS_SRVTYPECOL_EMPTYVAL": {"text": "القيمة الفارغة", "translated": true},
+    "IDS_SRVTYPECOL_ALIGN": {"text": "المحاذاة", "translated": true},
+    "IDS_STC_STDNAME_NAME": {"text": "الاسم", "translated": true},
+    "IDS_STC_STDNAME_EXT": {"text": "الامتداد", "translated": true},
+    "IDS_STC_STDNAME_SIZE": {"text": "الحجم", "translated": true},
+    "IDS_STC_STDNAME_DATE": {"text": "التاريخ", "translated": true},
+    "IDS_STC_STDNAME_TIME": {"text": "الوقت", "translated": true},
+    "IDS_STC_STDNAME_TYPE": {"text": "النوع", "translated": true},
+    "IDS_STC_STDNAME_RIGHTS": {"text": "الأذونات", "translated": true},
+    "IDS_STC_STDNAME_USER": {"text": "المستخدم", "translated": true},
+    "IDS_STC_STDNAME_GROUP": {"text": "المجموعة", "translated": true},
+    "IDS_STC_STDNAME_DEVICE": {"text": "الجهاز", "translated": true},
+    "IDS_STC_STDNAME_BLKSIZE": {"text": "الكتل", "translated": true},
+    "IDS_STC_STDNAME_ALLOCBLKS": {"text": "المخصص", "translated": true},
+    "IDS_STC_STDNAME_LINKTGT": {"text": "هدف الارتباط", "translated": true},
+    "IDS_STC_STDNAME_FORMAT": {"text": "التنسيق", "translated": true},
+    "IDS_STC_STDNAME_LRECL": {"text": "طول السجل", "translated": true},
+    "IDS_STC_STDNAME_RECORDS": {"text": "السجلات", "translated": true},
+    "IDS_STC_STDNAME_FILEMODE": {"text": "وضع الملف", "translated": true},
+    "IDS_STC_STDNAME_VOLUME": {"text": "وحدة التخزين", "translated": true},
+    "IDS_STC_STDNAME_UNIT": {"text": "الوحدة", "translated": true},
+    "IDS_STC_STDNAME_EXTENTS": {"text": "المقاطع", "translated": true},
+    "IDS_STC_STDNAME_USED": {"text": "المستعمل", "translated": true},
+    "IDS_STC_STDNAME_RECFM": {"text": "تنسيق السجل", "translated": true},
+    "IDS_STC_STDNAME_BLKSZ": {"text": "حجم الكتلة", "translated": true},
+    "IDS_STC_STDNAME_DSORG": {"text": "تنظيم البيانات", "translated": true},
+    "IDS_STC_STDNAME_VVMM": {"text": "VV.MM", "translated": true},
+    "IDS_STC_STDNAME_CREATED": {"text": "تاريخ الإنشاء", "translated": true},
+    "IDS_STC_STDNAME_INIT": {"text": "الأولي", "translated": true},
+    "IDS_STC_STDNAME_MOD": {"text": "التعديل", "translated": true},
+    "IDS_STC_STDNAME_ID": {"text": "المعرّف", "translated": true},
+    "IDS_STC_STDNAME_TTR": {"text": "TTR", "translated": true},
+    "IDS_STC_STDNAME_ALIASOF": {"text": "اسم مستعار لـ", "translated": true},
+    "IDS_STC_STDNAME_AC": {"text": "AC", "translated": true},
+    "IDS_STC_STDNAME_ATTR": {"text": "السمات", "translated": true},
+    "IDS_STC_STDNAME_AMODE": {"text": "Amode", "translated": true},
+    "IDS_STC_STDNAME_RMODE": {"text": "Rmode", "translated": true},
+    "IDS_STC_STDNAME_CODE": {"text": "الرمز", "translated": true},
+    "IDS_STC_STDNAME_RWEP": {"text": "RWEP", "translated": true},
+    "IDS_STC_STDDESCR_NAME": {"text": "الاسم", "translated": true},
+    "IDS_STC_STDDESCR_EXT": {"text": "الامتداد", "translated": true},
+    "IDS_STC_STDDESCR_SIZE": {"text": "الحجم", "translated": true},
+    "IDS_STC_STDDESCR_DATE": {"text": "تاريخ آخر كتابة", "translated": true},
+    "IDS_STC_STDDESCR_TIME": {"text": "وقت آخر كتابة", "translated": true},
+    "IDS_STC_STDDESCR_TYPE": {"text": "نوع الملف", "translated": true},
+    "IDS_STC_STDDESCR_RIGHTS": {"text": "أذونات الوصول", "translated": true},
+    "IDS_STC_STDDESCR_USER": {"text": "المستخدم", "translated": true},
+    "IDS_STC_STDDESCR_GROUP": {"text": "المجموعة", "translated": true},
+    "IDS_STC_STDDESCR_DEVICE": {"text": "رقما الجهاز الرئيسي والفرعي", "translated": true},
+    "IDS_STC_STDDESCR_BLKSIZE": {"text": "الحجم بالكتل", "translated": true},
+    "IDS_STC_STDDESCR_ALLOCBLKS": {"text": "الكتل المخصصة", "translated": true},
+    "IDS_STC_STDDESCR_LINKTGT": {"text": "هدف الارتباط", "translated": true},
+    "IDS_STC_STDDESCR_FORMAT": {"text": "التنسيق", "translated": true},
+    "IDS_STC_STDDESCR_LRECL": {"text": "طول السجل المنطقي", "translated": true},
+    "IDS_STC_STDDESCR_RECORDS": {"text": "عدد السجلات", "translated": true},
+    "IDS_STC_STDDESCR_FILEMODE": {"text": "وضع الملف", "translated": true},
+    "IDS_STC_STDDESCR_VOLUME": {"text": "وحدة التخزين", "translated": true},
+    "IDS_STC_STDDESCR_UNIT": {"text": "الوحدة", "translated": true},
+    "IDS_STC_STDDESCR_EXTENTS": {"text": "المقاطع", "translated": true},
+    "IDS_STC_STDDESCR_USED": {"text": "المستعمل", "translated": true},
+    "IDS_STC_STDDESCR_RECFM": {"text": "تنسيق السجل", "translated": true},
+    "IDS_STC_STDDESCR_BLKSZ": {"text": "طول الكتلة الفعلية", "translated": true},
+    "IDS_STC_STDDESCR_DSORG": {"text": "تنظيم مجموعة البيانات", "translated": true},
+    "IDS_STC_STDDESCR_VVMM": {"text": "الإصدار.التعديل (VV.MM)", "translated": true},
+    "IDS_STC_STDDESCR_CREATED": {"text": "تاريخ الإنشاء", "translated": true},
+    "IDS_STC_STDDESCR_INIT": {"text": "الحجم الأولي", "translated": true},
+    "IDS_STC_STDDESCR_MOD": {"text": "مستوى التعديل", "translated": true},
+    "IDS_STC_STDDESCR_ID": {"text": "المعرّف", "translated": true},
+    "IDS_STC_STDDESCR_ALIASOF": {"text": "اسم مستعار لـ", "translated": true},
+    "IDS_STC_STDDESCR_AC": {"text": "رمز التفويض (AC)", "translated": true},
+    "IDS_STC_STDDESCR_ATTR": {"text": "السمات", "translated": true},
+    "IDS_STC_STDDESCR_AMODE": {"text": "وضع العنونة (Amode)", "translated": true},
+    "IDS_STC_STDDESCR_RMODE": {"text": "وضع الإقامة (Rmode)", "translated": true},
+    "IDS_STC_STDDESCR_CODE": {"text": "الرمز", "translated": true},
+    "IDS_STC_STDDESCR_RWEP": {"text": "RWEP", "translated": true},
+    "IDS_STC_STDDESCR_TTR": {"text": "العنوان النسبي للمسار والسجل (TTR)", "translated": true},
+    "IDS_STC_TYPE_NAME": {"text": "الاسم (مطلوب)", "translated": true},
+    "IDS_STC_TYPE_EXT": {"text": "الامتداد (يُستخرج من اسم الملف)", "translated": true},
+    "IDS_STC_TYPE_SIZE": {"text": "حجم الملف بالبايت", "translated": true},
+    "IDS_STC_TYPE_DATE": {"text": "تاريخ آخر كتابة", "translated": true},
+    "IDS_STC_TYPE_TIME": {"text": "وقت آخر كتابة", "translated": true},
+    "IDS_STC_TYPE_TYPE": {"text": "نوع الملف (يُستخرج من الامتداد)", "translated": true},
+    "IDS_STC_TYPE_ANYTEXT": {"text": "أي نص", "translated": true},
+    "IDS_STC_TYPE_ANYDATE": {"text": "أي تاريخ", "translated": true},
+    "IDS_STC_TYPE_ANYTIME": {"text": "أي وقت", "translated": true},
+    "IDS_STC_TYPE_ANYNUM": {"text": "أي رقم", "translated": true},
+    "IDS_STC_ERR_NAMEERR": {"text": "يجب أن يكون العمود الأول في نوع الخادم مرئيًا ومن النوع \"الاسم\".", "translated": true},
+    "IDS_STC_ERR_EXTERR": {
+      "text": "يجب أن يلي العمود من النوع \"الامتداد\" في نوع الخادم العمودَ من النوع \"الاسم\" وأن يكون مرئيًا.",
+      "translated": true
+    },
+    "IDS_STC_ERR_IDEMPTY": {"text": "لا يجوز أن يكون معرّف العمود في نوع الخادم فارغًا.", "translated": true},
+    "IDS_STC_ERR_IDINVALID": {
+      "text": "تنسيق معرّف العمود في نوع الخادم غير صالح. يجب أن يبدأ بحرف أو شرطة سفلية وألا يحتوي إلا على أحرف وأرقام وشرطات سفلية.",
+      "translated": true
+    },
+    "IDS_STC_ERR_IDRESERVED": {
+      "text": "لا يجوز أن يستخدم معرّف العمود في نوع الخادم الأسماء المحجوزة (\"is_dir\" و\"is_hidden\" و\"is_link\").",
+      "translated": true
+    },
+    "IDS_STC_ERR_IDNOTUNIQUE": {"text": "لا يُسمح باستخدام المعرّف نفسه لعمودين في نوع الخادم.", "translated": true},
+    "IDS_STC_ERR_TYPEERR": {"text": "استخدام غير صحيح (متكرر) لأنواع الأعمدة في نوع الخادم.", "translated": true},
+    "IDS_STC_ERR_INVALEMPTY": {"text": "قيمة فارغة غير صالحة للعمود في نوع الخادم.", "translated": true},
+    "IDS_STC_ERR_EMPTYNAME": {"text": "لا يجوز أن يكون اسم العمود في نوع الخادم فارغًا.", "translated": true},
+    "IDS_STC_ERR_EMPTYDESCR": {"text": "لا يجوز أن يكون وصف العمود في نوع الخادم فارغًا.", "translated": true},
+    "IDS_SRVTYPECOL_REMOVECONF": {"text": "هل تريد بالتأكيد إزالة العمود «%s»؟", "translated": true},
+    "IDS_SRVTYPE_EXITCONF": {"text": "لقد أجريت بعض التغييرات. هل تريد فعلًا تجاهل هذه التغييرات وإغلاق مربع الحوار؟", "translated": true},
+    "IDS_SRVTYPECOL_NEWTITLE": {"text": "عمود جديد", "translated": true},
+    "IDS_SRVTYPECOL_FORMDATE": {"text": "dd.mm.yyyy", "translated": true},
+    "IDS_SRVTYPECOL_FORMTIME": {"text": "hh:mm:ss", "translated": true},
+    "IDS_SRVTYPECOL_FORMNUM": {"text": "(رقم)", "translated": true},
+    "IDS_SRVTYPECOL_FORMSTR": {"text": "(نص)", "translated": true},
+    "IDS_SRVTYPECOL_ALIGNLEFT": {"text": "يسار", "translated": true},
+    "IDS_SRVTYPECOL_ALIGNRIGHT": {"text": "يمين", "translated": true},
+    "IDS_SRVTYPE_READRAWLISTERR": {"text": "تعذرت قراءة القائمة الأولية من الملف.\n\nالخطأ: %s", "translated": true},
+    "IDS_SRVTYPE_READRAWLISTLIMIT": {"text": "تحذير: تتم قراءة أول 1 ميغابايت فقط من نص الملف.", "translated": true},
+    "IDS_SRVTYPE_ONLYINPANEL": {"text": "(في اللوحة فقط)", "translated": true},
+    "IDS_SRVTYPE_SIZEISDIR": {"text": "مجلد", "translated": true},
+    "IDS_STPAR_UNABLECOMPPARSER": {"text": "تعذر تحويل المحلل برمجيًا. تحتوي قواعد التحليل على خطأ.\n\nالخطأ: %s", "translated": true},
+    "IDS_SRVTYPE_PARSEERROR": {"text": "تعذر تحليل القائمة الأولية بالكامل.", "translated": true},
+    "IDS_STPAR_ERR_UNEXPSYM": {"text": "تم العثور على رمز غير متوقع.", "translated": true},
+    "IDS_STPAR_ERR_MISSINGRULEEND": {"text": "نهاية القاعدة مفقودة (الرمز ';').", "translated": true},
+    "IDS_STPAR_ERR_INVALIDFUNCNAME": {"text": "اسم دالة غير صالح.", "translated": true},
+    "IDS_STPAR_ERR_MISSINGFUNCPARS": {"text": "معلمات الدالة مفقودة (الرمز '(').", "translated": true},
+    "IDS_STPAR_ERR_FUNCEXPECTED": {"text": "لم يتم العثور على اسم الدالة (ربما يوجد رمز ',' زائد).", "translated": true},
+    "IDS_STPAR_ERR_UNKNOWNFUNC": {"text": "تم العثور على دالة غير معروفة.", "translated": true},
+    "IDS_STPAR_ERR_MISSINGPAREND": {"text": "نهاية معلمات الدالة مفقودة (الرمز ')').", "translated": true},
+    "IDS_STPAR_ERR_PAREXPECTED": {"text": "لم يتم العثور على معلمة الدالة (ربما يوجد رمز ',' زائد).", "translated": true},
+    "IDS_STPAR_ERR_MISSINGCOLUMNID": {"text": "معرّف العمود مفقود.", "translated": true},
+    "IDS_STPAR_ERR_INVALIDCOLUMNID": {"text": "معرّف عمود غير صالح.", "translated": true},
+    "IDS_STPAR_ERR_UNKNOWNCOLUMN": {"text": "تم العثور على معرّف عمود غير معروف.", "translated": true},
+    "IDS_STPAR_ERR_GENERCOLUMN": {"text": "لا يمكن استخدام عمود من النوع \"الامتداد\" أو \"النوع\" في قواعد التحليل.", "translated": true},
+    "IDS_STPAR_ERR_MISSINGCOLIDEND": {"text": "نهاية معرّف العمود مفقودة (الرمز '>').", "translated": true},
+    "IDS_STPAR_ERR_MISSINGSTREND": {"text": "نهاية السلسلة مفقودة (الرمز '\"').", "translated": true},
+    "IDS_STPAR_ERR_STRUNKNESCSEQ": {
+      "text": "تم استخدام تسلسل هروب غير معروف في السلسلة (استخدم تسلسل الهروب \"\\\\\" لحرف الشرطة المائلة العكسية).",
+      "translated": true
+    },
+    "IDS_STPAR_ERR_INVALIDNUMBER": {"text": "رقم غير صالح.", "translated": true},
+    "IDS_STPAR_ERR_INVALVARORBOOL": {"text": "تم العثور على رمز غير متوقع (ربما متغير حالة أو قيمة منطقية غير صالحة).", "translated": true},
+    "IDS_STPAR_ERR_UNKNOWNSTVAR": {"text": "تم العثور على متغير حالة غير معروف.", "translated": true},
+    "IDS_STPAR_ERR_RIGHTPAREXPECT": {"text": "لم يتم العثور على المعامل الأيمن في التعبير.", "translated": true},
+    "IDS_STPAR_ERR_UNEXPSYORUNKNOP": {"text": "تم العثور على رمز غير متوقع أو عامل غير معروف.", "translated": true},
+    "IDS_STPAR_ERR_UNSUPEXPRESSION": {"text": "تعبير غير مدعوم. يُسمح بعامل واحد فقط.", "translated": true},
+    "IDS_STPAR_ERR_UNEXPTYPESINEXP": {"text": "استخدام غير صحيح للعامل. عدم تطابق في أنواع المعاملات أو أنواع معاملات غير متوقعة.", "translated": true},
+    "IDS_STPAR_ERR_BADPARINFUNC": {"text": "استخدام غير صحيح للدالة. عدد أو أنواع معلمات غير متوقعة.", "translated": true},
+    "IDS_STPAR_ERR_BADUSEOFCOLID": {"text": "استخدام غير صحيح لمعرّف العمود. يجب تعيين قيمة للعمود قبل استخدامه.", "translated": true},
+    "IDS_STPAR_ERR_BADMONTH3STR": {"text": "سلسلة غير صالحة لأشهر ثلاثية الأحرف (التنسيق: 12 شهرًا ثلاثي الأحرف مفصولة بمسافات).", "translated": true},
+    "IDS_STPAR_ERR_MISSINGSTRPAR": {"text": "معلمة السلسلة مفقودة (الرمز '\"').", "translated": true},
+    "IDS_STPAR_ERR_MISSINGRIGHTPAR": {"text": "نهاية التعبير الفرعي مفقودة (الرمز ')').", "translated": true},
+    "IDS_STPAR_ERR_INVALREGEXP": {"text": "تعبير نمطي غير صالح: %s", "translated": true},
+    "IDS_STPAR_ERR_INVALREGEXP2": {"text": "تعبير نمطي غير صالح", "translated": true},
+    "IDS_STPAR_ERR_BADMONTHTXTSTR": {"text": "سلسلة غير صالحة لأسماء الأشهر النصية (التنسيق: 12 شهرًا مفصولة بمسافات).", "translated": true},
+    "IDS_STPAR_UNABLECOMPAUTODCOND": {"text": "يحتوي شرط الاكتشاف التلقائي على خطأ.\n\nالخطأ: %s", "translated": true},
+    "IDS_LOGMSGUNKNOWNSRVTYPE": {"text": "نوع خادم غير معروف، تعذر تحليل القائمة النصية...\r\n", "translated": true},
+    "IDS_UNKNOWNSRVTYPEINFO": {
+      "text": "تعذر تحليل قائمة الملفات والمجلدات من الخادم. سيُعرض النص العادي للقائمة فقط في اللوحة.\n\nالرجاء مراجعة صفحاتنا على الويب للحصول على إصدار أحدث من Sally. إذا كنت تستخدم أحدث إصدار، فالرجاء فتح مشكلة على https://github.com/0xeb/sally/issues وإرفاق القائمة الأولية (إن لم تكن سرية؛ انقر بزر الماوس الأيمن في اللوحة > إظهار القائمة الأولية > حفظ باسم). ساعدنا من فضلك على دعم أكبر عدد ممكن من أنواع الخوادم.",
+      "translated": true
+    },
+    "IDS_LOGMSGUNKNOWNSRVTYPE2": {"text": "تعذر تحليل القائمة النصية باستخدام نوع الخادم المحدد...\r\n", "translated": true},
+    "IDS_UNKNOWNSRVTYPEINFO2": {
+      "text": "تعذر تحليل قائمة الملفات والمجلدات من الخادم. سيُعرض النص العادي للقائمة فقط في اللوحة.\n\nحاول تحديد نوع خادم مختلف أو اترك عميل FTP يكتشفه تلقائيًا (استخدم الزر \"متقدم\" في مربع الحوار \"الاتصال بخادم FTP\").",
+      "translated": true
+    },
+    "IDS_LOGMSGPARSEDBYSRVTYPE": {"text": "تم تحليل القائمة النصية باستخدام نوع الخادم «%s»...\r\n", "translated": true},
+    "IDS_WAITWNDPARSINGLST": {"text": "جارٍ تحليل قائمة الملفات والمجلدات من الخادم، الرجاء الانتظار...", "translated": true},
+    "IDS_PLSTR_BLOCKSINSELFILES": {
+      "text": "{!}<%s> {كتل|0|كتلة|1|كتلتان|2|كتل|10|كتلة} في <%s> {ملفات محددة|0|ملف محدد|1|ملفين محددين|2|ملفات محددة|10|ملفًا محددًا}",
+      "translated": true
+    },
+    "IDS_INVALIDMEMCACHESIZE": {"text": "يجب أن يكون حد الحجم 100 كيلوبايت على الأقل و1 غيغابايت على الأكثر.", "translated": true},
+    "IDS_INVALIDRESUMEOVERLAP": {"text": "يمكن أن يكون عدد البايتات التي يتم التحقق منها 1 غيغابايت على الأكثر.", "translated": true},
+    "IDS_LOGMSGKEEPALIVE": {"text": "جارٍ إرسال أمر لإبقاء الاتصال نشطًا...\r\n", "translated": true},
+    "IDS_FINISHINGKEEPALIVECMD": {"text": "جارٍ إنهاء الأمر المرسل لإبقاء الاتصال نشطًا، اضغط مفتاح ESC للإلغاء...", "translated": true},
+    "IDS_KEEPALIVECMDESC": {"text": "هل تريد إلغاء الأمر المرسل لإبقاء الاتصال نشطًا؟ سيتم إنهاء الاتصال بخادم FTP.", "translated": true},
+    "IDS_LOGMSGKEEPALIVECMDTIMEOUT": {"text": "انتهت مهلة إرسال أمر إبقاء الاتصال نشطًا.\r\n", "translated": true},
+    "IDS_LOGMSGOPENACTDATACONERROR": {"text": "تعذر تحضير اتصال البيانات النشط.\r\n", "translated": true},
+    "IDS_LOGMSGKAPASVNOTSUPPORTED": {"text": "الوضع الخامل غير مدعوم على هذا الموقع.\r\n", "translated": true},
+    "IDS_LOGMSGKASTOPPED": {"text": "تم إيقاف إرسال أوامر إبقاء الاتصال نشطًا...\r\n", "translated": true},
+    "IDS_LOGMSGOPENACTDATACONERROR2": {"text": "تعذر الاتصال بالخادم الوكيل.\r\n", "translated": true},
+    "IDS_COPYFROMFTP": {"text": "نسخ %s من خادم FTP إلى", "translated": true},
+    "IDS_MOVEFROMFTP": {"text": "نقل %s من خادم FTP إلى", "translated": true},
+    "IDS_COPYTITLE": {"text": "نسخ", "translated": true},
+    "IDS_MOVETITLE": {"text": "نقل", "translated": true},
+    "IDS_DELETEFROMFTP": {"text": "هل تريد بالتأكيد حذف %s من خادم FTP؟", "translated": true},
+    "IDS_CHATTRNOTUNIXSRV": {
+      "text": "على الأرجح لن يعمل أمر \"تغيير السمات\" على هذا الخادم. فهو يعمل فقط على خوادم UNIX ذات نموذج الأذونات التقليدي.\n\nهل ما زلت تريد استخدام أمر \"تغيير السمات\"؟",
+      "translated": true
+    },
+    "IDS_CHANGEATTRSONFTP": {"text": "تغيير سمات %s إلى", "translated": true},
+    "IDS_CHATTRNOTHINGTODO": {"text": "لا يوجد ما يجب فعله. الرجاء تحديد تغيير السمات للملفات أو المجلدات.", "translated": true},
+    "IDS_CHATTRNUMVAL3DIGITS": {"text": "يجب أن تتكون القيمة الرقمية من ثلاثة أرقام.", "translated": true},
+    "IDS_CHATTRNOTHINGTODO2": {"text": "لا يوجد ما يجب فعله. الرجاء تحديد تغيير بعض السمات.", "translated": true},
+    "IDS_MENUTRANSFERMODE": {"text": "وضع النقل(&T)", "translated": true},
+    "IDS_MENUTRMODEAUTO": {"text": "تلقائي(&A)", "translated": true},
+    "IDS_MENUTRMODEASCII": {"text": "ASCII(&S)", "translated": true},
+    "IDS_MENUTRMODEBINARY": {"text": "ثنائي(&B)", "translated": true},
+    "IDS_OPERATIONSUSERPROMPT": {"text": "سؤال المستخدم", "translated": true},
+    "IDS_OPERATIONSAUTORENAME": {"text": "استخدام اسم بديل", "translated": true},
+    "IDS_OPERATIONSRESUME": {"text": "استئناف", "translated": true},
+    "IDS_OPERATIONSRESUMEOROVERWR": {"text": "استئناف أو استبدال", "translated": true},
+    "IDS_OPERATIONSOVERWRITE": {"text": "استبدال", "translated": true},
+    "IDS_OPERATIONSSKIP": {"text": "تخطي", "translated": true},
+    "IDS_OPERATIONSUSEEXISTINGDIR": {"text": "استخدام المجلد الموجود", "translated": true},
+    "IDS_OPERATIONSIGNORE": {"text": "تجاهل", "translated": true},
+    "IDS_OPERATIONSINBINMODE": {"text": "استخدام الوضع الثنائي", "translated": true},
+    "IDS_OPERATIONSDELETE": {"text": "حذف", "translated": true},
+    "IDS_MASKS_HINT": {
+      "text": "'*' تعني أي عدد من الأحرف. '?' تعني أي حرف واحد.\nمثال: *.a? (.a1، anything.ai، وغيرها)\nتُفصل الأقنعة بفاصلة منقوطة. مثال: *.txt;*.doc (a.txt، b.doc، وغيرها)\nتوضع الأقنعة المستثناة بعد '|'. مثال: |*.txt;*.doc (أي شيء باستثناء *.txt;*.doc)\nإذا احتجت إلى فاصلة منقوطة داخل القناع، فاكتبها مرتين. مثال: one;;mask",
+      "translated": true
+    },
+    "IDS_OPERDLGDELETETITLE": {"text": "حذف %s من %s", "translated": true},
+    "IDS_OPERDLGCOPYDOWNLOADTITLE": {"text": "نسخ %s من %s", "translated": true},
+    "IDS_OPERDLGMOVEDOWNLOADTITLE": {"text": "نقل %s من %s", "translated": true},
+    "IDS_OPERDLGCOPYUPLOADTITLE": {"text": "نسخ %s إلى %s", "translated": true},
+    "IDS_OPERDLGMOVEUPLOADTITLE": {"text": "نقل %s إلى %s", "translated": true},
+    "IDS_OPERDLGCHATTRSTITLE": {"text": "تغيير سمات %s من %s", "translated": true},
+    "IDS_OPERDLGSRCPATH": {"text": "مسار المصدر:", "translated": true},
+    "IDS_OPERDLGTGTPATH": {"text": "المسار الهدف:", "translated": true},
+    "IDS_OPERDLGPATH": {"text": "المسار:", "translated": true},
+    "IDS_OPERDLGCONFIRMCANCEL": {"text": "هل تريد فعلًا إلغاء العملية؟", "translated": true},
+    "IDS_OPERDLGCLOSEBUTTON1": {"text": "إغلاق", "translated": true},
+    "IDS_OPERDLGCLOSEBUTTON2": {"text": "إلغاء", "translated": true},
+    "IDS_OPERDLGCONFIRMCLOSE": {"text": "لم تنتهِ بعض أجزاء العملية بنجاح.\n\nهل تريد فعلًا إغلاق العملية غير المنتهية؟", "translated": true},
+    "IDS_OPERDLGCONS_ID": {"text": "المعرّف", "translated": true},
+    "IDS_OPERDLGCONS_ACTION": {"text": "الإجراء", "translated": true},
+    "IDS_OPERDLGCONS_STATUS": {"text": "الحالة", "translated": true},
+    "IDS_OPERDLGOPERS_DESCR": {"text": "الوصف", "translated": true},
+    "IDS_OPERDLGOPERS_STATUS": {"text": "الحالة", "translated": true},
+    "IDS_OPERDLGOPSTS_FINISHED": {"text": "انتهت", "translated": true},
+    "IDS_OPERDLGOPSTS_SKIPPED": {"text": "تم التخطي: %s", "translated": true},
+    "IDS_OPERDLGOPSTS_FAILED": {"text": "خطأ: %s", "translated": true},
+    "IDS_OPERDLGOPSTS_WAITUSER": {"text": "سؤال المستخدم: %s، ما العمل؟", "translated": true},
+    "IDS_OPERDLGOPSTS_WAITING": {"text": "في الانتظار", "translated": true},
+    "IDS_OPERDLGOPSTS_PROCESSING": {"text": "قيد المعالجة", "translated": true},
+    "IDS_OPERDLGOPSTS_DELAYED": {"text": "مؤجلة: لم تنتهِ العناصر الفرعية بعد", "translated": true},
+    "IDS_OPERDLGOPSTS_FORCEDTOFAIL": {"text": "فشلت: لم تنتهِ العناصر الفرعية بنجاح", "translated": true},
+    "IDS_OPERDOPDS_DELLINK": {"text": "حذف الارتباط %s من %s", "translated": true},
+    "IDS_OPERDOPDS_DELFILE": {"text": "حذف الملف %s من %s", "translated": true},
+    "IDS_OPERDOPDS_DELDIR": {"text": "حذف المجلد %s من %s", "translated": true},
+    "IDS_OPERDOPDS_CHATTREXPLDIR": {"text": "استكشاف المجلد %s من %s لتغيير السمات", "translated": true},
+    "IDS_OPERDOPDS_RESLINK": {"text": "تحليل الارتباط %s من %s", "translated": true},
+    "IDS_OPERDOPDS_COPY1": {"text": "نسخ %s%s من %s إلى %s في وضع النقل %s", "translated": true},
+    "IDS_OPERDOPDS_COPY2": {"text": "نسخ %s%s من %s إلى %s باسم %s في وضع النقل %s", "translated": true},
+    "IDS_OPERDOPDS_MOVE1": {"text": "نقل %s%s من %s إلى %s في وضع النقل %s", "translated": true},
+    "IDS_OPERDOPDS_MOVE2": {"text": "نقل %s%s من %s إلى %s باسم %s في وضع النقل %s", "translated": true},
+    "IDS_OPERDOPDS_ASCIITRMODE": {"text": "ASCII", "translated": true},
+    "IDS_OPERDOPDS_BINARYTRMODE": {"text": "الثنائي", "translated": true},
+    "IDS_OPERDOPDS_SIZEINBLOCKS": {"text": "كتل", "translated": true},
+    "IDS_OPERDOPDS_MOVEDELDIR": {"text": "حذف المجلد %s من %s بعد نقل محتواه", "translated": true},
+    "IDS_OPERDOPDS_MOVEDELDIRLNK": {"text": "حذف ارتباط المجلد %s من %s بعد نقل محتواه", "translated": true},
+    "IDS_OPERDOPDS_COPYEXPLDIR": {"text": "استكشاف المجلد %s من %s لنسخه إلى %s باسم %s", "translated": true},
+    "IDS_OPERDOPDS_MOVEEXPLDIR": {"text": "استكشاف المجلد %s من %s لنقله إلى %s باسم %s", "translated": true},
+    "IDS_OPERDOPDS_MOVEEXPLDIRLNK": {"text": "استكشاف ارتباط المجلد %s من %s لنقله إلى %s باسم %s", "translated": true},
+    "IDS_OPERDOPDS_CHATTRFILE": {"text": "تغيير سمات الملف %s من %s إلى %s", "translated": true},
+    "IDS_OPERDOPDS_CHATTRDIR": {"text": "تغيير سمات المجلد %s من %s إلى %s", "translated": true},
+    "IDS_OPERDOPDS_CHATTREXPLDIRLNK": {"text": "استكشاف ارتباط المجلد %s من %s لتغيير السمات", "translated": true},
+    "IDS_OPERDOPDS_DELEXPLDIR": {"text": "استكشاف المجلد %s من %s لحذفه", "translated": true},
+    "IDS_OPERDOPPR_OK": {"text": "نجاح", "translated": true},
+    "IDS_OPERDOPPR_LOWMEM": {"text": "عدم كفاية موارد النظام", "translated": true},
+    "IDS_OPERDOPPR_CANTCRTGTFILE": {"text": "لا يمكن إنشاء الملف الهدف أو فتحه، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_CANTCRTGTDIR": {"text": "لا يمكن إنشاء المجلد الهدف، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_TGTFILEEXISTS": {"text": "الملف الهدف موجود بالفعل", "translated": true},
+    "IDS_OPERDOPPR_TGTDIREXISTS": {"text": "المجلد الهدف موجود بالفعل", "translated": true},
+    "IDS_OPERDOPPR_TRANSFERFAILED": {"text": "فشل النقل", "translated": true},
+    "IDS_OPERDOPPR_ASCIITRBINFILE": {"text": "تم تعيين وضع النقل ASCII لملف ذي محتوى ثنائي", "translated": true},
+    "IDS_OPERDOPPR_UNKNOWNATTRS": {"text": "لا يمكن الاحتفاظ ببعض السمات الموجودة (%s)", "translated": true},
+    "IDS_OPERDOPPR_UNKEXISTATTR": {"text": "غير معروفة", "translated": true},
+    "IDS_OPERDOPPR_INVALIDPATHTODIR": {"text": "المسار إلى المجلد طويل جدًا أو غير صالح", "translated": true},
+    "IDS_OPERDOPPR_UNABLETOCWD": {"text": "تعذر تغيير مسار العمل، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETOPWD": {"text": "تعذر الحصول على مسار العمل، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_DIREXPLENDLESSLOOP": {"text": "قد يؤدي استكشاف هذا المجلد إلى حلقة لا نهائية", "translated": true},
+    "IDS_OPERDOPPR_LISTENFAILURE": {"text": "تعذر تحضير اتصال البيانات النشط: %s", "translated": true},
+    "IDS_OPERDOPPR_INCOMPLLISTING1": {"text": "تعذرت قراءة القائمة الكاملة للملفات والمجلدات من الخادم، الخطأ: %s", "translated": true},
+    "IDS_OPERDOPPR_INCOMPLLISTING2": {"text": "تعذرت قراءة القائمة الكاملة للملفات والمجلدات من الخادم، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETOPARSELISTING": {"text": "تعذر تحليل قائمة الملفات والمجلدات من الخادم", "translated": true},
+    "IDS_OPERDOPPR_DIRISHIDDEN": {"text": "المجلد مخفي", "translated": true},
+    "IDS_OPERDOPPR_DIRISNOTEMPTY": {"text": "المجلد ليس فارغًا", "translated": true},
+    "IDS_OPERDOPPR_FILEISHIDDEN": {"text": "الملف مخفي", "translated": true},
+    "IDS_OPERDOPPR_INVALIDPATHTOLINK": {"text": "الاسم الكامل للارتباط طويل جدًا أو غير صالح", "translated": true},
+    "IDS_OPERDOPPR_UNABLETORESOLVELNK": {"text": "تعذر تحديد ما إذا كان الارتباط يشير إلى مجلد أو ملف، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETODELFILE": {"text": "تعذر حذف الملف أو الارتباط، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETODELDIR": {"text": "تعذر حذف المجلد، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETOCHATTRS": {"text": "تعذر تغيير السمات، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETORESUME": {"text": "تعذر استئناف نقل الملف (الخادم لا يدعم الاستئناف)", "translated": true},
+    "IDS_OPERDOPPR_RESUMETESTFAILED": {
+      "text": "تعذر استئناف نقل الملف، نهاية الملف غير متوقعة (تغير الملف أو يفشل الخادم في الاستئناف بشكل صحيح إذا كنت تستخدم وضع النقل ASCII)",
+      "translated": true
+    },
+    "IDS_OPERDOPPR_TGTFILEREADERROR": {"text": "تعذرت قراءة الملف الهدف، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_TGTFILEWRITEERROR": {"text": "تعذرت الكتابة في الملف الهدف، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_INCOMPLDOWNLOAD1": {"text": "تعذر استرداد الملف من الخادم، الخطأ: %s", "translated": true},
+    "IDS_OPERDOPPR_INCOMPLDOWNLOAD2": {"text": "تعذر استرداد الملف من الخادم، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UNABLETODELSRCFILE": {"text": "تعذر حذف الملف المصدر أو الارتباط بعد نجاح النقل، رد الخادم:", "translated": true},
+    "IDS_OPERDLGCOACT_STOPPING": {"text": "جارٍ الإيقاف", "translated": true},
+    "IDS_OPERDLGCOACT_LOOKFORWORK": {"text": "جارٍ البحث عن عملية لمعالجتها", "translated": true},
+    "IDS_OPERDLGCOACT_SLEEPING": {"text": "خامل", "translated": true},
+    "IDS_OPERDLGCOACT_WAITFORUSER": {"text": "في انتظار مساعدة المستخدم", "translated": true},
+    "IDS_OPERDLGCOACT_DELLINK": {"text": "جارٍ حذف الارتباط %s", "translated": true},
+    "IDS_OPERDLGCOACT_DELFILE": {"text": "جارٍ حذف الملف %s", "translated": true},
+    "IDS_OPERDLGCOACT_DELDIR": {"text": "جارٍ حذف المجلد %s", "translated": true},
+    "IDS_OPERDLGCOACT_EXPLDIR": {"text": "جارٍ استكشاف المجلد %s", "translated": true},
+    "IDS_OPERDLGCOACT_RESLINK": {"text": "جارٍ تحليل الارتباط %s", "translated": true},
+    "IDS_OPERDLGCOACT_COPY": {"text": "جارٍ نسخ %s", "translated": true},
+    "IDS_OPERDLGCOACT_MOVE": {"text": "جارٍ نقل %s", "translated": true},
+    "IDS_OPERDLGCOACT_CHATTR": {"text": "جارٍ تغيير سمات %s", "translated": true},
+    "IDS_OPERDLGCOACT_PREPARING": {"text": "جارٍ تحضير العملية", "translated": true},
+    "IDS_OPERDLGCOACT_CONNECTING": {"text": "جارٍ الاتصال", "translated": true},
+    "IDS_OPERDLGCOACT_WAITRECON": {"text": "تعذر الاتصال، انتظار %d ثانية لإعادة المحاولة (المحاولة رقم %d من %d): %s", "translated": true},
+    "IDS_OPERDLGCOACT_CONERROR": {"text": "تعذر الاتصال: %s", "translated": true},
+    "IDS_OPERDLGCOACT_TIMELEFT": {"text": "الوقت المتبقي:", "translated": true},
+    "IDS_OPERDLGCOACT_WAITFORLIST": {"text": "في انتظار قائمة المسار الهدف", "translated": true},
+    "IDS_OPERDLGCOACT_PAUSED": {"text": "متوقف مؤقتًا", "translated": true},
+    "IDS_WORKERLOGHEADER": {"text": "المضيف: «%s»، المنفذ: %d.\r\nمعرّف السجل الفريد %d، الوقت %s.\r\n\r\n", "translated": true},
+    "IDS_LOGMSGCONINWORKER": {"text": "\r\nتم فصل الاتصال عن اللوحة لاستخدامه في عملية...\r\n", "translated": true},
+    "IDS_LOGMSGCONFROMWORKER": {"text": "\r\nتم إرفاق الاتصال باللوحة (كان مستخدمًا في عملية)...\r\n\r\n", "translated": true},
+    "IDS_LOGMSGWORKERUSECON": {"text": "جارٍ استخدام الاتصال من اللوحة...\r\n\r\n", "translated": true},
+    "IDS_LOGMSGWORKERRETCON": {"text": "تمت إعادة الاتصال إلى اللوحة...\r\n", "translated": true},
+    "IDS_CANCELEXISTINGOPER": {"text": "لا تزال قائمة الانتظار تحتوي على بعض عمليات FTP غير المنتهية. هل تريد إلغاءها؟", "translated": true},
+    "IDS_CLOSINGOPERCONS1": {"text": "جارٍ إغلاق الاتصال المستخدم في العملية، اضغط مفتاح ESC لإنهائه فورًا...", "translated": true},
+    "IDS_CLOSINGOPERCONS2": {"text": "جارٍ إغلاق جميع الاتصالات المستخدمة في العملية، اضغط مفتاح ESC لإنهائها فورًا...", "translated": true},
+    "IDS_CLOSINGOPERCONS3": {
+      "text": "جارٍ إغلاق جميع الاتصالات المستخدمة في جميع العمليات، اضغط مفتاح ESC لإنهائها فورًا...",
+      "translated": true
+    },
+    "IDS_TERMCONFOROPER1": {"text": "هل تريد إنهاء الاتصال المستخدم في العملية؟", "translated": true},
+    "IDS_TERMCONFOROPER2": {"text": "هل تريد إنهاء جميع الاتصالات المستخدمة في العملية؟", "translated": true},
+    "IDS_TERMCONFOROPER3": {"text": "هل تريد إنهاء جميع الاتصالات المستخدمة في جميع العمليات؟", "translated": true},
+    "IDS_WANTTOSTOPCON": {"text": "هل تريد فعلًا إيقاف الاتصال «%d»؟", "translated": true},
+    "IDS_LOGMSGCMDTIMEOUT": {"text": "انتهت مهلة إرسال أمر FTP.\r\n", "translated": true},
+    "IDS_WORKERCONLOGHDR": {"text": "جارٍ الاتصال بـ «%s» (%s) على المنفذ %d...\r\n\r\n", "translated": true},
+    "IDS_WORKERWAITLOGTIM": {"text": "انتهت مهلة انتظار مطالبة تسجيل الدخول.\r\n", "translated": true},
+    "IDS_WORKERLOGPARCHANGED": {
+      "text": "\r\n-----\r\n\r\nتم تغيير معلمات تسجيل الدخول أو تم قبول شهادة الخادم (SSL) أو التحقق منها.\r\n\r\n",
+      "translated": true
+    },
+    "IDS_PRXSRVWORKERCONLOGHDR": {
+      "text": "عنوان خادم FTP: %s، المنفذ: %d، المستخدم: %s\r\nاسم الخادم الوكيل: %s، النوع: %s\r\nعنوان الخادم الوكيل: %s، المنفذ: %d، المستخدم: %s\r\nجارٍ الاتصال بـ «%s» (%s) على المنفذ %d...\r\n\r\n",
+      "translated": true
+    },
+    "IDS_WORKERGETIPERROR": {"text": "خطأ في الحصول على عنوان IP: %s", "translated": true},
+    "IDS_WORKEROPENCONERR": {"text": "خطأ في فتح الاتصال: %s", "translated": true},
+    "IDS_WORKERUNKNOWNPROXYHOST": {"text": "عنوان الخادم الوكيل مطلوب لكنه لم يُحدد بعد", "translated": true},
+    "IDS_WORKERUNKNOWNPROXYPASSWORD": {"text": "كلمة مرور الخادم الوكيل مطلوبة لكنها لم تُحدد بعد", "translated": true},
+    "IDS_WORKERUNKNOWNPASSWD": {"text": "كلمة المرور مطلوبة لكنها لم تُحدد بعد", "translated": true},
+    "IDS_WORKERUNKNOWNACCOUNT": {"text": "الحساب مطلوب لكنه لم يُحدد بعد", "translated": true},
+    "IDS_WORKERLOGINERR": {"text": "خطأ في تسجيل الدخول: %s", "translated": true},
+    "IDS_SOLVEERRSUBJECT": {"text": "تشترك جميع الاتصالات المستخدمة في هذه العملية في المعلمات التالية.", "translated": true},
+    "IDS_SOLVEERRRETRY": {"text": "محاولة إعادة الاتصال دائمًا (حتى عند حدوث خطأ دائم في تسجيل الدخول)(&W)", "translated": true},
+    "IDS_SOLVEERRREPLY": {"text": "وصف الخطأ:", "translated": true},
+    "IDS_CLOSINGDISKTHREAD": {"text": "جارٍ إغلاق مؤشر ترابط عمليات القرص، اضغط مفتاح ESC لإنهائه فورًا...", "translated": true},
+    "IDS_CANCELDISKTHREAD": {
+      "text": "هل تريد فعلًا إنهاء مؤشر ترابط عمليات القرص؟\n\nتحذير: قد تبقى بعض ملفات القرص مفتوحة بعد إنهاء مؤشر الترابط هذا.",
+      "translated": true
+    },
+    "IDS_SIED_TITLE1": {"text": "خطأ في إنشاء المجلد الهدف", "translated": true},
+    "IDS_SIED_TITLE2": {"text": "المجلد الهدف موجود بالفعل", "translated": true},
+    "IDS_SIED_TITLE3": {"text": "خطأ في إنشاء الملف الهدف", "translated": true},
+    "IDS_SIED_TITLE4": {"text": "الملف الهدف موجود بالفعل", "translated": true},
+    "IDS_SIED_TITLE5": {"text": "فشل النقل", "translated": true},
+    "IDS_SIED_TITLE6": {"text": "المجلد الهدف أو ارتباط إلى مجلد موجود بالفعل", "translated": true},
+    "IDS_SISE_TITLE1": {"text": "تأكيد حذف مجلد مخفي", "translated": true},
+    "IDS_SISE_TITLE2": {"text": "تأكيد حذف ملف مخفي", "translated": true},
+    "IDS_SISE_TITLE3": {"text": "تأكيد حذف مجلد غير فارغ", "translated": true},
+    "IDS_SSCD_TITLE1": {"text": "خطأ في تغيير مسار العمل على الخادم", "translated": true},
+    "IDS_SSCD_TITLE2": {"text": "خطأ في الحصول على مسار العمل على الخادم", "translated": true},
+    "IDS_SSCD_TITLE3": {"text": "خطأ في قراءة قائمة الملفات والمجلدات من الخادم", "translated": true},
+    "IDS_SSCD_TITLE4": {"text": "خطأ في تحضير اتصال البيانات النشط", "translated": true},
+    "IDS_SSCD_TITLE5": {"text": "خطأ في تحليل الارتباط", "translated": true},
+    "IDS_SSCD_TITLE6": {"text": "خطأ في تغيير السمات", "translated": true},
+    "IDS_SSCD_TITLE7": {"text": "خطأ في حذف الملف أو الارتباط", "translated": true},
+    "IDS_SSCD_TITLE8": {"text": "خطأ في حذف المجلد", "translated": true},
+    "IDS_SCRD_TITLE1": {"text": "خطأ في تحليل قائمة الملفات والمجلدات من الخادم", "translated": true},
+    "IDS_SSCD2_TITLE1": {"text": "خطأ في استئناف الملف", "translated": true},
+    "IDS_SSCD2_TITLE2": {"text": "خطأ في قراءة الملف الهدف", "translated": true},
+    "IDS_SSCD2_TITLE3": {"text": "خطأ في الكتابة في الملف الهدف", "translated": true},
+    "IDS_SSCD2_TITLE4": {"text": "خطأ في استرداد الملف من الخادم", "translated": true},
+    "IDS_SSCD2_TITLE5": {"text": "خطأ في حذف الملف المصدر بعد نجاح النقل", "translated": true},
+    "IDS_SSCD_TITLE9": {"text": "خطأ في سرد المسار الهدف", "translated": true},
+    "IDS_SSCD_TITLE10": {"text": "خطأ في قراءة قائمة الملفات والمجلدات من القرص", "translated": true},
+    "IDS_SSCD_TITLE11": {"text": "خطأ في فتح الملف المصدر", "translated": true},
+    "IDS_SCRD_TITLE2": {"text": "الملف الهدف مؤمّن بواسطة عملية أخرى", "translated": true},
+    "IDS_SSCD_TITLE12": {"text": "خطأ في قراءة الملف المصدر", "translated": true},
+    "IDS_SIED_TITLE8": {"text": "خطأ في تخزين الملف على الخادم", "translated": true},
+    "IDS_SIED_TITLE7": {"text": "خطأ في إنشاء الملف الهدف باسم بديل", "translated": true},
+    "IDS_SCRD_TITLE3": {"text": "الملف المصدر مؤمّن بواسطة عملية أخرى", "translated": true},
+    "IDS_SSCD2_TITLE7": {"text": "خطأ في اختبار الملف", "translated": true},
+    "IDS_SIED_DETAIL1": {"text": "تم إنشاء الملف الهدف أو استبداله.", "translated": true},
+    "IDS_SIED_DETAIL2": {"text": "تم استئناف الملف الهدف.", "translated": true},
+    "IDS_SSCD2_UNABLETORESUME": {"text": "على الأرجح لا يدعم الخادم الاستئناف", "translated": true},
+    "IDS_SSCD2_RESUMETESTFAILED": {
+      "text": "نهاية غير متوقعة للملف. تغير الملف أو يفشل الخادم في الاستئناف بشكل صحيح\r\nإذا كنت تستخدم وضع النقل ASCII.",
+      "translated": true
+    },
+    "IDS_DRAGDROP_TGTNOTEXIST": {"text": "المسار الهدف غير موجود وإنشاء المسار الهدف غير مدعوم.", "translated": true},
+    "IDS_DRAGDROP_TGTARCORFS": {"text": "النسخ والنقل إلى الأرشيفات أو أنظمة ملفات المكونات الإضافية غير مدعومين.", "translated": true},
+    "IDS_OPERDLGCONNECTIONSIDLE": {"text": "لا يوجد نقل بيانات منذ %s", "translated": true},
+    "IDS_OPERDLGSTATUS1": {"text": "معدل النقل الإجمالي: %s/ث", "translated": true},
+    "IDS_OPERDLGSTATUS2": {"text": "%s من %s", "translated": true},
+    "IDS_OPERDLGSTATUS3": {"text": "{!}%d من %d {عمليات|0|عملية|1|عمليتين|2|عمليات|10|عملية}", "translated": true},
+    "IDS_OPERDLGSTATUS4": {"text": "{!}%d {عمليات|0|عملية|1|عمليتان|2|عمليات|10|عملية} بحجم غير معروف", "translated": true},
+    "IDS_OPERDLGSTATUS5": {"text": "{!}%d {أخطاء|0|خطأ|1|خطآن|2|أخطاء|10|خطأً}", "translated": true},
+    "IDS_OPERDLGTIMLEFTWAIT": {"text": "(في انتظار المستخدم)", "translated": true},
+    "IDS_OPERDLGTIMLEFTDONE": {"text": "(تم)", "translated": true},
+    "IDS_OPERDLGCONNECTIONSIDLE2": {"text": "خامل منذ %s", "translated": true},
+    "IDS_OPERDLGTITLE_DONE": {"text": "تم", "translated": true},
+    "IDS_OPERDLGTITLE_ERRORS": {"text": "أخطاء", "translated": true},
+    "IDS_OPERDLGTITLE_STOPPED": {"text": "متوقفة", "translated": true},
+    "IDS_OPERDLGTITLE_PAUSED": {"text": "متوقفة مؤقتًا", "translated": true},
+    "IDS_OPERDLGTITLE_WAITING": {"text": "في الانتظار", "translated": true},
+    "IDS_LOWDISKSPACEONTGTPATH": {
+      "text": "يبدو أنه لا توجد مساحة كافية على القرص في المسار الهدف.\nالمساحة المطلوبة: %s\nالمساحة المتاحة: %s\nالمساحة الناقصة: %s",
+      "translated": true
+    },
+    "IDS_NEEDPARSEDLISTING": {"text": "هذه العملية غير مهيأة للعمل دون قائمة محللة بشكل صحيح للملفات والمجلدات من الخادم.", "translated": true},
+    "IDS_DOWNLOADFILEERROR": {"text": "تعذر تنزيل الملف من الخادم.\n\nالاسم: %s\nالمسار: %s\n", "translated": true},
+    "IDS_DOWNLOADFILEERRORSUFIX1": {"text": "الخطأ: %s", "translated": true},
+    "IDS_DOWNLOADFILEERRORSUFIX2": {"text": "رد الخادم: %s", "translated": true},
+    "IDS_DOWNLOADFILEERRORSUFIX3": {"text": "خطأ في الكتابة في الملف الهدف: %s", "translated": true},
+    "IDS_DOWNLOADFILEERRORSUFIX4": {"text": "خطأ: الملف مؤمّن بواسطة عملية أخرى.", "translated": true},
+    "IDS_HOMEDIRNOTDEFINED": {
+      "text": "لقد حددت المجلد الرئيسي كمسار هدف، لكن المجلد الرئيسي غير معرّف لهذا\nالاتصال بخادم FTP. الرجاء تحديد مسار هدف آخر على خادم FTP.",
+      "translated": true
+    },
+    "IDS_INVALIDPATH": {"text": "المسار المحدد غير صالح.", "translated": true},
+    "IDS_COPYMOVE_NONSENSE": {
+      "text": "على الأرجح لا معنى لهذه العملية. جميع الملفات والمجلدات المحددة لها الاسم الهدف نفسه (سيستبدل بعضها بعضًا).\nهل تريد متابعة هذه العملية؟",
+      "translated": true
+    },
+    "IDS_OPERDOPPR_UPLCANTCRTGTDIRINV": {"text": "لا يمكن إنشاء المجلد الهدف، اسمه غير صالح على هذا الخادم", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTCRTGTDIRFILEEX": {"text": "لا يمكن إنشاء المجلد الهدف، اسمه مستخدم بالفعل لملف أو ارتباط إلى ملف", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTCRTGTDIR": {"text": "لا يمكن إنشاء المجلد الهدف، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTLISTTGTPATH": {"text": "تعذر سرد المسار الهدف على الخادم لاكتشاف تعارضات أسماء الملفات", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTLISTTGTPATH2": {"text": "تعذر سرد المسار الهدف على الخادم لاكتشاف تعارضات أسماء الملفات، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTLISTTGTPATH3": {"text": "تعذر سرد المسار الهدف على الخادم لاكتشاف تعارضات أسماء الملفات، الخطأ: %s", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTLISTSRCPATH": {"text": "تعذر سرد مسار المصدر، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_UPLCRDIRAUTORENFAILED": {"text": "تعذر إنشاء المجلد الهدف باسم بديل، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTDELSRCDISKDIR": {"text": "تعذر حذف المجلد، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTCRTGTFILEINV": {"text": "لا يمكن إنشاء الملف الهدف أو فتحه، اسمه غير صالح على هذا الخادم", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTCRTGTFILEDIREX": {"text": "لا يمكن إنشاء الملف الهدف أو فتحه، اسمه مستخدم بالفعل لمجلد أو ارتباط إلى مجلد", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTCRTGTFILE": {"text": "لا يمكن إنشاء الملف الهدف أو فتحه، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UPLCANNOTOPENSRCFILE": {"text": "لا يمكن فتح الملف المصدر، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_UPLTGTFILEEXISTS": {"text": "الملف الهدف أو ارتباط إلى ملف موجود بالفعل", "translated": true},
+    "IDS_OPERDOPPR_UPLTGTDIREXISTS": {"text": "المجلد الهدف أو ارتباط إلى مجلد موجود بالفعل", "translated": true},
+    "IDS_OPERDOPPR_SRCFILEINUSE": {"text": "الملف المصدر أو الارتباط مؤمّن بواسطة عملية أخرى", "translated": true},
+    "IDS_OPERDOPPR_TGTFILEINUSE": {"text": "الملف الهدف أو الارتباط مؤمّن بواسطة عملية أخرى", "translated": true},
+    "IDS_OPERDOPPR_SRCFILEREADERROR": {"text": "تعذرت قراءة الملف المصدر، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_INCOMPLUPLOAD1": {"text": "تعذر تخزين الملف على الخادم، الخطأ: %s", "translated": true},
+    "IDS_OPERDOPPR_INCOMPLUPLOAD2": {"text": "تعذر تخزين الملف على الخادم، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_UPLCANTDELSRCDISKFILE": {"text": "تعذر حذف الملف المصدر بعد نجاح النقل، خطأ النظام: %s", "translated": true},
+    "IDS_OPERDOPPR_UPLASCIIRESNOTSUP": {
+      "text": "الاستئناف غير مدعوم في وضع النقل ASCII (تلميح: ارفع الملف في الوضع الثنائي إذا احتجت إلى الاستئناف)",
+      "translated": true
+    },
+    "IDS_OPERDOPPR_UPUNABLERESUNKSIZ": {"text": "تعذر استئناف الملف لأن حجم الملف الهدف بالبايت غير معروف", "translated": true},
+    "IDS_OPERDOPPR_UPUNABLERESBIGTGT": {"text": "تعذر استئناف الملف لأن الملف الهدف أكبر من الملف المصدر (تغير الملف)", "translated": true},
+    "IDS_OPERDOPPR_UPLFILEAUTORENFAILED": {"text": "تعذر إنشاء الملف الهدف باسم بديل، رد الخادم:", "translated": true},
+    "IDS_OPERDOPPR_SKIPPEDBYUSER": {"text": "تخطاه المستخدم", "translated": true},
+    "IDS_OPERDOPPR_UPLTESTIFFINNOTSUP": {
+      "text": "تعذر الحصول على حجم الملف بالبايت لاختبار نجاح رفع الملف (تم إرسال الملف كاملًا لكن الخادم لم يؤكد استلام هذا الملف)",
+      "translated": true
+    },
+    "IDS_UPLERR_CANTCRTGTDIRINV": {"text": "اسم المجلد الهدف غير صالح على هذا الخادم.", "translated": true},
+    "IDS_UPLERR_CANTCRTGTDIRFILEEX": {"text": "اسم المجلد الهدف مستخدم بالفعل لملف أو ارتباط إلى ملف.", "translated": true},
+    "IDS_UPLERR_CANTCRTGTFILEINV": {"text": "اسم الملف الهدف غير صالح على هذا الخادم.", "translated": true},
+    "IDS_UPLERR_CANTCRTGTFILEDIREX": {"text": "اسم الملف الهدف مستخدم بالفعل لمجلد أو ارتباط إلى مجلد.", "translated": true},
+    "IDS_UPLERR_UPLCANTRESUMINASC": {
+      "text": "الاستئناف غير مدعوم في وضع النقل ASCII.\r\nتلميح: ارفع الملف مرة أخرى في الوضع الثنائي إذا احتجت إلى الاستئناف.",
+      "translated": true
+    },
+    "IDS_UPLERR_UPLCANTRESUMBIGTGT": {"text": "تعذر استئناف الملف لأن الملف الهدف أكبر من الملف المصدر\r\n(تغير الملف).", "translated": true},
+    "IDS_UPLERR_UPLTESTIFFINNOTSUP": {
+      "text": "تعذر الحصول على حجم الملف بالبايت لاختبار نجاح رفع الملف (تم إرسال\r\nالملف كاملًا لكن الخادم لم يؤكد استلام هذا الملف).",
+      "translated": true
+    },
+    "IDS_RENAME_FILEEXISTS": {"text": "الاسم الهدف مستخدم بالفعل لملف. هل تريد استبداله؟", "translated": true},
+    "IDS_RENAME_DIREXISTS": {"text": "الاسم الهدف مستخدم بالفعل لمجلد. هل تريد المتابعة؟", "translated": true},
+    "IDS_RENAME_UNABLETOGETLIST": {"text": "تعذر التحقق مما إذا كان الاسم الهدف غير مستخدم بالفعل. هل تريد المتابعة؟", "translated": true},
+    "IDS_RENAME_FILEEXISTS2": {"text": "الاسم الهدف مستخدم بالفعل لملف. هل تريد المتابعة؟", "translated": true},
+    "IDS_OPERDLGRESUMEBUTTON": {"text": "استئناف(&M)", "translated": true},
+    "IDS_OPERDLGRESUMECONBUTTON": {"text": "استئناف(&U)", "translated": true},
+    "IDS_PROXYSERVER_NOTUSED": {"text": "غير مستخدم (اتصال مباشر)", "translated": true},
+    "IDS_PROXYSERVER_DEFAULT": {"text": "افتراضي (راجع التكوين/الإعدادات الافتراضية)", "translated": true},
+    "IDS_PROXYSERVER_USERDEF": {"text": "معرّف من قبل المستخدم", "translated": true},
+    "IDS_PROXYSERVER_SOCKS4": {"text": "SOCKS 4", "translated": true},
+    "IDS_PROXYSERVER_SOCKS4A": {"text": "SOCKS 4A", "translated": true},
+    "IDS_PROXYSERVER_SOCKS5": {"text": "SOCKS 5", "translated": true},
+    "IDS_PROXYSERVER_HTTP11": {"text": "HTTP 1.1", "translated": true},
+    "IDS_PROXYSERVER_SITE1": {"text": "SITE host:port", "translated": true},
+    "IDS_PROXYSERVER_SITE2": {"text": "SITE host port", "translated": true},
+    "IDS_PROXYSERVER_SITE3": {"text": "SITE user@host:port", "translated": true},
+    "IDS_PROXYSERVER_SITE4": {"text": "SITE user@host port", "translated": true},
+    "IDS_PROXYSERVER_OPEN": {"text": "OPEN host:port", "translated": true},
+    "IDS_PROXYSERVER_TRANSPAR": {"text": "شفاف", "translated": true},
+    "IDS_PROXYSERVER_USER1": {"text": "USER user@host:port", "translated": true},
+    "IDS_PROXYSERVER_USER2": {"text": "USER user@host port", "translated": true},
+    "IDS_PROXYSERVER_USER3": {"text": "USER proxy-user@host:port", "translated": true},
+    "IDS_PROXYSERVER_USER4": {"text": "USER user@host:port proxy-user", "translated": true},
+    "IDS_PROXYSERVER_USER5": {"text": "USER user@proxy-user@host:port", "translated": true},
+    "IDS_PRXSCRERR_INVSTART": {"text": "يجب أن يبدأ البرنامج النصي بـ \"Connect to:\".", "translated": true},
+    "IDS_PRXSCRERR_HOSTEMPTY": {"text": "لا يجوز أن يكون المضيف فارغًا.", "translated": true},
+    "IDS_PRXSCRERR_INVHOSTORPORT": {"text": "تم تحديد مضيف أو منفذ غير صالح (استخدم التنسيق \"host\" أو \"host:port\").", "translated": true},
+    "IDS_PRXSCRERR_UNKNOWNVAR": {"text": "يحتوي البرنامج النصي على متغير غير معروف.", "translated": true},
+    "IDS_PRXSCRERR_HOSTVARSONLY": {"text": "يمكنك استخدام المتغيرين $(ProxyHost) أو $(Host) فقط هنا.", "translated": true},
+    "IDS_PRXSCRERR_INVPORT": {"text": "يمكنك تعيين المنفذ فقط كرقم أو كمتغير $(ProxyPort) أو $(Port).", "translated": true},
+    "IDS_PRXSCRERR_3XXONFIRSTLINE": {"text": "لا يمكنك استخدام الشرط \"3xx:\" للأمر الأول، إذ يلزم أمر سابق (عادةً \"USER\").", "translated": true},
+    "IDS_PRXSCRERR_NONECMDS": {"text": "يجب أن يحتوي البرنامج النصي للوكيل على أمر واحد على الأقل.", "translated": true},
+    "IDS_PRXSCRERR_CANNOTENCODE": {
+      "text": "يحتوي اسم المستخدم أو كلمة المرور أو الحساب على أحرف لا يمكن تمثيلها بترميز النص لهذا الاتصال.",
+      "translated": true
+    },
+    "IDS_PRXHOST_CANNOTENCODE": {"text": "لا يمكن تمثيل عنوان الخادم الوكيل بترميز النظام الحالي أو أنه طويل جدًا.", "translated": true},
+    "IDS_EDITPROXYSRVTITLE": {"text": "تحرير الخادم الوكيل", "translated": true},
+    "IDS_PORTISUSHORT": {"text": "يجب أن يكون رقم المنفذ ضمن النطاق من 1 إلى 65535.", "translated": true},
+    "IDS_INVPROXYNAME": {"text": "اسم الوكيل المحدد إما فارغ أو مستخدم لخادم وكيل آخر. الرجاء تغييره.", "translated": true},
+    "IDS_INVPROXYADDRESS": {
+      "text": "لا يمكن أن يحتوي عنوان الوكيل على الحرف ':' (تلميح: حدد رقم المنفذ في مربع التحرير التالي).",
+      "translated": true
+    },
+    "IDS_EMPTYPROXYADDRESS": {"text": "لا يمكن أن يكون عنوان الوكيل فارغًا.", "translated": true},
+    "IDS_EMPTYUSERFORTRANSPRX": {
+      "text": "لا معنى لوكيل شفاف باسم مستخدم فارغ. الرجاء إدخال اسم المستخدم أو الاتصال دون تعيين خادم وكيل.",
+      "translated": true
+    },
+    "IDS_WANTDELPRXSRV": {"text": "هل تريد فعلًا حذف الخادم الوكيل «%s»؟", "translated": true},
+    "IDS_ENTERPRXHOSTTITLE": {"text": "إدخال عنوان الخادم الوكيل", "translated": true},
+    "IDS_ENTERPRXHOSTTEXT": {"text": "عنوان الخادم الوكيل (أضف رقم المنفذ بعد ':' عند الحاجة)(&P):", "translated": true},
+    "IDS_ENTERPRXPASSTITLE": {"text": "إدخال كلمة مرور الخادم الوكيل", "translated": true},
+    "IDS_ENTERPRXPASSTEXT": {"text": "كلمة مرور الخادم الوكيل(&P):", "translated": true},
+    "IDS_INCOMPLETEPRXSCR": {
+      "text": "على الأرجح البرنامج النصي للوكيل غير مكتمل. راجع رد الخادم على آخر أمر في البرنامج النصي للتفاصيل.\r\n\r\nرد الخادم: %s",
+      "translated": true
+    },
+    "IDS_INCOMPLETEPRXSCR2": {"text": "على الأرجح البرنامج النصي للوكيل غير مكتمل. تم تخطي جميع أوامر البرنامج النصي.", "translated": true},
+    "IDS_INCOMPLETEPRXSCR3": {
+      "text": "على الأرجح البرنامج النصي للوكيل غير مكتمل. راجع رد الخادم على آخر أمر في البرنامج النصي للتفاصيل: %s",
+      "translated": true
+    },
+    "IDS_PROXYERRREJORFAIL": {"text": "تم رفض الاتصال أو فشل.", "translated": true},
+    "IDS_PROXYERRNEEDIDENTD": {"text": "تعذر الاتصال بـ identd على العميل (ربما تحتاج إلى تثبيت خدمة identd).", "translated": true},
+    "IDS_PROXYERRDIFFUSERS": {"text": "تم رفض الاتصال لأن اسم مستخدم الوكيل يختلف عن اسم المستخدم الذي أرجعه identd.", "translated": true},
+    "IDS_PROXYERRINVHOST": {"text": "لا يمكن قبول اتصال من عنوان IP غير معروف.", "translated": true},
+    "IDS_PROXYERRGETIP": {"text": "خطأ في الحصول على عنوان IP لـ «%s»: %s", "translated": true},
+    "IDS_PROXYERRSENDREQ": {"text": "خطأ في إرسال الطلب إلى الخادم الوكيل: %s", "translated": true},
+    "IDS_PROXYERRRECVREP": {"text": "خطأ في تلقي الرد من الخادم الوكيل: %s", "translated": true},
+    "IDS_PROXYERROPENCON": {"text": "الخادم الوكيل غير قادر على فتح اتصال بخادم FTP «%s» (المنفذ: %d)، الخطأ: %s", "translated": true},
+    "IDS_PROXYERRUNABLETOCON": {"text": "تعذر الاتصال بالخادم الوكيل.", "translated": true},
+    "IDS_PROXYERROPENACTDATA": {"text": "تعذر الاتصال بالخادم الوكيل أو أن الخادم الوكيل يرفض فتح اتصال بيانات نشط.", "translated": true},
+    "IDS_PROXYERRUNABLETOCON2": {"text": "تعذر الاتصال بالخادم الوكيل، الخطأ: %s", "translated": true},
+    "IDS_PROXYERRNOAUTHUNSUP": {
+      "text": "يرفض الخادم الوكيل المستخدمين المجهولين، الرجاء إضافة اسم المستخدم وكلمة المرور إلى تعريف الخادم الوكيل.",
+      "translated": true
+    },
+    "IDS_PROXYERRUSERPASSAUTHUNSUP": {
+      "text": "لا يدعم الخادم الوكيل المصادقة باسم المستخدم وكلمة المرور، الرجاء تجربة الوصول المجهول (امسح اسم المستخدم وكلمة المرور في تعريف الخادم الوكيل).",
+      "translated": true
+    },
+    "IDS_PROXYERRUSERPASSFAIL": {"text": "يرفض الخادم الوكيل اسم المستخدم وكلمة المرور.", "translated": true},
+    "IDS_PROXYERRLISTENUNSUP": {"text": "لا يدعم الخادم الوكيل فتح اتصال بيانات نشط.", "translated": true},
+    "IDS_LOGMSGDELETEFILE": {"text": "جارٍ حذف الملف «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGDELETELINK": {"text": "جارٍ حذف الارتباط «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGDELETEDIR": {"text": "جارٍ حذف المجلد «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGDELETEDIRLINK": {"text": "جارٍ حذف ارتباط المجلد «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGCHATTRSFILE": {"text": "جارٍ تغيير سمات الملف «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGCHATTRSDIR": {"text": "جارٍ تغيير سمات المجلد «%s»...\r\n", "translated": true},
+    "IDS_LOGMSGEXPLORINGDIR": {"text": "جارٍ استكشاف المجلد «%s» في المسار «%s»...\r\n", "translated": true},
+    "IDS_PROXYERRGENFAIL": {"text": "فشل عام في خادم SOCKS.", "translated": true},
+    "IDS_PROXYERRRULESET": {"text": "مجموعة القواعد لا تسمح بالاتصال.", "translated": true},
+    "IDS_PROXYERRNETUNR": {"text": "يتعذر الوصول إلى الشبكة.", "translated": true},
+    "IDS_PROXYERRHOSTUNR": {"text": "يتعذر الوصول إلى المضيف.", "translated": true},
+    "IDS_PROXYERRCONREF": {"text": "تم رفض الاتصال.", "translated": true},
+    "IDS_PROXYERRTTLEXP": {"text": "انتهت صلاحية TTL.", "translated": true},
+    "IDS_PROXYERRCMDNOTSUP": {"text": "الأمر غير مدعوم.", "translated": true},
+    "IDS_PROXYERRADRTYPEUNSUP": {"text": "نوع العنوان غير مدعوم.", "translated": true},
+    "IDS_HTTPNEEDPASSIVETRMODE": {
+      "text": "نوع الخادم الوكيل الافتراضي لديك هو HTTP 1.1. وهو يدعم وضع النقل الخامل فقط. الرجاء تغيير وضع النقل الافتراضي إلى الخامل (أو تغيير الخادم الوكيل الافتراضي).",
+      "translated": true
+    },
+    "IDS_HTTPNEEDPASSIVETRMODE2": {
+      "text": "أنت تتصل بخادم FTP عبر خادم وكيل. نوع هذا الخادم الوكيل هو HTTP 1.1. وهو يدعم وضع النقل الخامل فقط. الرجاء تغيير وضع النقل إلى الخامل (انقر الزر \"متقدم\"، وراجع خانة الاختيار \"استخدام وضع النقل الخامل\").",
+      "translated": true
+    },
+    "IDS_HINTLISTHIDDENFILES": {
+      "text": "إذا كنت تريد دائمًا سرد الملفات والمجلدات المخفية على خادم FTP هذا، فانتقل إلى القائمة الإضافات/عميل FTP/الاتصال بخادم FTP، وابحث عن هذا الخادم في الإشارات المرجعية، وانقر الزر \"متقدم\"، وعيّن \"أمر السرد\" إلى \"LIST -a\".",
+      "translated": true
+    },
+    "IDS_DONOTSHOWHINTLISTHF": {
+      "text": "عدم إظهار هذا التلميح في المرة القادمة(&D)\tكيفية التراجع\tيمكنك تغيير هذا الخيار لاحقًا في صفحة التأكيدات في تكوين FTP",
+      "translated": true
+    },
+    "IDS_LOGMSGUNABLETORESUME": {"text": "تعذر استئناف الملف لأن التحقق من نهايته فشل (تغير الملف).\r\n", "translated": true},
+    "IDS_LOGMSGOVERWRTGTFILE": {"text": "محاولة استبدال الملف الهدف (لنسخ/نقل الملف بالكامل مرة أخرى).\r\n", "translated": true},
+    "IDS_LOGMSGRESUMEUSELESS": {"text": "الملف صغير جدًا للاستئناف، سيتم استبدال الملف الهدف.\r\n", "translated": true},
+    "IDS_LOGMSGRESUMEFROMBEG": {
+      "text": "الاستئناف: جارٍ الحصول على الملف من البداية للتحقق من الجزء الذي تم تنزيله بالفعل.\r\n",
+      "translated": true
+    },
+    "IDS_LOGMSGRESUMENOTSUP": {"text": "تعذر استئناف الملف (الخادم لا يدعم الاستئناف).\r\n", "translated": true},
+    "IDS_LOGMSGUNABLETORESUME2": {"text": "تعذر استئناف الملف لأنه أقصر من الجزء الذي تم نسخه/نقله بالفعل (تغير الملف).\r\n", "translated": true},
+    "IDS_LOGMSGUPLRESUMENOTSUP": {
+      "text": "تعذر استئناف الملف (الإلحاق) (الخادم لا يدعم الإلحاق أو أنك ترفع في وضع النقل ASCII).\r\n",
+      "translated": true
+    },
+    "IDS_LOGMSGUPLUNABLETOGETSIZE": {"text": "تعذر الحصول على حجم (بالبايت) الجزء الذي تم نسخه/نقله بالفعل من الملف الهدف.\r\n", "translated": true},
+    "IDS_LOGMSGUPLRESUMEERR": {"text": "تعذر استئناف الملف (الإلحاق) (خطأ غير متوقع).\r\n", "translated": true},
+    "IDS_LOGMSGUPLNOTCONFIRMED": {
+      "text": "تم إرسال الملف بالكامل لكن الخادم لم يؤكد استلامه.\r\nسيتم الحصول على حجم الملف (بالبايت) لاختبار ما إذا تم نسخ/نقل الملف بنجاح.\r\n",
+      "translated": true
+    },
+    "IDS_SSL_ERR_OPENSSLNOTFOUND": {
+      "text": "تعذر على Windows إعداد اتصال آمن (TLS) لخدمة FTPS.",
+      "translated": true
+    },
+    "IDS_SSL_ERR_NEW": {"text": "تعذر تخصيص الذاكرة للاتصال الآمن (TLS). نفدت الذاكرة.", "translated": true},
+    "IDS_SSL_ERR_NEW_LOG": {"text": "خطأ SSL: تعذر تخصيص الذاكرة للاتصال الآمن (TLS). نفدت الذاكرة.\r\n", "translated": true},
+    "IDS_SSL_ERR_CONNECT": {"text": "تعذر إنشاء اتصال مشفر (SSL).\n\nالخطأ: %s", "translated": true},
+    "IDS_SSL_ERR_CONNECT_ERR": {"text": "فشلت مصافحة TLS (0x%08X): %s", "translated": true},
+    "IDS_SSL_ERR_CONNECT_LOG": {"text": "خطأ SSL: تعذر إنشاء اتصال مشفر، فشلت مصافحة TLS (0x%08X): %s\r\n", "translated": true},
+    "IDS_SSL_ERR_CONTRENCUNSUP": {"text": "لا يدعم الخادم تشفير اتصال التحكم.\nلم يفهم الخادم الأمر AUTH TLS.", "translated": true},
+    "IDS_SSL_ERR_DATAENCUNSUP": {"text": "لا يدعم الخادم تشفير اتصالات البيانات.", "translated": true},
+    "IDS_SSL_ERR_NOTYETVALID": {"text": "شهادة الخادم غير صالحة بعد.", "translated": true},
+    "IDS_SSL_ERR_EXPIRED": {"text": "انتهت صلاحية شهادة الخادم.", "translated": true},
+    "IDS_SSL_SECURITY_OK": {"text": "الاتصال مشفر وتم التحقق من هوية الخادم", "translated": true},
+    "IDS_SSL_SECURITY_UNVERIFIED": {"text": "الاتصال مشفر لكن لم يتم التحقق من هوية الخادم", "translated": true},
+    "IDS_SSL_LOG_ALGO": {"text": "معلومات SSL: %s %s %d بت\r\n", "translated": true},
+    "IDS_SSL_LOG_OSSL_CERT_VERIFY": {"text": "معلومات SSL: نتيجة التحقق من الشهادة في OpenSSL: %d\r\n", "translated": true},
+    "IDS_SSL_LOG_ISSUER": {"text": "معلومات SSL: الشهادة صادرة من %s\r\n", "translated": true},
+    "IDS_SSL_LOG_SUBJECT": {"text": "معلومات SSL: الشهادة صادرة إلى %s\r\n", "translated": true},
+    "IDS_SSL_LOG_CERTVERIFIED": {"text": "تم التحقق من شهادة الخادم.\r\n", "translated": true},
+    "IDS_SSL_LOG_CERTNOTVERIFIED": {"text": "فشل التحقق من شهادة الخادم.\r\n", "translated": true},
+    "IDS_SSL_LOG_CERTACCEPTED": {"text": "قبل المستخدم شهادة الخادم (لكن لم يتم التحقق من هوية الخادم).\r\n", "translated": true},
+    "IDS_SSL_LOG_CERTREJECTED": {"text": "لم يقبل المستخدم شهادة الخادم، جارٍ إغلاق الاتصال.\r\n", "translated": true},
+    "IDS_SSL_LOG_CERTCHANGED": {"text": "تغيرت شهادة الخادم.\r\n", "translated": true},
+    "IDS_MODEZ_LOG_UNSUPBYSERVER": {"text": "معلومات: الخادم لا يدعم MODE Z -> تم تعطيل الضغط\r\n", "translated": true},
+    "IDS_LISTCOMMANDERROR": {"text": "تعذرت قراءة قائمة الملفات والمجلدات من الخادم.\n\nالخطأ: %s", "translated": true},
+    "IDS_DOWNLOADONEFILEERROR": {"text": "تعذر تنزيل الملف من الخادم.\n\nالخطأ: %s", "translated": true},
+    "IDS_SSLNEWUNVERIFIEDCERT": {"text": "تغيرت شهادة الخادم وفشل التحقق منها.", "translated": true},
+    "IDS_SAVEPASSWORD_PROTECTED": {"text": "محمية بكلمة المرور الرئيسية", "translated": true},
+    "IDS_PASSWORD_UNSECURED": {
+      "text": "بعض كلمات مرور FTP غير محمية. الرجاء إدخال كلمة المرور الرئيسية في مربع الحوار التالي.\n\nملاحظة: إذا نقرت الزر \"إلغاء\"، فستُخزن كلمات المرور هذه دون حماية.",
+      "translated": true
+    },
+    "IDS_CANNOT_DECRYPT_SOMEPASSWORDS": {
+      "text": "يتعذر فك تشفير بعض كلمات مرور FTP.\n\nربما تم تشفيرها باستخدام كلمة مرور رئيسية أخرى.\nحاول تغيير كلمة المرور الرئيسية لفك تشفير كلمات المرور هذه.",
+      "translated": true
+    },
+    "IDS_CANNOT_DECRYPT_PASSWORD_DELETE": {
+      "text": "يتعذر فك تشفير كلمة المرور.\n\nربما تم تشفير كلمة المرور باستخدام كلمة مرور رئيسية أخرى.\nحاول تغيير كلمة المرور الرئيسية لفك تشفير كلمة المرور هذه.\nأو يمكنك مسحها بدلًا من ذلك.\n\nهل تريد مسح كلمة المرور هذه؟",
+      "translated": true
+    },
+    "IDS_CLEARPASSWORD_CONFIRMATION": {"text": "هل تريد بالتأكيد مسح كلمة المرور هذه؟", "translated": true},
+    "IDS_SHOWPASSWORD_CONFIRMATION": {"text": "هل تريد بالتأكيد إظهار كلمة المرور هذه؟", "translated": true},
+    "IDS_PASSWORDIS": {"text": "كلمة المرور هي: %s\n\nهل تريد نسخ كلمة المرور إلى الحافظة؟", "translated": true},
+    "IDS_SRVTYPENAME_CANNOTENCODE": {"text": "يحتوي اسم نوع الخادم على أحرف لا يمكن تمثيلها بترميز التكوين الحالي.", "translated": true},
+    "IDS_PRXSCRIPT_CANNOTENCODE": {"text": "يحتوي البرنامج النصي للوكيل على أحرف لا يمكن تمثيلها بترميز التكوين الحالي.", "translated": true},
+    "IDS_FTPCOMMAND_CANNOTENCODE": {"text": "يحتوي أمر FTP على أحرف لا يمكن تمثيلها بترميز النص لهذا الاتصال.", "translated": true},
+    "IDS_NEWNAME_CANNOTENCODE": {
+      "text": "يحتوي الاسم الجديد على أحرف لا يمكن تمثيلها بترميز النص لهذا الاتصال، لذا لا يمكن استخدامه لتسمية ملف على الخادم.\n\nتم ترك العنصر في حالة الخطأ.",
+      "translated": true
+    },
+    "IDS_DIRNAME_CANNOTENCODE": {
+      "text": "يحتوي اسم المجلد على أحرف لا يمكن تمثيلها بترميز النص لهذا الاتصال، لذا لا يمكن إنشاء المجلد على الخادم.",
+      "translated": true
+    },
+    "IDS_RENAMENAME_CANNOTENCODE": {
+      "text": "يحتوي الاسم الجديد على أحرف لا يمكن تمثيلها بترميز النص لهذا الاتصال، لذا لا يمكن إعادة تسمية العنصر على الخادم.",
+      "translated": true
+    },
+    "50000": {"text": "الإعدادات الافتراضية", "translated": true},
+    "50001": {"text": "إضافة...", "translated": true},
+    "50002": {"text": "الاتصال بخادم FTP", "translated": true},
+    "50003": {"text": "متقدم...", "translated": true},
+    "50004": {"text": "جديد...", "translated": true},
+    "50005": {"text": "إعادة تسمية...", "translated": true},
+    "50006": {"text": "إزالة...", "translated": true},
+    "50007": {"text": "نسخ إلى...", "translated": true},
+    "50008": {"text": "تحريك لأعلى", "translated": true},
+    "50009": {"text": "تحريك لأسفل", "translated": true},
+    "50010": {"text": "خيارات متقدمة", "translated": true},
+    "50011": {"text": "إضافة...", "translated": true},
+    "50012": {"text": "استعراض...", "translated": true},
+    "50013": {"text": "الخوادم", "translated": true},
+    "50014": {"text": "جديد...", "translated": true},
+    "50015": {"text": "تحرير...", "translated": true},
+    "50016": {"text": "تحريك لأعلى", "translated": true},
+    "50017": {"text": "تحريك لأسفل", "translated": true},
+    "50018": {"text": "نسخ إلى...", "translated": true},
+    "50019": {"text": "إعادة تسمية...", "translated": true},
+    "50020": {"text": "إزالة...", "translated": true},
+    "50021": {"text": "استيراد من ملف...", "translated": true},
+    "50022": {"text": "تصدير إلى ملف...", "translated": true},
+    "50023": {"text": "تحرير نوع الخادم", "translated": true},
+    "50024": {"text": "جديد...", "translated": true},
+    "50025": {"text": "تحرير...", "translated": true},
+    "50026": {"text": "إزالة...", "translated": true},
+    "50027": {"text": "تحريك لأعلى", "translated": true},
+    "50028": {"text": "تحريك لأسفل", "translated": true},
+    "50029": {"text": "اختبار المحلّل...", "translated": true},
+    "50030": {"text": "اختبار المحلل", "translated": true},
+    "50031": {"text": "تحليل القائمة الأولية", "translated": true},
+    "50032": {"text": "قراءة القائمة الأولية من ملف...", "translated": true},
+    "50033": {"text": "رسالة الترحيب", "translated": true},
+    "50034": {"text": "حفظ باسم", "translated": true},
+    "50035": {"text": "سجلات FTP", "translated": true},
+    "50036": {"text": "نسخ", "translated": true},
+    "50037": {"text": "نسخ الكل", "translated": true},
+    "50038": {"text": "حفظ باسم...", "translated": true},
+    "50039": {"text": "حفظ الكل باسم...", "translated": true},
+    "50040": {"text": "مسح...", "translated": true},
+    "50041": {"text": "إزالة...", "translated": true},
+    "50042": {"text": "إزالة الكل...", "translated": true},
+    "50043": {"text": "إظهار السجل للوحة النشطة دائماً", "translated": true},
+    "50100": {"text": "عميل FTP", "translated": true},
+    "50101": {"text": "التفاصيل >>", "translated": true},
+    "50102": {"text": "الأخطاء >>", "translated": true},
+    "50104": {"text": "إيقاف مؤقت / استئناف", "translated": true},
+    "50105": {"text": "الاتصالات: معالجة الخطأ", "translated": true},
+    "50106": {"text": "الاتصالات: إضافة", "translated": true},
+    "50107": {"text": "الاتصالات: إيقاف", "translated": true},
+    "50108": {"text": "الاتصالات: إيقاف مؤقت / استئناف", "translated": true},
+    "50109": {"text": "العمليات: معالجة الخطأ", "translated": true},
+    "50110": {"text": "العمليات: إعادة المحاولة", "translated": true},
+    "50111": {"text": "العمليات: تخطي", "translated": true},
+    "50112": {"text": "مشكلة في هوية الخادم", "translated": true},
+    "50113": {"text": "عرض الشهادة", "translated": true},
+    "50114": {"text": "قبول الشهادة", "translated": true},
+    "50115": {"text": "خطأ في الاتصال بخادم FTP", "translated": true},
+    "50116": {"text": "إعادة المحاولة", "translated": true},
+    "50117": {"text": "خطأ في الاتصال بخادم FTP", "translated": true},
+    "50118": {"text": "إعادة المحاولة", "translated": true},
+    "50119": {"text": "عميل FTP", "translated": true},
+    "50120": {"text": "إعادة المحاولة", "translated": true},
+    "50121": {"text": "تخطي", "translated": true},
+    "50122": {"text": "عميل FTP", "translated": true},
+    "50123": {"text": "إعادة المحاولة", "translated": true},
+    "50124": {"text": "استئناف", "translated": true},
+    "50125": {"text": "استبدال", "translated": true},
+    "50126": {"text": "تخطي", "translated": true},
+    "50127": {"text": "عميل FTP", "translated": true},
+    "50128": {"text": "إعادة المحاولة", "translated": true},
+    "50129": {"text": "تخطي", "translated": true},
+    "50130": {"text": "خطأ في إنشاء المجلد الهدف باسم بديل", "translated": true},
+    "50131": {"text": "إعادة المحاولة", "translated": true},
+    "50132": {"text": "تخطي", "translated": true},
+    "50133": {"text": "خطأ في إنشاء المجلد الهدف باسم بديل", "translated": true},
+    "50134": {"text": "إعادة المحاولة", "translated": true},
+    "50135": {"text": "استئناف", "translated": true},
+    "50136": {"text": "استبدال", "translated": true},
+    "50137": {"text": "تخطي", "translated": true},
+    "50138": {"text": "عميل FTP", "translated": true},
+    "50139": {"text": "إعادة المحاولة", "translated": true},
+    "50140": {"text": "تخطي", "translated": true},
+    "50141": {"text": "عميل FTP", "translated": true},
+    "50142": {"text": "إعادة المحاولة", "translated": true},
+    "50143": {"text": "استبدال", "translated": true},
+    "50144": {"text": "استبدال الكل", "translated": true},
+    "50145": {"text": "تخطي", "translated": true},
+    "50146": {"text": "تم تعيين وضع النقل ASCII لملف ذي محتوى ثنائي", "translated": true},
+    "50147": {"text": "استخدام الوضع الثنائي", "translated": true},
+    "50148": {"text": "تجاهل", "translated": true},
+    "50149": {"text": "تخطي", "translated": true},
+    "50150": {"text": "تعذر الاحتفاظ ببعض السمات الموجودة", "translated": true},
+    "50151": {"text": "تجاهل", "translated": true},
+    "50152": {"text": "تخطي", "translated": true},
+    "50153": {"text": "تعيين سمات جديدة", "translated": true},
+    "50154": {"text": "تعيين سمات جديدة", "translated": true},
+    "50155": {"text": "موارد النظام غير كافية لإكمال العملية", "translated": true},
+    "50156": {"text": "إعادة المحاولة", "translated": true},
+    "50157": {"text": "تخطي", "translated": true},
+    "50158": {"text": "عميل FTP", "translated": true},
+    "50159": {"text": "حذف", "translated": true},
+    "50160": {"text": "تخطي", "translated": true},
+    "50161": {"text": "عميل FTP", "translated": true},
+    "50162": {"text": "إعادة المحاولة", "translated": true},
+    "50163": {"text": "تخطي", "translated": true},
+    "50164": {"text": "عميل FTP", "translated": true},
+    "50165": {"text": "إعادة المحاولة", "translated": true},
+    "50166": {"text": "تخطي", "translated": true},
+    "50167": {"text": "عميل FTP", "translated": true},
+    "50168": {"text": "إعادة المحاولة", "translated": true},
+    "50169": {"text": "استئناف", "translated": true},
+    "50170": {"text": "استبدال", "translated": true},
+    "50171": {"text": "تخطي", "translated": true},
+    "50172": {"text": "عميل FTP", "translated": true},
+    "50173": {"text": "إعادة المحاولة", "translated": true},
+    "50174": {"text": "تخطي", "translated": true},
+    "50175": {"text": "إضافة خادم وكيل", "translated": true},
+    "50176": {"text": "3xx: (يُرسل فقط إذا طلب الخادم كلمة مرور/حساباً)", "translated": true},
+    "50177": {"text": "عنوان الوكيل", "translated": true},
+    "50178": {"text": "منفذ الوكيل", "translated": true},
+    "50179": {"text": "اسم مستخدم الوكيل", "translated": true},
+    "50180": {"text": "كلمة مرور الوكيل", "translated": true},
+    "50181": {"text": "العنوان", "translated": true},
+    "50182": {"text": "المنفذ", "translated": true},
+    "50183": {"text": "اسم المستخدم", "translated": true},
+    "50184": {"text": "كلمة المرور", "translated": true},
+    "50185": {"text": "الحساب", "translated": true},
+    "50186": {"text": "إدراج / بداية القاعدة", "translated": true},
+    "50187": {"text": "إدراج / نهاية القاعدة", "translated": true},
+    "50188": {"text": "إدراج / تعليق سطر", "translated": true},
+    "50189": {"text": "إدراج / تخطّي / مسافات بيضاء (إن وُجدت)", "translated": true},
+    "50190": {"text": "إدراج / تخطّي / مسافات بيضاء (واحدة على الأقل)", "translated": true},
+    "50191": {"text": "إدراج / تخطّي / عدد محدد من المسافات البيضاء", "translated": true},
+    "50192": {"text": "إدراج / تخطّي / مسافات بيضاء ونهايات أسطر (واحدة على الأقل)", "translated": true},
+    "50193": {"text": "إدراج / تخطّي / بقية السطر (حرف واحد على الأقل)", "translated": true},
+    "50194": {"text": "إدراج / تخطّي / كلمة", "translated": true},
+    "50195": {"text": "إدراج / تخطّي / عدد محدد من الأحرف", "translated": true},
+    "50196": {"text": "إدراج / تخطّي / جميع الأحرف حتى نهاية السلسلة المبحوث عنها", "translated": true},
+    "50197": {"text": "إدراج / تخطّي / جميع الأحرف حتى أقرب رقم", "translated": true},
+    "50198": {"text": "إدراج / تعيين لعمود / بقية السطر (حرف واحد على الأقل)", "translated": true},
+    "50199": {"text": "إدراج / تعيين لعمود / كلمة", "translated": true},
+    "50200": {"text": "إدراج / تعيين لعمود / رقم", "translated": true},
+    "50201": {"text": "إدراج / تعيين لعمود / رقم موجب", "translated": true},
+    "50202": {"text": "إدراج / تعيين لعمود / رقم بفواصل", "translated": true},
+    "50203": {"text": "إدراج / تعيين لعمود / شهر من ثلاثة أحرف (إنجليزي، ألماني)", "translated": true},
+    "50204": {"text": "إدراج / تعيين لعمود / شهر من ثلاثة أحرف (معرّف من المستخدم)", "translated": true},
+    "50205": {"text": "إدراج / تعيين لعمود / شهر نصي (ألماني)", "translated": true},
+    "50206": {"text": "إدراج / تعيين لعمود / شهر نصي (معرّف من المستخدم)", "translated": true},
+    "50207": {"text": "إدراج / تعيين لعمود / رقم الشهر", "translated": true},
+    "50208": {"text": "إدراج / تعيين لعمود / رقم اليوم", "translated": true},
+    "50209": {"text": "إدراج / تعيين لعمود / رقم السنة", "translated": true},
+    "50210": {"text": "إدراج / تعيين لعمود / الوقت", "translated": true},
+    "50211": {"text": "إدراج / تعيين لعمود / السنة أو الوقت", "translated": true},
+    "50212": {"text": "إدراج / تعيين لعمود / عدد محدد من الأحرف", "translated": true},
+    "50213": {"text": "إدراج / تعيين لعمود / جميع الأحرف حتى نهاية السلسلة المبحوث عنها", "translated": true},
+    "50214": {"text": "إدراج / تعيين لعمود / جميع الأحرف حتى السلسلة المبحوث عنها", "translated": true},
+    "50215": {"text": "إدراج / تعيين لعمود / رابط Unix (فصل اسم الرابط والهدف)", "translated": true},
+    "50216": {"text": "إدراج / تعيين لعمود / جهاز Unix", "translated": true},
+    "50217": {"text": "إدراج / تعيين لعمود / تعبير", "translated": true},
+    "50218": {"text": "إدراج / إزالة المسافات البيضاء في العمود / البداية", "translated": true},
+    "50219": {"text": "إدراج / إزالة المسافات البيضاء في العمود / النهاية", "translated": true},
+    "50220": {"text": "إدراج / إزالة المسافات البيضاء في العمود / البداية والنهاية", "translated": true},
+    "50221": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / أول سطر غير فارغ", "translated": true},
+    "50222": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / آخر سطر غير فارغ", "translated": true},
+    "50223": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / الحرف التالي", "translated": true},
+    "50224": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / الكلمة التالية", "translated": true},
+    "50225": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / بقية السطر", "translated": true},
+    "50226": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / يساوي", "translated": true},
+    "50227": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / لا يساوي", "translated": true},
+    "50228": {
+      "text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / تساوي سلسلتين (دون مراعاة حالة الأحرف)",
+      "translated": true
+    },
+    "50229": {
+      "text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / عدم تساوي سلسلتين (دون مراعاة حالة الأحرف)",
+      "translated": true
+    },
+    "50230": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / السلسلة الفرعية موجودة في السلسلة", "translated": true},
+    "50231": {
+      "text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / السلسلة الفرعية غير موجودة في السلسلة",
+      "translated": true
+    },
+    "50232": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / السلسلة تنتهي بسلسلة", "translated": true},
+    "50233": {"text": "إدراج / متغيرات الحالة وعوامل التشغيل للتعبيرات / السلسلة لا تنتهي بسلسلة", "translated": true},
+    "50234": {"text": "إدراج / أخرى / المتابعة فقط إذا", "translated": true},
+    "50235": {"text": "إدراج / أخرى / إضافة سلسلة إلى العمود", "translated": true},
+    "50236": {"text": "إدراج / أخرى / الرجوع عددًا من الأحرف", "translated": true},
+    "50237": {"text": "إدراج / أخرى / اقتطاع نهاية السلسلة في العمود", "translated": true},
+    "50300": {"text": "إعادة المحاولة", "translated": true},
+    "50301": {"text": "استخدام اسم بديل", "translated": true},
+    "50302": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50303": {"text": "استئناف", "translated": true},
+    "50304": {"text": "استئناف أو استبدال", "translated": true},
+    "50305": {"text": "إعادة المحاولة", "translated": true},
+    "50306": {"text": "استخدام اسم بديل", "translated": true},
+    "50307": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50308": {"text": "استئناف أو استبدال", "translated": true},
+    "50309": {"text": "إعادة المحاولة", "translated": true},
+    "50310": {"text": "استخدام اسم بديل", "translated": true},
+    "50311": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50312": {"text": "استئناف", "translated": true},
+    "50313": {"text": "استئناف أو استبدال", "translated": true},
+    "50314": {"text": "إعادة المحاولة", "translated": true},
+    "50315": {"text": "استخدام اسم بديل", "translated": true},
+    "50316": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50317": {"text": "استئناف", "translated": true},
+    "50318": {"text": "استئناف أو استبدال", "translated": true},
+    "50319": {"text": "إعادة المحاولة", "translated": true},
+    "50320": {"text": "استخدام اسم بديل", "translated": true},
+    "50321": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50322": {"text": "استئناف أو استبدال", "translated": true},
+    "50323": {"text": "إعادة المحاولة", "translated": true},
+    "50324": {"text": "استخدام اسم بديل", "translated": true},
+    "50325": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50326": {"text": "استئناف", "translated": true},
+    "50327": {"text": "استئناف أو استبدال", "translated": true},
+    "50328": {"text": "إعادة المحاولة", "translated": true},
+    "50329": {"text": "استخدام اسم بديل", "translated": true},
+    "50330": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50331": {"text": "استئناف", "translated": true},
+    "50332": {"text": "استئناف أو استبدال", "translated": true},
+    "50333": {"text": "إعادة المحاولة", "translated": true},
+    "50334": {"text": "استخدام اسم بديل", "translated": true},
+    "50335": {"text": "استخدام المجلد الموجود", "translated": true},
+    "50336": {"text": "استئناف", "translated": true},
+    "50337": {"text": "استئناف أو استبدال", "translated": true},
+    "50338": {"text": "إعادة المحاولة", "translated": true},
+    "50339": {"text": "تعيين سمات جديدة...", "translated": true},
+    "50340": {"text": "إعادة المحاولة", "translated": true},
+    "50341": {"text": "تمييز كمحذوف", "translated": true},
+    "50342": {"text": "استخدام اسم بديل", "translated": true},
+    "50343": {"text": "استئناف أو استبدال", "translated": true},
+    "50344": {"text": "تقليل حجم الملف ومحاولة الاستئناف مرة أخرى", "translated": true},
+    "50345": {"text": "تمييز الملف كمرفوع بنجاح", "translated": true},
+    "50346": {"text": "تمييز كمحذوف", "translated": true},
+    "50360": {"text": "تحرير...", "translated": true},
+    "50361": {"text": "حذف...", "translated": true},
+    "50362": {"text": "تحريك لأعلى", "translated": true},
+    "50363": {"text": "تحريك لأسفل", "translated": true},
+    "50364": {"text": "تحرير...", "translated": true},
+    "50365": {"text": "حذف...", "translated": true},
+    "50366": {"text": "تحريك لأعلى", "translated": true},
+    "50367": {"text": "تحريك لأسفل", "translated": true},
+    "50368": {"text": "إرسال أمر FTP", "translated": true},
+    "50369": {"text": "إظهار في اللوحة", "translated": true},
+    "50370": {"text": "وضع النقل: تلقائي", "translated": true},
+    "50371": {"text": "وضع النقل: ASCII", "translated": true},
+    "50372": {"text": "وضع النقل: ثنائي", "translated": true},
+    "50373": {"text": "الاتصال بخادم FTP...", "translated": true},
+    "50374": {"text": "تنظيم الإشارات المرجعية...", "translated": true},
+    "50375": {"text": "إظهار السجلات...", "translated": true},
+    "50376": {"text": "تحديث", "translated": true},
+    "50377": {"text": "إضافة إشارة مرجعية...", "translated": true},
+    "50378": {"text": "إرسال أمر FTP...", "translated": true},
+    "50379": {"text": "إظهار القائمة الخام...", "translated": true},
+    "50380": {"text": "عرض الملفات والأدلة المخفية (Unix)", "translated": true},
+    "50381": {"text": "إظهار الشهادة...", "translated": true},
+    "50382": {"text": "قطع الاتصال...", "translated": true},
+    "50990": {"text": "لوحة الأوامر", "translated": true},
+    "IDS_FSLOGUNAVAILABLE": {"text": "سجل هذا الاتصال غير متوفر. التسجيل مفعّل؛ أعِد الاتصال لبدء سجل جديد.", "translated": true},
+    "IDS_ITEMRETRYPOLICYHINT": {
+      "text": "اختر إعادة المحاولة مع هذا الخيار لتذكّره للأخطاء المطابقة في هذه العملية. تُجري إعادة المحاولة ما يصل إلى 3 محاولات تلقائية لكل عنصر وخطأ، بفاصل ثانية واحدة. بعد ذلك، اختر إجراءً مرة أخرى؛ وتبدأ إعادة المحاولة اليدوية رصيداً جديداً.",
+      "translated": true
+    },
+    "IDS_LOGSIZEOUTOFRANGE": {"text": "يجب أن يكون حد حجم السجل بين 1 و%u كيلوبايت.", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CFGGENERAL": {
+      "caption": "عام",
+      "translated": true,
+      "controls": {
+        "IDC_WELCOMEMESSAGE": {"text": "إظهار نافذة رسالة الترحيب من الخادم بعد الاتصال(&W)", "translated": true},
+        "IDC_PRIORITYTOPANELCON": {"text": "إعطاء الأولوية للاتصالات المستخدمة في اللوحات (استعراض أسرع)(&G)", "translated": true},
+        "IDC_ENABLETOTSPEEDLIM": {"text": "حد السرعة الإجمالي لعميل FTP(&T):", "translated": true},
+        "IDC_ACCEPTHEXESCSEQ": {
+          "text": "قبول تسلسلات الهروب السداسية العشرية في المسارات (المعروفة من مستعرضات الويب، مثل \"%20\" إلى \" \")(&C)",
+          "translated": true
+        },
+        "IDC_CLOSEOPERDLGIFSUCCESS": {
+          "text": "إغلاق مربع حوار العملية تلقائيًا عند انتهاء العملية بنجاح إذا لم يُلمس مربع الحوار(&O)",
+          "translated": true
+        },
+        "IDC_OPENSOLVEERRIFIDLE": {"text": "فتح مربعات حوار حل الأخطاء تلقائيًا إذا كان مربع حوار العملية خاملًا(&E)", "translated": true},
+        "IDC_STATIC_1": {"text": "كيلوبايت/ث", "translated": true},
+        "IDC_STATIC_2": {"text": "كلمة المرور للاتصالات المجهولة (بريدك الإلكتروني)(&P):", "translated": true}
+      }
+    },
+    "IDD_CFGDEFAULTS": {
+      "caption": "الإعدادات الافتراضية",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_2": {"text": "الخيارات المتقدمة الافتراضية للاتصالات", "translated": true},
+        "IDC_STATIC_3": {"text": "الخادم الوكيل(&P):", "translated": true},
+        "IDB_ADDPROXYSRV": {"text": "إضافة(&D)...", "translated": true},
+        "IDC_PASSIVE": {"text": "استخدام وضع النقل الخامل (قد يساعد إذا كنت خلف جدار حماية أو خادم وكيل)(&S)", "translated": true},
+        "IDC_KEEPALIVE": {"text": "إبقاء الاتصالات نشطة (يمنع الخادم من قطع اتصالك بسبب عدم النشاط)(&K)", "translated": true},
+        "IDC_MAXCONCURRENTCON": {"text": "الحد الأقصى لعدد الاتصالات المتزامنة بالخادم(&M):", "translated": true},
+        "IDC_SRVSPEEDLIMIT": {"text": "حد السرعة الإجمالي للخادم(&O):", "translated": true},
+        "IDC_USELISTINGSCACHE": {
+          "text": "استخدام ذاكرة التخزين المؤقت للملفات المعروضة ولقوائم الملفات والمجلدات على الخادم (استعراض أسرع)(&E)",
+          "translated": true
+        },
+        "IDC_COMPRESSDATA": {"text": "ضغط عمليات نقل البيانات إذا كان الخادم يدعم الضغط (MODE Z)(&Z)", "translated": true},
+        "IDC_STATIC_4": {"text": "كيلوبايت/ث", "translated": true},
+        "IDC_STATIC_6": {"text": "الإعدادات الافتراضية لإبقاء الاتصالات نشطة", "translated": true},
+        "IDC_STATIC_7": {"text": "إرسال(&N):", "translated": true},
+        "IDC_STATIC_8": {"text": "كل(&V):", "translated": true},
+        "IDC_STATIC_9": {"text": "ثانية", "translated": true},
+        "IDC_STATIC_10": {"text": "إيقاف الإرسال بعد(&T):", "translated": true},
+        "IDC_STATIC_11": {"text": "دقيقة", "translated": true},
+        "IDC_STATIC_13": {"text": "وضع نقل الملفات الافتراضي", "translated": true},
+        "IDC_BINARYMODE": {"text": "الوضع الثنائي (بدون تغييرات أثناء النقل)(&B)", "translated": true},
+        "IDC_ASCIIMODE": {"text": "وضع ASCII (تحويل الملفات لاستخدام نهايات الأسطر الافتراضية للنظام)(&C)", "translated": true},
+        "IDC_AUTODETECT": {"text": "تلقائي - وضع ASCII لـ(&U):", "translated": true},
+        "IDT_ASCIIMASKHINTS": {"text": "تلميحات الأقنعة", "translated": true}
+      }
+    },
+    "IDD_CFGCONFIRMATIONS": {
+      "caption": "التأكيدات",
+      "translated": true,
+      "controls": {
+        "IDC_ALWAYSNOTCLOSE": {"text": "إظهار الرسالة \"أنت تغادر الخادم. هل تريد قطع الاتصال أم الإبقاء عليه؟\"(&S)", "translated": true},
+        "IDC_ALWAYSDISCONNECT": {"text": "إظهار الرسالة \"هل تريد قطع الاتصال؟\"(&H)", "translated": true},
+        "IDC_ALWAYSRECONNECT": {"text": "إظهار الرسالة \"الاتصال مغلق. هل تريد إعادة الاتصال؟\"(&O)", "translated": true},
+        "IDC_ALWAYSOVERWRITE": {
+          "text": "إظهار الرسالة \"الاسم الهدف مستخدم بالفعل. هل تريد استبداله؟\" في إعادة التسمية السريعة(&W)",
+          "translated": true
+        },
+        "IDC_WARNWHENCONLOST": {"text": "إظهار الرسالة \"انقطع الاتصال بخادم FTP\"(&M)", "translated": true},
+        "IDC_HINTLISTHIDDENFILES": {
+          "text": "إظهار الرسالة \"إذا كنت تريد دائمًا سرد الملفات والمجلدات المخفية على خادم FTP هذا، ...\"(&E)",
+          "translated": true
+        }
+      }
+    },
+    "IDD_CFGADVANCED": {
+      "caption": "متقدم",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "حد الحجم لذاكرة التخزين المؤقت في الذاكرة(&S):", "translated": true},
+        "IDC_STATIC_2": {"text": "كيلوبايت", "translated": true},
+        "IDC_STATIC_3": {"text": "مهلة عمليات الشبكة(&T):", "translated": true},
+        "IDC_STATIC_4": {"text": "ثانية", "translated": true},
+        "IDC_STATIC_5": {"text": "التأخير بين محاولات الاتصال(&D):", "translated": true},
+        "IDC_STATIC_6": {"text": "ثانية", "translated": true},
+        "IDC_STATIC_7": {"text": "عدد محاولات الاتصال(&M):", "translated": true},
+        "IDC_STATIC_8": {"text": "إلغاء اتصال البيانات إذا ظل خاملًا لمدة(&C):", "translated": true},
+        "IDC_STATIC_9": {"text": "ثانية", "translated": true},
+        "IDC_STATIC_10": {"text": "محاولة استئناف النسخ فقط إذا كان الجزء المنسوخ بالفعل من الملف على الأقل(&R):", "translated": true},
+        "IDC_STATIC_11": {"text": "بايت", "translated": true},
+        "IDC_STATIC_12": {
+          "text": "عدد البايتات المراد التحقق منها (في نهاية الملف) عند استئناف النسخ من الخادم(&N):",
+          "translated": true
+        },
+        "IDC_STATIC_13": {"text": "بايت", "translated": true}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "الاتصال بخادم FTP",
+      "translated": true,
+      "controls": {
+        "IDT_HOSTADDRESS": {"text": "العنوان(&A):", "translated": true},
+        "IDT_INITIALPATH": {"text": "المسار الأولي(&P):", "translated": true},
+        "IDC_ANONYMOUSLOGIN": {"text": " تسجيل دخول مجهول(&M)", "translated": true},
+        "IDT_USERNAME": {"text": "اسم المستخدم(&U):", "translated": true},
+        "IDT_PASSWORD": {"text": "كلمة المرور(&W):", "translated": true},
+        "IDB_PASSWORD_CHANGE": {"text": "إلغاء القفل(&O)...", "translated": true},
+        "IDC_SAVEPASSWORD": {"text": "حفظ كلمة المرور(&S)", "translated": true},
+        "IDC_SAVEPASSWORD_HINT": {"text": "غير آمن", "translated": true},
+        "IDB_ADVACED": {"text": "متقدم(&V)...", "translated": true},
+        "IDB_NEWBOOKMARK": {"text": "جديد(&N)...", "translated": true},
+        "IDB_RENAMEBOOKMARK": {"text": "إعادة تسمية(&R)...", "translated": true},
+        "IDB_REMOVEBOOKMARK": {"text": "إزالة(&E)...", "translated": true},
+        "IDOK": {"text": "اتصال", "translated": true},
+        "IDB_CLOSE": {"text": "إغلاق(&C)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CONNECTADVANCED": {
+      "caption": "الخيارات المتقدمة",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الخادم الوكيل(&P):", "translated": true},
+        "IDB_ADDPROXYSRV": {"text": "إضافة(&A)...", "translated": true},
+        "IDC_STATIC_2": {"text": "مسار اللوحة الهدف(&T):", "translated": true},
+        "IDB_BROWSE": {"text": "استعراض(&B)...", "translated": true},
+        "IDC_STATIC_3": {"text": "الاتصال بالمنفذ(&R):", "translated": true},
+        "IDC_STATIC_4": {"text": "نوع الخادم(&S):", "translated": true},
+        "IDC_STATIC_5": {"text": "وضع نقل الملفات(&F):", "translated": true},
+        "IDC_STATIC_6": {"text": "أمر السرد(&L):", "translated": true},
+        "IDC_STATIC_7": {"text": "أوامر FTP الأولية(&C):", "translated": true},
+        "IDC_STATIC_8": {"text": "تُفصل الأوامر بفاصلة منقوطة (CWD []; HELP)", "translated": true},
+        "IDC_USEKEEPALIVE": {"text": " إبقاء الاتصالات نشطة (يمنع الخادم من قطع اتصالك بسبب عدم النشاط)(&K)", "translated": true},
+        "IDC_STATIC_10": {"text": "إرسال(&N):", "translated": true},
+        "IDC_STATIC_11": {"text": "كل(&V):", "translated": true},
+        "IDC_STATIC_12": {"text": "ثانية", "translated": true},
+        "IDC_STATIC_13": {"text": "إيقاف الإرسال بعد(&G):", "translated": true},
+        "IDC_STATIC_14": {"text": "دقيقة", "translated": true},
+        "IDC_USEPASSIVEMODE": {"text": "استخدام وضع النقل الخامل (قد يساعد إذا كنت خلف جدار حماية أو خادم وكيل)(&U)", "translated": true},
+        "IDC_MAXCONCURRENTCON": {"text": "الحد الأقصى لعدد الاتصالات المتزامنة(&M):", "translated": true},
+        "IDC_SRVSPEEDLIMIT": {"text": "حد السرعة الإجمالي لهذا الخادم(&O):", "translated": true},
+        "IDC_USELISTINGSCACHE": {
+          "text": "استخدام ذاكرة التخزين المؤقت للملفات المعروضة ولقوائم الملفات والمجلدات على الخادم (استعراض أسرع)(&E)",
+          "translated": true
+        },
+        "IDC_ENCRYPTCONTROLCONN": {"text": "تشفير اتصال التحكم باستخدام TLS/SSL(&Y)", "translated": true},
+        "IDC_ENCRYPTDATACONN": {"text": "تشفير اتصالات البيانات (عمليات نقل الملفات وقوائم المجلدات) باستخدام TLS/SSL(&D)", "translated": true},
+        "IDC_COMPRESSDATA": {"text": "ضغط عمليات نقل البيانات إذا كان الخادم يدعم الضغط (MODE Z)(&Z)", "translated": true},
+        "IDC_STATIC_15": {
+          "text": "ملاحظة: الحالة الثالثة = استخدام القيمة الافتراضية (راجع صفحة الإعدادات الافتراضية في التكوين)",
+          "translated": true
+        },
+        "IDC_STATIC_16": {"text": "كيلوبايت/ث", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_RENAMEDLG": {
+      "caption": "إعادة تسمية الإشارة المرجعية",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_NEWBOOKMARKDLG": {
+      "caption": "إشارة مرجعية جديدة",
+      "translated": true,
+      "controls": {
+        "IDT_NEWNAME": {"text": "اسم الإشارة المرجعية(&N):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_ENTERSTRDLG": {
+      "caption": "إدخال اسم المستخدم",
+      "translated": true,
+      "controls": {
+        "IDT_STRING": {"text": "اسم المستخدم(&U):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    },
+    "IDD_LOGINERRORDLG": {
+      "caption": "خطأ في الاتصال بخادم FTP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "اسم المستخدم(&U):", "translated": true},
+        "IDC_STATIC_2": {"text": "كلمة المرور(&P):", "translated": true},
+        "IDC_STATIC_3": {"text": "الحساب(&A):", "translated": true},
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_RETRYWITHOUTASK": {"text": "إعادة المحاولة دون سؤال في المرة القادمة (لهذا الاتصال فقط)(&R)", "translated": true},
+        "IDC_APPLYTOALL": {"text": "تطبيق على كل الاتصالات التي بها خطأ الآن(&Y)", "translated": true},
+        "IDT_ERRORTITLE": {"text": "رد الخادم:", "translated": true}
+      }
+    },
+    "IDD_WELCOMEMSGDLG": {
+      "caption": "رسالة الترحيب",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "إغلاق", "translated": true},
+        "IDB_SAVEMSGAS": {"text": "حفظ باسم(&S)", "translated": true}
+      }
+    },
+    "IDD_CFGLOGS": {
+      "caption": "السجلات",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "كيلوبايت", "translated": true},
+        "IDC_ENABLELOGGING": {"text": "تمكين تسجيل الاتصال مع الخوادم(&E)", "translated": true},
+        "IDC_LOGMAXSIZE": {"text": "تحديد حجم السجل لخادم واحد بـ(&L):", "translated": true},
+        "IDC_MAXCLOSEDCONLOGS": {"text": "الحد الأقصى لعدد السجلات المحفوظة للاتصالات المقطوعة(&M):", "translated": true},
+        "IDC_DISABLELOGWORKERS": {"text": "تعطيل التسجيل للاتصالات المستخدمة في عمليات الملفات(&D)", "translated": true}
+      }
+    },
+    "IDD_LOGSDLG": {
+      "caption": "سجلات FTP",
+      "translated": true,
+      "controls": {}
+    },
+    "IDD_SENDCOMMANDDLG": {
+      "caption": "إرسال أمر FTP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الأمر(&C):", "translated": true},
+        "IDC_SECRETCOMMAND": {"text": "أمر سري (إخفاء الكتابة وعدم تذكره أو إظهاره في السجل)(&S)", "translated": true},
+        "IDC_CHANGEPATHINPANEL": {"text": "يمكن للأمر تغيير مسار العمل على الخادم (تغيير المسار في اللوحة أيضًا)(&O)", "translated": true},
+        "IDC_REFRESHWORKINGPATH": {"text": "يمكن للأمر إجراء تغييرات في مسار العمل (تحديث مسار العمل)(&M)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_LISTWAITDLG": {
+      "caption": "عميل FTP",
+      "translated": true,
+      "controls": {
+        "IDT_PATHONFTP1": {"text": "المسار:", "translated": true},
+        "IDT_ESTIMATEDTIME1": {"text": "الوقت المتبقي المقدر:", "translated": true},
+        "IDT_ELAPSEDTIME1": {"text": "الوقت المنقضي:", "translated": true},
+        "IDT_OPERSTATUS1": {"text": "الحالة:", "translated": true}
+      }
+    },
+    "IDD_CFGSERVERTYPES": {
+      "caption": "الخوادم",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "أنواع الخوادم المدعومة(&S):", "translated": true},
+        "IDB_NEWSERVER": {"text": "جديد(&N)...", "translated": true},
+        "IDB_EDITSERVER": {"text": "تحرير(&E)...", "translated": true},
+        "IDB_MOVESERVERUP": {"text": "نقل لأعلى(&U)", "translated": true},
+        "IDB_MOVESERVERDOWN": {"text": "نقل لأسفل(&D)", "translated": true},
+        "IDB_OTHERSERVERACT": {"text": "أخرى(&O)", "translated": true}
+      }
+    },
+    "IDD_EDITSERVERTYPE": {
+      "caption": "تحرير نوع الخادم",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "شرط الاكتشاف التلقائي(&A):", "translated": true},
+        "IDC_STATIC_2": {"text": "(فارغ = صحيح دائمًا)", "translated": true},
+        "IDC_STATIC_3": {"text": "الأعمدة في اللوحة(&C):", "translated": true},
+        "IDB_NEWCOLUMN": {"text": "جديد(&N)...", "translated": true},
+        "IDB_EDITCOLUMN": {"text": "تحرير(&E)...", "translated": true},
+        "IDB_REMOVECOLUMN": {"text": "إزالة(&O)...", "translated": true},
+        "IDB_MOVECOLUMN": {"text": "نقل(&M)", "translated": true},
+        "IDC_STATIC_4": {"text": "قواعد تحليل القائمة(&R):", "translated": true},
+        "IDB_TESTPARSER": {"text": "اختبار المحلل(&T)...", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_EDITSRVTYCOLUMN": {
+      "caption": "تحرير العمود",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "المعرّف(&I):", "translated": true},
+        "IDC_STATIC_2": {"text": "الاسم(&N):", "translated": true},
+        "IDC_STATIC_3": {"text": "النوع(&T):", "translated": true},
+        "IDC_STATIC_4": {"text": "القيمة الفارغة(&E):", "translated": true},
+        "IDC_STATIC_5": {"text": "الوصف(&D):", "translated": true},
+        "IDC_STATIC_6": {"text": "المحاذاة(&A):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_SRVTYPETESTPARSER": {
+      "caption": "اختبار المحلل",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "القائمة الأولية(&R):", "translated": true},
+        "IDC_PARSER_LISTINCOMPL": {"text": "التصرف كما لو كانت القائمة الأولية غير مكتملة (منقطعة)(&A)", "translated": true},
+        "IDB_PARSER_PARSELIST": {"text": "تحليل القائمة الأولية(&P)", "translated": true},
+        "IDB_PARSER_LOADLIST": {"text": "قراءة القائمة الأولية من ملف(&E)...", "translated": true},
+        "IDC_STATIC_2": {"text": "نتائج التحليل(&S):", "translated": true},
+        "IDOK": {"text": "إغلاق", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_OPERATIONDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الوقت المتبقي:", "translated": true},
+        "IDC_STATIC_2": {"text": "الوقت المنقضي:", "translated": true},
+        "IDC_STATIC_3": {"text": "الحالة:", "translated": true},
+        "IDT_ERRORMSG": {"text": "مساحة القرص منخفضة", "translated": true},
+        "IDC_STATIC_4": {"text": "التقدم:", "translated": true},
+        "IDB_SHOWDETAILS": {"text": "التفاصيل(&D) >>", "translated": true},
+        "IDB_SHOWERRORS": {"text": "الأخطاء(&E) >>", "translated": true},
+        "IDB_HIDE": {"text": "إخفاء(&H)", "translated": true},
+        "IDB_PAUSERESUME": {"text": "إيقاف مؤقت(&P)", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDT_CONNECTIONS": {"text": "الاتصالات(&C):", "translated": true},
+        "IDB_OPCONSSOLVEERROR": {"text": "حل الخطأ(&V)", "translated": true},
+        "IDB_OPCONSADD": {"text": "إضافة(&A)", "translated": true},
+        "IDB_OPCONSSTOP": {"text": "إيقاف(&T)", "translated": true},
+        "IDB_OPCONSPAUSERESUME": {"text": "إيقاف مؤقت(&U)", "translated": true},
+        "IDT_OPERATIONSTEXT": {"text": "العمليات(&O):", "translated": true},
+        "IDB_OPOPERSSHOWONLYERR": {"text": "إظهار الأخطاء فقط(&W)", "translated": true},
+        "IDB_OPOPERSSOLVEERROR": {"text": "حل الخطأ(&S)", "translated": true},
+        "IDB_OPOPERSRETRY": {"text": "إعادة المحاولة(&R)", "translated": true},
+        "IDB_OPOPERSSKIP": {"text": "تخطي(&K)", "translated": true},
+        "IDC_OPCLOSEWINWHENDONE": {"text": "إغلاق مربع الحوار هذا عند انتهاء العملية(&G)", "translated": true}
+      }
+    },
+    "IDD_COPYMOVEDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_ADDTOQUEUE": {"text": "الإضافة إلى قائمة الانتظار فقط (دون المعالجة في الاتصال النشط)(&O)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CONFIRMDELETEDLG": {
+      "caption": "تأكيد الحذف",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "نعم(&Y)", "translated": true},
+        "IDCANCEL": {"text": "لا(&N)", "translated": true},
+        "IDC_DELADDTOQUEUE": {"text": "الإضافة إلى قائمة الانتظار فقط (دون المعالجة في الاتصال النشط)(&O)", "translated": true}
+      }
+    },
+    "IDD_CHANGEATTRSDLG": {
+      "caption": "تغيير السمات",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": " المالك ", "translated": true},
+        "IDC_STATIC_2": {"text": " المجموعة ", "translated": true},
+        "IDC_STATIC_3": {"text": " الآخرون ", "translated": true},
+        "IDC_READOWNER": {"text": "قراءة(&R)", "translated": true},
+        "IDC_WRITEOWNER": {"text": "كتابة(&W)", "translated": true},
+        "IDC_EXECUTEOWNER": {"text": "تنفيذ (وصول)(&X)", "translated": true},
+        "IDC_READGROUP": {"text": "قراءة(&E)", "translated": true},
+        "IDC_WRITEGROUP": {"text": "كتابة(&I)", "translated": true},
+        "IDC_EXECUTEGROUP": {"text": "تنفيذ (وصول)(&C)", "translated": true},
+        "IDC_READOTHERS": {"text": "قراءة(&D)", "translated": true},
+        "IDC_WRITEOTHERS": {"text": "كتابة(&T)", "translated": true},
+        "IDC_EXECUTEOTHERS": {"text": "تنفيذ (وصول)(&U)", "translated": true},
+        "IDC_STATIC_4": {"text": "ملاحظة: الحالة الثالثة = بدون تغيير", "translated": true},
+        "IDC_STATIC_5": {"text": "القيمة الرقمية(&N):", "translated": true},
+        "IDC_STATIC_6": {"text": "(1 = تنفيذ، 2 = كتابة، 4 = قراءة)", "translated": true},
+        "IDC_STATIC_8": {"text": "الخيارات", "translated": true},
+        "IDC_INCLUDESUBDIRS": {"text": "تضمين المجلدات الفرعية(&S)", "translated": true},
+        "IDC_CHATTRSETFILES": {"text": "تغيير سمات الملفات(&H)", "translated": true},
+        "IDC_CHATTRSETDIRS": {"text": "تغيير سمات المجلدات(&G)", "translated": true},
+        "IDC_CHATTRADDTOQUEUE": {"text": "الإضافة إلى قائمة الانتظار فقط (دون المعالجة في الاتصال النشط)(&O)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_CFGOPERATIONS": {
+      "caption": "العمليات 1",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_2": {"text": "النسخ والنقل من خادم FTP", "translated": true},
+        "IDC_STATIC_3": {"text": "إذا كان الملف الهدف موجودًا بالفعل(&T):", "translated": true},
+        "IDC_STATIC_4": {"text": "إذا كان المجلد الهدف موجودًا بالفعل(&A):", "translated": true},
+        "IDC_STATIC_5": {"text": "إذا تعذر إنشاء اسم الملف الهدف(&R):", "translated": true},
+        "IDC_STATIC_6": {"text": "إذا تعذر إنشاء اسم المجلد الهدف(&G):", "translated": true},
+        "IDC_STATIC_7": {"text": "إذا فشل النقل، كيفية إعادة المحاولة في حال تم إنشاء الملف الهدف(&N):", "translated": true},
+        "IDC_STATIC_8": {"text": "إذا فشل النقل، كيفية إعادة المحاولة في حال تم استئناف الملف الهدف(&E):", "translated": true},
+        "IDC_STATIC_9": {"text": "إذا تم تعيين وضع النقل ASCII لملف ذي محتوى ثنائي(&S):", "translated": true},
+        "IDC_STATIC_11": {"text": "تغيير السمات على خادم FTP", "translated": true},
+        "IDC_STATIC_12": {"text": "إذا تعذر الاحتفاظ بالسمات الموجودة (مثل الوضع 's' في Unix)(&X):", "translated": true},
+        "IDC_STATIC_14": {"text": "الحذف على خادم FTP", "translated": true},
+        "IDC_STATIC_15": {"text": "إذا كان المجلد غير فارغ(&D):", "translated": true},
+        "IDC_STATIC_16": {"text": "إذا كان الملف مخفيًا(&F):", "translated": true},
+        "IDC_STATIC_17": {"text": "إذا كان المجلد مخفيًا(&C):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRDETAILED": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_3": {"text": "التفاصيل(&E):", "translated": true},
+        "IDC_STATIC_4": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_5": {"text": "اسم المصدر(&O):", "translated": true},
+        "IDC_STATIC_6": {"text": "المسار الهدف(&A):", "translated": true},
+        "IDC_STATIC_7": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRDETAILEDEX": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "CM_SIED_RESUME": {"text": "استئناف(&R)", "translated": true},
+        "CM_SIED_OVERWRITE": {"text": "استبدال(&O)", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_3": {"text": "التفاصيل(&D):", "translated": true},
+        "IDC_STATIC_4": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_5": {"text": "اسم المصدر(&C):", "translated": true},
+        "IDC_STATIC_6": {"text": "المسار الهدف(&G):", "translated": true},
+        "IDC_STATIC_7": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRDETAILED2": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_3": {"text": "وصف الخطأ(&E):", "translated": true},
+        "IDC_STATIC_4": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_5": {"text": "اسم المصدر(&O):", "translated": true},
+        "IDC_STATIC_6": {"text": "المسار الهدف(&A):", "translated": true},
+        "IDC_STATIC_7": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRDETAILED3": {
+      "caption": "خطأ في إنشاء المجلد الهدف باسم بديل",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_2": {"text": "وصف الخطأ(&D):", "translated": true},
+        "IDC_STATIC_3": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_4": {"text": "اسم المصدر(&O):", "translated": true},
+        "IDC_STATIC_5": {"text": "المسار الهدف(&A):", "translated": true},
+        "IDC_STATIC_6": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRDETAILED3EX": {
+      "caption": "خطأ في إنشاء المجلد الهدف باسم بديل",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "CM_SIED_RESUME": {"text": "استئناف(&R)", "translated": true},
+        "CM_SIED_OVERWRITE": {"text": "استبدال(&O)", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_2": {"text": "وصف الخطأ(&D):", "translated": true},
+        "IDC_STATIC_3": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_4": {"text": "اسم المصدر(&C):", "translated": true},
+        "IDC_STATIC_5": {"text": "المسار الهدف(&G):", "translated": true},
+        "IDC_STATIC_6": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRSIMPLE": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_3": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_4": {"text": "اسم المصدر(&O):", "translated": true},
+        "IDC_STATIC_5": {"text": "المسار الهدف(&A):", "translated": true},
+        "IDC_STATIC_6": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRSIMPLEEX": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "CM_SIED_OVERWRITE": {"text": "استبدال(&O)", "translated": true},
+        "CM_SIED_OVERWRITEALL": {"text": "استبدال الكل(&A)", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_3": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_4": {"text": "اسم المصدر(&C):", "translated": true},
+        "IDC_STATIC_5": {"text": "المسار الهدف(&G):", "translated": true},
+        "IDC_STATIC_6": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_SOLVELOWMEMORYERR": {
+      "caption": "موارد النظام غير كافية لإكمال العملية",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&T)", "translated": true},
+        "IDC_STATIC_2": {"text": "المسار(&A):", "translated": true},
+        "IDC_STATIC_3": {"text": "الاسم(&N):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRUNKATTR": {
+      "caption": "تعذر الاحتفاظ ببعض السمات الموجودة",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "تجاهل", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&T)", "translated": true},
+        "IDC_STATIC_3": {"text": "المسار(&A):", "translated": true},
+        "IDC_STATIC_4": {"text": "الاسم(&N):", "translated": true},
+        "IDC_STATIC_5": {"text": "السمات الحالية(&C):", "translated": true},
+        "IDC_STATIC_6": {"text": "السمات الجديدة(&E):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMSETNEWATTR": {
+      "caption": "تعيين سمات جديدة",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": " المالك ", "translated": true},
+        "IDC_STATIC_2": {"text": " المجموعة ", "translated": true},
+        "IDC_STATIC_3": {"text": " الآخرون ", "translated": true},
+        "IDC_READOWNER": {"text": "قراءة(&R)", "translated": true},
+        "IDC_WRITEOWNER": {"text": "كتابة(&W)", "translated": true},
+        "IDC_EXECUTEOWNER": {"text": "تنفيذ (وصول)(&X)", "translated": true},
+        "IDC_READGROUP": {"text": "قراءة(&E)", "translated": true},
+        "IDC_WRITEGROUP": {"text": "كتابة(&I)", "translated": true},
+        "IDC_EXECUTEGROUP": {"text": "تنفيذ (وصول)(&C)", "translated": true},
+        "IDC_READOTHERS": {"text": "قراءة(&D)", "translated": true},
+        "IDC_WRITEOTHERS": {"text": "كتابة(&T)", "translated": true},
+        "IDC_EXECUTEOTHERS": {"text": "تنفيذ (وصول)(&U)", "translated": true},
+        "IDC_STATIC_4": {"text": "القيمة الرقمية(&M):", "translated": true},
+        "IDC_STATIC_5": {"text": "(1 = تنفيذ، 2 = كتابة، 4 = قراءة)", "translated": true},
+        "IDOK": {"text": "تعيين سمات جديدة", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "استخدام هذه السمات في العمليات ذات الخطأ نفسه الآن(&S)", "translated": true},
+        "IDC_STATIC_7": {"text": "المسار(&A):", "translated": true},
+        "IDC_STATIC_8": {"text": "الاسم(&N):", "translated": true},
+        "IDC_STATIC_9": {"text": "السمات الحالية(&B):", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMSIMPLEERR": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "حذف", "translated": true},
+        "IDB_SISE_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SISE_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&T)", "translated": true},
+        "IDC_STATIC_3": {"text": "المسار(&P):", "translated": true},
+        "IDC_STATIC_4": {"text": "الاسم(&N):", "translated": true}
+      }
+    },
+    "IDD_SOLVESERVERCMDERR": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SSCD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SSCD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&T)", "translated": true},
+        "IDC_STATIC_2": {"text": "المسار(&A):", "translated": true},
+        "IDC_STATIC_3": {"text": "الاسم(&N):", "translated": true},
+        "IDC_STATIC_4": {"text": "وصف الخطأ:", "translated": true}
+      }
+    },
+    "IDD_SOLVESERVERCMDERR2": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SSCD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SSCD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_2": {"text": "مسار المصدر(&O):", "translated": true},
+        "IDC_STATIC_3": {"text": "اسم المصدر(&U):", "translated": true},
+        "IDC_STATIC_4": {"text": "المسار الهدف(&T):", "translated": true},
+        "IDC_STATIC_5": {"text": "الاسم الهدف(&A):", "translated": true},
+        "IDC_STATIC_6": {"text": "وصف الخطأ:", "translated": true}
+      }
+    },
+    "IDD_SOLVESERVERCMDERR2EX": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "CM_SSCD_RESUME": {"text": "استئناف(&R)", "translated": true},
+        "CM_SSCD_OVERWRITE": {"text": "استبدال(&O)", "translated": true},
+        "IDB_SSCD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SSCD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_2": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_3": {"text": "اسم المصدر(&C):", "translated": true},
+        "IDC_STATIC_4": {"text": "المسار الهدف(&T):", "translated": true},
+        "IDC_STATIC_5": {"text": "الاسم الهدف(&G):", "translated": true},
+        "IDC_STATIC_6": {"text": "وصف الخطأ(&D):", "translated": true}
+      }
+    },
+    "IDD_SOLVESERVERCMDERR3": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDB_SSCD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SSCD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&T)", "translated": true},
+        "IDC_STATIC_2": {"text": "المسار(&A):", "translated": true},
+        "IDC_STATIC_3": {"text": "وصف الخطأ:", "translated": true}
+      }
+    },
+    "IDD_SOLVEITEMERRASCIITR": {
+      "caption": "تم تعيين وضع النقل ASCII لملف ذي محتوى ثنائي",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "استخدام الوضع الثنائي", "translated": true},
+        "CM_SATR_IGNORE": {"text": "تجاهل(&I)", "translated": true},
+        "IDB_SCRD_SKIP": {"text": "تخطي(&S)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true},
+        "IDC_SCRD_APPLYTOALL": {"text": "هذه العملية (إعادة المحاولة: 3، 1 ث)(&H)", "translated": true},
+        "IDC_STATIC_3": {"text": "مسار المصدر(&U):", "translated": true},
+        "IDC_STATIC_4": {"text": "اسم المصدر(&O):", "translated": true},
+        "IDC_STATIC_5": {"text": "المسار الهدف(&A):", "translated": true},
+        "IDC_STATIC_6": {"text": "الاسم الهدف(&T):", "translated": true}
+      }
+    },
+    "IDD_VIEWERRASCIITRFORBINFILE": {
+      "caption": "عميل FTP",
+      "translated": true,
+      "controls": {
+        "IDOK": {"text": "استخدام الوضع الثنائي", "translated": true},
+        "IDIGNORE": {"text": "تجاهل(&I)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_STATIC_1": {"text": "يتم تنزيل ملف ذي محتوى ثنائي في وضع النقل ASCII. قد ينتج عن ذلك ملف", "translated": true},
+        "IDC_STATIC_2": {
+          "text": "تالف بسبب تحويل غير مرغوب فيه إلى نهايات الأسطر الافتراضية للنظام. يمكنك تنزيل هذا الملف",
+          "translated": true
+        },
+        "IDC_STATIC_3": {
+          "text": "مرة أخرى في وضع النقل الثنائي (دون هذا التحويل غير المرغوب فيه). أو إذا كنت تعرف أن",
+          "translated": true
+        },
+        "IDC_STATIC_4": {"text": "الملف نص عادي، فاضغط \"تجاهل\" لتجاهل هذه الرسالة.", "translated": true}
+      }
+    },
+    "IDD_CFGOPERATIONS2": {
+      "caption": "العمليات 2",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_2": {"text": "النسخ والنقل إلى خادم FTP", "translated": true},
+        "IDC_STATIC_3": {"text": "إذا كان الملف الهدف موجودًا بالفعل(&T):", "translated": true},
+        "IDC_STATIC_4": {"text": "إذا كان المجلد الهدف موجودًا بالفعل(&A):", "translated": true},
+        "IDC_STATIC_5": {"text": "إذا تعذر إنشاء اسم الملف الهدف(&R):", "translated": true},
+        "IDC_STATIC_6": {"text": "إذا تعذر إنشاء اسم المجلد الهدف(&G):", "translated": true},
+        "IDC_STATIC_7": {"text": "إذا فشل النقل، كيفية إعادة المحاولة في حال تم إنشاء الملف الهدف(&N):", "translated": true},
+        "IDC_STATIC_8": {"text": "إذا فشل النقل، كيفية إعادة المحاولة في حال تم استئناف الملف الهدف(&E):", "translated": true},
+        "IDC_STATIC_9": {"text": "إذا تم تعيين وضع النقل ASCII لملف ذي محتوى ثنائي(&S):", "translated": true}
+      }
+    },
+    "IDD_PROXYSERVER": {
+      "caption": "إضافة خادم وكيل",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "الاسم(&N):", "translated": true},
+        "IDC_STATIC_2": {"text": "النوع(&T):", "translated": true},
+        "IDC_STATIC_3": {"text": "العنوان(&A):", "translated": true},
+        "IDC_STATIC_4": {"text": "المنفذ(&P):", "translated": true},
+        "IDC_STATIC_5": {"text": "اسم المستخدم(&U):", "translated": true},
+        "IDC_STATIC_6": {"text": "كلمة المرور(&W):", "translated": true},
+        "IDB_PRXSRV_PASSWD_CHANGE": {"text": "إلغاء القفل(&O)...", "translated": true},
+        "IDC_PRXSRV_SAVEPASSWD": {"text": "حفظ كلمة المرور(&S)", "translated": true},
+        "IDC_PRXSRV_SAVEPASSWD_HINT": {"text": "غير آمن", "translated": true},
+        "IDC_STATIC_7": {"text": "البرنامج النصي لتسجيل الدخول(&L):", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    },
+    "IDD_LOGINERRORDLGEX": {
+      "caption": "خطأ في الاتصال بخادم FTP",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "اسم المستخدم(&U):", "translated": true},
+        "IDC_STATIC_2": {"text": "كلمة المرور(&P):", "translated": true},
+        "IDC_STATIC_3": {"text": "الحساب(&A):", "translated": true},
+        "IDC_STATIC_4": {"text": "اسم مستخدم الوكيل(&S):", "translated": true},
+        "IDC_STATIC_5": {"text": "كلمة مرور الوكيل(&W):", "translated": true},
+        "IDOK": {"text": "إعادة المحاولة", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDC_RETRYWITHOUTASK": {"text": "إعادة المحاولة دون سؤال في المرة القادمة (لهذا الاتصال فقط)(&R)", "translated": true},
+        "IDC_APPLYTOALL": {"text": "التطبيق على الاتصالات التي بها خطأ الآن(&Y)", "translated": true},
+        "IDT_ERRORTITLE": {"text": "رد الخادم:", "translated": true}
+      }
+    },
+    "IDD_CERTIFICATE": {
+      "caption": "مشكلة في هوية الخادم",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "قدّم الخادم شهادة بها المشكلات التالية:", "translated": true},
+        "IDC_STATIC_2": {"text": " ملخص التحقق من الشهادة ", "translated": true},
+        "IDC_STATIC_3": {"text": "قبول الشهادة قد يكون خطيرًا وغير مستحسن.", "translated": true},
+        "IDB_CERTIFICATE_VIEW": {"text": "عرض الشهادة(&V)", "translated": true},
+        "IDOK": {"text": "قبول الشهادة(&A)", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_SRVCONTEXTMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "اتصال(&C)\tEnter", "translated": true},
+            {"separator": true},
+            {"name": "IDB_NEWBOOKMARK", "text": "جديد(&N)...\tInsert", "translated": true},
+            {"name": "CM_COPYSRVTO", "text": "نسخ إلى(&O)...", "translated": true},
+            {"name": "IDB_RENAMEBOOKMARK", "text": "إعادة تسمية(&R)...\tF2", "translated": true},
+            {"name": "IDB_REMOVEBOOKMARK", "text": "إزالة(&E)...\tDelete", "translated": true},
+            {"separator": true},
+            {"name": "CM_MOVEUPBOOKMARK", "text": "نقل لأعلى(&U)\tAlt+Up Arrow", "translated": true},
+            {"name": "CM_MOVEDOWNBOOKMARK", "text": "نقل لأسفل(&D)\tAlt+Down Arrow", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SRVCONTEXTMENU2": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDB_NEWBOOKMARK", "text": "جديد(&N)...\tInsert", "translated": true},
+            {"name": "CM_COPYSRVTO", "text": "نسخ إلى(&O)...", "translated": true},
+            {"name": "IDB_RENAMEBOOKMARK", "text": "إعادة تسمية(&R)...\tF2", "translated": true},
+            {"name": "IDB_REMOVEBOOKMARK", "text": "إزالة(&E)...\tDelete", "translated": true},
+            {"separator": true},
+            {"name": "CM_MOVEUPBOOKMARK", "text": "نقل لأعلى(&U)\tAlt+Up Arrow", "translated": true},
+            {"name": "CM_MOVEDOWNBOOKMARK", "text": "نقل لأسفل(&D)\tAlt+Down Arrow", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_ACTPATHCONTEXTMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_DISCONNECTSRV", "text": "قطع الاتصال(&D)...", "translated": true},
+            {"name": "CM_SHOWCERT", "text": "إظهار الشهادة(&W)...", "translated": true},
+            {
+              "text": "وضع النقل(&T)",
+              "translated": true,
+              "items": [
+                {"name": "CM_TRMODEAUTO", "text": "تلقائي(&A)", "translated": true},
+                {"name": "CM_TRMODEASCII", "text": "ASCII(&S)", "translated": true},
+                {"name": "CM_TRMODEBINARY", "text": "ثنائي(&B)", "translated": true}
+              ]
+            },
+            {"name": "CM_REFRESHPATH", "text": "تحديث(&R)", "translated": true},
+            {"separator": true},
+            {"name": "CM_ADDBOOKMARK", "text": "إضافة إشارة مرجعية(&A)...", "translated": true},
+            {"name": "CM_SHOWLOG", "text": "إظهار السجل(&L)...", "translated": true},
+            {"name": "CM_SENDFTPCOMMAND", "text": "إرسال أمر FTP(&S)...", "translated": true},
+            {"name": "CM_SHOWRAWLISTING", "text": "إظهار القائمة الأولية(&H)...", "translated": true},
+            {"name": "CM_LISTHIDDENFILES", "text": "سرد الملفات والمجلدات المخفية (Unix)(&I)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CHNGDRVCONTMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_CONNECTSRV", "text": "الاتصال بخادم FTP(&C)...", "translated": true},
+            {"name": "CM_ORGBOOKMARKS", "text": "تنظيم الإشارات المرجعية(&O)...", "translated": true},
+            {"name": "CM_SHOWLOGS", "text": "إظهار السجلات(&L)...", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_DETPATHCONTEXTMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_OPENDETACHED", "text": "إظهار في اللوحة(&S)", "translated": true},
+            {"separator": true},
+            {"name": "CM_DISCONNECTSRV", "text": "قطع الاتصال(&D)", "translated": true},
+            {"separator": true},
+            {"name": "CM_ADDBOOKMARK", "text": "إضافة إشارة مرجعية(&A)...", "translated": true},
+            {"name": "CM_SHOWLOG", "text": "إظهار السجل(&L)...", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_LOGSMENU": {
+      "items": [
+        {
+          "text": "السجل(&L)",
+          "translated": true,
+          "items": [
+            {"name": "CM_COPYLOG", "text": "نسخ(&O)", "translated": true},
+            {"name": "CM_COPYALLLOGS", "text": "نسخ الكل(&P)", "translated": true},
+            {"separator": true},
+            {"name": "CM_SAVELOG", "text": "حفظ باسم(&S)...", "translated": true},
+            {"name": "CM_SAVEALLLOGS", "text": "حفظ الكل باسم(&A)...", "translated": true},
+            {"separator": true},
+            {"name": "CM_CLEARLOG", "text": "مسح(&E)...", "translated": true},
+            {"name": "CM_REMOVELOG", "text": "إزالة(&R)...", "translated": true},
+            {"name": "CM_REMOVEALLLOGS", "text": "إزالة الكل(&M)...", "translated": true},
+            {"separator": true},
+            {"name": "IDCANCEL", "text": "إغلاق(&C)\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "خيارات(&O)",
+          "translated": true,
+          "items": [
+            {"name": "CM_SHOWLOGFORPANEL", "text": "إظهار سجل اللوحة النشطة دائمًا(&A)", "translated": true}
+          ]
+        },
+        {
+          "text": "تعليمات(&H)",
+          "translated": true,
+          "items": [
+            {"name": "CM_HELPFORLOGSWND", "text": "سجلات FTP(&F)\tF1", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SERVERSOTHERACT": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_COPYSERVERTO", "text": "نسخ إلى(&C)...", "translated": true},
+            {"name": "CM_RENAMESERVER", "text": "إعادة تسمية(&R)...\tF2", "translated": true},
+            {"name": "CM_REMOVESERVER", "text": "إزالة(&M)...\tDelete", "translated": true},
+            {"separator": true},
+            {"name": "CM_IMPORTSERVER", "text": "استيراد من ملف(&I)...", "translated": true},
+            {"name": "CM_EXPORTSERVER", "text": "تصدير إلى ملف(&X)...", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SERVERSACTIONS": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDB_NEWSERVER", "text": "جديد(&N)...\tInsert", "translated": true},
+            {"name": "IDB_EDITSERVER", "text": "تحرير(&E)...", "translated": true},
+            {"name": "CM_COPYSERVERTO", "text": "نسخ إلى(&C)...", "translated": true},
+            {"name": "CM_RENAMESERVER", "text": "إعادة تسمية(&R)...\tF2", "translated": true},
+            {"name": "CM_REMOVESERVER", "text": "إزالة(&M)...\tDelete", "translated": true},
+            {"separator": true},
+            {"name": "IDB_MOVESERVERUP", "text": "نقل لأعلى(&U)\tAlt+Up Arrow", "translated": true},
+            {"name": "IDB_MOVESERVERDOWN", "text": "نقل لأسفل(&D)\tAlt+Down Arrow", "translated": true},
+            {"separator": true},
+            {"name": "CM_IMPORTSERVER", "text": "استيراد من ملف(&I)...", "translated": true},
+            {"name": "CM_EXPORTSERVER", "text": "تصدير إلى ملف(&X)...", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SRVTYPEMOVECOLUMN": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_MOVECOLUMNUP", "text": "لأعلى(&U)\tAlt+Up Arrow", "translated": true},
+            {"name": "CM_MOVECOLUMNDOWN", "text": "لأسفل(&D)\tAlt+Down Arrow", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SRVTYPERULESMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {
+              "text": "إدراج(&I)",
+              "translated": true,
+              "items": [
+                {"name": "CM_STRM_RULESTART", "text": "بداية القاعدة(&T)", "translated": true},
+                {"name": "CM_STRM_RULEEND", "text": "نهاية القاعدة(&E)", "translated": true},
+                {"name": "CM_STRM_COMMENT", "text": "تعليق سطري(&L)", "translated": true},
+                {"separator": true},
+                {
+                  "text": "تخطي(&S)",
+                  "translated": true,
+                  "items": [
+                    {"name": "CM_STRM_SKIPWSIFANY", "text": "المسافات البيضاء (إن وجدت)", "translated": true},
+                    {"name": "CM_STRM_SKIPWS", "text": "المسافات البيضاء (واحدة على الأقل)", "translated": true},
+                    {"name": "CM_STRM_SKIPNUMOFWS", "text": "عدد محدد من المسافات البيضاء", "translated": true},
+                    {
+                      "name": "CM_STRM_SKIPWSENDEOLS",
+                      "text": "المسافات البيضاء ونهايات الأسطر (واحدة على الأقل)",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_SKIPRESTOFLINE", "text": "بقية السطر (حرف واحد على الأقل)", "translated": true},
+                    {"name": "CM_STRM_SKIPWORD", "text": "كلمة", "translated": true},
+                    {"name": "CM_STRM_SKIPNUMOFLETTERS", "text": "عدد محدد من الأحرف", "translated": true},
+                    {
+                      "name": "CM_STRM_SKIPALLTO",
+                      "text": "كل الأحرف حتى نهاية السلسلة المبحوث عنها",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_SKIPALLTONUMBER", "text": "كل الأحرف حتى أقرب رقم", "translated": true}
+                  ]
+                },
+                {
+                  "text": "تعيين إلى عمود(&A)",
+                  "translated": true,
+                  "items": [
+                    {"name": "CM_STRM_ASGNRESTOFLINE", "text": "بقية السطر (حرف واحد على الأقل)", "translated": true},
+                    {"name": "CM_STRM_ASGNWORD", "text": "كلمة", "translated": true},
+                    {"name": "CM_STRM_ASGNNUM", "text": "رقم", "translated": true},
+                    {"name": "CM_STRM_ASGNPOSNUM", "text": "رقم موجب", "translated": true},
+                    {"name": "CM_STRM_ASGNNUMWITHSEP", "text": "رقم بفواصل", "translated": true},
+                    {
+                      "name": "CM_STRM_ASGN3LETTERMONTH",
+                      "text": "شهر من ثلاثة أحرف (الإنجليزية، الألمانية)",
+                      "translated": true
+                    },
+                    {
+                      "name": "CM_STRM_ASGN3LETMONTHGEN",
+                      "text": "شهر من ثلاثة أحرف (معرّف من قبل المستخدم)",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_ASGNTEXTMONTH", "text": "شهر نصي (الألمانية)", "translated": true},
+                    {"name": "CM_STRM_ASGNTEXTMONTHGEN", "text": "شهر نصي (معرّف من قبل المستخدم)", "translated": true},
+                    {"name": "CM_STRM_ASGNMONTH", "text": "رقم الشهر", "translated": true},
+                    {"name": "CM_STRM_ASGNDAY", "text": "رقم اليوم", "translated": true},
+                    {"name": "CM_STRM_ASGNYEAR", "text": "رقم السنة", "translated": true},
+                    {"name": "CM_STRM_ASGNTIME", "text": "الوقت", "translated": true},
+                    {"name": "CM_STRM_ASGNYEARORTIME", "text": "السنة أو الوقت", "translated": true},
+                    {"name": "CM_STRM_ASGNNUMOFLETTERS", "text": "عدد محدد من الأحرف", "translated": true},
+                    {
+                      "name": "CM_STRM_ASGNALLTO",
+                      "text": "كل الأحرف حتى نهاية السلسلة المبحوث عنها",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_ASGNALLUPTO", "text": "كل الأحرف حتى السلسلة المبحوث عنها", "translated": true},
+                    {
+                      "name": "CM_STRM_ASGNUNIXLINK",
+                      "text": "ارتباط Unix (فصل اسم الارتباط عن الهدف)",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_ASGNUNIXDEV", "text": "جهاز Unix", "translated": true},
+                    {"name": "CM_STRM_ASGNEXPR", "text": "تعبير", "translated": true}
+                  ]
+                },
+                {
+                  "text": "قص المسافات البيضاء في العمود(&C)",
+                  "translated": true,
+                  "items": [
+                    {"name": "CM_STRM_CUTWSINIT", "text": "البادئة", "translated": true},
+                    {"name": "CM_STRM_CUTWSTRAIL", "text": "اللاحقة", "translated": true},
+                    {"name": "CM_STRM_CUTWSBOTH", "text": "البادئة واللاحقة", "translated": true}
+                  ]
+                },
+                {
+                  "text": "متغيرات الحالة وعوامل التعبيرات(&V)",
+                  "translated": true,
+                  "items": [
+                    {"name": "CM_STRM_STVARISFIRSTNELINE", "text": "هو أول سطر غير فارغ", "translated": true},
+                    {"name": "CM_STRM_STVARISLASTNELINE", "text": "هو آخر سطر غير فارغ", "translated": true},
+                    {"name": "CM_STRM_STVARNEXTCHAR", "text": "الحرف التالي", "translated": true},
+                    {"name": "CM_STRM_STVARNEXTWORD", "text": "الكلمة التالية", "translated": true},
+                    {"name": "CM_STRM_STVARRESTOFLINE", "text": "بقية السطر", "translated": true},
+                    {"separator": true},
+                    {"name": "CM_STRM_OPEREQUAL", "text": "يساوي", "translated": true},
+                    {"name": "CM_STRM_OPERNOTEQUAL", "text": "لا يساوي", "translated": true},
+                    {
+                      "name": "CM_STRM_OPERSTREQUAL",
+                      "text": "السلسلة تساوي (دون تمييز حالة الأحرف)",
+                      "translated": true
+                    },
+                    {
+                      "name": "CM_STRM_OPERSTRNOTEQUAL",
+                      "text": "السلسلة لا تساوي (دون تمييز حالة الأحرف)",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_OPERISINSTR", "text": "السلسلة الفرعية موجودة في السلسلة", "translated": true},
+                    {
+                      "name": "CM_STRM_OPERISNOTINSTR",
+                      "text": "السلسلة الفرعية غير موجودة في السلسلة",
+                      "translated": true
+                    },
+                    {"name": "CM_STRM_OPERENDWITH", "text": "السلسلة تنتهي بسلسلة", "translated": true},
+                    {"name": "CM_STRM_OPERNOTENDWITH", "text": "السلسلة لا تنتهي بسلسلة", "translated": true}
+                  ]
+                },
+                {
+                  "text": "أخرى(&O)",
+                  "translated": true,
+                  "items": [
+                    {"name": "CM_STRM_IF", "text": "المتابعة فقط إذا", "translated": true},
+                    {"name": "CM_STRM_ADDSTRTOCOL", "text": "إضافة سلسلة إلى العمود", "translated": true},
+                    {"name": "CM_STRM_BACK", "text": "الرجوع بعدد من الأحرف", "translated": true},
+                    {"name": "CM_STRM_CUTENDOFSTR", "text": "قص نهاية السلسلة في العمود", "translated": true}
+                  ]
+                }
+              ]
+            },
+            {"separator": true},
+            {"name": "CM_STRM_UNDO", "text": "تراجع(&U)", "translated": true},
+            {"separator": true},
+            {"name": "CM_STRM_CUT", "text": "قص(&T)", "translated": true},
+            {"name": "CM_STRM_COPY", "text": "نسخ(&C)", "translated": true},
+            {"name": "CM_STRM_PASTE", "text": "لصق(&P)", "translated": true},
+            {"name": "CM_STRM_DELETE", "text": "حذف(&D)", "translated": true},
+            {"separator": true},
+            {"name": "CM_STRM_SELECTALL", "text": "تحديد الكل(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_SRVTYPECOLUMNS": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDB_NEWCOLUMN", "text": "جديد(&N)...\tInsert", "translated": true},
+            {"name": "IDB_EDITCOLUMN", "text": "تحرير(&E)...", "translated": true},
+            {"name": "IDB_REMOVECOLUMN", "text": "إزالة(&O)...\tDelete", "translated": true},
+            {"separator": true},
+            {"name": "CM_MOVECOLUMNUP", "text": "نقل لأعلى(&U)\tAlt+Up Arrow", "translated": true},
+            {"name": "CM_MOVECOLUMNDOWN", "text": "نقل لأسفل(&D)\tAlt+Down Arrow", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_DIREXISTSERRRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&R)", "translated": true},
+            {"name": "CM_SDEX_USEEXISTINGDIR", "text": "استخدام المجلد الموجود(&S)", "translated": true},
+            {"name": "CM_SCRD_USEALTNAME", "text": "استخدام اسم بديل(&U)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_FILEEXISTSERRRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&E)", "translated": true},
+            {"name": "CM_SIED_RESUME", "text": "استئناف(&S)", "translated": true},
+            {"name": "CM_SIED_RESUMEOROVR", "text": "استئناف أو استبدال(&M)", "translated": true},
+            {"name": "CM_SCRD_USEALTNAME", "text": "استخدام اسم بديل(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_UNKATTRSERRIGNORE": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "تجاهل(&I)", "translated": true},
+            {"name": "CM_SIEA_RETRY", "text": "إعادة المحاولة(&R)", "translated": true},
+            {"name": "CM_SIEA_SETNEWATTRS", "text": "تعيين سمات جديدة(&S)...", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_DELETEERRORRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "حذف(&D)", "translated": true},
+            {"name": "CM_SISE_RETRY", "text": "إعادة المحاولة(&R)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_DELETEERRORONSRVRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&R)", "translated": true},
+            {"name": "CM_SSCD_MARKASDELETED", "text": "وضع علامة \"محذوف\"(&M)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_RESUMEERRORONRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&E)", "translated": true},
+            {"name": "CM_SSCD_USEALTNAME", "text": "استخدام اسم بديل(&A)", "translated": true},
+            {"name": "CM_SSCD_RESUMEOROVR", "text": "استئناف أو استبدال(&M)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_RESUMETESTFAILEDONRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&E)", "translated": true},
+            {"name": "CM_SSCD_USEALTNAME", "text": "استخدام اسم بديل(&A)", "translated": true},
+            {"name": "CM_SSCD_RESUMEOROVR", "text": "استئناف أو استبدال(&M)", "translated": true},
+            {
+              "name": "CM_SSCD_REDUCEFILESIZE",
+              "text": "تقليل حجم الملف ومحاولة الاستئناف مرة أخرى(&F)",
+              "translated": true
+            }
+          ]
+        }
+      ]
+    },
+    "IDM_ASCIITRFORBINFILE": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "استخدام الوضع الثنائي(&U)", "translated": true},
+            {"name": "CM_SATR_RETRY", "text": "إعادة المحاولة(&R)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_ADDPROXYSERVER": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDB_ADDPROXYSRV", "text": "إضافة(&D)...", "translated": true},
+            {"name": "CM_EDITPROXYSRV", "text": "تحرير(&E)...", "translated": true},
+            {"name": "CM_DELETEPROXYSRV", "text": "حذف(&L)...", "translated": true},
+            {"separator": true},
+            {"name": "CM_MOVEUPPROXYSRV", "text": "نقل لأعلى(&M)", "translated": true},
+            {"name": "CM_MOVEDOWNPROXYSRV", "text": "نقل لأسفل(&O)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_PRXSRVSCRIPTMENU": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {
+              "text": "إدراج(&I)",
+              "translated": true,
+              "items": [
+                {
+                  "name": "CM_PSS_3XX",
+                  "text": "3xx: (الإرسال فقط إذا طلب الخادم كلمة مرور/حسابًا)(&3)",
+                  "translated": true
+                },
+                {"separator": true},
+                {"name": "CM_PSS_PROXYHOST", "text": "عنوان الوكيل(&P)", "translated": true},
+                {"name": "CM_PSS_PROXYPORT", "text": "منفذ الوكيل(&R)", "translated": true},
+                {"name": "CM_PSS_PROXYUSER", "text": "اسم مستخدم الوكيل(&O)", "translated": true},
+                {"name": "CM_PSS_PROXYPASSWD", "text": "كلمة مرور الوكيل(&X)", "translated": true},
+                {"name": "CM_PSS_HOST", "text": "العنوان(&A)", "translated": true},
+                {"name": "CM_PSS_PORT", "text": "المنفذ(&T)", "translated": true},
+                {"name": "CM_PSS_USER", "text": "اسم المستخدم(&U)", "translated": true},
+                {"name": "CM_PSS_PASSWD", "text": "كلمة المرور(&S)", "translated": true},
+                {"name": "CM_PSS_ACCOUNT", "text": "الحساب(&N)", "translated": true}
+              ]
+            },
+            {"separator": true},
+            {"name": "CM_PSS_UNDO", "text": "تراجع(&U)", "translated": true},
+            {"separator": true},
+            {"name": "CM_PSS_CUT", "text": "قص(&T)", "translated": true},
+            {"name": "CM_PSS_COPY", "text": "نسخ(&C)", "translated": true},
+            {"name": "CM_PSS_PASTE", "text": "لصق(&P)", "translated": true},
+            {"name": "CM_PSS_DELETE", "text": "حذف(&D)", "translated": true},
+            {"separator": true},
+            {"name": "CM_PSS_SELECTALL", "text": "تحديد الكل(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_UPLTESTIFFINISHEDONRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&E)", "translated": true},
+            {"name": "CM_SSCD_USEALTNAME", "text": "استخدام اسم بديل(&A)", "translated": true},
+            {"name": "CM_SSCD_RESUMEOROVR", "text": "استئناف أو استبدال(&M)", "translated": true},
+            {"name": "CM_SSCD_MARKASUPLOADED", "text": "وضع علامة \"تم الرفع بنجاح\" على الملف(&K)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CANTCRFILEERRRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&E)", "translated": true},
+            {"name": "CM_SCRD_USEALTNAME", "text": "استخدام اسم بديل(&A)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_TRANSFERFAILEDERRRETRY": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "IDOK", "text": "إعادة المحاولة(&E)", "translated": true},
+            {"name": "CM_SCRD_USEALTNAME", "text": "استخدام اسم بديل(&A)", "translated": true},
+            {"name": "CM_SIED_RESUMEOROVR", "text": "استئناف أو استبدال(&M)", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_UNLOCKPASSWORD": {
+      "items": [
+        {
+          "text": "",
+          "translated": false,
+          "items": [
+            {"name": "CM_UNLOCKPASSWORD", "text": "إلغاء قفل كلمة المرور(&U)...", "translated": true},
+            {"name": "CM_CLEARPASSWORD", "text": "مسح كلمة المرور(&C)", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

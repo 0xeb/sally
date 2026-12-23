@@ -1,0 +1,622 @@
+{
+  "format": "sally-lang/1",
+  "module": "filecomp",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\filecomp.atp", "textVersion": "1.19", "version": "1,1,9,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Сравнение файлов", "translated": true},
+    "IDS_LOWMEM": {"text": "Недостаточно памяти.", "translated": true},
+    "IDS_COMPAREFILES": {"text": "Сравнить файлы...", "translated": true},
+    "IDS_READFILE": {"text": "Не удается прочитать файл \"%s\". ", "translated": true},
+    "IDS_ACCESFILE": {"text": "Нет доступа к файлу \"%s\". ", "translated": true},
+    "IDS_INTERNALERROR": {"text": "Внутренняя ошибка алгоритма сравнения.", "translated": true},
+    "IDS_LARGEFILE": {
+      "text": "Невозможно открыть файл \"%s\" для текстового сравнения, файл слишком велик.\nИспользуйте бинарное сравнение.",
+      "translated": true
+    },
+    "IDS_OPEN": {"text": "Невозможно открыть файл: \"%s\". ", "translated": true},
+    "IDS_NODIFFERRENCE": {"text": "Файлы идентичны.", "translated": true},
+    "IDS_BINARYDIFFER": {"text": "Бинарные файлы различаются.", "translated": true},
+    "IDS_MAXLINES": {"text": "Достигнут максимум числа строк", "translated": true},
+    "IDS_DIFFERENCES": {"text": "&Различие", "translated": true},
+    "IDS_MISSINGPATH": {"text": "Отсутствует имя файла.", "translated": true},
+    "IDS_ERROR": {"text": "Ошибка", "translated": true},
+    "IDS_SELECTALL": {"text": "Выделить &все", "translated": true},
+    "IDS_RECOMPARE": {"text": "Сравнить заново (Ctrl+R)", "translated": true},
+    "IDS_COPY": {"text": "&Копировать", "translated": true},
+    "IDS_COPYCLIP": {"text": "Копировать в буфер (Ctr+C)", "translated": true},
+    "IDS_FIRSTDIFF": {"text": "Перейти к первому различию (Alt+Home)", "translated": true},
+    "IDS_PREVDIFF": {"text": "Перейти к предыдущему различию (Alt+Стрелка вверх)", "translated": true},
+    "IDS_NEXTDIFF": {"text": "Перейти к следующему различию (Alt+Стрелка вниз)", "translated": true},
+    "IDS_LASTDIFF": {"text": "Перейти к последнему различию (Alt+End)", "translated": true},
+    "IDS_CANCELED": {"text": "Операция отменена.", "translated": true},
+    "IDS_CLOSEDIFF": {"text": "Закрыть модуль сравнения файлов?", "translated": true},
+    "IDS_COMMONTEXT": {"text": "Неизменный текст", "translated": true},
+    "IDS_SELECTEDTEXT": {"text": "Выделенный текст", "translated": true},
+    "IDS_CHANGEDTEXT": {"text": "Измененный текст", "translated": true},
+    "IDS_FOCUSEDCHANGE": {"text": "Измененный текст в выбранном различии", "translated": true},
+    "IDS_FOCUSEDFRAME": {"text": "Рамка вокруг выбранного различия", "translated": true},
+    "IDS_COMMONCOLORS": {"text": "Общие цвета", "translated": true},
+    "IDS_LEFTCOLORS": {"text": "Цвета левой панели", "translated": true},
+    "IDS_RIGHTCOLORS": {"text": "Цвета правой панели", "translated": true},
+    "IDS_MAINWNDHEADER": {"text": "{!}%s %s: %s %s- Сравнение файлов - Найдено %d различ{ий|0|ие|1|ия|4|ий}", "translated": true},
+    "IDS_MAINWNDHEADER_NODIF": {"text": "%s %s: %s %s- Сравнение файлов - Различия не найдены", "translated": true},
+    "IDS_POSITIVEVALUE": {"text": "Введите положительное значение", "translated": true},
+    "IDS_SELECTFIRST": {"text": "Выберите первый файл", "translated": true},
+    "IDS_SELECTSECOND": {"text": "Выберите второй файл", "translated": true},
+    "IDS_FILEDOESNOTEXIST": {"text": "Файл %s не существует.\nУкажите корректное имя файла, пожалуйста.", "translated": true},
+    "IDS_ALLFILES": {"text": "Все файлы (*.*)", "translated": true},
+    "IDS_CONFIGURATION": {"text": "Настроить...", "translated": true},
+    "IDS_FONTDESCRIPTION": {"text": "%d пт. %s", "translated": true},
+    "IDS_ACCESFILE2": {"text": "Нет доступа к файлу. ", "translated": true},
+    "IDS_BINREPORT1": {"text": "{!}%d: %s бай{т изменено|0|т изменен|1|та изменены|4|т изменено} по смещению %s", "translated": true},
+    "IDS_BINREPORT2": {"text": "{!}%s бай{т изменено|0|т изменен|1|та изменены|4|т изменено} по смещению %s", "translated": true},
+    "IDS_ADD1": {"text": "%d: вставлена строка %d правого файла (%s) после строки %d левого файла (%s)", "translated": true},
+    "IDS_ADD2": {"text": "%d: вставлены строки %d-%d правого файла (%s) после строки %d левого файла (%s)", "translated": true},
+    "IDS_DELETE1": {"text": "%d: удалена строка %d левого файла (%s)", "translated": true},
+    "IDS_DELETE2": {"text": "%d: удалены строки %d-%d левого файла (%s)", "translated": true},
+    "IDS_CHANGEFROM1": {"text": "%d: изменена строка %d левого файла (%s)", "translated": true},
+    "IDS_CHANGEFROM2": {"text": "%d: изменены строки %d-%d левого файла (%s)", "translated": true},
+    "IDS_CHANGETO1": {"text": "%s на значение строки %d правого файла (%s)", "translated": true},
+    "IDS_CHANGETO2": {"text": "%s на значение строк %d-%d правого файла (%s)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING": {"text": "%s : %s - Сравнение файлов - Определение различий (нажмите Esc для отмены)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING2": {"text": "%s %s: %s %s - Сравнение файлов - Определение различий", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS": {"text": "%s : %s - Сравнение файлов - Определение различий (%d%% завершено)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS_FOUND": {"text": "{!}%s : %s - Сравнение файлов - Определение различий (%d%% завершено, %d найдено{})", "translated": true},
+    "IDS_MAINWNDHEADERTOOMANY": {"text": "%s : %s - Сравнение файлов - Более 32 768 различий", "translated": true},
+    "IDS_OK": {"text": "ОК", "translated": true},
+    "IDS_CANCEL": {"text": "Отмена", "translated": true},
+    "IDS_OPTIONSCHANGED": {
+      "text": "Были изменены параметры сравнения по умолчанию.\nСравнить файлы заново с новыми параметрами?",
+      "translated": true
+    },
+    "IDS_FOCUSEDCHANGE2": {"text": "Выбранное различие", "translated": true},
+    "IDS_COMMONFOCUSED": {"text": "Неизменный текст в выбранном различии", "translated": true},
+    "IDS_COMMONFOCUSED2": {"text": "Неизменный и выбранный", "translated": true},
+    "IDS_DETAILCANCEL": {
+      "text": "Вы отменили операцию при определении подробных различий. Анализ подробных различий может занять много времени, особенно на файлах с большими различающимися фрагментами.\n\nВы хотите отключить режим определения подробных различий и повторно выполнить сравнение?",
+      "translated": true
+    },
+    "IDS_INVALIDNUMBER": {"text": "Недопустимое число!", "translated": true},
+    "IDS_NOTVALIDFILE": {"text": "Невозможно открыть \"%s\".", "translated": true},
+    "IDS_SPLERROR": {"text": "Ошибка работы модуля", "translated": true},
+    "IDS_INVALIDARGS": {
+      "text": "Недопустимые аргументы. Пример:\n\tfilecomp.exe [параметры] первый второй\nПараметры:\n\t-w\tОжидать закрытия модуля.\n\t--wait\tОжидать закрытия модуля.",
+      "translated": true
+    },
+    "IDS_MSGERR": {"text": "Невозможно отправить сообщение в модуль cравнения файлов.", "translated": true},
+    "IDS_LAUNCHSAL": {"text": "Невозможно запустить Sally.", "translated": true},
+    "IDS_MSGERR2": {
+      "text": "Невозможно отправить сообщение в модуль сравнения файлов. Убедитесь, что в настройках модуля включен параметр \"Загружать при запуске Sally\".",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Визуальное сравнение двух текстовых или бинарных файлов.", "translated": true},
+    "IDS_CONFIGURATIONTITLE": {"text": "Настройка модуля", "translated": true},
+    "IDS_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_ERRORUNICODE": {"text": "Смена кодировки на Unicode не удалась.", "translated": true},
+    "IDS_ENCMENU_AUTO": {"text": "Автовыбор", "translated": true},
+    "IDS_ENCMENU_ASCII8": {"text": "ASCII-8", "translated": true},
+    "IDS_ENCMENU_ASCII8NOINPUTENC": {"text": "Не менять кодировку открываемого", "translated": true},
+    "IDS_ENCMENU_ASCII8AUTOINPUTENC": {"text": "Автосмена кодировки открываемого", "translated": true},
+    "IDS_ENCMENU_UNICODE": {"text": "Unicode", "translated": true},
+    "IDS_ENCMENU_UTF8": {"text": "UTF-8", "translated": true},
+    "IDS_ENCMENU_UTF16LE": {"text": "UTF-16", "translated": true},
+    "IDS_ENCMENU_UTF16BE": {"text": "UTF-16 (Big Endian)", "translated": true},
+    "IDS_ENCMENU_UTF32LE": {"text": "UTF-32", "translated": true},
+    "IDS_ENCMENU_UTF32BE": {"text": "UTF-32 (Big Endian)", "translated": true},
+    "IDS_AUTOINPUTENC": {"text": ", автосмена кодировки открываемого", "translated": true},
+    "IDS_NOINPUTENC": {"text": ", не менять кодировку открываемого", "translated": true},
+    "IDS_MAXLEFTVIEW": {"text": "Максимизировать &левое окно просмотра файла\tCtrl+,", "translated": true},
+    "IDS_MAXTOPVIEW": {"text": "Максимизировать &верхнее окно просмотра файла\tCtrl+,", "translated": true},
+    "IDS_MAXRIGHTVIEW": {"text": "Максимизировать &правое окно просмотра файла\tCtrl+.", "translated": true},
+    "IDS_MAXBOTTOMVIEW": {"text": "Максимизировать &нижнее окно просмотра файла\tCtrl+.", "translated": true},
+    "IDS_ERROR_COPY_LARGE_SELECTION": {"text": "Выделенный фрагмент слишком велик для копирования в буфер обмена.", "translated": true},
+    "IDS_ERROR_COPY_OOM": {"text": "Недостаточно памяти для копирования выделенного текста в буфер обмена.", "translated": true},
+    "IDS_ERROR_COPY_FAILED": {"text": "Невозможно скопировать выделенный текст в буфер обмена.", "translated": true},
+    "IDS_LOWMEM_TRY_BINARY": {
+      "text": "Сравнение файлов в текстовом режиме не удалось, так как недостаточно памяти, либо файл слишком велик. Можете попробовать бинарное сравнение.",
+      "translated": true
+    },
+    "IDS_ALLDIFFSIGNORED": {
+      "text": "Файлы одинаковы. Незначительные различия между ними проигнорированы в соответствии с настройками.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Палитра команд", "translated": true},
+    "IDS_ACTION_CM_EXIT": {"text": "Выход", "translated": true},
+    "IDS_ACTION_CM_MAXIMIZE": {"text": "Развернуть или восстановить окно", "translated": true},
+    "IDS_ACTION_CM_VIEW_HORIZONTAL": {"text": "Горизонтально", "translated": true},
+    "IDS_ACTION_CM_COPY": {"text": "Копировать", "translated": true},
+    "IDS_ACTION_CM_FIRSTDIFF": {"text": "Первое различие", "translated": true},
+    "IDS_ACTION_CM_PREVDIFF": {"text": "Предыдущее различие", "translated": true},
+    "IDS_ACTION_CM_NEXTDIFF": {"text": "Следующее различие", "translated": true},
+    "IDS_ACTION_CM_LASTDIFF": {"text": "Последнее различие", "translated": true},
+    "IDS_ACTION_CM_SELECTALL": {"text": "Выделить все", "translated": true},
+    "IDS_ACTION_CM_COMPARE": {"text": "Сравнить...", "translated": true},
+    "IDS_ACTION_CM_RECOMPARE": {"text": "Сравнить заново", "translated": true},
+    "IDS_ACTION_CM_ONLYDIFFERENCES": {"text": "Показывать только различия", "translated": true},
+    "IDS_ACTION_CM_OPTIONS": {"text": "Настройка...", "translated": true},
+    "IDS_ACTION_CM_SHOWWHITESPACE": {"text": "Показывать пробелы", "translated": true},
+    "IDS_ACTION_CM_SHOWCARET": {"text": "Показывать курсор", "translated": true},
+    "IDS_ACTION_CM_CBACTIVATE": {"text": "Перейти к списку различий", "translated": true},
+    "IDS_ACTION_CM_SWITCHWINDOW": {"text": "Переключить панель файла", "translated": true},
+    "IDS_ACTION_CM_HELP": {"text": "Содержание", "translated": true},
+    "IDS_ACTION_CM_ABOUT": {"text": "О модуле", "translated": true},
+    "IDS_ACTION_CM_DETAILDIFF": {"text": "Показывать различия подробно", "translated": true},
+    "IDS_ACTION_CM_MAXLEFTVIEW": {"text": "Развернуть представление первого файла", "translated": true},
+    "IDS_ACTION_CM_MAXRIGHTVIEW": {"text": "Развернуть представление второго файла", "translated": true},
+    "IDS_ACTION_CM_SAMESIZEVIEW": {"text": "Сравнять размеры окон просмотра файлов", "translated": true},
+    "IDS_ACTION_CM_CYCLEVIEW": {"text": "Переключить виды файлов вперёд", "translated": true},
+    "IDS_ACTION_CM_ANTICYCLEVIEW": {"text": "Переключить виды файлов назад", "translated": true},
+    "IDS_ACTION_CM_HELPKEYBOARD": {"text": "Клавиатурные сочетания", "translated": true},
+    "IDS_ACTION_CM_AUTOCOPY": {"text": "Aвтоматически копировать выделение в буфер", "translated": true},
+    "IDS_ACTION_CM_WORDWRAP": {"text": "Перенос строк", "translated": true},
+    "13100": {"text": "Палитра команд", "translated": true},
+    "13101": {"text": "Палитра команд", "translated": true},
+    "13102": {"text": "Палитра команд", "translated": true},
+    "13103": {"text": "Палитра команд", "translated": true},
+    "13104": {"text": "Палитра команд", "translated": true},
+    "13105": {"text": "Выберите первый файл", "translated": true},
+    "13106": {"text": "Выберите второй файл", "translated": true},
+    "13107": {"text": "&Дополнительно...", "translated": true},
+    "13108": {"text": "Выбрать шрифт...", "translated": true},
+    "13109": {"text": "Шрифт  по умолчанию", "translated": true},
+    "13110": {"text": "&Сброс", "translated": true},
+    "13111": {"text": "Общие цвета / Неизменный текст / Номера строк: / Выбрать цвет текста...", "translated": true},
+    "13112": {"text": "Общие цвета / Неизменный текст / Номера строк: / Цвет текста по умолчанию", "translated": true},
+    "13113": {"text": "Общие цвета / Неизменный текст / Номера строк: / Выбрать цвет фона...", "translated": true},
+    "13114": {"text": "Общие цвета / Неизменный текст / Номера строк: / Цвет фона  по умолчанию", "translated": true},
+    "13115": {"text": "Общие цвета / Неизменный текст / Текст: / Выбрать цвет текста...", "translated": true},
+    "13116": {"text": "Общие цвета / Неизменный текст / Текст: / Цвет текста по умолчанию", "translated": true},
+    "13117": {"text": "Общие цвета / Неизменный текст / Текст: / Выбрать цвет фона...", "translated": true},
+    "13118": {"text": "Общие цвета / Неизменный текст / Текст: / Цвет фона  по умолчанию", "translated": true},
+    "13119": {"text": "Общие цвета / Выделенный текст / Текст: / Выбрать цвет текста...", "translated": true},
+    "13120": {"text": "Общие цвета / Выделенный текст / Текст: / Цвет текста по умолчанию", "translated": true},
+    "13121": {"text": "Общие цвета / Выделенный текст / Текст: / Выбрать цвет фона...", "translated": true},
+    "13122": {"text": "Общие цвета / Выделенный текст / Текст: / Цвет фона  по умолчанию", "translated": true},
+    "13123": {"text": "Цвета левой панели / Измененный текст / Номера строк: / Выбрать цвет текста...", "translated": true},
+    "13124": {"text": "Цвета левой панели / Измененный текст / Номера строк: / Цвет текста по умолчанию", "translated": true},
+    "13125": {"text": "Цвета левой панели / Измененный текст / Номера строк: / Выбрать цвет фона...", "translated": true},
+    "13126": {"text": "Цвета левой панели / Измененный текст / Номера строк: / Цвет фона  по умолчанию", "translated": true},
+    "13127": {"text": "Цвета левой панели / Измененный текст / Текст: / Выбрать цвет текста...", "translated": true},
+    "13128": {"text": "Цвета левой панели / Измененный текст / Текст: / Цвет текста по умолчанию", "translated": true},
+    "13129": {"text": "Цвета левой панели / Измененный текст / Текст: / Выбрать цвет фона...", "translated": true},
+    "13130": {"text": "Цвета левой панели / Измененный текст / Текст: / Цвет фона  по умолчанию", "translated": true},
+    "13131": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Номера строк: / Выбрать цвет текста...",
+      "translated": true
+    },
+    "13132": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Номера строк: / Цвет текста по умолчанию",
+      "translated": true
+    },
+    "13133": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Номера строк: / Выбрать цвет фона...",
+      "translated": true
+    },
+    "13134": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Номера строк: / Цвет фона  по умолчанию",
+      "translated": true
+    },
+    "13135": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Текст: / Выбрать цвет текста...",
+      "translated": true
+    },
+    "13136": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Текст: / Цвет текста по умолчанию",
+      "translated": true
+    },
+    "13137": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Текст: / Выбрать цвет фона...",
+      "translated": true
+    },
+    "13138": {
+      "text": "Цвета левой панели / Измененный текст в выбранном различии / Текст: / Цвет фона  по умолчанию",
+      "translated": true
+    },
+    "13139": {
+      "text": "Цвета левой панели / Неизменный текст в выбранном различии / Текст: / Выбрать цвет текста...",
+      "translated": true
+    },
+    "13140": {
+      "text": "Цвета левой панели / Неизменный текст в выбранном различии / Текст: / Цвет текста по умолчанию",
+      "translated": true
+    },
+    "13141": {
+      "text": "Цвета левой панели / Неизменный текст в выбранном различии / Текст: / Выбрать цвет фона...",
+      "translated": true
+    },
+    "13142": {
+      "text": "Цвета левой панели / Неизменный текст в выбранном различии / Текст: / Цвет фона  по умолчанию",
+      "translated": true
+    },
+    "13143": {
+      "text": "Цвета левой панели / Рамка вокруг выбранного различия / Номера строк: / Выбрать цвет...",
+      "translated": true
+    },
+    "13144": {
+      "text": "Цвета левой панели / Рамка вокруг выбранного различия / Номера строк: / Цвет по умолчанию",
+      "translated": true
+    },
+    "13145": {"text": "Цвета левой панели / Рамка вокруг выбранного различия / Текст: / Выбрать цвет...", "translated": true},
+    "13146": {"text": "Цвета левой панели / Рамка вокруг выбранного различия / Текст: / Цвет по умолчанию", "translated": true},
+    "13147": {"text": "Цвета правой панели / Измененный текст / Номера строк: / Выбрать цвет текста...", "translated": true},
+    "13148": {"text": "Цвета правой панели / Измененный текст / Номера строк: / Цвет текста по умолчанию", "translated": true},
+    "13149": {"text": "Цвета правой панели / Измененный текст / Номера строк: / Выбрать цвет фона...", "translated": true},
+    "13150": {"text": "Цвета правой панели / Измененный текст / Номера строк: / Цвет фона  по умолчанию", "translated": true},
+    "13151": {"text": "Цвета правой панели / Измененный текст / Текст: / Выбрать цвет текста...", "translated": true},
+    "13152": {"text": "Цвета правой панели / Измененный текст / Текст: / Цвет текста по умолчанию", "translated": true},
+    "13153": {"text": "Цвета правой панели / Измененный текст / Текст: / Выбрать цвет фона...", "translated": true},
+    "13154": {"text": "Цвета правой панели / Измененный текст / Текст: / Цвет фона  по умолчанию", "translated": true},
+    "13155": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Номера строк: / Выбрать цвет текста...",
+      "translated": true
+    },
+    "13156": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Номера строк: / Цвет текста по умолчанию",
+      "translated": true
+    },
+    "13157": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Номера строк: / Выбрать цвет фона...",
+      "translated": true
+    },
+    "13158": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Номера строк: / Цвет фона  по умолчанию",
+      "translated": true
+    },
+    "13159": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Текст: / Выбрать цвет текста...",
+      "translated": true
+    },
+    "13160": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Текст: / Цвет текста по умолчанию",
+      "translated": true
+    },
+    "13161": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Текст: / Выбрать цвет фона...",
+      "translated": true
+    },
+    "13162": {
+      "text": "Цвета правой панели / Измененный текст в выбранном различии / Текст: / Цвет фона  по умолчанию",
+      "translated": true
+    },
+    "13163": {
+      "text": "Цвета правой панели / Неизменный текст в выбранном различии / Текст: / Выбрать цвет текста...",
+      "translated": true
+    },
+    "13164": {
+      "text": "Цвета правой панели / Неизменный текст в выбранном различии / Текст: / Цвет текста по умолчанию",
+      "translated": true
+    },
+    "13165": {
+      "text": "Цвета правой панели / Неизменный текст в выбранном различии / Текст: / Выбрать цвет фона...",
+      "translated": true
+    },
+    "13166": {
+      "text": "Цвета правой панели / Неизменный текст в выбранном различии / Текст: / Цвет фона  по умолчанию",
+      "translated": true
+    },
+    "13167": {
+      "text": "Цвета правой панели / Рамка вокруг выбранного различия / Номера строк: / Выбрать цвет...",
+      "translated": true
+    },
+    "13168": {
+      "text": "Цвета правой панели / Рамка вокруг выбранного различия / Номера строк: / Цвет по умолчанию",
+      "translated": true
+    },
+    "13169": {"text": "Цвета правой панели / Рамка вокруг выбранного различия / Текст: / Выбрать цвет...", "translated": true},
+    "13170": {"text": "Цвета правой панели / Рамка вокруг выбранного различия / Текст: / Цвет по умолчанию", "translated": true},
+    "13171": {"text": "Кодировка первого файла / Автовыбор", "translated": true},
+    "13172": {"text": "Кодировка первого файла / Не менять кодировку открываемого", "translated": true},
+    "13173": {"text": "Кодировка первого файла / Автосмена кодировки открываемого", "translated": true},
+    "13174": {"text": "Кодировка первого файла / UTF-8", "translated": true},
+    "13175": {"text": "Кодировка первого файла / UTF-16", "translated": true},
+    "13176": {"text": "Кодировка первого файла / UTF-16 (Big Endian)", "translated": true},
+    "13177": {"text": "Кодировка первого файла / UTF-32", "translated": true},
+    "13178": {"text": "Кодировка первого файла / UTF-32 (Big Endian)", "translated": true},
+    "13179": {"text": "Кодировка второго файла / Автовыбор", "translated": true},
+    "13180": {"text": "Кодировка второго файла / Не менять кодировку открываемого", "translated": true},
+    "13181": {"text": "Кодировка второго файла / Автосмена кодировки открываемого", "translated": true},
+    "13182": {"text": "Кодировка второго файла / UTF-8", "translated": true},
+    "13183": {"text": "Кодировка второго файла / UTF-16", "translated": true},
+    "13184": {"text": "Кодировка второго файла / UTF-16 (Big Endian)", "translated": true},
+    "13185": {"text": "Кодировка второго файла / UTF-32", "translated": true},
+    "13186": {"text": "Кодировка второго файла / UTF-32 (Big Endian)", "translated": true},
+    "13187": {"text": "Кодировка первого файла / Автовыбор", "translated": true},
+    "13188": {"text": "Кодировка первого файла / Не менять кодировку открываемого", "translated": true},
+    "13189": {"text": "Кодировка первого файла / Автосмена кодировки открываемого", "translated": true},
+    "13190": {"text": "Кодировка первого файла / UTF-8", "translated": true},
+    "13191": {"text": "Кодировка первого файла / UTF-16", "translated": true},
+    "13192": {"text": "Кодировка первого файла / UTF-16 (Big Endian)", "translated": true},
+    "13193": {"text": "Кодировка первого файла / UTF-32", "translated": true},
+    "13194": {"text": "Кодировка первого файла / UTF-32 (Big Endian)", "translated": true},
+    "13195": {"text": "Кодировка второго файла / Автовыбор", "translated": true},
+    "13196": {"text": "Кодировка второго файла / Не менять кодировку открываемого", "translated": true},
+    "13197": {"text": "Кодировка второго файла / Автосмена кодировки открываемого", "translated": true},
+    "13198": {"text": "Кодировка второго файла / UTF-8", "translated": true},
+    "13199": {"text": "Кодировка второго файла / UTF-16", "translated": true},
+    "13200": {"text": "Кодировка второго файла / UTF-16 (Big Endian)", "translated": true},
+    "13201": {"text": "Кодировка второго файла / UTF-32", "translated": true},
+    "13202": {"text": "Кодировка второго файла / UTF-32 (Big Endian)", "translated": true},
+    "IDS_ACTION_ENCODING_FIRST": {"text": "Кодировка первого файла", "translated": true},
+    "IDS_ACTION_ENCODING_SECOND": {"text": "Кодировка второго файла", "translated": true}
+  },
+  "dialogs": {
+    "IDD_COMPAREFILES": {
+      "caption": "Сравнение файлов",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Сравнить файл:", "translated": true},
+        "IDE_PATH1": {"text": "", "translated": true},
+        "IDB_BROWSE1": {"text": "...", "translated": true},
+        "IDC_STATIC_2": {"text": "с &файлом:", "translated": true},
+        "IDE_PATH2": {"text": "", "translated": true},
+        "IDB_BROWSE2": {"text": "...", "translated": true},
+        "IDOK": {"text": "OK", "translated": true, "rect": [17, 71, 50, 14]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [76, 71, 50, 14]},
+        "IDADVANCED": {"text": "&Дополнительно...", "translated": true, "rect": [135, 71, 75, 14]}
+      }
+    },
+    "IDD_CFGCOLORS": {
+      "caption": "Цвета",
+      "translated": true,
+      "size": [268, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Элемент", "translated": true, "rect": [6, 6, 35, 8]},
+        "IDC_ITEMS": {"text": "", "translated": true, "rect": [6, 16, 157, 82]},
+        "IDC_STATIC_2": {"text": "Номера строк:", "translated": true, "rect": [171, 38, 53, 8]},
+        "IDC_STATIC_3": {"text": "Текст:", "translated": true, "rect": [230, 38, 24, 8]},
+        "IDS_DESCRIPTION1": {"text": "", "translated": true, "rect": [11, 51, 152, 8]},
+        "IDS_DESCRIPTION2": {"text": "", "translated": true, "rect": [11, 67, 152, 8]},
+        "IDS_DESCRIPTION3": {"text": "", "translated": true, "rect": [11, 83, 152, 8]},
+        "IDS_DESCRIPTION4": {"text": "", "translated": true, "rect": [11, 99, 152, 8]},
+        "IDB_LINENUM1": {"text": "text", "translated": true, "rect": [171, 48, 30, 14]},
+        "IDB_TEXT1": {"text": "text", "translated": true, "rect": [230, 48, 30, 14]},
+        "IDB_LINENUM2": {"text": "text", "translated": true, "rect": [171, 64, 30, 14]},
+        "IDB_TEXT2": {"text": "text", "translated": true, "rect": [230, 64, 30, 14]},
+        "IDB_LINENUM3": {"text": "text", "translated": true, "rect": [171, 80, 30, 14]},
+        "IDB_TEXT3": {"text": "text", "translated": true, "rect": [230, 80, 30, 14]},
+        "IDB_LINENUM4": {"text": "text", "translated": true, "rect": [171, 96, 30, 14]},
+        "IDB_TEXT4": {"text": "text", "translated": true, "rect": [230, 96, 30, 14]},
+        "IDB_DEFAULT": {"text": "&Сброс", "translated": true, "rect": [210, 202, 50, 14]},
+        "IDS_PREVIEW2": {"text": "", "translated": true, "rect": [133, 129, 127, 68]},
+        "IDS_PREVIEW1": {"text": "", "translated": true, "rect": [6, 129, 126, 68]},
+        "IDC_STATIC_4": {"text": "Предпросмотр", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDOPTIONS": {
+      "caption": "Дополнительные параметры",
+      "translated": true,
+      "size": [237, 286],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Игнорировать", "translated": true, "rect": [5, 6, 52, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [59, 10, 174, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "&Все пробелы", "translated": true, "rect": [11, 16, 58, 12]},
+        "IDC_IGNORESPACECHANGE": {"text": "&Различия в количестве пробелов (см. справку)", "translated": true, "rect": [11, 28, 178, 12]},
+        "IDC_IGNORECASE": {"text": "Р&егистр", "translated": true, "rect": [11, 40, 40, 12]},
+        "IDC_STATIC_3": {"text": "Тип файлов", "translated": true, "rect": [5, 60, 44, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [51, 64, 182, 1]},
+        "IDR_AUTO": {"text": "&Автовыбор", "translated": true, "rect": [11, 70, 51, 12]},
+        "IDR_ALWAYSBINARY": {"text": "Б&инарные", "translated": true, "rect": [11, 82, 49, 12]},
+        "IDR_ALWAYSTEXT": {"text": "&Текстовые", "translated": true, "rect": [11, 94, 50, 12]},
+        "IDC_STATIC_15": {"text": "Кодировка текстовых файлов:", "translated": true, "rect": [11, 111, 109, 8]},
+        "IDC_STATIC_5": {"text": "Первый файл:", "translated": true, "rect": [11, 126, 53, 8]},
+        "IDC_STATIC_6": {"text": "Второй файл:", "translated": true, "rect": [11, 143, 51, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [65, 124, 148, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [65, 141, 148, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [216, 124, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [216, 141, 14, 12]},
+        "IDC_STATIC_7": {"text": "Концы строк", "translated": true, "rect": [5, 163, 46, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [53, 167, 180, 1]},
+        "IDC_STATIC_9": {"text": "&Первый файл:", "translated": true, "rect": [11, 175, 53, 8]},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [65, 173, 34, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [112, 173, 23, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [153, 173, 21, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [192, 173, 30, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [65, 185, 34, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [112, 185, 23, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [153, 185, 21, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [192, 185, 30, 12]},
+        "IDC_STATIC_10": {"text": "Второй файл:", "translated": true, "rect": [11, 187, 51, 8]},
+        "IDC_STATIC_11": {"text": "Параметры Unicode", "translated": true, "rect": [5, 205, 71, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [78, 209, 155, 1]},
+        "IDC_NORMALIZATION_FORM": {"text": "Объединять &диакритические знаки в составные символы", "translated": true, "rect": [11, 215, 214, 12]},
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [4, 237, 229, 1]},
+        "IDC_USEINFUTURE": {"text": "И&спользовать эти настройки для будущих сравнений", "translated": true, "rect": [11, 242, 201, 12]},
+        "IDC_STATIC_14": {"text": "", "translated": true, "rect": [4, 257, 229, 1]},
+        "IDOK": {"text": "ОК", "translated": true, "rect": [68, 266, 50, 14]},
+        "IDCANCEL": {"text": "Отмена", "translated": true, "rect": [124, 266, 50, 14]},
+        "IDHELP": {"text": "Справка", "translated": true, "rect": [180, 266, 50, 14]}
+      }
+    },
+    "IDD_CFGGENERAL": {
+      "caption": "Общие",
+      "translated": true,
+      "size": [268, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Выбор файлов", "translated": true, "rect": [6, 7, 53, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [61, 11, 201, 1]},
+        "IDC_CONFIRM": {
+          "text": "Подтверждение &выбора файлов перед выполнением сравнения",
+          "translated": true,
+          "rect": [12, 17, 239, 12]
+        },
+        "IDC_STATIC_3": {"text": "Просмотр файлов", "translated": true, "rect": [6, 36, 65, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [73, 40, 189, 1]},
+        "IDC_STATIC_5": {"text": "&Кол-во контекстных строк при показе только различий:", "translated": true, "rect": [12, 48, 200, 8]},
+        "IDE_CONTEXT": {"text": "", "translated": true, "rect": [213, 46, 16, 12]},
+        "IDC_STATIC_6": {"text": "&Размер отступа:", "translated": true, "rect": [12, 62, 59, 8]},
+        "IDE_TABSIZE": {"text": "", "translated": true, "rect": [76, 60, 16, 12]},
+        "IDC_STATIC_7": {"text": "&Символ пробела:", "translated": true, "rect": [12, 76, 63, 8]},
+        "IDC_WHITESPACE": {"text": "", "translated": true, "rect": [76, 74, 55, 98]},
+        "IDC_DETAILDIFFS": {"text": "&По умолчанию показывать различия в подробном виде", "translated": true, "rect": [12, 91, 208, 12]},
+        "IDC_VIEW_HORIZONTAL": {"text": "Разд&елить окно просмотра файлов горизонтально", "translated": true, "rect": [12, 103, 190, 12]},
+        "IDC_STATIC_8": {"text": "Шрифт просмотра файлов", "translated": true, "rect": [6, 121, 96, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [104, 125, 158, 1]},
+        "IDB_FONT": {"text": "&Шрифт", "translated": true},
+        "IDE_FONT": {"text": "", "translated": true, "rect": [65, 134, 179, 14]},
+        "IDC_STATIC_10": {"text": "Прочее", "translated": true, "rect": [6, 156, 27, 8]},
+        "IDC_STATIC_11": {"text": "", "translated": true, "rect": [35, 160, 227, 1]},
+        "IDC_LOADONSTART": {"text": "&Загрузить модуль при запуске Sally", "translated": true, "rect": [12, 166, 181, 12]}
+      }
+    },
+    "IDD_CFGDEFOPTIONS": {
+      "caption": "Параметры сравнения",
+      "translated": true,
+      "size": [268, 221],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Игнорировать", "translated": true, "rect": [6, 7, 52, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [60, 11, 202, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "Все &пробелы", "translated": true, "rect": [13, 17, 58, 12]},
+        "IDC_IGNORESPACECHANGE": {"text": "Ра&зличия в количестве пробелов (см. справку)", "translated": true, "rect": [13, 29, 178, 12]},
+        "IDC_IGNORECASE": {"text": "&Регистр", "translated": true, "rect": [13, 41, 40, 12]},
+        "IDC_STATIC_3": {"text": "Тип файлов", "translated": true, "rect": [6, 59, 44, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [52, 63, 210, 1]},
+        "IDR_AUTO": {"text": "&Автовыбор", "translated": true, "rect": [13, 69, 51, 12]},
+        "IDR_ALWAYSBINARY": {"text": "&Бинарные", "translated": true, "rect": [13, 81, 49, 12]},
+        "IDR_ALWAYSTEXT": {"text": "&Текстовые", "translated": true, "rect": [13, 93, 50, 12]},
+        "IDC_STATIC_13": {"text": "Кодировка текстовых файлов:", "translated": true, "rect": [13, 110, 109, 8]},
+        "IDC_STATIC_5": {"text": "Первый файл:", "translated": true, "rect": [13, 125, 53, 8]},
+        "IDC_STATIC_6": {"text": "Второй файл:", "translated": true, "rect": [13, 142, 51, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [69, 123, 170, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [69, 140, 170, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [242, 123, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [242, 140, 14, 12]},
+        "IDC_STATIC_7": {"text": "Концы строки", "translated": true, "rect": [6, 158, 51, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [59, 162, 203, 1]},
+        "IDC_STATIC_9": {"text": "Первый файл:", "translated": true, "rect": [13, 170, 53, 8]},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [69, 168, 34, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [109, 168, 23, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [149, 168, 21, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [189, 168, 30, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [69, 180, 34, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [109, 180, 23, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [149, 180, 21, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [189, 180, 30, 12]},
+        "IDC_STATIC_10": {"text": "Второй файл:", "translated": true, "rect": [13, 182, 51, 8]},
+        "IDC_STATIC_11": {"text": "Параметры Unicode", "translated": true, "rect": [6, 197, 71, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [79, 201, 183, 1]},
+        "IDC_NORMALIZATION_FORM": {"text": "Объединять &диакритические знаки в составные символы", "translated": true, "rect": [13, 207, 214, 12]}
+      }
+    }
+  },
+  "menus": {
+    "IDM_MENU": {
+      "items": [
+        {
+          "text": "&Файл",
+          "translated": true,
+          "items": [
+            {"name": "CM_COMPARE", "text": "Сравнить...\tCtrl+O", "translated": true},
+            {"name": "CM_RECOMPARE", "text": "Сравнить заново\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "CM_EXIT", "text": "Вы&ход\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Правка",
+          "translated": true,
+          "items": [
+            {"name": "CM_COPY", "text": "Копировать\tCtrl+C", "translated": true}
+          ]
+        },
+        {
+          "text": "&Вид",
+          "translated": true,
+          "items": [
+            {"name": "CM_SHOWWHITESPACE", "text": "Пок&азывать пробелы\tCtrl+W", "translated": true},
+            {"name": "CM_WORDWRAP", "text": "Перенос с&трок", "translated": true},
+            {"name": "CM_ONLYDIFFERENCES", "text": "Показывать только &различия\tCtrl+D", "translated": true},
+            {"name": "CM_DETAILDIFF", "text": "Показывать различия подро&бно\tF4", "translated": true},
+            {"separator": true},
+            {"name": "CM_FIRSTDIFF", "text": "Первое ра&зличие\tAlt+Home", "translated": true},
+            {"name": "CM_PREVDIFF", "text": "Пред&ыдущее различие\tAlt+Стрелка вверх", "translated": true},
+            {"name": "CM_NEXTDIFF", "text": "&Следующее различие\tAlt+Стрелка вниз", "translated": true},
+            {"name": "CM_LASTDIFF", "text": "Последне&е различие\tAlt+End", "translated": true},
+            {"separator": true},
+            {"name": "CM_SHOWCARET", "text": "Показывать &курсор\tF2", "translated": true},
+            {"separator": true},
+            {
+              "name": "CM_MAXLEFTVIEW",
+              "text": "Максимизировать &левое окно просмотра файла\tCtrl+,",
+              "translated": true
+            },
+            {
+              "name": "CM_MAXRIGHTVIEW",
+              "text": "Максимизировать &правое окно просмотра файла\tCtrl+.",
+              "translated": true
+            },
+            {"name": "CM_SAMESIZEVIEW", "text": "Срав&нять размеры окон просмотра файлов\tCtrl+E", "translated": true},
+            {"name": "CM_MAXIMIZE", "text": "&Во весь экран\tF11", "translated": true},
+            {"name": "CM_VIEW_HORIZONTAL", "text": "&Горизонтально\tCtrl+H", "translated": true}
+          ]
+        },
+        {
+          "text": "П&араметры",
+          "translated": true,
+          "items": [
+            {"name": "CM_AUTOCOPY", "text": "&Aвтоматически копировать выделение в буфер", "translated": true},
+            {"separator": true},
+            {"name": "CM_OPTIONS", "text": "&Настройка...", "translated": true}
+          ]
+        },
+        {
+          "text": "&Справка",
+          "translated": true,
+          "items": [
+            {"name": "CM_HELP", "text": "&Содержание\tF1", "translated": true},
+            {"name": "CM_HELPKEYBOARD", "text": "&Клавиатурные сочетания", "translated": true},
+            {"separator": true},
+            {"name": "CM_ABOUT", "text": "&О модуле", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_SELECTALL", "text": "Выделить &все", "translated": true},
+            {"name": "CM_COPY", "text": "&Копировать", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_1COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Выбрать цвет...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Цвет по умолчанию", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_2COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMTEXT", "text": "Выбрать цвет текста...", "translated": true},
+            {"name": "CM_AUTOTEXT", "text": "Цвет текста по умолчанию", "translated": true},
+            {"separator": true},
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Выбрать цвет фона...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Цвет фона  по умолчанию", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_FONT_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMFONT", "text": "Выбрать шрифт...", "translated": true},
+            {"name": "CM_AUTOFONT", "text": "Шрифт  по умолчанию", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

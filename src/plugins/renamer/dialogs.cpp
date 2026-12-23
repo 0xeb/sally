@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "plugin_window_text.h"
+#include "StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 #include "renamer_history_combo.h"
 
 #include <vector>
@@ -25,22 +28,18 @@ BOOL LastCounterLeft = FALSE;
 
 static std::wstring GetSystemDirectoryOwned()
 {
-    UINT capacity = GetSystemDirectoryW(NULL, 0);
-    if (capacity == 0)
-        return std::wstring();
-    std::vector<wchar_t> buffer(static_cast<size_t>(capacity) + 1, L'\0');
-    const UINT length = GetSystemDirectoryW(buffer.data(), static_cast<UINT>(buffer.size()));
-    return length > 0 && length < buffer.size() ? std::wstring(buffer.data(), length) : std::wstring();
+    std::wstring dir;
+    return gEnvironment->GetSystemDirectory(dir).success ? dir : std::wstring();
 }
 
 static void TryGetDirectoryIcon(const wchar_t* systemDirectory, SHFILEINFOW* info)
 {
-    __try
+    SAL_TRY
     {
         SHGetFileInfoW(systemDirectory, 0, info, sizeof(*info),
                        SHGFI_SMALLICON | SHGFI_ICON | SHGFI_SHELLICONSIZE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         info->hIcon = NULL;
     }
@@ -84,34 +83,23 @@ BOOL InitDialogs()
     MinBeepWhenDone = TRUE;
     SG->GetConfigParameter(SALCFG_MINBEEPWHENDONE, &MinBeepWhenDone, sizeof(BOOL), NULL);
 
-    HINSTANCE shell32DLL = LoadLibraryExA("shell32.dll", NULL, LOAD_LIBRARY_AS_DATAFILE);
-    if (shell32DLL == NULL) // this really should not happen (core Win 4.0)
-    {
-        TRACE_E("Cannot open shell32.dll");
-        ReleaseDialogs();
-        return FALSE;
-    }
-
     HSymbolsImageList = ImageList_Create(16, 16, ILC_MASK | SG->GetImageListColorFlags(), 3, 0);
     if (HSymbolsImageList == NULL)
     {
-        FreeLibrary(shell32DLL);
         ReleaseDialogs();
         return FALSE;
     }
     ImageList_SetImageCount(HSymbolsImageList, 3);                      // initialization
     ImageList_SetBkColor(HSymbolsImageList, GetSysColor(COLOR_WINDOW)); // so transparent icons work under XP
 
-    // pull icons from shell32:
+    // the bundled folder and file icons (StockIconTable.h)
     int indexes[] = {ILS_DIRECTORY, ILS_FILE, -1};
-    int resID[] = {4, 1, -1};
+    StockIcon icons[] = {StockIcon::Folder, StockIcon::File}; // per indexes[]
     HICON hIcon;
     int j;
     for (j = 0; indexes[j] != -1; j++)
     {
-        hIcon = (HICON)LoadImage(shell32DLL, MAKEINTRESOURCE(resID[j]),
-                                 IMAGE_ICON, 16, 16,
-                                 SG->GetIconLRFlags());
+        hIcon = LoadStockIconFromModule(DLLInstance, StockIconTable, icons[j], 16);
         if (hIcon != NULL)
         {
             ImageList_ReplaceIcon(HSymbolsImageList, indexes[j], hIcon);
@@ -123,14 +111,11 @@ BOOL InitDialogs()
     HICON sh32DirIcon = GetSH32DirIcon();
 
     // draw the "system32" directory icon as the simple icon for all directories
-    if (sh32DirIcon != NULL) // if we do not obtain the icon, the #4 one from shell32.dll remains
+    if (sh32DirIcon != NULL) // if we do not obtain the icon, the bundled folder icon remains
     {
         ImageList_ReplaceIcon(HSymbolsImageList, ILS_DIRECTORY, sh32DirIcon);
         DestroyIcon(sh32DirIcon);
     }
-
-    FreeLibrary(shell32DLL);
-    shell32DLL = NULL;
 
     // load the exclamation icon
     hIcon = (HICON)LoadImage(DLLInstance, IDI_WARNING,
@@ -145,7 +130,7 @@ BOOL InitDialogs()
 
     DirText = LangStr(IDS_DIRTEXT);
 
-    HAccels = LoadAccelerators(DLLInstance, MAKEINTRESOURCE(IDA_ACCELS));
+    HAccels = SalLoadAccelerators(DLLInstance, IDA_ACCELS);
 
     Silent = 0;
     BOOL b;
@@ -202,7 +187,7 @@ void DialogStackPush(HWND hWindow)
     CALL_STACK_MESSAGE1("DialogStackPush()");
     DialogStackCS.Enter();
     DialogStack.Add((DWORD_PTR)hWindow);
-    DialogStack.Add(GetCurrentThreadId());
+    DialogStack.Add(SalGetCurrentThreadId());
     DialogStackCS.Leave();
 }
 
@@ -213,7 +198,7 @@ void DialogStackPop()
     int i = DialogStack.Count - 1;
     while (i > 0)
     {
-        if (DialogStack[i] == GetCurrentThreadId())
+        if (DialogStack[i] == SalGetCurrentThreadId())
         {
             DialogStack.Delete(i--);
             DialogStack.Delete(i);
@@ -232,7 +217,7 @@ HWND DialogStackPeek()
     int i = DialogStack.Count - 1;
     while (i > 0)
     {
-        if (DialogStack[i] == GetCurrentThreadId())
+        if (DialogStack[i] == SalGetCurrentThreadId())
         {
             ret = (HWND)DialogStack[--i];
             break;
@@ -1033,13 +1018,13 @@ void CCommandErrorDialog::Transfer(CTransferInfo& ti)
 BOOL CProgressDialog::Update(DWORD current, BOOL force)
 {
     CALL_STACK_MESSAGE_NONE
-    if (force || 0 < (int)(GetTickCount() - NextUpdate) ||
+    if (force || 0 < (int)(SalGetTickCount() - NextUpdate) ||
         abs((__int64)(current - Current)) > 100 ||
         current == 0 || current == 1000)
     {
         Progress->SetProgress(current, NULL);
         Current = current;
-        NextUpdate = GetTickCount() + 100;
+        NextUpdate = SalGetTickCount() + 100;
     }
     // drain the message loop
     EmptyMessageLoop();
@@ -1100,7 +1085,7 @@ CProgressDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         DialogStackPush(HWindow);
         Progress = SalGUI->AttachProgressBar(HWindow, IDS_PROGRESS);
         SG->MultiMonCenterWindow(HWindow, Parent, FALSE);
-        NextUpdate = GetTickCount();
+        NextUpdate = SalGetTickCount();
         break;
     }
 

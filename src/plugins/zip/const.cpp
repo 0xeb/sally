@@ -13,7 +13,7 @@
 #include "dbg.h"
 
 #include "config.h"
-#include "selfextr\\comdefs.h"
+#include "selfextr/comdefs.h"
 #include "typecons.h"
 //#include "common.h"
 

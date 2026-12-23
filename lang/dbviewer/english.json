@@ -1,0 +1,677 @@
+{
+  "format": "sally-lang/1",
+  "module": "dbviewer",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 11089, "text": "Database Viewer"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 11090, "text": "Display dBase, FoxPro and CSV database files."},
+    "IDS_ABOUT": {"id": 11092, "text": "About Plugin"},
+    "IDS_OPENED_WINDOWS": {"id": 11101, "text": "Some Database Viewer windows are opened. Do you want to close them?"},
+    "IDS_DBFE_OOM": {"id": 11110, "text": "Out of memory."},
+    "IDS_DBFE_NOT_XBASE": {"id": 11111, "text": "File has unrecognized database format."},
+    "IDS_DBFE_FILE_NOT_FOUND": {"id": 11112, "text": "File was not found."},
+    "IDS_DBFE_READ_ERROR": {"id": 11113, "text": "Error reading the database file. It may have been truncated."},
+    "IDS_DBFE_WRITE_ERROR": {"id": 11114, "text": "Error writing the database file."},
+    "IDS_DBFE_SEEK_ERROR": {"id": 11115, "text": "Error seeking the database file."},
+    "IDS_DBFE_NO_MEMO_FILE": {"id": 11116, "text": "Memo file is not available."},
+    "IDS_DBFE_INVALID_BLOCK": {"id": 11117, "text": "Memo file is corrupted."},
+    "IDS_VIEWERFILTER": {"id": 11120, "text": "Database files (*.csv;*.dbf;*.txt)|*.csv;*.dbf;*.txt|All Files (*.*)|*.*|"},
+    "IDS_FONTDESCRIPTION": {"id": 11121, "text": "%d pt. %s (%s)"},
+    "IDS_CFG_CONFLICT": {"id": 11122, "text": "The configuration is already opened."},
+    "IDS_COLUMNS_NAME": {"id": 11123, "text": "Name"},
+    "IDS_COLUMNS_TYPE": {"id": 11124, "text": "Type"},
+    "IDS_COLUMNS_LENGTH": {"id": 11125, "text": "Width"},
+    "IDS_COLUMNS_DECIMALS": {"id": 11126, "text": "Decimals"},
+    "IDS_FILEVER_DBASE2": {"id": 11130, "text": "dBase II"},
+    "IDS_FILEVER_DBASE3": {"id": 11131, "text": "dBase III"},
+    "IDS_FILEVER_DBASE4": {"id": 11132, "text": "dBase IV"},
+    "IDS_FILEVER_DBASE5": {"id": 11133, "text": "dBase V"},
+    "IDS_FILEVER_VISUALDBASE7": {"id": 11134, "text": "Visual dBase 7"},
+    "IDS_FILEVER_FOXPRO": {"id": 11135, "text": "FoxPro"},
+    "IDS_FILEVER_UNKNOWN": {"id": 11136, "text": "Unknown"},
+    "IDS_FTYPE_CHAR": {"id": 11140, "text": "Character"},
+    "IDS_FTYPE_NUM": {"id": 11141, "text": "Number"},
+    "IDS_FTYPE_LOGICAL": {"id": 11142, "text": "Logical"},
+    "IDS_FTYPE_DATE": {"id": 11143, "text": "Date"},
+    "IDS_FTYPE_MEMO": {"id": 11144, "text": "Memo"},
+    "IDS_FTYPE_FLOAT": {"id": 11145, "text": "Floating point"},
+    "IDS_FTYPE_BIN": {"id": 11146, "text": "Binary"},
+    "IDS_FTYPE_GEN": {"id": 11147, "text": "General"},
+    "IDS_FTYPE_PIC": {"id": 11148, "text": "Picture"},
+    "IDS_FTYPE_CUR": {"id": 11149, "text": "Currency"},
+    "IDS_FTYPE_DTIME": {"id": 11150, "text": "Date/Time"},
+    "IDS_FTYPE_INT": {"id": 11151, "text": "Integer"},
+    "IDS_FTYPE_UNKOWN": {"id": 11152, "text": "Unknown"},
+    "IDS_FTYPE_DOUBLE": {"id": 11153, "text": "Double"},
+    "IDS_FTYPE_TSTAMP": {"id": 11154, "text": "Timestamp"},
+    "IDS_FTYPE_AUTOINC": {"id": 11155, "text": "AutoIncrement"},
+    "IDS_NOVISIBLE_FIELD": {"id": 11160, "text": "At least one field must be visible."},
+    "IDS_NOVALIDCOLUMN": {"id": 11162, "text": "There are no valid fields in this database."},
+    "IDS_TRUE": {"id": 11163, "text": "True"},
+    "IDS_FALSE": {"id": 11164, "text": "False"},
+    "IDS_FINFO_MODIFIED": {"id": 11165, "text": "Modified"},
+    "IDS_FINFO_SIZE": {"id": 11166, "text": "Size"},
+    "IDS_FINFO_VERSION": {"id": 11167, "text": "Version"},
+    "IDS_FINFO_RECCOUNT": {"id": 11168, "text": "Record count"},
+    "IDS_FINFO_FIELDCOUNT": {"id": 11169, "text": "Field count"},
+    "IDS_FINFO_MEMOCOUNT": {"id": 11170, "text": "Memo-field count"},
+    "IDS_FINFO_HDRSIZE": {"id": 11171, "text": "Header size"},
+    "IDS_FINFO_RECSIZE": {"id": 11172, "text": "Record size"},
+    "IDS_FINFO_CODEPAGE": {"id": 11173, "text": "Code page"},
+    "IDS_REGEXP_ERROR": {"id": 11194, "text": "Regular Expression Error"},
+    "IDS_FIND": {"id": 11195, "text": "Find"},
+    "IDS_FIND_NOMATCH": {"id": 11196, "text": "Cannot find the string '%s'."},
+    "IDS_FIND_NOREGEXPMATCH": {"id": 11197, "text": "Cannot find a match for the regular expression '%s'."},
+    "IDS_MENU_FILE": {"id": 11200, "text": "&File", "group": "File"},
+    "IDS_MENU_FILE_OPEN": {"id": 11201, "text": "&Open...\tCtr+O", "group": "File"},
+    "IDS_MENU_FILE_REFRESH": {"id": 11202, "text": "&Refresh\tCtr+R", "group": "File"},
+    "IDS_MENU_FILE_PROPERTIES": {"id": 11203, "text": "Prop&erties...\tCtrl+F1", "group": "File"},
+    "IDS_MENU_FILE_OTHER": {"id": 11204, "text": "O&ther Files", "group": "File"},
+    "IDS_MENU_FILE_PREV": {"id": 11205, "text": "&Previous\tBackspace", "group": "File"},
+    "IDS_MENU_FILE_NEXT": {"id": 11206, "text": "&Next\tSpace", "group": "File"},
+    "IDS_MENU_FILE_PREVSEL": {"id": 11207, "text": "P&revious Selected\tCtrl+Backspace", "group": "File"},
+    "IDS_MENU_FILE_NEXTSEL": {"id": 11208, "text": "N&ext Selected\tCtrl+Space", "group": "File"},
+    "IDS_MENU_FILE_FIRST": {"id": 11209, "text": "&First\tShift+Backspace", "group": "File"},
+    "IDS_MENU_FILE_LAST": {"id": 11210, "text": "&Last\tShift+Space", "group": "File"},
+    "IDS_MENU_FILE_EXIT": {"id": 11211, "text": "E&xit\tAlt+F4", "group": "File"},
+    "IDS_MENU_EDIT": {"id": 11217, "text": "&Edit", "group": "Edit"},
+    "IDS_MENU_EDIT_COPY": {"id": 11218, "text": "&Copy\tCtrl+C", "group": "Edit"},
+    "IDS_MENU_EDIT_SELECT_ALL": {"id": 11219, "text": "&Select All\tCtrl+A", "group": "Edit"},
+    "IDS_MENU_EDIT_FIND": {"id": 11220, "text": "&Find...\tCtrl+F", "group": "Edit"},
+    "IDS_MENU_EDIT_FIND_NEXT": {"id": 11221, "text": "Find &Next\tCtrl+N", "group": "Edit"},
+    "IDS_MENU_EDIT_FIND_PREV": {"id": 11222, "text": "Find &Previous\tCtrl+P", "group": "Edit"},
+    "IDS_MENU_EDIT_TOGGLE_BM": {"id": 11223, "text": "&Toggle Bookmark\tCtrl+F2", "group": "Edit"},
+    "IDS_MENU_EDIT_NEXT_BM": {"id": 11224, "text": "N&ext Bookmark\tF2", "group": "Edit"},
+    "IDS_MENU_EDIT_PREV_BM": {"id": 11225, "text": "P&revious Bookmark\tShift+F2", "group": "Edit"},
+    "IDS_MENU_EDIT_CLEAR_ALL_BM": {"id": 11226, "text": "Clear &All Bookmarks\tCtrl+Shift+F2", "group": "Edit"},
+    "IDS_MENU_VIEW": {"id": 11230, "text": "&View", "group": "View"},
+    "IDS_MENU_VIEW_GOTO": {"id": 11231, "text": "&Go to Record...\tG", "group": "View"},
+    "IDS_MENU_VIEW_FIELDS": {"id": 11232, "text": "Fi&elds...\tI", "group": "View"},
+    "IDS_MENU_VIEW_FULLSCREEN": {"id": 11233, "text": "&Full Screen\tF11", "group": "View"},
+    "IDS_MENU_CONVERT": {"id": 11250, "text": "&Convert", "group": "Convert"},
+    "IDS_MENU_CONVERT_RECOGNIZE": {"id": 11251, "text": "&Auto-Select", "group": "Convert"},
+    "IDS_MENU_CONVERT_CODING_FIRST": {"id": 11252, "text": "&Don't Convert", "group": "Convert"},
+    "IDS_MENU_CONVERT_CODING_DEF": {"id": 11253, "text": "Set as Default", "group": "Convert"},
+    "IDS_MENU_CONVERT_CODING_NEXT": {"id": 11254, "text": "Next\tF8", "group": "Convert"},
+    "IDS_MENU_CONVERT_CODING_PREV": {"id": 11255, "text": "Previous\tShift+F8", "group": "Convert"},
+    "IDS_MENU_OPTIONS": {"id": 11270, "text": "&Options", "group": "Options"},
+    "IDS_MENU_OPTIONS_CSV_OPTIONS": {"id": 11271, "text": "C&SV Options...", "group": "Options"},
+    "IDS_MENU_OPTIONS_CONFIG": {"id": 11272, "text": "&Configuration...", "group": "Options"},
+    "IDS_MENU_HELP": {"id": 11280, "text": "&Help", "group": "Help"},
+    "IDS_MENU_HELP_ABOUT": {"id": 11281, "text": "&About...", "group": "Help"},
+    "IDS_MENU_HELP_CONTENTS": {"id": 11282, "text": "&Contents\tF1", "group": "Help"},
+    "IDS_MENU_HELP_INDEX": {"id": 11283, "text": "&Index...", "group": "Help"},
+    "IDS_MENU_HELP_SEARCH": {"id": 11284, "text": "&Search...", "group": "Help"},
+    "IDS_TBTT_COPY": {"id": 11500, "text": "Copy\tCtrl+C", "group": "Toolbar Tooltips"},
+    "IDS_TBTT_OPEN": {"id": 11501, "text": "Open\tCtrl+O", "group": "Toolbar Tooltips"},
+    "IDS_TBTT_FIND": {"id": 11502, "text": "Find\tCtrl+F", "group": "Toolbar Tooltips"},
+    "IDS_TBTT_PROPERTIES": {"id": 11503, "text": "Properties\tCtrl+F1", "group": "Toolbar Tooltips"},
+    "IDS_TBTT_FULLSCREEN": {"id": 11504, "text": "Full Screen\tF11", "group": "Toolbar Tooltips"},
+    "IDS_TBTT_GOTO": {"id": 11505, "text": "Current Record/Record Count\tG", "group": "Toolbar Tooltips"},
+    "IDS_USEDEFAULTFONT": {"id": 11520, "text": "Use &default font"},
+    "IDS_USECUSTOMFONT": {"id": 11521, "text": "Use &custom font..."},
+    "IDS_DEFAULTFONT": {"id": 11522, "text": "default font"},
+    "IDS_CUSTOMFONT": {"id": 11523, "text": "custom font"},
+    "IDS_CSV_SEPARATOR_REQUIRED": {"id": 11524, "text": "Enter a separator character, or choose Auto-Select.", "group": "Toolbar Tooltips"},
+    "IDS_COMMAND_PALETTE": {"id": 12500, "text": "Command palette"},
+    "IDS_ACTION_COLUMNS_RESTORE": {"id": 12510, "text": "&Restore Defaults"},
+    "IDS_ACTION_COLUMNS_UP": {"id": 12511, "text": "Move field up"},
+    "IDS_ACTION_COLUMNS_DOWN": {"id": 12512, "text": "Move field down"},
+    "IDS_ACTION_CSV_DEFAULT": {"id": 12513, "text": "Set as &Default"},
+    "IDS_ACTION_FONT_MENU": {"id": 12514, "text": "&Font"},
+    "IDS_ACTION_ENCODING_PREFIX": {"id": 12515, "text": "Use encoding: "},
+    "IDS_ACTION_ENCODING_AUTO": {"id": 12516, "text": "Toggle automatic encoding detection"},
+    "IDS_ACTION_ENCODING_NONE": {"id": 12517, "text": "Disable encoding conversion"},
+    "IDS_ACTION_ENCODING_DEFAULT": {"id": 12518, "text": "Set current encoding as default"},
+    "IDS_ACTION_ENCODING_NEXT": {"id": 12519, "text": "Next encoding"},
+    "IDS_ACTION_ENCODING_PREVIOUS": {"id": 12520, "text": "Previous encoding"}
+  },
+  "dialogs": {
+    "IDD_PROPERTIES": {
+      "id": 12200,
+      "rect": [28, 35, 235, 181],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Properties",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [179, 162, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 13000,
+          "class": "Static",
+          "text": "",
+          "rect": [4, 155, 227, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_PROP_INFO",
+          "id": 12201,
+          "class": "Edit",
+          "text": "",
+          "rect": [5, 5, 224, 143],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_VSCROLL", "WS_TABSTOP", "ES_READONLY", "ES_AUTOVSCROLL", "ES_MULTILINE", "ES_LEFT"]
+        }
+      ]
+    },
+    "IDD_CONFIGURATION": {
+      "id": 12220,
+      "rect": [26, 35, 282, 105],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Database Viewer Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 13000,
+          "class": "Button",
+          "text": "Font",
+          "rect": [6, 10, 270, 35],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDB_CFG_FONT",
+          "id": 12221,
+          "class": "Button",
+          "text": "&Font",
+          "rect": [13, 23, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDE_CFG_FONT",
+          "id": 12222,
+          "class": "Edit",
+          "text": "",
+          "rect": [69, 23, 200, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "ES_READONLY", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 13001,
+          "class": "Button",
+          "text": "Window position",
+          "rect": [6, 48, 270, 27],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CFG_SAVEPOSONCLOSE",
+          "id": 12223,
+          "class": "Button",
+          "text": "&Save on close",
+          "rect": [14, 58, 63, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SETBYMAINWINDOW",
+          "id": 12224,
+          "class": "Button",
+          "text": "S&et to position of Sally's main window",
+          "rect": [107, 58, 163, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDB_CFG_CSVOPTIONS",
+          "id": 12225,
+          "class": "Button",
+          "text": "CSV Options...",
+          "rect": [13, 85, 60, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [113, 85, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [168, 85, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [223, 85, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_COLUMNS": {
+      "id": 12240,
+      "rect": [26, 35, 282, 178],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "WS_THICKFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Fields",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_COL_LV",
+          "id": 12241,
+          "class": "SysListView32",
+          "text": "",
+          "rect": [6, 6, 270, 142],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_GROUP", "WS_TABSTOP", "LVS_NOSORTHEADER", "LVS_SHOWSELALWAYS", "LVS_SINGLESEL", "LVS_REPORT"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 13000,
+          "class": "Static",
+          "text": "",
+          "rect": [4, 153, 274, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"]
+        },
+        {
+          "name": "IDC_COL_RESTORE",
+          "id": 12242,
+          "class": "Button",
+          "text": "&Restore Defaults",
+          "rect": [6, 159, 104, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [115, 159, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [170, 159, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [225, 159, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CSV_CONFIG": {
+      "id": 12250,
+      "rect": [35, 35, 303, 137],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "CSV Options",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 13000,
+          "class": "Button",
+          "text": "&Separator",
+          "rect": [6, 6, 90, 101],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CSV_AS_SEP",
+          "id": 12264,
+          "class": "Button",
+          "text": "Auto-Select",
+          "rect": [15, 18, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_TABULATOR",
+          "id": 12261,
+          "class": "Button",
+          "text": "Tabulator",
+          "rect": [15, 32, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_SEMICOLON",
+          "id": 12260,
+          "class": "Button",
+          "text": "Semicolon (;)",
+          "rect": [15, 46, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_COMMA",
+          "id": 12259,
+          "class": "Button",
+          "text": "Comma (,)",
+          "rect": [15, 60, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_SPACE",
+          "id": 12258,
+          "class": "Button",
+          "text": "Space ( )",
+          "rect": [15, 74, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_OTHER",
+          "id": 12257,
+          "class": "Button",
+          "text": "Other",
+          "rect": [15, 88, 32, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDE_CSV_OTHER",
+          "id": 12256,
+          "class": "Edit",
+          "text": "",
+          "rect": [49, 88, 16, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_GROUP", "WS_TABSTOP", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 13001,
+          "class": "Button",
+          "text": "Text &Qualifier",
+          "rect": [106, 6, 90, 101],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CSV_AS_TQ",
+          "id": 12262,
+          "class": "Button",
+          "text": "Auto-Select",
+          "rect": [115, 18, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_DOUBLE",
+          "id": 12255,
+          "class": "Button",
+          "text": "Double Quotes (\")",
+          "rect": [115, 32, 74, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_QUOTES",
+          "id": 12254,
+          "class": "Button",
+          "text": "Quotes (')",
+          "rect": [115, 46, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_NONE",
+          "id": 12253,
+          "class": "Button",
+          "text": "None",
+          "rect": [115, 60, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 13002,
+          "class": "Button",
+          "text": "&First Row",
+          "rect": [206, 6, 90, 101],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CSV_AS_FR",
+          "id": 12263,
+          "class": "Button",
+          "text": "Auto-Select",
+          "rect": [215, 18, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_ASHEADER",
+          "id": 12265,
+          "class": "Button",
+          "text": "As Column Names",
+          "rect": [215, 32, 74, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CSV_ASDATA",
+          "id": 12266,
+          "class": "Button",
+          "text": "As Data",
+          "rect": [215, 46, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [136, 118, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [191, 118, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [246, 118, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_CSV_SETDEF",
+          "id": 12252,
+          "class": "Button",
+          "text": "Set as &Default",
+          "rect": [6, 118, 124, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_FIND": {
+      "id": 12300,
+      "rect": [81, 47, 210, 131],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Find",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 13000,
+          "class": "Static",
+          "text": "",
+          "rect": [28, 11, 174, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 13001,
+          "class": "Static",
+          "text": "&Find",
+          "rect": [9, 7, 17, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FIND_TEXT",
+          "id": 12301,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [16, 17, 182, 64],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_GROUP", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 13002,
+          "class": "Static",
+          "text": "",
+          "rect": [38, 47, 164, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 13003,
+          "class": "Static",
+          "text": "Options",
+          "rect": [9, 43, 28, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FIND_SFORWARD",
+          "id": 12302,
+          "class": "Button",
+          "text": "Search forwar&d",
+          "rect": [16, 53, 66, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_FIND_SBACKWARD",
+          "id": 12303,
+          "class": "Button",
+          "text": "Search &backward",
+          "rect": [16, 65, 72, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_FIND_WHOLEWORDS",
+          "id": 12304,
+          "class": "Button",
+          "text": "&Whole words",
+          "rect": [113, 53, 57, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_FIND_CASESENSITIVE",
+          "id": 12305,
+          "class": "Button",
+          "text": "&Case sensitive",
+          "rect": [113, 65, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_FIND_REGEXP",
+          "id": 12306,
+          "class": "Button",
+          "text": "&Regular expression",
+          "rect": [113, 77, 75, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 13004,
+          "class": "Static",
+          "text": "",
+          "rect": [8, 102, 194, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [20, 110, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [80, 110, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [140, 110, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_GOTO": {
+      "id": 12400,
+      "rect": [85, 100, 123, 54],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Go to Record",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 13000,
+          "class": "Static",
+          "text": "&Record:",
+          "rect": [8, 9, 29, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_GOTO_RECORD",
+          "id": 100,
+          "class": "Edit",
+          "text": "",
+          "rect": [40, 7, 74, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_NUMBER", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [8, 32, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_CENTER", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [65, 32, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_CENTER", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

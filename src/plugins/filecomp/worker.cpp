@@ -129,7 +129,7 @@ CWorkerFileData::CWorkerFileData()
 CWorkerFileData::~CWorkerFileData()
 {
     if (File != INVALID_HANDLE_VALUE)
-        CloseHandle(File);
+        gFileSystem->CloseFileHandle(File);
 }
 
 HANDLE
@@ -223,7 +223,7 @@ CFilecompWorker::Body()
         SendMessage(MainWindow, WM_USER_WORKERNOTIFIES, WN_ERROR,
                     reinterpret_cast<LPARAM>(OutOfMemory));
     }
-    SetEvent(Event);
+    SalSetEvent(Event);
     _CrtCheckMemory();
     return 0;
 }
@@ -242,7 +242,7 @@ void CFilecompWorker::GuardedBody()
         const PathResult prepared = gPathService->PrepareForIo(Files[i].Name.c_str(), ioName);
         if (!prepared.success)
             CException::Raise(IDS_OPEN, prepared.errorCode, Files[i].Name.c_str());
-        Files[i].File = CreateFileW(ioName.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        Files[i].File = gFileSystem->CreateFile(ioName.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                     NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
         if (Files[i].File == INVALID_HANDLE_VALUE)
             CException::Raise(IDS_OPEN, GetLastError(), Files[i].Name.c_str());

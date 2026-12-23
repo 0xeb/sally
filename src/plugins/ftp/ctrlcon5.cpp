@@ -112,7 +112,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
     *newFileIncomplete = FALSE;
     newFileSize->Set(0, 0);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL usePassiveModeAux = UsePassiveMode;
     int logUID = LogUID; // log UID of this connection
     std::wstring hostBuf;
@@ -120,7 +120,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
     BOOL userStored = FtpStoreWideText(User, userSnapshot) &&
                       FtpStoreWideText(Host.c_str(), hostBuf);
     unsigned short portBuf = Port;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (!userStored)
         return;
 
@@ -129,10 +129,10 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                 GetFTPServerPathType(workPath),
                                 fileName, &lockedFileUID, ffatRead))
     { // the file on the server is not open yet, we can work with it, allocate an object for the "data connection"
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         CFTPProxyForDataCon* dataConProxyServer = ProxyServer == NULL ? NULL : ProxyServer->AllocProxyForDataCon(ServerIP, Host.c_str(), HostIP, Port);
         BOOL dataConProxyServerOK = ProxyServer == NULL || dataConProxyServer != NULL;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         CDataConnectionSocket* dataConnection = dataConProxyServerOK ? new CDataConnectionSocket(TRUE, dataConProxyServer, EncryptDataConnection, pCertificate, CompressData, this) : NULL;
         if (dataConnection == NULL || !dataConnection->IsGood())
@@ -229,9 +229,9 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                         }
                         else // passive mode is not supported
                         {
-                            HANDLES(EnterCriticalSection(&SocketCritSect));
+                            SocketCritSect.Enter();
                             UsePassiveMode = usePassiveModeAux = FALSE; // we will try again in the active mode (PORT)
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
 
                             Logs.LogMessage(logUID, LangStr(IDS_LOGMSGPASVNOTSUPPORTED).c_str(), -1);
                         }
@@ -316,9 +316,9 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                     int ftpReplyCode;
                     CSendCmdUserIfaceForListAndDownload userIface(TRUE, parent, dataConnection, logUID);
 
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     CFTPServerPathType pathType = ::GetFTPServerPathType(ServerFirstReply.c_str(), ServerSystem.c_str(), workPath);
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
 
                     BOOL fileIncomplete = TRUE;
                     BOOL tgtFileError = FALSE;
@@ -351,8 +351,8 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                             // wait for the file to close in the disk cache; otherwise the file cannot be deleted
                             dataConnection->WaitForFileClose(5000); // max. 5 seconds
 
-                            SetFileAttributesW(tgtFileName, FILE_ATTRIBUTE_NORMAL);
-                            DeleteFileW(tgtFileName);
+                            gFileSystem->SetFileAttributes(tgtFileName, FILE_ATTRIBUTE_NORMAL);
+                            gFileSystem->DeleteFile(tgtFileName);
                             asciiMode = FALSE; // download again in binary mode
 
                             ok = FALSE; // repeat the download
@@ -367,8 +367,8 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                 // wait for the file to close in the disk cache; otherwise the file cannot be deleted
                                 dataConnection->WaitForFileClose(5000); // max. 5 seconds
 
-                                SetFileAttributesW(tgtFileName, FILE_ATTRIBUTE_NORMAL);
-                                DeleteFileW(tgtFileName);
+                                gFileSystem->SetFileAttributes(tgtFileName, FILE_ATTRIBUTE_NORMAL);
+                                gFileSystem->DeleteFile(tgtFileName);
                                 ok = FALSE; // do not show any message; the user already confirmed the cancel
                             }
                         }
@@ -491,9 +491,9 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                 ok = FALSE;   // do not show the "file can be incomplete" message; the user was warned during the abort
                                 if (canRetry) // adopt the message for the message box that reports the connection interruption
                                 {
-                                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Enter();
                                     ConnectionLostMsg = nextRetryMessage;
-                                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Leave();
                                 }
                             }
                             else
@@ -514,8 +514,8 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
 
                         if (run) // go for another attempt; clean the target file just in case (it may have been created before the error/interruption)
                         {        // we are not in any critical section, so even if the disk operation stalls for a while, nothing happens
-                            SetFileAttributesW(tgtFileName, FILE_ATTRIBUTE_NORMAL);
-                            DeleteFileW(tgtFileName);
+                            gFileSystem->SetFileAttributes(tgtFileName, FILE_ATTRIBUTE_NORMAL);
+                            gFileSystem->DeleteFile(tgtFileName);
                         }
                         else // finish the download
                         {
@@ -529,8 +529,8 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                     TRACE_E("CControlConnectionSocket::DownloadOneFile(): unexpected situation: file was not created, but its size is not null!");
 
                                 // we are not in any critical section, so even if the disk operation stalls for a while, nothing happens
-                                SetFileAttributesW(tgtFileName, FILE_ATTRIBUTE_NORMAL); // so a read-only file can be overwritten
-                                HANDLE file = HANDLES_Q(CreateFileW(tgtFileName, GENERIC_WRITE,
+                                gFileSystem->SetFileAttributes(tgtFileName, FILE_ATTRIBUTE_NORMAL); // so a read-only file can be overwritten
+                                HANDLE file = HANDLES_Q(gFileSystem->CreateFile(tgtFileName, GENERIC_WRITE,
                                                                    FILE_SHARE_READ, NULL,
                                                                    CREATE_ALWAYS,
                                                                    FILE_FLAG_SEQUENTIAL_SCAN,
@@ -538,7 +538,7 @@ void CControlConnectionSocket::DownloadOneFile(HWND parent, const char* fileName
                                 if (file != INVALID_HANDLE_VALUE)
                                 {
                                     *newFileCreated = TRUE;
-                                    HANDLES(CloseHandle(file));
+                                    gFileSystem->CloseFileHandle(file);
                                 }
                                 else
                                 {
@@ -674,11 +674,11 @@ BOOL CControlConnectionSocket::CreateDir(std::string& changedPath, HWND parent, 
                 retSuccess = FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS;
                 if (retSuccess && workPath[0] != 0) // if the directory/directories were created, adjust the listing(s) (if the FTP command does not report success, we simply assume no directory was created - on VMS multiple directories can be created at once; partial creation might occur, but we do not handle that)
                 {
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     BOOL identityStored = FtpStoreWideText(User, userSnapshot) &&
                                           FtpStoreWideText(Host.c_str(), hostBuf);
                     unsigned short portBuf = Port;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     if (identityStored)
                         UploadListingCache.ReportCreateDirs(userSnapshot.c_str(), hostBuf.c_str(), portBuf, workPath,
                                                             GetFTPServerPathType(workPath), newName.c_str(), FALSE);
@@ -726,11 +726,11 @@ BOOL CControlConnectionSocket::CreateDir(std::string& changedPath, HWND parent, 
             {
                 if (workPath[0] != 0) // we do not know whether the directory/directories were created; invalidate the listing(s)
                 {
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     BOOL identityStored = FtpStoreWideText(User, userSnapshot) &&
                                           FtpStoreWideText(Host.c_str(), hostBuf);
                     unsigned short portBuf = Port;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
                     if (identityStored)
                         UploadListingCache.ReportCreateDirs(userSnapshot.c_str(), hostBuf.c_str(), portBuf, workPath,
                                                             GetFTPServerPathType(workPath), newName.c_str(), TRUE);
@@ -781,13 +781,13 @@ BOOL CControlConnectionSocket::QuickRename(std::string& changedPath, HWND parent
         fromNameForSrv = fromNameBuf.c_str();
     }
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     std::wstring hostBuf;
     std::wstring userSnapshot;
     BOOL userStored = FtpStoreWideText(User, userSnapshot) &&
                       FtpStoreWideText(Host.c_str(), hostBuf);
     unsigned short portBuf = Port;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (!userStored)
         return FALSE;
 
@@ -877,11 +877,11 @@ BOOL CControlConnectionSocket::QuickRename(std::string& changedPath, HWND parent
                                     retSuccess = TRUE;
                                     if (workPath[0] != 0)
                                     {
-                                        HANDLES(EnterCriticalSection(&SocketCritSect));
+                                        SocketCritSect.Enter();
                                         BOOL identityStored = FtpStoreWideText(User, userSnapshot) &&
                                                               FtpStoreWideText(Host.c_str(), hostBuf);
                                         portBuf = Port;
-                                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                        SocketCritSect.Leave();
                                         if (identityStored)
                                             UploadListingCache.ReportRename(userSnapshot.c_str(), hostBuf.c_str(), portBuf, workPath,
                                                                             pathType, fromName, newName.c_str(), FALSE);
@@ -903,11 +903,11 @@ BOOL CControlConnectionSocket::QuickRename(std::string& changedPath, HWND parent
                             {
                                 if (workPath[0] != 0)
                                 {
-                                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Enter();
                                     BOOL identityStored = FtpStoreWideText(User, userSnapshot) &&
                                                           FtpStoreWideText(Host.c_str(), hostBuf);
                                     portBuf = Port;
-                                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                                    SocketCritSect.Leave();
                                     if (identityStored)
                                         UploadListingCache.ReportRename(userSnapshot.c_str(), hostBuf.c_str(), portBuf, workPath,
                                                                         pathType, fromName, newName.c_str(), TRUE);
@@ -977,7 +977,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
     CALL_STACK_MESSAGE1("CControlConnectionSocket::OpenForListeningAndWaitForRes()");
 
     parent = FindPopupParent(parent);
-    DWORD startTime = GetTickCount(); // operation start time
+    DWORD startTime = SalGetTickCount(); // operation start time
     *canRetry = FALSE;
     if (retryMessage != NULL)
         retryMessage->clear();
@@ -1012,18 +1012,18 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
     if (serverTimeout < 1000)
         serverTimeout = 1000; // at least a second
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int logUID = LogUID;                                  // log UID of this connection
     BOOL handleKeepAlive = KeepAliveMode != kamForbidden; // TRUE if keep-alive is not handled one level above (it must be handled here)
     DWORD auxServerIP = ServerIP;
     int proxyPort = ProxyServer != NULL ? ProxyServer->ProxyPort : 0;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (handleKeepAlive)
     {
         // wait for the keep-alive command to finish (if it is running) + set
         // keep-alive to 'kamForbidden' (a normal command is in progress)
-        DWORD waitTime = GetTickCount() - startTime;
+        DWORD waitTime = SalGetTickCount() - startTime;
         WaitForEndOfKeepAlive(parent, waitTime < (DWORD)waitWndTime ? waitWndTime - waitTime : 0);
     }
 
@@ -1034,7 +1034,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
     DWORD err;
     if (dataConnection->OpenForListeningWithProxy(*listenOnIP, *listenOnPort, &listenError, &err))
     {
-        DWORD start = GetTickCount();
+        DWORD start = SalGetTickCount();
         DWORD waitTime = start - startTime;
         waitWnd.Create(waitTime < (DWORD)waitWndTime ? waitWndTime - waitTime : 0);
 
@@ -1048,7 +1048,7 @@ BOOL CControlConnectionSocket::OpenForListeningAndWaitForRes(HWND parent, CDataC
             // wait for an event on the socket (server reply) or ESC
             CControlConnectionSocketEvent event;
             DWORD data1, data2;
-            DWORD now = GetTickCount();
+            DWORD now = SalGetTickCount();
             if (now - start > (DWORD)serverTimeout)
                 now = start + (DWORD)serverTimeout;
             WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),

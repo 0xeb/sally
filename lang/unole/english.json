@@ -1,0 +1,28 @@
+{
+  "format": "sally-lang/1",
+  "module": "unole",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1000, "text": "UnOLE2"},
+    "IDS_LOWMEM": {"id": 1001, "text": "Insufficient memory."},
+    "IDS_CANNOT_OPEN": {"id": 1002, "text": "Cannot open Compound File %s.\n"},
+    "IDS_MEMORY_ALLOCATOR": {"id": 1003, "text": "Unable to obtain memory allocator.\n"},
+    "IDS_CANNOT_WRITE": {"id": 1004, "text": "Cannot write to file.\n"},
+    "IDS_CANNOT_CREATE_FILE": {"id": 1005, "text": "Cannot create file %s.\n"},
+    "IDS_CANNOT_OPEN_STREAM": {"id": 1006, "text": "Cannot open stream %s.\n"},
+    "IDS_CANNOT_READ": {"id": 1007, "text": "Cannot read from file.\n"},
+    "IDS_UNKNOWN": {"id": 1008, "text": "Unknown error occurred."},
+    "IDS_LIST": {"id": 1014, "text": "Unable to add archive entry to the files list."},
+    "IDS_EXTRPROGTITLE": {"id": 1015, "text": "Unpacking Compound File"},
+    "IDS_EXTRACTFILES": {"id": 1017, "text": "unpacking..."},
+    "IDS_EXTRACTING": {"id": 1018, "text": "unpacking: "},
+    "IDS_EXPIRE": {"id": 1025, "text": "Sorry, the plugin has expired. Please check our web site for newer version."},
+    "IDS_ERROR": {"id": 1041, "text": "Error"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1042, "text": "Browse and extract OLE Compound files."},
+    "IDS_ABOUT": {"id": 1043, "text": "About Plugin"}
+  }
+}

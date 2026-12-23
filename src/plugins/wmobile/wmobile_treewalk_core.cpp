@@ -11,8 +11,6 @@ namespace wmobile
 namespace
 {
 
-// "." and ".." - Windows Mobile does not report them, but the original code guarded anyway and so
-// does this: a device that did report them would otherwise send the walk into an infinite loop.
 bool IsSelfOrParent(const std::wstring& name)
 {
     return name == L"." || name == L"..";
@@ -66,11 +64,6 @@ bool WalkInto(DeviceEnumerator& device,
             continue;
         }
 
-        // A directory is recorded either side of its contents depending on what the caller is
-        // about to do with the list - see WalkOptions::directoriesFirst. Under
-        // directoriesFirst it is recorded on BOTH sides: the pre-order entry is the
-        // "create the target first" marker, the post-order one is what tells a Move
-        // to remove the source directory after its contents are gone.
         if (options.directoriesFirst)
         {
             FoundItem marker = item;
@@ -78,9 +71,6 @@ bool WalkInto(DeviceEnumerator& device,
             found.push_back(marker);
         }
 
-        // Always "*" below the top level: the caller's pattern selects what to START from, not
-        // what to keep once inside a matched directory. Copying "*.jpg" must still copy a matched
-        // directory whole.
         if (!WalkInto(device, root, item.relativePath, L"*", options, depth + 1, found))
             return false;
 
@@ -90,7 +80,7 @@ bool WalkInto(DeviceEnumerator& device,
     return true;
 }
 
-} // namespace
+}
 
 bool WalkDeviceTree(DeviceEnumerator& device,
                     const wchar_t* root,
@@ -103,4 +93,4 @@ bool WalkDeviceTree(DeviceEnumerator& device,
     return WalkInto(device, root, std::wstring(), pattern, options, 0, found);
 }
 
-} // namespace wmobile
+}

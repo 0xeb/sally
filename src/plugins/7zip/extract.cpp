@@ -8,7 +8,7 @@
 #include "extract.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "math.h"
 #include "dialogs.h"
 #include "7zthreads.h"
@@ -28,16 +28,16 @@ CExtractCallbackImp::CExtractCallbackImp(HWND _hProgWnd, UString& password,
 {
     //  Silent = false; // preparation for skip and skip all
 
-    InitializeCriticalSection(&CSExtract);
 
     OutFileStreamSpec = NULL;
     TargetDir = NULL;
     hProgWnd = _hProgWnd;
+    TestOperation = FALSE;
+    DamagedBeforeOutput = false;
 }
 
 CExtractCallbackImp::~CExtractCallbackImp()
 {
-    DeleteCriticalSection(&CSExtract);
 }
 
 // silent - if TRUE and a DataError occurs during extraction (usually an incorrect password), the file is deleted
@@ -86,6 +86,7 @@ BOOL CExtractCallbackImp::Init(IInArchive* archive, const wchar_t* outDir,
 BOOL CExtractCallbackImp::InitTest()
 {
     NumErrors = 0;
+    TestOperation = TRUE;
     TargetFileName.clear();
 
     OverwriteCancel = FALSE;
@@ -107,7 +108,7 @@ void CExtractCallbackImp::Cleanup()
     }
 }
 
-STDMETHODIMP CExtractCallbackImp::SetTotal(UINT64 size)
+STDMETHODIMP CExtractCallbackImp::SetTotal(UINT64 size) Z7_COM7F_E
 {
     //  TRACE_I("CExtractCallbackImp::SetTotal: size=" << (DWORD)size);
 
@@ -117,7 +118,7 @@ STDMETHODIMP CExtractCallbackImp::SetTotal(UINT64 size)
     return S_OK;
 }
 
-STDMETHODIMP CExtractCallbackImp::SetCompleted(const UINT64* completeValue)
+STDMETHODIMP CExtractCallbackImp::SetCompleted(const UINT64* completeValue) Z7_COM7F_E
 {
     //  TRACE_I("CExtractCallbackImp::SetCompleted: completeValue=" << (DWORD)(*completeValue));
 
@@ -131,7 +132,7 @@ STDMETHODIMP CExtractCallbackImp::SetCompleted(const UINT64* completeValue)
     return S_OK;
 }
 
-STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream** outStream, INT32 askExtractMode)
+STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream** outStream, INT32 askExtractMode) Z7_COM7F_E
 {
     HRESULT ret = S_OK;
 
@@ -139,7 +140,7 @@ STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
     if (OverwriteCancel)
         return E_ABORT;
 
-    EnterCriticalSection(&CSExtract);
+    CSExtract.Enter();
 
     try
     {
@@ -151,6 +152,20 @@ STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
 
         *outStream = NULL;
         OutFileStream.Release();
+        DamagedBeforeOutput = false;
+
+        // 7-Zip's engine asks for a file it was told to verify without writing when its data is already known to be
+        // damaged before any of it is written (7z/7zExtract.cpp CFolderOutStream::OpenFile, isCorrupted: a wrong
+        // password, damage at the start): no file is made, and the error that follows is still this file's
+        if (!TestOperation && askExtractMode == NArchive::NExtract::NAskMode::kTest)
+        {
+            ItemsToExtractMap::iterator it = ItemsToExtract.find(index);
+            if (it != ItemsToExtract.end() && it->second != NULL)
+            {
+                ProcessedFileInfo.Name = it->second->NameInArchive;
+                DamagedBeforeOutput = true;
+            }
+        }
 
         // if we are extracting a file
         if (askExtractMode == NArchive::NExtract::NAskMode::kExtract)
@@ -185,7 +200,7 @@ STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
             // TODO: check for free space
 
             TargetFileName = TargetDir;
-            SPLSalPathAppendOwned(TargetFileName, aii->NameInArchive);
+            SPLSalDiskPathAppendOwned(TargetFileName, aii->NameInArchive);
             ProcessedFileInfo.FileName = TargetFileName.c_str();
 
                 // Show file name in the progress dialog
@@ -227,7 +242,7 @@ STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
                     // it is the result of the overwrite test - see above
 
                     // if the path we are extracting to does not exist -> create it
-                    const size_t lastComp = TargetFileName.find_last_of(L'\\');
+                    const size_t lastComp = TargetFileName.find_last_of(L"\\/"); // either separator (a POSIX disk path's '/')
                     if (lastComp != std::wstring::npos)
                     {
                         const std::wstring targetDirectory = TargetFileName.substr(0, lastComp);
@@ -256,12 +271,12 @@ STDMETHODIMP CExtractCallbackImp::GetStream(UINT32 index, ISequentialOutStream**
         ret = e;
     }
 
-    LeaveCriticalSection(&CSExtract);
+    CSExtract.Leave();
 
     return ret;
 }
 
-STDMETHODIMP CExtractCallbackImp::PrepareOperation(INT32 askExtractMode)
+STDMETHODIMP CExtractCallbackImp::PrepareOperation(INT32 askExtractMode) Z7_COM7F_E
 {
     /*  char u[1024];
   sprintf(u, "CExtractCallbackImp::PrepareOperation: askExtractMode: %d", askExtractMode);
@@ -373,7 +388,7 @@ MENU_TEMPLATE_ITEM MsgBoxButtons[] =
     case Keep:
         // keep the file, so set its attributes
         if (ExtractMode && ProcessedFileInfo.AttributesAreDefined)
-            SetFileAttributesW(ProcessedFileInfo.FileName, ProcessedFileInfo.Attributes);
+            gFileSystem->SetFileAttributes(ProcessedFileInfo.FileName, ProcessedFileInfo.Attributes);
         break;
     }
 
@@ -403,7 +418,7 @@ LRESULT CExtractCallbackImp::Error(int resID, ...)
     return SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SHOWMBOXEX, (LPARAM)&mbep);
 }
 
-STDMETHODIMP CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResult)
+STDMETHODIMP CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResult) Z7_COM7F_E
 {
     //  TRACE_I("CExtractCallbackImp::SetOperationResult: result = " << resultEOperationResult);
 
@@ -428,6 +443,20 @@ STDMETHODIMP CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResul
             break;
 
         case NArchive::NExtract::NOperationResult::kDataError:
+            if (DamagedBeforeOutput)
+            {
+                // nothing of the file was written, so there is nothing to keep or delete: the error is told
+                // (the message of the build without the keep/delete patch, below), and with a password set the
+                // operation stops and the password is forgotten, as after the keep/delete question when viewing
+                Error(PasswordIsDefined ? IDS_DATA_ERROR_PWD : IDS_DATA_ERROR, (const wchar_t*)ProcessedFileInfo.Name);
+                if (SilentDelete || PasswordIsDefined)
+                {
+                    if (PasswordIsDefined)
+                        Password = L""; // Allow entering another password
+                    return E_ABORT;
+                }
+                break;
+            }
             //          // use this code if a patch for the keep/delete functionality cannot be applied
             //          if (ExtractMode)
             //            Error(IDS_DATA_ERROR, GetAnsiString(ProcessedFileInfo.FileName));
@@ -441,13 +470,10 @@ STDMETHODIMP CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResul
                 // an error occurred during extraction; delete the file (handled by the function above) and finish
                 if (SilentDelete)
                 {
-                    // Error() is BOOL Error(int resID, BOOL quiet = FALSE, ...),
-                    // so the name was landing in 'quiet' - a non-null pointer made
-                    // it TRUE and the message box was never shown at all, while
-                    // the %s in the resource had no argument behind it. Pass the
-                    // wide name as a real vararg, with quiet spelled out, matching
-                    // the wide formatting already used for this same Name above.
-                    Error(PasswordIsDefined ? IDS_DATA_ERROR_PWD : IDS_DATA_ERROR, FALSE,
+                    // The Error() called here is this class's own, LRESULT Error(int resID, ...)
+                    // (extract.h), which has no 'quiet' parameter (the global Error of 7zip.h has):
+                    // the wide name is the first vararg, the one behind the resource's %s.
+                    Error(PasswordIsDefined ? IDS_DATA_ERROR_PWD : IDS_DATA_ERROR,
                           (const wchar_t*)ProcessedFileInfo.Name);
                     if (PasswordIsDefined)
                         Password = L""; // Allow entering another password
@@ -472,7 +498,7 @@ STDMETHODIMP CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResul
 
     if (ExtractMode && ProcessedFileInfo.AttributesAreDefined)
     {
-        SetFileAttributesW(ProcessedFileInfo.FileName, ProcessedFileInfo.Attributes);
+        gFileSystem->SetFileAttributes(ProcessedFileInfo.FileName, ProcessedFileInfo.Attributes);
     }
 
     if (TargetDir && !ItemsToExtract.size())
@@ -485,7 +511,7 @@ STDMETHODIMP CExtractCallbackImp::SetOperationResult(INT32 resultEOperationResul
     return S_OK;
 }
 
-STDMETHODIMP CExtractCallbackImp::CryptoGetTextPassword(BSTR* password)
+STDMETHODIMP CExtractCallbackImp::CryptoGetTextPassword(BSTR* password) Z7_COM7F_E
 {
     if (!PasswordIsDefined /*&& !Silent*/) // Silent is for skip, which is not implemented in 7za.dll
     {

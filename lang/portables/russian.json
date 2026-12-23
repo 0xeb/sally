@@ -1,0 +1,16 @@
+{
+  "format": "sally-lang/1",
+  "module": "portables",
+  "language": "russian",
+  "langid": 1049,
+  "author": "Ален Хайруллин, Vasiliy, Игорь Полякофф, Neutron16",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Русская версия",
+  "translator": {"project": "translator\\sally 4.0\\projects\\russian\\portables.atp", "textVersion": "3.34", "version": "3,3,4,180"},
+  "strings": {
+    "IDS_SELECTEDDEVICEFMT": {"text": "{!}%d выделенн{ых|0|ое|1|ых} устройств{1:|0|о|1|а|4|}", "translated": true},
+    "IDS_NODEVICEINFOLINE": {"text": "Нет устройств", "translated": true},
+    "IDS_FX_PLUGIN_NAME": {"text": "Портативные устройства", "translated": true},
+    "IDS_FX_PLUGIN_DESCRIPTION": {"text": "Управление портативными устройствами.", "translated": true}
+  }
+}

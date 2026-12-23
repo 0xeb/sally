@@ -91,5 +91,5 @@ inline bool DisablesNetworkLocalBuffering(Strategy strategy)
 {
     return strategy == Strategy::AsyncLoop;
 }
-} // namespace copy
-} // namespace sally
+}
+}

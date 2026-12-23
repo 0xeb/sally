@@ -13,7 +13,7 @@ namespace sally::filecomp
 struct EncodingInput
 {
     std::wstring Name;
-    std::array<char, 256> Table{}; // Frozen SDK substitution-table byte protocol.
+    std::array<char, 256> Table{};
     bool operator==(const EncodingInput& other) const { return Name == other.Name && Table == other.Table; }
 };
 struct EncodingAction
@@ -38,8 +38,6 @@ public:
 private:
     mutable std::mutex Mutex;
     std::shared_ptr<const EncodingSnapshot> Current;
-    // Historical command numbers are never reused; copied lookup identities live
-    // until module unload, even when a menu replacement retires the action.
     std::map<std::wstring, std::shared_ptr<const EncodingAction>> Known;
     unsigned NextCommand = 40000;
 };

@@ -38,8 +38,6 @@ struct Action
     std::wstring Id;
     std::uint32_t LabelResource = 0;
     std::uint32_t CategoryResource = 0;
-    // Owned fallback text is also useful for declarative plugin metadata. Localized
-    // search records are produced by the presentation adapter, not cached DLL pointers.
     std::wstring Label;
     std::wstring Category;
     std::vector<std::wstring> Aliases;
@@ -47,12 +45,13 @@ struct Action
     BindingList Defaults;
     bool DefaultsKnown = true;
     std::uint64_t Adapter = 0;
-    bool OpensPalette = false; // explicit host service role; adapter values remain unrestricted
-    // Host-owned display text; stable ownership identities remain separate.
+    bool OpensPalette = false;
     std::wstring Provider = L"Sally";
 };
 
 bool ValidIdentity(const std::wstring& id);
+std::wstring EncodeActionFields(const std::wstring& first, const std::wstring& second,
+                                const std::wstring& third, const std::wstring& suffix);
 
 class CommandCatalog
 {

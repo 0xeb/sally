@@ -3,10 +3,6 @@
 
 #pragma once
 
-// The FTP plugin still contains several Open Salamander-era call sites that
-// relied on fixed char arrays being accepted by CRT/WinAPI wrappers. Keep the
-// compatibility scope local to the plugin while preserving explicit sizes.
-
 template <size_t N>
 inline LPSTR _sal_lstrcpynA(char (&dst)[N], LPCSTR src)
 {

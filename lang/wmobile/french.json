@@ -1,0 +1,143 @@
+{
+  "format": "sally-lang/1",
+  "module": "wmobile",
+  "language": "french",
+  "langid": 1036,
+  "author": "Gérard Gréco, Arnaud Dupin de Beyssat, Jérémy Marc, Maxime Abbey",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Version française",
+  "translator": {"project": "translator\\sally 4.0\\projects\\french\\wmobile.atp", "textVersion": "1.08", "version": "1,0,8,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Windows Mobile", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Accède aux fichiers de votre appareil Windows Mobile.", "translated": true},
+    "IDS_ABOUT": {"text": "A propos du module", "translated": true},
+    "IDS_WMPLUGINTITLE": {"text": "Module Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_ERROR": {"text": "Erreur du module Windows Mobile", "translated": true},
+    "IDS_WMPLUGINTITLE_QUESTION": {"text": "Question du module Windows Mobile", "translated": true},
+    "IDS_ERR_CONNECTION": {
+      "text": "Impossible de se connecter à l'appareil.\n\nVeuillez vérifier que vous avez bien ionstallé le protocole de transport (ex. ActiveSync) et que l'appareil est connecté.",
+      "translated": true
+    },
+    "IDS_CONNECTING": {"text": "Connexion à l'appareil, veuillez patienter...", "translated": true},
+    "IDS_PATH_ERROR": {"text": "Chemin: %s\nErreur: %s", "translated": true},
+    "IDS_YESNO_CANCEL": {"text": "Voulez-vous annuler cette opération?", "translated": true},
+    "IDS_ERR_MEMORYLOW": {"text": "Mémoire insuffisante.", "translated": true},
+    "IDS_ERR_PATHTOOLONG": {"text": "Impossible de terminer l'opération car le chemin est trop long.", "translated": true},
+    "IDS_ERR_CREATEDIR": {"text": "Impossible de créer le répertoire \"%s\".", "translated": true},
+    "IDS_YESNO_CREATEDIR": {"text": "Le répertoire \"%s\" n'existe pas.\n\nVoulez-vous le créer?", "translated": true},
+    "IDS_ERR_DIRNAMEISFILE": {"text": "Le nom \"%s\" a déjà été utilisé pour un fichier.", "translated": true},
+    "IDS_ERR_INVALIDDATEFORMAT": {"text": "Format de date invalide.", "translated": true},
+    "IDS_ERR_NAMETOOLONG": {"text": "Impossible de terminer l'opération car le nom est trop long.", "translated": true},
+    "IDS_ERR_FILEINPATH": {
+      "text": "Le chemin indiqué contient un chemin vers un fichier. Impossible d'ouvrir le fichier.",
+      "translated": true
+    },
+    "IDS_YESNO_CONNETCLOSEPLUGIN": {"text": "Impossible de se connecter à l'appareil.\r\n\r\nVoulez-vous fermer le module?", "translated": true},
+    "IDS_SORRY_CREATEDIR1": {
+      "text": "Désolé, mais ce module ne peut pas créer de répertoire sur le disque ou un chemin d'archive.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR2": {
+      "text": "Désolé, mais ce module ne peut pas créer de répertoire sur le système de fichier indiqué.",
+      "translated": true
+    },
+    "IDS_SORRY_CREATEDIR3": {
+      "text": "Désolé, mais ce module ne peut pas créer de répertoire en dehors du lecteur actuellement ouvert.",
+      "translated": true
+    },
+    "IDS_ERR_INVALIDPATH": {"text": "Le chemin indiqué est invalide.", "translated": true},
+    "IDS_READ": {"text": "Lecture", "translated": true},
+    "IDS_READING": {"text": "Lecture en cours", "translated": true},
+    "IDS_WAIT_READINGDIRTREE": {"text": "Lecture de l'arborescence, veuillez patienter...", "translated": true},
+    "IDS_DELETE": {"text": "Suppression", "translated": true},
+    "IDS_DELETING": {"text": "Suppression en cours", "translated": true},
+    "IDS_YESNO_DELETENOEMPTYDIR": {"text": "Le répertoire \"%s\" n'est pas vide\nVoulez-vous le supprimer?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENFILE": {"text": "Voulez-vous supprimer le fichier à l'attribut SYSTEME ou CACHE?", "translated": true},
+    "IDS_YESNO_DELETEHIDDENDIR": {"text": "Voulez-vous supprimer le répertoire à l'attribut SYSTEME ou CACHE?", "translated": true},
+    "IDS_ERR_TARGETPATHNOEXISTS": {
+      "text": "Le chemin cible n'existe pas. Le module Windows Mobile ne permet pas la création d'un chemin cible.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOOTHERFS": {
+      "text": "Le module Windows Mobile ne permet pas la copie ou le déplacement vers d'autres modules de système de fichier.",
+      "translated": true
+    },
+    "IDS_ERR_COPYTOARCHIVES": {
+      "text": "Le module Windows Mobile ne permet pas la copie ou le déplacement vers des fichiers archive.",
+      "translated": true
+    },
+    "IDS_COPY": {"text": "Copie", "translated": true},
+    "IDS_COPYING": {"text": "Copie en coursying", "translated": true},
+    "IDS_MOVE": {"text": "Déplacement", "translated": true},
+    "IDS_MOVING": {"text": "Déplacement en cours", "translated": true},
+    "IDS_TO": {"text": "vers", "translated": true},
+    "IDS_ERR_COPYDIRTOITSELF": {"text": "Impossible de copier un répertoire sur lui-même.", "translated": true},
+    "IDS_ERR_COPYFILETOITSELF": {"text": "Impossible de copier un fichier sur lui-même.", "translated": true},
+    "IDS_YESNO_OVERWRITEHIDDENFILE": {"text": "Voulez-vous écraser le fichier à l'attribut SYSTEME ou CACHE?", "translated": true},
+    "IDS_ERR_MOVEDIRTOITSELF": {"text": "Impossible de déplacer un répertoire sur lui-même.", "translated": true},
+    "IDS_ERR_MOVEFILETOITSELF": {"text": "Impossible de déplacer un fichier sur luii-même.", "translated": true},
+    "IDS_ATTRIBUTES": {"text": "Attributs", "translated": true},
+    "IDS_CHANGING": {"text": "Changement en cours", "translated": true},
+    "4000": {"text": "Définir la date et l’heure actuelles", "translated": true},
+    "4090": {"text": "Palette de commandes", "translated": true}
+  },
+  "dialogs": {
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Total:", "translated": true},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_PROGRESS2DLG": {
+      "caption": "",
+      "translated": true,
+      "controls": {
+        "IDT_OPERATION": {"text": "", "translated": true},
+        "IDT_FILENAME": {"text": "", "translated": true},
+        "IDT_OPERATION2": {"text": "", "translated": true},
+        "IDT_FILENAME2": {"text": "", "translated": true},
+        "IDC_STATIC_1": {"text": "Fichier:", "translated": true, "rect": [14, 41, 26, 8]},
+        "IDP_PROGRESSBAR2": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Total:", "translated": true},
+        "IDP_PROGRESSBAR": {"text": "", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true}
+      }
+    },
+    "IDD_ATTRIBUTES": {
+      "caption": "Modification des attributs",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "", "translated": true, "rect": [71, 12, 122, 1]},
+        "IDC_STATIC_2": {"text": "Fixer les attributs", "translated": true, "rect": [9, 8, 60, 8]},
+        "IDC_ARCHIVE": {"text": "&Archive", "translated": true, "rect": [16, 18, 37, 12]},
+        "IDC_HIDDEN": {"text": "Cac&hé", "translated": true, "rect": [87, 18, 40, 12]},
+        "IDC_READONLY": {"text": "&Lecture seule", "translated": true, "rect": [16, 30, 58, 12]},
+        "IDC_SYSTEM": {"text": "S&ystème", "translated": true, "rect": [87, 30, 42, 12]},
+        "IDC_STATIC_3": {"text": "", "translated": true, "rect": [106, 58, 87, 1]},
+        "IDC_STATIC_4": {"text": "Changement Date et Heure", "translated": true, "rect": [9, 54, 95, 8]},
+        "IDC_STATIC_5": {"text": "&Modifié", "translated": true, "rect": [16, 71, 26, 8]},
+        "IDC_ATTR_MODIFIED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_MODIFIED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_6": {"text": "&Créé", "translated": true, "rect": [16, 87, 18, 8]},
+        "IDC_ATTR_CREATED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_CREATED_TIME": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Accé&dé", "translated": true, "rect": [16, 103, 26, 8]},
+        "IDC_ATTR_ACCESSED_DATE": {"text": "", "translated": true},
+        "IDC_ATTR_ACCESSED_TIME": {"text": "", "translated": true},
+        "IDC_ATTR_CURRENT": {"text": "&Régler", "translated": true, "rect": [141, 118, 50, 14]},
+        "IDC_STATIC_8": {"text": "", "translated": true},
+        "IDC_STATIC_9": {"text": "Options", "translated": true},
+        "IDC_RECURSESUBDIRS": {"text": "Inclure &sous-répertoires", "translated": true, "rect": [16, 147, 92, 12]},
+        "IDC_STATIC_10": {"text": "", "translated": true},
+        "IDOK": {"text": "OK", "translated": true},
+        "IDCANCEL": {"text": "Annuler", "translated": true},
+        "IDHELP": {"text": "Aide", "translated": true}
+      }
+    }
+  }
+}

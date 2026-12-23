@@ -13,6 +13,9 @@
 #include "stswnd.h"
 #include "shellib.h"
 #include "snooper.h"
+#include "common/ui/AccessibleWin32.h"
+
+#include <vector>
 #include "darkmode.h"
 
 static void FillRectWithColor(HDC hDC, const RECT* rect, COLORREF color)
@@ -154,6 +157,11 @@ CHeaderLine::CHeaderLine()
 {
     Parent = NULL;
     Columns = NULL;
+    // CFilesBox::LayoutChilds sets them, but skips a list with an empty client area (a panel
+    // zoomed away); HitTest, PaintAllItems and the accessible rectangles read them regardless
+    // (the Debug heap's 0xCDCDCDCD showed as the height)
+    Width = 0;
+    Height = 0;
     HotIndex = -1; // no column is highlighted
     HotExt = FALSE;
     DownIndex = -1; // no column is pressed
@@ -214,12 +222,12 @@ void CHeaderLine::PaintAllItems(HDC hDC, HRGN hUpdateRgn)
     ValidateRect(HWindow, NULL);
 }
 
-#define SORT_SRC_SIZE 8 // size of one arrow in the HHeaderSort bitmap (two arrows side by side: up, down)
+#define SORT_SRC_SIZE HeaderSortBitmapWidth // size of one arrow in the HHeaderSort bitmap (two arrows side by side: up, down)
 
 // size of the sort arrow on screen: 8 px at 100% DPI, scaled with the system DPI
 static int GetSortBitmapSize()
 {
-    return SORT_SRC_SIZE * GetScaleForSystemDPI() / 100;
+    return HeaderSortPixels(GetSystemDPI());
 }
 
 #define SORT_BITMAP_W GetSortBitmapSize() // width of the arrow for sorting
@@ -292,8 +300,9 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
         HFONT hOldFont = (HFONT)SelectObject(ItemBitmap.HMemDC, hot1 && Configuration.SingleClick ? FontUL : Font);
         int oldMode = SetBkMode(ItemBitmap.HMemDC, TRANSPARENT);
         COLORREF oldColor = SetTextColor(ItemBitmap.HMemDC, hot1 ? GetCOLORREF(CurrentColors[HOT_PANEL]) : headerTextColor);
-        int nameLen = lstrlenW(column->Name);
-        TextOutW(ItemBitmap.HMemDC, r.left + 3, (r.bottom - FontCharHeight) / 2, column->Name, nameLen);
+        int nameLen = SalStrLen(column->Name);
+        // label, arrow and "Ext" placed as common/ui/HeaderLineLayout.h places them (shared with the Qt frontend)
+        TextOutW(ItemBitmap.HMemDC, r.left + HeaderLabelInset, HeaderLabelY(r.bottom, FontCharHeight), column->Name, nameLen);
 
         SIZE sz;
         sz.cx = 0;
@@ -317,22 +326,22 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
         SelectObject(hMemDC, HHeaderSort);
         if (sort)
             DrawSortArrow(ItemBitmap.HMemDC, hMemDC,
-                          r.left + 3 + sz.cx + SORT_BITMAP_W,
-                          (r.bottom - SORT_BITMAP_H) / 2,
+                          r.left + HeaderSortArrowX(sz.cx, SORT_BITMAP_W),
+                          HeaderSortArrowY(r.bottom, SORT_BITMAP_H),
                           panel->ReverseSort);
 
         // "Ext" inside the "Name" column
         if (index == 0 && !Parent->Parent->IsExtensionInSeparateColumn() &&
             (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION)) // note: I uncommented the extension test so that "Ext" can be hidden from the "Name" column (this condition already applies when "Ext" is highlighted)
         {
-            int textLeft = r.left + 3 + sz.cx + 3 * SORT_BITMAP_W;
             if (sz.cx == 0) // measure now if we have no size yet
                 GetTextExtentPoint32W(ItemBitmap.HMemDC, column->Name, nameLen, &sz);
+            int textLeft = r.left + HeaderExtLabelX(sz.cx, SORT_BITMAP_W);
             SelectObject(ItemBitmap.HMemDC, hot2 && Configuration.SingleClick ? FontUL : Font);
             SetTextColor(ItemBitmap.HMemDC, hot2 ? GetCOLORREF(CurrentColors[HOT_PANEL]) : headerTextColor);
             wchar_t* colExtStr = column->Name + nameLen + 1; // the text "Ext" is stored after the name (in the same buffer)
             int colExtStrLen = (int)wcslen(colExtStr);
-            TextOutW(ItemBitmap.HMemDC, textLeft, (r.bottom - FontCharHeight) / 2,
+            TextOutW(ItemBitmap.HMemDC, textLeft, HeaderLabelY(r.bottom, FontCharHeight),
                     colExtStr, colExtStrLen);
             if (panel->SortType == stExtension)
             {
@@ -341,7 +350,7 @@ void CHeaderLine::PaintItem(HDC hDC, int index, int x)
 
                 DrawSortArrow(ItemBitmap.HMemDC, hMemDC,
                               textLeft + sz.cx + SORT_BITMAP_W,
-                              (r.bottom - SORT_BITMAP_H) / 2,
+                              HeaderSortArrowY(r.bottom, SORT_BITMAP_H),
                               panel->ReverseSort);
             }
         }
@@ -434,25 +443,24 @@ void CHeaderLine::SetMinWidths()
     for (i = 0; i < columnsCount; i++)
     {
         CColumn* column = &Columns->At(i);
-        GetTextExtentPoint32W(hDC, column->Name, lstrlenW(column->Name), &sz);
-        column->MinWidth = 1 + 3 + sz.cx + 3 + 1;
-
-        // if the column is sortable, add width of the bitmap and the spacing around it
-        CSortType supportedSort;
-        if (ResolveHeaderColumnSort(column->ID, FALSE, column->SupportSorting, supportedSort))
-            column->MinWidth += 2 * SORT_BITMAP_W;
-
+        GetTextExtentPoint32W(hDC, column->Name, SalStrLen(column->Name), &sz);
+        const int labelWidth = sz.cx;
         // when measuring the "Name" column and the next column isn't "Ext"
         // and integration of "Ext" into "Name" is allowed, add the width of "Ext"
-        if (i == 0 && !Parent->Parent->IsExtensionInSeparateColumn() &&
-            (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION))
+        const bool extInName = i == 0 && !Parent->Parent->IsExtensionInSeparateColumn() &&
+                               (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION);
+        int extWidth = 0;
+        if (extInName)
         {
             wchar_t* colExtStr = column->Name + wcslen(column->Name) + 1; // the text "Ext" is stored after the name (in the same buffer)
-            int colExtStrLen = (int)wcslen(colExtStr);
-            GetTextExtentPoint32W(hDC, colExtStr, colExtStrLen, &sz);
-            // the "Ext" column supports sorting
-            column->MinWidth += SORT_BITMAP_W + sz.cx + 2 * SORT_BITMAP_W;
+            GetTextExtentPoint32W(hDC, colExtStr, (int)wcslen(colExtStr), &sz);
+            extWidth = sz.cx;
         }
+        // the label inside its edges, the sort arrow when it sorts, "Ext" and its arrow in the
+        // Name column (common/ui/HeaderLineLayout.h, shared with the Qt frontend)
+        CSortType supportedSort;
+        const bool sortable = ResolveHeaderColumnSort(column->ID, FALSE, column->SupportSorting, supportedSort) != FALSE;
+        column->MinWidth = HeaderColumnMinWidth(labelWidth, sortable, extInName, extWidth, SORT_BITMAP_W);
     }
     SelectObject(hDC, hOldFont);
 }
@@ -461,47 +469,33 @@ CHeaderHitTestEnum
 CHeaderLine::HitTest(int xPos, int yPos, int& index, BOOL& extInName)
 {
     extInName = FALSE;
-    if (xPos < 0 || xPos > Width || yPos < 0 || yPos > Height)
-        return hhtNone;
-
-    int left = -Parent->XOffset;
-    int right;
-    int columnsCount = Columns->Count;
-    int i;
-    for (i = 0; i < columnsCount; i++)
+    // the columns and their dividers (common/ui/HeaderLineLayout.h, shared with the Qt frontend)
+    std::vector<int> widths;
+    std::vector<bool> fixed;
+    for (int i = 0; i < Columns->Count; i++)
     {
-        CColumn* column = &Columns->At(i);
-        right = left + column->Width;
-        if (xPos >= left && xPos < right)
-        {
-            // test the separators
-            if (xPos < left + 2 && i > 0 && Columns->At(i - 1).FixedWidth == 1)
-            {
-                index = i - 1;
-                return hhtDivider;
-            }
-            if (xPos >= right - 2 && column->FixedWidth == 1)
-            {
-                index = i;
-                return hhtDivider;
-            }
-            index = i;
-            if (index == 0 && (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION) &&
-                !Parent->Parent->IsExtensionInSeparateColumn())
-            {
-                // measure the base text
-                SIZE sz;
-                HFONT hOldFont = (HFONT)SelectObject(ItemBitmap.HMemDC, Font);
-                GetTextExtentPoint32W(ItemBitmap.HMemDC, column->Name, lstrlenW(column->Name), &sz);
-                SelectObject(ItemBitmap.HMemDC, hOldFont);
-                if (xPos - left >= 1 + 3 + sz.cx + 3 * SORT_BITMAP_W)
-                    extInName = TRUE;
-            }
-            return hhtItem;
-        }
-        left = right;
+        widths.push_back(Columns->At(i).Width);
+        fixed.push_back(Columns->At(i).FixedWidth == 1);
     }
-    return hhtNone;
+    const HeaderHitResult r = HeaderHitTest(widths, fixed, Parent->XOffset, xPos, yPos, Width, Height);
+    if (r.hit == HeaderHit::None)
+        return hhtNone;
+    index = r.index;
+    if (r.hit == HeaderHit::Divider)
+        return hhtDivider;
+    if (index == 0 && (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION) &&
+        !Parent->Parent->IsExtensionInSeparateColumn())
+    {
+        // measure the base text
+        CColumn* column = &Columns->At(0);
+        SIZE sz;
+        HFONT hOldFont = (HFONT)SelectObject(ItemBitmap.HMemDC, Font);
+        GetTextExtentPoint32W(ItemBitmap.HMemDC, column->Name, SalStrLen(column->Name), &sz);
+        SelectObject(ItemBitmap.HMemDC, hOldFont);
+        if (xPos - r.columnLeft >= HeaderExtPartLeft(sz.cx, SORT_BITMAP_W))
+            extInName = TRUE;
+    }
+    return hhtItem;
 }
 
 void CHeaderLine::Cancel()
@@ -530,9 +524,106 @@ void CHeaderLine::Cancel()
     }
 }
 
+// The parts a click sorts by: each column, and "Ext" in the Name column (HitTest's split).
+namespace
+{
+struct HeaderPart
+{
+    int column;
+    bool ext;
+};
+}
+
+static std::vector<HeaderPart> HeaderParts(const TDirectArray<CColumn>& columns, bool extInName)
+{
+    std::vector<HeaderPart> parts;
+    for (int i = 0; i < columns.Count; i++)
+    {
+        parts.push_back({i, false});
+        if (i == 0 && extInName)
+            parts.push_back({0, true});
+    }
+    return parts;
+}
+
+SalAccessibleNode CHeaderLine::AccessibleSelf() const
+{
+    return AccessibleSurface(SalAccessibleRole::Client, std::wstring(), SalAccessibleClientRect(HWindow));
+}
+
+int CHeaderLine::AccessibleChildCount() const
+{
+    const bool extInName = !Parent->Parent->IsExtensionInSeparateColumn() && (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION);
+    return (int)HeaderParts(*Columns, extInName).size();
+}
+
+SalAccessibleNode CHeaderLine::AccessibleChild(int index) const
+{
+    const bool extInName = !Parent->Parent->IsExtensionInSeparateColumn() && (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION);
+    const HeaderPart part = HeaderParts(*Columns, extInName)[index];
+    const CColumn& column = Columns->At(part.column);
+    int left = -Parent->XOffset;
+    for (int i = 0; i < part.column; i++)
+        left += Columns->At(i).Width;
+    // the label; "Ext" is stored after the Name column's label, in the same buffer
+    std::wstring label = column.Name;
+    int right = left + column.Width;
+    if (part.column == 0 && extInName)
+    {
+        HDC dc = HANDLES(GetDC(HWindow));
+        HFONT oldFont = (HFONT)SelectObject(dc, Font);
+        SIZE sz;
+        GetTextExtentPoint32W(dc, column.Name, SalStrLen(column.Name), &sz);
+        SelectObject(dc, oldFont);
+        HANDLES(ReleaseDC(HWindow, dc));
+        const int split = left + HeaderExtPartLeft(sz.cx, SORT_BITMAP_W);
+        if (part.ext)
+        {
+            label = column.Name + wcslen(column.Name) + 1;
+            left = split;
+        }
+        else
+        {
+            right = split;
+        }
+    }
+    const CFilesWindow* panel = Parent->Parent;
+    CSortType sort;
+    const bool sortable = ResolveHeaderColumnSort(column.ID, part.ext, column.SupportSorting, sort) != FALSE;
+    const bool sorted = sortable && sort == panel->SortType &&
+                        (part.column != 0 || !extInName || part.ext == (panel->SortType == stExtension));
+    return AccessibleColumnHeader(label, sorted ? LoadStrW(panel->ReverseSort ? IDS_ACC_SORTED_DESC : IDS_ACC_SORTED_ASC) : L"",
+                                  sortable ? std::wstring(LoadStrW(IDS_ACC_PRESS)) : std::wstring(),
+                                  {left, 0, right, Height});
+}
+
+bool CHeaderLine::AccessibleDoDefaultAction(int index)
+{
+    // what a click does: sort by the part, or reverse the sort when it already sorts by it
+    const bool extInName = !Parent->Parent->IsExtensionInSeparateColumn() && (Parent->Parent->ValidFileData & VALID_DATA_EXTENSION);
+    const HeaderPart part = HeaderParts(*Columns, extInName)[index];
+    const CColumn& column = Columns->At(part.column);
+    CSortType sort;
+    if (!ResolveHeaderColumnSort(column.ID, part.ext, column.SupportSorting, sort))
+        return false;
+    Parent->Parent->ChangeSortType(sort, TRUE);
+    return true;
+}
+
 LRESULT
 CHeaderLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
     switch (uMsg)
     {
     case WM_ERASEBKGND:
@@ -638,10 +729,8 @@ CHeaderLine::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             int i;
             for (i = 0; i < DragIndex; i++)
                 x += Columns->At(i).Width;
-            int newWidth = xPos - x;
             CColumn* column = &Columns->At(DragIndex);
-            if (newWidth < (int)column->MinWidth)
-                newWidth = column->MinWidth;
+            int newWidth = HeaderDragWidth(x, xPos, (int)column->MinWidth); // common/ui/HeaderLineLayout.h
             if (newWidth != (int)column->Width)
             {
                 int delta = newWidth - (int)column->Width;

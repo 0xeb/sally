@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <windows.h>
@@ -12,8 +13,6 @@ struct StartupHandleResult
     DWORD Error;
 };
 
-// Internal startup boundary. Returned handles belong to the caller; buffers
-// must be compatible with free(), including on worker-thread completion.
 class IThreadStartup
 {
 public:

@@ -8,30 +8,15 @@ if(NOT DEFINED SAL_ROOT)
   include("${CMAKE_CURRENT_LIST_DIR}/sal_common.cmake")
 endif()
 
-# sal_add_plugin_languages(TARGET <plugin_target> LANG_DIR <dir>)
-#   Compiles the plugin's built-in languages into the plugin DLL: <dir>/languages.rc includes
-#   English (<dir>/lang.rc) and every translation (<dir>/<tag>/lang.rc), each under its own
-#   LANGUAGE.
-function(sal_add_plugin_languages)
-  cmake_parse_arguments(PARSE_ARGV 0 LANG "" "TARGET;LANG_DIR" "")
-
-  if(NOT LANG_TARGET OR NOT LANG_LANG_DIR)
-    message(FATAL_ERROR "sal_add_plugin_languages: TARGET and LANG_DIR are required")
-  endif()
-  if(NOT EXISTS "${LANG_LANG_DIR}/languages.rc")
-    return()  # No language resources for this plugin
-  endif()
-
-  set(LANG_RC "${LANG_LANG_DIR}/languages.rc")
-  sal_set_rc_platform_defines(${LANG_RC})
-  target_sources(${LANG_TARGET} PRIVATE ${LANG_RC})
-  get_filename_component(LANG_PARENT "${LANG_LANG_DIR}" DIRECTORY)
-  target_include_directories(${LANG_TARGET} PRIVATE
-    "${LANG_PARENT}"
-    "${LANG_LANG_DIR}"
-    "${SAL_SRC}"
-    "${SAL_SHARED}"
-  )
+# sal_add_plugin_catalogs(TARGET <plugin_target> NAME <plugin_name>)
+#   Copies the plugin's language catalogs (sally/lang/<plugin_name>/*.json) next to
+#   it as plugins/<plugin_name>/lang/<language>.json; nothing when the plugin has no texts.
+function(sal_add_plugin_catalogs)
+  cmake_parse_arguments(PARSE_ARGV 0 LANG "" "TARGET;NAME" "")
+  include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/sal_language_catalog.cmake")
+  sal_install_language_catalog(TARGET ${LANG_TARGET} MODULE ${LANG_NAME}
+                               OUTPUT_DIR "${SAL_OUTPUT_BASE}/$<CONFIG>_${SAL_PLATFORM}/plugins/${LANG_NAME}/lang"
+                               INSTALL_DIR "plugins/${LANG_NAME}/lang")
 endfunction()
 
 # sal_add_plugin(NAME <plugin_name>
@@ -45,7 +30,7 @@ endfunction()
 #   [PCH <precomp_header>]  # Precompiled header (default: precomp.h)
 #   [NO_SHARED]  # Don't include shared plugin sources
 #   [NO_PCH]     # Disable precompiled headers
-#   [NO_LANG]    # Don't add lang/ languages (for custom lang paths)
+#   [NO_LANG]    # Don't copy the plugin's language catalogs (sally/lang/<name>)
 # )
 function(sal_add_plugin)
   cmake_parse_arguments(PARSE_ARGV 0 PLUGIN
@@ -121,10 +106,11 @@ function(sal_add_plugin)
     ${PLUGIN_DEFINES}
   )
 
-  # Link libraries
+  # Link libraries (sal_platform: the platform wrappers, see CMakeLists.txt)
   target_link_libraries(${TARGET_NAME} PRIVATE
     ${SAL_COMMON_LIBS}
     ${PLUGIN_LIBS}
+    sal_platform
   )
 
   # Library directories for prebuilt libs
@@ -166,9 +152,9 @@ function(sal_add_plugin)
   # Add to global list of plugins
   set_property(GLOBAL APPEND PROPERTY SAL_PLUGINS_LIST ${TARGET_NAME})
 
-  # Built-in languages (unless NO_LANG is specified)
+  # Its language catalogs (unless NO_LANG: the plugin installs them itself)
   if(NOT PLUGIN_NO_LANG)
-    sal_add_plugin_languages(TARGET ${TARGET_NAME} LANG_DIR "${PLUGIN_DIR}/lang")
+    sal_add_plugin_catalogs(TARGET ${TARGET_NAME} NAME ${PLUGIN_NAME})
   endif()
 
   message(STATUS "Added plugin: ${PLUGIN_NAME}")

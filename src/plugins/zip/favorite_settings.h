@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include "common.h"
 #include <map>
@@ -20,8 +21,6 @@ struct FavoriteSnapshot
     std::uint64_t Generation = 0;
     std::vector<Favorite> Values;
 };
-// Owned settings outlive native menu rebuilds and nested dialogs. Commits compare
-// a captured generation and publish the entire candidate atomically.
 class FavoriteSettings
 {
 public:

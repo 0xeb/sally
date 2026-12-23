@@ -8,7 +8,7 @@
 
 #include "tar.rh"
 #include "tar.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #include "../dlldefs.h"
 #include "../fileio.h"
@@ -36,7 +36,7 @@ CDEBArchive::CDEBArchive(const wchar_t* fileName, CSalamanderForOperationsAbstra
     // Open input file
     std::wstring ioPath;
     HANDLE file = PreparePluginLocalPathForIo(fileName, ioPath)
-                      ? CreateFileW(ioPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                      ? gFileSystem->CreateFile(ioPath.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                     FILE_FLAG_SEQUENTIAL_SCAN, NULL)
                       : INVALID_HANDLE_VALUE;
     if (file == INVALID_HANDLE_VALUE)
@@ -48,24 +48,24 @@ CDEBArchive::CDEBArchive(const wchar_t* fileName, CSalamanderForOperationsAbstra
     char buffer[8];
     DWORD read;
 
-    if (!ReadFile(file, buffer, sizeof(buffer), &read, NULL) || (read != sizeof(buffer)))
+    if (!gFileSystem->ReadFromHandle(file, buffer, sizeof(buffer), &read).success || (read != sizeof(buffer)))
     {
         ShowError(IDS_ERR_FREAD);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     if (memcmp(buffer, "!<arch>\x0a", sizeof(buffer)) != 0)
     { // Not an "ar" archive
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
 
     // There should be 3 items: debian-binary, control.tar.gz, data.tar.gz
     SARBlock ARBlock;
-    if (!ReadFile(file, &ARBlock, sizeof(ARBlock), &read, NULL) || (read != sizeof(ARBlock)))
+    if (!gFileSystem->ReadFromHandle(file, &ARBlock, sizeof(ARBlock), &read).success || (read != sizeof(ARBlock)))
     {
         ShowError(IDS_ERR_FREAD);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
 
@@ -75,30 +75,31 @@ CDEBArchive::CDEBArchive(const wchar_t* fileName, CSalamanderForOperationsAbstra
     if ((ARBlock.FileMagic != DEB_AR_MAGIC) || _strnicmp(ARBlock.FileName, "debian-binary", sizeof("debian-binary") - 1) || (SubArchiveSize != 4))
     {
         // No -> reject the file
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     // Skip the 4 data bytes that should contain version number "2.0\x0A"
-    DWORD pos = SetFilePointer(file, SubArchiveSize, NULL, FILE_CURRENT);
-    if (pos == INVALID_SET_FILE_POINTER)
+    uint64_t pos64 = 0;
+    if (!gFileSystem->SeekHandle(file, SubArchiveSize, FILE_CURRENT, &pos64).success)
     {
         ShowError(IDS_GZERR_SEEK);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     // Read the next item and check it is valid
-    if (!ReadFile(file, &ARBlock, sizeof(ARBlock), &read, NULL) || (read != sizeof(ARBlock)))
+    if (!gFileSystem->ReadFromHandle(file, &ARBlock, sizeof(ARBlock), &read).success || (read != sizeof(ARBlock)))
     {
         ShowError(IDS_ERR_FREAD);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     if (ARBlock.FileMagic != DEB_AR_MAGIC)
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     sscanf(ARBlock.FileSize, "%u", &SubArchiveSize);
+    DWORD pos = (DWORD)pos64;
     pos += sizeof(ARBlock);
 
     // Open the fist subarchive
@@ -115,21 +116,21 @@ CDEBArchive::CDEBArchive(const wchar_t* fileName, CSalamanderForOperationsAbstra
     // Skip the subarchive and read the 3rd and last subarchive
     if (SubArchiveSize & 1)
         SubArchiveSize++; // ARBlock starts on even positions
-    pos = SetFilePointer(file, SubArchiveSize, NULL, FILE_CURRENT);
-    if (pos == INVALID_SET_FILE_POINTER)
+    if (!gFileSystem->SeekHandle(file, SubArchiveSize, FILE_CURRENT, &pos64).success)
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
-    if (!ReadFile(file, &ARBlock, sizeof(ARBlock), &read, NULL) || (read != sizeof(ARBlock)))
+    pos = (DWORD)pos64;
+    if (!gFileSystem->ReadFromHandle(file, &ARBlock, sizeof(ARBlock), &read).success || (read != sizeof(ARBlock)))
     {
         ShowError(IDS_ERR_FREAD);
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     if (ARBlock.FileMagic != DEB_AR_MAGIC)
     {
-        CloseHandle(file);
+        gFileSystem->CloseFileHandle(file);
         return;
     }
     sscanf(ARBlock.FileSize, "%u", &SubArchiveSize);
@@ -139,7 +140,7 @@ CDEBArchive::CDEBArchive(const wchar_t* fileName, CSalamanderForOperationsAbstra
         delete dataArchive;
         dataArchive = NULL;
     }
-    CloseHandle(file);
+    gFileSystem->CloseFileHandle(file);
 }
 
 CDEBArchive::~CDEBArchive(void)

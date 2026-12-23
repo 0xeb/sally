@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <cstdint>
@@ -18,7 +19,6 @@ inline LongPathState ClassifyLongPathSetting(bool supported, LongPathValue kind,
     return value == 1 ? LongPathState::Enabled : LongPathState::Disabled;
 }
 
-// Windows state is observed, never part of Sally's Configuration draft/profile.
 struct LongPathSettingModel
 {
     LongPathState State = LongPathState::Unknown;

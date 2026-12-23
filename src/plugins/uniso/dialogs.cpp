@@ -8,7 +8,7 @@
 #include "dialogs.h"
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 //****************************************************************************
 //

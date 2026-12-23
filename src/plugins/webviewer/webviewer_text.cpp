@@ -86,7 +86,7 @@ bool BuildFileUrlUtf8(const std::wstring& originalPath, std::string& url)
     url.swap(staged);
     return true;
 }
-} // namespace
+}
 
 bool WebViewerBuildFileUrl(const std::wstring& filePath, std::wstring& url)
 {

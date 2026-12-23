@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Minimal include set for private/headless targets that link the extracted
-// worker script core without the full Sally UI/plugin precompiled header.
-
 #pragma once
 
 #include <windows.h>
@@ -20,6 +17,17 @@
 #include "common/handles.h"
 #include "common/array.h"
 #include "common/widepath.h"
+#include "common/SalLock.h"
+#include "common/SalTime.h"
+#include "common/SalThread.h"
+#include "common/SalTimeConvert.h"
+#include "common/SalSync.h"
+#include "common/SalLocale.h"
+#include "common/SalStr.h"
+#include "common/SalText.h"
+#include "common/SalCodePage.h"
+#include "common/SalCrt.h"
+#include "common/SalGuard.h"
 #include "plugins/shared/spl_com.h"
 
 #ifndef CALL_STACK_MESSAGE_NONE

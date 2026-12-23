@@ -10,8 +10,6 @@
 
 namespace sally::commands
 {
-// A connection is a single DLL mapping, not the longer-lived installed plugin
-// record. Old tokens never regain service when the same DLL is loaded again.
 class PluginActionLifetime
 {
     struct State;
@@ -52,14 +50,8 @@ public:
     Identity Read() const;
     Lease Acquire(std::uint32_t ownerThread, std::uint64_t connection, std::uint64_t generation);
     Lease AcquireCurrent(std::uint32_t ownerThread);
-    // Loader-only lease: initialization/export registration can reenter host
-    // cleanup, but no endpoint action is callable until CommitConnection.
     Lease AcquireConnecting(std::uint32_t ownerThread);
-    // Host teardown only, after ordinary action admission has been stopped.
     Lease AcquireQuiescing(std::uint32_t ownerThread);
-    // Rejects admission before waiting. A caller with its own live callback
-    // never waits for itself. Cancellation/window notification belongs to the
-    // endpoint service and must happen outside this object's lock.
     bool Quiesce(std::uint32_t callerThread, std::chrono::milliseconds timeout);
     bool Restore();
     bool Retire();

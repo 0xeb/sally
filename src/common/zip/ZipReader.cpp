@@ -39,7 +39,6 @@ bool IsReservedDeviceName(const std::wstring& segment)
     if (base.size() == 4 && (base.compare(0, 3, L"COM") == 0 || base.compare(0, 3, L"LPT") == 0))
     {
         const wchar_t digit = base[3];
-        // Windows also reserves COM and LPT with a superscript one, two or three.
         if ((digit >= L'0' && digit <= L'9') || digit == 0x00B9 || digit == 0x00B2 || digit == 0x00B3)
             return true;
     }
@@ -75,8 +74,6 @@ bool DecodeName(const unsigned char* bytes, size_t size, bool utf8Flag, std::wst
         name.assign(bytes, bytes + size);
         return true;
     }
-    // Names without the UTF-8 flag are code page 437 by the format, but many tools write
-    // UTF-8 without setting it; valid UTF-8 is taken as UTF-8.
     const char* chars = reinterpret_cast<const char*>(bytes);
     if (Win32DecodeText(CP_UTF8, chars, size, name))
         return true;
@@ -115,7 +112,7 @@ struct InflateStream
     }
 };
 
-} // namespace
+}
 
 bool NormalizeZipEntryName(const std::wstring& raw, std::wstring& normalized, bool& isDirectory,
                            std::wstring& reason)
@@ -270,7 +267,6 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
     if (m_fileSize < kEndOfCentralDirectorySize)
         return Fail(ZipError::NotZip, L"The file is not a ZIP archive.");
 
-    // The end record is the last one whose comment reaches exactly to the end of the file.
     const uint64_t tailSize =
         std::min<uint64_t>(m_fileSize, kEndOfCentralDirectorySize + kMaxArchiveCommentSize);
     std::vector<unsigned char> tail(static_cast<size_t>(tailSize));
@@ -317,7 +313,7 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
     if (centralSize > 0 && !ReadAt(centralOffset, central.data(), central.size()))
         return false;
 
-    std::unordered_map<std::wstring, bool> seen; // upper-case name -> is a folder
+    std::unordered_map<std::wstring, bool> seen;
     std::vector<std::wstring> parents;
     uint64_t total = 0;
     size_t pos = 0;
@@ -396,7 +392,6 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
         for (size_t sep = key.find(L'\\'); sep != std::wstring::npos; sep = key.find(L'\\', sep + 1))
             parents.push_back(key.substr(0, sep));
 
-        // The local header must agree with the directory on the name.
         unsigned char local[kLocalHeaderSize];
         if (entry.LocalHeaderOffset + kLocalHeaderSize > centralOffset)
             return Fail(ZipError::Corrupt, L"An entry lies outside the archive's data: " + rawText);
@@ -427,7 +422,6 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
                 return Fail(ZipError::Unsupported, L"ZIP64 archives are not supported.");
             extra += 4 + ReadLe16(&localExtra[extra + 2]);
         }
-        // Without a data descriptor the local header repeats the checksum and sizes.
         if ((ReadLe16(local + 6) & kFlagDataDescriptor) == 0 &&
             (ReadLe32(local + 14) != entry.Crc32 || localCompressedSize != entry.CompressedSize ||
              localSize != entry.Size))
@@ -440,7 +434,6 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
         pos += recordSize;
     }
 
-    // A name used as a file must not also be a folder of another entry.
     for (const std::wstring& parent : parents)
     {
         auto found = seen.find(parent);
@@ -448,7 +441,6 @@ bool ZipReader::Open(const std::wstring& archivePath, const ZipLimits& limits)
             return Fail(ZipError::DuplicateName, L"A name is both a file and a folder: " + parent);
     }
 
-    // Entries must not share bytes (a classic way to build archives that expand enormously).
     std::vector<const ZipEntry*> byOffset;
     for (const ZipEntry& entry : m_entries)
         byOffset.push_back(&entry);
@@ -639,4 +631,4 @@ bool ZipReader::ExtractAll(const std::wstring& destinationRoot)
     return true;
 }
 
-} // namespace Sally::Zip
+}

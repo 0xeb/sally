@@ -12,4 +12,4 @@ void TrimRenameFileName(std::wstring& name);
 bool RenamePatternContainsInvalidCharacter(const std::wstring& pattern);
 bool FileNameContainsInvalidRenameCharacter(const std::wstring& name);
 
-} // namespace pictview
+}

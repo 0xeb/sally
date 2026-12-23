@@ -19,3 +19,5 @@
 
 #include "versinfo.rh2"
 #include "versinfo.rc2"
+
+#include "stock_icons.rc2" // bundled stock icons (StockIconTable.h)

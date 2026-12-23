@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "SalLock.h"
+
 #include <string>
 
 // macro __DEBUG_WINLIB enables several tests for tricky WinLib errors
@@ -322,13 +324,13 @@ inline int GetCacheIndex(HWND hWnd)
 
 struct CWinLibCS
 {
-    CRITICAL_SECTION cs;
+    CSalLock cs;
 
-    CWinLibCS() { HANDLES(InitializeCriticalSection(&cs)); }
-    ~CWinLibCS() { HANDLES(DeleteCriticalSection(&cs)); }
+    CWinLibCS() {  }
+    ~CWinLibCS() {  }
 
-    void Enter() { HANDLES(EnterCriticalSection(&cs)); }
-    void Leave() { HANDLES(LeaveCriticalSection(&cs)); }
+    void Enter() { cs.Enter(); }
+    void Leave() { cs.Leave(); }
 };
 
 class CWindowsManager : protected TDirectArray<CWindowData>

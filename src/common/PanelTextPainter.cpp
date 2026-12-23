@@ -37,4 +37,4 @@ BOOL DrawPanelTextW(HDC hdc, int x, int y, UINT options, const RECT* rect,
 {
     return GetPanelTextPainter()->DrawWide(hdc, x, y, options, rect, text, count, dx);
 }
-} // namespace sally::ui
+}

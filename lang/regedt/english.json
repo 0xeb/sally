@@ -1,0 +1,989 @@
+{
+  "format": "sally-lang/1",
+  "module": "regedt",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_NOTDWORD": {"id": 176, "text": "Number is too large to be stored as DWORD."},
+    "IDS_PLUGINNAME": {"id": 1000, "text": "Registry Editor"},
+    "IDS_LOWMEM": {"id": 1001, "text": "Insufficient memory."},
+    "IDS_DRIVEMENUTEXT": {"id": 1002, "text": "\tWindows Registry"},
+    "IDS_DEFAULTVALUE": {"id": 1003, "text": "(Default)"},
+    "IDS_TYPE": {"id": 1004, "text": "Type/Date"},
+    "IDS_DATA": {"id": 1005, "text": "Data/Time"},
+    "IDS_SIZE": {"id": 1006, "text": "Size"},
+    "IDS_KEY": {"id": 1007, "text": "KEY"},
+    "IDS_EMPTY": {"id": 1008, "text": "Empty string is not allowed here."},
+    "IDS_ERROR": {"id": 1009, "text": "Error"},
+    "IDS_NEWKEYINROOT": {"id": 1010, "text": "Creating new keys in the registry root is not possible."},
+    "IDS_LONGNAME": {"id": 1011, "text": "Unable to finish operation because of too long path name."},
+    "IDS_NEWKEY": {"id": 1012, "text": "Unable to create new key: "},
+    "IDS_KEYEXISTS": {"id": 1013, "text": "Key already exists."},
+    "IDS_DELVAL": {"id": 1014, "text": "Error Deleting Registry Value"},
+    "IDS_DELKEY": {"id": 1015, "text": "Error Deleting Registry Key"},
+    "IDS_CONFIRNNONEMPTYDELETE": {"id": 1016, "text": "The key \"%s\" is not empty.\nDo you want delete it?"},
+    "IDS_QUESTION": {"id": 1017, "text": "Question"},
+    "IDS_DELKEYINROOT": {"id": 1018, "text": "Deleting keys in the registry root is not possible."},
+    "IDS_MENUNEWKEY": {"id": 1019, "text": "New &Key..."},
+    "IDS_MENUNEWVAL": {"id": 1020, "text": "New &Value..."},
+    "IDS_EDIT": {"id": 1022, "text": "&Edit..."},
+    "IDS_NEWVAL": {"id": 1029, "text": "Unable to create new value: "},
+    "IDS_REPLACEVAL": {"id": 1030, "text": "Value \"%s\" already exists.\nDo you want to replace it?"},
+    "IDS_INVALIDHEXVALUE": {"id": 1031, "text": "Invalid hexadecimal value."},
+    "IDS_INVALIDDECVALUE": {"id": 1032, "text": "Invalid decimal value."},
+    "IDS_REGEDTERR": {"id": 1033, "text": "Registry Editor - Error"},
+    "IDS_QUERYVAL": {"id": 1034, "text": "Unable to query value: "},
+    "IDS_SETVAL": {"id": 1035, "text": "Unable to set value: "},
+    "IDS_BADPATH": {"id": 1036, "text": "Invalid Path Name. "},
+    "IDS_OPENKEY": {"id": 1037, "text": "Unable to open registry key \"%ls\". "},
+    "IDS_ENUMKEY": {"id": 1040, "text": "One or more subkeys or values could not be listed - %s\nContinue listing?"},
+    "IDS_EXPORT": {"id": 1041, "text": "&Export..."},
+    "IDS_SEARCH": {"id": 1042, "text": "&Search..."},
+    "IDS_QUICKRENAMEKEY": {"id": 1043, "text": "Rename key \"%s\" to"},
+    "IDS_QUICKRENAMEVAL": {"id": 1044, "text": "Rename value \"%s\" to"},
+    "IDS_QUICKRENAME": {"id": 1045, "text": "Quick Rename"},
+    "IDS_COPY": {"id": 1046, "text": "Copy"},
+    "IDS_MOVE": {"id": 1048, "text": "Move"},
+    "IDS_SAMETARGET": {
+      "id": 1050,
+      "text": "This operation has no sense. All selected files and directories have the same target name (they would ovewrite one another)."
+    },
+    "IDS_OPENKEY2": {"id": 1051, "text": "Unable to open registry key \"%ls\\%ls\". "},
+    "IDS_ACCESS": {"id": 1052, "text": "Unable to access registry key \"%ls\\%ls\". "},
+    "IDS_CANTCOPYTOITSELF": {"id": 1053, "text": "Can't copy key or value to itself."},
+    "IDS_CREATE": {"id": 1054, "text": "Unable to create a registry key. "},
+    "IDS_OPEN": {"id": 1055, "text": "Unable to open a registry key. "},
+    "IDS_ACCESS2": {"id": 1056, "text": "Unable to access a registry key. "},
+    "IDS_DELETE": {"id": 1057, "text": "Unable to delete a registry key. "},
+    "IDS_COPYKEY": {"id": 1058, "text": "Error Copying Registry Key"},
+    "IDS_MOVEKEY": {"id": 1059, "text": "Error Moving Registry Key"},
+    "IDS_SETVAL2": {"id": 1060, "text": "Unable to set a registry key value. "},
+    "IDS_REMOVESOURCE": {"id": 1061, "text": "Unable to remove the original registry key. "},
+    "IDS_COPYVALUE": {"id": 1062, "text": "Error Copying Registry Key Value"},
+    "IDS_MOVEVALUE": {"id": 1063, "text": "Error Moving Registry Key Value"},
+    "IDS_REMOVESOURCE2": {"id": 1064, "text": "Unable to remove value from the source key. "},
+    "IDS_CANTCOPYTOITSELF2": {"id": 1065, "text": "Name:\t%ls\n\nError:\tCan't copy a key to itself."},
+    "IDS_CANTMOVETOITSELF": {"id": 1066, "text": "Can't move key or value to itself."},
+    "IDS_CANTMOVETOITSELF2": {"id": 1067, "text": "Name:\t%ls\n\nError:\tCan't move a key to itself."},
+    "IDS_COPYCLASSNAME": {"id": 1068, "text": "Class name of the key cannot be copied to the target key.\nDo you wish to continue?"},
+    "IDS_WARNING": {"id": 1069, "text": "Warning"},
+    "IDS_CANNOTRENAME": {"id": 1070, "text": "Cannot rename key. Specified key name is already used."},
+    "IDS_RENAMEKEY": {"id": 1071, "text": "Error Renaming Registry Key"},
+    "IDS_RENAMEVAL": {"id": 1073, "text": "Error Renaming Registry Key"},
+    "IDS_SAMECASEKEY": {"id": 1074, "text": "Cannot rename key. Original and new name differs only in letter case."},
+    "IDS_SAMECASEVAL": {"id": 1075, "text": "Cannot rename value. Original and new name differs only in letter case."},
+    "IDS_SYNTAX": {"id": 1076, "text": "The key name syntax is incorrect."},
+    "IDS_CREATETARGET": {"id": 1077, "text": "Target key \"%ls\\%ls\" doesn't exist. Do you want to create it?"},
+    "IDS_COPYORMOVE1": {"id": 1078, "text": "%s value \"%s\" to"},
+    "IDS_COPYORMOVE2": {"id": 1079, "text": "%s key \"%s\" to"},
+    "IDS_COPYORMOVE3": {"id": 1080, "text": "{!}%s %d values{} to"},
+    "IDS_COPYORMOVE4": {"id": 1081, "text": "{!}%s %d keys{} to"},
+    "IDS_COPYORMOVE5": {"id": 1082, "text": "{!}%s %d value{|1|s} and %d key{|1|s} to"},
+    "IDS_MOVERENAME": {"id": 1083, "text": "Move/Rename"},
+    "IDS_COPYPROGRESS": {"id": 1084, "text": "Copying registry entries, please wait (press ESC to cancel)..."},
+    "IDS_MOVEPROGRESS": {"id": 1085, "text": "Moving registry entries, please wait (press ESC to cancel)..."},
+    "IDS_DELETEPROGRESS": {"id": 1086, "text": "Delete registry entries, please wait (press ESC to cancel)..."},
+    "IDS_CANCEL": {"id": 1087, "text": "Do you want to cancel this operation?"},
+    "IDS_COPYTOTROOT": {"id": 1088, "text": "Copying keys to the registry root is not possible."},
+    "IDS_STOP": {"id": 1089, "text": "Sto&p"},
+    "IDS_START": {"id": 1090, "text": "&Find Now"},
+    "IDS_FOUNDITEMS1": {"id": 1091, "text": "Found &Items:"},
+    "IDS_FOUNDITEMS2": {"id": 1092, "text": "Found &Items (%d):"},
+    "IDS_NOFILESFOUND": {"id": 1093, "text": "No Files Found"},
+    "IDS_STOPPED": {"id": 1094, "text": "Search Stopped"},
+    "IDS_NAME_COLUMN": {"id": 1095, "text": "Name"},
+    "IDS_TYPE_COLUMN": {"id": 1096, "text": "Type"},
+    "IDS_DATA_COLUMN": {"id": 1097, "text": "Data"},
+    "IDS_PATH_COLUMN": {"id": 1098, "text": "Path"},
+    "IDS_SIZE_COLUMN": {"id": 1099, "text": "Size"},
+    "IDS_DATE_COLUMN": {"id": 1100, "text": "Date"},
+    "IDS_TIME_COLUMN": {"id": 1101, "text": "Time"},
+    "IDS_FIND": {"id": 1102, "text": "&Search in Windows Registry..."},
+    "IDS_DESCRIPTION": {"id": 1103, "text": "Browse, view, and modify Windows Registry."},
+    "IDS_ABOUT": {"id": 1105, "text": "About Plugin"},
+    "IDS_SEARCHERROR": {"id": 1107, "text": "Error Searching Windows Registry"},
+    "IDS_BADHEXSTRING": {"id": 1108, "text": "String is not valid hexadecimal pattern."},
+    "IDS_REGEXPERR": {"id": 1109, "text": "Regular expresion class error: %s"},
+    "IDS_SEARCHING": {"id": 1110, "text": "Searching: %s\\"},
+    "IDS_SUBSTRINGHELP": {
+      "id": 1111,
+      "text": "Enter string, decimal number or hexadecimal number prefiixed by 0x. Empty string matches all entries."
+    },
+    "IDS_HEXHELP": {
+      "id": 1112,
+      "text": "Enter hexadecimal pattern in format: 1a 2b \"foo\" 3c. Use \" for unicode and ' for ASCII strings patterns."
+    },
+    "IDS_REGEXPHELP": {"id": 1113, "text": "Enter regular expression. For details on regular expressions see Sally documentation."},
+    "IDS_LONGDATA": {"id": 1114, "text": "Unable to finish operation because of too long data."},
+    "IDS_BADTIMEFORMAT": {
+      "id": 1115,
+      "text": "Invalid date/time format. Please enter date in format dd.mm.yyyy or date and time in format hh:mm:ss dd.mm.yyyy."
+    },
+    "IDS_CREATETEMP": {"id": 1116, "text": "Unable to create a temporary file. "},
+    "IDS_WRITETEMP": {"id": 1117, "text": "Unable to write to the temporary file. "},
+    "IDS_RAWEDIT": {"id": 1118, "text": "Ra&w Edit..."},
+    "IDS_EXP_FULLNAME": {"id": 1119, "text": "Full Name"},
+    "IDS_EXP_DRIVE": {"id": 1120, "text": "Drive"},
+    "IDS_EXP_PATH": {"id": 1121, "text": "Path"},
+    "IDS_EXP_NAME": {"id": 1122, "text": "Name"},
+    "IDS_EXP_NAMEPART": {"id": 1123, "text": "Name Part"},
+    "IDS_EXP_EXTPART": {"id": 1124, "text": "Extension Part"},
+    "IDS_EXP_FULLPATH": {"id": 1125, "text": "Full Path"},
+    "IDS_EXP_WINDIR": {"id": 1126, "text": "Windows Directory"},
+    "IDS_EXP_SYSDIR": {"id": 1127, "text": "System Directory"},
+    "IDS_EXP_DOSFULLNAME": {"id": 1128, "text": "DOS Full Name"},
+    "IDS_EXP_DOSDRIVE": {"id": 1129, "text": "DOS Drive"},
+    "IDS_EXP_DOSPATH": {"id": 1130, "text": "DOS Path"},
+    "IDS_EXP_DOSNAME": {"id": 1131, "text": "DOS Name"},
+    "IDS_EXP_DOSNAMEPART": {"id": 1132, "text": "DOS Name Part"},
+    "IDS_EXP_DOSEXTPART": {"id": 1133, "text": "DOS Extension Part"},
+    "IDS_EXP_DOSFULLPATH": {"id": 1134, "text": "DOS Full Path"},
+    "IDS_EXP_DOSWINDIR": {"id": 1135, "text": "DOS Windows Directory"},
+    "IDS_EXP_DOSSYSDIR": {"id": 1136, "text": "DOS System Directory"},
+    "IDS_EXP_ENVVAR": {"id": 1137, "text": "Environment Variable"},
+    "IDS_EXEFILES": {"id": 1138, "text": "Executables (*.exe, *.pif, *.com)\t*.exe;*.pif;*.com\tAll Files (*.*)\t*.*\t\t"},
+    "IDS_OPENTEMP": {"id": 1139, "text": "Unable to open the temporary file. "},
+    "IDS_READTEMP": {"id": 1140, "text": "Unable to read from the temporary file. "},
+    "IDS_SIZEOFTEMP": {"id": 1141, "text": "Unable to get size of the temporary file. "},
+    "IDS_PROCESS": {
+      "id": 1142,
+      "text": "Unable to start external editor. Check the Registry Editor configuration for external editor settings.\n"
+    },
+    "IDS_REGFILES": {"id": 1143, "text": "Registration Files (*.reg)\t*.reg\tAll Files (*.*)\t*.*\t\t"},
+    "IDS_FILENAMEISDIR": {"id": 1144, "text": "Target file name is already used for a directory."},
+    "IDS_OVERWRITE": {"id": 1145, "text": "Target file already exist. Do you wish to replace existing file?"},
+    "IDS_OVERWRITETITLE": {"id": 1146, "text": "Confirm File Overwrite"},
+    "IDS_REPLACEERROR": {"id": 1147, "text": "Cannot replace existing file."},
+    "IDS_PROCESS2": {"id": 1148, "text": "Unable to start %s."},
+    "IDS_BADEXPORT": {"id": 1149, "text": "There was an error while exporting registry data."},
+    "IDS_EXPORTING": {"id": 1150, "text": "Exporting registry data, please wait..."},
+    "IDS_SELECTED1": {"id": 1151, "text": "{!}%d selected value{|1|s}"},
+    "IDS_SELECTED2": {"id": 1152, "text": "{!}%d selected key{|1|s}"},
+    "IDS_SELECTED3": {"id": 1153, "text": "{!}%d selected value{|1|s} and %d selected key{|1|s}"},
+    "IDS_SELECTEDSIZE": {"id": 1154, "text": "{!}<%d> byte{s|0||1|s} in "},
+    "IDS_CANNOTRENAMEDEFVAL": {"id": 1158, "text": "Cannot rename default value. Value is not defined."},
+    "IDS_COPYNAME": {"id": 1159, "text": "Copy Name as Text"},
+    "IDS_COPYFULLNAME": {"id": 1160, "text": "Copy Full Name as Text"},
+    "IDS_COPYPATH": {"id": 1161, "text": "Copy Full Path as Text"},
+    "IDS_BUSY": {"id": 1162, "text": "Sally is busy. The requested command cannot be accomplished, please try it again later."},
+    "IDS_NOTREGEDTPATH": {"id": 1163, "text": "Paths to other file systems are not supported here."},
+    "IDS_EXP_BROWSE": {"id": 1164, "text": "Browse..."},
+    "IDS_EXP_SALDIR": {"id": 1165, "text": "Sally Directory"},
+    "4000": {"id": 4000, "text": "Launch Editor"},
+    "4001": {"id": 4001, "text": "Focus in main window"},
+    "4002": {"id": 4002, "text": "Command: Browse..."},
+    "4003": {"id": 4003, "text": "Command: Windows Directory"},
+    "4004": {"id": 4004, "text": "Command: System Directory"},
+    "4005": {"id": 4005, "text": "Command: Sally Directory"},
+    "4006": {"id": 4006, "text": "Command: Environment Variable"},
+    "4007": {"id": 4007, "text": "Arguments: Full Name"},
+    "4008": {"id": 4008, "text": "Arguments: Drive"},
+    "4009": {"id": 4009, "text": "Arguments: Path"},
+    "4010": {"id": 4010, "text": "Arguments: Name"},
+    "4011": {"id": 4011, "text": "Arguments: Name Part"},
+    "4012": {"id": 4012, "text": "Arguments: Extension Part"},
+    "4013": {"id": 4013, "text": "Arguments: Full Path"},
+    "4014": {"id": 4014, "text": "Arguments: Windows Directory"},
+    "4015": {"id": 4015, "text": "Arguments: System Directory"},
+    "4016": {"id": 4016, "text": "Arguments: DOS Full Name"},
+    "4017": {"id": 4017, "text": "Arguments: DOS Drive"},
+    "4018": {"id": 4018, "text": "Arguments: DOS Path"},
+    "4019": {"id": 4019, "text": "Arguments: DOS Name"},
+    "4020": {"id": 4020, "text": "Arguments: DOS Name Part"},
+    "4021": {"id": 4021, "text": "Arguments: DOS Extension Part"},
+    "4022": {"id": 4022, "text": "Arguments: DOS Full Path"},
+    "4023": {"id": 4023, "text": "Arguments: DOS Windows Directory"},
+    "4024": {"id": 4024, "text": "Arguments: DOS System Directory"},
+    "4025": {"id": 4025, "text": "Arguments: Environment Variable"},
+    "4026": {"id": 4026, "text": "Initial Directory: Drive"},
+    "4027": {"id": 4027, "text": "Initial Directory: Path"},
+    "4028": {"id": 4028, "text": "Initial Directory: Full Path"},
+    "4029": {"id": 4029, "text": "Initial Directory: Windows Directory"},
+    "4030": {"id": 4030, "text": "Initial Directory: System Directory"},
+    "4031": {"id": 4031, "text": "Initial Directory: Environment Variable"},
+    "4090": {"id": 4090, "text": "Command palette"}
+  },
+  "dialogs": {
+    "IDD_CREATEKEY": {
+      "id": 100,
+      "rect": [10, 24, 227, 75],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Create Key",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDS_TEXT",
+          "id": 102,
+          "class": "Static",
+          "text": "&Key Name:",
+          "rect": [10, 10, 208, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 20, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_DIRECT",
+          "id": 103,
+          "class": "Button",
+          "text": "&Send path directly to plugin",
+          "rect": [10, 34, 189, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 53, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_NEWVALUE": {
+      "id": 110,
+      "rect": [14, 22, 227, 109],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "New Value",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 700,
+          "class": "Static",
+          "text": "&Value Name:",
+          "rect": [10, 10, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 20, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_DIRECT",
+          "id": 103,
+          "class": "Button",
+          "text": "&Send path directly to plugin",
+          "rect": [10, 34, 189, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 701,
+          "class": "Static",
+          "text": "Value &Type:",
+          "rect": [10, 53, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TYPE",
+          "id": 111,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [10, 63, 208, 115],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 87, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 87, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_EDITVAL": {
+      "id": 120,
+      "rect": [14, 22, 227, 134],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Edit Value",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDE_DATA",
+          "id": 121,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 79, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDS_BASE",
+          "id": 124,
+          "class": "Static",
+          "text": "Base:",
+          "rect": [124, 69, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDR_HEX",
+          "id": 122,
+          "class": "Button",
+          "text": "&Hexadecimal",
+          "rect": [124, 78, 81, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDR_DEC",
+          "id": 123,
+          "class": "Button",
+          "text": "De&cimal",
+          "rect": [124, 90, 73, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTORADIOBUTTON"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 112, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 112, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_1",
+          "id": 700,
+          "class": "Static",
+          "text": "Value Name:",
+          "rect": [10, 10, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 20, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 701,
+          "class": "Static",
+          "text": "Value &Type:",
+          "rect": [10, 39, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TYPE",
+          "id": 111,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [10, 49, 208, 115],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 702,
+          "class": "Static",
+          "text": "Value &Data:",
+          "rect": [10, 69, 60, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        }
+      ]
+    },
+    "IDD_COPY": {
+      "id": 130,
+      "rect": [10, 24, 227, 76],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDS_TEXT",
+          "id": 102,
+          "class": "Static",
+          "text": "",
+          "rect": [10, 10, 208, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [10, 20, 208, 106],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDC_DIRECT",
+          "id": 103,
+          "class": "Button",
+          "text": "&Send path directly to plugin",
+          "rect": [10, 35, 189, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 54, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 54, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_SEARCH": {
+      "id": 135,
+      "rect": [9, 20, 333, 240],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CLIPCHILDREN", "WS_CAPTION", "WS_SYSMENU", "WS_THICKFRAME", "WS_MINIMIZEBOX", "WS_MAXIMIZEBOX", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Windows Registry Search",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 700,
+          "class": "Static",
+          "text": "&Search for:",
+          "rect": [6, 10, 41, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PATTERN",
+          "id": 136,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [61, 8, 202, 132],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "&Find Now",
+          "rect": [268, 7, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 701,
+          "class": "Static",
+          "text": "&Look in:",
+          "rect": [6, 27, 41, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_LOOKIN",
+          "id": 137,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [61, 25, 202, 132],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWN"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "&Help",
+          "rect": [268, 24, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_OPTIONS",
+          "id": 139,
+          "class": "Button",
+          "text": "Show &Options",
+          "rect": [258, 42, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_SUBDIRS",
+          "id": 140,
+          "class": "Button",
+          "text": "Include su&bkeys",
+          "rect": [61, 42, 86, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDS_LOOKAT",
+          "id": 141,
+          "class": "Static",
+          "text": "Look at:",
+          "rect": [6, 60, 41, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_KEYS",
+          "id": 142,
+          "class": "Button",
+          "text": "&Keys",
+          "rect": [61, 58, 55, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_VALUES",
+          "id": 145,
+          "class": "Button",
+          "text": "&Values",
+          "rect": [139, 58, 55, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_DATA",
+          "id": 146,
+          "class": "Button",
+          "text": "&Data",
+          "rect": [217, 58, 55, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDS_OPTIONS",
+          "id": 154,
+          "class": "Static",
+          "text": "Options:",
+          "rect": [6, 76, 41, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_HEX",
+          "id": 147,
+          "class": "Button",
+          "text": "HE&X-mode",
+          "rect": [61, 74, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CASE",
+          "id": 143,
+          "class": "Button",
+          "text": "Case sensi&tive",
+          "rect": [139, 74, 84, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_WHOLEWORDS",
+          "id": 144,
+          "class": "Button",
+          "text": "&Whole words",
+          "rect": [61, 87, 60, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_REGEXP",
+          "id": 150,
+          "class": "Button",
+          "text": "Re&gular expression",
+          "rect": [139, 87, 75, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDS_NEWER",
+          "id": 155,
+          "class": "Static",
+          "text": "&Newer or equal to:",
+          "rect": [61, 105, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_MINTIME",
+          "id": 152,
+          "class": "Edit",
+          "text": "",
+          "rect": [139, 103, 80, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDS_FORMAT1",
+          "id": 157,
+          "class": "Static",
+          "text": "hh:mm:ss dd.mm.yyyy",
+          "rect": [225, 105, 81, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDS_OLDER",
+          "id": 156,
+          "class": "Static",
+          "text": "Olde&r or equal to:",
+          "rect": [61, 121, 76, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_MAXTIME",
+          "id": 153,
+          "class": "Edit",
+          "text": "",
+          "rect": [139, 119, 80, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDS_FORMAT2",
+          "id": 158,
+          "class": "Static",
+          "text": "hh:mm:ss dd.mm.yyyy",
+          "rect": [225, 121, 81, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_FOUND_FILES",
+          "id": 148,
+          "class": "Static",
+          "text": "Found &Items:",
+          "rect": [6, 132, 109, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_RESULTS",
+          "id": 149,
+          "class": "SysListView32",
+          "text": "",
+          "rect": [6, 142, 309, 57],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPCHILDREN", "WS_BORDER", "WS_TABSTOP", "LVS_OWNERDATA", "LVS_SINGLESEL", "LVS_REPORT"]
+        }
+      ]
+    },
+    "IDD_RAWEDITVAL": {
+      "id": 165,
+      "rect": [14, 22, 227, 145],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Raw Edit Value",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 700,
+          "class": "Static",
+          "text": "Value Name:",
+          "rect": [10, 10, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 20, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_READONLY", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 701,
+          "class": "Static",
+          "text": "Value &Type:",
+          "rect": [10, 39, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_TYPE",
+          "id": 111,
+          "class": "ComboBox",
+          "text": "",
+          "rect": [10, 49, 208, 115],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_VSCROLL", "WS_TABSTOP", "CBS_AUTOHSCROLL", "CBS_DROPDOWNLIST"]
+        },
+        {
+          "name": "IDB_EDIT",
+          "id": 167,
+          "class": "Button",
+          "text": "&Launch Editor",
+          "rect": [10, 69, 75, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDS_MESSAGE",
+          "id": 166,
+          "class": "Static",
+          "text": "When you have finished editing and saved your changes in the external editor, press OK to save the changes to the registry or choose Cancel to quit without saving.",
+          "rect": [10, 89, 206, 24],
+          "style": ["WS_CHILD", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 123, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 123, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_CONFIG": {
+      "id": 166,
+      "rect": [86, 38, 280, 102],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Registry Editor Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 700,
+          "class": "Static",
+          "text": "External editor setting. External editor is used for raw editing registry values.",
+          "rect": [10, 10, 260, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 701,
+          "class": "Static",
+          "text": "&Command:",
+          "rect": [20, 27, 55, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_COMMAND",
+          "id": 172,
+          "class": "Edit",
+          "text": "",
+          "rect": [77, 25, 176, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDB_BROWSE",
+          "id": 171,
+          "class": "Button",
+          "text": "",
+          "rect": [257, 25, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_3",
+          "id": 702,
+          "class": "Static",
+          "text": "&Arguments:",
+          "rect": [20, 43, 55, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_ARGUMENTS",
+          "id": 170,
+          "class": "Edit",
+          "text": "",
+          "rect": [77, 41, 176, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDB_ARGHELP",
+          "id": 169,
+          "class": "Button",
+          "text": "",
+          "rect": [257, 41, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_4",
+          "id": 703,
+          "class": "Static",
+          "text": "&Initial Directory:",
+          "rect": [20, 59, 55, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_INITDIR",
+          "id": 167,
+          "class": "Edit",
+          "text": "",
+          "rect": [77, 57, 176, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDB_INITDIRHELP",
+          "id": 168,
+          "class": "Button",
+          "text": "",
+          "rect": [257, 57, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_STATIC_5",
+          "id": 704,
+          "class": "Static",
+          "text": "",
+          "rect": [10, 79, 260, 1],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_ETCHEDHORZ"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [166, 84, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [220, 84, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_RENAME": {
+      "id": 175,
+      "rect": [10, 24, 227, 65],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDS_TEXT",
+          "id": 102,
+          "class": "Static",
+          "text": "",
+          "rect": [10, 10, 208, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_NOPREFIX", "SS_LEFTNOWORDWRAP"],
+          "classAtom": false
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 20, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 43, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 43, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_EXPORT": {
+      "id": 177,
+      "rect": [14, 22, 227, 94],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Export",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 700,
+          "class": "Static",
+          "text": "&Export path:",
+          "rect": [10, 10, 83, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_NAME",
+          "id": 101,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 20, 208, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDC_STATIC_2",
+          "id": 701,
+          "class": "Static",
+          "text": "&To file:",
+          "rect": [10, 39, 56, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDE_FILE",
+          "id": 102,
+          "class": "Edit",
+          "text": "",
+          "rect": [10, 49, 191, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_BORDER", "WS_TABSTOP", "ES_AUTOHSCROLL", "ES_LEFT"]
+        },
+        {
+          "name": "IDB_BROWSE",
+          "id": 171,
+          "class": "Button",
+          "text": "...",
+          "rect": [205, 49, 13, 12],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [58, 72, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [118, 72, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "TreeMap.PathSeparator.h"
 #include "TreeMap.FileData.CZFile.h"
 #include "TreeMap.FileData.CZDirectory.h"
 
@@ -11,8 +12,8 @@ size_t CZFile::GetFullName(std::wstring& path)
     path.clear();
     if (this->_parent)
         this->_parent->GetFullName(path);
-    if (!path.empty() && path.back() != L'\\')
-        path.push_back(L'\\');
+    if (!path.empty() && path.back() != DISKMAP_PATH_SEPARATOR)
+        path.push_back(DISKMAP_PATH_SEPARATOR);
     path.append(this->_name, this->_namelen);
     return path.size();
 }
@@ -25,8 +26,8 @@ size_t CZFile::GetRelativeName(CZDirectory* root, std::wstring& path)
 
     if (this->_parent)
         this->_parent->GetRelativeName(root, path);
-    if (!path.empty() && path.back() != L'\\')
-        path.push_back(L'\\');
+    if (!path.empty() && path.back() != DISKMAP_PATH_SEPARATOR)
+        path.push_back(DISKMAP_PATH_SEPARATOR);
     path.append(this->_name, this->_namelen);
     return path.size();
 }

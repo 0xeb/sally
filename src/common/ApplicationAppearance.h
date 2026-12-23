@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "IRegistry.h"
@@ -32,4 +33,4 @@ UINT RequestMessage();
 void Send(HWND sender, HWND receiver, const Snapshot& snapshot);
 void Broadcast(HWND sender, const Snapshot& snapshot);
 void Request(HWND receiver, HWND owner = nullptr);
-} // namespace Sally::Appearance
+}

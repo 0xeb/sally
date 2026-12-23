@@ -82,7 +82,7 @@ namespace sally::configuration
             if (output.Extended)
             {
                 if (!reader.Skip(8))
-                    return false; // help ID and extended style
+                    return false;
                 positions.Style = reader.At;
                 if (!reader.Dword(output.Style))
                     return false;
@@ -91,7 +91,7 @@ namespace sally::configuration
             {
                 output.Style = first | (static_cast<std::uint32_t>(second) << 16);
                 if (!reader.Skip(4))
-                    return false; // extended style
+                    return false;
             }
             if (!reader.Word(count) || !reader.Skip(4) || !reader.Word(width) || !reader.Word(height))
                 return false;
@@ -117,7 +117,6 @@ namespace sally::configuration
                 if (!reader.Text(output.Font.Face, ignored) || ignored != 0)
                     return false;
             }
-            // There need not be trailing alignment bytes in a zero-control resource.
             positions.Controls = reader.At;
             if (count != 0)
             {
@@ -149,8 +148,6 @@ namespace sally::configuration
                 std::uint16_t extra;
                 if (!reader.Word(extra))
                     return false;
-                // The standard template's size includes its own WORD; the extended
-                // template's extraCount counts only following creation-data bytes.
                 if (extra != 0)
                 {
                     if (!output.Extended && extra < 2)
@@ -168,7 +165,7 @@ namespace sally::configuration
             bytes.push_back(static_cast<std::uint8_t>(value));
             bytes.push_back(static_cast<std::uint8_t>(value >> 8));
         }
-    } // namespace
+    }
 
     bool ReadDialogTemplate(const void* bytes, std::size_t size, DialogTemplate& output)
     {
@@ -217,4 +214,4 @@ namespace sally::configuration
         output = std::move(replacement);
         return true;
     }
-} // namespace sally::configuration
+}

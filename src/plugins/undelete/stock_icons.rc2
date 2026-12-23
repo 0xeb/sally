@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: 2026 Elias Bachaalany
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated; do not edit.
+29000 ICON "../../res/drive-removable.ico" // removable drive
+29001 ICON "../../res/drive-cdrom.ico" // CD-ROM drive
+29002 ICON "../../res/drive-network-disconnected.ico" // disconnected network drive
+29003 ICON "../../res/drive-fixed.ico" // fixed drive
+29004 ICON "../../res/drive-network.ico" // network drive
+29005 ICON "../../res/drive-ramdisk.ico" // RAM disk
+29006 ICON "../../res/drive-system.ico" // system drive
+29007 ICON "../../res/recycle-bin-empty.ico" // empty recycle bin

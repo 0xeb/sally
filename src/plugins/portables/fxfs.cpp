@@ -781,7 +781,7 @@ namespace Fx
     void WINAPI CFxPluginFSInterface::ShowChangePathError(PCWSTR path, PCWSTR error)
     {
         CFxString title, message;
-        title.LoadString(IDS_FX_CHANGEPATHERRORTITLE);
+        FxLoadString(title, IDS_FX_CHANGEPATHERRORTITLE);
         CFxString fullPath;
         const std::wstring fsName =
             SPLGetPluginFSNameOwned(SalamanderGeneral, 0);

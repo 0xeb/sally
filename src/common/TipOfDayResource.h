@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "ModuleRelativePath.h"
+#include "IPathService.h"
 
 #include <windows.h>
 #include <functional>
@@ -24,42 +26,14 @@ inline bool BuildModuleRelativePathFromModulePathW(const wchar_t* modulePath,
 
 inline bool BuildModuleRelativePathW(HINSTANCE module, const wchar_t* relativePath, std::wstring& result)
 {
-    DWORD capacity = 256;
-    for (;;)
+    std::wstring modulePath;
+    const PathResult named = gPathService->GetModuleFileName(module, modulePath);
+    if (!named.success)
     {
-        try
-        {
-            std::wstring modulePath(capacity, L'\0');
-            SetLastError(ERROR_SUCCESS);
-            const DWORD length = GetModuleFileNameW(module, modulePath.data(), capacity);
-            if (length == 0)
-                return false;
-            const DWORD error = GetLastError();
-            const bool truncated = length >= capacity ||
-                                   (length == capacity - 1 && error == ERROR_INSUFFICIENT_BUFFER);
-            if (!truncated)
-            {
-                modulePath.resize(length);
-                return BuildModuleRelativePathFromModulePathW(modulePath.c_str(), relativePath, result);
-            }
-        }
-        catch (const std::bad_alloc&)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return false;
-        }
-        catch (const std::length_error&)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return false;
-        }
-        if (capacity > (std::numeric_limits<DWORD>::max)() / 2)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return false;
-        }
-        capacity *= 2;
+        SetLastError(named.errorCode);
+        return false;
     }
+    return BuildModuleRelativePathFromModulePathW(modulePath.c_str(), relativePath, result);
 }
 
 using TipsFileOpener = std::function<HANDLE(const wchar_t*)>;
@@ -80,4 +54,4 @@ inline HANDLE OpenTipsFileForReadW(HINSTANCE module, std::wstring& fileName,
     }
     return OpenTipsFileForReadAtPathW(fileName.c_str(), openFile);
 }
-} // namespace sally::tip_of_day
+}

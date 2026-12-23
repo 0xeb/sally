@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <cstdint>
 #include <string_view>
@@ -26,4 +27,4 @@ namespace sally::split
     uint64_t LastPartForSize(uint64_t total, uint64_t partBytes);
     bool ParsePartBytes(double number, uint32_t multiplier, uint64_t& bytes);
     bool ParsePartCount(std::wstring_view text, uint64_t total, unsigned& count, bool& clamped);
-} // namespace sally::split
+}

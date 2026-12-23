@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "ApplicationAppearance.h"
 #include "DialogFont.h"
 #include "LegacyConfigTextEncoding.h"
@@ -10,8 +11,6 @@ namespace Sally::Appearance
 {
 namespace
 {
-// Private versioned Windows-only payload: DWORD metadata, Windows LOGFONTW,
-// followed by owned UTF-16 strings. No pointers or native-size values on wire.
 struct Wire
 {
     DWORD Version, Icon, Dpi, Custom, ProfileChars, InstallChars;
@@ -31,7 +30,7 @@ bool Same(const std::wstring& a, const std::wstring& b)
            CompareStringOrdinal(a.data(), static_cast<int>(a.size()), b.data(),
                                 static_cast<int>(b.size()), TRUE) == CSTR_EQUAL;
 }
-} // namespace
+}
 
 int ValidIcon(int index) { return index >= 0 && index < IconCount ? index : 0; }
 unsigned SystemDpi()
@@ -90,7 +89,6 @@ LOGFONTW FontForDpi(const Snapshot& snapshot, unsigned dpi)
     if (snapshot.CustomFont && ValidFont(snapshot.Font))
     {
         font = snapshot.Font;
-        // Persisted heights already use system-DPI pixels, as in CreatePanelFont.
         if (snapshot.SourceDpi && dpi && snapshot.SourceDpi != dpi)
             font.lfHeight = MulDiv(font.lfHeight, dpi, snapshot.SourceDpi);
         return font;
@@ -164,7 +162,7 @@ void Broadcast(HWND sender, const Snapshot& snapshot)
     struct Context { HWND Sender; const Snapshot* Value; } context{sender, &snapshot};
     EnumWindows([](HWND window, LPARAM data) -> BOOL
     {
-        wchar_t name[128] = {}; // Win32 class identifiers, not semantic paths.
+        wchar_t name[128] = {};
         GetClassNameW(window, name, _countof(name));
         if (wcsncmp(name, L"SallyUpdateWindow", 17) == 0)
         {
@@ -181,4 +179,4 @@ void Request(HWND receiver, HWND owner)
     SendMessageTimeoutW(owner, RequestMessage(), reinterpret_cast<WPARAM>(receiver), 0,
                         SMTO_ABORTIFHUNG, 500, &result);
 }
-} // namespace Sally::Appearance
+}

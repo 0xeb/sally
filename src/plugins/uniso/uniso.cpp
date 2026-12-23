@@ -13,7 +13,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "unicode/helpers.h"
 
 // ****************************************************************************
@@ -820,7 +820,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         _wfopen_s(&outStream, tempFileName.c_str(), L"w");
         if (outStream == NULL)
         {
-            DeleteFileW(tempFileName.c_str());
+            gFileSystem->DeleteFile(tempFileName.c_str());
             SetCursor(hOldCur);
             SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LangStr(IDS_ERR_TMP).c_str(),
                                              LangStr(IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
@@ -832,7 +832,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
         delete image;
         if (!dumpSucceeded || closeResult != 0)
         {
-            DeleteFileW(tempFileName.c_str());
+            gFileSystem->DeleteFile(tempFileName.c_str());
             SetCursor(hOldCur);
             SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LangStr(IDS_ERR_TMP).c_str(),
                                              LangStr(IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);
@@ -857,7 +857,7 @@ BOOL CPluginInterfaceForViewer::ViewFile(const wchar_t* name, int left, int top,
     else
     {
         if (!tempFileName.empty())
-            DeleteFileW(tempFileName.c_str());
+            gFileSystem->DeleteFile(tempFileName.c_str());
         SetCursor(hOldCur);
         SalamanderGeneral->SalMessageBox(SalamanderGeneral->GetMsgBoxParent(), LangStr(IDS_ERR_TMP).c_str(),
                                          LangStr(IDS_PLUGINNAME).c_str(), MB_OK | MB_ICONEXCLAMATION);

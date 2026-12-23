@@ -28,7 +28,7 @@ struct SGZipHeader
     unsigned short Magic;
     unsigned char Method;
     unsigned char Flags;
-    unsigned long MTime;
+    uint32_t MTime; // 4 bytes on disk (unsigned long is 8 on LP64 POSIX)
     unsigned char XFlags;
     unsigned char OS;
 };
@@ -52,6 +52,7 @@ struct SGzipExtraHeader
 };
 // alignment may once again be arbitrary after this point
 #pragma pack(pop)
+static_assert(sizeof(SGZipHeader) == 10, "the gzip member header's on-disk size");
 
 // forward declaration
 struct SHufTable;

@@ -1,0 +1,54 @@
+{
+  "format": "sally-lang/1",
+  "module": "peviewer",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\peviewer.atp",
+    "textVersion": "3.0",
+    "version": "3,0,0,180"
+  },
+  "strings": {
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_PLUGIN_NAME": {"text": "Portable Executable Viewer", "translated": true},
+    "IDS_ERR_OPEN_FILE": {"text": "无法打开文件 %s.", "translated": true},
+    "IDS_ERR_TMP": {"text": "创建临时文件失败。", "translated": true},
+    "IDS_EXCEPTION": {
+      "text": "发生异常。\n\n查看的文件: %s\n\n如果你认为那个被查看的文件没有损坏，请在 https://github.com/0xeb/sally/issues 提交问题并附上这个文件。\n我们将重现并修复这个查看器缺陷。感谢您的合作！",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "显示可移植的可执行文件，例如EXE，DLL等信息。", "translated": true},
+    "IDS_HIDDEN_SECTIONS": {
+      "text": "在插件配置中没有找到选中的 Portable Executable 部分。\n 在 Sally 主窗口中使用菜单 选项> 插件配置 > Portable Executable Viewer \n来设置可见部分。",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "命令面板", "translated": true},
+    "IDS_ACTION_ADD": {"text": "添加(&A)", "translated": true},
+    "IDS_ACTION_REMOVE": {"text": "移除(&R)", "translated": true},
+    "IDS_ACTION_UP": {"text": "上移(&U)", "translated": true},
+    "IDS_ACTION_DOWN": {"text": "下移(&D)", "translated": true},
+    "IDS_ACTION_RESET": {"text": "重置(&e)", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "Portable Executable Viewer 配置",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "可用部分(&b):", "translated": true},
+        "IDC_AVAILABLELB": {"text": "", "translated": true},
+        "IDC_ADD": {"text": "添加(&A) ->", "translated": true},
+        "IDC_REMOVE": {"text": "<- 移除(&R)", "translated": true},
+        "IDC_STATIC_2": {"text": "可见部分(&V):", "translated": true},
+        "IDC_SELECTEDLB": {"text": "", "translated": true},
+        "IDC_UP": {"text": "上移(&U)", "translated": true},
+        "IDC_DOWN": {"text": "下移(&D)", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true},
+        "IDC_RESET": {"text": "重置(&e)", "translated": true}
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalStr.h"
 
 
 #include "dialogs.h"
@@ -405,8 +406,8 @@ CPluginDataInterface::SetupView(BOOL leftPanel, CSalamanderViewAbstract* view, c
             }
             else
             {
-                lstrcpynW(column.Name, shellCol->Name, SAL_ARRAYSIZE(column.Name));
-                lstrcpynW(column.Description, L"", SAL_ARRAYSIZE(column.Description));
+                SalStrCopyN(column.Name, shellCol->Name, SAL_ARRAYSIZE(column.Name));
+                SalStrCopyN(column.Description, L"", SAL_ARRAYSIZE(column.Description));
                 column.GetText = GetRowText;
                 column.SupportSorting = 0;
                 column.LeftAlignment = (shellCol->Fmt == LVCFMT_LEFT) ? 1 : 0;

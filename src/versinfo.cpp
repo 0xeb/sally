@@ -251,16 +251,16 @@ BOOL CVersionInfo::ReadResource(HINSTANCE hInstance, int resID)
 {
     CALL_STACK_MESSAGE3("CVersionInfo::ReadResource(0x%p, %d)", hInstance, resID);
 
-    HRSRC hrsrc = FindResource(hInstance, MAKEINTRESOURCE(resID), RT_VERSION);
-    if (hrsrc != NULL)
+    const void* resourceData = NULL;
+    DWORD resourceSize = 0;
+    if (gModuleLoader->GetResourceData(hInstance, MAKEINTRESOURCE(resID), RT_VERSION, resourceData, resourceSize))
     {
-        int size = SizeofResource(hInstance, hrsrc);
+        int size = (int)resourceSize;
         if (size > 0)
         {
-            HGLOBAL hglb = LoadResource(hInstance, hrsrc);
-            if (hglb != NULL)
+            if (resourceData != NULL)
             {
-                LPVOID data = LockResource(hglb);
+                LPVOID data = (LPVOID)resourceData;
                 if (data != NULL)
                 {
                     const BYTE* ptr = (const BYTE*)data;
@@ -371,7 +371,7 @@ BOOL CVersionInfo::QueryString(const wchar_t* block, WCHAR* buffer, DWORD maxSiz
         // Copying it out verbatim is the whole job; the CP_ACP arm that used to stand here
         // could only lose characters. 'sz' is a character count from QueryValue.
         if (maxSize > 0 && buffer != NULL)
-            lstrcpynW(buffer, (WCHAR*)bf, min(sz + 1, maxSize));
+            SalStrCopyN(buffer, (WCHAR*)bf, min(sz + 1, maxSize));
         return TRUE;
     }
     return FALSE;

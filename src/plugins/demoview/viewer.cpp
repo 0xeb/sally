@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "command_actions.h"
 #include "../shared/LocalizedPropertySheet.h"
 
@@ -109,7 +110,7 @@ BOOL InitViewer()
     sally::demo_view_actions::Calls().Resume();
     SetWinLibStrings(LoadStr(IDS_INVALID_NUM).c_str(), LoadStr(IDS_PLUGINNAME).c_str());
     SetupWinLibHelp(HTMLHelpCallback);
-    ViewerAccels = LoadAcceleratorsW(DLLInstance, MAKEINTRESOURCEW(IDA_ACCELERATORS));
+    ViewerAccels = SalLoadAccelerators(DLLInstance, IDA_ACCELERATORS);
     return TRUE;
 }
 

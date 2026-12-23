@@ -83,76 +83,52 @@ public:
         return true;
     }
 
+    // PE structures store strings as NUL-terminated UTF-16LE. They are read unit by unit
+    // (never through a wchar_t pointer into the image: wchar_t is 32-bit off Windows).
     bool EqualsUnicodeStringZ(LPCWSTR pwz)
     {
-        bool readOk;
         const BYTE* p = m_p;
         for (;;)
         {
-            readOk = static_cast<DWORD>(m_pMax - p) >= sizeof(WCHAR);
-            if (!readOk)
-            {
+            if (static_cast<DWORD>(m_pMax - p) < 2)
+                return false;
+            const unsigned unit = unsigned(p[0]) | (unsigned(p[1]) << 8);
+            if (unit != unsigned(*pwz))
+                return false;
+            p += 2;
+            if (*pwz++ == L'\0')
                 break;
-            }
-
-            WCHAR charInStream = *(reinterpret_cast<const WCHAR*>(p));
-            WCHAR charInString = *pwz;
-            readOk = (charInStream == charInString);
-            if (!readOk)
-            {
-                break;
-            }
-
-            p += sizeof(WCHAR);
-            ++pwz;
-            if (charInString == '\0')
-            {
-                break;
-            }
         }
-
-        if (readOk)
-        {
-            m_p = p;
-        }
-
-        return readOk;
+        m_p = p;
+        return true;
     }
 
-    bool TryReadUnicodeStringZ(LPCWSTR& pwz, DWORD& length)
+    bool TryReadUnicodeStringZ(std::wstring& text)
     {
-        bool readOk;
+        std::wstring decoded;
         const BYTE* p = m_p;
         for (;;)
         {
-            readOk = static_cast<DWORD>(m_pMax - p) >= sizeof(WCHAR);
-            if (!readOk)
-            {
+            if (static_cast<DWORD>(m_pMax - p) < 2)
+                return false;
+            unsigned unit = unsigned(p[0]) | (unsigned(p[1]) << 8);
+            p += 2;
+            if (unit == 0)
                 break;
-            }
-
-            WCHAR charInStream = *(reinterpret_cast<const WCHAR*>(p));
-            p += sizeof(WCHAR);
-            if (charInStream == '\0')
+            if (sizeof(wchar_t) > 2 && unit >= 0xD800 && unit <= 0xDBFF && static_cast<DWORD>(m_pMax - p) >= 2)
             {
-                break;
+                const unsigned low = unsigned(p[0]) | (unsigned(p[1]) << 8);
+                if (low >= 0xDC00 && low <= 0xDFFF)
+                {
+                    unit = 0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00);
+                    p += 2;
+                }
             }
+            decoded += wchar_t(unit);
         }
-
-        if (readOk)
-        {
-            length = (DWORD)((p - m_p) / sizeof(WCHAR) - 1);
-            pwz = reinterpret_cast<LPCWSTR>(m_p);
-            m_p = p;
-        }
-
-        return readOk;
-    }
-
-    bool TryReadUnicodeStringZ(LPCWSTR& pwz)
-    {
-        DWORD dummy;
-        return TryReadUnicodeStringZ(pwz, dummy);
+        text.swap(decoded);
+        m_p = p;
+        return true;
     }
 
     bool TryReadUntil(BYTE b, const void*& pstart, DWORD& length)

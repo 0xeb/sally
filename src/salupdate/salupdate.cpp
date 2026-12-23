@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// salupdate.exe: Sally's updater. Sally starts it to look for a newer release on GitHub (the
-// update window, --check), to report how an update went (--report), and the updater runs itself
-// to install a release (--prepare, --apply). Run by hand with a downloaded release it installs
-// that. See common/update/UpdaterCommand.h for the command lines and salupdate.h for the parts.
-// salupdate.log, next to the result file, keeps the details.
-
 #include <windows.h>
 #include <commctrl.h>
 #include <shellapi.h>
@@ -84,7 +78,6 @@ bool RemoveTree(const std::wstring& folder)
             const std::wstring extended = Sally::ToExtendedLengthPath(child);
             if ((find.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
-                // A link to a folder is removed, never followed.
                 if ((find.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0 && !RemoveTree(child))
                 {
                     FindClose(handle);
@@ -140,7 +133,7 @@ std::wstring LoadTextFor(UINT id, LANGID language)
     return std::wstring(data + 1, *data);
 }
 
-} // namespace
+}
 
 std::wstring Text(UINT id)
 {
@@ -151,12 +144,9 @@ std::wstring Text(UINT id)
 namespace
 {
 
-// The language Sally is set to (its configuration in the registry), else the first of the user's
-// languages Sally has, else English.
 void ChooseLanguage()
 {
     std::wstring configuredTag;
-    // The configuration of the Sally that started us (a -profile has its own), else the usual one.
     const std::wstring root = Sally::Supporter::ResolveProfileRoot();
     IRegistry& registry = *GetWin32Registry();
     HKEY key = nullptr;
@@ -187,7 +177,7 @@ void ChooseLanguage()
     Language = sally::languages::ChooseConfiguredOrDefault(configuredTag.c_str(), available, preferred);
 }
 
-} // namespace
+}
 
 namespace
 {
@@ -200,8 +190,6 @@ void PaintMessageBackground(HWND window, HDC dc)
     RECT client{};
     GetClientRect(window, &client);
     FillRect(dc, &client, GetSysColorBrush(COLOR_WINDOW));
-    // The native message box caches its original footer rectangle. Derive the
-    // resized footer from the actual buttons instead of leaving that stale band.
     LONG footer = client.bottom;
     for (int id : {IDOK, IDCANCEL, IDYES, IDNO})
     {
@@ -259,8 +247,6 @@ BOOL CALLBACK CollectMessageControl(HWND control, LPARAM param)
     return TRUE;
 }
 
-// After the restyling: the text control grows to what its text needs in MessageFont at its
-// width, and the controls below it move down. Returns how much taller the client area must be.
 int FitMessageText(HWND window)
 {
     HWND message = GetDlgItem(window, 0xFFFF);
@@ -288,8 +274,6 @@ int FitMessageText(HWND window)
     if (messageIndex == handles.size())
         return 0;
 
-    // The wrapping of the text control's own style: with SS_EDITCONTROL a word wider than the
-    // control (a long path) is broken onto more lines, as the control draws it.
     const LONG_PTR style = GetWindowLongPtrW(message, GWL_STYLE);
     UINT flags = DT_CALCRECT | DT_WORDBREAK | DT_EXPANDTABS;
     if (style & SS_NOPREFIX)
@@ -325,8 +309,6 @@ LRESULT CALLBACK StyleMessageBox(int code, WPARAM wParam, LPARAM lParam)
         GetClassNameW(window, className, _countof(className));
         if (lstrcmpW(className, L"#32770") != 0)
             return CallNextHookEx(NULL, code, wParam, lParam);
-        // Activation repeats after Alt+Tab or cancelling a screen capture. Scale the
-        // original layout once per window, including reentrant activation during styling.
         if (GetPropW(window, kStyledMessageBox) != NULL || !SetPropW(window, kStyledMessageBox, reinterpret_cast<HANDLE>(1)))
             return CallNextHookEx(NULL, code, wParam, lParam);
         SetWindowSubclass(window, MessageBackground, 0, 0);
@@ -335,8 +317,6 @@ LRESULT CALLBACK StyleMessageBox(int code, WPARAM wParam, LPARAM lParam)
         if (MessageFont != NULL)
         {
             HDC dc = GetDC(window);
-            // MessageBox already uses the system's DPI-scaled message font. The
-            // stock GUI font can be smaller and would scale the whole layout twice.
             HWND message = GetDlgItem(window, 0xFFFF);
             HFONT originalFont = reinterpret_cast<HFONT>(SendMessageW(message != NULL ? message : window, WM_GETFONT, 0, 0));
             HGDIOBJ previous = SelectObject(dc, originalFont != NULL ? originalFont : GetStockObject(DEFAULT_GUI_FONT));
@@ -348,13 +328,11 @@ LRESULT CALLBACK StyleMessageBox(int code, WPARAM wParam, LPARAM lParam)
             MessageScaleY = (std::max)(1.0, static_cast<double>(newMetrics.tmHeight) / (std::max)(1L, oldMetrics.tmHeight));
             RECT client{}, outer{}; GetClientRect(window, &client); GetWindowRect(window, &outer);
             EnumChildWindows(window, StyleMessageControl, 0);
-            // The scaling follows average character widths; the text itself may still need more room.
             const int extra = FitMessageText(window);
             const int width = static_cast<int>(client.right * MessageScaleX) + outer.right - outer.left - client.right;
             const int height = static_cast<int>(client.bottom * MessageScaleY) + extra + outer.bottom - outer.top - client.bottom;
             int left = outer.left - (width - outer.right + outer.left) / 2;
             int top = outer.top - (height - outer.bottom + outer.top) / 2;
-            // Grown text may make the box taller: keep its title bar and buttons on the screen.
             MONITORINFO monitor{sizeof(monitor)};
             if (GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor))
             {
@@ -395,7 +373,7 @@ public:
             DeleteObject(Font);
     }
 };
-} // namespace
+}
 
 void Tell(const std::wstring& text, UINT icon, HWND owner)
 {
@@ -430,7 +408,6 @@ std::wstring SystemErrorText(DWORD error)
     return text.empty() ? L"error " + std::to_wstring(error) : text;
 }
 
-// "1.0.36.188" -> "1.0.36", as Sally's About box and the release notes write it.
 std::wstring ReleaseVersion(const std::wstring& fileVersion)
 {
     size_t dots = 0;
@@ -442,7 +419,7 @@ std::wstring ReleaseVersion(const std::wstring& fileVersion)
     return fileVersion;
 }
 
-} // namespace salupdate
+}
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {

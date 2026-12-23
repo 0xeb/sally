@@ -8,16 +8,18 @@
 #include "toolbar.h"
 #include "svg.h"
 #include "darkmode.h"
+#include "common/ui/ToolBarLayout.h"
+#include "common/ui/DriveBarSpec.h"
 
 //*****************************************************************************
 //
 // CToolBar
 //
 
-#define TB_SP_WIDTH 6 // separator width
+#define TB_SP_WIDTH ToolBarSeparatorWidth // separator width (common/ui/ToolBarLayout.h)
 
-#define TB_ICON_TB 3 // number of pixels above/below the icon, including the frame
-#define TB_TEXT_TB 3
+#define TB_ICON_TB ToolBarImageMargin // pixels above/below the icon, frame included (common/ui/ToolBarLayout.h)
+#define TB_TEXT_TB ToolBarTextMargin
 
 static void FillRectWithColor(HDC hDC, const RECT* r, COLORREF color)
 {
@@ -31,9 +33,12 @@ static void DrawDarkToolbarFrame(HDC hDC, const RECT* r, BOOL pressed)
 {
     HGDIOBJ oldPen = SelectObject(hDC, GetStockObject(DC_PEN));
 
-    COLORREF upperLeft = pressed ? RGB(28, 28, 28) : RGB(62, 62, 66);
-    COLORREF lowerRight = pressed ? RGB(62, 62, 66) : RGB(28, 28, 28);
-    COLORREF border = RGB(62, 62, 66);
+    // common/ui/DriveBarSpec.h, shared with the Qt frontend
+    const COLORREF shadow = RGB(ToolBarDarkFrameShadow.R, ToolBarDarkFrameShadow.G, ToolBarDarkFrameShadow.B);
+    const COLORREF light = RGB(ToolBarDarkFrameLight.R, ToolBarDarkFrameLight.G, ToolBarDarkFrameLight.B);
+    COLORREF upperLeft = pressed ? shadow : light;
+    COLORREF lowerRight = pressed ? light : shadow;
+    COLORREF border = RGB(ToolBarDarkFrameBorder.R, ToolBarDarkFrameBorder.G, ToolBarDarkFrameBorder.B);
 
     SetDCPenColor(hDC, border);
     MoveToEx(hDC, r->left, r->top, NULL);
@@ -58,24 +63,30 @@ static void DrawDarkToolbarFrame(HDC hDC, const RECT* r, BOOL pressed)
     SelectObject(hDC, oldPen);
 }
 
+static COLORREF ToolBarRgb(SalRgb c)
+{
+    return RGB(c.R, c.G, c.B);
+}
+
+// the dark colours: common/ui/ToolBarLayout.h, shared with the Qt frontend
 static COLORREF GetToolBarBkColor()
 {
-    return DarkMode_ShouldUseDark() ? RGB(45, 45, 48) : GetSysColor(COLOR_BTNFACE);
+    return DarkMode_ShouldUseDark() ? ToolBarRgb(ToolBarDarkColors.Face) : GetSysColor(COLOR_BTNFACE);
 }
 
 static COLORREF GetToolBarTextColor()
 {
-    return DarkMode_ShouldUseDark() ? RGB(232, 232, 232) : GetSysColor(COLOR_BTNTEXT);
+    return DarkMode_ShouldUseDark() ? ToolBarRgb(ToolBarDarkColors.Text) : GetSysColor(COLOR_BTNTEXT);
 }
 
 static COLORREF GetToolBarTextShadowColor()
 {
-    return DarkMode_ShouldUseDark() ? RGB(90, 90, 90) : GetSysColor(COLOR_BTNSHADOW);
+    return DarkMode_ShouldUseDark() ? ToolBarRgb(ToolBarDarkColors.TextShadow) : GetSysColor(COLOR_BTNSHADOW);
 }
 
 static COLORREF GetToolBarTextHilightColor()
 {
-    return DarkMode_ShouldUseDark() ? RGB(120, 120, 120) : GetSysColor(COLOR_BTNHILIGHT);
+    return DarkMode_ShouldUseDark() ? ToolBarRgb(ToolBarDarkColors.TextHilight) : GetSysColor(COLOR_BTNHILIGHT);
 }
 
 void CToolBar::SetFont()
@@ -188,13 +199,13 @@ BOOL CToolBar::HitTest(int xPos, int yPos, int& index, BOOL& dropDown)
         for (i = 0; i < Items.Count; i++)
         {
             CToolBarItem* item = Items[i];
+            const bool separator = (item->Style & TLBI_STYLE_SEPARATOR) != 0;
             if (vertical)
             {
-                if (item->Style & TLBI_STYLE_SEPARATOR)
+                if (separator)
                     item->Width = Width - 2;
-                int xOffset = (Width - item->Width) / 2;
-                if (yPos >= item->Offset && yPos < item->Offset + item->Height &&
-                    xPos >= xOffset && xPos < xOffset + item->Width)
+                // common/ui/ToolBarLayout.h, shared with the Qt frontend
+                if (ToolBarItemHit(true, Width, Height, item->Offset, item->Width, item->Height, separator, xPos, yPos))
                 {
                     if ((item->Style & TLBI_STYLE_SEPARATEDROPDOWN) &&
                         xPos >= item->Offset + item->Width - SVGArrowDropDown.GetWidth() - 4)
@@ -207,11 +218,9 @@ BOOL CToolBar::HitTest(int xPos, int yPos, int& index, BOOL& dropDown)
             }
             else
             {
-                if (item->Style & TLBI_STYLE_SEPARATOR)
+                if (separator)
                     item->Height = Height - 2 * Padding.ToolBarVertical; // separator has no height set - set it now
-                int yOffset = (Height - item->Height) / 2;
-                if (xPos >= item->Offset && xPos < item->Offset + item->Width &&
-                    yPos >= yOffset && yPos < yOffset + item->Height)
+                if (ToolBarItemHit(false, Width, Height, item->Offset, item->Width, item->Height, separator, xPos, yPos))
                 {
                     if ((item->Style & TLBI_STYLE_SEPARATEDROPDOWN) &&
                         xPos >= item->Offset + item->Width - SVGArrowDropDown.GetWidth() - 4)
@@ -369,58 +378,39 @@ BOOL CToolBar::Refresh()
             if (!vertical && (item->Style & TLBI_STYLE_SEPARATEDROPDOWN))
                 outterDropPresent = TRUE;
 
-            int width = 1; // left margin
-            int height = 0;
-
+            // the item's layout: common/ui/ToolBarLayout.h, shared with the Qt frontend
+            ToolBarItemSpec spec;
+            spec.image = iconPresent != FALSE;
             if (iconPresent)
             {
-                width += Padding.IconLeft;
-                item->IconX = width;
-
                 int iconSize = GetIconSizeForSystemDPI(ICONSIZE_16);
-                int imgW = item->HIcon != NULL ? iconSize : ImageWidth;
-                int imgH = item->HIcon != NULL ? iconSize : ImageHeight;
-
-                width += imgW + Padding.IconRight;
-                height = max(height, TB_ICON_TB + imgH + TB_ICON_TB);
+                spec.imageWidth = item->HIcon != NULL ? iconSize : ImageWidth;
+                spec.imageHeight = item->HIcon != NULL ? iconSize : ImageHeight;
             }
-
+            spec.text = textPresent != FALSE;
+            spec.textWidth = textWidth;
+            spec.fontHeight = FontHeight;
+            spec.innerDropDown = innerDropPresent != FALSE;
+            spec.outerDropDown = outterDropPresent != FALSE;
+            spec.fixedWidth = (item->Style & TLBI_STYLE_FIXEDWIDTH) != 0;
+            spec.dropDownWidth = SVGArrowDropDown.GetWidth();
+            ToolBarPaddingSpec padding;
+            padding.iconLeft = Padding.IconLeft;
+            padding.iconRight = Padding.IconRight;
+            padding.buttonIconText = Padding.ButtonIconText;
+            padding.textLeft = Padding.TextLeft;
+            padding.textRight = Padding.TextRight;
+            const ToolBarItemLayout layout = ComputeToolBarItem(spec, padding);
+            if (iconPresent)
+                item->IconX = (WORD)layout.iconX;
             if (textPresent)
-            {
-                if (iconPresent)
-                {
-                    width -= Padding.IconRight;
-                    width += Padding.ButtonIconText;
-                }
-                else
-                    width += Padding.TextLeft;
-
-                item->TextX = width;
-                width += textWidth;
-                if (!innerDropPresent)
-                    width += Padding.TextRight;
-                else
-                    width += 3;
-                height = max(height, TB_TEXT_TB + FontHeight + TB_TEXT_TB);
-            }
-
+                item->TextX = (WORD)layout.textX;
             if (innerDropPresent)
-            {
-                item->InnerX = width;
-                width += SVGArrowDropDown.GetWidth() + Padding.TextRight;
-            }
-            width++; // right margin
-
+                item->InnerX = (WORD)layout.innerX;
             if (outterDropPresent)
-            {
-                if (!(item->Style & TLBI_STYLE_FIXEDWIDTH))
-                {
-                    item->OutterX = width + 2;
-                    width += 2 + SVGArrowDropDown.GetWidth() + 2;
-                }
-                else
-                    item->OutterX = width - (2 + SVGArrowDropDown.GetWidth() + 2); // subtract from item width
-            }
+                item->OutterX = (WORD)layout.outerX;
+            const int width = layout.width;
+            const int height = layout.height;
 
             if (!(item->Style & TLBI_STYLE_FIXEDWIDTH))
                 item->Width = width;
@@ -496,7 +486,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
     if (vertical)
         centerOffset = (Width - width) / 2;
     else
-        centerOffset = (Height - height) / 2;
+        centerOffset = ToolBarItemTop(Height, height); // common/ui/ToolBarLayout.h
 
     //  TRACE_I("TB DrawItem index:"<<index<<" x:"<<item->Offset);
 
@@ -521,7 +511,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
 
     if (item->Style & TLBI_STYLE_SEPARATOR)
     {
-        COLORREF separatorDark = useDarkToolbar ? RGB(28, 28, 28) : GetSysColor(COLOR_BTNSHADOW);
+        COLORREF separatorDark = useDarkToolbar ? ToolBarRgb(ToolBarDarkSeparator) : GetSysColor(COLOR_BTNSHADOW);
         COLORREF separatorLight = useDarkToolbar ? RGB(45, 45, 48) : GetSysColor(COLOR_BTNHIGHLIGHT);
         if (vertical)
         {
@@ -540,7 +530,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
         }
         else
         {
-            int x = width / 2 - 1;
+            int x = ToolBarSeparatorX(width);
             HGDIOBJ hOldPen = SelectObject(CacheBitmap->HMemDC, GetStockObject(DC_PEN));
             SetDCPenColor(CacheBitmap->HMemDC, separatorDark);
             MoveToEx(CacheBitmap->HMemDC, x, 1, NULL);
@@ -593,57 +583,58 @@ void CToolBar::DrawItem(HDC hDC, int index)
         r.right = width;
         r.bottom = r.top + height;
 
-        BOOL bodyDown = FALSE; // is the body pressed?
-        BOOL dropDown = FALSE; // is the drop down pressed?
-        BOOL checked = FALSE;
         BOOL grayed = !Customizing && (item->State & TLBI_STATE_GRAYED);
         if (HelpMode && HotIndex == index)
             grayed = FALSE; // in help mode, disabled items are highlighted too
+        // the frame's decision (common/ui/ToolBarLayout.h, shared with the Qt frontend)
+        const ToolBarItemLook look = ToolBarItemLookFor(
+            HotIndex == index, (item->State & TLBI_STATE_CHECKED) != 0, (item->State & TLBI_STATE_PRESSED) != 0,
+            (item->State & TLBI_STATE_DROPDOWNPRESSED) != 0, grayed != FALSE, Customizing != FALSE, outterDropPresent != FALSE);
+        const BOOL bodyDown = look.bodyDown; // is the body pressed?
+        const BOOL dropDown = look.dropDownDown; // is the drop down pressed?
+        const BOOL checked = look.checked;
 
         // draw frame
-        if (!grayed && ((HotIndex == index || item->State & TLBI_STATE_CHECKED) || (item->State & TLBI_STATE_PRESSED)))
+        if (look.body != ToolBarFrame::None)
         {
             if (outterDropPresent)
                 r.right -= 2 + SVGArrowDropDown.GetWidth() + 2;
 
-            bodyDown = !Customizing && ((item->State & TLBI_STATE_PRESSED) || (item->State & TLBI_STATE_CHECKED));
-            dropDown = !Customizing && (item->State & TLBI_STATE_DROPDOWNPRESSED);
-
-            if (bodyDown && (item->State & TLBI_STATE_CHECKED))
+            if (checked)
             {
-                if (HotIndex != index)
+                if (look.dither)
                 {
                     // dithered pressed background
                     SetBrushOrgEx(CacheBitmap->HMemDC, 0, r.top, NULL);
                     HBRUSH hOldBrush = (HBRUSH)SelectObject(CacheBitmap->HMemDC, HDitherBrush);
-                    int oldTextColor = SetTextColor(CacheBitmap->HMemDC, useDarkToolbar ? RGB(50, 50, 50) : GetSysColor(COLOR_BTNFACE));
-                    int oldBkColor = SetBkColor(CacheBitmap->HMemDC, useDarkToolbar ? RGB(75, 75, 78) : GetSysColor(COLOR_3DHILIGHT));
+                    // the dither's colours (common/ui/DriveBarSpec.h, shared with the Qt frontend)
+                    int oldTextColor = SetTextColor(CacheBitmap->HMemDC, useDarkToolbar ? ToolBarRgb(ToolBarDarkDitherFace) : GetSysColor(COLOR_BTNFACE));
+                    int oldBkColor = SetBkColor(CacheBitmap->HMemDC, useDarkToolbar ? ToolBarRgb(ToolBarDarkDitherHighlight) : GetSysColor(COLOR_3DHILIGHT));
                     PatBlt(CacheBitmap->HMemDC, r.left + 1, r.top + 1,
                            r.right - r.left - 2, r.bottom - r.top - 2, PATCOPY);
                     SetTextColor(CacheBitmap->HMemDC, oldTextColor);
                     SetBkColor(CacheBitmap->HMemDC, oldBkColor);
                     SelectObject(CacheBitmap->HMemDC, hOldBrush);
                 }
-                checked = TRUE;
             }
 
             // frame around body
-            DWORD mode = bodyDown ? BDR_SUNKENOUTER : BDR_RAISEDINNER;
+            const BOOL sunken = look.body == ToolBarFrame::Sunken;
             if (useDarkToolbar)
-                DrawDarkToolbarFrame(CacheBitmap->HMemDC, &r, bodyDown);
+                DrawDarkToolbarFrame(CacheBitmap->HMemDC, &r, sunken);
             else
-                DrawEdge(CacheBitmap->HMemDC, &r, mode, BF_RECT);
+                DrawEdge(CacheBitmap->HMemDC, &r, sunken ? BDR_SUNKENOUTER : BDR_RAISEDINNER, BF_RECT);
 
-            if (HotIndex == index && outterDropPresent)
+            if (look.dropDown != ToolBarFrame::None)
             {
                 // frame around drop down
                 r.left = r.right;
                 r.right = width;
-                mode = dropDown ? BDR_SUNKENOUTER : BDR_RAISEDINNER;
+                const BOOL dropSunken = look.dropDown == ToolBarFrame::Sunken;
                 if (useDarkToolbar)
-                    DrawDarkToolbarFrame(CacheBitmap->HMemDC, &r, dropDown);
+                    DrawDarkToolbarFrame(CacheBitmap->HMemDC, &r, dropSunken);
                 else
-                    DrawEdge(CacheBitmap->HMemDC, &r, mode, BF_RECT);
+                    DrawEdge(CacheBitmap->HMemDC, &r, dropSunken ? BDR_SUNKENOUTER : BDR_RAISEDINNER, BF_RECT);
             }
         }
 
@@ -654,7 +645,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
                 // draw either with background (faster) or transparent when checked
                 int offset = bodyDown ? 1 : 0;
                 int x = item->IconX + offset;
-                int y = centerOffset + (item->Height - imgH) / 2 + offset;
+                int y = ToolBarImageY(centerOffset, item->Height, imgH, bodyDown != FALSE);
                 int iconSize = GetIconSizeForSystemDPI(ICONSIZE_16);
                 if (item->HIcon != NULL)
                     DrawIconEx(CacheBitmap->HMemDC, x, y, item->HIcon, iconSize, iconSize, 0, NULL, DI_NORMAL);
@@ -672,7 +663,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
                 // draw either with background (faster) or transparent when checked
                 int offset = bodyDown ? 1 : 0;
                 int x = item->IconX + offset;
-                int y = centerOffset + (item->Height - imgH) / 2 + offset;
+                int y = ToolBarImageY(centerOffset, item->Height, imgH, bodyDown != FALSE);
                 int iconSize = GetIconSizeForSystemDPI(ICONSIZE_16);
                 if (item->HIcon != NULL)
                     DrawIconEx(CacheBitmap->HMemDC, x, y, item->HIcon, iconSize, iconSize, 0, NULL, DI_NORMAL);
@@ -725,7 +716,7 @@ void CToolBar::DrawItem(HDC hDC, int index)
 
         if (innerDropPresent || outterDropPresent)
         {
-            int y = 1 + centerOffset + (height - SVGArrowDropDown.GetHeight()) / 2;
+            int y = ToolBarDropDownY(centerOffset, height, SVGArrowDropDown.GetHeight());
             if (innerDropPresent)
             {
                 int offset = 0;

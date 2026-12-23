@@ -9,6 +9,8 @@
 #include "menu.h"
 #include "mainwnd.h"
 #include "darkmode.h"
+#include "common/ui/MenuBarSpec.h"
+#include "common/ui/AccessibleWin32.h"
 #include "common/DialogFont.h"
 
 //*****************************************************************************
@@ -16,8 +18,8 @@
 // CMenuBar
 //
 
-#define MENUBAR_LR_MARGIN 8 // number of points before and after the text, including the vertical line
-#define MENUBAR_TB_MARGIN 4 // number of points above and below the text, including the horizontal line
+#define MENUBAR_LR_MARGIN MenuBarHorizontalMargin // common/ui/MenuBarSpec.h (shared with the Qt frontend)
+#define MENUBAR_TB_MARGIN MenuBarVerticalMargin
 
 static void FillRectWithColor(HDC hDC, const RECT* rect, COLORREF color)
 {
@@ -32,14 +34,16 @@ static COLORREF GetMenuBarBkColor(BOOL hot)
 {
     if (!DarkMode_ShouldUseDark())
         return GetSysColor(hot ? COLOR_HIGHLIGHT : COLOR_BTNFACE);
-    return hot ? RGB(62, 62, 64) : RGB(45, 45, 48);
+    const SalRgb& c = hot ? MenuBarDarkPalette.HotFill : MenuBarDarkPalette.Fill;
+    return RGB(c.R, c.G, c.B);
 }
 
 static COLORREF GetMenuBarTextColor(BOOL hot)
 {
     if (!DarkMode_ShouldUseDark())
         return GetSysColor(hot ? COLOR_HIGHLIGHTTEXT : COLOR_BTNTEXT);
-    return hot ? RGB(245, 245, 245) : RGB(232, 232, 232);
+    const SalRgb& c = hot ? MenuBarDarkPalette.HotText : MenuBarDarkPalette.Text;
+    return RGB(c.R, c.G, c.B);
 }
 
 CMenuBar::CMenuBar(CMenuPopup* menu, HWND hNotifyWindow, CObjectOrigin origin)
@@ -76,7 +80,7 @@ CMenuBar::CMenuBar(CMenuPopup* menu, HWND hNotifyWindow, CObjectOrigin origin)
         UIState = UISF_HIDEACCEL | UISF_HIDEFOCUS;
     ForceAccelVisible = FALSE;
 
-    HCloseEvent = HANDLES(CreateEvent(NULL, TRUE, FALSE, NULL)); // manual-reset event in the non-signaled state
+    HCloseEvent = SalCreateEvent(true, false); // manual-reset event in the non-signaled state
     SetFont();
 }
 
@@ -86,7 +90,7 @@ CMenuBar::~CMenuBar()
     if (HFont != NULL)
         HANDLES(DeleteObject(HFont));
     if (HCloseEvent != NULL)
-        HANDLES(CloseHandle(HCloseEvent));
+        SalCloseEvent(HCloseEvent);
 }
 
 BOOL CMenuBar::CreateWnd(HWND hParent)
@@ -159,7 +163,7 @@ int CMenuBar::GetNeededWidth()
 int CMenuBar::GetNeededHeight()
 {
     CALL_STACK_MESSAGE_NONE
-    return MENUBAR_TB_MARGIN + FontHeight + MENUBAR_TB_MARGIN;
+    return MenuBarHeight(FontHeight);
 }
 
 BOOL CMenuBar::GetItemRect(int index, RECT& r)
@@ -342,7 +346,7 @@ void CMenuBar::EnterMenuInternal(int index, BOOL openWidthSelect, BOOL byMouse)
     //  TRACE_I("CMenuBar::EnterMenuInternal begin");
     MenuLoop = TRUE;
     Closing = FALSE;
-    ResetEvent(HCloseEvent);
+    SalResetEvent(HCloseEvent);
     RetValue = 0;
     BOOL leaveLoop = FALSE;
     ExitMenuLoop = FALSE; // will be set externally from TrackPopup
@@ -670,6 +674,7 @@ void CMenuBar::TrackHotIndex()
         HotIndexIsTracked = TRUE;
 
         popup->SetSkillLevel(Menu->SkillLevel);
+        popup->AccessibleName = Menu->Items[HotIndex]->String != NULL ? Menu->Items[HotIndex]->String : L"";
         RetValue = popup->TrackInternal(trackFlags, itemRect.left, itemRect.bottom, HNotifyWindow,
                                         &itemRect, this, DelayedMsg, DispatchDelayedMsg);
 
@@ -849,10 +854,59 @@ BOOL CMenuBar::IsMenuBarMessage(CONST MSG* lpMsg)
     return FALSE;
 }
 
+SalAccessibleNode CMenuBar::AccessibleSelf() const
+{
+    return AccessibleMenuBar(LoadStrW(IDS_ACC_MENUBAR), SalAccessibleClientRect(HWindow));
+}
+
+int CMenuBar::AccessibleChildCount() const
+{
+    return Menu != NULL ? Menu->Items.Count : 0;
+}
+
+SalAccessibleNode CMenuBar::AccessibleChild(int index) const
+{
+    // the label up to its tab, the item as GetItemRect places it (client coordinates), hot
+    // under the pointer or the keyboard, pressed while its menu is open
+    const CMenuItem* item = Menu->Items[index];
+    std::wstring label = item->String != NULL ? item->String : L"";
+    label = label.substr(0, label.find(L'\t'));
+    RECT r;
+    const_cast<CMenuBar*>(this)->GetItemRect(index, r);
+    POINT origin = {0, 0};
+    ClientToScreen(HWindow, &origin);
+    const SalAccessibleRect rect = {r.left - origin.x, r.top - origin.y, r.right - origin.x, r.bottom - origin.y};
+    const bool hot = HotIndex == index;
+    return AccessibleMenuItem(label, LoadStrW(IDS_ACC_OPEN), rect, hot && !HotIndexIsTracked, hot && HotIndexIsTracked);
+}
+
+bool CMenuBar::AccessibleDoDefaultAction(int index)
+{
+    // opens the item's menu as a click does; posted, because the menu loop runs modally
+    RECT r;
+    if (!GetItemRect(index, r))
+        return false;
+    POINT p = {(r.left + r.right) / 2, (r.top + r.bottom) / 2};
+    ScreenToClient(HWindow, &p);
+    PostMessage(HWindow, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(p.x, p.y));
+    return true;
+}
+
 LRESULT
 CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CMenuBar::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
     switch (uMsg)
     {
     case WM_USER_CLOSEMENU:
@@ -861,7 +915,7 @@ CMenuBar::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         Closing = TRUE;
         if (HotIndex != -1)
             DrawItem(HotIndex); // remove HotIndex highlight (Closing == TRUE)
-        SetEvent(HCloseEvent);  // let the message queue run
+        SalSetEvent(HCloseEvent);  // let the message queue run
         return 0;
     }
 

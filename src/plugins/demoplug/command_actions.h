@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #pragma push_macro("new")
 #undef new
@@ -36,6 +37,6 @@ template<class T> bool StartThread(T* thread)
         if (!work->Admission || !Threads().Start(&Work::Run, work.get())) return false;
         work.release(); return true;
     }
-    catch (...) { return false; } // the caller retains thread ownership
+    catch (...) { return false; }
 }
 }

@@ -1,0 +1,184 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoplug",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "strings": {
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "此插件可帮助您创建自己的插件。", "translated": true},
+    "IDS_PLUGIN_BUGREP": {
+      "text": "DemoPlug 发生异常，请通知作者！\n如果发生异常时正在使用 .dop 文件，\n请尝试使用该文件重现问题。\n如果问题再次出现，请将该文件发送给我们以便修复。\n谢谢！",
+      "translated": true
+    },
+    "IDS_CFG_ALREADY_OPENED": {"text": "配置窗口已打开。", "translated": true},
+    "IDS_VIEWER_OPENWNDS": {"text": "有 DemoPlug 查看器窗口处于打开状态。是否关闭？", "translated": true},
+    "IDS_CFG_TITLE": {"text": "DemoPlug 配置", "translated": true},
+    "IDS_INVALID_NUM": {"text": "无效数字！", "translated": true},
+    "IDS_DOP_FILES_FILTER": {"text": "DemoPlug 文件 (*.dop)|*.dop|所有文件 (*.*)|*.*|", "translated": true},
+    "IDS_MENU_FILES": {"text": "文件(&F)", "translated": true},
+    "IDS_MENU_FILES_OPEN": {"text": "打开(&O)\tCtrl+O", "translated": true},
+    "IDS_MENU_FILES_EXIT": {"text": "退出(&X)", "translated": true},
+    "IDS_MENU_EDIT": {"text": "编辑(&E)", "translated": true},
+    "IDS_MENU_EDIT_CUT": {"text": "剪切(&X)\tCtrl+X", "translated": true},
+    "IDS_MENU_EDIT_COPY": {"text": "复制(&C)\tCtrl+C", "translated": true},
+    "IDS_MENU_EDIT_PASTE": {"text": "粘贴(&V)\tCtrl+V", "translated": true},
+    "IDS_MENU_VIEW": {"text": "查看(&V)", "translated": true},
+    "IDS_MENU_FILTER": {"text": "筛选(&F)", "translated": true},
+    "IDS_FILTER": {"text": "筛选", "translated": true},
+    "IDS_MENU_OPTIONS": {"text": "选项(&O)", "translated": true},
+    "IDS_MENU_OPTIONS_CFG": {"text": "配置(&C)...", "translated": true},
+    "IDS_MENU_HELP": {"text": "帮助(&H)", "translated": true},
+    "IDS_MENU_HELP_ABOUT": {"text": "关于(&A)", "translated": true},
+    "IDS_TBTT_CUT": {"text": "剪切\tCtrl+X", "translated": true},
+    "IDS_TBTT_COPY": {"text": "复制\tCtrl+C", "translated": true},
+    "IDS_TBTT_PASTE": {"text": "粘贴\tCtrl+V", "translated": true},
+    "IDS_TBTT_FILTER": {"text": "筛选", "translated": true},
+    "4000": {"text": "下一个文件", "translated": true},
+    "4001": {"text": "上一个文件", "translated": true},
+    "4002": {"text": "打开项目网站", "translated": true},
+    "4003": {"text": "显示演示消息", "translated": true},
+    "4010": {"text": "演示: 筛选器 1", "translated": true},
+    "4011": {"text": "演示: 筛选器 2", "translated": true},
+    "4012": {"text": "演示: 筛选器 3", "translated": true},
+    "4013": {"text": "演示: 筛选器 4", "translated": true},
+    "4014": {"text": "演示: 筛选器 5", "translated": true},
+    "4015": {"text": "演示: 筛选器 6", "translated": true},
+    "4016": {"text": "演示: 筛选器 7", "translated": true},
+    "4017": {"text": "演示: 筛选器 8", "translated": true},
+    "4018": {"text": "演示: 筛选器 9", "translated": true},
+    "4019": {"text": "演示: 筛选器 10", "translated": true},
+    "4020": {"text": "打开...", "translated": true},
+    "4021": {"text": "关闭", "translated": true},
+    "4022": {"text": "演示: 剪切", "translated": true},
+    "4023": {"text": "演示: 复制", "translated": true},
+    "4024": {"text": "演示: 粘贴", "translated": true},
+    "4025": {"text": "配置...", "translated": true},
+    "4026": {"text": "关于", "translated": true},
+    "4030": {"text": "演示：修改", "translated": true},
+    "4031": {"text": "演示：上移", "translated": true},
+    "4032": {"text": "演示：下移", "translated": true},
+    "4090": {"text": "命令面板", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "caption": "查看器",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_STATIC_1": {"text": "窗口位置", "translated": true, "rect": [4, 6, 232, 41]},
+        "IDC_CFG_SAVEPOSONCLOSE": {"text": "关闭时保存(&S)", "translated": true, "rect": [11, 17, 220, 12]},
+        "IDC_CFG_SETBYMAINWINDOW": {"text": "采用 Sally 窗口的位置(&E)", "translated": true, "rect": [11, 29, 220, 12]}
+      }
+    },
+    "IDD_CFGPAGEFIRST": {
+      "caption": "第一页",
+      "translated": true,
+      "size": [240, 84],
+      "controls": {
+        "IDC_STATIC_1": {"text": "测试文本：", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_TESTSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_STATIC_2": {"text": "测试数字：", "translated": true, "rect": [7, 25, 80, 8]},
+        "IDC_TESTNUMBER": {"text": "", "translated": false, "rect": [94, 23, 54, 12]},
+        "IDC_STATIC_3": {"text": "必须小于 10", "translated": true, "rect": [154, 25, 80, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [80, 53, 155, 1]},
+        "IDC_STATIC_5": {"text": "下拉列表", "translated": true, "rect": [5, 49, 70, 8]},
+        "IDC_STATIC_6": {"text": "测试列表：", "translated": true, "rect": [15, 62, 76, 8]},
+        "IDC_COMBO": {"text": "", "translated": false, "rect": [94, 60, 138, 50]}
+      }
+    },
+    "IDD_CFGPAGESECOND": {
+      "caption": "第二页",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_CHECK": {"text": "复选框", "translated": true, "rect": [5, 5, 225, 12]},
+        "IDC_RADIO1": {"text": "选项 1", "translated": true, "rect": [5, 20, 225, 12]},
+        "IDC_RADIO2": {"text": "选项 2", "translated": true, "rect": [5, 32, 225, 12]},
+        "IDC_RADIO3": {"text": "选项 3", "translated": true, "rect": [5, 44, 225, 12]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "连接路径",
+      "translated": true,
+      "size": [240, 68],
+      "controls": {
+        "IDC_STATIC_1": {"text": "连接路径(&C)：", "translated": true, "rect": [7, 10, 225, 8]},
+        "IDC_PATH": {"text": "", "translated": false, "rect": [7, 20, 225, 80]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [66, 45, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [125, 45, 50, 14]}
+      }
+    },
+    "IDD_PATHDLG": {
+      "caption": "输入磁盘路径",
+      "translated": true,
+      "size": [240, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "路径：", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_PATHSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_FILECHECK": {"text": "文件路径（不选则为文件夹路径）", "translated": true, "rect": [9, 31, 225, 12]},
+        "IDOK": {"text": "确定", "translated": true, "rect": [36, 55, 50, 14]},
+        "IDCANCEL": {"text": "取消", "translated": true, "rect": [95, 55, 50, 14]},
+        "IDHELP": {"text": "帮助", "translated": true, "rect": [154, 55, 50, 14]}
+      }
+    },
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "正在删除", "translated": true, "rect": [3, 11, 55, 8]},
+        "IDT_FILENAME": {"text": "", "translated": false, "rect": [61, 11, 287, 8]},
+        "IDC_STATIC_2": {"text": "总计：", "translated": true, "rect": [3, 35, 55, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": false, "rect": [61, 34, 279, 12]},
+        "IDCANCEL": {"text": "取消", "translated": true}
+      }
+    },
+    "IDD_CTRLEXAMPLE": {
+      "caption": "Sally 提供的控件",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "CGUIStaticTextAbstract", "translated": false},
+        "IDC_STATIC_2": {"text": "未关联的静态文本", "translated": true, "rect": [14, 17, 88, 8]},
+        "IDC_CE_ST": {"text": "系统已启动 %d 毫秒。", "translated": true, "rect": [110, 17, 144, 8]},
+        "IDC_STATIC_3": {"text": "0（无标志）", "translated": true},
+        "IDC_CE_STNONE": {"text": "示例", "translated": true},
+        "IDC_STATIC_4": {"text": "STF_CACHED_PAINT", "translated": false},
+        "IDC_CE_STCACHE": {"text": "示例", "translated": true},
+        "IDC_STATIC_5": {"text": "STF_BOLD", "translated": false},
+        "IDC_CE_STBOLD": {"text": "粗体文本(&T)", "translated": true},
+        "IDC_STATIC_6": {"text": "STF_UNDERLINE", "translated": false},
+        "IDC_CE_STUNDERLINE": {"text": "下划线文本", "translated": true},
+        "IDC_STATIC_7": {"text": "STF_END_ELLIPSIS", "translated": false},
+        "IDC_CE_STEND": {"text": "很长很长很长很长很长很长很长的文本字符串。", "translated": true},
+        "IDC_STATIC_8": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH": {"text": "C:\\Program Files\\Some Application With Long Path\\example.exe", "translated": false},
+        "IDC_STATIC_9": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH2": {"text": "https://github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_10": {"text": "拖动文本可更改大小。", "translated": true, "rect": [100, 97, 154, 8]},
+        "IDC_STATIC_11": {"text": "CGUIProgressBarAbstract", "translated": false},
+        "IDC_STATIC_12": {"text": "进度标签", "translated": true, "rect": [15, 129, 100, 8]},
+        "IDC_CE_PROGRESS": {"text": "", "translated": false},
+        "IDC_STATIC_13": {"text": "未知进度", "translated": true, "rect": [15, 154, 110, 8]},
+        "IDC_CE_PROGRESS2": {"text": "", "translated": false},
+        "IDC_STATIC_14": {"text": "Button, CGUITextArrowButtonAbstract, CGUIColorArrowButtonAbstract", "translated": false},
+        "IDC_CE_PB2": {"text": "...", "translated": false},
+        "IDC_CE_PB": {"text": "", "translated": false},
+        "IDC_CE_PBTEXT": {"text": "选择(&C)", "translated": true},
+        "IDC_CE_PBDROP": {"text": "展开(&D)", "translated": true},
+        "IDC_CE_PBCOLOR": {"text": "", "translated": false},
+        "IDC_CE_PBCOLOR2": {"text": "文本", "translated": true},
+        "IDC_STATIC_15": {"text": "CGUIHyperLinkAbstract", "translated": false},
+        "IDC_STATIC_16": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLOPEN": {"text": "github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_17": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLCOMMAND": {"text": "说点什么！", "translated": true, "rect": [365, 27, 82, 8]},
+        "IDC_STATIC_18": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLHINT": {"text": "掩码提示", "translated": true, "rect": [365, 37, 82, 8]},
+        "IDC_STATIC_19": {"text": "SetCurrentToolTip", "translated": false},
+        "IDC_CE_TOOLTIP": {"text": "将鼠标指针停留在此文本上。", "translated": true, "rect": [278, 70, 170, 16]},
+        "IDC_LIST_HEADER": {"text": "CGUIToolbarHeaderAbstract", "translated": false},
+        "IDC_LIST": {"text": "", "translated": false},
+        "IDOK": {"text": "关闭", "translated": true}
+      }
+    }
+  }
+}

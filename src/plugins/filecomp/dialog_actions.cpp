@@ -20,7 +20,7 @@ bool DialogActions::Initialize(HWND window, const wchar_t* context, const wchar_
             if (Executing() || !ContextCommand(Context, command) || (available && !available(command))) return false;
             if (const auto encoding = DialogEncodingCatalog().Find(Context, command))
             {
-                char current[256]; // SDK byte table, never semantic text.
+                char current[256];
                 return SG->GetConversionTable(nullptr, current, encoding->Input.Name.c_str()) &&
                     !memcmp(current, encoding->Input.Table.data(), sizeof(current));
             }

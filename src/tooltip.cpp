@@ -5,8 +5,11 @@
 #include "precomp.h"
 
 #include "tooltip.h"
+#include "common/ui/ToolTipSpec.h"
 #include "mainwnd.h"
 #include "darkmode.h"
+
+BOOL HasActiveParent(HWND hWindow); // below
 
 // wchar_t-generic - registered/created through CWindow::RegisterUniversalClass/
 // CreateEx's own LPCWSTR parameters, which resolve wide under _UNICODE.
@@ -42,14 +45,38 @@ CToolTip::CToolTip(CObjectOrigin origin)
     LastID = 0xFFFFFFFF;
     Text[0] = 0;
     TextLen = 0;
-    WaitingMode = ttmNone;
-    HideCounter = 0;
     IsModal = FALSE;
     ExitASAP = FALSE;
     TimerID = 0;
 
-    LastCursorPos.x = -1;
-    LastCursorPos.y = -1;
+    // the shared model's host: the cursor, the windows, the timers, this window
+    ToolTipModel::Host host;
+    host.cursor = [](int& x, int& y) {
+        POINT p;
+        GetCursorPos(&p);
+        x = p.x;
+        y = p.y;
+    };
+    host.ownerUnderCursor = [](std::uintptr_t owner) {
+        POINT p;
+        GetCursorPos(&p);
+        return WindowFromPoint(p) == (HWND)owner;
+    };
+    host.ownerActive = [](std::uintptr_t owner) { return HasActiveParent((HWND)owner) != FALSE; };
+    host.show = [this](std::uintptr_t owner, unsigned id, int x, int y, int& textLength) {
+        HNotifyWindow = (HWND)owner;
+        LastID = id;
+        if (!Show(x, y, TRUE, FALSE, HNotifyWindow))
+            return false;
+        textLength = TextLen;
+        return true;
+    };
+    host.hide = [this]() { Hide(); };
+    host.shown = [this]() { return HWindow != NULL; };
+    host.setTimer = [this](int ms) { MySetTimer((DWORD)ms); };
+    host.killTimer = [this]() { MyKillTimer(); };
+    host.doubleClickTime = []() { return (int)GetDoubleClickTime(); };
+    Model = std::make_unique<ToolTipModel>(std::move(host));
 
     if (ToolTip != NULL)
         TRACE_E("ToolTip already exists!");
@@ -70,7 +97,9 @@ CToolTip::~CToolTip()
 void CToolTip::SuppressToolTipOnCurrentMousePos()
 {
     CALL_STACK_MESSAGE_NONE
-    GetCursorPos(&LastCursorPos);
+    POINT p;
+    GetCursorPos(&p);
+    Model->SuppressAt(p.x, p.y);
 }
 
 static BOOL ToolTipRegistred = FALSE;
@@ -244,7 +273,7 @@ void CToolTip::MessageLoop()
     {
         HWND hWindow = WindowFromPoint(msg.pt);
         if (hWindow != NULL && hWindow != HWindow &&
-            GetWindowThreadProcessId(hWindow, NULL) == GetCurrentThreadId()) // SendMessage(hWindow, WM_NCHITTEST to another thread caused deadlock
+            GetWindowThreadProcessId(hWindow, NULL) == SalGetCurrentThreadId()) // SendMessage(hWindow, WM_NCHITTEST to another thread caused deadlock
         {
             POINT p;
             p.x = GET_X_LPARAM(msg.lParam);
@@ -281,7 +310,7 @@ void CToolTip::MessageLoop()
                 GetWindowThreadProcessId(hDialog, &pid);
                 // we must not deliver the message to another process,
                 // otherwise Salamander would crash in USER32.DLL
-                if (pid == GetCurrentProcessId())
+                if (pid == gProcess->GetCurrentProcessId())
                 {
                     if (hDialog == NULL || !IsDialogMessage(hDialog, &msg))
                     {
@@ -295,6 +324,7 @@ void CToolTip::MessageLoop()
     //IsModal = FALSE; // it's too late here, switching between two tooltips won't work afterwards, e.g. Config > Change Drive Menu dialog
     HNotifyWindow = NULL;
     LastID = 0;
+    Model->Reset();
     Hide(); // IsModal is now FALSE, we can call Hide()
     if (msg.message == WM_KEYDOWN && msg.wParam == VK_TAB)
     {
@@ -336,10 +366,11 @@ void CToolTip::GetNeededWindowSize(SIZE* sz)
     tR.bottom = 0;
     DrawTextW(hDC, Text, TextLen, &tR, DT_CALCRECT | DT_LEFT | DT_NOPREFIX | DT_EXPANDTABS);
     HANDLES(ReleaseDC(HWindow, hDC));
-    sz->cx = tR.right - tR.left;
-    sz->cy = tR.bottom - tR.top;
-    sz->cx += 3 + 3;
-    sz->cy += 2 + 2;
+    // the text with its padding and the border (common/ui/ToolTipSpec.h)
+    int width = 0, height = 0;
+    ToolTipWindowSize(tR.right - tR.left, tR.bottom - tR.top, width, height);
+    sz->cx = width;
+    sz->cy = height;
 }
 
 BOOL CToolTip::Show(int x, int y, BOOL considerCursor, BOOL modal, HWND hParent)
@@ -355,29 +386,21 @@ BOOL CToolTip::Show(int x, int y, BOOL considerCursor, BOOL modal, HWND hParent)
         SIZE sz;
         GetNeededWindowSize(&sz);
 
-        int oldY = y;
-        if (considerCursor)
-            y += GetCursorHeight(GetCursor());
+        const int cursorHeight = considerCursor ? GetCursorHeight(GetCursor()) : 0;
         if (HWindow != NULL)
             Hide(); // hide previous tooltip
 
-        // ensure tooltip visibility on screen
+        // ensure tooltip visibility on screen: below the cursor, above it when it does not fit
+        // (common/ui/ToolTipSpec.h)
         RECT r, clipRect;
         r.left = x;
         r.right = x + 1;
-        r.top = y;
-        r.bottom = y + 1;
+        r.top = y + cursorHeight;
+        r.bottom = r.top + 1;
         MultiMonGetClipRectByRect(&r, &clipRect, NULL);
-        int scrW = clipRect.right - clipRect.left;
-        int scrH = clipRect.bottom - clipRect.top;
-        if (x + sz.cx > clipRect.right)
-            x = clipRect.right - sz.cx;
-        if (y + sz.cy > clipRect.bottom)
-            y = oldY - sz.cy; // place tooltip above cursor
-        if (x < clipRect.left)
-            x = 0;
-        if (y < clipRect.top)
-            y = 0;
+        const ToolTipRect screen = {clipRect.left, clipRect.top, clipRect.right, clipRect.bottom};
+        const int pointerX = x, pointerY = y;
+        ToolTipPlace(pointerX, pointerY, cursorHeight, sz.cx, sz.cy, screen, x, y);
 
         Create(hParent);
         SetWindowPos(HWindow, NULL, x, y, sz.cx, sz.cy, SWP_SHOWWINDOW | SWP_NOACTIVATE);
@@ -444,80 +467,10 @@ void CToolTip::SetCurrentToolTip(HWND hNotifyWindow, DWORD id, int showDelay)
     CALL_STACK_MESSAGE2("CToolTip::SetCurrentToolTip(, 0x%X)", id);
     if (IsModal)
         return; // during modal tooltip we don't accept this call
-
-    // prevent unwanted tooltip display when switching to window
-    POINT currentPos;
-    GetCursorPos(&currentPos);
-    BOOL sameCursorPos = (currentPos.x == LastCursorPos.x && currentPos.y == LastCursorPos.y);
-    LastCursorPos = currentPos;
-
-    // Synthetic moves at an unchanged position must leave the previous owner,
-    // id and timer intact. Otherwise an unarmed pair can suppress the next real
-    // move. Explicit owner setup for immediate/modal Show still has to proceed.
-    if (hNotifyWindow != NULL && showDelay >= 0 && sameCursorPos)
-        return;
-
-    HWND hOldNotifyWindow = HNotifyWindow;
-    HNotifyWindow = hNotifyWindow;
-    DWORD oldLastID = LastID;
-    LastID = id;
-
-    if (HNotifyWindow == NULL)
-    {
-        if (WaitingMode != ttmNone)
-        {
-            WaitingMode = ttmNone;
-            MyKillTimer();
-            Hide();
-        }
-        return;
-    }
-    if (hOldNotifyWindow != HNotifyWindow)
-    {
-        // window changed - kill timer and hide
-        if (WaitingMode != ttmNone)
-        {
-            WaitingMode = ttmNone;
-            MyKillTimer();
-            Hide();
-        }
-    }
-
-    if (HWindow != NULL || WaitingMode == ttmWaitingKill)
-    {
-        if (HNotifyWindow == hOldNotifyWindow && LastID == oldLastID)
-            return;
-        DWORD pos = GetMessagePos();
-        if (Show(GET_X_LPARAM(pos), GET_Y_LPARAM(pos), TRUE, FALSE, HNotifyWindow))
-        {
-            // if we managed to display the text, start waiting for it to hide
-            WaitingMode = ttmWaitingClose;
-            MySetTimer(GetTime(FALSE));
-            HideCounter = 0;
-        }
-        else
-        {
-            if (WaitingMode != ttmWaitingKill)
-            {
-                // text was not provided - set up waiting for KILL
-                WaitingMode = ttmWaitingKill;
-                MySetTimer(TOOLTIP_KILLDELAY);
-            }
-        }
-    }
-    else
-    {
-        if (HNotifyWindow == hOldNotifyWindow && LastID == oldLastID && WaitingMode == ttmNone)
-            return;
-        // otherwise set (or reset) the timer
-        if (showDelay >= 0)
-        {
-            if (showDelay == 0)
-                showDelay = GetTime(TRUE);
-            WaitingMode = ttmWaitingOpen;
-            MySetTimer(showDelay);
-        }
-    }
+    const DWORD pos = GetMessagePos();
+    Model->SetCurrent((std::uintptr_t)hNotifyWindow, id, GET_X_LPARAM(pos), GET_Y_LPARAM(pos), showDelay);
+    HNotifyWindow = (HWND)Model->Owner();
+    LastID = Model->Id();
 }
 
 BOOL HasActiveParent(HWND hWindow)
@@ -538,93 +491,9 @@ BOOL HasActiveParent(HWND hWindow)
 void CToolTip::OnTimer()
 {
     CALL_STACK_MESSAGE1("CToolTip::OnTimer()");
-    if (WaitingMode != ttmWaitingClose)
-        MyKillTimer();
-    switch (WaitingMode)
-    {
-    case ttmNone:
-    {
-        // how is it possible that we received a timer when according to the state variable none should be running
-        TRACE_E("WaitingMode == ttmNone");
-        break;
-    }
-
-    case ttmWaitingOpen:
-    {
-        WaitingMode = ttmNone;
-        POINT p;
-        GetCursorPos(&p);
-        HWND hWnd = WindowFromPoint(p);
-        if (hWnd == HNotifyWindow) // we must still be on the notify window
-        {
-            if (HasActiveParent(hWnd)) // and its root must be active
-            {
-                if (Show(p.x, p.y, TRUE, FALSE, HNotifyWindow))
-                {
-                    // if we managed to display the text, start waiting for it to hide
-                    WaitingMode = ttmWaitingClose;
-                    MySetTimer(GetTime(FALSE));
-                    HideCounter = 0;
-                }
-                else
-                {
-                    // text was not provided - set up waiting for KILL
-                    WaitingMode = ttmWaitingKill;
-                    MySetTimer(TOOLTIP_KILLDELAY);
-                }
-            }
-        }
-        else
-        {
-            HNotifyWindow = NULL;
-            LastID = 0;
-        }
-        break;
-    }
-
-    case ttmWaitingClose:
-    {
-        // check if we need to hide the tooltip
-        POINT p;
-        GetCursorPos(&p);
-        HWND hWnd = WindowFromPoint(p);
-        if (HideCounter == 0)
-            HideCounterMax = max(100, (TextLen * 10) / 4);
-        if (hWnd != HNotifyWindow || HideCounter == HideCounterMax)
-        {
-            Hide();
-            // if it was hidden due to timeout, let the timer keep running
-            // until the mouse leaves the window or SetCurrentToolTip is called
-            if (hWnd != HNotifyWindow)
-            {
-                WaitingMode = ttmNone;
-                MyKillTimer();
-                POINT p2;
-                GetCursorPos(&p2);
-                if (WindowFromPoint(p2) != HNotifyWindow)
-                {
-                    HNotifyWindow = NULL;
-                    LastID = 0;
-                }
-            }
-        }
-        else
-            HideCounter++;
-        break;
-    }
-
-    case ttmWaitingKill:
-    {
-        WaitingMode = ttmNone;
-        break;
-    }
-
-    default:
-    {
-        TRACE_E("Unknown waiting mode=" << WaitingMode);
-        break;
-    }
-    }
+    Model->OnTimer();
+    HNotifyWindow = (HWND)Model->Owner();
+    LastID = Model->Id();
 }
 
 LRESULT
@@ -663,8 +532,8 @@ CToolTip::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         HFONT hOldFont = (HFONT)SelectObject(hDC, TooltipFont);
         COLORREF oldTextColor = SetTextColor(hDC, useDark ? colors.ToolTipText : GetSysColor(COLOR_INFOTEXT));
         int oldBkMode = SetBkMode(hDC, TRANSPARENT);
-        r.left += 2;
-        r.top += 1;
+        r.left += ToolTipTextX;
+        r.top += ToolTipTextY;
         DrawTextW(hDC, Text, TextLen, &r, DT_LEFT | DT_NOPREFIX | DT_NOCLIP | DT_EXPANDTABS);
         SetBkMode(hDC, oldBkMode);
         SetTextColor(hDC, oldTextColor);
@@ -689,11 +558,8 @@ CToolTip::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
     {
-        if (WaitingMode != ttmNone)
-        {
-            MyKillTimer();
-            WaitingMode = ttmNone;
-        }
+        MyKillTimer();
+        Model->Cancel();
         break;
     }
     }

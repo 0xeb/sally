@@ -1,0 +1,92 @@
+{
+  "format": "sally-lang/1",
+  "module": "automation",
+  "language": "korean",
+  "langid": 1042,
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "자동화", "translated": true},
+    "IDS_DESCRIPTION": {"text": "스크립트를 사용하여 일반적인 작업을 자동화합니다.", "translated": true},
+    "IDS_ABOUT": {"text": "플러그인 정보", "translated": true},
+    "IDS_SCRIPTERROR": {"text": "자동화 스크립트 오류", "translated": true},
+    "IDS_LINE": {"text": "줄:\t%u\r\n", "translated": true},
+    "IDS_COLUMN": {"text": "열:\t%u\r\n", "translated": true},
+    "IDS_ERROR": {"text": "오류:\t%s", "translated": true},
+    "IDS_RUNFOCUSED": {"text": "포커스된 스크립트 실행", "translated": true},
+    "IDS_PROGRESSTITLE": {"text": "작업 진행률", "translated": true},
+    "IDS_SOURCE": {"text": "원본:\t%s\r\n", "translated": true},
+    "IDS_SCRIPTPOPUPMENU": {"text": "스크립트 메뉴 열기", "translated": true},
+    "IDS_MENUEMPTY": {"text": "(스크립트 없음)", "translated": true},
+    "IDS_LOADERRFMT": {"text": "스크립트 '%s'을(를) 실행하지 못했습니다.\r\n%s", "translated": true},
+    "IDS_UNKERROR": {"text": "알 수 없는 오류입니다.", "translated": true},
+    "IDS_ABORT": {"text": "1\t중단(&A)", "translated": true},
+    "IDS_DEBUGABORT": {"text": "1\t디버그(&D)\t2\t중단(&A)", "translated": true},
+    "IDS_ADDDIRTITLE": {"text": "스크립트 디렉터리", "translated": true},
+    "IDS_ADDDIRDESCR": {"text": "스크립트 저장소 디렉터리를 선택하십시오.", "translated": true},
+    "IDS_ABORTCAPTION": {"text": "스크립트 중단", "translated": true},
+    "IDS_ABORTTIP": {"text": "실행 중인 스크립트 중단\tCtrl+Break", "translated": true},
+    "IDS_MAINWINDOWLOCKED": {"text": "자동화 플러그인이 Sally 창을 잠갔습니다. 실행 중인 스크립트를 완료하십시오.", "translated": true},
+    "IDS_ENGINECREATEFAIL": {"text": "스크립팅 엔진을 초기화하지 못했습니다.", "translated": true},
+    "IDS_E_INVALIDARCHIVE": {"text": "잘못된 압축 파일입니다.", "translated": true},
+    "IDS_E_CANNOTCLOSEPATH": {"text": "현재 경로를 닫을 수 없습니다.", "translated": true},
+    "IDS_E_SHORTERPATH": {"text": "경로가 잘렸습니다.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSSHOWN": {"text": "창이 표시되어 있는 동안에는 속성을 변경하거나 메서드 %s을(를) 호출할 수 없습니다.", "translated": true},
+    "IDS_E_READONLYWHILEPROGRESSHIDDEN": {"text": "창이 숨겨져 있는 동안에는 속성을 변경하거나 메서드 %s을(를) 호출할 수 없습니다.", "translated": true},
+    "IDS_E_PLUGLOADFAIL": {"text": "플러그인을 로드하지 못했습니다.", "translated": true},
+    "IDS_E_PLUGERROR": {"text": "플러그인 오류입니다.", "translated": true},
+    "IDS_E_CACHEERROR": {"text": "파일을 디스크 캐시로 이동하지 못했습니다.", "translated": true},
+    "IDS_E_FILEMASKSYNTAX": {"text": "파일 마스크 구문 오류입니다.", "translated": true},
+    "IDS_E_NOTCOMPONENT": {"text": "컨테이너에는 구성 요소만 추가할 수 있습니다.", "translated": true},
+    "IDS_E_FORMPUT": {"text": "컨테이너에 폼을 추가할 수 없습니다.", "translated": true},
+    "IDS_E_SCRIPTABORTED": {"text": "사용자가 스크립트 실행을 중단했습니다.", "translated": true},
+    "4000": {"text": "스크립트 폴더 추가", "translated": true},
+    "4001": {"text": "스크립트 폴더 편집", "translated": true},
+    "4002": {"text": "목록에서 스크립트 폴더 제거", "translated": true},
+    "4003": {"text": "스크립트 폴더 위로 이동", "translated": true},
+    "4004": {"text": "스크립트 폴더 아래로 이동", "translated": true},
+    "4005": {"text": "스크립트 폴더 찾아보기", "translated": true},
+    "4006": {"text": "Sally 폴더 변수 삽입", "translated": true},
+    "4007": {"text": "환경 변수 삽입", "translated": true},
+    "4090": {"text": "명령 팔레트", "translated": true}
+  },
+  "dialogs": {
+    "IDD_INPUTBOX": {
+      "caption": "입력 상자",
+      "translated": true,
+      "controls": {
+        "IDC_PROMPT": {"text": "프롬프트:", "translated": true},
+        "IDC_INPUTBOX": {"text": "", "translated": false},
+        "1": {"text": "확인", "translated": true},
+        "2": {"text": "취소", "translated": true}
+      }
+    },
+    "IDD_CONFIG": {
+      "caption": "자동화 설정",
+      "translated": true,
+      "controls": {
+        "IDC_DIRLISTHEADER": {"text": "스크립트 디렉터리(&S):", "translated": true},
+        "IDC_DIRLIST": {"text": "", "translated": false},
+        "IDC_ENABLEDBG": {"text": "스크립트 디버깅 사용(&D)", "translated": true},
+        "IDOK": {"text": "확인", "translated": true},
+        "IDCANCEL": {"text": "취소", "translated": true},
+        "IDHELP": {"text": "도움말(&H)", "translated": true}
+      }
+    }
+  },
+  "menus": {
+    "IDM_BROWSE": {
+      "items": [
+        {
+          "text": "[POPUP]",
+          "translated": false,
+          "items": [
+            {"name": "ID_BROWSE", "text": "찾아보기…", "translated": true},
+            {"separator": true},
+            {"name": "ID_SALDIR", "text": "Sally 디렉터리", "translated": true},
+            {"name": "ID_ENVVAR", "text": "환경 변수", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

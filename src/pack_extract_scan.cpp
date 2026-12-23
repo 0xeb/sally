@@ -11,12 +11,11 @@
 #include "fileswnd.h"
 #include "zip.h"
 #include "pack.h"
-#include "pack_listing_date.h"
 #include "common/ExternalToolRunner.h"
 #include "common/Win32SpawnResultChannel.h"
 #include "common/IFileSystem.h"
 #include "common/PackerCommandLinePolicy.h"
-#include "common/PackerListingOutput.h"
+#include "common/PackerListingParser.h"
 #include "common/Win32PackerListing.h"
 #include <memory>
 #include "common/widepath.h"
@@ -66,95 +65,6 @@ static std::string FormatPackNumericError(int resourceId, DWORD value)
     return PackErrorPresentation(formatted.c_str());
 }
 
-// Table of archive definitions and handling - non-modifying operations
-// !!! WARNING: when changing the order of external archivers you must also change
-// the order in the externalArchivers array inside CPlugins::FindViewEdit method
-const SPackBrowseTable PackBrowseTable[] =
-    {
-        // JAR 1.02 Win32
-        {
-            (TPackErrorTable*)&JARErrors, TRUE,
-            L"$(ArchivePath)", L"$(Jar32bitExecutable) v -ju- \"$(ArchiveFileName)\"",
-            NULL, "Analyzing", 4, 0, 3, "Total files listed:", ' ', 2, 3, 9, 8, 4, 1, 2,
-            L"$(TargetPath)", L"$(Jar32bitExecutable) x -r- -jyc \"$(ArchiveFullName)\" !\"$(ListFullName)\"",
-            L"$(TargetPath)", L"$(Jar32bitExecutable) e -r- \"$(ArchiveFullName)\" \"$(ExtractFullName)\"", FALSE},
-        // RAR 4.20 & 5.0 Win x86/x64
-        {
-            (TPackErrorTable*)&RARErrors, TRUE,
-            L"$(ArchivePath)", L"$(Rar32bitExecutable) v -c- \"$(ArchiveFileName)\"",
-            NULL, "--------", 0, 0, 2, "--------", ' ', 1, 2, 6, 5, 7, 3, 2,                              // modern RAR banners select the single-line layout at runtime
-            L"$(TargetPath)", L"$(Rar32bitExecutable) x -scol \"$(ArchiveFullName)\" @\"$(ListFullName)\"", // since version 5.0 we must enforce the -scol switch; version 4.20 is fine; appears elsewhere and in the registry
-            L"$(TargetPath)", L"$(Rar32bitExecutable) e \"$(ArchiveFullName)\" \"$(ExtractFullName)\"", FALSE},
-        // ARJ 2.60 MS-DOS
-        {
-            (TPackErrorTable*)&ARJErrors, FALSE,
-            L".", L"$(Arj16bitExecutable) v -ja1 $(ArchiveDOSFullName)",
-            NULL, "--------", 0, 0, 2, "--------", ' ', 2, 5, 9, -8, 11, 1, 2,
-            L".", L"$(Arj16bitExecutable) x -p -va -hl -jyc $(ArchiveDOSFullName) $(TargetDOSPath)\\ !$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(Arj16bitExecutable) e -p -va -hl $(ArchiveDOSFullName) $(ExtractFullName)", FALSE},
-        // LHA 2.55 MS-DOS
-        {
-            (TPackErrorTable*)&LHAErrors, FALSE,
-            L".", L"$(Lha16bitExecutable) v $(ArchiveDOSFullName)",
-            NULL, "--------------", 0, 0, 2, "--------------", ' ', 1, 2, 6, 5, 7, 1, 2,
-            L".", L"$(Lha16bitExecutable) x -p -a -l1 -x1 -c $(ArchiveDOSFullName) $(TargetDOSPath)\\ @$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(Lha16bitExecutable) e -p -a -l1 -c $(ArchiveDOSFullName) $(ExtractFullName)", FALSE},
-        // UC2 2r3 PRO MS-DOS
-        {
-            (TPackErrorTable*)&UC2Errors, FALSE,
-            L".", L"$(UC216bitExecutable) ~D $(ArchiveDOSFullName)",
-            PackUC2List, "", 0, 0, 0, "", ' ', 0, 0, 0, 0, 0, 0, 0,
-            L".", L"$(UC216bitExecutable) EF $(ArchiveDOSFullName) ##$(TargetDOSPath) @$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(UC216bitExecutable) E $(ArchiveDOSFullName) $(ExtractFullName)", FALSE},
-        // JAR 1.02 MS-DOS
-        {
-            (TPackErrorTable*)&JARErrors, FALSE,
-            L".", L"$(Jar16bitExecutable) v -ju- $(ArchiveDOSFullName)",
-            NULL, "Analyzing", 4, 0, 3, "Total files listed:", ' ', 2, 3, 9, 8, 4, 1, 2,
-            L".", L"$(Jar16bitExecutable) x -r- -jyc $(ArchiveDOSFullName) -o$(TargetDOSPath) !$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(Jar16bitExecutable) e -r- $(ArchiveDOSFullName) \"$(ExtractFullName)\"", FALSE},
-        // RAR 2.05 MS-DOS
-        {
-            (TPackErrorTable*)&RARErrors, FALSE,
-            L".", L"$(Rar16bitExecutable) v -c- $(ArchiveDOSFullName)",
-            NULL, "--------", 0, 0, 2, "--------", ' ', 1, 2, 6, 5, 7, 3, 1,
-            L".", L"$(Rar16bitExecutable) x $(ArchiveDOSFullName) $(TargetDOSPath)\\ @$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(Rar16bitExecutable) e $(ArchiveDOSFullName) $(ExtractFullName)", FALSE},
-        // PKZIP 2.50 Win32
-        {
-            NULL, TRUE,
-            L"$(ArchivePath)", L"$(Zip32bitExecutable) -com=none -nozipextension \"$(ArchiveFileName)\"",
-            NULL, "  ------  ------    -----", 0, 0, 1, "  ------           ------", ' ', 9, 1, 6, 5, 8, 3, 1,
-            L"$(TargetPath)", L"$(Zip32bitExecutable) -ext -nozipextension -directories -path \"$(ArchiveFullName)\" @\"$(ListFullName)\"",
-            L"$(TargetPath)", L"$(Zip32bitExecutable) -ext -nozipextension \"$(ArchiveFullName)\" \"$(ExtractFullName)\"", TRUE},
-        // PKUNZIP 2.04g MS-DOS
-        {
-            (TPackErrorTable*)&UNZIP204Errors, FALSE,
-            L".", L"$(Unzip16bitExecutable) -v $(ArchiveDOSFullName)",
-            NULL, " ------  ------   -----", 0, 0, 1, " ------          ------", ' ', 9, 1, 6, 5, 8, 3, 1,
-            L".", L"$(Unzip16bitExecutable) -d $(ArchiveDOSFullName) $(TargetDOSPath)\\ @$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(Unzip16bitExecutable) $(ArchiveDOSFullName) $(ExtractFullName)", FALSE},
-        // ARJ 3.00c Win32
-        {
-            (TPackErrorTable*)&ARJErrors, TRUE,
-            L"$(ArchivePath)", L"$(Arj32bitExecutable) v -ja1 \"$(ArchiveFileName)\"",
-            NULL, "--------", 0, 0, 0, "--------", ' ', 2, 5, 9, 8, 11, 1, 2,
-            L"$(TargetPath)", L"$(Arj32bitExecutable) x -p -va -hl -jyc \"$(ArchiveFullName)\" !\"$(ListFullName)\"",
-            L"$(TargetPath)", L"$(Arj32bitExecutable) e -p -va -hl \"$(ArchiveFullName)\" \"$(ExtractFullName)\"", FALSE},
-        // ACE 1.2b Win32
-        {
-            (TPackErrorTable*)&ACEErrors, TRUE,
-            L"$(ArchivePath)", L"$(Ace32bitExecutable) v \"$(ArchiveFileName)\"",
-            NULL, "Date    ", 0, 1, 1, "        ", 0xB3, 6, 4, 2, 1, 0, 3, 2,
-            L"$(TargetPath)", L"$(Ace32bitExecutable) x -f \"$(ArchiveFullName)\" @\"$(ListFullName)\"",
-            L"$(TargetPath)", L"$(Ace32bitExecutable) e -f \"$(ArchiveFullName)\" \"$(ExtractFullName)\"", TRUE},
-        // ACE 1.2b MS-DOS
-        {
-            (TPackErrorTable*)&ACEErrors, FALSE,
-            L".", L"$(Ace16bitExecutable) v $(ArchiveDOSFullName)",
-            NULL, "Date    ", 0, 1, 1, "        ", 0xB3, 6, 4, 2, 1, 0, 3, 2,
-            L".", L"$(Ace16bitExecutable) x -f $(ArchiveDOSFullName) $(TargetDOSPath)\\ @$(ListDOSFullName)",
-            L"$(TargetPath)", L"$(Ace16bitExecutable) e -f $(ArchiveDOSFullName) $(ExtractFullName)", FALSE}};
 
 //
 // ****************************************************************************
@@ -166,65 +76,6 @@ const SPackBrowseTable PackBrowseTable[] =
 // ****************************************************************************
 // Functions for listing archives
 //
-
-//
-// ****************************************************************************
-// char *PackGetField(char *buffer, const int index, const int nameidx)
-//
-//   In the string, buffer finds the item at the given index. Items can be
-//   separated by any number of spaces, tabs or newlines.
-//   (the vertical bar character (ASCII 0xB3) was added because of ACE)
-//   When passing over the item at index nameidx (usually the file name),
-//   the only item separator is a newline (as the name can contain spaces or tabs).
-//   This function is called from PackScanLine().
-//
-//   RET: returns a pointer to the given item in buffer string or NULL if it cannot be found
-//   IN:  buffer is a line of text for analysis
-//        index is the ordinal number of the item to be found
-//        nameidx is the index of the "file name" item
-
-char* PackGetField(char* buffer, const int index, const int nameidx, const char separator)
-{
-    CALL_STACK_MESSAGE5("PackGetField(%s, %d, %d, %u)", buffer, index, nameidx, separator);
-    // the requested item does not exist for the given archiver program
-    if (index == 0)
-        return NULL;
-
-    // indicates the current item we are at
-    int i = 1;
-
-    // skip leading spaces and tabs (if there are any)
-    while (*buffer != '\0' && (*buffer == ' ' || *buffer == '\t' ||
-                               *buffer == 0x10 || *buffer == 0x11 || // arrow characters for ACE
-                               *buffer == separator))
-        buffer++;
-
-    // find the specified item
-    while (index != i)
-    {
-        // skip the item
-        if (i == nameidx)
-            // if we are on the name, only a newline is a separator
-            while (*buffer != '\0' && *buffer != '\n')
-                buffer++;
-        else
-            // otherwise it is a space, tab, dash or newline
-            while (*buffer != '\0' && *buffer != ' ' && *buffer != '\n' &&
-                   *buffer != '\t' && *buffer != 0x10 && *buffer != 0x11 &&
-                   *buffer != separator)
-                buffer++;
-
-        // skip the spaces behind it
-        while (*buffer != '\0' && (*buffer == ' ' || *buffer == '\t' ||
-                                   *buffer == '\n' || *buffer == 0x10 ||
-                                   *buffer == 0x11 || *buffer == separator))
-            buffer++;
-
-        // we are on the next item
-        i++;
-    }
-    return buffer;
-}
 
 //
 // ****************************************************************************
@@ -241,96 +92,28 @@ char* PackGetField(char* buffer, const int index, const int nameidx, const char 
 //        index is the index in PackTable table corresponding to the given line
 //   OUT: CSalamanderDirectory is created and filled with archive data
 
+static BOOL PackAddListedItem(const sally::pack::ListedItem& item, CSalamanderDirectory& dir);
+
 BOOL PackScanLine(char* buffer, CSalamanderDirectory& dir, const int index,
                   const SPackBrowseTable* configTable, BOOL ARJHack)
 {
     CALL_STACK_MESSAGE3("PackScanLine(%s, , %d,)", buffer, index);
+    // The redirected listing is an OEM byte protocol: its fields are found in bytes, and the finished
+    // path and name are decoded exactly once (common/PackerListingParser.h, shared with the Qt frontend).
+    sally::pack::ListedItem item;
+    if (sally::pack::ParseListingItem(buffer, *configTable, ARJHack != FALSE, sally::pack::DecodeOemListingText, item) !=
+        sally::pack::ListingResult::Done)
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
+    return PackAddListedItem(item, dir);
+}
+
+// The parsed item into the panel's directory: FALSE once an error was reported
+static BOOL PackAddListedItem(const sally::pack::ListedItem& item, CSalamanderDirectory& dir)
+{
     // the file or directory being added
     CFileData newfile;
-    int idx;
-
-    // The redirected listing is an OEM byte protocol. Parse separators and fields as
-    // bytes, then decode the finished path/name spans exactly once below.
-    std::string filename;
-
-    // locate the name in the line
-    char* tmpbuf = PackGetField(buffer, configTable->NameIdx,
-                                configTable->NameIdx,
-                                configTable->Separator);
-    // it makes no sense for the name to be missing, but if we let the user
-    // tamper with the configuration, it should shout at him
-    if (tmpbuf == NULL)
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
-
-    // remove a leading backslash or slash if present
-    if (*tmpbuf == '\\' || *tmpbuf == '/')
-        tmpbuf++;
-    // copy only the name, replacing slashes with backslashes
-    while (*tmpbuf != '\0' && *tmpbuf != '\n')
-    {
-        if (*tmpbuf == '/')
-        {
-            tmpbuf++;
-            filename.push_back('\\');
-        }
-        else
-            filename.push_back(*tmpbuf++);
-    }
-
-    // remove any trailing separators from the name
-    while (!filename.empty() &&
-           (filename.back() == ' ' || filename.back() == '\t' ||
-            filename.back() == configTable->Separator))
-    {
-        filename.pop_back();
-    }
-    if (filename.empty())
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
-
-    // if the processed object is not a directory according to the trailing slash,
-    // find the attributes in the line and if any of them is D or d,
-    // it is also a directory so append a backslash at the end
-    if (filename.back() != '\\')
-    {
-        idx = configTable->AttrIdx;
-        if (ARJHack)
-            idx--;
-        tmpbuf = PackGetField(buffer, idx,
-                              configTable->NameIdx,
-                              configTable->Separator);
-        if (tmpbuf != NULL && *tmpbuf != '\0')
-        {
-            while (*tmpbuf != '\0' && *tmpbuf != '\n' && *tmpbuf != '\t' &&
-                   *tmpbuf != ' ' && *tmpbuf != 'D' && *tmpbuf != 'd')
-                tmpbuf++;
-            if (*tmpbuf == 'D' || *tmpbuf == 'd')
-                filename.push_back('\\');
-        }
-    }
-    const bool isDir = filename.back() == '\\';
-    const std::size_t nameEnd = filename.length() - (isDir ? 1 : 0);
-    if (nameEnd == 0)
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
-
-    const std::size_t separator = filename.rfind('\\', nameEnd - 1);
-    const std::size_t nameBegin = separator == std::string::npos ? 0 : separator + 1;
-
-    std::wstring name;
-    if (!sally::pack::DecodeOemListingText(filename.data() + nameBegin,
-                                           nameEnd - nameBegin, name) ||
-        name.empty() || name.length() > 511)
-    {
-        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
-    }
-
-    std::wstring path;
-    const wchar_t* parentPath = NULL;
-    if (separator != std::string::npos)
-    {
-        if (!sally::pack::DecodeOemListingText(filename.data(), separator, path))
-            return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
-        parentPath = path.c_str();
-    }
+    const std::wstring& name = item.name;
+    const wchar_t* parentPath = item.path.empty() ? NULL : item.path.c_str();
 
     // CFileData owns this allocation after AddFile/AddDir succeeds.
     newfile.NameLen = static_cast<unsigned>(name.length());
@@ -348,99 +131,17 @@ BOOL PackScanLine(char* buffer, CSalamanderDirectory& dir, const int index,
         newfile.Ext = newfile.Name + newfile.NameLen;
 
     // now load the date and time
-    SYSTEMTIME t;
-    idx = abs(configTable->DateIdx);
-    if (ARJHack)
-        idx--;
-    tmpbuf = PackGetField(buffer, idx,
-                          configTable->NameIdx,
-                          configTable->Separator);
-    // the item was not found in the listing, use defaults
-    if (tmpbuf == NULL)
-    {
-        t.wYear = 1980;
-        t.wMonth = 1;
-        t.wDay = 1;
-    }
-    else
-    {
-        // otherwise read all three parts of the date (an ISO year-first date overrides the table order)
-        const PackListingDate date = ParsePackListingDate(tmpbuf, configTable->DateYIdx, configTable->DateMIdx);
-        t.wYear = date.Year;
-        t.wMonth = date.Month;
-        t.wDay = date.Day;
-    }
-
-    t.wDayOfWeek = 0; // ignored
-
-    // ted cas
-    idx = configTable->TimeIdx;
-    if (ARJHack)
-        idx--;
-    tmpbuf = PackGetField(buffer, idx,
-                          configTable->NameIdx,
-                          configTable->Separator);
-    // set to zero, in case we did not read the item (default time)
-    t.wHour = 0;
-    t.wMinute = 0;
-    t.wSecond = 0;
-    t.wMilliseconds = 0;
-    if (tmpbuf != NULL)
-    {
-        // item exists, read hours
-        while (*tmpbuf >= '0' && *tmpbuf <= '9')
-        {
-            t.wHour = t.wHour * 10 + (*tmpbuf - '0');
-            tmpbuf++;
-        }
-        // skip one separator character
-        tmpbuf++;
-        // next digits must be minutes
-        while (*tmpbuf >= '0' && *tmpbuf <= '9')
-        {
-            t.wMinute = t.wMinute * 10 + (*tmpbuf - '0');
-            tmpbuf++;
-        }
-        // is am/pm following?
-        if (*tmpbuf == 'a' || *tmpbuf == 'p' || *tmpbuf == 'A' || *tmpbuf == 'P')
-        {
-            if (*tmpbuf == 'p' || *tmpbuf == 'P')
-            {
-                t.wHour += 12;
-            }
-            tmpbuf++;
-            if (*tmpbuf == 'm' || *tmpbuf == 'M')
-                tmpbuf++;
-        }
-        // if no item separator follows, we can read only seconds
-        if (*tmpbuf != '\0' && *tmpbuf != '\n' && *tmpbuf != '\t' &&
-            *tmpbuf != ' ')
-        {
-            // skip the separator
-            tmpbuf++;
-            // and read seconds
-            while (*tmpbuf >= '0' && *tmpbuf <= '9')
-            {
-                t.wSecond = t.wSecond * 10 + (*tmpbuf - '0');
-                tmpbuf++;
-            }
-        }
-        // is am/pm following?
-        if (*tmpbuf == 'a' || *tmpbuf == 'p' || *tmpbuf == 'A' || *tmpbuf == 'P')
-        {
-            if (*tmpbuf == 'p' || *tmpbuf == 'P')
-            {
-                t.wHour += 12;
-            }
-            tmpbuf++;
-            if (*tmpbuf == 'm' || *tmpbuf == 'M')
-                tmpbuf++;
-        }
-    }
+    SYSTEMTIME t = {};
+    t.wYear = item.date.Year;
+    t.wMonth = item.date.Month;
+    t.wDay = item.date.Day;
+    t.wHour = item.hour;
+    t.wMinute = item.minute;
+    t.wSecond = item.second;
 
     // and store it in the structure
     FILETIME lt;
-    if (!SystemTimeToFileTime(&t, &lt))
+    if (!SalSystemTimeToFileTime(&t, &lt))
     {
         DWORD ret = GetLastError();
         if (ret != ERROR_INVALID_PARAMETER && ret != ERROR_SUCCESS)
@@ -461,87 +162,31 @@ BOOL PackScanLine(char* buffer, CSalamanderDirectory& dir, const int index,
         t.wMinute = 0;
         t.wSecond = 0;
         t.wMilliseconds = 0;
-        if (!SystemTimeToFileTime(&t, &lt))
+        if (!SalSystemTimeToFileTime(&t, &lt))
         {
             free(newfile.Name);
             return FALSE;
         }
     }
-    if (!LocalFileTimeToFileTime(&lt, &newfile.LastWrite))
+    if (!SalLocalFileTimeToFileTime(&lt, &newfile.LastWrite))
     {
         const std::string message = PackApiErrorPresentation("LocalFileTimeToFileTime: ", GetLastError());
         free(newfile.Name);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
     }
 
-    // now read the file size
-    idx = configTable->SizeIdx;
-    if (ARJHack)
-        idx--;
-    tmpbuf = PackGetField(buffer, idx,
-                          configTable->NameIdx,
-                          configTable->Separator);
-    // default is zero
-    unsigned __int64 tmpvalue = 0;
-    // if the item exists
-    if (tmpbuf != NULL)
-        // read it
-        while (*tmpbuf >= '0' && *tmpbuf <= '9')
-        {
-            tmpvalue = tmpvalue * 10 + (*tmpbuf - '0');
-            tmpbuf++;
-        }
-    // and set it in the structure
-    newfile.Size.Set((DWORD)(tmpvalue & 0xFFFFFFFF), (DWORD)(tmpvalue >> 32));
-
-    // attributes follow
-    idx = configTable->AttrIdx;
-    if (ARJHack)
-        idx--;
-    tmpbuf = PackGetField(buffer, idx,
-                          configTable->NameIdx,
-                          configTable->Separator);
-    // default is none set
-    newfile.Attr = 0;
-    newfile.Hidden = 0;
+    newfile.Size.Set((DWORD)(item.size & 0xFFFFFFFF), (DWORD)(item.size >> 32));
+    newfile.Attr = (item.readOnly ? FILE_ATTRIBUTE_READONLY : 0) | (item.archive ? FILE_ATTRIBUTE_ARCHIVE : 0) |
+                   (item.system ? FILE_ATTRIBUTE_SYSTEM : 0) | (item.hidden ? FILE_ATTRIBUTE_HIDDEN : 0);
+    newfile.Hidden = item.hidden ? 1 : 0;
     newfile.IsOffline = 0;
-    if (tmpbuf != NULL)
-        while (*tmpbuf != '\0' && *tmpbuf != '\n' && *tmpbuf != '\t' &&
-               *tmpbuf != ' ')
-        {
-            switch (*tmpbuf)
-            {
-            // read-only attribute
-            case 'R':
-            case 'r':
-                newfile.Attr |= FILE_ATTRIBUTE_READONLY;
-                break;
-            // archive attribute
-            case 'A':
-            case 'a':
-                newfile.Attr |= FILE_ATTRIBUTE_ARCHIVE;
-                break;
-            // system attribute
-            case 'S':
-            case 's':
-                newfile.Attr |= FILE_ATTRIBUTE_SYSTEM;
-                break;
-            // hidden attribute
-            case 'H':
-            case 'h':
-                newfile.Attr |= FILE_ATTRIBUTE_HIDDEN;
-                newfile.Hidden = 1;
-                break;
-            }
-            tmpbuf++;
-        }
 
     // set the remaining structure items (those not zeroed in AddFile/Dir)
     newfile.DosName = NULL;
     newfile.PluginData = -1; // -1 just for now, ignored
 
     // and add either a new file or a directory
-    if (!isDir)
+    if (!item.directory)
     {
         newfile.IsLink = IsFileLink(newfile.Ext);
 
@@ -677,25 +322,25 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     }
 
     // we must inherit handles
-    SECURITY_ATTRIBUTES sa;
-    sa.nLength = sizeof(SECURITY_ATTRIBUTES);
-    sa.lpSecurityDescriptor = NULL;
-    sa.bInheritHandle = TRUE;
-
-    // create a pipe for communication with the process
+    // create an inheritable pipe for communication with the process
     HANDLE StdOutRd, StdOutWr, StdErrWr;
-    if (!HANDLES(CreatePipe(&StdOutRd, &StdOutWr, &sa, 0)))
+    const ProcessResult piped = gProcess->CreatePipe(StdOutRd, StdOutWr, true);
+    if (!piped.success)
     {
-        const std::string message = PackApiErrorPresentation("CreatePipe: ", GetLastError());
+        const std::string message = PackApiErrorPresentation("CreatePipe: ", piped.errorCode);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
     }
+    HANDLES_ADD(__htReadPipe, __hoCreatePipe, StdOutRd); // closed below through HANDLES()
+    HANDLES_ADD(__htWritePipe, __hoCreatePipe, StdOutWr);
     // so that we can use it as stderr as well
-    if (!HANDLES(DuplicateHandle(GetCurrentProcess(), StdOutWr, GetCurrentProcess(), &StdErrWr,
-                                 0, TRUE, DUPLICATE_SAME_ACCESS)))
+    const ProcessResult duplicated = gProcess->DuplicateHandle(StdOutWr, StdErrWr, true);
+    if (duplicated.success)
+        HANDLES_ADD(__htWritePipe, __hoDuplicateHandle, StdErrWr);
+    else
     {
-        const std::string message = PackApiErrorPresentation("DuplicateHandle: ", GetLastError());
-        HANDLES(CloseHandle(StdOutRd));
-        HANDLES(CloseHandle(StdOutWr));
+        const std::string message = PackApiErrorPresentation("DuplicateHandle: ", duplicated.errorCode);
+        gFileSystem->CloseFileHandle(StdOutRd);
+        gFileSystem->CloseFileHandle(StdOutWr);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
     }
 
@@ -719,9 +364,9 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     {
         // if this failed, we have a bad path to salspawn
         DWORD err = launchResult.errorCode;
-        HANDLES(CloseHandle(StdOutRd));
-        HANDLES(CloseHandle(StdOutWr));
-        HANDLES(CloseHandle(StdErrWr));
+        gFileSystem->CloseFileHandle(StdOutRd);
+        gFileSystem->CloseFileHandle(StdOutWr);
+        gFileSystem->CloseFileHandle(StdErrWr);
         const std::string errorText = PackApiErrorPresentation("", err);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PROCESS,
                                       PackErrorPresentation(SpawnExe.c_str()).c_str(), errorText.c_str());
@@ -731,9 +376,9 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     {
         DWORD err = GetLastError();
         launchResult.CloseProcess();
-        HANDLES(CloseHandle(StdOutRd));
-        HANDLES(CloseHandle(StdOutWr));
-        HANDLES(CloseHandle(StdErrWr));
+        gFileSystem->CloseFileHandle(StdOutRd);
+        gFileSystem->CloseFileHandle(StdOutWr);
+        gFileSystem->CloseFileHandle(StdErrWr);
         const std::string errorText = PackApiErrorPresentation("", err);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PROCESS,
                                       PackErrorPresentation(SpawnExe.c_str()).c_str(), errorText.c_str());
@@ -741,8 +386,8 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     HANDLES_ADD(__htProcess, __hoCreateProcess, processHandle);
 
     // We no longer need these handles; the child will close the duplicates, we keep only StdOutRd
-    HANDLES(CloseHandle(StdOutWr));
-    HANDLES(CloseHandle(StdErrWr));
+    gFileSystem->CloseFileHandle(StdOutWr);
+    gFileSystem->CloseFileHandle(StdErrWr);
 
     // The native adapter frames encoded byte lines; the legacy parser array
     // retains ownership of its null-terminated line allocations.
@@ -760,10 +405,10 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
         }
         owned.release();
         return true; });
-    HANDLES(CloseHandle(StdOutRd));
+    gFileSystem->CloseFileHandle(StdOutRd);
     if (listingError != ERROR_SUCCESS)
     {
-        HANDLES(CloseHandle(processHandle));
+        SalCloseWaitable(processHandle);
         if (listingError == ERROR_NOT_ENOUGH_MEMORY)
             return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_NOMEM);
         if (listingError == ERROR_INVALID_DATA)
@@ -773,10 +418,10 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
     }
 
     // Wait for the external program to finish (it should be done already but better be sure)
-    if (WaitForSingleObject(processHandle, INFINITE) == WAIT_FAILED)
+    if (SalWaitForSingleObject(processHandle, INFINITE) == WAIT_FAILED)
     {
         const std::string message = PackApiErrorPresentation("WaitForSingleObject: ", GetLastError());
-        HANDLES(CloseHandle(processHandle));
+        SalCloseWaitable(processHandle);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
     }
 
@@ -785,15 +430,15 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
 
     // find out how it ended - hopefully all return 0 as success
     DWORD exitCode;
-    if (!GetExitCodeProcess(processHandle, &exitCode))
+    if (!gProcess->GetHandleExitCode(processHandle, exitCode).success)
     {
         const std::string message = PackApiErrorPresentation("GetExitCodeProcess: ", GetLastError());
-        HANDLES(CloseHandle(processHandle));
+        SalCloseWaitable(processHandle);
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
     }
 
     // release the process handles
-    HANDLES(CloseHandle(processHandle));
+    SalCloseWaitable(processHandle);
 
     SpawnResultRecord record{};
     if (!spawnResult.Read(record) || record.Outcome == SpawnOutcome::InvalidArguments)
@@ -822,18 +467,18 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
         }
         // find the appropriate text in the table
         int i;
-        for (i = 0; (*browseTable->ErrorTable)[i][0] != -1 &&
-                    (*browseTable->ErrorTable)[i][0] != (int)exitCode;
+        for (i = 0; browseTable->ErrorTable[i].Code != -1 &&
+                    browseTable->ErrorTable[i].Code != (int)exitCode;
              i++)
             ;
         // did we find it?
-        if ((*browseTable->ErrorTable)[i][0] == -1)
+        if (browseTable->ErrorTable[i].Code == -1)
             return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_RETURN,
                                           PackErrorPresentation(cmdForErrors.c_str()).c_str(), PackErrorPresentation(LoadStrOwned(IDS_PACKRET_UNKNOWN).c_str()).c_str());
         else
             return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_RETURN,
                                           PackErrorPresentation(cmdForErrors.c_str()).c_str(),
-                                          PackErrorPresentation(LoadStrOwned((*browseTable->ErrorTable)[i][1]).c_str()).c_str());
+                                          PackErrorPresentation(LoadStrOwned(browseTable->ErrorTable[i].Text).c_str()).c_str());
     }
 
     //
@@ -843,118 +488,23 @@ BOOL PackList(CFilesWindow* panel, const wchar_t* archiveFileName, CSalamanderDi
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_NOOUTPUT);
 
     // if we must use a special parsing function, do it right now
-    if (browseTable->SpecialList)
-        return (*(browseTable->SpecialList))(archiveFileName, lineArray, dir);
+    if (browseTable->Uc2Listing)
+        return PackUC2List(archiveFileName, lineArray, dir);
 
-    // now we parse with the universal parser
-
-    // a few local variables
-    char* line = NULL; // buffer for building a "multi-line line"
-    int lines = 0;     // how many lines of the multi-line item we have read
-    int validData = 0; // whether we read header/footer or valid data
-    int toSkip = browseTable->LinesToSkip;
-    int alwaysSkip = browseTable->AlwaysSkip;
-    int linesPerFile = browseTable->LinesPerFile;
-    BOOL ARJHack;
-    SPackBrowseTable listingTable = *browseTable;
-
-    int i;
-    for (i = 0; i < lineArray.Count; i++)
+    // the universal parser (common/PackerListingParser.h): header, items, footer by the archiver's table
+    switch (sally::pack::ParseListing(
+        lineArray.Count, [&lineArray](int i) -> const char* { return lineArray[i]; }, *browseTable,
+        sally::pack::DecodeOemListingText, [&dir](const sally::pack::ListedItem& item) { return PackAddListedItem(item, dir) != FALSE; }))
     {
-        // determine what to do with this data
-        switch (validData)
-        {
-        case 0: // we are in the header
-            // determine whether we stay in it
-            if (!strncmp(lineArray[i], browseTable->StartString,
-                         strlen(browseTable->StartString)))
-                validData++;
-            if (i == 1 && sally::pack::ApplyRarListingBanner(lineArray[i], listingTable))
-                linesPerFile = listingTable.LinesPerFile;
-            // in any case this line does not interest us
-            continue;
-        case 2: // we are in the footer and we do not care about it
-            continue;
-        case 1: // we are in the data - just check if it ends and then work
-            // if we still need to skip something, do it now
-            if (alwaysSkip > 0)
-            {
-                alwaysSkip--;
-                continue;
-            }
-            if (!strncmp(lineArray[i], browseTable->StopString,
-                         strlen(browseTable->StopString)))
-            {
-                validData++;
-                // maybe some leftovers from the previous line remain
-                if (line)
-                    free(line);
-                continue;
-            }
-        }
-
-        // if we still have something to skip, do it now
-        if (toSkip > 0)
-        {
-            toSkip--;
-            continue;
-        }
-
-        // we have another line
-        lines++;
-        // if this is the first line, we must allocate a buffer
-        if (lines == 1)
-        {
-            // determine whether we are dealing with two or four lines (ARJ32 hack)
-            if (browseTable->LinesPerFile == 0)
-                if (i + 3 < lineArray.Count && lineArray[i + 2][3] == ' ')
-                    linesPerFile = 4;
-                else
-                    linesPerFile = 2;
-            // determine whether the OS type is missing (ARJ16 hack)
-            ARJHack = FALSE;
-            if (browseTable->DateIdx < 0)
-                if (lineArray[i + 1][5] == ' ')
-                    ARJHack = TRUE;
-            // do we even have that many lines?
-            if (i + linesPerFile - 1 >= lineArray.Count)
-                return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PARSE);
-            // determine the resulting length
-            int len = 0;
-            int j;
-            for (j = 0; j < linesPerFile; j++)
-                len = len + (int)strlen(lineArray[i + j]);
-            // allocate a buffer for it
-            line = (char*)malloc(len + 1);
-            if (!line)
-                return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_NOMEM);
-            // and initialize it
-            line[0] = '\0';
-        }
-        // if this is not the last line just append it to the buffer
-        if (lines < linesPerFile)
-        {
-            strcat(line, lineArray[i]);
-            continue;
-        }
-        // if it is the last line, append it to the buffer
-        strcat(line, lineArray[i]);
-
-        // and we have everything for one item - process it
-        BOOL ret = PackScanLine(line, dir, index, &listingTable, ARJHack);
-        // we no longer need the buffer
-        free(line);
-        line = NULL;
-        if (!ret)
-            return FALSE; // no need to call the error function, PackScanLine already did the call
-
-        // initialize variables
-        lines = 0;
-    }
-
-    // if we ended somewhere else than in the footer, we have a problem
-    if (validData < 2)
+    case sally::pack::ListingResult::Configuration:
+        return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_ARCCFG);
+    case sally::pack::ListingResult::Incomplete:
         return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PARSE);
+    case sally::pack::ListingResult::Stopped:
+        return FALSE; // PackAddListedItem has reported it
+    case sally::pack::ListingResult::Done:
+        break;
+    }
 
     return TRUE;
 }
@@ -1262,13 +812,13 @@ BOOL PackUC2List(const wchar_t* archiveFileName, CPackLineArray& lineArray,
                 return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_PARSE);
 
             FILETIME lt;
-            if (!SystemTimeToFileTime(&t, &lt))
+            if (!SalSystemTimeToFileTime(&t, &lt))
             {
                 const std::string message = PackApiErrorPresentation("SystemTimeToFileTime: ", GetLastError());
                 free(newfile.Name);
                 return (*PackErrorHandlerPtr)(NULL, IDS_PACKERR_GENERAL, message.c_str());
             }
-            if (!LocalFileTimeToFileTime(&lt, &newfile.LastWrite))
+            if (!SalLocalFileTimeToFileTime(&lt, &newfile.LastWrite))
             {
                 const std::string message = PackApiErrorPresentation("LocalFileTimeToFileTime: ", GetLastError());
                 free(newfile.Name);
@@ -1368,7 +918,7 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const wchar_t* archiveFile
 
 //
 // ****************************************************************************
-// BOOL PackUniversalUncompress(HWND parent, const wchar_t *command, TPackErrorTable *const errorTable,
+// BOOL PackUniversalUncompress(HWND parent, const wchar_t *command, const TPackReturnCode *errorTable,
 //                              const wchar_t *initDir, BOOL expandInitDir, CFilesWindow *panel,
 //                              const BOOL supportLongNames, const wchar_t *archiveFileName,
 //                              const wchar_t *targetDir, const wchar_t *archiveRoot,
@@ -1394,7 +944,7 @@ BOOL PackUncompress(HWND parent, CFilesWindow* panel, const wchar_t* archiveFile
 //        needANSIListFile is TRUE if the file list must be in ANSI (not OEM)
 //   OUT:
 
-BOOL PackUniversalUncompress(HWND parent, const wchar_t* command, TPackErrorTable* const errorTable,
+BOOL PackUniversalUncompress(HWND parent, const wchar_t* command, const TPackReturnCode* errorTable,
                              const wchar_t* initDir, BOOL expandInitDir, CFilesWindow* panel,
                              const BOOL supportLongNames, const wchar_t* archiveFileName,
                              const wchar_t* targetDir, const wchar_t* archiveRoot,

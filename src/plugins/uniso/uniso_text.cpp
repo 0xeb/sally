@@ -7,21 +7,11 @@
 
 bool DecodeUnisoLegacyText(std::string_view bytes, std::wstring& text) noexcept
 {
-    // ISO 9660, Xbox and NRG metadata is a byte string with no recorded encoding, so the active ANSI
-    // code page is a guess, not a contract. Pre-unicode never decoded at all - it handed the raw
-    // bytes to the panel and let the user read whatever they rendered as. Refusing here instead
-    // aborts the listing of the whole image over one odd byte in one name, which loses the ability
-    // to open the image at all. Degrade the name; keep the image browsable.
     return Win32DecodeAcpPermissive(bytes.data(), bytes.size(), text).Succeeded();
 }
 
 bool EncodeUnisoReportText(std::wstring_view text, std::string& bytes) noexcept
 {
-    // The generated .txt viewer file is consumed by Sally's legacy text viewer using the active ANSI
-    // code page, so the byte contract stays explicit. It is a REPORT, though - text that is read on
-    // screen and never used to name or reopen anything - so a character the code page cannot spell
-    // becomes that code page's default character. Refusing produced no report at all, misreported as
-    // "Creation of temporary file has failed."
     return Win32EncodeAcpLossy(text.data(), text.size(), bytes).Succeeded();
 }
 
@@ -46,14 +36,14 @@ namespace
 {
 bool QueryUnisoLocalePart(bool date, const SYSTEMTIME& time, std::wstring& text)
 {
-    const int required = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, nullptr, nullptr, 0)
-                              : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, nullptr, nullptr, 0);
+    const int required = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, nullptr, nullptr, 0)
+                              : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, nullptr, nullptr, 0);
     if (required <= 0)
         return false;
 
     std::wstring staged(static_cast<size_t>(required), L'\0');
-    const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, nullptr, staged.data(), required)
-                             : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &time, nullptr, staged.data(), required);
+    const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &time, nullptr, staged.data(), required)
+                             : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &time, nullptr, staged.data(), required);
     if (written <= 0)
         return false;
     staged.resize(static_cast<size_t>(written - 1));

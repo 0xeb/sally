@@ -11,6 +11,8 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "common/SalSync.h"
+#include "common/SalTime.h"
 //#include <windows.h>
 #ifdef _MSC_VER
 #include <crtdbg.h>
@@ -38,14 +40,14 @@ CThreadQueue::CThreadQueue(const char* queueName)
 {
     QueueName = queueName;
     Head = NULL;
-    Continue = CreateEvent(NULL, FALSE, FALSE, NULL);
+    Continue = SalCreateEvent(false, false);
 }
 
 CThreadQueue::~CThreadQueue()
 {
     ClearFinishedThreads(); // no need for the critical section, only one thread should use it now
     if (Continue != NULL)
-        CloseHandle(Continue);
+        SalCloseEvent(Continue);
     if (Head != NULL)
         TRACE_E("Some thread is still in " << QueueName << " queue!"); // after terminating a thread that waits for (or is currently terminating) another thread from the queue, otherwise it should not happen...
 }
@@ -57,13 +59,13 @@ void CThreadQueue::ClearFinishedThreads()
     while (act != NULL)
     {
         DWORD ec;
-        if (act->Locks == 0 && (!GetExitCodeThread(act->Thread, &ec) || ec != STILL_ACTIVE))
+        if (act->Locks == 0 && (!SalGetExitCodeThread(act->Thread, &ec) || ec != STILL_ACTIVE))
         { // this thread is not locked and has already finished, remove it from the list
             if (last != NULL)
                 last->Next = act->Next;
             else
                 Head = act->Next;
-            CloseHandle(act->Thread);
+            SalCloseThread(act->Thread);
             delete act;
             act = (last != NULL ? last->Next : Head);
         }
@@ -135,7 +137,7 @@ void CThreadQueue::UnlockItem(HANDLE thread, BOOL deleteIfUnlocked)
                     last->Next = act->Next;
                 else
                     Head = act->Next;
-                CloseHandle(act->Thread);
+                SalCloseThread(act->Thread);
                 delete act;
             }
         }
@@ -154,7 +156,7 @@ BOOL CThreadQueue::WaitForExit(HANDLE thread, int milliseconds)
     {
         if (FindAndLockItem(thread)) // thread handle found and locked - we can wait on it, then remove it
         {
-            ret = WaitForSingleObject(thread, milliseconds) != WAIT_TIMEOUT;
+            ret = SalWaitForSingleObject(thread, milliseconds) != WAIT_TIMEOUT;
 
             UnlockItem(thread, ret);
         }
@@ -171,8 +173,8 @@ void CThreadQueue::KillThread(HANDLE thread, DWORD exitCode)
     {
         if (FindAndLockItem(thread)) // thread handle found and locked - we can terminate it, then remove it
         {
-            TerminateThread(thread, exitCode);
-            WaitForSingleObject(thread, INFINITE); // wait until the thread actually ends; sometimes it takes quite a while
+            SalTerminateThread(thread, exitCode);
+            SalWaitForSingleObject(thread, INFINITE); // wait until the thread actually ends; sometimes it takes quite a while
 
             UnlockItem(thread, TRUE);
         }
@@ -184,7 +186,7 @@ void CThreadQueue::KillThread(HANDLE thread, DWORD exitCode)
 BOOL CThreadQueue::KillAll(BOOL force, int waitTime, int forceWaitTime, DWORD exitCode)
 {
     CALL_STACK_MESSAGE5("CThreadQueue::KillAll(%d, %d, %d, %d)", force, waitTime, forceWaitTime, exitCode);
-    DWORD ti = GetTickCount();
+    DWORD ti = SalGetTickCount();
     DWORD w = force ? forceWaitTime : waitTime;
 
     CS.Enter();
@@ -196,19 +198,19 @@ BOOL CThreadQueue::KillAll(BOOL force, int waitTime, int forceWaitTime, DWORD ex
     {
         BOOL leaveCS = FALSE;
         DWORD ec;
-        if (GetExitCodeThread(item->Thread, &ec) && ec == STILL_ACTIVE)
+        if (SalGetExitCodeThread(item->Thread, &ec) && ec == STILL_ACTIVE)
         { // thread is most likely still running
-            DWORD t = GetTickCount() - ti;
+            DWORD t = SalGetTickCount() - ti;
             if (w == INFINITE || t < w) // we still should wait
             {
                 // release the queue for other threads (so they can, e.g., wait for a thread from the queue to finish and then exit themselves)
                 CS.Leave();
 
                 if (w == INFINITE || 50 < w - t)
-                    Sleep(50);
+                    SalSleep(50);
                 else
                 {
-                    Sleep(w - t);
+                    SalSleep(w - t);
                     ti -= w; // skip the wait check next time
                 }
 
@@ -220,8 +222,8 @@ BOOL CThreadQueue::KillAll(BOOL force, int waitTime, int forceWaitTime, DWORD ex
             if (force) // kill it
             {
                 TRACE_E("Thread has not ended itself, we must terminate it (" << QueueName << " queue).");
-                TerminateThread(item->Thread, exitCode);
-                WaitForSingleObject(item->Thread, INFINITE); // wait until the thread actually ends; sometimes it takes quite a while
+                SalTerminateThread(item->Thread, exitCode);
+                SalWaitForSingleObject(item->Thread, INFINITE); // wait until the thread actually ends; sometimes it takes quite a while
                 // if any thread waits for the thread we just killed to finish, let it take the queue for a moment
                 // otherwise it will remain stuck in UnlockItem()
                 leaveCS = item->Locks > 0;
@@ -242,7 +244,7 @@ BOOL CThreadQueue::KillAll(BOOL force, int waitTime, int forceWaitTime, DWORD ex
                 Head = item;
             else
                 prevItem->Next = item;
-            CloseHandle(delItem->Thread);
+            SalCloseThread(delItem->Thread);
             delete delItem;
         }
         else
@@ -253,7 +255,7 @@ BOOL CThreadQueue::KillAll(BOOL force, int waitTime, int forceWaitTime, DWORD ex
             // release the queue for other threads (so they can, e.g., wait for a thread from the queue to finish and then exit themselves)
             CS.Leave();
 
-            Sleep(50); // a moment to take over the queue and possibly let the thread finish (before we go kill it like all the others)
+            SalSleep(50); // a moment to take over the queue and possibly let the thread finish (before we go kill it like all the others)
 
             CS.Enter();
             item = Head;
@@ -282,7 +284,7 @@ CThreadQueue::ThreadBase(void* param)
     unsigned(WINAPI * threadBody)(void*) = d->Body;
     void* threadParam = d->Param;
 
-    SetEvent(d->Continue); // let the main thread continue
+    SalSetEvent(d->Continue); // let the main thread continue
     d = NULL;
 
     // start our thread
@@ -318,7 +320,7 @@ CThreadQueue::StartThread(unsigned(WINAPI* body)(void*), void* param, unsigned s
     // to unexpected crashes because all plugin interfaces are already released (e.g.
     // SalamanderDebug)
     DWORD tid;
-    HANDLE thread = CreateThread(NULL, stack_size, CThreadQueue::ThreadBase, &data, CREATE_SUSPENDED, &tid);
+    HANDLE thread = SalCreateThread(CThreadQueue::ThreadBase, &data, &tid, stack_size, true);
     if (thread == NULL)
     {
         TRACE_E("Unable to start thread.");
@@ -333,9 +335,9 @@ CThreadQueue::StartThread(unsigned(WINAPI* body)(void*), void* param, unsigned s
         if (!Add(new CThreadQueueItem(thread, tid)))
         {
             TRACE_E("Unable to add thread to the queue.");
-            TerminateThread(thread, 666);          // it is suspended, so it will not be in any critical section, etc.
-            WaitForSingleObject(thread, INFINITE); // wait until the thread actually ends; sometimes it takes quite a while
-            CloseHandle(thread);
+            SalTerminateThread(thread, 666);          // it is suspended, so it will not be in any critical section, etc.
+            SalWaitForSingleObject(thread, INFINITE); // wait until the thread actually ends; sometimes it takes quite a while
+            SalCloseThread(thread);
 
             CS.Leave();
 
@@ -349,9 +351,9 @@ CThreadQueue::StartThread(unsigned(WINAPI* body)(void*), void* param, unsigned s
             *threadID = tid;
 
         SalamanderDebug->TraceAttachThread(thread, tid);
-        ResumeThread(thread);
+        SalResumeThread(thread);
 
-        WaitForSingleObject(Continue, INFINITE); // wait for data handoff to CThreadQueue::ThreadBase
+        SalWaitForSingleObject(Continue, INFINITE); // wait for data handoff to CThreadQueue::ThreadBase
 
         CS.Leave();
 

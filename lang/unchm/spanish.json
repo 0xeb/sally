@@ -1,0 +1,41 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\unchm.atp", "textVersion": "1.03", "version": "1,0,3,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "No se puede abrir el fichero.", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "Error sin especificar.", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "Desempaquetando archivo CHM", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "Error al desempaquetar el fichero.", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "No es posible gestionar este fichero.", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "Memoria insuficiente.", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Hojear y extraer ficheros CHM.", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "Imposible crear directorio temporal.", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "Imposible borrar fichero temporal.", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "Formato de fichero desconocido o no es una imagen CHM válida.\n\nSi está seguro de que ésta es una imagen CHM válida, abra una incidencia en https://github.com/0xeb/sally/issues y ayúdenos a incorporar este formato.",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "No es posible abrir este fichero.", "translated": true},
+    "IDS_ERR_TMP": {"text": "Ha fallado la creación del fichero temporal.", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "No es posible ajustar atributos del fichero.", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "Imposible crear el directorio '%s'.", "translated": true},
+    "IDS_YES": {"text": "Sí", "translated": true},
+    "IDS_NO": {"text": "No", "translated": true},
+    "IDS_ERROR": {"text": "Error", "translated": true},
+    "IDS_WARNING": {"text": "Aviso", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "Error interno del plugin.", "translated": true},
+    "IDS_READERROR": {"text": "Error de lectura", "translated": true},
+    "IDS_WRITEERROR": {"text": "Error de escritura", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "Número incorrecto.", "translated": true},
+    "IDS_CANCELOPER": {"text": "cancelando la operación, espere...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "Biblioteca CHMLIB Copyright © 2001-2010 Jed Wing", "translated": true}
+  }
+}

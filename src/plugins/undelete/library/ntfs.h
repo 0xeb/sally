@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalTimeConvert.h"
+
 // attribute codes
 #define $STANDARD_INFORMATION 0x10
 #define $ATTRIBUTE_LIST 0x20
@@ -674,7 +676,7 @@ BOOL CMFTSnapshot<CHAR>::Update(CSnapshotProgressDlg* progress, DWORD udFlags, C
 
         if ((i - lastprogress >= 512) || i == MFTItems)
         {
-            progress->SetProgress(MulDiv((int)ClustersProcessed, 1000, (int)ClustersTotal));
+            progress->SetProgress(SalMulDiv((int)ClustersProcessed, 1000, (int)ClustersTotal));
             if (progress->GetWantCancel())
             {
                 ret = FALSE;
@@ -799,9 +801,9 @@ FILE_RECORD_I<CHAR>* CMFTSnapshot<CHAR>::GetVirtualDirectory(DWORD ref, int resI
     vd->Attr = attr;
     vd->Flags = flags;
     SYSTEMTIME st;
-    GetSystemTime(&st);
+    SalGetSystemTime(&st);
     FILETIME ft;
-    SystemTimeToFileTime(&st, &ft);
+    SalSystemTimeToFileTime(&st, &ft);
     vd->TimeCreation = ft;
     vd->TimeLastAccess = ft;
     vd->TimeLastWrite = ft;
@@ -1235,7 +1237,7 @@ BOOL CMFTSnapshot<CHAR>::LoadClusterBitmap(CClusterBitmap* clusterBitmap)
 
     while (bytesleft > 0)
     {
-        this->Progress->SetProgress(MulDiv((int)ClustersProcessed, 1000, (int)ClustersTotal));
+        this->Progress->SetProgress(SalMulDiv((int)ClustersProcessed, 1000, (int)ClustersTotal));
         if (this->Progress->GetWantCancel())
         {
             delete[] buffer;

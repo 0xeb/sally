@@ -1,0 +1,33 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "hungarian",
+  "langid": 1038,
+  "author": "Török József",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Magyar változat",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\hungarian\\webviewer.atp",
+    "textVersion": "1.12",
+    "version": "1,1,2,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Web Néző", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Nem sikerült megnyitni a Web Nézőt.\nKérjük, ellenőrizze, hogy a Microsoft Edge WebView2 Runtime telepítve van-e.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Hiba", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Egyszerű HTML, XML és Markdown néző Microsoft Edge WebView2 alapon.", "translated": true},
+    "IDS_ABOUT": {"text": "Plugin névjegy", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "A webes megjelenítő nem tudta megjeleníteni ezt a fájlt.", "translated": true},
+    "IDS_VIEW": {"text": "&Nézet", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Háttér", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Sakktábla", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Világos", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Sötét", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Parancspaletta", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "F&rissítés", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "&Kilépés", "translated": true}
+  }
+}

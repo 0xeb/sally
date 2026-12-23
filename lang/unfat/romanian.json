@@ -1,0 +1,34 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "romanian",
+  "langid": 1048,
+  "author": "Ioan Stefancu, Donca Radu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versiunea romana",
+  "translator": {"project": "translator\\sally 4.0\\projects\\romanian\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "Despre Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Rasfoieste si extrage imaginile disk de  FAT 12, 16, si 32.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Eroare la deschiderea fisierului \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Eroare la citirea fisierului \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Eroare in parcurgerea fisierului \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {"text": "Sectorul de boot e corupt sau acest fisier nu e imagine FAT 12, 16, sau 32.", "translated": true},
+    "IDS_ERROR_READING_DIR": {
+      "text": "Eroare la citirea directorului din fisier \"%s\".\n%s\nSector: %d, Offset: 0x%s\n\nFisierul nu e o imagine valida de FAT 12, 16, sau 32.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "Eroare la citirea fisierului din fisier \"%s\".\n%s\nCluster: %d\n\nFisierul nu e imagine valida de FAT 12, 16, sau 32.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Eroare la scrierea fisierului", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "Fisierul \"%s\" pare sa fie o imagine a intrgului hard disk.\nAsemenea imagini nu sunt suportate de plugin-ul UnFAT.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "Extrag imaginea - %s FAT", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrag: %s", "translated": true}
+  }
+}

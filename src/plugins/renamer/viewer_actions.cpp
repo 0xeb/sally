@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "precomp.h"
 extern CVarStrHelpMenuItem NewNameHelpMenu[], RegExpHelpMenu[], ReplaceHelpMenu[];
 CGUIMenuPopupAbstract* CreateVarStrHelpMenu(CVarStrHelpMenuItem*, int&);
@@ -77,7 +78,6 @@ bool CRenamerDialog::RouteAction(unsigned command)
 SallyActionStatusV1 CRenamerDialog::ExecuteAction(unsigned command)
 {
     if (!ActionAvailable(command)) return SALLY_ACTION_UNAVAILABLE;
-    // Popup launchers route their selected leaf independently through its captured origin.
     if (command == IDB_NEWNAME || command == IDB_SEARCH || command == IDB_REPLACE) { TrackSyntax(command); return SALLY_ACTION_OK; }
     struct Invocation
     {

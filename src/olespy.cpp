@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/SalLock.h"
 
 #include "common/DiagnosticTextEncoding.h"
 
@@ -405,7 +406,7 @@ private:
     SIZE_T _iPeakAllocs;  // maximum number of allocations at one time
     SIZE_T _iPeakBytes;   // maximum number of bytes at one time
     LONG _iBreakAlloc;    // allocation on which we have to trigger a break (-1 == no break)
-    CRITICAL_SECTION _CS; // critical section for access to our data (for example during a dump)
+    CSalLock _CS; // critical section for access to our data (for example during a dump)
 
 public:
     CMallocSpy();
@@ -488,7 +489,6 @@ CMallocSpy::CMallocSpy()
     _iPeakBytes = 0;
     _iBreakAlloc = -1;
 
-    InitializeCriticalSection(&_CS);
 }
 
 CMallocSpy::~CMallocSpy()
@@ -693,12 +693,12 @@ CMallocSpy::PostHeapMinimize()
 
 void CMallocSpy::EnterCS()
 {
-    EnterCriticalSection(&_CS);
+    _CS.Enter();
 }
 
 void CMallocSpy::LeaveCS()
 {
-    LeaveCriticalSection(&_CS);
+    _CS.Leave();
 }
 
 void CMallocSpy::SpyEnqueue(SPYBLK* psb)
@@ -768,7 +768,7 @@ CMallocSpy::SpyPostAlloc(SPYBLK* psb)
 {
     psb->cbRequest = _cbRequest;
     psb->cRealloc = 0;
-    psb->dwThreadId = GetCurrentThreadId();
+    psb->dwThreadId = SalGetCurrentThreadId();
 
     if (psb != NULL)
         SpyEnqueue(psb);
@@ -923,7 +923,7 @@ BOOL CMallocSpy::DumpLeaks()
             OutputOleSpyWideValue(TRUE, L"  Call Stack Tail: '",
                                   psbWalk->szStackTail, L"'");
         }
-        __try
+        SAL_TRY
         {
             int iUniFlags = IS_TEXT_UNICODE_ASCII16 | IS_TEXT_UNICODE_STATISTICS;  // each IsTextUnicode call needs its own variable because the function modifies it
             int iUniFlags2 = IS_TEXT_UNICODE_ASCII16 | IS_TEXT_UNICODE_STATISTICS; // --||--
@@ -984,7 +984,7 @@ BOOL CMallocSpy::DumpLeaks()
                                         (LPSTR)pvRequest, psbWalk->cbRequest, "'");
             }
         }
-        __except (EXCEPTION_EXECUTE_HANDLER)
+        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
             _OutputDebugString(TRUE, L"Exception during memory analyzing");
         }

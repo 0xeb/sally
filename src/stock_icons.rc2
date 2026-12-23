@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 Elias Bachaalany
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated; do not edit.
+30000 ICON "res/file.ico" // generic file (icon cache)
+30001 ICON "res/folder.ico" // folder (group icon, tips, icon cache)
+30002 ICON "res/search.ico" // find
+30003 ICON "res/executable.ico" // executable (icon cache)
+30004 ICON "res/printers.ico" // printers (top toolbar)
+30005 ICON "res/drive-removable.ico" // 3.5" floppy drive
+30006 ICON "res/drive-cdrom.ico" // CD-ROM drive
+30007 ICON "res/drive-network-disconnected.ico" // network drive, not accessible
+30008 ICON "res/drive-fixed.ico" // fixed drive
+30009 ICON "res/drive-network.ico" // network drive
+30010 ICON "res/drive-ramdisk.ico" // RAM disk
+30011 ICON "res/drive-system.ico" // system drive
+30012 ICON "res/recycle-bin.ico" // recycle bin (top toolbar)
+30013 ICON "res/fonts.ico" // fonts (top toolbar)
+30014 ICON "res/document.ico" // document (icon cache)
+30015 ICON "res/overlay-slow-file.ico" // slow-file overlay
+30016 ICON "res/documents.ico" // documents (top toolbar, drive bar)
+30017 ICON "res/network.ico" // network (top toolbar, drive bar)
+30018 ICON "res/overlay-shortcut.ico" // shortcut overlay
+30019 ICON "res/overlay-shared.ico" // shared folder overlay
+30020 ICON "res/compressed-folder.ico" // archive
+30021 ICON "res/folder-open.ico" // open folder (top toolbar)
+30022 ICON "res/computer.ico" // computer (top toolbar)
+30023 ICON "res/desktop.ico" // desktop (top toolbar)
+30024 ICON "res/control-panel.ico" // control panel (top toolbar)
+30025 ICON "res/favorites.ico" // favorites
+30026 ICON "res/delete.ico" // delete file

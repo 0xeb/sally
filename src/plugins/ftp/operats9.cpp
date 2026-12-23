@@ -60,7 +60,7 @@ static int CompareUploadListingNamesNoCase(const CUploadListingItem& first,
         return first.NameTextValid ? -1 : 1;
     if (!first.NameTextValid)
         return CompareUploadListingByteNames(first.Name, second.Name);
-    const int result = CompareStringOrdinal(first.NameText.c_str(), -1,
+    const int result = SalCompareStringOrdinal(first.NameText.c_str(), -1,
                                             second.NameText.c_str(), -1, TRUE);
     return result == CSTR_LESS_THAN ? -1 : result == CSTR_GREATER_THAN ? 1 : 0;
 }
@@ -74,7 +74,7 @@ static int CompareUploadListingNameNoCase(const CUploadListingItem& item,
         return item.NameTextValid ? -1 : 1;
     if (!item.NameTextValid)
         return CompareUploadListingByteNames(item.Name, name);
-    const int result = CompareStringOrdinal(item.NameText.c_str(), -1,
+    const int result = SalCompareStringOrdinal(item.NameText.c_str(), -1,
                                             nameText.c_str(), -1, TRUE);
     return result == CSTR_LESS_THAN ? -1 : result == CSTR_GREATER_THAN ? 1 : 0;
 }
@@ -91,12 +91,10 @@ int CUploadListingsOnServer::FoundPathIndexesTotal = 0;   // total number of sea
 
 CUploadListingCache::CUploadListingCache() : ListingsOnServer(5, 5)
 {
-    HANDLES(InitializeCriticalSection(&UploadLstCacheCritSect));
 }
 
 CUploadListingCache::~CUploadListingCache()
 {
-    HANDLES(DeleteCriticalSection(&UploadLstCacheCritSect));
 }
 
 BOOL CUploadListingCache::AddOrUpdateListing(const wchar_t* user, const wchar_t* host, unsigned short port,
@@ -115,7 +113,7 @@ BOOL CUploadListingCache::AddOrUpdateListing(const wchar_t* user, const wchar_t*
     BOOL ret = TRUE;
     if (user != NULL && wcscmp(user, L"anonymous") == 0)
         user = NULL;
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* foundServer = FindServer(user, host, port, NULL);
     if (foundServer == NULL && !onlyUpdate) // the cache does not contain any path from this server yet; create an entry for the server
     {
@@ -151,26 +149,26 @@ BOOL CUploadListingCache::AddOrUpdateListing(const wchar_t* user, const wchar_t*
                                               welcomeReply, systReply, suggestedListingServerType,
                                               textCodec);
     }
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
     return ret;
 }
 
 void CUploadListingCache::RemoveServer(const wchar_t* user, const wchar_t* host, unsigned short port)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     int index;
     if (FindServer(user, host, port, &index) != NULL)
         ListingsOnServer.Delete(index);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::RemoveNotAccessibleListings(const wchar_t* user, const wchar_t* host, unsigned short port)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* foundServer = FindServer(user, host, port, NULL);
     if (foundServer != NULL)
         foundServer->RemoveNotAccessibleListings();
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 CUploadListingsOnServer*
@@ -189,7 +187,7 @@ CUploadListingCache::FindServer(const wchar_t* user, const wchar_t* host, unsign
     for (i = 0; i < ListingsOnServer.Count; i++)
     {
         CUploadListingsOnServer* server = ListingsOnServer[i];
-        if (CompareStringOrdinal(server->Host.c_str(), -1, host, -1, TRUE) == CSTR_EQUAL &&
+        if (SalCompareStringOrdinal(server->Host.c_str(), -1, host, -1, TRUE) == CSTR_EQUAL &&
             (server->Anonymous && user == NULL ||
              user != NULL && !server->Anonymous && server->User == user) &&
             server->Port == port) // server found
@@ -206,85 +204,85 @@ void CUploadListingCache::ReportCreateDirs(const wchar_t* user, const wchar_t* h
                                            const char* workPath, CFTPServerPathType pathType, const char* newDirs,
                                            BOOL unknownResult)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->ReportCreateDirs(workPath, pathType, newDirs, unknownResult);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::ReportRename(const wchar_t* user, const wchar_t* host, unsigned short port,
                                        const char* workPath, CFTPServerPathType pathType,
                                        const char* fromName, const char* newName, BOOL unknownResult)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->ReportRename(workPath, pathType, fromName, newName, unknownResult);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::ReportDelete(const wchar_t* user, const wchar_t* host, unsigned short port,
                                        const char* workPath, CFTPServerPathType pathType, const char* name,
                                        BOOL unknownResult)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->ReportDelete(workPath, pathType, name, unknownResult);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::ReportStoreFile(const wchar_t* user, const wchar_t* host, unsigned short port,
                                           const char* workPath, CFTPServerPathType pathType, const char* name)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->ReportStoreFile(workPath, pathType, name);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::ReportFileUploaded(const wchar_t* user, const wchar_t* host, unsigned short port,
                                              const char* workPath, CFTPServerPathType pathType, const char* name,
                                              const CQuadWord& fileSize, BOOL unknownResult)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->ReportFileUploaded(workPath, pathType, name, fileSize, unknownResult);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::ReportUnknownChange(const wchar_t* user, const wchar_t* host, unsigned short port,
                                               const char* workPath, CFTPServerPathType pathType)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->ReportUnknownChange(workPath, pathType);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 void CUploadListingCache::InvalidatePathListing(const wchar_t* user, const wchar_t* host, unsigned short port,
                                                 const char* path, CFTPServerPathType pathType)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
         server->InvalidatePathListing(path, pathType);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 BOOL CUploadListingCache::IsListingFromPanel(const wchar_t* user, const wchar_t* host, unsigned short port,
                                              const char* path, CFTPServerPathType pathType)
 {
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     BOOL ret = FALSE;
     if (server != NULL)
         ret = server->IsListingFromPanel(path, pathType);
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
     return ret;
 }
 
@@ -302,7 +300,7 @@ BOOL CUploadListingCache::GetListing(const wchar_t* user, const wchar_t* host, u
         *existingItem = NULL;
     if (nameExists != NULL)
         *nameExists = FALSE;
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server == NULL) // the cache does not contain any path from this server yet; create an entry for the server
     {
@@ -336,7 +334,7 @@ BOOL CUploadListingCache::GetListing(const wchar_t* user, const wchar_t* host, u
                                  notAccessible, getListing, name, existingItem, nameExists,
                                  textCodec);
     }
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
     return ret;
 }
 
@@ -348,7 +346,7 @@ void CUploadListingCache::ListingFailed(const wchar_t* user, const wchar_t* host
 {
     if (listingOKErrorIgnored != NULL)
         *listingOKErrorIgnored = FALSE;
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
     {
@@ -357,7 +355,7 @@ void CUploadListingCache::ListingFailed(const wchar_t* user, const wchar_t* host
     }
     else
         TRACE_E("CUploadListingCache::ListingFailed(): server not found!");
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
 }
 
 BOOL CUploadListingCache::ListingFinished(const wchar_t* user, const wchar_t* host, unsigned short port,
@@ -368,7 +366,7 @@ BOOL CUploadListingCache::ListingFinished(const wchar_t* user, const wchar_t* ho
                                           const CFtpTextCodec& textCodec)
 {
     BOOL ret = TRUE;
-    HANDLES(EnterCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Enter();
     CUploadListingsOnServer* server = FindServer(user, host, port, NULL);
     if (server != NULL)
     {
@@ -378,7 +376,7 @@ BOOL CUploadListingCache::ListingFinished(const wchar_t* user, const wchar_t* ho
     }
     else
         TRACE_E("CUploadListingCache::ListingFinished(): server not found!");
-    HANDLES(LeaveCriticalSection(&UploadLstCacheCritSect));
+    UploadLstCacheCritSect.Leave();
     return ret;
 }
 
@@ -2010,11 +2008,11 @@ BOOL CFTPOpenedFile::IsSameFile(const CFtpTextCodec& codec, const wchar_t* user,
             return FALSE;
 
         return User == otherUser &&
-               CompareStringOrdinal(Host.c_str(), -1, otherHost.c_str(), -1, TRUE) == CSTR_EQUAL &&
+               SalCompareStringOrdinal(Host.c_str(), -1, otherHost.c_str(), -1, TRUE) == CSTR_EQUAL &&
                Port == port &&
                FTPIsPrefixOfServerPathW(pathType, Path.c_str(), otherPath.c_str(), TRUE) &&
                (!NameDecoded || nameStatus == CFtpTextDecodeStatus::InvalidInput ? WireName == nameBytes : FTPIsCaseSensitive(pathType) ? Name == otherName
-                                                                                                                                        : CompareStringOrdinal(Name.c_str(), -1, otherName.c_str(), -1, TRUE) == CSTR_EQUAL);
+                                                                                                                                        : SalCompareStringOrdinal(Name.c_str(), -1, otherName.c_str(), -1, TRUE) == CSTR_EQUAL);
     }
     catch (...)
     {
@@ -2033,13 +2031,11 @@ BOOL CFTPOpenedFile::IsInConflictWith(CFTPFileAccessType accessType)
 
 CFTPOpenedFiles::CFTPOpenedFiles() : OpenedFiles(50, 100), AllocatedObjects(50, 100)
 {
-    HANDLES(InitializeCriticalSection(&FTPOpenedFilesCritSect));
     NextOpenedFileUID = 1;
 }
 
 CFTPOpenedFiles::~CFTPOpenedFiles()
 {
-    HANDLES(DeleteCriticalSection(&FTPOpenedFilesCritSect));
     if (OpenedFiles.Count > 0)
         TRACE_E("CFTPOpenedFiles::~CFTPOpenedFiles(): unexpected situation: OpenedFiles.Count > 0!");
 }
@@ -2049,7 +2045,7 @@ BOOL CFTPOpenedFiles::OpenFile(const CFtpTextCodec& codec, const wchar_t* user, 
                                const char* name, int* newUID, CFTPFileAccessType accessType)
 {
     BOOL ret = TRUE;
-    HANDLES(EnterCriticalSection(&FTPOpenedFilesCritSect));
+    FTPOpenedFilesCritSect.Enter();
     int i;
     for (i = 0; i < OpenedFiles.Count; i++)
     {
@@ -2114,13 +2110,13 @@ BOOL CFTPOpenedFiles::OpenFile(const CFtpTextCodec& codec, const wchar_t* user, 
             ret = FALSE;
         }
     }
-    HANDLES(LeaveCriticalSection(&FTPOpenedFilesCritSect));
+    FTPOpenedFilesCritSect.Leave();
     return ret;
 }
 
 void CFTPOpenedFiles::CloseFile(int UID)
 {
-    HANDLES(EnterCriticalSection(&FTPOpenedFilesCritSect));
+    FTPOpenedFilesCritSect.Enter();
     BOOL found = FALSE;
     int i;
     for (i = 0; i < OpenedFiles.Count; i++)
@@ -2143,5 +2139,5 @@ void CFTPOpenedFiles::CloseFile(int UID)
     }
     if (!found)
         TRACE_E("CFTPOpenedFiles::CloseFile(): unable to find file with UID: " << UID);
-    HANDLES(LeaveCriticalSection(&FTPOpenedFilesCritSect));
+    FTPOpenedFilesCritSect.Leave();
 }

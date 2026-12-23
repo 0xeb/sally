@@ -1,0 +1,36 @@
+{
+  "format": "sally-lang/1",
+  "module": "unlha",
+  "language": "slovak",
+  "langid": 1051,
+  "author": "Roman Paholík",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Slovenská verzia",
+  "translator": {"project": "translator\\sally 4.0\\projects\\slovak\\unlha.atp", "textVersion": "1.13", "version": "1,1,3,180"},
+  "strings": {
+    "IDS_FILECORRUPT": {"text": "Neplatný LZH súbor alebo neznámy formát súboru.", "translated": true},
+    "IDS_CHECKSUMERROR": {
+      "text": "Chyba kontrolného súčtu hlavičky.\nArchív je poškodený - nie všetky súbory môžu byť vypísané.",
+      "translated": true
+    },
+    "IDS_LOWMEM": {"text": "Nedostatok pamäti.", "translated": true},
+    "IDS_WRITEERROR": {"text": "Chyba zápisu", "translated": true},
+    "IDS_PLUGINNAME": {"text": "UnLHA", "translated": true},
+    "IDS_OPENERROR": {"text": "Chyba pri otváraní archívu.", "translated": true},
+    "IDS_LIST": {"text": "Nie je možné pridať záznam archívu do výpisu súborov.", "translated": true},
+    "IDS_SYMLINK": {"text": "Archív obsahuje jeden alebo viac UNIX značiek spojenia, ktoré nebudú zobrazené.", "translated": true},
+    "IDS_UNPACKERROR": {"text": "Nie je možné extrahovať súbor.", "translated": true},
+    "IDS_CRCERROR": {"text": "Chyba v komprimovaných dátach. CRC nesúhlasí.", "translated": true},
+    "IDS_READERROR": {"text": "Chyba pri čítaní archívu.", "translated": true},
+    "IDS_EXTRPROGTITLE": {"text": "Extrahovanie LHA archívu - %s", "translated": true},
+    "IDS_PREPAREDATA": {"text": "pripravujem dáta a vytváram adresáre...", "translated": true},
+    "IDS_UNPACKING": {"text": "extrahujem: ", "translated": true},
+    "IDS_EXTRACTFILES": {"text": "extrahujem...", "translated": true},
+    "IDS_TOOLONGNAME": {"text": "Nie je možné dokončiť operáciu, kvôli príliš dlhému názvu cesty.", "translated": true},
+    "IDS_TOOLONGMASK": {"text": "Nie je možné dokončiť operáciu, kvôli príliš dlhej maske.", "translated": true},
+    "IDS_METHOD": {"text": "Neznáma komprimačná metóda. Súbor nie je možné extrahovať.", "translated": true},
+    "IDS_METHOD2": {"text": "preskakujem neznámu metódu...", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Prehliada a extrahuje LHA archívy.", "translated": true},
+    "IDS_ABOUT": {"text": "O plugine", "translated": true}
+  }
+}

@@ -13,7 +13,7 @@
 
 #include "uniso.rh"
 #include "uniso.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 
 #define SECTOR_SIZE 0x800
 
@@ -129,7 +129,7 @@ BOOL CISO9660::Open(BOOL quiet)
 void CISO9660::FillDirectoryRecord(CDirectoryRecord& dr, BYTE bytes[])
 {
 #define CpyN(Var, Ofs, N) \
-    memcpy(&(dr.##Var), bytes + Ofs, N);
+    memcpy(&(dr.Var), bytes + Ofs, N);
 
     CpyN(LengthOfDirectoryRecord, 0, 1);
     CpyN(ExtendedAttributeRecordLength, 1, 1);
@@ -148,7 +148,7 @@ void CISO9660::FillDirectoryRecord(CDirectoryRecord& dr, BYTE bytes[])
 void CISO9660::FillPathTableRecord(CPathTableRecord& record, BYTE bytes[])
 {
 #define CpyN(Var, Ofs, N) \
-    memcpy(&(record.##Var), bytes + Ofs, N);
+    memcpy(&(record.Var), bytes + Ofs, N);
 
     CpyN(LengthOfDirectoryIdentifier, 0, 1);
     CpyN(ExtendedAttributeRecordLength, 1, 1);
@@ -690,12 +690,12 @@ int CISO9660::UnpackFile(CSalamanderForOperationsAbstract* salamander, const std
         // because it was created with the read-only attribute, we must clear
         // the R attribute so the file can be deleted
         attrs &= ~FILE_ATTRIBUTE_READONLY;
-        if (!SetFileAttributesW(name.c_str(), attrs))
+        if (!gFileSystem->SetFileAttributes(name.c_str(), attrs).success)
             Error(LangStr(IDS_CANT_SET_ATTRS).c_str(), GetLastError());
 
         // the user cancelled the operation
         // delete the incomplete file afterwards
-        if (!DeleteFileW(name.c_str()))
+        if (!gFileSystem->DeleteFile(name.c_str()).success)
             Error(LangStr(IDS_CANT_DELETE_TEMP_FILE).c_str(), GetLastError());
     }
     else

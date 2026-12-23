@@ -27,19 +27,28 @@ static HINSTANCE NTShell32DLLInstance = NULL;
 //
 //  Static members
 //
+template <>
 OS<wchar_t>::TFindFirstVolumeMountPoint OS<wchar_t>::F_FindFirstVolumeMountPoint = NULL;
+template <>
 OS<wchar_t>::TFindNextVolumeMountPoint OS<wchar_t>::F_FindNextVolumeMountPoint = NULL;
+template <>
 OS<wchar_t>::TFindVolumeMountPointClose OS<wchar_t>::F_FindVolumeMountPointClose = NULL;
+template <>
 OS<wchar_t>::TGetVolumeNameForVolumeMountPoint OS<wchar_t>::F_GetVolumeNameForVolumeMountPoint = NULL;
+template <>
 OS<wchar_t>::TGetDiskFreeSpaceEx OS<wchar_t>::F_GetDiskFreeSpaceEx = NULL;
+template <>
 OS<wchar_t>::TFindFirstVolume OS<wchar_t>::F_FindFirstVolume = NULL;
+template <>
 OS<wchar_t>::TFindNextVolume OS<wchar_t>::F_FindNextVolume = NULL;
+template <>
 OS<wchar_t>::TFindVolumeClose OS<wchar_t>::F_FindVolumeClose = NULL;
+template <>
 OS<wchar_t>::TGetVolumePathNamesForVolumeName OS<wchar_t>::F_GetVolumePathNamesForVolumeName = NULL;
+template <>
 OS<wchar_t>::TGetLogicalDriveStrings OS<wchar_t>::F_GetLogicalDriveStrings = NULL;
+template <>
 OS<wchar_t>::TSHGetFileInfo OS<wchar_t>::F_SHGetFileInfo = NULL;
-HMODULE OS<wchar_t>::ImageResDLL = NULL;
-
 // ***************************************************************************
 //
 //  Functions
@@ -84,6 +93,7 @@ BOOL OS_InitOSVersion()
 // operating on a HANDLE rather than a string.
 //
 
+template <>
 BOOL OS<wchar_t>::OS_GetVolumeNameForVolumeMountPointExists()
 {
     static BOOL functionsDetected = FALSE;
@@ -91,10 +101,10 @@ BOOL OS<wchar_t>::OS_GetVolumeNameForVolumeMountPointExists()
     if (!functionsDetected)
     {
         if (!KernelModule)
-            KernelModule = GetModuleHandleW(L"kernel32.dll");
+            KernelModule = gModuleLoader->GetLoaded(L"kernel32.dll");
 
         if (KernelModule)
-            F_GetVolumeNameForVolumeMountPoint = (TGetVolumeNameForVolumeMountPoint)GetProcAddress(KernelModule, "GetVolumeNameForVolumeMountPointW");
+            F_GetVolumeNameForVolumeMountPoint = (TGetVolumeNameForVolumeMountPoint)gModuleLoader->GetSymbol(KernelModule, "GetVolumeNameForVolumeMountPointW");
 
         functionsDetected = TRUE;
     }
@@ -102,6 +112,7 @@ BOOL OS<wchar_t>::OS_GetVolumeNameForVolumeMountPointExists()
     return (F_GetVolumeNameForVolumeMountPoint != NULL);
 }
 
+template <>
 BOOL OS<wchar_t>::OS_VolumeEnumExists()
 {
     static BOOL functionsDetected = FALSE;
@@ -109,13 +120,13 @@ BOOL OS<wchar_t>::OS_VolumeEnumExists()
     if (!functionsDetected)
     {
         if (!KernelModule)
-            KernelModule = GetModuleHandleW(L"kernel32.dll");
+            KernelModule = gModuleLoader->GetLoaded(L"kernel32.dll");
 
         if (KernelModule)
         {
-            F_FindFirstVolume = (TFindFirstVolume)GetProcAddress(KernelModule, "FindFirstVolumeW");
-            F_FindNextVolume = (TFindNextVolume)GetProcAddress(KernelModule, "FindNextVolumeW");
-            F_FindVolumeClose = (TFindVolumeClose)GetProcAddress(KernelModule, "FindVolumeClose");
+            F_FindFirstVolume = (TFindFirstVolume)gModuleLoader->GetSymbol(KernelModule, "FindFirstVolumeW");
+            F_FindNextVolume = (TFindNextVolume)gModuleLoader->GetSymbol(KernelModule, "FindNextVolumeW");
+            F_FindVolumeClose = (TFindVolumeClose)gModuleLoader->GetSymbol(KernelModule, "FindVolumeClose");
         }
         if (!F_FindFirstVolume || !F_FindNextVolume || !F_FindVolumeClose)
         {
@@ -129,6 +140,7 @@ BOOL OS<wchar_t>::OS_VolumeEnumExists()
     return (F_FindFirstVolume != NULL);
 }
 
+template <>
 BOOL OS<wchar_t>::OS_VolumeMountPointEnumExists()
 {
     static BOOL functionsDetected = FALSE;
@@ -136,13 +148,13 @@ BOOL OS<wchar_t>::OS_VolumeMountPointEnumExists()
     if (!functionsDetected)
     {
         if (!KernelModule)
-            KernelModule = GetModuleHandleW(L"kernel32.dll");
+            KernelModule = gModuleLoader->GetLoaded(L"kernel32.dll");
 
         if (KernelModule)
         {
-            F_FindFirstVolumeMountPoint = (TFindFirstVolumeMountPoint)GetProcAddress(KernelModule, "FindFirstVolumeMountPointW");
-            F_FindNextVolumeMountPoint = (TFindNextVolumeMountPoint)GetProcAddress(KernelModule, "FindNextVolumeMountPointW");
-            F_FindVolumeMountPointClose = (TFindVolumeMountPointClose)GetProcAddress(KernelModule, "FindVolumeMountPointClose");
+            F_FindFirstVolumeMountPoint = (TFindFirstVolumeMountPoint)gModuleLoader->GetSymbol(KernelModule, "FindFirstVolumeMountPointW");
+            F_FindNextVolumeMountPoint = (TFindNextVolumeMountPoint)gModuleLoader->GetSymbol(KernelModule, "FindNextVolumeMountPointW");
+            F_FindVolumeMountPointClose = (TFindVolumeMountPointClose)gModuleLoader->GetSymbol(KernelModule, "FindVolumeMountPointClose");
         }
         if (!F_FindFirstVolumeMountPoint || !F_FindNextVolumeMountPoint || !F_FindVolumeMountPointClose)
         {
@@ -156,6 +168,7 @@ BOOL OS<wchar_t>::OS_VolumeMountPointEnumExists()
     return (F_FindFirstVolumeMountPoint != NULL);
 }
 
+template <>
 BOOL OS<wchar_t>::OS_GetLogicalDriveStringsExists()
 {
     static BOOL functionsDetected = FALSE;
@@ -163,10 +176,10 @@ BOOL OS<wchar_t>::OS_GetLogicalDriveStringsExists()
     if (!functionsDetected)
     {
         if (!KernelModule)
-            KernelModule = GetModuleHandleW(L"kernel32.dll");
+            KernelModule = gModuleLoader->GetLoaded(L"kernel32.dll");
 
         if (KernelModule)
-            F_GetLogicalDriveStrings = (TGetLogicalDriveStrings)GetProcAddress(KernelModule, "GetLogicalDriveStringsW");
+            F_GetLogicalDriveStrings = (TGetLogicalDriveStrings)gModuleLoader->GetSymbol(KernelModule, "GetLogicalDriveStringsW");
 
         functionsDetected = TRUE;
     }
@@ -174,6 +187,7 @@ BOOL OS<wchar_t>::OS_GetLogicalDriveStringsExists()
     return (F_GetLogicalDriveStrings != NULL);
 }
 
+template <>
 BOOL OS<wchar_t>::OS_GetDiskFreeSpaceExExists()
 {
     static BOOL functionsDetected = FALSE;
@@ -181,10 +195,10 @@ BOOL OS<wchar_t>::OS_GetDiskFreeSpaceExExists()
     if (!functionsDetected)
     {
         if (!KernelModule)
-            KernelModule = GetModuleHandleW(L"kernel32.dll");
+            KernelModule = gModuleLoader->GetLoaded(L"kernel32.dll");
 
         if (KernelModule)
-            F_GetDiskFreeSpaceEx = (TGetDiskFreeSpaceEx)GetProcAddress(KernelModule, "GetDiskFreeSpaceExW");
+            F_GetDiskFreeSpaceEx = (TGetDiskFreeSpaceEx)gModuleLoader->GetSymbol(KernelModule, "GetDiskFreeSpaceExW");
 
         functionsDetected = TRUE;
     }
@@ -192,6 +206,7 @@ BOOL OS<wchar_t>::OS_GetDiskFreeSpaceExExists()
     return (F_GetDiskFreeSpaceEx != NULL);
 }
 
+template <>
 BOOL OS<wchar_t>::OS_GetVolumePathNamesForVolumeNameExists()
 {
     static BOOL functionsDetected = FALSE;
@@ -199,10 +214,10 @@ BOOL OS<wchar_t>::OS_GetVolumePathNamesForVolumeNameExists()
     if (!functionsDetected)
     {
         if (!KernelModule)
-            KernelModule = GetModuleHandleW(L"kernel32.dll");
+            KernelModule = gModuleLoader->GetLoaded(L"kernel32.dll");
 
         if (KernelModule)
-            F_GetVolumePathNamesForVolumeName = (TGetVolumePathNamesForVolumeName)GetProcAddress(KernelModule, "GetVolumePathNamesForVolumeNameW");
+            F_GetVolumePathNamesForVolumeName = (TGetVolumePathNamesForVolumeName)gModuleLoader->GetSymbol(KernelModule, "GetVolumePathNamesForVolumeNameW");
 
         functionsDetected = TRUE;
     }
@@ -210,11 +225,13 @@ BOOL OS<wchar_t>::OS_GetVolumePathNamesForVolumeNameExists()
     return (F_GetVolumePathNamesForVolumeName != NULL);
 }
 
+template <>
 BOOL OS<wchar_t>::OS_InitShell32Bindings()
 {
     return TRUE;
 }
 
+template <>
 void OS<wchar_t>::OS_ReleaseShell32Bindings()
 {
 }
@@ -222,7 +239,7 @@ void OS<wchar_t>::OS_ReleaseShell32Bindings()
 template <>
 VolumeType OS<wchar_t>::OS_GetVolumeType(const wchar_t* root)
 {
-    return static_cast<VolumeType>(::GetDriveTypeW(root));
+    return static_cast<VolumeType>(gFileSystem->QueryDriveType(root));
 }
 
 template <>
@@ -233,7 +250,7 @@ void OS<wchar_t>::OS_GetDisplayNameFromSystem(const wchar_t* root, wchar_t* volu
     SHFILEINFOW fi = {0};
     if (SHGetFileInfoW(root, 0, &fi, sizeof(fi), SHGFI_DISPLAYNAME))
     {
-        lstrcpynW(volumeName, fi.szDisplayName, volumeNameBufSize);
+        SalStrCopyN(volumeName, fi.szDisplayName, volumeNameBufSize);
         wchar_t* s = wcsrchr(volumeName, L'(');
         if (s != NULL)
         {
@@ -251,8 +268,42 @@ BOOL OS<wchar_t>::OS_GetVolumeInfo(const wchar_t* rootPathName, wchar_t* volumeN
                                    DWORD* volumeSerialNumber, DWORD* maximumComponentLength,
                                    DWORD* fileSystemFlags, wchar_t* fileSystemNameBuffer, DWORD fileSystemNameSize)
 {
-    return ::GetVolumeInformationW(rootPathName, volumeNameBuffer, volumeNameSize, volumeSerialNumber,
-                                   maximumComponentLength, fileSystemFlags, fileSystemNameBuffer, fileSystemNameSize);
+    // Same contract as GetVolumeInformationW: only the non-NULL outputs are asked for.
+    unsigned fields = 0;
+    if (volumeNameBuffer != NULL)
+        fields |= VolumeInfoLabel;
+    if (volumeSerialNumber != NULL)
+        fields |= VolumeInfoSerial;
+    if (maximumComponentLength != NULL)
+        fields |= VolumeInfoMaxComponent;
+    if (fileSystemFlags != NULL)
+        fields |= VolumeInfoFlags;
+    if (fileSystemNameBuffer != NULL)
+        fields |= VolumeInfoFileSystem;
+    VolumeInformation info;
+    const FileResult queried = gFileSystem->QueryVolumeInformation(rootPathName, fields, info);
+    if (!queried.success)
+    {
+        SetLastError(queried.errorCode);
+        return FALSE;
+    }
+    if ((volumeNameBuffer != NULL && info.label.size() >= volumeNameSize) ||
+        (fileSystemNameBuffer != NULL && info.fileSystemName.size() >= fileSystemNameSize))
+    {
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+    if (volumeNameBuffer != NULL)
+        wcscpy_s(volumeNameBuffer, volumeNameSize, info.label.c_str());
+    if (fileSystemNameBuffer != NULL)
+        wcscpy_s(fileSystemNameBuffer, fileSystemNameSize, info.fileSystemName.c_str());
+    if (volumeSerialNumber != NULL)
+        *volumeSerialNumber = info.serialNumber;
+    if (maximumComponentLength != NULL)
+        *maximumComponentLength = info.maxComponentLength;
+    if (fileSystemFlags != NULL)
+        *fileSystemFlags = info.flags;
+    return TRUE;
 }
 
 template <>
@@ -260,14 +311,14 @@ HANDLE OS<wchar_t>::OS_CreateFile(const wchar_t* fileName, DWORD desiredAccess, 
                                   SECURITY_ATTRIBUTES* securityAttributes, DWORD creationDisposition,
                                   DWORD flagsAndAttributes, HANDLE templateFile)
 {
-    return HANDLES_Q(CreateFileW(fileName, desiredAccess, shareMode, securityAttributes,
+    return HANDLES_Q(gFileSystem->CreateFile(fileName, desiredAccess, shareMode, securityAttributes,
                                  creationDisposition, flagsAndAttributes, templateFile));
 }
 
 template <>
 HICON OS<wchar_t>::OS_GetFileOrPathIconAux(const wchar_t* path, BOOL large)
 {
-    __try
+    SAL_TRY
     {
         SHFILEINFOW shi;
         shi.hIcon = NULL;
@@ -275,7 +326,7 @@ HICON OS<wchar_t>::OS_GetFileOrPathIconAux(const wchar_t* path, BOOL large)
                        SHGFI_ICON | SHGFI_SHELLICONSIZE | (large ? 0 : SHGFI_SMALLICON));
         return shi.hIcon;
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         return NULL;
     }

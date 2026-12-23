@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #pragma push_macro("new")
 #undef new
@@ -23,8 +24,6 @@ public:
     ~ConnectionPanelScope();
     ConnectionPanelScope(const ConnectionPanelScope&) = delete;
 };
-// Main-thread filesystem popup continuation. Only an opaque, one-use integer
-// crosses the historical SDK post-command boundary; no FS pointer is borrowed.
 class FilesystemMenu
 {
     struct Frame;
@@ -104,8 +103,6 @@ public:
 };
 }
 
-// The lease lasts through the native owner's complete C++ frame, including
-// protected/default-only dialogs that intentionally have no executable catalogue.
 class CActionDialog : public CDialog
 {
 protected:

@@ -1,0 +1,287 @@
+{
+  "format": "sally-lang/1",
+  "module": "checksum",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1, "text": "Checksum"},
+    "IDS_ABOUTTITLE": {"id": 2, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 3, "text": "SFV, MD5, SHA-1, SHA-256, and SHA-512 checksum verifier and calculator."},
+    "IDS_OUTOFMEM": {"id": 4, "text": "Out of memory"},
+    "IDS_ERROROPENING": {"id": 5, "text": "Error opening file"},
+    "IDS_READERROR": {"id": 6, "text": "Read error"},
+    "IDS_WRITEERROR": {"id": 7, "text": "Write error"},
+    "IDS_SKIPPED": {"id": 40, "text": "Skipped"},
+    "IDS_CALCULATING": {"id": 41, "text": "Calculating..."},
+    "IDS_CANCELED": {"id": 42, "text": "Canceled"},
+    "IDS_HINT": {"id": 43, "text": "Right-click an item to copy a checksum to the clipboard."},
+    "IDS_COPYTOCBOARD_CRC": {"id": 44, "text": "Copy &CRC Value to Clipboard\tCtrl+C"},
+    "IDS_COPYTOCBOARD_MD5": {"id": 45, "text": "Copy &MD5 Checksum to Clipboard\tCtrl+M"},
+    "IDS_COPYTOCBOARD_SHA1": {"id": 46, "text": "Copy SHA-&1 Checksum to Clipboard\tCtrl+1"},
+    "IDS_COPYTOCBOARD_SHA256": {"id": 47, "text": "Copy SHA-&256 Checksum to Clipboard\tCtrl+2"},
+    "IDS_COPYTOCBOARD_SHA512": {"id": 48, "text": "Copy SHA-&512 Checksum to Clipboard\tCtrl+5"},
+    "IDS_REMOVEITEM": {"id": 53, "text": "&Remove Item\tDelete"},
+    "IDS_SAVE_OVERWRITE": {"id": 54, "text": "The file '%s' already exists.\nDo you wish to overwrite it?"},
+    "IDS_ERRORCREATINGFILE": {"id": 55, "text": "Error creating file."},
+    "IDS_SKIPPEDFILES": {"id": 56, "text": "Files skipped or canceled during the calculation were not saved."},
+    "IDS_ERROROPENING2": {"id": 57, "text": "Error opening the file '%s'."},
+    "IDS_MISSING": {"id": 58, "text": "Missing"},
+    "IDS_BADEXT": {
+      "id": 59,
+      "text": "The selected file has no SFV, MD5, SHA1, SHA256, nor SHA512 extension. Do you want to continue anyway?"
+    },
+    "IDS_BADFILE": {"id": 60, "text": "The selected file is not a valid SFV, MD5, SHA-1, SHA-256, nor SHA-512 file."},
+    "IDS_VERIFYING": {"id": 61, "text": "Verifying..."},
+    "IDS_OK": {"id": 62, "text": "OK"},
+    "IDS_CORRUPT": {"id": 63, "text": "Corrupted"},
+    "IDS_MENU_VERIFY": {"id": 65, "text": "&Verify Checksums..."},
+    "IDS_MENU_CALCULATE": {"id": 66, "text": "&Calculate Checksums..."},
+    "IDS_CONFIG_CONFLICT": {"id": 67, "text": "The configuration is already opened."},
+    "IDS_CONFIG_CHANGES_EFFECT": {"id": 68, "text": "The changes will take effect when the 'Calculate Checksums' window is opened next time."},
+    "IDS_ALLOK": {"id": 70, "text": "All files OK"},
+    "IDS_RESULT": {"id": 71, "text": "%d corrupted, %d missing, %d skipped"},
+    "IDS_BUSY": {"id": 72, "text": "Sally is busy. The requested command cannot be accomplished, please try it again later."},
+    "IDS_CLOSE": {"id": 74, "text": "&Close"},
+    "IDS_READINGTREE": {"id": 75, "text": "Reading directory tree, please wait..."},
+    "IDS_ERRORREADINGDIR": {"id": 76, "text": "Error reading directory"},
+    "IDS_NOFILES": {"id": 77, "text": "No files"},
+    "IDS_VERIFYTITLE": {"id": 78, "text": "Verify Checksums"},
+    "IDS_COLUMN_FILE": {"id": 79, "text": "File"},
+    "IDS_COLUMN_SIZE": {"id": 80, "text": "Size"},
+    "IDS_COLUMN_STATUS": {"id": 81, "text": "Status"},
+    "IDS_COLUMN_CRC": {"id": 82, "text": "CRC"},
+    "IDS_COLUMN_MD5": {"id": 83, "text": "MD5"},
+    "IDS_COLUMN_SHA1": {"id": 84, "text": "SHA-1"},
+    "IDS_COLUMN_SHA256": {"id": 85, "text": "SHA-256"},
+    "IDS_COLUMN_SHA512": {"id": 86, "text": "SHA-512"},
+    "IDS_SAVE_TITLE": {"id": 90, "text": "Save Checksum File"},
+    "IDS_SAVE_FILTER_CRC": {"id": 91, "text": "SFV Files (*.sfv)|*.sfv|"},
+    "IDS_SAVE_FILTER_MD5": {"id": 92, "text": "MD5 Files (*.md5)|*.md5|"},
+    "IDS_SAVE_FILTER_SHA1": {"id": 93, "text": "SHA-1 Files (*.sha1)|*.sha1|"},
+    "IDS_SAVE_FILTER_SHA256": {"id": 94, "text": "SHA-256 Files (*.sha256)|*.sha256|"},
+    "IDS_SAVE_FILTER_SHA512": {"id": 95, "text": "SHA-512 Files (*.sha512)|*.sha512|"},
+    "IDS_VERIFY_CRC": {"id": 100, "text": "Verify CRC"},
+    "IDS_VERIFY_MD5": {"id": 101, "text": "Verify MD5"},
+    "IDS_VERIFY_SHA1": {"id": 102, "text": "Verify SHA-1"},
+    "IDS_VERIFY_SHA256": {"id": 103, "text": "Verify SHA-256"},
+    "IDS_VERIFY_SHA512": {"id": 104, "text": "Verify SHA-512"},
+    "IDS_TOOLONGNAME": {"id": 120, "text": "Cannot finish operation because of too long name."},
+    "IDS_ACTION_PALETTE": {"id": 12500, "text": "Command palette"},
+    "IDS_ACTION_SAVE": {"id": 12501, "text": "&Save..."},
+    "IDS_ACTION_CONFIGURE": {"id": 12502, "text": "Con&figure..."},
+    "IDS_ACTION_FOCUS": {"id": 12503, "text": "&Focus"}
+  },
+  "dialogs": {
+    "IDD_CALCULATE": {
+      "id": 1000,
+      "rect": [0, 0, 344, 84],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CLIPCHILDREN", "WS_CAPTION", "WS_SYSMENU", "WS_THICKFRAME", "WS_MINIMIZEBOX", "WS_MAXIMIZEBOX", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Calculate Checksums",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_LIST_FILES",
+          "id": 1001,
+          "class": "SysListView32",
+          "text": "List1",
+          "rect": [5, 5, 334, 54],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_BORDER", "WS_TABSTOP", "LVS_NOSORTHEADER", "LVS_OWNERDATA", "LVS_SINGLESEL", "LVS_REPORT"]
+        },
+        {
+          "name": "IDC_LABEL",
+          "id": 1007,
+          "class": "Static",
+          "text": "Calculating:",
+          "rect": [5, 68, 42, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PROGRESS",
+          "id": 1006,
+          "class": "msctls_progress32",
+          "text": "Progress1",
+          "rect": [50, 68, 105, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_BORDER", "PBS_SMOOTH"]
+        },
+        {
+          "name": "IDC_BUTTON_CONFIGURE",
+          "id": 1002,
+          "class": "Button",
+          "text": "Con&figure...",
+          "rect": [162, 65, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_BUTTON_SAVE",
+          "id": 1003,
+          "class": "Button",
+          "text": "&Save...",
+          "rect": [223, 65, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_BUTTON_CLOSE",
+          "id": 1004,
+          "class": "Button",
+          "text": "&Stop",
+          "rect": [284, 65, 55, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDC_LABEL_HINT",
+          "id": 1005,
+          "class": "Static",
+          "text": "clipboard hint",
+          "rect": [5, 68, 48, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_GROUP", "SS_LEFT"]
+        }
+      ]
+    },
+    "IDD_CONFIGURATION": {
+      "id": 1001,
+      "rect": [22, 38, 189, 109],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CAPTION", "WS_SYSMENU", "DS_MODALFRAME", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "Checksum Configuration",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_STATIC_1",
+          "id": 300,
+          "class": "Button",
+          "text": " Calculate checksums ",
+          "rect": [8, 5, 174, 76],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "BS_GROUPBOX"]
+        },
+        {
+          "name": "IDC_CFG_CRC",
+          "id": 100,
+          "class": "Button",
+          "text": "&CRC/SFV",
+          "rect": [15, 16, 105, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_MD5",
+          "id": 101,
+          "class": "Button",
+          "text": "&MD5",
+          "rect": [15, 28, 105, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SHA1",
+          "id": 102,
+          "class": "Button",
+          "text": "SHA-&1",
+          "rect": [15, 40, 105, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SHA256",
+          "id": 103,
+          "class": "Button",
+          "text": "SHA-&256",
+          "rect": [15, 52, 105, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDC_CFG_SHA512",
+          "id": 104,
+          "class": "Button",
+          "text": "SHA-&512",
+          "rect": [15, 64, 105, 10],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_AUTOCHECKBOX"],
+          "classAtom": false
+        },
+        {
+          "name": "IDOK",
+          "id": 1,
+          "class": "Button",
+          "text": "OK",
+          "rect": [14, 88, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_GROUP", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        },
+        {
+          "name": "IDCANCEL",
+          "id": 2,
+          "class": "Button",
+          "text": "Cancel",
+          "rect": [69, 88, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDHELP",
+          "id": 9,
+          "class": "Button",
+          "text": "Help",
+          "rect": [124, 88, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        }
+      ]
+    },
+    "IDD_VERIFY": {
+      "id": 2000,
+      "rect": [0, 0, 260, 84],
+      "style": ["WS_POPUP", "WS_VISIBLE", "WS_CLIPCHILDREN", "WS_CAPTION", "WS_SYSMENU", "WS_THICKFRAME", "WS_MINIMIZEBOX", "WS_MAXIMIZEBOX", "DS_SETFONT", "DS_FIXEDSYS"],
+      "caption": "",
+      "font": {"face": "MS Shell Dlg", "size": 8, "weight": 400, "italic": false, "charset": 1},
+      "controls": [
+        {
+          "name": "IDC_LIST_FILES",
+          "id": 1001,
+          "class": "SysListView32",
+          "text": "List1",
+          "rect": [5, 5, 250, 54],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_BORDER", "WS_TABSTOP", "LVS_NOSORTHEADER", "LVS_OWNERDATA", "LVS_SINGLESEL", "LVS_REPORT"]
+        },
+        {
+          "name": "IDC_LABEL",
+          "id": 1007,
+          "class": "Static",
+          "text": "Verifying:",
+          "rect": [5, 68, 34, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_PROGRESS",
+          "id": 1006,
+          "class": "msctls_progress32",
+          "text": "Progress1",
+          "rect": [42, 68, 101, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_BORDER", "PBS_SMOOTH"]
+        },
+        {
+          "name": "IDC_LABEL_RESULT",
+          "id": 2002,
+          "class": "Static",
+          "text": "",
+          "rect": [5, 68, 140, 8],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_GROUP", "SS_LEFT"]
+        },
+        {
+          "name": "IDC_BUTTON_FOCUS",
+          "id": 2001,
+          "class": "Button",
+          "text": "&Focus",
+          "rect": [149, 65, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_TABSTOP", "BS_PUSHBUTTON"]
+        },
+        {
+          "name": "IDC_BUTTON_CLOSE",
+          "id": 1004,
+          "class": "Button",
+          "text": "&Stop",
+          "rect": [205, 65, 50, 14],
+          "style": ["WS_CHILD", "WS_VISIBLE", "WS_CLIPSIBLINGS", "WS_TABSTOP", "BS_DEFPUSHBUTTON"]
+        }
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 
 // FS name assigned by Salamander after the plugin loads
 std::wstring AssignedFSName;
@@ -151,8 +152,7 @@ CPluginInterfaceForFS::ExecuteChangeDriveMenuItem(int panel)
     SalamanderGeneral->GetStdHistoryValues(SALHIST_CHANGEDIR, &History, &HistoryCount);
     while (1)
     {
-        if (DialogBoxParam(HLanguage, MAKEINTRESOURCE(IDD_CONNECT),
-                           SalamanderGeneral->GetMsgBoxParent(), ConnectDlgProc, NULL) == IDOK)
+        if (SalDialogBoxParam(HLanguage, IDD_CONNECT, SalamanderGeneral->GetMsgBoxParent(), ConnectDlgProc, NULL) == IDOK)
         {
             // repaint the main window so the user does not keep staring at stale content after the dialog
             UpdateWindow(SalamanderGeneral->GetMainWindowHWND());
@@ -558,13 +558,13 @@ void WINAPI GetTypeText()
 
 void WINAPI GetCreatedText()
 {
-    FileTimeToLocalFileTime(&((CFSData*)((*TransferFileData)->PluginData))->CreationTime, &FSft);
-    FileTimeToSystemTime(&FSft, &FSst);
-    FSlen = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &FSst, NULL, TransferBuffer, 50) - 1;
+    SalFileTimeToLocalFileTime(&((CFSData*)((*TransferFileData)->PluginData))->CreationTime, &FSft);
+    SalFileTimeToSystemTime(&FSft, &FSst);
+    FSlen = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &FSst, NULL, TransferBuffer, 50) - 1;
     if (FSlen < 0)
         FSlen = _snwprintf(TransferBuffer, 50, L"%u.%u.%u", FSst.wDay, FSst.wMonth, FSst.wYear);
     *(TransferBuffer + FSlen++) = L' ';
-    FSlen2 = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &FSst, NULL, TransferBuffer + FSlen, 50) - 1;
+    FSlen2 = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &FSst, NULL, TransferBuffer + FSlen, 50) - 1;
     if (FSlen2 < 0)
         FSlen2 = _snwprintf(TransferBuffer + FSlen, 50, L"%u:%02u:%02u", FSst.wHour, FSst.wMinute, FSst.wSecond);
     *TransferLen = FSlen + FSlen2;
@@ -572,13 +572,13 @@ void WINAPI GetCreatedText()
 
 void WINAPI GetModifiedText()
 {
-    FileTimeToLocalFileTime(&(*TransferFileData)->LastWrite, &FSft);
-    FileTimeToSystemTime(&FSft, &FSst);
-    FSlen = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &FSst, NULL, TransferBuffer, 50) - 1;
+    SalFileTimeToLocalFileTime(&(*TransferFileData)->LastWrite, &FSft);
+    SalFileTimeToSystemTime(&FSft, &FSst);
+    FSlen = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &FSst, NULL, TransferBuffer, 50) - 1;
     if (FSlen < 0)
         FSlen = _snwprintf(TransferBuffer, 50, L"%u.%u.%u", FSst.wDay, FSst.wMonth, FSst.wYear);
     *(TransferBuffer + FSlen++) = L' ';
-    FSlen2 = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &FSst, NULL, TransferBuffer + FSlen, 50) - 1;
+    FSlen2 = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &FSst, NULL, TransferBuffer + FSlen, 50) - 1;
     if (FSlen2 < 0)
         FSlen2 = _snwprintf(TransferBuffer + FSlen, 50, L"%u:%02u:%02u", FSst.wHour, FSst.wMinute, FSst.wSecond);
     *TransferLen = FSlen + FSlen2;
@@ -586,13 +586,13 @@ void WINAPI GetModifiedText()
 
 void WINAPI GetAccessedText()
 {
-    FileTimeToLocalFileTime(&((CFSData*)((*TransferFileData)->PluginData))->LastAccessTime, &FSft);
-    FileTimeToSystemTime(&FSft, &FSst);
-    FSlen = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &FSst, NULL, TransferBuffer, 50) - 1;
+    SalFileTimeToLocalFileTime(&((CFSData*)((*TransferFileData)->PluginData))->LastAccessTime, &FSft);
+    SalFileTimeToSystemTime(&FSft, &FSst);
+    FSlen = SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &FSst, NULL, TransferBuffer, 50) - 1;
     if (FSlen < 0)
         FSlen = _snwprintf(TransferBuffer, 50, L"%u.%u.%u", FSst.wDay, FSst.wMonth, FSst.wYear);
     *(TransferBuffer + FSlen++) = L' ';
-    FSlen2 = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &FSst, NULL, TransferBuffer + FSlen, 50) - 1;
+    FSlen2 = SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &FSst, NULL, TransferBuffer + FSlen, 50) - 1;
     if (FSlen2 < 0)
         FSlen2 = _snwprintf(TransferBuffer + FSlen, 50, L"%u:%02u:%02u", FSst.wHour, FSst.wMinute, FSst.wSecond);
     *TransferLen = FSlen + FSlen2;

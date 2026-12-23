@@ -1,0 +1,17 @@
+{
+  "format": "sally-lang/1",
+  "module": "demomenu",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 46, "text": "DemoMenu"},
+    "IDS_ABOUT": {"id": 47, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 48, "text": "This plugin should help you to make your own menu extension plugin."},
+    "IDS_PLUGIN_HOME": {"id": 49, "text": "https://get-sally.app/"},
+    "IDS_TESTCMD": {"id": 50, "text": "&Test Command"},
+    "4200": {"id": 4200, "text": "Test command"}
+  }
+}

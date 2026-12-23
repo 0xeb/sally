@@ -59,7 +59,7 @@ CBlockedFile::CZLIBBlock::CZLIBBlock(BlockInfo* blockInfo, HANDLE hFile)
         return;
     }
     posHi = (LONG)(blockInfo->inPos >> 32);
-    if ((0xFFFFFFFF == SetFilePointer(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !ReadFile(hFile, inBuf, (DWORD)blockInfo->inSize, &dwBytesRead, NULL) || (blockInfo->inSize != dwBytesRead))
+    if ((0xFFFFFFFF == SalSetFilePointerCompat(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !gFileSystem->ReadFromHandle(hFile, inBuf, (DWORD)blockInfo->inSize, &dwBytesRead).success || (blockInfo->inSize != dwBytesRead))
     {
         free(inBuf);
         free(Buffer);
@@ -132,7 +132,7 @@ CBlockedFile::CBZIP2Block::CBZIP2Block(BlockInfo* blockInfo, HANDLE hFile)
         return;
     }
     posHi = (LONG)(blockInfo->inPos >> 32);
-    if ((0xFFFFFFFF == SetFilePointer(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !ReadFile(hFile, inBuf, (DWORD)blockInfo->inSize, &dwBytesRead, NULL) || (blockInfo->inSize != dwBytesRead))
+    if ((0xFFFFFFFF == SalSetFilePointerCompat(hFile, (DWORD)(blockInfo->inPos & 0xFFFFFFFF), &posHi, FILE_BEGIN)) || !gFileSystem->ReadFromHandle(hFile, inBuf, (DWORD)blockInfo->inSize, &dwBytesRead).success || (blockInfo->inSize != dwBytesRead))
     {
         free(inBuf);
         free(Buffer);
@@ -200,12 +200,12 @@ DWORD CBlockedFile::CCopyBlock::Read(char* buf, DWORD BytesToRead)
     LONG posHi = (DWORD)(pos >> 32);
     DWORD dwBytesRead;
 
-    if ((0xFFFFFFFF == SetFilePointer(File, (DWORD)(pos & 0xffffffff), &posHi, FILE_BEGIN)) && (GetLastError() != NO_ERROR))
+    if ((0xFFFFFFFF == SalSetFilePointerCompat(File, (DWORD)(pos & 0xffffffff), &posHi, FILE_BEGIN)) && (GetLastError() != NO_ERROR))
     {
         Error(IDS_ERR_BF_SEEK, FALSE, pos);
         return 0;
     }
-    if (!ReadFile(File, buf, BytesToRead, &dwBytesRead, NULL))
+    if (!gFileSystem->ReadFromHandle(File, buf, BytesToRead, &dwBytesRead).success)
     {
         Error(IDS_ERR_BF_READ, FALSE);
         return 0;
@@ -405,7 +405,7 @@ BOOL CBlockedFile::Close(const wchar_t* fileName, HWND parent)
 
     if (File != INVALID_HANDLE_VALUE)
     {
-        ret = CloseHandle(File);
+        ret = gFileSystem->CloseFileHandle(File).success;
         File = INVALID_HANDLE_VALUE;
     }
     return ret;

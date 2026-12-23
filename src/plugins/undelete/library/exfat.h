@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/SalTimeConvert.h"
+
 // experimental - when we find "zeros" entry, we assume there are no further entries and we don't read rest
 // JRYFIXME - does it really work? If yes, we should also allocate smaller buffer.
 #define FAST_ENTRIES_SCAN
@@ -876,8 +878,8 @@ void CExFATSnapshot<CHAR>::DosTimeToFileTime(DWORD dosTime, BYTE dosTime10ms, FI
 {
     CALL_STACK_MESSAGE_NONE
     FILETIME t;
-    DosDateTimeToFileTime(HIWORD(dosTime), LOWORD(dosTime), &t);
-    LocalFileTimeToFileTime(&t, &t);
+    SalDosDateTimeToFileTime(HIWORD(dosTime), LOWORD(dosTime), &t);
+    SalLocalFileTimeToFileTime(&t, &t);
     QWORD ns100; // 100-nanosecond intervals since January 1, 1601 (UTC)
     ns100 = MAKEQWORD(t.dwLowDateTime, t.dwHighDateTime);
     ns100 += dosTime10ms * 10 * 1000000 / 100; // *10:ms *1000000:ns /100:100_nanosecond_intervals
@@ -1005,8 +1007,8 @@ BOOL CExFATSnapshot<CHAR>::AddFileOrDir(FILE_RECORD_I<CHAR>* dir, const wchar_t*
     if (timeCreation == NULL || timeLastAccess == NULL || timeLastWrite == NULL)
     {
         SYSTEMTIME st;
-        GetSystemTime(&st);
-        SystemTimeToFileTime(&st, &currentTime);
+        SalGetSystemTime(&st);
+        SalSystemTimeToFileTime(&st, &currentTime);
     }
 
     rec->TimeCreation = (timeCreation != NULL) ? *timeCreation : currentTime;
@@ -1110,7 +1112,7 @@ BOOL CExFATSnapshot<CHAR>::LoadClusterBitmap(CClusterBitmap* clusterBitmap)
 
     while (bytesleft > 0)
     {
-        this->Progress->SetProgress(MulDiv((int)(clusterstotal - clustersleft), 1000, (int)clusterstotal));
+        this->Progress->SetProgress(SalMulDiv((int)(clusterstotal - clustersleft), 1000, (int)clusterstotal));
         if (this->Progress->GetWantCancel())
         {
             delete[] buffer;

@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #include <windows.h>
+#include "lang/DialogTypeface.h"
 
 namespace Sally::Appearance
 {
-// A scaled minimum must not override an initial size fitted to this monitor.
 inline SIZE DialogMinimumOnMonitor(HWND window, SIZE requested, int margin)
 {
     MONITORINFO monitor{sizeof(monitor)};
@@ -52,19 +53,12 @@ inline void MapCurrentDialogRect(HWND window, RECT& rect)
     rect.bottom = MulDiv(rect.bottom, units.cy, 8);
 }
 
-// Keep the user's size and weight while selecting a system UI face with the
-// glyphs required by the selected built-in language.
 inline LOGFONTW LocalizedDialogFont(LOGFONTW font, LANGID language)
 {
-    if (language == MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED))
+    if (const auto localized = LanguageDialogTypeface(language); localized.face)
     {
-        lstrcpyW(font.lfFaceName, L"Microsoft YaHei UI");
-        font.lfCharSet = GB2312_CHARSET;
-    }
-    else if (language == MAKELANGID(LANG_KOREAN, SUBLANG_KOREAN))
-    {
-        lstrcpyW(font.lfFaceName, L"Malgun Gothic");
-        font.lfCharSet = HANGEUL_CHARSET;
+        lstrcpyW(font.lfFaceName, localized.face);
+        font.lfCharSet = localized.charset;
     }
     return font;
 }
@@ -89,4 +83,4 @@ inline LOGFONTW SystemDialogFont(unsigned dpi)
     lstrcpyW(font.lfFaceName, L"Segoe UI");
     return font;
 }
-} // namespace Sally::Appearance
+}

@@ -10,25 +10,23 @@
 #include "precomp.h"
 #endif
 #include "IClipboard.h"
+#include "SalThread.h"
 #include "Win32TextCodec.h"
 #include "clipboard/ClipboardTextPayload.h"
-#include <shellapi.h>  // For HDROP, DragQueryFileW
+#include <shellapi.h>
 #include <cstring>
 #include <limits>
 
-// RAII wrapper for clipboard open/close
 class ClipboardSession
 {
 public:
     ClipboardSession(HWND owner = NULL) : m_open(false)
     {
-        // Clipboard viewers and shell extensions commonly hold the clipboard for a
-        // few milliseconds. Keep the UI responsive while tolerating that race.
         for (int attempt = 0; attempt < 20 && !m_open; ++attempt)
         {
             m_open = (::OpenClipboard(owner) != FALSE);
             if (!m_open && attempt != 19)
-                ::Sleep(5);
+                SalSleep(5);
         }
     }
     ~ClipboardSession()
@@ -44,10 +42,6 @@ private:
     ClipboardSession& operator=(const ClipboardSession&);
 };
 
-// SetText eagerly renders its formats, so a private message-only owner can
-// disappear after CloseClipboard without losing the copied data. A NULL owner
-// followed by EmptyClipboard can make the first SetClipboardData fail when
-// replacing another application's clipboard contents.
 class ClipboardWriteOwner
 {
 public:
@@ -85,7 +79,6 @@ private:
     GlobalMemoryLock& operator=(const GlobalMemoryLock&);
 };
 
-// Win32 implementation of IClipboard
 class Win32Clipboard : public IClipboard
 {
 public:
@@ -136,7 +129,6 @@ public:
             return ClipboardResult::Error(err);
         }
 
-        // Also set ANSI version for compatibility with older apps
         SetAnsiText(text, len);
 
         return ClipboardResult::Ok();
@@ -148,7 +140,6 @@ public:
         if (!session.IsOpen())
             return ClipboardResult::Error(GetLastError());
 
-        // Try Unicode first
         HANDLE hData = ::GetClipboardData(CF_UNICODETEXT);
         if (hData != NULL)
         {
@@ -164,7 +155,6 @@ public:
             }
         }
 
-        // Fall back to ANSI
         hData = ::GetClipboardData(CF_TEXT);
         if (hData != NULL)
         {
@@ -174,7 +164,7 @@ public:
             if (src != nullptr)
             {
                 const DWORD error = sally::clipboard::DecodeAnsiClipboardPayload(
-                    src, byteSize, GetACP(), text);
+                    src, byteSize, SalGetACP(), text);
                 return error == ERROR_SUCCESS ? ClipboardResult::Ok()
                                               : ClipboardResult::Error(error);
             }
@@ -285,8 +275,6 @@ public:
             ClipboardResult result = SetRawDataInOpenClipboard(entries[i].format, entries[i].data, entries[i].size);
             if (!result.success)
             {
-                // Fail closed: without Preferred DropEffect, consumers may treat a
-                // cut data object as a copy operation.
                 ::EmptyClipboard();
                 return result;
             }
@@ -345,6 +333,12 @@ public:
                                  : ClipboardResult::Error(static_cast<uint32_t>(result));
     }
 
+    ClipboardResult FlushDataObject() override
+    {
+        const HRESULT hr = ::OleFlushClipboard();
+        return SUCCEEDED(hr) ? ClipboardResult::Ok() : ClipboardResult::Error(static_cast<uint32_t>(hr));
+    }
+
     ClipboardResult GetDataObject(IDataObject** dataObject) override
     {
         if (dataObject == nullptr)
@@ -387,9 +381,8 @@ private:
 
     void SetAnsiText(const wchar_t* text, size_t wideLen)
     {
-        // Convert to ANSI and set CF_TEXT for compatibility
         std::string encoded;
-        if (!Win32EncodeTextLossy(GetACP(), text, wideLen, encoded))
+        if (!Win32EncodeTextLossy(SalGetACP(), text, wideLen, encoded))
             return;
 
         HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, encoded.size() + 1);
@@ -415,7 +408,6 @@ private:
     }
 };
 
-// Singleton instance
 static Win32Clipboard g_win32Clipboard;
 IClipboard* gClipboard = &g_win32Clipboard;
 

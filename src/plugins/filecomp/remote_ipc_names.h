@@ -91,5 +91,5 @@ inline void BuildFileCompReleaseEventNameForCurrentProcess(char* dest, int destS
     sally::plugcore::GetMessageCenterInstanceIdForCurrentProcess(instanceId, (int)sizeof(instanceId));
     BuildFileCompReleaseEventName(dest, destSize, processId, instanceId);
 }
-} // namespace filecomp
-} // namespace sally
+}
+}

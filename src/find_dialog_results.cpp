@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/find/FindColumns.h"
+#include "common/find/FindFoundItem.h"
 #include "common/commands/ViewerEnumerationSources.h"
 
 #include "ui/UnicodeHistoryUtils.h"
@@ -25,6 +27,8 @@
 #include "common/find/FindResultPersistence.h"
 #include "common/find/FindActionPaths.h"
 #include "common/text/LegacySearchTextEncoding.h"
+#include "common/find/FindSort.h"
+#include "common/find/FindDuplicates.h"
 #include "cfgdlg.h"
 #include "mainwnd.h"
 #include "plugins.h"
@@ -88,18 +92,6 @@ static LRESULT CALLBACK FindAdvancedTextSkinSubclassProc(HWND hwnd, UINT uMsg, W
 static LRESULT CALLBACK FindStatusSkinSubclassProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData);
 static void ApplyFindComboEditSkin(HWND hEdit, BOOL useDark);
 
-static void EscapeFindLookInPathSeparatorsW(std::wstring& text)
-{
-    for (size_t pos = 0; pos < text.length(); pos++)
-    {
-        if (text[pos] == L';')
-        {
-            text.insert(pos, 1, L';');
-            pos++;
-        }
-    }
-}
-
 // Read a control's text wide. Replaces
 // CUnicodeNameInputController::GetText() now that the Look-in combo is the
 // dialog's own control rather than a replacement the controller owned.
@@ -154,46 +146,10 @@ static void ReplaceFindLookInSelectionW(HWND hCombo,
                                         const std::wstring& replacement,
                                         DWORD start, DWORD end)
 {
-    std::wstring text = GetWindowTextWide(hCombo);
-    size_t startPos = start;
-    size_t endPos = end;
-    if (startPos > text.length())
-        startPos = text.length();
-    if (endPos > text.length())
-        endPos = text.length();
-    if (endPos < startPos)
-        endPos = startPos;
+    const sally::find::LookInEdit edit = sally::find::InsertLookInPath(GetWindowTextWide(hCombo), start, end, replacement);
+    SendMessageW(hCombo, WM_SETTEXT, 0, (LPARAM)edit.text.c_str());
 
-    std::wstring insert = replacement;
-    EscapeFindLookInPathSeparatorsW(insert);
-
-    if (startPos > 0)
-    {
-        size_t leftIndex = startPos - 1;
-        size_t scan = leftIndex;
-        while (scan < text.length() && text[scan] == L';')
-        {
-            if (scan == 0)
-            {
-                scan = text.length();
-                break;
-            }
-            scan--;
-        }
-        size_t semicolonCount = (scan == text.length()) ? leftIndex + 1 : leftIndex - scan;
-        if ((semicolonCount & 1) == 0)
-            insert.insert(0, L"; ");
-    }
-    if (endPos < text.length() &&
-        (text[endPos] != L';' || endPos + 1 < text.length() && text[endPos + 1] == L';'))
-    {
-        insert.append(L"; ");
-    }
-
-    text.replace(startPos, endPos - startPos, insert);
-    SendMessageW(hCombo, WM_SETTEXT, 0, (LPARAM)text.c_str());
-
-    DWORD caret = (DWORD)(startPos + insert.length());
+    const DWORD caret = (DWORD)edit.caret;
     SendMessage(hCombo, CB_SETEDITSEL, 0, MAKELPARAM(caret, caret));
     SetFocus(hCombo);
 }
@@ -201,10 +157,10 @@ static void ReplaceFindLookInSelectionW(HWND hCombo,
 static int CompareFindTextW(const std::wstring& left, const std::wstring& right)
 {
     if (Configuration.SortDetectNumbers)
-        return StrCmpLogicalW(left.c_str(), right.c_str());
+        return SalStrCmpLogical(left.c_str(), right.c_str());
     if (Configuration.SortUsesLocale)
     {
-        int ret = CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
+        int ret = SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
                                  left.c_str(), -1, right.c_str(), -1);
         if (ret != 0)
             return ret - CSTR_EQUAL;
@@ -226,7 +182,7 @@ static BOOL FindTextMatchesW(const std::wstring& text, const wchar_t* pattern, B
     if (text.length() < patternLen)
         return FALSE;
 
-    int ret = CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
+    int ret = SalCompareString(LOCALE_USER_DEFAULT, NORM_IGNORECASE,
                              text.c_str(), (int)patternLen, pattern, (int)patternLen);
     if (ret != 0)
         return ret == CSTR_EQUAL;
@@ -1216,61 +1172,19 @@ std::wstring CFoundFilesData::GetFullNameTextW(int fileNameFormat) const
 
 std::wstring CFoundFilesData::GetTextW(int i, int fileNameFormat) const
 {
-    switch (i)
-    {
-    case 0:
-        return GetNameTextW(fileNameFormat);
-
-    case 1:
-        return PathW;
-
-    case 2:
-    {
-        if (IsDir)
-            return DirColumnStrW.c_str();
-
-        return NumberToStr(Size);
-    }
-
-    case 3:
-    {
-        wchar_t buffer[100];
-        SYSTEMTIME st;
-        FILETIME ft;
-        if (FileTimeToLocalFileTime(&LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
-        {
-            if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, buffer, _countof(buffer)) == 0)
-                swprintf_s(buffer, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
-        }
-        else
-            wcscpy_s(buffer, LoadStrW(IDS_INVALID_DATEORTIME));
-        return buffer;
-    }
-
-    case 4:
-    {
-        wchar_t buffer[100];
-        SYSTEMTIME st;
-        FILETIME ft;
-        if (FileTimeToLocalFileTime(&LastWrite, &ft) &&
-            FileTimeToSystemTime(&ft, &st))
-        {
-            if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, buffer, _countof(buffer)) == 0)
-                swprintf_s(buffer, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-        }
-        else
-            wcscpy_s(buffer, LoadStrW(IDS_INVALID_DATEORTIME));
-        return buffer;
-    }
-
-    default:
-    {
-        wchar_t attrs[20];
-        GetAttrsStringW(attrs, Attr);
-        return attrs;
-    }
-    }
+    // the columns' texts: common/find/FindFoundItem.h, shared with the Qt frontend
+    sally::find::FindFoundItem item;
+    item.path = PathW;
+    item.name = NameW;
+    item.size = Size.Value;
+    item.attributes = Attr;
+    item.lastWrite = ((std::uint64_t)LastWrite.dwHighDateTime << 32) | LastWrite.dwLowDateTime;
+    item.isDir = IsDir != 0;
+    PaneCellFormats formats = FileDataInfoFormats();
+    formats.thousands = ThousandsSeparator;
+    formats.dirText = DirColumnStrW;
+    return sally::find::FindFoundItemText(item, i, i == sally::find::FindColumnName ? GetNameTextW(fileNameFormat) : std::wstring(),
+                                          formats);
 }
 
 //****************************************************************************
@@ -1282,7 +1196,6 @@ CFoundFilesListView::CFoundFilesListView(HWND dlg, int ctrlID, CFindDialog* find
     : Data(1000, 500), DataForRefine(1, 1000), CWindow(dlg, ctrlID)
 {
     FindDialog = findDialog;
-    HANDLES(InitializeCriticalSection(&DataCriticalSection));
 
     // add this panel to the array of sources for enumerating files in viewers
     EnumFileNamesAddSourceUID(HWindow, &EnumFileNamesSourceUID);
@@ -1293,16 +1206,15 @@ CFoundFilesListView::~CFoundFilesListView()
     // remove this panel from the array of sources for enumerating files in viewers
     EnumFileNamesRemoveSourceUID(HWindow);
 
-    HANDLES(DeleteCriticalSection(&DataCriticalSection));
 }
 
 CFoundFilesData*
 CFoundFilesListView::At(int index)
 {
     CFoundFilesData* ptr;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     ptr = Data[index];
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     return ptr;
 }
 
@@ -1319,9 +1231,9 @@ bool CFoundFilesListView::CopyFocusIdentity(int index, std::wstring& path, std::
 {
     struct Lock
     {
-        CRITICAL_SECTION& Section;
-        explicit Lock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
-        ~Lock() { LeaveCriticalSection(&Section); }
+        CSalLock& Section;
+        explicit Lock(CSalLock& section) : Section(section) { Section.Enter(); }
+        ~Lock() { Section.Leave(); }
     } lock(DataCriticalSection);
     if (index < 0 || index >= Data.Count || (filesOnly && Data[index]->IsDir)) return false;
     path = Data[index]->PathW;
@@ -1333,9 +1245,9 @@ bool CFoundFilesListView::CopySelectedIdentities(const std::vector<int>& indices
 {
     struct Lock
     {
-        CRITICAL_SECTION& Section;
-        explicit Lock(CRITICAL_SECTION& section) : Section(section) { EnterCriticalSection(&Section); }
-        ~Lock() { LeaveCriticalSection(&Section); }
+        CSalLock& Section;
+        explicit Lock(CSalLock& section) : Section(section) { Section.Enter(); }
+        ~Lock() { Section.Leave(); }
     } lock(DataCriticalSection);
     std::vector<sally::commands::UserMenuFile> result;
     for (const auto index : indices)
@@ -1358,18 +1270,18 @@ void CFoundFilesListView::MarkActionDataChanged()
 void CFoundFilesListView::Delete(int index)
 {
     const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     MarkActionDataChanged();
     Data.Delete(index);
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
 }
 
 int CFoundFilesListView::GetCount()
 {
     int count;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     count = Data.Count;
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     return count;
 }
 
@@ -1377,11 +1289,11 @@ int CFoundFilesListView::Add(CFoundFilesData* item)
 {
     const auto viewerSourceMutation = sally::commands::ViewerSources().Begin(reinterpret_cast<std::uintptr_t>(HWindow));
     int index;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     index = Data.Add(item);
     // Appending unexposed rows does not replace an existing selected identity.
     // Visible count changes are captured separately; sorting/removal revoke it.
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     return index;
 }
 
@@ -1510,17 +1422,17 @@ void CFoundFilesListView::CheckAndRemoveSelectedItems(BOOL forceRemove, int last
 BOOL CFoundFilesListView::IsGood()
 {
     BOOL isGood;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     isGood = Data.IsGood();
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     return isGood;
 }
 
 void CFoundFilesListView::ResetState()
 {
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     Data.ResetState();
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
 }
 
 void CFoundFilesListView::StoreItemsState()
@@ -1573,7 +1485,7 @@ void CFoundFilesListView::SortItems(int sortBy)
         return;
 
     HCURSOR hCursor = SetCursor(LoadCursor(NULL, IDC_WAIT));
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
 
     MarkActionDataChanged();
     //   EnumFileNamesChangeSourceUID(HWindow, &EnumFileNamesSourceUID);  // commented out, not sure why it is here: Petr
@@ -1586,13 +1498,16 @@ void CFoundFilesListView::SortItems(int sortBy)
         // save the selected and focused item state
         StoreItemsState();
 
-        // sort the array by the requested criterion
-        QuickSort(0, Data.Count - 1, sortBy);
+        // sort the array by the requested criterion (common/find/FindSort.h)
         if (FindDialog->GrepData.FindDuplicates)
         {
-            QuickSortDuplicates(0, Data.Count - 1, sortBy == 0);
-            SetDifferentByGroup();
+            // common/find/FindDuplicates.h: the duplicates' order, the groups marked again
+            sally::find::FindQuickSort(Data, 0, Data.Count - 1, sortBy, CompareFindTextW);
+            sally::find::FindDuplicateListQuickSort(Data, 0, Data.Count - 1, sortBy == 0, CompareFindTextW);
+            sally::find::FindDuplicateListSetDifferent(Data, Data.Count);
         }
+        else
+            sally::find::FindSortItems(Data, Data.Count, sortBy, CompareFindTextW);
 
         // restore the item states
         RestoreItemsState();
@@ -1604,41 +1519,13 @@ void CFoundFilesListView::SortItems(int sortBy)
         UpdateWindow(HWindow);
     }
 
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     SetCursor(hCursor);
-}
-
-void CFoundFilesListView::SetDifferentByGroup()
-{
-    CFoundFilesData* lastData = NULL;
-    int different = 0;
-    if (Data.Count > 0)
-    {
-        lastData = Data.At(0);
-        lastData->Different = different;
-    }
-    int i;
-    for (i = 1; i < Data.Count; i++)
-    {
-        CFoundFilesData* data = Data.At(i);
-        if (data->Group == lastData->Group)
-        {
-            data->Different = different;
-        }
-        else
-        {
-            different++;
-            if (different > 1)
-                different = 0;
-            lastData = data;
-            lastData->Different = different;
-        }
-    }
 }
 
 void CFoundFilesListView::ClearDuplicateState()
 {
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     int i;
     for (i = 0; i < Data.Count; i++)
     {
@@ -1646,262 +1533,9 @@ void CFoundFilesListView::ClearDuplicateState()
         data->Group = 0;
         data->Different = 0;
     }
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
 }
 
-void CFoundFilesListView::QuickSort(int left, int right, int sortBy)
-{
-
-LABEL_QuickSort2:
-
-    int i = left, j = right;
-    CFoundFilesData* pivot = Data[(i + j) / 2];
-
-    do
-    {
-        while (CompareFunc(Data[i], pivot, sortBy) < 0 && i < right)
-            i++;
-        while (CompareFunc(pivot, Data[j], sortBy) < 0 && j > left)
-            j--;
-
-        if (i <= j)
-        {
-            CFoundFilesData* swap = Data[i];
-            Data[i] = Data[j];
-            Data[j] = swap;
-            i++;
-            j--;
-        }
-    } while (i <= j);
-
-    // the following "nice" code was replaced with a code that is much more stack-efficient  (max. log(N) recursion depth)
-    //  if (left < j) QuickSort(left, j, sortBy);
-    //  if (i < right) QuickSort(i, right, sortBy);
-
-    if (left < j)
-    {
-        if (i < right)
-        {
-            if (j - left < right - i) // both halves need sorting: recurse on the smaller one and process the other via 'goto'
-            {
-                QuickSort(left, j, sortBy);
-                left = i;
-                goto LABEL_QuickSort2;
-            }
-            else
-            {
-                QuickSort(i, right, sortBy);
-                right = j;
-                goto LABEL_QuickSort2;
-            }
-        }
-        else
-        {
-            right = j;
-            goto LABEL_QuickSort2;
-        }
-    }
-    else
-    {
-        if (i < right)
-        {
-            left = i;
-            goto LABEL_QuickSort2;
-        }
-    }
-}
-
-int CFoundFilesListView::CompareFunc(CFoundFilesData* f1, CFoundFilesData* f2, int sortBy)
-{
-    int res;
-    int next = sortBy;
-    do
-    {
-        if (f1->IsDir == f2->IsDir) // are the items from the same group (directories/files)?
-        {
-            switch (next)
-            {
-            case 0:
-            {
-                res = CompareFindTextW(f1->NameW, f2->NameW);
-                break;
-            }
-
-            case 1:
-            {
-                res = CompareFindTextW(f1->PathW, f2->PathW);
-                break;
-            }
-
-            case 2:
-            {
-                if (f1->Size < f2->Size)
-                    res = -1;
-                else
-                {
-                    if (f1->Size == f2->Size)
-                        res = 0;
-                    else
-                        res = 1;
-                }
-                break;
-            }
-
-            default:
-            {
-                res = CompareFileTime(&f1->LastWrite, &f2->LastWrite);
-                break;
-            }
-            }
-        }
-        else
-            res = f1->IsDir ? -1 : 1;
-
-        if (next == sortBy)
-        {
-            if (sortBy != 0)
-                next = 0;
-            else
-                next = 1;
-        }
-        else if (next + 1 != sortBy)
-            next++;
-        else
-            next += 2;
-    } while (res == 0 && next <= 3);
-
-    return res;
-}
-
-// quick sort routine for duplicate mode; it uses a special comparator
-void CFoundFilesListView::QuickSortDuplicates(int left, int right, BOOL byName)
-{
-
-LABEL_QuickSortDuplicates:
-
-    int i = left, j = right;
-    CFoundFilesData* pivot = Data[(i + j) / 2];
-
-    do
-    {
-        while (CompareDuplicatesFunc(Data[i], pivot, byName) < 0 && i < right)
-            i++;
-        while (CompareDuplicatesFunc(pivot, Data[j], byName) < 0 && j > left)
-            j--;
-
-        if (i <= j)
-        {
-            CFoundFilesData* swap = Data[i];
-            Data[i] = Data[j];
-            Data[j] = swap;
-            i++;
-            j--;
-        }
-    } while (i <= j);
-
-    // the following "nice" code was replaced with a code that is much more stack-efficient (max. log(N) recursion depth)
-    //  if (left < j) QuickSortDuplicates(left, j, byName);
-    //  if (i < right) QuickSortDuplicates(i, right, byName);
-
-    if (left < j)
-    {
-        if (i < right)
-        {
-            if (j - left < right - i) // both halves need sorting: recurse on the smaller one and use 'goto' for the other
-            {
-                QuickSortDuplicates(left, j, byName);
-                left = i;
-                goto LABEL_QuickSortDuplicates;
-            }
-            else
-            {
-                QuickSortDuplicates(i, right, byName);
-                right = j;
-                goto LABEL_QuickSortDuplicates;
-            }
-        }
-        else
-        {
-            right = j;
-            goto LABEL_QuickSortDuplicates;
-        }
-    }
-    else
-    {
-        if (i < right)
-        {
-            left = i;
-            goto LABEL_QuickSortDuplicates;
-        }
-    }
-}
-
-// comparator for displayed duplicates; if 'byName', sorting is primarily by name, otherwise by size
-int CFoundFilesListView::CompareDuplicatesFunc(CFoundFilesData* f1, CFoundFilesData* f2, BOOL byName)
-{
-    int res;
-    if (byName)
-    {
-        // by name
-        res = CompareFindTextW(f1->NameW, f2->NameW);
-        if (res == 0)
-        {
-            // by size
-            if (f1->Size < f2->Size)
-                res = -1;
-            else
-            {
-                if (f1->Size == f2->Size)
-                {
-                    // by group
-                    if (f1->Group < f2->Group)
-                        res = -1;
-                    else
-                    {
-                        if (f1->Group == f2->Group)
-                            res = 0;
-                        else
-                            res = 1;
-                    }
-                }
-                else
-                    res = 1;
-            }
-        }
-    }
-    else
-    {
-        // by size
-        if (f1->Size < f2->Size)
-            res = -1;
-        else
-        {
-            if (f1->Size == f2->Size)
-            {
-                // by name
-                res = CompareFindTextW(f1->NameW, f2->NameW);
-                if (res == 0)
-                {
-                    // by group
-                    if (f1->Group < f2->Group)
-                        res = -1;
-                    else
-                    {
-                        if (f1->Group == f2->Group)
-                            res = 0;
-                        else
-                            res = 1;
-                    }
-                }
-            }
-            else
-                res = 1;
-        }
-    }
-    if (res == 0)
-        res = CompareFindTextW(f1->PathW, f2->PathW);
-    return res;
-}
 
 static void ApplyInitialFindLookInSeed(HWND hCombo, const sally::find::LookInSeed& seed,
                                       std::wstring& text)
@@ -1970,6 +1604,22 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return MA_NOACTIVATE;
     }
 
+    case WM_NOTIFY:
+    {
+        // A column's width changed (the header's divider dragged): the list scrolls what is right of the divider
+        // instead of painting it again, and the Explorer theme's column lines in the empty area below the rows stay
+        // behind as stripes, one for each step of the drag. The list is painted again whole.
+        const auto* header = reinterpret_cast<const NMHEADERW*>(lParam);
+        if (header != NULL && (header->hdr.code == HDN_ITEMCHANGEDW || header->hdr.code == HDN_ITEMCHANGEDA) &&
+            header->hdr.hwndFrom == ListView_GetHeader(HWindow) && header->pitem != NULL && (header->pitem->mask & HDI_WIDTH))
+        {
+            const LRESULT result = CWindow::WindowProc(uMsg, wParam, lParam);
+            InvalidateRect(HWindow, NULL, TRUE);
+            return result;
+        }
+        break;
+    }
+
     case WM_SETFOCUS:
     {
         SendMessage(GetParent(HWindow), WM_USER_BUTTONS, 0, 0);
@@ -1996,12 +1646,12 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_USER_ENUMFILENAMES: // searching for the next/previous name for the viewer
     {
-        HANDLES(EnterCriticalSection(&FileNamesEnumDataSect));
+        FileNamesEnumDataSect.Enter();
         if ((int)wParam /* reqUID */ == FileNamesEnumData.RequestUID && // no further request was issued (this one would be pointless)
             EnumFileNamesSourceUID == FileNamesEnumData.SrcUID &&       // the source hasn't changed
             !FileNamesEnumData.TimedOut)                                // someone is still waiting for the result
         {
-            HANDLES(EnterCriticalSection(&DataCriticalSection));
+            DataCriticalSection.Enter();
 
             BOOL selExists = FALSE;
             if (FileNamesEnumData.PreferSelected) // if needed, check whether there is a selection
@@ -2224,10 +1874,10 @@ CFoundFilesListView::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             else
                 FileNamesEnumData.NoMoreFiles = TRUE;
 
-            HANDLES(LeaveCriticalSection(&DataCriticalSection));
-            SetEvent(FileNamesEnumDone);
+            DataCriticalSection.Leave();
+            SalSetEvent(FileNamesEnumDone);
         }
-        HANDLES(LeaveCriticalSection(&FileNamesEnumDataSect));
+        FileNamesEnumDataSect.Leave();
         return 0;
     }
     }
@@ -2255,7 +1905,18 @@ BOOL CFoundFilesListView::InitColumns()
         if ((int)SendMessageW(HWindow, LVM_INSERTCOLUMNW, i, (LPARAM)&lvc) == -1)
             return FALSE;
     }
+    FitColumnWidths();
+    ListView_SetImageList(HWindow, HFindSymbolsImageList, LVSIL_SMALL);
 
+    return TRUE;
+}
+
+// The columns' widths for the list's present size (common/find/FindColumns.h): Path takes what the others leave. The
+// dialog fits them again once its saved size is applied, which comes after InitColumns: from the template's size
+// Path had almost nothing left and stayed that narrow in a large window.
+void CFoundFilesListView::FitColumnWidths()
+{
+    CALL_STACK_MESSAGE1("CFoundFilesListView::FitColumnWidths()");
     auto getStringWidth = [this](const wchar_t* text) -> int
     {
         return (int)SendMessageW(HWindow, LVM_GETSTRINGWIDTHW, 0, (LPARAM)text);
@@ -2263,8 +1924,9 @@ BOOL CFoundFilesListView::InitColumns()
 
     RECT r;
     GetClientRect(HWindow, &r);
-    DWORD cx = r.right - r.left - 1;
-    ListView_SetColumnWidth(HWindow, 5, getStringWidth(L"ARH") + 20);
+    // the widths: common/find/FindColumns.h (the Qt frontend's too), from the texts measured here
+    sally::find::FindColumnTexts texts;
+    texts.attributes = getStringWidth(L"ARH");
 
     wchar_t format1[200];
     wchar_t format2[200];
@@ -2276,28 +1938,28 @@ BOOL CFoundFilesListView::InitColumns()
     st.wHour = 10;   // morning (not sure whether AM or PM will be shorter, so try both)
     st.wMinute = 59; // the longest possible value
     st.wSecond = 59; // the longest possible value
-    if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, format1, 200) == 0)
+    if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, format1, 200) == 0)
         _snwprintf_s(format1, _countof(format1), _TRUNCATE, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
     st.wHour = 20; // afternoon
-    if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, format2, 200) == 0)
+    if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, format2, 200) == 0)
         _snwprintf_s(format2, _countof(format2), _TRUNCATE, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
 
     int maxWidth = getStringWidth(format1);
     int w = getStringWidth(format2);
     if (w > maxWidth)
         maxWidth = w;
-    ListView_SetColumnWidth(HWindow, 4, maxWidth + 20);
+    texts.time = maxWidth;
 
     maxWidth = 0;
-    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, format1, 200) == 0)
+    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, format1, 200) == 0)
         _snwprintf_s(format1, _countof(format1), _TRUNCATE, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     else
     {
         // verify that the short date format does not contain alphabetic characters
         const wchar_t* p = format1;
-        while (*p != 0 && !IsCharAlphaW(*p))
+        while (*p != 0 && !SalIsCharAlpha(*p))
             p++;
-        if (IsCharAlphaW(*p))
+        if (SalIsCharAlpha(*p))
         {
             // contains alphabetic characters -- we must find the longest month and day text
             int maxMonth = 0;
@@ -2307,7 +1969,7 @@ BOOL CFoundFilesListView::InitColumns()
             {
                 st.wDay = sats[mo];
                 st.wMonth = 1 + mo;
-                if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, format1, 200) != 0)
+                if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, format1, 200) != 0)
                 {
                     w = getStringWidth(format1);
                     if (w > maxWidth)
@@ -2322,7 +1984,7 @@ BOOL CFoundFilesListView::InitColumns()
                 st.wMonth = maxMonth;
                 for (st.wDay = 21; st.wDay < 28; st.wDay++) // all possible weekdays (doesn't have to start on Monday)
                 {
-                    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, format1, 200) != 0)
+                    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, format1, 200) != 0)
                     {
                         w = getStringWidth(format1);
                         if (w > maxWidth)
@@ -2335,21 +1997,13 @@ BOOL CFoundFilesListView::InitColumns()
         }
     }
 
-    ListView_SetColumnWidth(HWindow, 3, (maxWidth > 0 ? maxWidth : getStringWidth(format1)) + 20);
-    ListView_SetColumnWidth(HWindow, 2, getStringWidth(L"000 000 000 000") + 20); // up to 1TB fits here
-    int width;
-    if (Configuration.FindColNameWidth != -1)
-        width = Configuration.FindColNameWidth;
-    else
-        width = 20 + getStringWidth(L"XXXXXXXX.XXX") + 20;
-    ListView_SetColumnWidth(HWindow, 0, width);
-    cx -= ListView_GetColumnWidth(HWindow, 0) + ListView_GetColumnWidth(HWindow, 2) +
-          ListView_GetColumnWidth(HWindow, 3) + ListView_GetColumnWidth(HWindow, 4) +
-          ListView_GetColumnWidth(HWindow, 5) + GetSystemMetrics(SM_CXHSCROLL) - 1;
-    ListView_SetColumnWidth(HWindow, 1, cx);
-    ListView_SetImageList(HWindow, HFindSymbolsImageList, LVSIL_SMALL);
-
-    return TRUE;
+    texts.date = maxWidth > 0 ? maxWidth : getStringWidth(format1);
+    texts.size = getStringWidth(L"000 000 000 000");
+    texts.name = getStringWidth(L"XXXXXXXX.XXX");
+    texts.nameWidthSetting = Configuration.FindColNameWidth;
+    const std::array<int, 6> widths = sally::find::FindColumnWidths(texts, r.right - r.left, GetSystemMetrics(SM_CXHSCROLL));
+    for (int column : {5, 4, 3, 2, 0, 1}) // InitColumns' order: Path, from what the others left, last
+        ListView_SetColumnWidth(HWindow, column, widths[column]);
 }
 
 //****************************************************************************
@@ -2469,62 +2123,87 @@ CFindDialog::~CFindDialog()
         delete CacheBitmap;
 }
 
+sally::find::FindLayoutParams CFindDialog::LayoutParams() const
+{
+    sally::find::FindLayoutParams p;
+    p.minWindowWidth = MinDlgW;
+    p.minWindowHeight = MinDlgH;
+    p.hMargin = HMargin;
+    p.vMargin = VMargin;
+    p.resultsY = ResultsY;
+    p.buttonW = ButtonW;
+    p.buttonH = ButtonH;
+    p.findNowY = FindNowY;
+    p.regExpButtonW = RegExpButtonW;
+    p.regExpButtonY = RegExpButtonY;
+    p.menuBarHeight = MenuBarHeight;
+    p.statusHeight = StatusHeight;
+    p.combosX = CombosX;
+    p.browseY = BrowseY;
+    p.line2X = Line2X;
+    p.spacerH = SpacerH;
+    p.advancedY = AdvancedY;
+    p.advancedTextY = AdvancedTextY;
+    p.advancedTextX = AdvancedTextX;
+    p.findTextH = FindTextH;
+    p.findTextY = FindTextY;
+    return p;
+}
+
+void CFindDialog::SetLayoutParams(const sally::find::FindLayoutParams& p)
+{
+    MinDlgW = p.minWindowWidth;
+    MinDlgH = p.minWindowHeight;
+    HMargin = p.hMargin;
+    VMargin = p.vMargin;
+    ResultsY = p.resultsY;
+    ButtonW = p.buttonW;
+    ButtonH = p.buttonH;
+    FindNowY = p.findNowY;
+    RegExpButtonW = p.regExpButtonW;
+    RegExpButtonY = p.regExpButtonY;
+    MenuBarHeight = p.menuBarHeight;
+    StatusHeight = p.statusHeight;
+    CombosX = p.combosX;
+    BrowseY = p.browseY;
+    Line2X = p.line2X;
+    SpacerH = p.spacerH;
+    AdvancedY = p.advancedY;
+    AdvancedTextY = p.advancedTextY;
+    AdvancedTextX = p.advancedTextX;
+    FindTextH = p.findTextH;
+    FindTextY = p.findTextY;
+}
+
 void CFindDialog::GetLayoutParams()
 {
+    // the controls in the client's coordinates (common/ui/FindLayout.h, the Qt frontend's too)
     RECT wr;
     GetWindowRect(HWindow, &wr);
-    MinDlgW = wr.right - wr.left;
-    MinDlgH = wr.bottom - wr.top;
-
-    RECT cr;
-    GetClientRect(HWindow, &cr);
-
-    RECT br;
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_RESULTS), &br);
-    int windowMargin = ((wr.right - wr.left) - (cr.right)) / 2;
-    HMargin = br.left - wr.left - windowMargin;
-    VMargin = HMargin;
-
-    int captionH = wr.bottom - wr.top - cr.bottom - windowMargin;
-    ResultsY = br.top - wr.top - captionH;
-
-    GetWindowRect(GetDlgItem(HWindow, IDOK), &br); //IDC_FIND_FINDNOW
-    ButtonW = br.right - br.left;
-    ButtonH = br.bottom - br.top;
-    FindNowY = br.top - wr.top - captionH;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_REGEXP_BROWSE), &br);
-    RegExpButtonW = br.right - br.left;
-    RegExpButtonY = br.top - wr.top - captionH;
-
-    MenuBarHeight = MenuBar->GetNeededHeight();
-
+    auto clientRectOf = [this](int id) {
+        RECT r;
+        GetWindowRect(GetDlgItem(HWindow, id), &r);
+        MapWindowPoints(NULL, HWindow, (POINT*)&r, 2);
+        return sally::find::FindLayoutRect{r.left, r.top, r.right, r.bottom};
+    };
+    sally::find::FindLayoutSource source;
+    source.windowWidth = wr.right - wr.left;
+    source.windowHeight = wr.bottom - wr.top;
+    source.results = clientRectOf(IDC_FIND_RESULTS);
+    source.findNow = clientRectOf(IDOK); //IDC_FIND_FINDNOW
+    source.regExpBrowse = clientRectOf(IDC_FIND_REGEXP_BROWSE);
+    source.named = clientRectOf(IDC_FIND_NAMED);
+    source.lookInBrowse = clientRectOf(IDC_FIND_LOOKIN_BROWSE);
+    source.line2 = clientRectOf(IDC_FIND_LINE2);
+    source.spacer = clientRectOf(IDC_FIND_SPACER);
+    source.advanced = clientRectOf(IDC_FIND_ADVANCED);
+    source.advancedText = clientRectOf(IDC_FIND_ADVANCED_TEXT);
+    source.menuBarHeight = MenuBar->GetNeededHeight();
     RECT r;
     GetWindowRect(HStatusBar, &r);
-    StatusHeight = r.bottom - r.top;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_NAMED), &r);
-    CombosX = r.left - wr.left - windowMargin;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_LOOKIN_BROWSE), &r);
-    BrowseY = r.top - wr.top - captionH;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_LINE2), &r);
-    Line2X = r.left - wr.left - windowMargin;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_SPACER), &r);
-    SpacerH = r.bottom - r.top;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_ADVANCED), &r);
-    AdvancedY = r.top - wr.top - captionH;
-
-    GetWindowRect(GetDlgItem(HWindow, IDC_FIND_ADVANCED_TEXT), &r);
-    AdvancedTextY = r.top - wr.top - captionH;
-    AdvancedTextX = r.left - wr.left - windowMargin;
-
-    //  GetWindowRect(GetDlgItem(HWindow, IDC_FIND_FOUND_FILES), &r);
-    FindTextH = TBHeader->GetNeededHeight();
-    FindTextY = ResultsY - FindTextH;
+    source.statusHeight = r.bottom - r.top;
+    source.headerHeight = TBHeader->GetNeededHeight();
+    SetLayoutParams(sally::find::FindGetLayoutParams(source));
 }
 
 void CFindDialog::SetTwoStatusParts(BOOL two, BOOL force)
@@ -2599,81 +2278,36 @@ void CFindDialog::LayoutControls()
     }
 
     GetClientRect(HWindow, &clientRect);
-    clientRect.bottom -= StatusHeight;
+    // the places: common/ui/FindLayout.h (the Qt frontend's too)
+    const sally::find::FindLayoutPlacement l = sally::find::FindLayoutControls(LayoutParams(), clientRect.right,
+                                                                                clientRect.bottom, CombosH);
 
     HDWP hdwp = HANDLES(BeginDeferWindowPos(14));
     if (hdwp != NULL)
     {
-        // spacing between buttons
-        int buttonMargin = ButtonH / 3;
-
-        // position the MenuBar
-        hdwp = HANDLES(DeferWindowPos(hdwp, MenuBar->HWindow, NULL,
-                                      0, -1, clientRect.right, MenuBarHeight,
-                                      SWP_NOZORDER));
-
-        // position the Status Bar
-        hdwp = HANDLES(DeferWindowPos(hdwp, HStatusBar, NULL,
-                                      0, clientRect.bottom, clientRect.right, StatusHeight,
-                                      SWP_NOZORDER));
-
-        // position the Advanced button
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_ADVANCED), NULL,
-                                      HMargin, AdvancedY, 0, 0, SWP_NOSIZE | SWP_NOZORDER));
-
-        // place and stretch the Advanced edit line
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_ADVANCED_TEXT), NULL,
-                                      AdvancedTextX, AdvancedTextY, clientRect.right - AdvancedTextX - HMargin, CombosH,
-                                      SWP_NOZORDER));
-
-        // position the "Found files" label
-        hdwp = HANDLES(DeferWindowPos(hdwp, TBHeader->HWindow /*GetDlgItem(HWindow, IDC_FIND_FOUND_FILES)*/, NULL,
-                                      HMargin, FindTextY, clientRect.right - 2 * HMargin, FindTextH, SWP_NOZORDER));
-
-        // place and stretch the list view
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_RESULTS), NULL,
-                                      HMargin, ResultsY, clientRect.right - 2 * HMargin,
-                                      clientRect.bottom - ResultsY /*- VMargin*/, SWP_NOZORDER));
-
-        // place and stretch the separator line under the menu
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_LINE1), NULL,
-                                      0, MenuBarHeight - 1, clientRect.right, 2, SWP_NOZORDER));
-
-        // stretch the "Named" combo box
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_NAMED), NULL,
-                                      0, 0, clientRect.right - CombosX - HMargin - ButtonW - buttonMargin, CombosH,
-                                      SWP_NOMOVE | SWP_NOZORDER));
-
-        // position the "Find Now" button
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDOK), NULL, //IDC_FIND_FINDNOW
-                                      clientRect.right - HMargin - ButtonW, FindNowY, 0, 0,
-                                      SWP_NOSIZE | SWP_NOZORDER));
-
-        // stretch the "Look in" combo box
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_LOOKIN), NULL,
-                                      0, 0, clientRect.right - CombosX - HMargin - ButtonW - buttonMargin, CombosH,
-                                      SWP_NOMOVE | SWP_NOZORDER));
-
-        // position the Browse button
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_LOOKIN_BROWSE), NULL,
-                                      clientRect.right - HMargin - ButtonW, BrowseY, 0, 0,
-                                      SWP_NOSIZE | SWP_NOZORDER));
-
-        // stretch the "Containing" combo box
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_CONTAINING), NULL,
-                                      0, 0, clientRect.right - CombosX - HMargin - RegExpButtonW - buttonMargin, CombosH,
-                                      SWP_NOMOVE | SWP_NOZORDER));
-
-        // position the Regular Expression Browse button
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_REGEXP_BROWSE), NULL,
-                                      clientRect.right - HMargin - RegExpButtonW, RegExpButtonY, 0, 0,
-                                      SWP_NOSIZE | SWP_NOZORDER));
-
-        // stretch the separator line next to "Search file content"
-        hdwp = HANDLES(DeferWindowPos(hdwp, GetDlgItem(HWindow, IDC_FIND_LINE2), NULL,
-                                      0, 0, clientRect.right - Line2X - HMargin, 2,
-                                      SWP_NOMOVE | SWP_NOZORDER));
-
+        auto place = [&hdwp](HWND window, const sally::find::FindLayoutRect& r) {
+            hdwp = HANDLES(DeferWindowPos(hdwp, window, NULL, r.left, r.top, r.Width(), r.Height(), SWP_NOZORDER));
+        };
+        auto move = [&hdwp](HWND window, int x, int y) {
+            hdwp = HANDLES(DeferWindowPos(hdwp, window, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER));
+        };
+        auto size = [&hdwp](HWND window, int width, int height) {
+            hdwp = HANDLES(DeferWindowPos(hdwp, window, NULL, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER));
+        };
+        place(MenuBar->HWindow, l.menuBar);
+        place(HStatusBar, l.statusBar);
+        move(GetDlgItem(HWindow, IDC_FIND_ADVANCED), l.advancedX, l.advancedY);
+        place(GetDlgItem(HWindow, IDC_FIND_ADVANCED_TEXT), l.advancedText);
+        place(TBHeader->HWindow /*GetDlgItem(HWindow, IDC_FIND_FOUND_FILES)*/, l.header);
+        place(GetDlgItem(HWindow, IDC_FIND_RESULTS), l.results);
+        place(GetDlgItem(HWindow, IDC_FIND_LINE1), l.line1);
+        size(GetDlgItem(HWindow, IDC_FIND_NAMED), l.namedWidth, l.combosHeight);
+        move(GetDlgItem(HWindow, IDOK), l.findNowX, l.findNowY); //IDC_FIND_FINDNOW
+        size(GetDlgItem(HWindow, IDC_FIND_LOOKIN), l.lookInWidth, l.combosHeight);
+        move(GetDlgItem(HWindow, IDC_FIND_LOOKIN_BROWSE), l.browseX, l.browseY);
+        size(GetDlgItem(HWindow, IDC_FIND_CONTAINING), l.containingWidth, l.combosHeight);
+        move(GetDlgItem(HWindow, IDC_FIND_REGEXP_BROWSE), l.regExpBrowseX, l.regExpBrowseY);
+        size(GetDlgItem(HWindow, IDC_FIND_LINE2), l.line2Width, 2);
         HANDLES(EndDeferWindowPos(hdwp));
     }
     SetTwoStatusParts(TwoParts);
@@ -2687,12 +2321,9 @@ void CFindDialog::SetContentVisible(BOOL visible)
     {
         if (visible)
         {
-            ResultsY += SpacerH;
-            AdvancedY += SpacerH;
-            AdvancedTextY += SpacerH;
-            FindTextY += SpacerH;
-
-            MinDlgH += SpacerH;
+            sally::find::FindLayoutParams p = LayoutParams();
+            sally::find::FindSetContentVisible(p, Expanded != FALSE, true); // common/ui/FindLayout.h
+            SetLayoutParams(p);
             LayoutControls();
             if (!IsIconic(HWindow) && !IsZoomed(HWindow))
             {
@@ -2735,11 +2366,9 @@ void CFindDialog::SetContentVisible(BOOL visible)
 
         if (!visible)
         {
-            ResultsY -= SpacerH;
-            AdvancedY -= SpacerH;
-            AdvancedTextY -= SpacerH;
-            FindTextY -= SpacerH;
-            MinDlgH -= SpacerH;
+            sally::find::FindLayoutParams p = LayoutParams();
+            sally::find::FindSetContentVisible(p, true, false);
+            SetLayoutParams(p);
             LayoutControls();
         }
     }
@@ -3058,118 +2687,47 @@ void CFindDialog::StartSearch(WORD command)
     }
     UpdateListViewItems();
 
-    if (Data.GrepText.empty())
-        GrepData.Grep = FALSE;
-    else
+    // the content's searchers (common/find/FindContent.h): an expression compiled for UTF-8 and the
+    // code page, hex bytes parsed, plain text kept wide; a bad expression or hex text refused here
+    sally::find::FindContentOptions content;
+    content.text = Data.GrepText;
+    content.caseSensitive = Data.CaseSensitive != FALSE;
+    content.wholeWords = Data.WholeWords != FALSE;
+    content.regular = Data.RegularExpresions != FALSE;
+    content.hex = Data.HexMode != FALSE;
+    content.eolCRLF = Configuration.EOL_CRLF != FALSE;
+    content.eolCR = Configuration.EOL_CR != FALSE;
+    content.eolLF = Configuration.EOL_LF != FALSE;
+    //    GrepData.EOL_NULL = Configuration.EOL_NULL;   // can't handle this with regexp :(
+    GrepData.NotAlphaNorNum = IsNotAlphaNorNum;
+    const sally::find::FindContentPrepared prepared = sally::find::FindPrepareContent(content, GrepData);
+    if (prepared.error != sally::find::FindContentPrepareError::None)
     {
-        GrepData.EOL_CRLF = Configuration.EOL_CRLF;
-        GrepData.EOL_CR = Configuration.EOL_CR;
-        GrepData.EOL_LF = Configuration.EOL_LF;
-        //    GrepData.EOL_NULL = Configuration.EOL_NULL;   // can't handle this with regexp :(
-        GrepData.Regular = Data.RegularExpresions;
-        GrepData.WholeWords = Data.WholeWords;
-        if (Data.RegularExpresions)
+        std::wstring msg;
+        if (prepared.error == sally::find::FindContentPrepareError::Hex)
         {
-            const WORD regexpFlags = static_cast<WORD>(
-                sfForward | (Data.CaseSensitive ? sfCaseSensitive : 0));
-            GrepData.RegExp.Clear();
-            GrepData.RegExpUtf8.Clear();
-            // RegExpUtf8's pattern and subject are both UTF-8, so it must not fold case
-            // through the ACP byte table - see CRegularExpression::FoldEncoding. Set
-            // before Set(), which compiles the folded pattern.
-            GrepData.RegExpUtf8.SetFoldEncoding(CRegularExpression::FoldEncoding::Utf8);
-
-            const auto reportRegexError = [&](const std::wstring& error)
-            {
-                const std::wstring msg = FormatStrW(
-                    LoadStrW(IDS_INVALIDREGEXP), Data.GrepText.c_str(), error.c_str());
-                gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORFINDINGFILE), msg.c_str());
-                if (GrepData.Refine != 0)
-                    FoundFilesListView->DestroyDataForRefine();
-            };
-
-            std::string utf8Pattern;
-            const Win32TextConversionResult utf8Result =
-                sally::legacy_search::EncodePatternUtf8(Data.GrepText, utf8Pattern);
-            if (!utf8Result)
-            {
-                reportRegexError(
-                    utf8Result.Error == Win32TextConversionError::OutOfMemory
-                        ? sally::legacy_search::DecodeEngineAcp(LOW_MEMORY)
-                        : GetErrorTextOwned(utf8Result.Win32Error));
-                return;
-            }
-            if (!GrepData.RegExpUtf8.Set(utf8Pattern.c_str(), regexpFlags))
-            {
-                reportRegexError(sally::legacy_search::DecodeEngineAcp(
-                    GrepData.RegExpUtf8.GetLastErrorText()));
-                return;
-            }
-
-            std::string acpPattern;
-            const Win32TextConversionResult acpResult =
-                sally::legacy_search::EncodePatternAcpExact(Data.GrepText, acpPattern);
-            if (acpResult)
-            {
-                if (!GrepData.RegExp.Set(acpPattern.c_str(), regexpFlags))
-                {
-                    reportRegexError(sally::legacy_search::DecodeEngineAcp(
-                        GrepData.RegExp.GetLastErrorText()));
-                    return;
-                }
-            }
-            else if (acpResult.Error != Win32TextConversionError::UnrepresentableCharacter)
-            {
-                reportRegexError(
-                    acpResult.Error == Win32TextConversionError::OutOfMemory
-                        ? sally::legacy_search::DecodeEngineAcp(LOW_MEMORY)
-                        : GetErrorTextOwned(acpResult.Win32Error));
-                return;
-            }
-
-            // UTF-8 is the authoritative regexp representation. The exact ACP twin is optional
-            // and is used only for legacy byte content; an unrepresentable Unicode expression
-            // correctly cannot match such a file, but remains searchable in UTF-8/UTF-16 files.
-            GrepData.Grep = TRUE;
+            // DestroyMembers/TakeDataForRefine has already run above, so a bare return left the results
+            // list emptied and Find Now looking like a no-op; the live DoHexValidation filter keeps typed
+            // input clean, but a pattern restored from history or from a saved Find Options entry
+            // reaches here unfiltered
+            msg = FormatStrW(LoadStrW(IDS_FIND_HEX_INVALID), Data.GrepText.c_str());
         }
         else
         {
-            if (Data.HexMode)
-            {
-                // Hex mode is the byte-domain escape hatch. Literal hex stays byte-exact;
-                // quoted Unicode text has the explicit, portable UTF-8 representation.
-                std::vector<std::uint8_t> bytes;
-                if (!Sally::Unicode::ParseHexPattern(Data.GrepText.c_str(), bytes) || bytes.empty())
-                {
-                    // Say so. DestroyMembers/TakeDataForRefine has already run above, so a
-                    // bare return left the results list emptied and Find Now looking like a
-                    // no-op. Pre-unicode's ConvertHexToString could not fail at all, so the
-                    // silent refusal is new; the live DoHexValidation filter keeps typed
-                    // input clean, but a pattern restored from history or from a saved Find
-                    // Options entry reaches here unfiltered.
-                    if (gPrompter != NULL)
-                    {
-                        const std::wstring msg =
-                            FormatStrW(LoadStrW(IDS_FIND_HEX_INVALID), Data.GrepText.c_str());
-                        gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORFINDINGFILE), msg.c_str());
-                    }
-                    if (GrepData.Refine != 0)
-                        FoundFilesListView->DestroyDataForRefine();
-                    return;
-                }
-                GrepData.SearchData.Set(bytes.empty() ? "" : reinterpret_cast<const char*>(bytes.data()),
-                                        static_cast<int>(bytes.size()),
-                                        (WORD)(sfForward | (Data.CaseSensitive ? sfCaseSensitive : 0)));
-            }
-            else
-                GrepData.SearchData.Clear();
-            // Literal text is owned and searched as UTF-16. Hex mode alone stays on the byte
-            // engine because its input denotes byte values rather than text.
-            GrepData.GrepCaseSensitive = Data.CaseSensitive;
-            GrepData.GrepText = Data.HexMode ? std::wstring() : Data.GrepText;
-            GrepData.Grep = Data.HexMode ? GrepData.SearchData.IsGood() : TRUE;
+            const std::wstring error =
+                prepared.error == sally::find::FindContentPrepareError::RegExp
+                    ? sally::legacy_search::DecodeEngineAcp(prepared.engineText)
+                : prepared.outOfMemory ? sally::legacy_search::DecodeEngineAcp(LOW_MEMORY)
+                                       : GetErrorTextOwned(prepared.win32Error);
+            msg = FormatStrW(LoadStrW(IDS_INVALIDREGEXP), Data.GrepText.c_str(), error.c_str());
         }
+        if (gPrompter != NULL)
+            gPrompter->ShowError(HWindow, LoadStrW(IDS_ERRORFINDINGFILE), msg.c_str());
+        if (GrepData.Refine != 0)
+            FoundFilesListView->DestroyDataForRefine();
+        return;
     }
+    GrepData.Grep = prepared.grep ? TRUE : FALSE;
     SetFocus(FoundFilesListView->HWindow);
 
     BuildSerchForData();
@@ -3183,13 +2741,13 @@ void CFindDialog::StartSearch(WORD command)
 
     GrepData.FoundFilesListView = FoundFilesListView;
     GrepData.FoundVisibleCount = 0;
-    GrepData.FoundVisibleTick = GetTickCount();
+    GrepData.FoundVisibleTick = SalGetTickCount();
 
     GrepData.SearchingText = &SearchingText;
     GrepData.SearchingText2 = &SearchingText2;
 
     DWORD threadId;
-    GrepThread = HANDLES(CreateThread(NULL, 0, GrepThreadF, &GrepData, 0, &threadId));
+    GrepThread = SalCreateThread(GrepThreadF, &GrepData, &threadId);
     if (GrepThread == NULL)
     {
         TRACE_E("Unable to start GrepThread thread.");
@@ -3242,11 +2800,11 @@ void CFindDialog::StopSearch()
         CanClose = oldCanClose;
         if (GrepThread == NULL)
             return; // DispatchMessage may call us again and we've already handled closing
-        if (WaitForSingleObject(GrepThread, 100) != WAIT_TIMEOUT)
+        if (SalWaitForSingleObject(GrepThread, 100) != WAIT_TIMEOUT)
             break;
     }
     if (GrepThread != NULL)
-        HANDLES(CloseHandle(GrepThread));
+        SalCloseThread(GrepThread);
     GrepThread = NULL;
 
     SearchInProgress = FALSE;
@@ -3479,7 +3037,7 @@ void CFindDialog::UpdateListViewItems()
 
         // used by the search thread to know when to notify us next
         GrepData.FoundVisibleCount = count;
-        GrepData.FoundVisibleTick = GetTickCount();
+        GrepData.FoundVisibleTick = SalGetTickCount();
 
         EnableToolBar();
     }
@@ -3508,7 +3066,7 @@ void CFindDialog::OnSaveResults()
         record.Path = data->PathW;
         record.Name = data->NameW;
         record.Size = data->Size.Value;
-        record.LastWrite = data->LastWrite;
+        record.LastWrite = SalFileTimeValue(data->LastWrite);
         record.Attr = data->Attr;
         record.IsDir = data->IsDir != 0;
         records.push_back(record);
@@ -3597,8 +3155,9 @@ void CFindDialog::OnLoadResults()
         CFoundFilesData* item = new CFoundFilesData;
         CQuadWord size;
         size.SetUI64(record.Size);
+        const FILETIME lastWrite = SalToFileTime(record.LastWrite); // CFoundFilesData's Win32 time
         item->Set(record.Path.c_str(), record.Name.c_str(),
-                  size, record.Attr, &record.LastWrite, record.IsDir ? TRUE : FALSE);
+                  size, record.Attr, &lastWrite, record.IsDir ? TRUE : FALSE);
         FoundFilesListView->Add(item);
         if (!FoundFilesListView->IsGood())
         {
@@ -3967,37 +3526,13 @@ BOOL CFindDialog::IsMenuBarMessage(CONST MSG* lpMsg)
 void CFindDialog::InsertDrives(HWND hEdit, BOOL network)
 {
     CALL_STACK_MESSAGE_NONE
-    wchar_t drives[200];
-    wchar_t* iterator = drives;
-    wchar_t root[4] = L" :\\";
-    wchar_t drive = L'A';
-    DWORD mask = GetLogicalDrives();
-    int i = 1;
-    while (i != 0)
-    {
-        if (mask & i) // the drive is accessible
-        {
-            root[0] = drive;
-            DWORD driveType = GetDriveTypeW(root);
-            if (driveType == DRIVE_FIXED || network && driveType == DRIVE_REMOTE)
-            {
-                if (iterator > drives)
-                {
-                    *iterator++ = L';';
-                }
-                memmove(iterator, root, 3 * sizeof(wchar_t));
-                iterator += 3;
-            }
-        }
-        i <<= 1;
-        drive++;
-    }
-    *iterator = L'\0';
-
-    SetWindowTextW(hEdit, drives);
+    const std::wstring drives = sally::find::LookInDrives(gFileSystem->QueryLogicalDrives(),
+                                                          [](const wchar_t* root) { return gFileSystem->QueryDriveType(root); },
+                                                          network != FALSE);
+    SetWindowTextW(hEdit, drives.c_str());
     COMBOBOXINFO combo = {sizeof(combo)};
     const HWND edit = GetComboBoxInfo(hEdit, &combo) ? combo.hwndItem : hEdit;
-    SendMessageW(edit, EM_SETSEL, lstrlenW(drives), lstrlenW(drives));
+    SendMessageW(edit, EM_SETSEL, drives.length(), drives.length());
 }
 
 BOOL CFindDialog::CanCloseWindow()
@@ -4021,10 +3556,10 @@ BOOL CFindDialog::CanCloseWindow()
 
         // break into the debugger
         SetBugReportReasonBreak(std::move(reason));
-        TaskList.FireEvent(TASKLIST_TODO_BREAK, GetCurrentProcessId());
+        TaskList.FireEvent(TASKLIST_TODO_BREAK, gProcess->GetCurrentProcessId());
         // freeze this thread
         while (1)
-            Sleep(1000);
+            SalSleep(1000);
     }
     return TRUE;
 }
@@ -4267,7 +3802,9 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
         SendMessage(hFileType, CB_SETCURSEL, Data.FileTypeMode, 0);
 
         // assign an icon to the window
-        HICON findIcon = HANDLES(LoadIcon(ImageResDLL, MAKEINTRESOURCE(8)));
+        // the bundled find icon, shared like any LoadIcon result
+        const int findIconId = SalStockIconResourceId(StockIcon::Search);
+        HICON findIcon = findIconId != 0 ? HANDLES(LoadIcon(HInstance, MAKEINTRESOURCE(findIconId))) : NULL;
         if (findIcon == NULL)
             findIcon = HANDLES(LoadIcon(HInstance, MAKEINTRESOURCE(IDI_FIND)));
         SendMessage(HWindow, WM_SETICON, ICON_BIG, (LPARAM)findIcon);
@@ -4441,6 +3978,8 @@ CFindDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
             if (placement.showCmd != SW_SHOWMAXIMIZED)
                 placement.showCmd = SW_SHOWNORMAL;
             SetWindowPlacement(HWindow, &placement);
+            // the columns were fitted to the template's size; Name keeps its kept width, Path takes the rest
+            FoundFilesListView->FitColumnWidths();
         }
         PostMessage(HWindow, WM_USER_FIND_DELAYED_THEME, 0, 0);
         return TRUE;
@@ -5659,7 +5198,7 @@ MENU_TEMPLATE_ITEM FindLookInBrowseMenu[] =
                 DispatchMessageW(&msg);
             }
             if (PasteLinkIsRunning > 0)
-                Sleep(50); // active waiting; slow the thread down a bit
+                SalSleep(50); // active waiting; slow the thread down a bit
         }
 
         UninitializeOle();

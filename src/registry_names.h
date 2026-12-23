@@ -9,20 +9,11 @@
 #define SAL_REG_SUPPORTER_INVITATIONS_W L"InvitationsEnabled"
 #define SAL_REG_SUPPORTER_DISMISSED_W L"DismissedRelease"
 
-// Shared registry paths, subkeys, and value names used across Sally.
-//
-// Every _A literal has a _W twin so call sites migrate to the wide
-// registry stack without an AnsiToWideReg conversion at the boundary. The _A set
-// stays until the ANSI facades are deleted.
-// Keep registry-related string literals here instead of repeating them in call sites.
-
 #define SAL_REG_ROOT_SALLY_1_0_A "Software\\Sally\\1.0"
 #define SAL_REG_ROOT_SALLY_1_0_W L"Software\\Sally\\1.0"
 #define SAL_REG_ROOT_SALLY_1_0_DEBUG_A "Software\\Sally\\1.0 Debug"
 #define SAL_REG_ROOT_SALLY_1_0_DEBUG_W L"Software\\Sally\\1.0 Debug"
 #ifdef SALLY_PREVIEW_REGISTRY_VERSION
-// Wide twin of the build-provided preview version literal. Two levels: the
-// inner paste must see the EXPANDED macro, not its name.
 #define SAL_REG_WIDEN_PASTE(x) L##x
 #define SAL_REG_WIDEN(x) SAL_REG_WIDEN_PASTE(x)
 #define SALLY_PREVIEW_REGISTRY_VERSION_W SAL_REG_WIDEN(SALLY_PREVIEW_REGISTRY_VERSION)
@@ -245,18 +236,6 @@
 #define SAL_REG_SUBKEY_CONFIGURATION_A "Configuration"
 #define SAL_REG_SUBKEY_CONFIGURATION_W L"Configuration"
 
-// Name of the process environment variable through which the core publishes the configuration
-// root it actually resolved (see PublishConfigRootToEnvironment). Plugins must prefer this over
-// any hardcoded root: a Debug or Preview build does not live under SAL_REG_ROOT_SALLY_1_0_A,
-// and a plugin reading the wrong key gets a different theme than the core.
-//
-// [merge:main->unicode] BOTH spellings are deliberate and both are load-bearing. The core writes
-// the W form (SALAMANDER_ROOT_REG is const wchar_t* on this branch, so SetEnvironmentVariableA
-// would not even compile), while plugins/shared/plugindarkmode.cpp still reads the A form via
-// GetEnvironmentVariableA. That round-trip is exact, not lossy: environment variables are a
-// single process-wide store that the OS itself keeps in both encodings, and every configuration
-// root is pure ASCII ("Software\Sally\1.0 Debug"). Do not "unify" these by deleting the A form -
-// the plugin side is narrow by its own ABI, not by oversight.
 #define SAL_ENV_CONFIG_ROOT_A "SALLY_CONFIG_ROOT"
 #define SAL_ENV_CONFIG_ROOT_W L"SALLY_CONFIG_ROOT"
 #define SAL_REG_VALUE_DEFAULT_A ""

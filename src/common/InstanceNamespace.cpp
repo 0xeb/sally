@@ -6,7 +6,7 @@
 #include "common/IEnvironment.h"
 #include "common/SharedObjectNames.h"
 
-#include <windows.h>
+#include "common/SalWinTypes.h"
 #include <vector>
 
 namespace sally::instance
@@ -24,8 +24,8 @@ std::string NarrowForObjectName(const std::wstring& value)
 
 std::string GetInstanceIdFromProcessEnvironment()
 {
-    DWORD needed = GetEnvironmentVariableW(kInstanceIdEnvironmentVariableW, nullptr, 0);
-    if (needed == 0)
+    std::wstring value;
+    if (!gEnvironment->GetVariable(kInstanceIdEnvironmentVariableW, value).success || value.empty())
     {
 #ifdef _DEBUG
         return "Debug";
@@ -34,14 +34,9 @@ std::string GetInstanceIdFromProcessEnvironment()
 #endif
     }
 
-    std::vector<wchar_t> value(needed);
-    DWORD written = GetEnvironmentVariableW(kInstanceIdEnvironmentVariableW, value.data(), needed);
-    if (written == 0 || written >= needed)
-        return {};
-
-    return NarrowForObjectName(std::wstring(value.data(), written));
+    return NarrowForObjectName(value);
 }
-} // namespace
+}
 
 std::string SanitizeInstanceIdForObjectName(const std::string& instanceId)
 {
@@ -96,4 +91,4 @@ bool IsInstanceIsolationEnabled(IEnvironment* environment)
 {
     return !SanitizeInstanceIdForObjectName(GetInstanceIdFromEnvironment(environment)).empty();
 }
-} // namespace sally::instance
+}

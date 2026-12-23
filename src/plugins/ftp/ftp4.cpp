@@ -15,23 +15,19 @@ char* HandleNULLStr(char* str)
 BOOL GetMyDocumentsPathW(std::wstring& initDir) noexcept
 {
     initDir.clear();
-    PWSTR path = NULL;
-    if (FAILED(SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, NULL, &path)))
-        return FALSE;
-
-    BOOL result = FALSE;
     try
     {
-        std::wstring staged(path);
+        std::wstring staged;
+        if (!gShell->GetKnownFolderPath(FOLDERID_Documents, staged).success)
+            return FALSE;
         initDir.swap(staged);
-        result = !initDir.empty();
+        return !initDir.empty();
     }
     catch (...)
     {
         initDir.clear();
+        return FALSE;
     }
-    CoTaskMemFree(path);
-    return result;
 }
 
 void FTPShowSystemError(HWND parent, int formatResID, DWORD error) noexcept
@@ -533,7 +529,7 @@ BOOL GetColumnEmptyValue(const char* empty, CSrvTypeColumnTypes type, CQuadWord*
                 st.wDay = day;
             }
             FILETIME ft;
-            if (skipDateCheck || year >= 1602 && SystemTimeToFileTime(&st, &ft)) // date validation
+            if (skipDateCheck || year >= 1602 && SalSystemTimeToFileTime(&st, &ft)) // date validation
             {
                 if (stVal != NULL)
                 {

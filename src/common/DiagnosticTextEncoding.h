@@ -15,13 +15,9 @@
 namespace sally::diagnostic
 {
 
-// Diagnostic byte streams are compatibility/presentation sinks, never semantic text owners.
-// These adapters keep allocation and code-page selection at that boundary and publish only a
-// complete result. Exact conversion is used where the legacy API can refuse; best-effort ACP is
-// reserved for reports that also carry an escaped or otherwise lossless representation.
 inline bool DecodeAcp(const char* bytes, size_t length, std::wstring& text) noexcept
 {
-    return static_cast<bool>(Win32DecodeText(GetACP(), bytes, length, text));
+    return static_cast<bool>(Win32DecodeText(SalGetACP(), bytes, length, text));
 }
 
 inline bool DecodeAcp(const char* bytes, std::wstring& text) noexcept
@@ -37,7 +33,7 @@ inline bool DecodeAcp(const char* bytes, std::wstring& text) noexcept
 
 inline bool DecodeAcpLossy(const char* bytes, size_t length, std::wstring& text) noexcept
 {
-    return static_cast<bool>(Win32DecodeTextPermissive(GetACP(), bytes, length, text));
+    return static_cast<bool>(Win32DecodeTextPermissive(SalGetACP(), bytes, length, text));
 }
 
 inline std::wstring DecodeAcpLossy(const char* bytes) noexcept
@@ -48,8 +44,6 @@ inline std::wstring DecodeAcpLossy(const char* bytes) noexcept
     return decoded;
 }
 
-// Trace Server stores received records in raw-relocatable arrays whose fields are malloc-owned
-// pointers. Keep that layout while confining ACP decoding and allocation to this named boundary.
 inline wchar_t* DuplicateDecodedAcp(const char* bytes, size_t length) noexcept
 {
     std::wstring decoded;
@@ -70,7 +64,7 @@ inline wchar_t* DuplicateDecodedAcp(const char* bytes, size_t length) noexcept
 
 inline bool EncodeAcpExact(const wchar_t* text, size_t length, std::string& bytes) noexcept
 {
-    return static_cast<bool>(Win32EncodeText(GetACP(), text, length, bytes));
+    return static_cast<bool>(Win32EncodeText(SalGetACP(), text, length, bytes));
 }
 
 inline bool EncodeAcpExact(const std::wstring& text, std::string& bytes) noexcept
@@ -80,7 +74,7 @@ inline bool EncodeAcpExact(const std::wstring& text, std::string& bytes) noexcep
 
 inline bool EncodeAcpLossy(const wchar_t* text, size_t length, std::string& bytes) noexcept
 {
-    return static_cast<bool>(Win32EncodeTextLossy(GetACP(), text, length, bytes));
+    return static_cast<bool>(Win32EncodeTextLossy(SalGetACP(), text, length, bytes));
 }
 
 inline bool EncodeAcpLossy(const wchar_t* text, std::string& bytes) noexcept
@@ -118,7 +112,7 @@ inline size_t CompleteAcpPrefix(const std::string& bytes, size_t capacity) noexc
     {
         std::wstring decoded;
         const Win32TextConversionResult result =
-            Win32DecodeText(GetACP(), bytes.data(), length, decoded);
+            Win32DecodeText(SalGetACP(), bytes.data(), length, decoded);
         if (result)
             break;
         if (result.Error == Win32TextConversionError::OutOfMemory)
@@ -185,4 +179,4 @@ inline bool CopyDecodedAcp(const char* bytes, wchar_t* destination, size_t capac
     return true;
 }
 
-} // namespace sally::diagnostic
+}

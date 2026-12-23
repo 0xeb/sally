@@ -22,7 +22,6 @@ inline bool IsSvgFile(std::wstring_view name)
            (ext[2] == L'v' || ext[2] == L'V') && (ext[3] == L'g' || ext[3] == L'G');
 }
 
-// Change the viewer canvas, not the SVG artwork or the source file.
 inline std::wstring SvgBackgroundScript(SvgBackground mode)
 {
     std::wstring script = LR"JS((()=>{const r=document.documentElement,ns='http://www.w3.org/2000/svg';
@@ -36,7 +35,6 @@ if(!c&&base.color!=='transparent')return true;
 if(c&&c[1].split(',').length===3)return true;
 if(c&&Number(c[1].split(',')[3])>0)return true;
 )JS";
-    // CSS backgrounds do not alter SVG drawing/filter/compositing semantics.
     const wchar_t* background = mode == SvgBackground::Light ? L"#ffffff" :
         mode == SvgBackground::Dark ? L"#243247" :
         L"conic-gradient(#888 25%,#b0b0b0 0 50%,#888 0 75%,#b0b0b0 0) 0 0 / 16px 16px";

@@ -1,0 +1,45 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\unchm.atp",
+    "textVersion": "1.03",
+    "version": "1,0,3,180"
+  },
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnCHM", "translated": true},
+    "IDS_CANT_OPEN": {"text": "不能打开文件。", "translated": true},
+    "IDS_UNKNOW_ERROR": {"text": "未指定的错误。", "translated": true},
+    "IDS_UNPACKING_ARCHIVE": {"text": "正在解压 CHM 压缩包", "translated": true},
+    "IDS_ERROR_UNPACKING": {"text": "解压文件错误。", "translated": true},
+    "IDS_CANT_HANDLE_FILE": {"text": "不能处理此文件。", "translated": true},
+    "IDS_INSUFFICIENT_MEMORY": {"text": "内存不足。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "浏览并解压 CHM 文件。", "translated": true},
+    "IDS_CANT_CREATE_TEMP": {"text": "不能创建临时目录。", "translated": true},
+    "IDS_CANT_DELETE_TEMP_FILE": {"text": "不能删除临时文件。", "translated": true},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "text": "未知文件格式或不是有效的 CHM 镜像。\n\n如果你确定这是有效的 CHM 镜像，请在 https://github.com/0xeb/sally/issues 提交问题并帮助我们支持此格式。",
+      "translated": true
+    },
+    "IDS_CANT_OPEN_FILE": {"text": "不能打开此文件。", "translated": true},
+    "IDS_ERR_TMP": {"text": "创建临时文件失败。", "translated": true},
+    "IDS_CANT_SET_ATTRS": {"text": "不能设置文件属性。", "translated": true},
+    "IDS_CANT_CREATE_DIR": {"text": "不能创建目录 '%s'。", "translated": true},
+    "IDS_YES": {"text": "是", "translated": true},
+    "IDS_NO": {"text": "否", "translated": true},
+    "IDS_ERROR": {"text": "错误", "translated": true},
+    "IDS_WARNING": {"text": "警告", "translated": true},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"text": "内部插件错误。", "translated": true},
+    "IDS_READERROR": {"text": "读取错误", "translated": true},
+    "IDS_WRITEERROR": {"text": "写入错误", "translated": true},
+    "IDS_INVALIDNUMBER": {"text": "无效数字。", "translated": true},
+    "IDS_CANCELOPER": {"text": "正在取消操作，请等待...", "translated": true},
+    "IDS_CHMLIBCOPYRIGHT": {"text": "CHMLIB 库版权所有 © 2001-2010 Jed Wing", "translated": true}
+  }
+}

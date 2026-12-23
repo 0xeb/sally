@@ -11,6 +11,7 @@
 //****************************************************************************
 
 #include "precomp.h"
+#include "common/SalSync.h"
 #include "plugin_text_encoding.h"
 #include <new>
 //#include <windows.h>
@@ -182,13 +183,11 @@ CWStr::CWStr(const char* s)
 
 C__Trace::C__Trace() : TraceStrStream(&TraceStringBuf), TraceStrStreamW(&TraceStringBufW)
 {
-    InitializeCriticalSection(&CriticalSection);
 }
 
 C__Trace::~C__Trace()
 {
     s_TraceAlive = false;
-    DeleteCriticalSection(&CriticalSection);
 }
 
 C__Trace&
@@ -383,7 +382,7 @@ void C__Trace::SendMessageToServer(BOOL information, BOOL unicode, BOOL crash)
         TraceStringBufW.erase(); // preparation for next trace
     else
         TraceStringBuf.erase();
-    LeaveCriticalSection(&CriticalSection);
+    CriticalSection.Leave();
     if (crash)
     {
         if (unicode && threadDataW.Msg != NULL || // break/crash after printing TRACE error message (TRACE_C and TRACE_MC)
@@ -391,12 +390,11 @@ void C__Trace::SendMessageToServer(BOOL information, BOOL unicode, BOOL crash)
         {
             // we output the message in another thread so it doesn't pump messages of the current thread
             DWORD id;
-            HANDLE msgBoxThread = CreateThread(NULL, 0, unicode ? __TraceMsgBoxThreadW : __TraceMsgBoxThread,
-                                               unicode ? (void*)&threadDataW : (void*)&threadData, 0, &id);
+            HANDLE msgBoxThread = SalCreateThread(unicode ? __TraceMsgBoxThreadW : __TraceMsgBoxThread, unicode ? (void*)&threadDataW : (void*)&threadData, &id);
             if (msgBoxThread != NULL)
             {
-                WaitForSingleObject(msgBoxThread, INFINITE); // if TRACE_C is placed in DllMain in DLL_THREAD_ATTACH, a deadlock occurs - highly unlikely, we don't handle this
-                CloseHandle(msgBoxThread);
+                SalWaitForSingleObject(msgBoxThread, INFINITE); // if TRACE_C is placed in DllMain in DLL_THREAD_ATTACH, a deadlock occurs - highly unlikely, we don't handle this
+                SalCloseThread(msgBoxThread);
             }
             msgBoxOpened = FALSE;
             // software crash is triggered directly in the code where TRACE_C/TRACE_MC is placed, so
@@ -408,7 +406,7 @@ void C__Trace::SendMessageToServer(BOOL information, BOOL unicode, BOOL crash)
             if (msgBoxOpened)
             {
                 while (1)
-                    Sleep(1000); // blocking leads to deadlock e.g. when TRACE_C is (and shouldn't be) in DLL_THREAD_DETACH
+                    SalSleep(1000); // blocking leads to deadlock e.g. when TRACE_C is (and shouldn't be) in DLL_THREAD_DETACH
             }
         }
     }

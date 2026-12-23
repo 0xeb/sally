@@ -6,8 +6,10 @@
 // keep compiling without precomp.h so tests can build it directly.
 
 #ifdef SALLY_WIDE_COLLATION_STANDALONE
+#ifndef NOMINMAX
 #define NOMINMAX
-#include <windows.h>
+#endif
+#include "../SalWinTypes.h" // <windows.h> on Windows
 #else
 #include "precomp.h"
 #endif
@@ -56,6 +58,14 @@ int WideCmpEx(const wchar_t* s1, int l1, const wchar_t* s2, int l2)
     return l1 < l2 ? -1 : 1;
 }
 
+
+int WideLocaleCompare(const wchar_t* s1, int l1, const wchar_t* s2, int l2, BOOL ignoreCase,
+                      const CWideCollationOptions& options)
+{
+    if (options.LocaleCompare != nullptr)
+        return options.LocaleCompare(s1, l1, s2, l2, ignoreCase);
+    return SalCompareString(LOCALE_USER_DEFAULT, ignoreCase ? NORM_IGNORECASE : 0, s1, l1, s2, l2) - CSTR_EQUAL;
+}
 
 // Wide collation core. The numeric-aware segmenter ports 1:1
 // because digits and '.' are ASCII; the TEXT segments are the whole point: they
@@ -126,9 +136,7 @@ int StrCmpLogicalExW(const wchar_t* s1, int l1, const wchar_t* s2, int l2,
             int ret;
             if (options.UsesLocale)
             {
-                ret = CompareStringW(LOCALE_USER_DEFAULT, ignoreCase ? NORM_IGNORECASE : 0,
-                                    beg1, (int)(end1 - beg1), beg2, (int)(end2 - beg2)) -
-                      CSTR_EQUAL;
+                ret = WideLocaleCompare(beg1, (int)(end1 - beg1), beg2, (int)(end2 - beg2), ignoreCase, options);
             }
             else
             {

@@ -225,13 +225,13 @@ void CSVGSprite::Clean()
 char* CSVGSprite::LoadSVGResource(int resID)
 {
     char* ret = NULL;
-    HRSRC hRsrc = FindResource(HInstance, MAKEINTRESOURCE(resID), RT_RCDATA);
-    if (hRsrc != NULL)
+    const void* resourceData = NULL;
+    DWORD size = 0;
+    if (gModuleLoader->GetResourceData(HInstance, MAKEINTRESOURCE(resID), RT_RCDATA, resourceData, size))
     {
-        char* rawSVG = (char*)LoadResource(HInstance, hRsrc);
+        char* rawSVG = (char*)resourceData;
         if (rawSVG != NULL)
         {
-            DWORD size = SizeofResource(HInstance, hRsrc);
             if (size > 0)
             {
                 NSVGimage* image = NULL;

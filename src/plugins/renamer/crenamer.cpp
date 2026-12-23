@@ -43,7 +43,7 @@ CSourceFile::CSourceFile(const CFileData* fileData,
     }
     Size = fileData->Size;
     Attr = fileData->Attr;
-    FileTimeToLocalFileTime(&fileData->LastWrite, &LastWrite);
+    SalFileTimeToLocalFileTime(&fileData->LastWrite, &LastWrite);
     IsDir = isDir ? 1 : 0;
     State = 0;
 }
@@ -106,7 +106,7 @@ CSourceFile::CSourceFile(WIN32_FIND_DATAW& fd, const wchar_t* path, size_t pathL
         Ext = FullName + NameLen; // ".cvspass" is an extension in Windows
     Size = CQuadWord(fd.nFileSizeLow, fd.nFileSizeHigh);
     Attr = fd.dwFileAttributes;
-    FileTimeToLocalFileTime(&fd.ftLastWriteTime, &LastWrite);
+    SalFileTimeToLocalFileTime(&fd.ftLastWriteTime, &LastWrite);
     IsDir = FALSE;
     State = 0;
 }
@@ -848,12 +848,12 @@ int CRenamer::RESubst(const char* source, int len, char* dest, int max)
 
 static std::wstring MapCase(const std::wstring& text, DWORD flags)
 {
-    const int chars = LCMapStringEx(LOCALE_NAME_USER_DEFAULT, flags, text.data(), (int)text.size(),
+    const int chars = SalLCMapStringEx(LOCALE_NAME_USER_DEFAULT, flags, text.data(), (int)text.size(),
                                     NULL, 0, NULL, NULL, 0);
     if (chars <= 0)
         return text;
     std::wstring mapped((size_t)chars, L'\0');
-    if (!LCMapStringEx(LOCALE_NAME_USER_DEFAULT, flags, text.data(), (int)text.size(),
+    if (!SalLCMapStringEx(LOCALE_NAME_USER_DEFAULT, flags, text.data(), (int)text.size(),
                        mapped.data(), chars, NULL, NULL, 0))
         return text;
     return mapped;
@@ -880,11 +880,11 @@ std::string ChangeCase(CChangeCase change, const char* start, const char* end)
         for (size_t i = 0; i < changed.size(); i++)
         {
             WORD type = 0;
-            GetStringTypeW(CT_CTYPE1, &changed[i], 1, &type);
+            SalGetStringType(CT_CTYPE1, &changed[i], 1, &type);
             const bool alnum = (type & (C1_ALPHA | C1_DIGIT)) != 0;
             if (wordStart && alnum)
             {
-                CharUpperBuffW(&changed[i], 1);
+                SalCharUpperBuff(&changed[i], 1);
                 wordStart = false;
             }
             else if (!alnum)
@@ -895,17 +895,17 @@ std::string ChangeCase(CChangeCase change, const char* start, const char* end)
 
     case ccStripDia:
     {
-        const int chars = FoldStringW(MAP_COMPOSITE, original.data(), (int)original.size(), NULL, 0);
+        const int chars = SalFoldString(MAP_COMPOSITE, original.data(), (int)original.size(), NULL, 0);
         if (chars > 0)
         {
             std::wstring decomposed((size_t)chars, L'\0');
-            if (FoldStringW(MAP_COMPOSITE, original.data(), (int)original.size(), decomposed.data(), chars))
+            if (SalFoldString(MAP_COMPOSITE, original.data(), (int)original.size(), decomposed.data(), chars))
             {
                 changed.clear();
                 for (wchar_t c : decomposed)
                 {
                     WORD type = 0;
-                    GetStringTypeW(CT_CTYPE3, &c, 1, &type);
+                    SalGetStringType(CT_CTYPE3, &c, 1, &type);
                     if ((type & (C3_NONSPACING | C3_DIACRITIC)) == 0)
                         changed.push_back(c);
                 }

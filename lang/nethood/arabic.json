@@ -1,0 +1,42 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "arabic",
+  "langid": 1025,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "النسخة العربية",
+  "helpDir": "ENGLISH",
+  "incomplete": "",
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "الشبكة", "translated": true},
+    "IDS_DESCRIPTION": {"text": "يوفر الوصول إلى أجهزة الكمبيوتر على الشبكة.", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "تعليق", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> {عناصر محددة|0|عنصر محدد|1|عنصران محددان|2|عناصر محددة|10|عنصرًا محددًا}", "translated": true},
+    "IDS_MENUITEM": {"text": "الشبكة", "translated": true},
+    "IDS_REFRESHING": {"text": "جارٍ فحص الشبكة…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "الشبكة غير متاحة.", "translated": true},
+    "IDS_ABOUT": {"text": "حول المكوّن الإضافي", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 على %2", "translated": true},
+    "IDS_TSFOLDER": {"text": "الكمبيوتر المحلي", "translated": true},
+    "IDS_TSHOST": {"text": "الكمبيوتر المضيف", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "الأقراص من %s", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "تكوين الشبكة",
+      "translated": true,
+      "controls": {
+        "IDC_SYSSHARES": {"text": "إظهار المشاركات الإدارية(&A)", "translated": true},
+        "IDC_HIDESYSSHARES": {"text": "إظهار المشاركات الإدارية كعناصر مخفية(&H)", "translated": true},
+        "IDC_NETSHORTCUTS": {"text": "إظهار عناصر مواضع الشبكة في المجلد الأعلى(&M)", "translated": true},
+        "IDC_SHOWWORKGRP": {"text": "إظهار أجهزة الكمبيوتر على الشبكة في المجلد الأعلى(&C)", "translated": true},
+        "IDC_SHOWTSC": {"text": "إظهار الأقراص المتصلة عبر سطح المكتب البعيد(&D)", "translated": true},
+        "IDC_PRELOAD": {"text": "فحص الشبكة عند بدء تشغيل Sally(&S)", "translated": true},
+        "IDOK": {"text": "موافق", "translated": true},
+        "IDCANCEL": {"text": "إلغاء", "translated": true},
+        "IDHELP": {"text": "تعليمات", "translated": true}
+      }
+    }
+  }
+}

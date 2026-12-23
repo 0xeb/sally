@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "common/ConfigViewer.h"
+#include "common/SalLanguageUi.h"
+#include "common/SalLock.h"
+#include "common/ViewerHexLayout.h"
 #include "common/unicode/LegacyByteCellMap.h"
 #include "common/DpiScale.h"
 
@@ -33,22 +37,23 @@ HMENU ViewerMenu = NULL;
 int CharWidth = 1,  // character width (in points); we divide by this value, so we will never set it to zero
     CharHeight = 1; // character height (in points); we divide by this value, so we will never set it to zero
 
-CRITICAL_SECTION ViewerFontMeasureCS;
+CSalLock ViewerFontMeasureCS;
 BOOL ViewerFontMeasured = FALSE;
 wchar_t ViewerFontMapping[256];
 
 void GetDefaultViewerLogFont(LOGFONT* lf)
 {
-    const int VIEWER_FONT_PTS = 10;
+    const sally::viewer::ViewerFont def = sally::viewer::DefaultViewerFont(GetSystemDPI());
     memset(lf, 0, sizeof(*lf));
-    lf->lfHeight = sally::dpi::FontHeightForDpi(VIEWER_FONT_PTS, GetSystemDPI());
-    lf->lfWeight = FW_NORMAL;
+    lf->lfHeight = def.height;
+    lf->lfWeight = def.weight;
+    lf->lfItalic = static_cast<BYTE>(def.italic);
     lf->lfCharSet = UserCharset;
-    lf->lfOutPrecision = OUT_DEFAULT_PRECIS;
-    lf->lfClipPrecision = CLIP_DEFAULT_PRECIS;
-    lf->lfQuality = DEFAULT_QUALITY;
-    lf->lfPitchAndFamily = FIXED_PITCH | FF_DONTCARE;
-    wcscpy_s(lf->lfFaceName, L"Consolas");
+    lf->lfOutPrecision = static_cast<BYTE>(def.outPrecision);
+    lf->lfClipPrecision = static_cast<BYTE>(def.clipPrecision);
+    lf->lfQuality = static_cast<BYTE>(def.quality);
+    lf->lfPitchAndFamily = static_cast<BYTE>(def.pitchAndFamily);
+    wcsncpy_s(lf->lfFaceName, def.face.c_str(), _TRUNCATE);
 }
 
 //
@@ -634,7 +639,7 @@ CViewerWindow::~CViewerWindow()
     ReleaseViewerBrushs();
     if (Lock != NULL)
     {
-        SetEvent(Lock);
+        SalSetEvent(Lock);
         Lock = NULL; // now it is up to the disk cache
     }
     if (Buffer != NULL)
@@ -645,7 +650,7 @@ HANDLE
 CViewerWindow::GetLockObject()
 {
     if (Lock == NULL)
-        Lock = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+        Lock = SalCreateEvent(false, false);
     return Lock;
 }
 
@@ -653,7 +658,7 @@ void CViewerWindow::CloseLockObject()
 {
     if (Lock != NULL)
     {
-        HANDLES(CloseHandle(Lock));
+        SalCloseEvent(Lock);
         Lock = NULL;
     }
 }
@@ -685,61 +690,21 @@ int TranslateU2T(int u, BOOL left, int hexOffsetLength)
 
 int GetHexOffsetMode(unsigned __int64 fileSize, int& hexOffsetLength)
 {
-    if (fileSize == 0)
-    {
-        hexOffsetLength = 4;
-        return 1; // at least 4 characters
-    }
-    --fileSize;                                              // the largest possible offset in the file is one less than the file size
-    if (fileSize <= CQuadWord(0x0000FFFF, 0x00000000).Value) // 4 characters are enough
-    {
-        hexOffsetLength = 4;
-        return 1;
-    }
-    else
-    {
-        if (fileSize <= CQuadWord(0xFFFFFFFF, 0x00000000).Value) // 8 characters are enough
-        {
-            hexOffsetLength = 9;
-            return 2;
-        }
-        else
-        {
-            if (fileSize <= CQuadWord(0xFFFFFFFF, 0x0000FFFF).Value) // 12 characters are enough
-            {
-                hexOffsetLength = 14;
-                return 3;
-            }
-            else // 16 characters are necessary
-            {
-                hexOffsetLength = 19;
-                return 4;
-            }
-        }
-    }
+    const std::int64_t clamped = fileSize > static_cast<unsigned __int64>((std::numeric_limits<std::int64_t>::max)())
+                                     ? (std::numeric_limits<std::int64_t>::max)()
+                                     : static_cast<std::int64_t>(fileSize);
+    return sally::viewer::HexOffsetMode(clamped, hexOffsetLength);
 }
-
-#define LOWORD64(qw) ((WORD)((qw) & 0xffff))
 
 void PrintHexOffset(char* s, unsigned __int64 offset, int mode)
 {
-    switch (mode)
+    if (mode < 1 || mode > 4)
     {
-    case 1:
-        sprintf(s, "%04X", LOWORD64(offset));
-        return; // 4 characters are enough
-    case 2:
-        sprintf(s, "%04X %04X", LOWORD64(offset >> 16), LOWORD64(offset));
-        return; // 8 characters are enough
-    case 3:
-        sprintf(s, "%04X %04X %04X", LOWORD64(offset >> 32), LOWORD64(offset >> 16), LOWORD64(offset));
-        return; // 12 characters are enough
-    case 4:
-        sprintf(s, "%04X %04X %04X %04X", LOWORD64(offset >> 48), LOWORD64(offset >> 32),
-                LOWORD64(offset >> 16), LOWORD64(offset));
-        return; // 16 characters are necessary
+        TRACE_E("Unexpected situation in PrintHexOffset().");
+        return;
     }
-    TRACE_E("Unexpected situation in PrintHexOffset().");
+    const std::string formatted = sally::viewer::HexOffset(offset, mode);
+    memcpy(s, formatted.c_str(), formatted.size() + 1);
 }
 
 void DrawLegacyByteCells(HDC hdc, int nXStart, int nYStart,
@@ -1806,10 +1771,9 @@ BOOL InitializeViewer()
 
     GetDefaultViewerLogFont(&ViewerLogFont);
 
-    HANDLES(InitializeCriticalSection(&ViewerFontMeasureCS));
 
     UpdateViewerColors(ViewerColors);
-    ViewerMenu = LoadMenuW(HLanguage, MAKEINTRESOURCEW(IDM_VIEWERMENU));
+    ViewerMenu = SalLoadMenu(HLanguage, IDM_VIEWERMENU);
     if (ViewerMenu == NULL)
     {
         TRACE_E("Unable to load menu for viewer.");
@@ -1847,7 +1811,7 @@ BOOL InitializeViewer()
         return FALSE;
     }
 
-    ViewerContinue = HANDLES(CreateEvent(NULL, FALSE, FALSE, NULL));
+    ViewerContinue = SalCreateEvent(false, false);
     if (ViewerContinue == NULL)
     {
         TRACE_E("Unable to create ViewerContinue event.");
@@ -1896,8 +1860,7 @@ void ReleaseViewer()
         DestroyMenu(ViewerMenu);
     ClearViewerHistory(TRUE); // we only want to clear the data
     if (ViewerContinue != NULL)
-        HANDLES(CloseHandle(ViewerContinue));
-    HANDLES(DeleteCriticalSection(&ViewerFontMeasureCS));
+        SalCloseEvent(ViewerContinue);
 }
 
 void CViewerWindow::SetViewerFont()
@@ -1937,7 +1900,7 @@ void CViewerWindow::SetViewerFont()
         if (Bitmap.HBmp != NULL)
             Bitmap.ReCreateForScreenDC(Width, CharHeight);
 
-        HANDLES(EnterCriticalSection(&ViewerFontMeasureCS));
+        ViewerFontMeasureCS.Enter();
 
         // The legacy/hex view still has one visual cell per source byte. Build
         // its byte-to-UTF-16 table once, measuring every resulting glyph so the
@@ -1984,6 +1947,6 @@ void CViewerWindow::SetViewerFont()
             ViewerFontMeasured = TRUE;
         }
 
-        HANDLES(LeaveCriticalSection(&ViewerFontMeasureCS));
+        ViewerFontMeasureCS.Leave();
     }
 }

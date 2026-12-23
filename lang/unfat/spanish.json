@@ -1,0 +1,37 @@
+{
+  "format": "sally-lang/1",
+  "module": "unfat",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\unfat.atp", "textVersion": "1.1", "version": "1,1,0,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "UnFAT", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Hojear y extraer imágenes de disco FAT 12, 16, y 32.", "translated": true},
+    "IDS_ERROR_OPENING_FILE": {"text": "Error abriendo fichero \"%s\".", "translated": true},
+    "IDS_ERROR_READING_FILE": {"text": "Error leyendo fichero \"%s\".", "translated": true},
+    "IDS_ERROR_PARSING_FILE": {"text": "Error analizando fichero \"%s\".\n\n%s", "translated": true},
+    "IDS_ERROR_BS_CORRUPTED": {
+      "text": "El sector de arranque está corrupto o este fichero no es una imagen FAT 12, 16, o 32.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_DIR": {
+      "text": "Error leyendo directorio del fichero \"%s\".\n%s\nSector: %d, Offset: 0x%s\n\nEl fichero no es una imagen válida FAT 12, 16, o 32.",
+      "translated": true
+    },
+    "IDS_ERROR_READING_FILE2": {
+      "text": "Error leyendo fichero desde el fichero \"%s\".\n%s\nCluster: %d\n\nEl fichero no es una imagen válida FAT 12, 16, o 32.",
+      "translated": true
+    },
+    "IDS_ERROR_WRITE": {"text": "Error escribiendo fichero", "translated": true},
+    "IDS_ERROR_MBR_UNSUPPORTED": {
+      "text": "El fichero \"%s\" parece ser una imagen de todo un disco duro.\nTales imágenes no son admitidas por el plugin UnFAT.",
+      "translated": true
+    },
+    "IDS_EXTRACTING_ARCHIVE": {"text": "Extrayendo imagen FAT - %s", "translated": true},
+    "IDS_EXTRACTING": {"text": "extrayendo: %s", "translated": true}
+  }
+}

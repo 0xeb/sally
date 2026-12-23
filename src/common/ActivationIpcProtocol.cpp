@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #ifdef SALLY_ACTIVATION_IPC_STANDALONE
+#ifndef NOMINMAX
 #define NOMINMAX
-#include <windows.h>
+#endif
+#include "common/SalWinTypes.h"
 #else
 #include "precomp.h"
 #endif
@@ -81,7 +83,7 @@ bool ReadField(const BYTE* bytes, std::size_t total,
     cursor += fieldBytes;
     return true;
 }
-} // namespace
+}
 
 bool BuildActivationPayload(const CommandLineRequest& request,
                             DWORD requestUID, DWORD generation, DWORD senderPID,
@@ -145,7 +147,6 @@ bool BuildActivationPayload(const CommandLineRequest& request,
             sally::actions::StartupAction action;
             sally::actions::FindStartupAction(name, action);
             const DWORD code = action == sally::actions::StartupAction::View ? 1u : 2u;
-            // UTF-16 field lengths need not leave the cursor DWORD-aligned.
             std::memcpy(built.data() + cursor, &code, sizeof(code));
             cursor += sizeof(code);
         }

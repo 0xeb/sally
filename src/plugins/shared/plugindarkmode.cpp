@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Also compiled into standalone support/update windows; keep this Win32 adapter
-// independent of either the core or a plugin precompiled header.
 #include <windows.h>
 #include <algorithm>
 #include <mutex>
+#include "common/IModuleLoader.h"
 #include "plugindarkmode.h"
 #include "combo_dark_paint.h"
 #include "button_dark_paint.h"
@@ -19,9 +18,9 @@
 #include <commctrl.h>
 
 #include "registry_names.h"
+#include "common/IRegistry.h"
+#include "common/IEnvironment.h"
 
-// Imported, not looked up at run time: a pointer taken from a dwmapi.dll the plugin did not
-// load itself dangles once another module unloads it. See the same note in Sally's darkmode.cpp.
 #pragma comment(lib, "dwmapi.lib")
 extern "C" __declspec(dllimport) HRESULT WINAPI DwmSetWindowAttribute(HWND hwnd, DWORD dwAttribute,
                                                                       LPCVOID pvAttribute, DWORD cbAttribute);
@@ -74,28 +73,11 @@ thread_local int ListTreeThemeApplyDepth = 0;
 
 BOOL ReadEnvironmentVariableOwned(const wchar_t* name, std::wstring& output)
 {
-    try
-    {
-        DWORD capacity = GetEnvironmentVariableW(name, NULL, 0);
-        while (capacity > 0)
-        {
-            std::wstring staged(static_cast<size_t>(capacity), L'\0');
-            const DWORD written = GetEnvironmentVariableW(name, staged.data(), capacity);
-            if (written == 0)
-                return FALSE;
-            if (written < capacity)
-            {
-                staged.resize(written);
-                output.swap(staged);
-                return TRUE;
-            }
-            capacity = written + 1;
-        }
-    }
-    catch (const std::bad_alloc&)
-    {
-    }
-    return FALSE;
+    std::wstring read;
+    if (!gEnvironment->GetVariable(name, read).success || read.empty())
+        return FALSE;
+    output.swap(read);
+    return TRUE;
 }
 
 int NormalizeThemeMode(int mode)
@@ -126,15 +108,15 @@ BOOL IsHighContrastEnabled()
 BOOL ReadRegistryDword(HKEY rootKey, const wchar_t* subKey, const wchar_t* valueName, DWORD* value)
 {
     HKEY hKey = NULL;
-    if (RegOpenKeyExW(rootKey, subKey, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+    if (!gRegistry->OpenKeyRead(rootKey, subKey, hKey).success)
         return FALSE;
 
-    DWORD type = 0;
-    DWORD size = sizeof(*value);
-    LONG result = RegQueryValueExW(hKey, valueName, NULL, &type, (LPBYTE)value, &size);
-    RegCloseKey(hKey);
-
-    return result == ERROR_SUCCESS && type == REG_DWORD;
+    DWORD read = 0;
+    const bool ok = gRegistry->GetDWord(hKey, valueName, read).success;
+    gRegistry->CloseKey(hKey);
+    if (ok)
+        *value = read;
+    return ok ? TRUE : FALSE;
 }
 
 BOOL ReadSystemPrefersDarkApps()
@@ -151,18 +133,6 @@ BOOL ReadSystemPrefersDarkApps()
     return value == 0;
 }
 
-// Reads "Theme mode" from the configuration key the HOST is actually using.
-//
-// This used to try two hardcoded roots. That is wrong whenever Sally is not running on the
-// default one: a Debug build lives under "Software\\Sally\\1.0 Debug", so the core read the
-// theme from that key while every plugin dialog read it from "Software\\Sally\\1.0". Switching
-// the core to the light theme left the FTP and Welcome dialogs black across restarts, because
-// the two keys really did hold different values. Preview builds and imported configurations
-// split the same way.
-//
-// The core now publishes the root it resolved into the process environment
-// (PublishConfigRootToEnvironment), so prefer that and treat the hardcoded roots as a fallback
-// for a plugin running outside a Sally that publishes it.
 BOOL ReadConfiguredThemeMode(int* themeMode)
 {
     try
@@ -178,8 +148,6 @@ BOOL ReadConfiguredThemeMode(int* themeMode)
                 *themeMode = NormalizeThemeMode((int)value);
                 return TRUE;
             }
-            // The host named its root and it carries no "Theme mode" yet: that means the
-            // default, NOT "go look in some other build's key".
             *themeMode = PLUGIN_THEME_MODE_LIGHT;
             return TRUE;
         }
@@ -213,11 +181,11 @@ void EnsureInitialized()
 
     Initialized = TRUE;
 
-    HMODULE hUxTheme = GetModuleHandleW(L"uxtheme.dll");
+    HMODULE hUxTheme = gModuleLoader->GetLoaded(L"uxtheme.dll");
     if (hUxTheme == NULL)
-        hUxTheme = LoadLibraryW(L"uxtheme.dll");
+        hUxTheme = gModuleLoader->Load(L"uxtheme.dll");
     if (hUxTheme != NULL)
-        SetWindowThemePtr = (PFNSETWINDOWTHEME)GetProcAddress(hUxTheme, "SetWindowTheme");
+        SetWindowThemePtr = (PFNSETWINDOWTHEME)gModuleLoader->GetSymbol(hUxTheme, "SetWindowTheme");
 }
 
 void EnsureDialogBrushes()
@@ -248,14 +216,6 @@ BOOL IsThemeSettingHint(LPARAM lParam)
            _wcsicmp(valueName, WINDOWS_THEME_ELEMENT_PARAM) == 0;
 }
 
-// Same white hairline as in the core - the control's NON-CLIENT frame, painted by
-// Windows with system (light) colours. No theme class governs it, so paint it ourselves, the
-// way the core's Find dialog has always done for its combos.
-// A combobox has to be OWNER-DRAWN, not outlined.
-//
-// Painting the control normally and then drawing a 1px frame over the edge leaves the
-// control's own white 2px frame and its white drop-down button underneath - measured on the
-// FTP Connect dialog. Kept in lockstep with darkmode.cpp's PaintDarkComboClient().
 const COLORREF DARK_COMBO_LINE = RGB(55, 55, 58);
 const COLORREF DARK_COMBO_BUTTON = RGB(52, 52, 56);
 
@@ -294,9 +254,6 @@ BOOL PluginGetChildRectInParent(HWND hParent, HWND hChild, RECT* rect)
     if (hParent == NULL || hChild == NULL || rect == NULL || !IsWindow(hParent) || !IsWindow(hChild))
         return FALSE;
 
-    // A drop-list combo reports itself (or nothing) as hwndItem; treating the control as its own
-    // child yields a rect covering the whole client, and ExcludeClipRect then erases everything
-    // the painter is about to draw.
     if (hChild == hParent)
         return FALSE;
     if (!GetWindowRect(hChild, rect))
@@ -359,9 +316,6 @@ BOOL PaintPluginDarkComboClient(HWND hwnd, HDC paintDC)
                              IsWindowEnabled(hwnd) ? colors.InputText : colors.DisabledText);
     }
 
-    // A CBS_DROPDOWNLIST combo has no edit child, so without this its selected item is never
-    // drawn and the control renders as an empty box with an arrow. Plugin dialogs are full of
-    // them - the FTP Logs picker, the confirmation combos, 7zip and renamer settings.
     if (!haveEditRect)
         ComboDarkDrawSelectedItem(hwnd, paintDC, client, button, {colors.InputText, colors.DisabledText, colors.Highlight, colors.HighlightText});
 
@@ -406,9 +360,6 @@ LRESULT CALLBACK PluginEditFrameSubclassProc(HWND hwnd, UINT uMsg, WPARAM wParam
     {
         if (PluginDarkMode_ShouldUseDark())
         {
-            // Scrollbars are non-client and painted by the default handler. Suppressing it left
-            // multiline edits - the FTP log window, renamer stderr, dbviewer properties - with a
-            // blank gutter and no usable scrollbar.
             const LONG style = GetWindowLong(hwnd, GWL_STYLE);
             if ((style & (WS_VSCROLL | WS_HSCROLL)) != 0)
             {
@@ -424,7 +375,6 @@ LRESULT CALLBACK PluginEditFrameSubclassProc(HWND hwnd, UINT uMsg, WPARAM wParam
 
     case WM_PAINT:
     {
-        // A combobox is owner-drawn outright - see PaintPluginDarkComboClient.
         if (PluginDarkMode_ShouldUseDark() && PluginIsComboBoxControl(hwnd))
         {
             PAINTSTRUCT ps;
@@ -468,9 +418,6 @@ LRESULT CALLBACK PluginEditFrameSubclassProc(HWND hwnd, UINT uMsg, WPARAM wParam
     return DefSubclassProc(hwnd, uMsg, wParam, lParam);
 }
 
-// Reads a header item's caption; the control does not report the required length,
-// so grow the buffer while the text fills it. It stops when the text fits or when a
-// larger buffer returns no more text (the control's own limit), so no fixed cap is needed.
 static std::wstring ReadPluginHeaderItemText(HWND hwnd, int index, int* format)
 {
     std::vector<wchar_t> text(128);
@@ -493,9 +440,6 @@ static std::wstring ReadPluginHeaderItemText(HWND hwnd, int index, int* format)
     }
 }
 
-// The list view's header is a separate control that the list's window theme does not
-// recolor, so plugin list views kept a light header in dark mode. Same look as the
-// core's dark header: input background, input text, border separators.
 static BOOL PaintPluginDarkHeader(HWND hwnd, HDC paintDC, const PluginDarkModeColors& colors)
 {
     PAINTSTRUCT ps;
@@ -563,7 +507,6 @@ static LRESULT CALLBACK PluginHeaderSubclassProc(HWND hwnd, UINT uMsg, WPARAM wP
     case WM_PAINT:
     case WM_PRINTCLIENT:
     {
-        // One theme lookup per paint: hot tracking repaints the header often.
         PluginDarkModeColors colors;
         HDC dc = uMsg == WM_PRINTCLIENT || wParam != 0 ? (HDC)wParam : NULL;
         if (PluginDarkMode_GetColors(&colors) && PaintPluginDarkHeader(hwnd, dc, colors))
@@ -628,9 +571,9 @@ void ApplyComboBoxChildThemes(HWND hwnd, BOOL useDark)
     if (!GetComboBoxInfo(hwnd, &cbi))
         return;
     if (cbi.hwndItem != NULL)
-        ApplyPluginEditLikeTheme(cbi.hwndItem, useDark); // the edit inside the combo
+        ApplyPluginEditLikeTheme(cbi.hwndItem, useDark);
     if (cbi.hwndList != NULL)
-        MaybeSetWindowTheme(cbi.hwndList, useDark); // the drop-down list
+        MaybeSetWindowTheme(cbi.hwndList, useDark);
 }
 
 const UINT_PTR PLUGIN_BUTTON_SUBCLASS_ID = 0x1831;
@@ -793,8 +736,6 @@ LRESULT CALLBACK PluginTabSubclassProc(HWND hwnd, UINT message, WPARAM wParam, L
 LRESULT CALLBACK PluginDialogSubclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
                                          UINT_PTR subclass, DWORD_PTR)
 {
-    // Native property sheets paint their frame with their own light brush,
-    // including during PrintWindow, independently of WM_CTLCOLORDLG.
     const bool sheetPaint = (message == WM_PAINT || message == WM_PRINTCLIENT) && GetDlgItem(hwnd, 0x3020) != nullptr;
     if ((message == WM_ERASEBKGND || sheetPaint) && PluginDarkMode_ShouldUseDark())
     {
@@ -886,11 +827,6 @@ void ApplyListTreeThemeToControl(HWND hwnd, BOOL useDark)
         return;
     }
 
-    // Plugin dialogs already got dark BACKGROUNDS (WM_CTLCOLOR* in winliblt), but
-    // buttons, edits and comboboxes were never themed, so Windows drew them with their
-    // light frames - bright white borders on every control in dark mode. The core does
-    // theme these classes (darkmode.cpp ApplyListTreeThemeToControl); this helper did not,
-    // which is why EVERY plugin dialog (not just FTP) looked half-themed.
     if (_wcsicmp(className.c_str(), BUTTON_CLASS_NAME) == 0)
     {
         MaybeSetWindowTheme(hwnd, useDark);
@@ -908,13 +844,13 @@ void ApplyListTreeThemeToControl(HWND hwnd, BOOL useDark)
 
     if (_wcsicmp(className.c_str(), EDIT_CLASS_NAME) == 0)
     {
-        ApplyPluginEditLikeTheme(hwnd, useDark); // paints its own frame in dark mode
+        ApplyPluginEditLikeTheme(hwnd, useDark);
         return;
     }
 
     if (_wcsicmp(className.c_str(), COMBOBOX_CLASS_NAME) == 0)
     {
-        ApplyPluginEditLikeTheme(hwnd, useDark); // owner-drawn in dark mode
+        ApplyPluginEditLikeTheme(hwnd, useDark);
         ApplyComboBoxChildThemes(hwnd, useDark);
         return;
     }
@@ -926,7 +862,7 @@ BOOL CALLBACK ApplyListTreeThemeEnumProc(HWND hwnd, LPARAM lParam)
     return TRUE;
 }
 
-} // namespace
+}
 
 void PluginDarkMode_SetProfileRoot(const wchar_t* root)
 {

@@ -666,7 +666,7 @@ void CNethoodCache::Destroy()
         m_pfnWTSRegisterSessionNotification = NULL;
         m_pfnWTSUnRegisterSessionNotification = NULL;
         m_pfnWTSGetActiveConsoleSessionId = NULL;
-        HANDLES(FreeLibrary(m_hWtsApi32));
+        gModuleLoader->Free(m_hWtsApi32);
         m_hWtsApi32 = NULL;
     }
 
@@ -1667,17 +1667,17 @@ bool CNethoodCache::EnsureWtsApiInitialized()
         return true;
     }
 
-    HMODULE hWtsApi32 = HANDLES(LoadLibraryW(L"wtsapi32.dll"));
+    HMODULE hWtsApi32 = gModuleLoader->Load(L"wtsapi32.dll");
     if (hWtsApi32 != NULL)
     {
         m_pfnWTSRegisterSessionNotification = (PFN_WTSRegisterSessionNotification)
-            GetProcAddress(hWtsApi32, "WTSRegisterSessionNotification"); // Min: XP
+            gModuleLoader->GetSymbol(hWtsApi32, "WTSRegisterSessionNotification"); // Min: XP
 
         m_pfnWTSUnRegisterSessionNotification = (PFN_WTSUnRegisterSessionNotification)
-            GetProcAddress(hWtsApi32, "WTSUnRegisterSessionNotification"); // Min: XP
+            gModuleLoader->GetSymbol(hWtsApi32, "WTSUnRegisterSessionNotification"); // Min: XP
 
         m_pfnWTSGetActiveConsoleSessionId = (PFN_WTSGetActiveConsoleSessionId)
-            GetProcAddress(hWtsApi32, "WTSGetActiveConsoleSessionId"); // Min: XP
+            gModuleLoader->GetSymbol(hWtsApi32, "WTSGetActiveConsoleSessionId"); // Min: XP
     }
 
     if (hWtsApi32 == NULL ||
@@ -2397,7 +2397,7 @@ BOOL CNethoodCacheEnumerationThread::ResolveNetShortcut(
         return FALSE; // UNC path -> not a NetHood location
 
     wchar_t root[] = {path[0], L':', L'\\', L'\0'};
-    if (GetDriveTypeW(root) != DRIVE_FIXED)
+    if (gFileSystem->QueryDriveType(root) != DRIVE_FIXED)
         return FALSE; // not a local fixed path -> not a NetHood location
 
     BOOL tryTarget = FALSE; // if TRUE, it is worth trying to find the "target.lnk" file
@@ -2406,18 +2406,19 @@ BOOL CNethoodCacheEnumerationThread::ResolveNetShortcut(
         name.push_back(L'\\');
     name.append(L"desktop.ini");
     {
-        HANDLE hFile = HANDLES_Q(CreateFileW(name.c_str(), GENERIC_READ,
+        HANDLE hFile = HANDLES_Q(gFileSystem->CreateFile(name.c_str(), GENERIC_READ,
                                             FILE_SHARE_WRITE | FILE_SHARE_READ, NULL,
                                             OPEN_EXISTING,
                                             FILE_FLAG_SEQUENTIAL_SCAN,
                                             NULL));
         if (hFile != INVALID_HANDLE_VALUE)
         {
-            if (GetFileSize(hFile, NULL) <= 1000) // so far all had 92 bytes, so 1000 bytes should be more than enough
+            uint64_t fileSize = 0;
+            if (gFileSystem->GetHandleFileSize(hFile, &fileSize).success && fileSize <= 1000) // so far all had 92 bytes, so 1000 bytes should be more than enough
             {
                 char buf[1000];
                 DWORD read;
-                if (ReadFile(hFile, buf, 1000, &read, NULL) && read != 0) // Load the file into memory.
+                if (gFileSystem->ReadFromHandle(hFile, buf, 1000, &read).success && read != 0) // Load the file into memory.
                 {
                     char* s = buf;
                     char* end = buf + read;
@@ -2444,7 +2445,7 @@ BOOL CNethoodCacheEnumerationThread::ResolveNetShortcut(
                     }
                 }
             }
-            HANDLES(CloseHandle(hFile));
+            gFileSystem->CloseFileHandle(hFile);
         }
     }
 
@@ -2458,10 +2459,10 @@ BOOL CNethoodCacheEnumerationThread::ResolveNetShortcut(
         name.append(L"target.lnk");
         {
             WIN32_FIND_DATAW data;
-            HANDLE find = HANDLES_Q(FindFirstFileW(name.c_str(), &data));
+            HANDLE find = HANDLES_Q(gFileSystem->FindFirstFile(name.c_str(), &data));
             if (find != INVALID_HANDLE_VALUE) // The file exists and we already retrieved its metadata.
             {
-                HANDLES(FindClose(find));
+                HANDLES(gFileSystem->CloseFind(find).success);
 
                 IShellLinkW* link;
                 if (CoCreateInstance(CLSID_ShellLink, NULL,
@@ -2521,7 +2522,7 @@ DWORD CNethoodCacheEnumerationThread::EnumNetworkShortcuts()
         findMask.push_back(L'\\');
     findMask.push_back(L'*');
 
-    hFind = HANDLES_Q(FindFirstFileW(findMask.c_str(), &wfd));
+    hFind = HANDLES_Q(gFileSystem->FindFirstFile(findMask.c_str(), &wfd));
     if (hFind == INVALID_HANDLE_VALUE)
     {
         return NO_ERROR;
@@ -2544,13 +2545,13 @@ DWORD CNethoodCacheEnumerationThread::EnumNetworkShortcuts()
                 AddNetworkShortcut(wfd.cFileName, shortcut.c_str());
             }
 
-            res = FindNextFileW(hFind, &wfd);
+            res = gFileSystem->FindNextFile(hFind, &wfd);
         }
 
         CoUninitialize();
     }
 
-    HANDLES(FindClose(hFind));
+    HANDLES(gFileSystem->CloseFind(hFind).success);
 
     return NO_ERROR;
 }

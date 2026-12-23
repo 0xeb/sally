@@ -1,0 +1,40 @@
+{
+  "format": "sally-lang/1",
+  "module": "unchm",
+  "language": "english",
+  "langid": 1033,
+  "author": "Sally",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "English version",
+  "strings": {
+    "IDS_PLUGINNAME": {"id": 1000, "text": "UnCHM"},
+    "IDS_CANT_OPEN": {"id": 1001, "text": "Can not open file."},
+    "IDS_UNKNOW_ERROR": {"id": 1002, "text": "Unspecified error."},
+    "IDS_UNPACKING_ARCHIVE": {"id": 1003, "text": "Unpacking CHM Archive"},
+    "IDS_ERROR_UNPACKING": {"id": 1004, "text": "Error unpacking file."},
+    "IDS_CANT_HANDLE_FILE": {"id": 1005, "text": "Can not handle this file."},
+    "IDS_INSUFFICIENT_MEMORY": {"id": 1006, "text": "Insufficient memory."},
+    "IDS_ABOUT": {"id": 1007, "text": "About Plugin"},
+    "IDS_PLUGIN_DESCRIPTION": {"id": 1009, "text": "Browse and extract CHM files."},
+    "IDS_CANT_CREATE_TEMP": {"id": 1010, "text": "Can not create temporary directory."},
+    "IDS_CANT_DELETE_TEMP_FILE": {"id": 1011, "text": "Can not delete temporary file."},
+    "IDS_UNKNOWN_FILE_FORMAT": {
+      "id": 1012,
+      "text": "Unknown file format or not valid CHM image.\n\nIf you are sure this is valid CHM image, please open an issue at https://github.com/0xeb/sally/issues and help us support this format."
+    },
+    "IDS_CANT_OPEN_FILE": {"id": 1013, "text": "Can not open this file."},
+    "IDS_ERR_TMP": {"id": 1014, "text": "Creation of temporary file has failed."},
+    "IDS_CANT_SET_ATTRS": {"id": 1015, "text": "Can not set file attributes."},
+    "IDS_CANT_CREATE_DIR": {"id": 1016, "text": "Can not create directory '%s'."},
+    "IDS_YES": {"id": 1020, "text": "Yes"},
+    "IDS_NO": {"id": 1021, "text": "No"},
+    "IDS_ERROR": {"id": 1022, "text": "Error"},
+    "IDS_WARNING": {"id": 1023, "text": "Warning"},
+    "IDS_INTERNAL_PLUGIN_ERROR": {"id": 1032, "text": "Internal plugin error."},
+    "IDS_READERROR": {"id": 1100, "text": "Read error"},
+    "IDS_WRITEERROR": {"id": 1101, "text": "Write error"},
+    "IDS_INVALIDNUMBER": {"id": 1105, "text": "Invalid number."},
+    "IDS_CANCELOPER": {"id": 1106, "text": "canceling operation, please wait..."},
+    "IDS_CHMLIBCOPYRIGHT": {"id": 1107, "text": "CHMLIB Library Copyright © 2001-2010 Jed Wing"}
+  }
+}

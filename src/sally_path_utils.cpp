@@ -17,6 +17,8 @@
 #include "menu.h"
 #include "common/widepath.h"
 #include "common/fsutil.h"
+#include "common/ArchiveEditStamps.h"
+#include "common/FileHistory.h"
 #include "common/WorkdirsHistorySerializer.h"
 
 #include <vector>
@@ -82,7 +84,7 @@ std::wstring SalGetTempFileNameW(const wchar_t* path, const wchar_t* prefix, boo
     size_t baseLen = tmpDir.length();
     
     // Generate unique name with random suffix
-    DWORD randNum = (GetTickCount() & 0xFFF);
+    DWORD randNum = (SalGetTickCount() & 0xFFF);
     wchar_t suffix[16];
     
     while (true)
@@ -181,9 +183,9 @@ void AuxThreadBody(BOOL add, HANDLE thread, BOOL testIfFinished)
             for (int i = 0; i < AuxThreads.Count; i++)
             {
                 DWORD code;
-                if (!GetExitCodeThread(AuxThreads[i], &code) || code != STILL_ACTIVE)
+                if (!SalGetExitCodeThread(AuxThreads[i], &code) || code != STILL_ACTIVE)
                 { // thread has already finished
-                    HANDLES(CloseHandle(AuxThreads[i]));
+                    SalCloseThread(AuxThreads[i]);
                     AuxThreads.Delete(i);
                     i--;
                 }
@@ -192,9 +194,9 @@ void AuxThreadBody(BOOL add, HANDLE thread, BOOL testIfFinished)
             if (testIfFinished)
             {
                 DWORD code;
-                if (!GetExitCodeThread(thread, &code) || code != STILL_ACTIVE)
+                if (!SalGetExitCodeThread(thread, &code) || code != STILL_ACTIVE)
                 { // thread has already finished
-                    HANDLES(CloseHandle(thread));
+                    SalCloseThread(thread);
                     skipAdd = TRUE;
                 }
             }
@@ -209,12 +211,12 @@ void AuxThreadBody(BOOL add, HANDLE thread, BOOL testIfFinished)
             {
                 HANDLE t = AuxThreads[i];
                 DWORD code;
-                if (GetExitCodeThread(t, &code) && code == STILL_ACTIVE)
+                if (SalGetExitCodeThread(t, &code) && code == STILL_ACTIVE)
                 { // thread still running, terminating it
-                    TerminateThread(t, 666);
-                    WaitForSingleObject(t, INFINITE); // wait until thread actually finishes, sometimes it takes a while
+                    SalTerminateThread(t, 666);
+                    SalWaitForSingleObject(t, INFINITE); // wait until thread actually finishes, sometimes it takes a while
                 }
-                HANDLES(CloseHandle(t));
+                SalCloseThread(t);
             }
             AuxThreads.DestroyMembers();
         }
@@ -395,9 +397,9 @@ if this code ever needs to be revived, note that it can be replaced (x86 and x64
                 MainWindow->NeedToResentDispachChangeNotif = FALSE;
 
                 // post request to dispatch change notification messages on paths
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 int t1 = MyTimeCounter++;
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Leave();
                 PostMessage(MainWindow->HWindow, WM_USER_DISPACHCHANGENOTIF, 0, t1);
             }
         }
@@ -1194,7 +1196,7 @@ BOOL CPathHistoryItem::Execute(CFilesWindow* panel)
     return ret;
 }
 
-BOOL CPathHistoryItem::IsTheSamePath(CPathHistoryItem& item, CPluginFSInterfaceEncapsulation* curPluginFS)
+BOOL CPathHistoryItem::IsTheSamePath(const CPathHistoryItem& item, CPluginFSInterfaceEncapsulation* curPluginFS) const
 {
     if (Type == item.Type)
     {
@@ -1251,41 +1253,39 @@ BOOL CPathHistoryItem::IsTheSamePath(CPathHistoryItem& item, CPluginFSInterfaceE
 // CPathHistory
 //
 
-CPathHistory::CPathHistory(BOOL dontChangeForwardIndex) : Paths(PATH_HISTORY_SIZE + 2, 5)
+static_assert(PaneHistory<CPathHistoryItem>::Cap == PATH_HISTORY_SIZE, "the shared history keeps native's size");
+
+CPathHistory::CPathHistory(BOOL dontChangeForwardIndex)
+    : Paths(dontChangeForwardIndex != FALSE), DontChangeForwardIndex(dontChangeForwardIndex)
 {
-    ForwardIndex = -1;
-    Lock = FALSE;
-    DontChangeForwardIndex = dontChangeForwardIndex;
-    NewItem = NULL;
 }
 
 CPathHistory::~CPathHistory()
 {
-    if (NewItem != NULL)
-        delete NewItem;
+}
+
+PaneHistory<CPathHistoryItem>::Same CPathHistory::SameAs(CPluginFSInterfaceEncapsulation* curPluginFS)
+{
+    return [curPluginFS](const CPathHistoryItem& added, const CPathHistoryItem& listed)
+    { return added.IsTheSamePath(listed, curPluginFS) != FALSE; };
 }
 
 void CPathHistory::ClearHistory()
 {
-    Paths.DestroyMembers();
-
-    if (NewItem != NULL)
-    {
-        delete NewItem;
-        NewItem = NULL;
-    }
+    Paths.Clear();
 }
 
 void CPathHistory::ClearPluginFSFromHistory(CPluginFSInterfaceAbstract* fs)
 {
-    if (NewItem != NULL && NewItem->PluginFS == fs)
+    CPathHistoryItem* parked = Paths.Parked();
+    if (parked != NULL && parked->PluginFS == fs)
     {
-        NewItem->PluginFS = NULL; // FS was just closed -> set to NULL
+        parked->PluginFS = NULL; // FS was just closed -> set to NULL
     }
     int i;
-    for (i = 0; i < Paths.Count; i++)
+    for (i = 0; i < Paths.Count(); i++)
     {
-        CPathHistoryItem* item = Paths[i];
+        CPathHistoryItem* item = &Paths.At(i);
         if (item->Type == 2 && item->PluginFS == fs)
             item->PluginFS = NULL; // FS was just closed -> set to NULL
     }
@@ -1293,38 +1293,18 @@ void CPathHistory::ClearPluginFSFromHistory(CPluginFSInterfaceAbstract* fs)
 
 void CPathHistory::FillBackForwardPopupMenu(CMenuPopup* popup, BOOL forward)
 {
-    // item IDs must be in the range <1..?>
+    // item IDs must be in the range <1..?>: forward from 1, back from 2 (the current path is 1)
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_STRING;
     mii.Type = MENU_TYPE_STRING;
 
-    if (forward)
+    int id = forward ? 1 : 2;
+    for (int i : Paths.BackForwardList(forward != FALSE))
     {
-        if (ForwardIndex != -1)
-        {
-            int id = 1;
-            int i;
-            for (i = ForwardIndex; i < Paths.Count; i++)
-            {
-                std::wstring path = Paths[i]->GetPath();
-                mii.String = path.data();
-                mii.ID = id++;
-                popup->InsertItem(-1, TRUE, &mii);
-            }
-        }
-    }
-    else
-    {
-        int id = 2;
-        int count = (ForwardIndex == -1) ? Paths.Count : ForwardIndex;
-        int i;
-        for (i = count - 2; i >= 0; i--)
-        {
-            std::wstring path = Paths[i]->GetPath();
-            mii.String = path.data();
-            mii.ID = id++;
-            popup->InsertItem(-1, TRUE, &mii);
-        }
+        std::wstring path = Paths.At(i).GetPath();
+        mii.String = path.data();
+        mii.ID = id++;
+        popup->InsertItem(-1, TRUE, &mii);
     }
 }
 
@@ -1340,15 +1320,11 @@ void CPathHistory::FillHistoryPopupMenu(CMenuPopup* popup, DWORD firstID, int ma
     int added = 0; // number of added items
 
     int id = firstID;
-    int count = (ForwardIndex == -1) ? Paths.Count : ForwardIndex;
-    int i;
-    for (i = count - 1; i >= 0; i--)
+    for (int i : Paths.HistoryList(maxCount))
     {
-        if (maxCount != -1 && added >= maxCount)
-            break;
-        std::wstring path = Paths[i]->GetPath();
+        std::wstring path = Paths.At(i).GetPath();
         mii.String = path.data();
-        mii.HIcon = Paths[i]->GetIcon();
+        mii.HIcon = Paths.At(i).GetIcon();
         mii.ID = id++;
         popup->InsertItem(-1, TRUE, &mii);
         added++;
@@ -1368,82 +1344,31 @@ void CPathHistory::FillHistoryPopupMenu(CMenuPopup* popup, DWORD firstID, int ma
 
 void CPathHistory::Execute(int index, BOOL forward, CFilesWindow* panel, BOOL allItems, BOOL removeItem)
 {
-    if (Lock)
+    if (Paths.Locked())
         return;
 
-    CPathHistoryItem* item = NULL; // if we need to remove path, save pointer to it for lookup
-
-    BOOL change = TRUE;
-    if (forward)
-    {
-        if (HasForward())
-        {
-            if (ForwardIndex + index - 1 < Paths.Count)
-            {
-                Lock = TRUE;
-                item = Paths[ForwardIndex + index - 1];
-                change = item->Execute(panel);
-                if (!change)
-                    item = NULL; // failed to change path => leave it in history
-                Lock = FALSE;
-            }
-            if (change && !DontChangeForwardIndex)
-                ForwardIndex = ForwardIndex + index;
-            if (ForwardIndex >= Paths.Count)
-                ForwardIndex = -1;
-        }
-    }
-    else
-    {
-        index--; // because numbering starts from 2 in FillPopupMenu
-        if (HasBackward() || allItems && HasPaths())
-        {
-            int count = ((ForwardIndex == -1) ? Paths.Count : ForwardIndex) - 1;
-            if (count - index >= 0) // have where to go (it's not the last item)
-            {
-                if (count - index < Paths.Count)
-                {
-                    Lock = TRUE;
-                    item = Paths[count - index];
-                    change = item->Execute(panel);
-                    if (!change)
-                        item = NULL; // failed to change path => leave it in history
-                    Lock = FALSE;
-                }
-                if (change && !DontChangeForwardIndex)
-                    ForwardIndex = count - index + 1;
-            }
-        }
-    }
+    // the entry executed when the panel moved (a failed change leaves it in the history)
+    CPathHistoryItem* item = Paths.Execute(index, forward != FALSE,
+                                           [panel](CPathHistoryItem& entry) { return entry.Execute(panel) != FALSE; },
+                                           allItems != FALSE);
     IdleRefreshStates = TRUE; // force check of status variables on next Idle
 
-    if (NewItem != NULL)
+    // the AddPathUnique parked while the entry executed, added now (its icon goes with it)
+    if (std::unique_ptr<CPathHistoryItem> parked = Paths.TakeParked())
     {
-        // The wide twins that had to be threaded through this flush by hand
-        // are gone; there is one value and re-adding it cannot degrade it.
-        AddPathUnique(NewItem->Type, NewItem->PathOrArchiveOrFSName.c_str(), NewItem->ArchivePathOrFSUserPart.c_str(),
-                      NewItem->HIcon, NewItem->PluginFS, NULL);
-        NewItem->HIcon = NULL; // AddPathUnique method took over responsibility for icon destruction
-        delete NewItem;
-        NewItem = NULL;
+        const int type = parked->Type;
+        CPluginFSInterfaceAbstract* pluginFS = parked->PluginFS;
+        Paths.AddUnique(std::move(parked), SameAs(NULL),
+                        [type, pluginFS](CPathHistoryItem& listed, CPathHistoryItem&)
+                        {
+                            if (type == 2 && pluginFS != NULL)
+                                listed.PluginFS = pluginFS;
+                        });
     }
     if (removeItem && item != NULL)
     {
         if (DontChangeForwardIndex)
-        {
-            // remove executed item from list
-            Lock = TRUE;
-            int i;
-            for (i = 0; i < Paths.Count; i++)
-            {
-                if (Paths[i] == item)
-                {
-                    Paths.Delete(i);
-                    break;
-                }
-            }
-            Lock = FALSE;
-        }
+            Paths.Remove(item); // remove executed item from list
         else
         {
             TRACE_E("Path removing is not supported for this setting.");
@@ -1457,19 +1382,12 @@ void CPathHistory::ChangeActualPathData(int type, const wchar_t* pathOrArchiveOr
                                         CPluginFSInterfaceEncapsulation* curPluginFS,
                                         int topIndex, const wchar_t* focusedName)
 {
-    if (Paths.Count > 0)
+    if (Paths.HasPaths())
     {
         CPathHistoryItem n(type, pathOrArchiveOrFSName, archivePathOrFSUserPart, NULL, pluginFS);
-        CPathHistoryItem* n2 = NULL;
-        if (ForwardIndex != -1)
-        {
-            if (ForwardIndex > 0)
-                n2 = Paths[ForwardIndex - 1];
-            else
-                TRACE_E("Unexpected situation in CPathHistory::ChangeActualPathData");
-        }
-        else
-            n2 = Paths[Paths.Count - 1];
+        CPathHistoryItem* n2 = Paths.Current();
+        if (n2 == NULL)
+            TRACE_E("Unexpected situation in CPathHistory::ChangeActualPathData");
 
         if (n2 != NULL && n.IsTheSamePath(*n2, curPluginFS)) // same paths -> change data
             n2->ChangeData(topIndex, focusedName);
@@ -1481,16 +1399,14 @@ void CPathHistory::RemoveActualPath(int type, const wchar_t* pathOrArchiveOrFSNa
                                     CPluginFSInterfaceAbstract* pluginFS,
                                     CPluginFSInterfaceEncapsulation* curPluginFS)
 {
-    if (Lock)
+    if (Paths.Locked())
         return;
-    if (Paths.Count > 0)
+    if (Paths.HasPaths())
     {
-        if (ForwardIndex == -1)
+        if (!Paths.HasForward())
         {
             CPathHistoryItem n(type, pathOrArchiveOrFSName, archivePathOrFSUserPart, NULL, pluginFS);
-            CPathHistoryItem* n2 = Paths[Paths.Count - 1];
-            if (n.IsTheSamePath(*n2, curPluginFS)) // same paths -> delete record
-                Paths.Delete(Paths.Count - 1);
+            Paths.RemoveCurrent(n, SameAs(curPluginFS)); // same paths -> delete record
         }
         else
             TRACE_E("Unexpected situation in CPathHistory::RemoveActualPath(): ForwardIndex != -1");
@@ -1500,180 +1416,73 @@ void CPathHistory::RemoveActualPath(int type, const wchar_t* pathOrArchiveOrFSNa
 std::unique_ptr<CPathHistoryItem> CPathHistory::PreparePath(int type, const wchar_t* primary, const wchar_t* secondary,
     CPluginFSInterfaceAbstract* fs, CPluginFSInterfaceEncapsulation* current)
 {
-    if (Lock) return {};
-    if (!Paths.IsGood()) throw std::bad_alloc();
+    if (Paths.Locked()) return {};
     auto item = std::make_unique<CPathHistoryItem>(type, primary, secondary, nullptr, fs);
-    const int at = ForwardIndex == -1 ? Paths.Count - 1 : ForwardIndex - 1;
-    if (at >= 0 && item->IsTheSamePath(*Paths[at], current)) return {};
+    if (const CPathHistoryItem* cur = Paths.Current())
+        if (item->IsTheSamePath(*cur, current))
+            return {};
     return item;
 }
 
 void CPathHistory::CommitPreparedPath(std::unique_ptr<CPathHistoryItem> item) noexcept
 {
-    if (!item || Lock) return;
-    if (ForwardIndex != -1)
+    if (!item || Paths.Locked()) return;
+    try
     {
-        while (ForwardIndex < Paths.Count) Paths.Delete(ForwardIndex);
-        ForwardIndex = -1;
+        Paths.Add(std::move(item), [](const CPathHistoryItem&, const CPathHistoryItem&) { return false; });
     }
-    while (Paths.Count >= PATH_HISTORY_SIZE) Paths.Delete(0);
-    // Paths' base capacity holds the entire bounded history plus this append;
-    // Delete never shrinks below that capacity, so Add cannot allocate here.
-    Paths.Add(item.release());
+    catch (...)
+    {
+    }
 }
 
 void CPathHistory::AddPath(int type, const wchar_t* pathOrArchiveOrFSName, const wchar_t* archivePathOrFSUserPart,
                            CPluginFSInterfaceAbstract* pluginFS, CPluginFSInterfaceEncapsulation* curPluginFS)
 {
-    if (Lock)
+    if (Paths.Locked())
         return;
 
-    CPathHistoryItem* n = new CPathHistoryItem(type, pathOrArchiveOrFSName, archivePathOrFSUserPart,
-                                               NULL, pluginFS);
-    if (n == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        return;
-    }
-    if (Paths.Count > 0)
-    {
-        CPathHistoryItem* n2 = NULL;
-        if (ForwardIndex != -1)
-        {
-            if (ForwardIndex > 0)
-                n2 = Paths[ForwardIndex - 1];
-            else
-                TRACE_E("Unexpected situation in CPathHistory::AddPath");
-        }
-        else
-            n2 = Paths[Paths.Count - 1];
-
-        if (n2 != NULL && n->IsTheSamePath(*n2, curPluginFS))
-        {
-            delete n;
-            return; // same paths -> nothing to do
-        }
-    }
-
-    // path really needs to be added ...
-    if (ForwardIndex != -1)
-    {
-        while (Paths.IsGood() && ForwardIndex < Paths.Count)
-        {
-            Paths.Delete(ForwardIndex);
-        }
-        ForwardIndex = -1;
-    }
-    while (Paths.IsGood() && Paths.Count >= PATH_HISTORY_SIZE)
-    {
-        Paths.Delete(0);
-    }
-    Paths.Add(n);
-    if (!Paths.IsGood())
-    {
-        delete n;
-        Paths.ResetState();
-    }
+    if (Paths.HasPaths() && Paths.Current() == NULL)
+        TRACE_E("Unexpected situation in CPathHistory::AddPath");
+    // skipped when it is the current path; else after it, the forward part dropped
+    Paths.Add(std::unique_ptr<CPathHistoryItem>(new CPathHistoryItem(type, pathOrArchiveOrFSName, archivePathOrFSUserPart,
+                                                                     NULL, pluginFS)),
+              SameAs(curPluginFS));
 }
 
 void CPathHistory::CopyFrom(CPathHistory& other)
 {
     ClearHistory();
-    for (int i = 0; i < other.Paths.Count; i++)
+    for (int i = 0; i < other.Paths.Count(); i++)
     {
-        CPathHistoryItem* source = other.Paths[i];
+        const CPathHistoryItem& source = other.Paths.At(i);
         // Icons stay with the original history; the copy shows the generic folder icon.
-        CPathHistoryItem* item = new CPathHistoryItem(source->Type, source->PathOrArchiveOrFSName.c_str(),
-                                                      source->ArchivePathOrFSUserPart.c_str(), NULL,
-                                                      source->PluginFS);
-        if (item == NULL)
-        {
-            TRACE_E(LOW_MEMORY);
-            break;
-        }
-        item->ChangeData(source->TopIndex, source->FocusedName.empty() ? NULL : source->FocusedName.c_str());
-        Paths.Add(item);
-        if (!Paths.IsGood())
-        {
-            delete item;
-            Paths.ResetState();
-            break;
-        }
+        auto item = std::make_unique<CPathHistoryItem>(source.Type, source.PathOrArchiveOrFSName.c_str(),
+                                                       source.ArchivePathOrFSUserPart.c_str(), nullptr,
+                                                       source.PluginFS);
+        item->ChangeData(source.TopIndex, source.FocusedName.empty() ? NULL : source.FocusedName.c_str());
+        Paths.Add(std::move(item), [](const CPathHistoryItem&, const CPathHistoryItem&) { return false; });
     }
-    ForwardIndex = other.ForwardIndex < Paths.Count ? other.ForwardIndex : -1;
+    Paths.SetForwardIndex(other.Paths.ForwardIndex());
 }
 
 void CPathHistory::AddPathUnique(int type, const wchar_t* pathOrArchiveOrFSName, const wchar_t* archivePathOrFSUserPart,
                                  HICON hIcon, CPluginFSInterfaceAbstract* pluginFS,
                                  CPluginFSInterfaceEncapsulation* curPluginFS)
 {
-    CPathHistoryItem* n = new CPathHistoryItem(type, pathOrArchiveOrFSName, archivePathOrFSUserPart,
-                                               hIcon, pluginFS);
-    if (Lock)
-    {
-        if (NewItem != NULL)
-        {
-            TRACE_E("Unexpected situation in CPathHistory::AddPathUnique()");
-            delete NewItem;
-        }
-        NewItem = n;
-        return;
-    }
-
-    if (n == NULL)
-    {
-        TRACE_E(LOW_MEMORY);
-        if (hIcon != NULL)
-            HANDLES(DestroyIcon(hIcon)); // need to destroy the icon
-        return;
-    }
-    if (Paths.Count > 0)
-    {
-        int i;
-        for (i = 0; i < Paths.Count; i++)
-        {
-            CPathHistoryItem* item = Paths[i];
-
-            if (n->IsTheSamePath(*item, curPluginFS))
-            {
-                if (type == 2 && pluginFS != NULL)
-                { // it's an FS, replace pluginFS (so the path opens on the last FS for this path)
-                    item->PluginFS = pluginFS;
-                }
-                delete n;
-                if (i < Paths.Count - 1)
-                {
-                    // move the path to the top of the list
-                    Paths.Add(item);
-                    if (Paths.IsGood())
-                        Paths.Detach(i); // if adding succeeded, remove the source
-                    if (!Paths.IsGood())
-                        Paths.ResetState();
-                }
-                return; // same paths -> nothing to do
-            }
-        }
-    }
-
-    // path really needs to be added ...
-    if (ForwardIndex != -1)
-    {
-        while (Paths.IsGood() && ForwardIndex < Paths.Count)
-        {
-            Paths.Delete(ForwardIndex);
-        }
-        ForwardIndex = -1;
-    }
-    while (Paths.IsGood() && Paths.Count >= PATH_HISTORY_SIZE)
-    {
-        Paths.Delete(0);
-    }
-    Paths.Add(n);
-    if (!Paths.IsGood())
-    {
-        delete n;
-        Paths.ResetState();
-    }
+    // the item owns the icon from here: destroyed with it when the path is already listed
+    std::unique_ptr<CPathHistoryItem> n(new CPathHistoryItem(type, pathOrArchiveOrFSName, archivePathOrFSUserPart,
+                                                             hIcon, pluginFS));
+    if (Paths.Locked() && Paths.Parked() != NULL)
+        TRACE_E("Unexpected situation in CPathHistory::AddPathUnique()");
+    // a listed path moves to the top of the list; for an FS its pluginFS is replaced (so the
+    // path opens on the last FS for this path)
+    Paths.AddUnique(std::move(n), SameAs(curPluginFS),
+                    [type, pluginFS](CPathHistoryItem& listed, CPathHistoryItem&)
+                    {
+                        if (type == 2 && pluginFS != NULL)
+                            listed.PluginFS = pluginFS;
+                    });
 }
 
 void CPathHistory::SaveToRegistry(HKEY hKey, const wchar_t* name, BOOL onlyClear)
@@ -1690,10 +1499,10 @@ void CPathHistory::SaveToRegistry(HKEY hKey, const wchar_t* name, BOOL onlyClear
             // twins are preferred when populated; ANSI mirrors are widened
             // through CP_ACP for plugin FS items (still ANSI-only today).
             std::vector<sally::path::history::Entry> entries;
-            entries.reserve(Paths.Count);
-            for (int i = 0; i < Paths.Count; i++)
+            entries.reserve(Paths.Count());
+            for (int i = 0; i < Paths.Count(); i++)
             {
-                CPathHistoryItem* item = Paths[i];
+                CPathHistoryItem* item = &Paths.At(i);
                 sally::path::history::Entry entry;
                 switch (item->Type)
                 {
@@ -1829,7 +1638,6 @@ CUserMenuIconDataArr::GiveIconForUMI(const wchar_t* fileName, DWORD iconIndex, c
 CUserMenuIconBkgndReader::CUserMenuIconBkgndReader()
 {
     SysColorsChanged = FALSE;
-    HANDLES(InitializeCriticalSection(&CS));
     IconReaderThreadUID = 1;
     CurIRThreadIDIsValid = FALSE;
     CurIRThreadID = -1;
@@ -1846,7 +1654,6 @@ CUserMenuIconBkgndReader::~CUserMenuIconBkgndReader()
         delete UserMenuIIU_BkgndReaderData;
         UserMenuIIU_BkgndReaderData = NULL;
     }
-    HANDLES(DeleteCriticalSection(&CS));
 }
 
 unsigned BkgndReadingIconsThreadBody(void* param)
@@ -1896,17 +1703,17 @@ unsigned BkgndReadingIconsThreadBody(void* param)
 unsigned BkgndReadingIconsThreadEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return BkgndReadingIconsThreadBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread BkgndReadingIconsThread: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // harder exit (ExitProcess still calls something)
+        gProcess->TerminateCurrentProcess(1); // harder exit (ExitProcess still calls something)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -1924,18 +1731,18 @@ void CUserMenuIconBkgndReader::StartBkgndReadingIcons(CUserMenuIconDataArr* bkgn
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::StartBkgndReadingIcons()");
     HANDLE thread = NULL;
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     CurIRThreadIDIsValid = FALSE;
     if (!AlreadyStopped && bkgndReaderData != NULL && bkgndReaderData->Count > 0)
     {
         DWORD newThreadID = IconReaderThreadUID++;
         bkgndReaderData->SetIRThreadID(newThreadID);
-        thread = HANDLES(CreateThread(NULL, 0, BkgndReadingIconsThread, bkgndReaderData, 0, NULL));
+        thread = SalCreateThread(BkgndReadingIconsThread, bkgndReaderData, NULL);
         if (thread != NULL)
         {
             // main thread runs at higher priority, if icons should be read as fast
             // as before introducing reading in separate thread, we must also increase its priority
-            SetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL);
 
             bkgndReaderData = NULL; // passed to thread, won't free them here
             CurIRThreadIDIsValid = TRUE;
@@ -1947,7 +1754,7 @@ void CUserMenuIconBkgndReader::StartBkgndReadingIcons(CUserMenuIconDataArr* bkgn
     }
     if (bkgndReaderData != NULL)
         delete bkgndReaderData;
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 
     // pause for a short moment, if icons are read quickly, "simple"
     // variants won't show at all (less blinking) + some users reported that due to concurrent icon loading into panel
@@ -1957,7 +1764,7 @@ void CUserMenuIconBkgndReader::StartBkgndReadingIcons(CUserMenuIconDataArr* bkgn
     if (thread != NULL)
     {
         //    TRACE_I("Waiting for finishing of thread for reading user menu icons...");
-        BOOL finished = WaitForSingleObject(thread, 500) == WAIT_OBJECT_0;
+        BOOL finished = SalWaitForSingleObject(thread, 500) == WAIT_OBJECT_0;
         //    TRACE_I("Thread for reading user menu icons is " << (finished ? "FINISHED." : "still running..."));
     }
 }
@@ -1965,37 +1772,37 @@ void CUserMenuIconBkgndReader::StartBkgndReadingIcons(CUserMenuIconDataArr* bkgn
 void CUserMenuIconBkgndReader::EndProcessing()
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::EndProcessing()");
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     CurIRThreadIDIsValid = FALSE;
     AlreadyStopped = TRUE;
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 }
 
 BOOL CUserMenuIconBkgndReader::IsCurrentIRThreadID(DWORD threadID)
 {
     CALL_STACK_MESSAGE2("CUserMenuIconBkgndReader::IsCurrentIRThreadID(%d)", threadID);
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     BOOL ret = CurIRThreadIDIsValid && CurIRThreadID == threadID;
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
     return ret;
 }
 
 BOOL CUserMenuIconBkgndReader::IsReadingIcons()
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::IsReadingIcons()");
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     BOOL ret = CurIRThreadIDIsValid;
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
     return ret;
 }
 
 void CUserMenuIconBkgndReader::ReadingFinished(DWORD threadID, CUserMenuIconDataArr* bkgndReaderData)
 {
     CALL_STACK_MESSAGE2("CUserMenuIconBkgndReader::ReadingFinished(%d,)", threadID);
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     BOOL ok = CurIRThreadIDIsValid && CurIRThreadID == threadID;
     HWND mainWnd = ok ? MainWindow->HWindow : NULL;
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 
     if (ok) // User Menu is still waiting for these icons
         PostMessage(mainWnd, WM_USER_USERMENUICONS_READY, (WPARAM)bkgndReaderData, (LPARAM)threadID);
@@ -2006,17 +1813,17 @@ void CUserMenuIconBkgndReader::ReadingFinished(DWORD threadID, CUserMenuIconData
 void CUserMenuIconBkgndReader::BeginUserMenuIconsInUse()
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::BeginUserMenuIconsInUse()");
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     UserMenuIconsInUse++;
     if (UserMenuIconsInUse > 2)
         TRACE_E("CUserMenuIconBkgndReader::BeginUserMenuIconsInUse(): unexpected situation, report to Petr!");
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 }
 
 void CUserMenuIconBkgndReader::EndUserMenuIconsInUse()
 {
     CALL_STACK_MESSAGE1("CUserMenuIconBkgndReader::EndUserMenuIconsInUse()");
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     if (UserMenuIconsInUse == 0)
         TRACE_E("CUserMenuIconBkgndReader::EndUserMenuIconsInUse(): unexpected situation, report to Petr!");
     else
@@ -2035,13 +1842,13 @@ void CUserMenuIconBkgndReader::EndUserMenuIconsInUse()
             UserMenuIIU_ThreadID = 0;
         }
     }
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 }
 
 BOOL CUserMenuIconBkgndReader::EnterCSIfCanUpdateUMIcons(CUserMenuIconDataArr** bkgndReaderData, DWORD threadID)
 {
     CALL_STACK_MESSAGE2("CUserMenuIconBkgndReader::EnterCSIfCanUpdateUMIcons(, %d)", threadID);
-    HANDLES(EnterCriticalSection(&CS));
+    CS.Enter();
     BOOL ret = FALSE;
     if (CurIRThreadIDIsValid && CurIRThreadID == threadID)
     {
@@ -2060,14 +1867,14 @@ BOOL CUserMenuIconBkgndReader::EnterCSIfCanUpdateUMIcons(CUserMenuIconDataArr** 
         }
     }
     if (!ret)
-        HANDLES(LeaveCriticalSection(&CS));
+        CS.Leave();
     return ret;
 }
 
 void CUserMenuIconBkgndReader::LeaveCSAfterUMIconsUpdate()
 {
     CurIRThreadIDIsValid = FALSE; // by this icons are passed to usermenu (IsReadingIcons() must return FALSE)
-    HANDLES(LeaveCriticalSection(&CS));
+    CS.Leave();
 }
 
 std::vector<Sally::UserMenuConditions::Entry> UserMenuConditionEntries(CUserMenuItems& items, int count,
@@ -2285,8 +2092,8 @@ BOOL CUserMenuItem::GetIconHandle(CUserMenuIconDataArr* bkgndReaderData, BOOL ge
             bkgndReaderData->Add(new CUserMenuIconData(fileName.c_str(), iconIndex, umCommand.c_str()));
     }
 
-    // extract default icon from shell32.dll
-    UMIcon = SalLoadImage(2, 1, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags);
+    // the bundled default (file) icon
+    UMIcon = SalLoadImage(StockIcon::File, GetIconSizePx(ICONSIZE_16), GetIconSizePx(ICONSIZE_16), IconLRFlags);
     return TRUE;
 }
 
@@ -2495,7 +2302,7 @@ BOOL PostMouseWheelMessage(MSG* pMSG)
             {
                 DWORD winProcessId = 0;
                 GetWindowThreadProcessId(hWindow, &winProcessId);
-                if (winProcessId != GetCurrentProcessId()) // no point sending WM_USER_* outside our process
+                if (winProcessId != gProcess->GetCurrentProcessId()) // no point sending WM_USER_* outside our process
                     hWindow = pMSG->hwnd;
             }
         }
@@ -2556,10 +2363,10 @@ LRESULT CALLBACK MenuWheelHookProc(int nCode, WPARAM wParam, LPARAM lParam)
         return retValue;
 
     // if message arrived "recently" through second channel, ignore this channel
-    if (!MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (GetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
+    if (!MouseWheelMSGThroughHook && MouseWheelMSGTime != 0 && (SalGetTickCount() - MouseWheelMSGTime < MOUSEWHEELMSG_VALID))
         return retValue;
     MouseWheelMSGThroughHook = TRUE;
-    MouseWheelMSGTime = GetTickCount();
+    MouseWheelMSGTime = SalGetTickCount();
 
     PostMouseWheelMessage(pMSG);
 
@@ -2569,7 +2376,7 @@ LRESULT CALLBACK MenuWheelHookProc(int nCode, WPARAM wParam, LPARAM lParam)
 BOOL InitializeMenuWheelHook()
 {
     // setup hook for mouse messages
-    DWORD threadID = GetCurrentThreadId();
+    DWORD threadID = SalGetCurrentThreadId();
     HOldMouseWheelHookProc = SetWindowsHookEx(WH_GETMESSAGE, // HANDLES can't handle!
                                               MenuWheelHookProc,
                                               NULL, threadID);
@@ -2737,12 +2544,13 @@ const wchar_t* WINAPI FileTimeStampsEnum2(HWND parent, int enumFiles, const wcha
 
 void CFileTimeStamps::AddFilesToListBox(HWND list)
 {
-    int i;
-    for (i = 0; i < List.Count; i++)
+    for (int i = 0; i < List.Count; i++)
     {
-        std::wstring path = List[i]->ZIPRoot;
-        SalPathAppendW(path, List[i]->FileName.c_str());
-        SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)path.c_str());
+        sally::archives::EditStamp stamp;
+        stamp.zipRoot = List[i]->ZIPRoot;
+        stamp.fileName = List[i]->FileName;
+        const std::wstring row = sally::archives::EditStampRow(stamp, L'\\');
+        SendMessageW(list, LB_ADDSTRING, 0, (LPARAM)row.c_str());
     }
 }
 
@@ -2864,7 +2672,7 @@ void CFileTimeStamps::CheckAndPackAndClear(HWND parent, BOOL* someFilesChanged, 
         if (find != INVALID_HANDLE_VALUE)
         {
             SalLPFindClose(find);
-            if (CompareFileTime(&data.ftLastWriteTime, &item->LastWrite) != 0 ||    // times differ
+            if (SalCompareFileTime(&data.ftLastWriteTime, &item->LastWrite) != 0 ||    // times differ
                 CQuadWord(data.nFileSizeLow, data.nFileSizeHigh) != item->FileSize) // sizes differ
             {
                 item->FileSize = CQuadWord(data.nFileSizeLow, data.nFileSizeHigh); // take new size
@@ -2899,7 +2707,7 @@ void CFileTimeStamps::CheckAndPackAndClear(HWND parent, BOOL* someFilesChanged, 
                         *archMaybeUpdated = TRUE;
                     //--- pack changed files, in groups with same zip-root and source-path
                     TIndirectArray<CFileTimeStampsItem> packList(10, 5); // list of all with same zip-root and source-path
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
                     while (!showDlg && List.Count > 0)
                     {
                         CFileTimeStampsItem* item1 = List[0];
@@ -2950,7 +2758,7 @@ void CFileTimeStamps::CheckAndPackAndClear(HWND parent, BOOL* someFilesChanged, 
 
                         packList.DestroyMembers();
                     }
-                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+                    SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
                 }
             }
         }
@@ -2959,90 +2767,6 @@ void CFileTimeStamps::CheckAndPackAndClear(HWND parent, BOOL* someFilesChanged, 
     List.DestroyMembers();
     ZIPFile.clear();
     EndStopRefresh();
-}
-
-//****************************************************************************
-//
-// CTopIndexMem
-//
-
-void CTopIndexMem::Push(const wchar_t* path, int topIndex)
-{
-    // check if path follows Path (path==Path+"\\name")
-    const wchar_t* s = path + wcslen(path);
-    if (s > path && *(s - 1) == L'\\')
-        s--;
-    BOOL ok;
-    if (s == path)
-        ok = FALSE;
-    else
-    {
-        if (s > path && *s == L'\\')
-            s--;
-        while (s > path && *s != L'\\')
-            s--;
-
-        int l = (int)Path.size();
-        if (l > 0 && Path[l - 1] == L'\\')
-            l--;
-        ok = s - path == l && StrNICmpW(path, Path.c_str(), l) == 0;
-    }
-
-    if (ok) // follows -> remember next top-index
-    {
-        if (TopIndexesCount == TOP_INDEX_MEM_SIZE) // need to remove first top-index from memory
-        {
-            int i;
-            for (i = 0; i < TOP_INDEX_MEM_SIZE - 1; i++)
-                TopIndexes[i] = TopIndexes[i + 1];
-            TopIndexesCount--;
-        }
-        Path = path;
-        TopIndexes[TopIndexesCount++] = topIndex;
-    }
-    else // doesn't follow -> first top-index in sequence
-    {
-        Path = path;
-        TopIndexesCount = 1;
-        TopIndexes[0] = topIndex;
-    }
-}
-
-BOOL CTopIndexMem::FindAndPop(const wchar_t* path, int& topIndex)
-{
-    // check if path matches Path (path==Path)
-    int l1 = (int)wcslen(path);
-    if (l1 > 0 && path[l1 - 1] == L'\\')
-        l1--;
-    int l2 = (int)Path.size();
-    if (l2 > 0 && Path[l2 - 1] == L'\\')
-        l2--;
-    if (l1 == l2 && StrNICmpW(path, Path.c_str(), l1) == 0)
-    {
-        if (TopIndexesCount > 0)
-        {
-            size_t len = Path.size();
-            if (len > 0 && Path[len - 1] == L'\\')
-                len--;
-            const size_t separator = len > 0 ? Path.rfind(L'\\', len - 1) : std::wstring::npos;
-            if (separator == std::wstring::npos)
-                Path.clear();
-            else
-                Path.resize(separator);
-            topIndex = TopIndexes[--TopIndexesCount];
-            return TRUE;
-        }
-        else // we don't have this value anymore (wasn't saved or small memory->was discarded)
-        {
-            Clear();
-            return FALSE;
-        }
-    }
-    else // query for different path -> clear memory, long jump occurred
-    {
-        Clear();
-        return FALSE;
-    }
 }
 
 //*****************************************************************************
@@ -3116,53 +2840,36 @@ BOOL CFileHistory::FillPopupMenu(CMenuPopup* popup)
 {
     CALL_STACK_MESSAGE1("CFileHistory::FillPopupMenu()");
 
-    // fill items
+    FileHistoryList model;
+    for (int j = Files.Count - 1; j >= 0; j--)
+    {
+        CFileHistoryItem* item = Files[j];
+        const FileHistoryKind kind =
+            item->Type == fhitView ? FileHistoryKind::View
+                                   : (item->Type == fhitEdit ? FileHistoryKind::Edit : FileHistoryKind::Open);
+        model.Add(kind, item->HandlerID, item->FileName);
+    }
+
+    const std::vector<std::wstring> rows = model.MenuTexts(
+        PathFlavor::Windows,
+        LoadStrW(IDS_FILEHISTORY_VIEW),
+        LoadStrW(IDS_FILEHISTORY_EDIT),
+        LoadStrW(IDS_FILEHISTORY_OPEN));
+    if (static_cast<int>(rows.size()) < Files.Count)
+        return FALSE;
+
     MENU_ITEM_INFO mii;
     mii.Mask = MENU_MASK_TYPE | MENU_MASK_ID | MENU_MASK_ICON | MENU_MASK_STRING;
     mii.Type = MENU_TYPE_STRING;
-    int i;
-    for (i = 0; i < Files.Count; i++)
+    for (int i = 0; i < Files.Count; i++)
     {
-        CFileHistoryItem* item = Files[i];
-
-        // separate name from path with '\t' character - it will be in separate column
-        std::wstring name = item->FileName;
-        const size_t separator = name.rfind(L'\\');
-        if (separator == std::wstring::npos)
-            return FALSE;
-        name.insert(separator + 1, 1, L'\t');
-        const wchar_t* text = L"";
-        // double '&' so it doesn't display as underline
-        for (size_t pos = 0; pos < name.size(); pos++)
-        {
-            if (name[pos] == L'&')
-            {
-                name.insert(pos, 1, L'&');
-                pos++;
-            }
-        }
-
-        mii.HIcon = item->HIcon;
-        switch (item->Type)
-        {
-        case fhitView:
-            text = LoadStrW(IDS_FILEHISTORY_VIEW);
-            break;
-        case fhitEdit:
-            text = LoadStrW(IDS_FILEHISTORY_EDIT);
-            break;
-        case fhitOpen:
-            text = LoadStrW(IDS_FILEHISTORY_OPEN);
-            break;
-        default:
-            TRACE_E("Unknown Type=" << item->Type);
-        }
-        name += FormatStrW(L"\t(%ls)", text); // append way file is opened
-        mii.String = name.data();
+        std::wstring text = rows[static_cast<size_t>(i)];
+        mii.HIcon = Files[i]->HIcon;
+        mii.String = text.data();
         mii.ID = i + 1;
         popup->InsertItem(-1, TRUE, &mii);
     }
-    if (i > 0)
+    if (Files.Count > 0)
     {
         popup->SetStyle(MENU_POPUP_THREECOLUMNS); // first two columns are left-aligned
         popup->AssignHotKeys();
@@ -3231,7 +2938,7 @@ BOOL SetEditOrComboTextW(HWND hWnd, const wchar_t* text)
         hEdit = hWnd;
 
     SendMessageW(hEdit, WM_SETTEXT, 0, (LPARAM)text);
-    SendMessageW(hEdit, EM_SETSEL, 0, lstrlenW(text));
+    SendMessageW(hEdit, EM_SETSEL, 0, SalStrLen(text));
     return TRUE;
 }
 

@@ -25,26 +25,24 @@ CMenuWindowQueue::CMenuWindowQueue()
 {
     CALL_STACK_MESSAGE_NONE
     UsingData = FALSE;
-    HANDLES(InitializeCriticalSection(&DataCriticalSection));
 }
 
 CMenuWindowQueue::~CMenuWindowQueue()
 {
     CALL_STACK_MESSAGE_NONE
-    HANDLES(DeleteCriticalSection(&DataCriticalSection));
 }
 
 BOOL CMenuWindowQueue::Add(HWND hWindow)
 {
     CALL_STACK_MESSAGE1("CMenuWindowQueue::Add()");
     BOOL isGood;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     Data.Add(hWindow);
     isGood = Data.IsGood();
     if (!isGood)
         Data.ResetState();
     //  TRACE_I("XXX CMenuWindowQueue::Add() hWnd="<<hex<<hWindow);
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     //  MenuMessageHookTimeout = GetTickCount();
     return isGood;
 }
@@ -55,7 +53,7 @@ void CMenuWindowQueue::Remove(HWND hWindow)
 
     if (UsingData)
         return;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     UsingData = TRUE;
     int i;
     for (i = Data.Count - 1; i >= 0; i--)
@@ -66,13 +64,13 @@ void CMenuWindowQueue::Remove(HWND hWindow)
             break;
         }
     UsingData = FALSE;
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
 }
 
 HWND CMenuWindowQueue::FindTrackingPopup(HWND rootOwner, DWORD thread)
 {
     HWND found = NULL;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     for (int index = Data.Count - 1; index >= 0; --index)
     {
         const auto window = Data[index];
@@ -85,7 +83,7 @@ HWND CMenuWindowQueue::FindTrackingPopup(HWND rootOwner, DWORD thread)
         }
     }
     // These Win32 identity reads do not call a window procedure or provider.
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
     return found;
 }
 
@@ -94,7 +92,7 @@ void CMenuWindowQueue::DispatchCloseMenu()
     CALL_STACK_MESSAGE1("CMenuWindowQueue::DispatchCloseMenu()");
     if (UsingData)
         return;
-    HANDLES(EnterCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Enter();
     UsingData = TRUE;
     int i;
     for (i = Data.Count - 1; i >= 0; i--)
@@ -104,7 +102,7 @@ void CMenuWindowQueue::DispatchCloseMenu()
     }
     Data.DetachMembers();
     UsingData = FALSE;
-    HANDLES(LeaveCriticalSection(&DataCriticalSection));
+    DataCriticalSection.Leave();
 }
 
 //*****************************************************************************
@@ -112,15 +110,13 @@ void CMenuWindowQueue::DispatchCloseMenu()
 // COldMenuHookTlsAllocator
 //
 
-DWORD OldMenuHookTlsIndexHOldHook = 0xFFFFFFFF;
+thread_local HHOOK OldMenuHookHOldHook = NULL; // this thread's previous hook (for CallNextHookEx)
 
 LRESULT CALLBACK
 MenuMessageHookProc(int nCode, WPARAM wParam, LPARAM lParam)
 {
     CALL_STACK_MESSAGE_NONE
-    HHOOK hOldHookProc = NULL;
-    if (OldMenuHookTlsIndexHOldHook != 0xFFFFFFFF)
-        hOldHookProc = (HHOOK)TlsGetValue(OldMenuHookTlsIndexHOldHook);
+    HHOOK hOldHookProc = OldMenuHookHOldHook;
     if (nCode >= 0)
     {
         CWPSTRUCT* cwp = (CWPSTRUCT*)lParam;
@@ -147,39 +143,29 @@ MenuMessageHookProc(int nCode, WPARAM wParam, LPARAM lParam)
 COldMenuHookTlsAllocator::COldMenuHookTlsAllocator()
 {
     CALL_STACK_MESSAGE1("COldMenuHookTlsAllocator::COldMenuHookTlsAllocator()");
-    OldMenuHookTlsIndexHOldHook = HANDLES(TlsAlloc());
-    if (OldMenuHookTlsIndexHOldHook != 0xFFFFFFFF)
-        TlsSetValue(OldMenuHookTlsIndexHOldHook, (LPVOID)NULL);
-    else
-        TRACE_E("Unable to allocate TLS");
+    // the per-thread hook slot is a thread_local (nothing to allocate)
 }
 
 COldMenuHookTlsAllocator::~COldMenuHookTlsAllocator()
 {
     CALL_STACK_MESSAGE1("COldMenuHookTlsAllocator::~COldMenuHookTlsAllocator()");
-    if (OldMenuHookTlsIndexHOldHook != 0xFFFFFFFF)
-    {
-        HANDLES(TlsFree(OldMenuHookTlsIndexHOldHook));
-        OldMenuHookTlsIndexHOldHook = 0xFFFFFFFF;
-    }
+    // nothing to free: the per-thread hook slot is a thread_local
 }
 
 HHOOK
 COldMenuHookTlsAllocator::HookThread()
 {
     CALL_STACK_MESSAGE1("COldMenuHookTlsAllocator::HookThread()");
-    if (OldMenuHookTlsIndexHOldHook == 0xFFFFFFFF)
-        return NULL;
     // every thread entering here hooks the procedure (if it has not already hooked it)
-    HHOOK hOldHookProc = (HHOOK)TlsGetValue(OldMenuHookTlsIndexHOldHook);
+    HHOOK hOldHookProc = OldMenuHookHOldHook;
     if (hOldHookProc == NULL)
     {
-        DWORD threadID = GetCurrentThreadId();
+        DWORD threadID = SalGetCurrentThreadId();
         hOldHookProc = SetWindowsHookEx(WH_CALLWNDPROC, // HANDLES can't do this!
                                         MenuMessageHookProc,
                                         NULL, threadID);
         // it stores th handle to the procedure in TLS so that CallNextHookEx can be called
-        TlsSetValue(OldMenuHookTlsIndexHOldHook, (LPVOID)hOldHookProc);
+        OldMenuHookHOldHook = hOldHookProc;
         return hOldHookProc;
     }
     else
@@ -190,8 +176,7 @@ void COldMenuHookTlsAllocator::UnhookThread(HHOOK hOldHookProc)
 {
     CALL_STACK_MESSAGE_NONE
     UnhookWindowsHookEx(hOldHookProc); // HANDLES can't do this!
-    if (OldMenuHookTlsIndexHOldHook != 0xFFFFFFFF)
-        TlsSetValue(OldMenuHookTlsIndexHOldHook, NULL);
+    OldMenuHookHOldHook = NULL;
 }
 
 //*****************************************************************************
@@ -266,7 +251,7 @@ BOOL CMenuItem::SetText(const wchar_t* text, int len)
     if (text != NULL)
     {
         if (len == -1)
-            len = lstrlenW(text);
+            len = SalStrLen(text);
         newString = new wchar_t[len + 1];
         if (newString == NULL)
         {

@@ -34,7 +34,7 @@ bool NormalizeHex(const std::string& text, std::string& hex)
     return true;
 }
 
-} // namespace
+}
 
 bool ParseSha256Sums(const std::string& text, std::vector<ChecksumEntry>& entries, std::string& error)
 {
@@ -54,7 +54,6 @@ bool ParseSha256Sums(const std::string& text, std::vector<ChecksumEntry>& entrie
             line.pop_back();
         if (line.empty())
             continue;
-        // "<hex>  <name>" (text mode) or "<hex> *<name>" (binary mode), as sha256sum writes.
         if (line.size() < 67 || line[64] != ' ' || (line[65] != ' ' && line[65] != '*'))
         {
             error = "line " + std::to_string(lineNumber) + " is not a checksum line";
@@ -157,4 +156,4 @@ bool ComputeFileSha256(const std::wstring& path, std::string& sha256, DWORD& err
     return true;
 }
 
-} // namespace Sally::Update
+}

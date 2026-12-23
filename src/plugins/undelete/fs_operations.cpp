@@ -124,35 +124,18 @@ BOOL CPluginFSInterface::RootPathFromFull(const wchar_t* pluginFullPath, std::ws
         rootPath.erase(separator);
     }
 
-    // now determine volume root
-    size_t capacity = wcslen(pluginFullPath) + 2;
-    for (;;)
+    // now determine volume root (the path service grows its buffer as needed)
+    std::wstring staged;
+    const FileResult volume = gFileSystem->QueryVolumePathName(pluginFullPath, staged);
+    if (!volume.success)
     {
-        if (capacity > (std::numeric_limits<DWORD>::max)())
-        {
-            SetLastError(ERROR_FILENAME_EXCED_RANGE);
-            return FALSE;
-        }
-        std::vector<wchar_t> buffer(capacity, L'\0');
-        if (GetVolumePathNameW(pluginFullPath, buffer.data(), static_cast<DWORD>(buffer.size())))
-        {
-            std::wstring staged(buffer.data());
-            if (!staged.empty() && staged.back() != L'\\')
-                staged.push_back(L'\\');
-            rootPath.swap(staged);
-            return TRUE;
-        }
-        const DWORD error = GetLastError();
-        if (error != ERROR_INSUFFICIENT_BUFFER && error != ERROR_MORE_DATA &&
-            error != ERROR_FILENAME_EXCED_RANGE)
-            return FALSE;
-        if (capacity > (std::numeric_limits<size_t>::max)() / 2)
-        {
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-            return FALSE;
-        }
-        capacity *= 2;
+        SetLastError(volume.errorCode);
+        return FALSE;
     }
+    if (!staged.empty() && staged.back() != L'\\')
+        staged.push_back(L'\\');
+    rootPath.swap(staged);
+    return TRUE;
 }
 
 BOOL WINAPI
@@ -318,7 +301,7 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, CSalamanderStringBuffer* 
         }
 
 #ifdef TRACE_ENABLE
-        DWORD time = GetTickCount();
+        DWORD time = SalGetTickCount();
 #endif
 
         if (ret)
@@ -360,7 +343,7 @@ CPluginFSInterface::ChangePath(int currentFSNameIndex, CSalamanderStringBuffer* 
             }
         }
 #ifdef TRACE_ENABLE
-        time = GetTickCount() - time;
+        time = SalGetTickCount() - time;
         TRACE_I("Snapshot load time: " << time << " ms");
 #endif
 
@@ -757,13 +740,13 @@ std::wstring GetSCFData(FILETIME* lastWrite, const CQuadWord& size)
     CALL_STACK_MESSAGE1("GetSCFData( , )");
     SYSTEMTIME st;
     FILETIME ft;
-    FileTimeToLocalFileTime(lastWrite, &ft);
-    FileTimeToSystemTime(&ft, &st);
+    SalFileTimeToLocalFileTime(lastWrite, &ft);
+    SalFileTimeToSystemTime(&ft, &st);
 
     wchar_t date[50], time[50];
-    if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
+    if (SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, NULL, time, 50) == 0)
         swprintf(time, 50, L"%u:%02u:%02u", st.wHour, st.wMinute, st.wSecond);
-    if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
+    if (SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, NULL, date, 50) == 0)
         swprintf(date, 50, L"%u.%u.%u", st.wDay, st.wMonth, st.wYear);
     const std::wstring number = SPLNumberToStrOwned(SalamanderGeneral, size);
     return SPLFormatStringOwned(L"%ls, %ls, %ls", number.c_str(), date, time);
@@ -952,13 +935,13 @@ BOOL CPluginFSInterface::CopyFileRecord(FILE_RECORD_I<wchar_t>* record, wchar_t*
             // set time and attributes
             if (ret)
             {
-                HANDLE hf = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+                HANDLE hf = gFileSystem->CreateFile(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
                 if (hf != INVALID_HANDLE_VALUE)
                 {
-                    SetFileTime(hf, &record->TimeCreation, &record->TimeLastAccess, &record->TimeLastWrite);
-                    CloseHandle(hf);
+                    gFileSystem->SetHandleFileTime(hf, &record->TimeCreation, &record->TimeLastAccess, &record->TimeLastWrite);
+                    gFileSystem->CloseFileHandle(hf);
                 }
-                SetFileAttributesW(path.c_str(), view ? FILE_ATTRIBUTE_ENCRYPTED : record->Attr);
+                gFileSystem->SetFileAttributes(path.c_str(), view ? FILE_ATTRIBUTE_ENCRYPTED : record->Attr);
             }
         }
         else
@@ -1035,7 +1018,7 @@ BOOL CPluginFSInterface::CopyFileRecord(FILE_RECORD_I<wchar_t>* record, wchar_t*
                 }
             }
             if (ret && streamIndex == copyStreams.Count - 1) // set time
-                SetFileTime(file.HFile, &record->TimeCreation, &record->TimeLastAccess, &record->TimeLastWrite);
+                gFileSystem->SetHandleFileTime(file.HFile, &record->TimeCreation, &record->TimeLastAccess, &record->TimeLastWrite);
             SalamanderSafeFile->SafeFileClose(&file);
         }
 
@@ -1048,7 +1031,7 @@ BOOL CPluginFSInterface::CopyFileRecord(FILE_RECORD_I<wchar_t>* record, wchar_t*
     {
         path.resize(pathend);
         SalamanderGeneral->ClearReadOnlyAttr(path.c_str());
-        DeleteFileW(path.c_str());
+        gFileSystem->DeleteFile(path.c_str());
     }
 
     SourcePath.resize(oldlen);
@@ -1213,7 +1196,7 @@ void UndeleteGetResolvedRootPath(const wchar_t* path, std::wstring& resolvedPath
     SPLResolveSubstsOwned(SalamanderGeneral, resolvedPath);
     std::wstring rootPath;
     SPLGetRootPathOwned(SalamanderGeneral, resolvedPath.c_str(), rootPath);
-    if (!SalamanderGeneral->IsUNCPath(rootPath.c_str()) && GetDriveTypeW(rootPath.c_str()) == DRIVE_FIXED)
+    if (!SalamanderGeneral->IsUNCPath(rootPath.c_str()) && gFileSystem->QueryDriveType(rootPath.c_str()) == DRIVE_FIXED)
     {
         BOOL cutPathIsPossible = TRUE;
         std::wstring reparsePath;
@@ -1243,9 +1226,9 @@ BOOL CPluginFSInterface::PrepareRawAPI(wchar_t* targetPath, BOOL allowBackup)
     std::wstring resolvedPath;
     UndeleteGetResolvedRootPath(targetPath, resolvedPath);
 
-    DWORD flags;
-    if (!GetVolumeInformationW(resolvedPath.c_str(), NULL, 0, NULL, NULL, &flags, NULL, 0) ||
-        !(flags & FILE_SUPPORTS_ENCRYPTION))
+    VolumeInformation volume;
+    if (!gFileSystem->QueryVolumeInformation(resolvedPath.c_str(), VolumeInfoFlags, volume).success ||
+        !(volume.flags & FILE_SUPPORTS_ENCRYPTION))
     {
         if (allowBackup)
         {
@@ -1469,21 +1452,7 @@ CPluginFSInterface::CopyOrMoveFromFS(BOOL copy, int mode, const wchar_t* fsName,
 
 static BOOL GetSystemTempPathOwned(std::wstring& output)
 {
-    std::vector<wchar_t> buffer(1, L'\0');
-    for (;;)
-    {
-        const DWORD length = GetTempPathW(static_cast<DWORD>(buffer.size()), buffer.data());
-        if (length == 0)
-            return FALSE;
-        if (length < buffer.size())
-        {
-            output.assign(buffer.data(), length);
-            return TRUE;
-        }
-        if (length == (std::numeric_limits<DWORD>::max)())
-            return FALSE;
-        buffer.assign(static_cast<size_t>(length) + 1, L'\0');
-    }
+    return gPathService->GetTempPath(output).success;
 }
 
 BOOL CPluginFSInterface::GetTempDirOutsideRoot(HWND parent, const wchar_t** ret)
@@ -1568,13 +1537,13 @@ CPluginFSInterface::ViewFile(const wchar_t* fsName, HWND parent,
 
         if (newFileOK)
         {
-            HANDLE hFile = HANDLES_Q(CreateFileW(tmpFileName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+            HANDLE hFile = HANDLES_Q(gFileSystem->CreateFile(tmpFileName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                                  NULL, OPEN_EXISTING, 0, NULL));
             if (hFile != INVALID_HANDLE_VALUE)
             { // ignore error, file size doesn't matter so much
                 DWORD err;
                 SalamanderGeneral->SalGetFileSize(hFile, newFileSize, err); // ignore errors
-                HANDLES(CloseHandle(hFile));
+                gFileSystem->CloseFileHandle(hFile);
             }
         }
     }
@@ -1715,7 +1684,7 @@ void CPluginFSInterface::ContextMenu(const wchar_t* fsName, HWND parent, int men
 #if defined(_DEBUG) && _WIN32_WINNT >= 0x0501
 void DumpExistingFileLayout(FILE* file, const wchar_t* fileName, CVolume<wchar_t>* volume)
 {
-    HANDLE hFile = HANDLES_Q(CreateFileW(fileName, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL));
+    HANDLE hFile = HANDLES_Q(gFileSystem->CreateFile(fileName, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL));
     if (hFile == INVALID_HANDLE_VALUE)
     {
         DWORD err = GetLastError();
@@ -1723,7 +1692,7 @@ void DumpExistingFileLayout(FILE* file, const wchar_t* fileName, CVolume<wchar_t
     }
 
     DWORD hiSize = 0;
-    DWORD loSize = ::GetFileSize(hFile, &hiSize);
+    DWORD loSize = SalGetFileSizeCompat(hFile, &hiSize);
     if (loSize == INVALID_FILE_SIZE)
         TRACE_EW(L"GetFileSize() failed on " << fileName);
     LONGLONG fileSize = MAKEQWORD(loSize, hiSize);
@@ -1764,7 +1733,7 @@ void DumpExistingFileLayout(FILE* file, const wchar_t* fileName, CVolume<wchar_t
     }
     DWORD err = GetLastError();
 
-    HANDLES(CloseHandle(hFile));
+    gFileSystem->CloseFileHandle(hFile);
 }
 
 void CPluginFSInterface::DumpDirItemInfo(FILE* file, const DIR_ITEM_I<wchar_t>* di)
@@ -2098,7 +2067,7 @@ void CPluginFSInterface::FragmentFile(HWND parent, const DIR_ITEM_I<wchar_t>* di
     SPLSalPathRemoveBackslashOwned(SalamanderGeneral, guidPath);
 
     // open volume
-    hVolume = CreateFileW(guidPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    hVolume = gFileSystem->CreateFile(guidPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if (hVolume == INVALID_HANDLE_VALUE)
     {
         DWORD err = GetLastError();
@@ -2164,7 +2133,7 @@ void CPluginFSInterface::FragmentFile(HWND parent, const DIR_ITEM_I<wchar_t>* di
     // fragment required file: move first cluster of file to freeLCN cluster
 
     // open volume
-    hFile = CreateFileW(fullPath, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    hFile = gFileSystem->CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
     if (hFile == NULL)
     {
         TRACE_E("Cannot open file " << hFile);
@@ -2191,31 +2160,14 @@ void CPluginFSInterface::FragmentFile(HWND parent, const DIR_ITEM_I<wchar_t>* di
 
 exit:
     if (hFile != NULL)
-        CloseHandle(hFile);
+        gFileSystem->CloseFileHandle(hFile);
     if (hVolume != NULL)
-        CloseHandle(hVolume);
+        gFileSystem->CloseFileHandle(hVolume);
 }
 
 BOOL EnablePrivileges()
 {
-    HANDLE token;
-    struct
-    {
-        DWORD count;
-        LUID_AND_ATTRIBUTES privilege[1];
-    } token_privileges;
-    token_privileges.count = 1;
-    token_privileges.privilege[0].Attributes = SE_PRIVILEGE_ENABLED;
-    if (!LookupPrivilegeValue(0, SE_MANAGE_VOLUME_NAME, &token_privileges.privilege[0].Luid))
-        return FALSE;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &token))
-        return FALSE;
-    if (!AdjustTokenPrivileges(token, 0, (PTOKEN_PRIVILEGES)&token_privileges, 0, 0, 0))
-        return FALSE;
-    DWORD err = GetLastError();
-    if (err != ERROR_SUCCESS)
-        return FALSE;
-    return TRUE;
+    return gProcess->EnablePrivilege(L"SeManageVolumePrivilege").success ? TRUE : FALSE; // SE_MANAGE_VOLUME_NAME
 }
 
 void CPluginFSInterface::SetFileValidData(HWND parent, const DIR_ITEM_I<wchar_t>* di, const wchar_t* fullPath)
@@ -2229,14 +2181,14 @@ void CPluginFSInterface::SetFileValidData(HWND parent, const DIR_ITEM_I<wchar_t>
     LONGLONG size{};
     DWORD loSize{};
 
-    HANDLE hFile = CreateFileW(fullPath, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hFile = gFileSystem->CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
     if (hFile == NULL)
     {
         TRACE_EW(L"CreateFile() failed on " << fullPath);
         goto exit;
     }
     DWORD hiSize;
-    loSize = ::GetFileSize(hFile, &hiSize);
+    loSize = SalGetFileSizeCompat(hFile, &hiSize);
     if (loSize == INVALID_FILE_SIZE)
     {
         TRACE_EW(L"GetFileSize() failed on " << fullPath);
@@ -2249,15 +2201,13 @@ void CPluginFSInterface::SetFileValidData(HWND parent, const DIR_ITEM_I<wchar_t>
         goto exit;
     }
 
-    LARGE_INTEGER offset;
-    offset.QuadPart = enlarge;
-    if (!SetFilePointerEx(hFile, offset, NULL, FILE_END))
+    if (!gFileSystem->SeekHandle(hFile, enlarge, FILE_END, NULL).success)
     {
         TRACE_EW(L"SetFilePointerEx() failed " << fullPath);
         goto exit;
     }
 
-    if (!SetEndOfFile(hFile))
+    if (!gFileSystem->SetHandleEnd(hFile).success)
     {
         TRACE_EW(L"SetEndOfFile() failed " << fullPath);
         goto exit;
@@ -2273,12 +2223,12 @@ void CPluginFSInterface::SetFileValidData(HWND parent, const DIR_ITEM_I<wchar_t>
 
 exit:
     if (hFile != NULL)
-        CloseHandle(hFile);
+        gFileSystem->CloseFileHandle(hFile);
 }
 
 void CPluginFSInterface::SetFileSparse(HWND parent, const DIR_ITEM_I<wchar_t>* di, const wchar_t* fullPath)
 {
-    HANDLE hFile = CreateFileW(fullPath, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hFile = gFileSystem->CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
     DWORD hiSize{};
     DWORD loSize{};
     LONGLONG size{};
@@ -2289,16 +2239,17 @@ void CPluginFSInterface::SetFileSparse(HWND parent, const DIR_ITEM_I<wchar_t>* d
         goto exit;
     }
 
-    DWORD bytes;
-    ret = DeviceIoControl(hFile, FSCTL_SET_SPARSE, NULL, 0, NULL, 0, &bytes, NULL);
+    DWORD bytes; // FSCTL_SET_ZERO_DATA below
+    const FileResult sparse = gFileSystem->SetHandleSparse(hFile, true);
+    ret = sparse.success;
     if (!ret)
     {
-        DWORD err = GetLastError();
+        DWORD err = sparse.errorCode;
         TRACE_E("FSCTL_SET_SPARSE failed: " << err);
         goto exit;
     }
 
-    loSize = ::GetFileSize(hFile, &hiSize);
+    loSize = SalGetFileSizeCompat(hFile, &hiSize);
     if (loSize == INVALID_FILE_SIZE)
     {
         TRACE_EW(L"GetFileSize() failed on " << fullPath);
@@ -2326,7 +2277,7 @@ void CPluginFSInterface::SetFileSparse(HWND parent, const DIR_ITEM_I<wchar_t>* d
 
 exit:
     if (hFile != NULL)
-        CloseHandle(hFile);
+        gFileSystem->CloseFileHandle(hFile);
 }
 
 #endif // _DEBUG

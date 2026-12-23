@@ -1,0 +1,46 @@
+{
+  "format": "sally-lang/1",
+  "module": "nethood",
+  "language": "chinesesimplified",
+  "langid": 2052,
+  "author": "Michael Lu",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "简体中文版",
+  "translator": {
+    "project": "translator\\sally 4.0\\projects\\chinesesimplified\\nethood.atp",
+    "textVersion": "1.08",
+    "version": "1,0,8,180"
+  },
+  "strings": {
+    "IDS_PLUGIN_NAME": {"text": "网络", "translated": true},
+    "IDS_DESCRIPTION": {"text": "提供到网络上的计算机的访问。", "translated": true},
+    "IDS_COLUMN_COMMENTS": {"text": "说明", "translated": true},
+    "IDS_INFOLINE_SELECTION_PLURAL": {"text": "{!}<%d> 选中的对象{}", "translated": true},
+    "IDS_MENUITEM": {"text": "网络", "translated": true},
+    "IDS_REFRESHING": {"text": "正在扫描网络…", "translated": true},
+    "IDS_NETWORK_UNAVAILABLE": {"text": "网络不可用。", "translated": true},
+    "IDS_ABOUT": {"text": "关于插件", "translated": true},
+    "IDS_TSCLIENT": {"text": "%1 在 %2 上", "translated": true},
+    "IDS_TSFOLDER": {"text": "本地计算机", "translated": true},
+    "IDS_TSHOST": {"text": "主机计算机", "translated": true},
+    "IDS_TSFOLDERCOMMENT": {"text": "来自 %s 的磁盘", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CONFIG": {
+      "caption": "网络配置",
+      "translated": true,
+      "controls": {
+        "IDC_SYSSHARES": {"text": "显示管理共享(&A)", "translated": true},
+        "IDC_HIDESYSSHARES": {"text": "显示管理共享为隐藏项目(&H)", "translated": true},
+        "IDC_NETSHORTCUTS": {"text": "在顶层目录显示来自我的网络位置的项目(&M)", "translated": true},
+        "IDC_SHOWWORKGRP": {"text": "在顶层目录显示网络计算机(&C)", "translated": true},
+        "IDC_SHOWTSC": {"text": "显示通过远程桌面连接的磁盘(&D)", "translated": true},
+        "IDC_PRELOAD": {"text": "在 Sally 启动时扫描网络(&S)", "translated": true},
+        "IDC_STATIC_1": {"text": "", "translated": true},
+        "IDOK": {"text": "确定", "translated": true},
+        "IDCANCEL": {"text": "取消", "translated": true},
+        "IDHELP": {"text": "帮助", "translated": true}
+      }
+    }
+  }
+}

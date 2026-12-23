@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 #pragma push_macro("new")
 #undef new
@@ -15,8 +16,6 @@ std::optional<plugin_actions::DialogActionIdentity> Lookup(const wchar_t*, unsig
 std::optional<plugin_actions::DialogActionIdentity> Adapter(const wchar_t*, std::uint64_t);
 }
 
-// Every native owner retains admission through its C++ frame, including progress
-// dialogs with protected cancellation and no independently executable commands.
 class CActionDialog : public CDialog
 {
 public:

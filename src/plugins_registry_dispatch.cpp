@@ -23,7 +23,9 @@
 #include "pack.h"
 #include "dialogs.h"
 #include "common/peutils.h"
+#include "common/ImportedPluginsCheck.h"
 #include "common/PluginsVerPolicy.h"
+#include "common/PluginHostCore.h"
 #include "command_actions_native.h"
 
 // header for saving a DIB to the registry
@@ -575,7 +577,6 @@ CPlugins::~CPlugins()
         }
     }
     DestroyPluginRecords(false);
-    HANDLES(DeleteCriticalSection(&DataCS));
 }
 
 BOOL CPlugins::IsPluginFS(const wchar_t* fsName, int& index, int& fsNameIndex)
@@ -1337,20 +1338,7 @@ BOOL LoadFSNames(HKEY itemKey, std::vector<std::wstring>* fsNames)
     std::wstring value;
     if (GetStringValueW(itemKey, SALAMANDER_PLUGINS_FSNAME, value))
     {
-        fsNames->clear();
-        size_t start = 0;
-        while (start < value.size())
-        {
-            const size_t end = value.find(L':', start);
-            if (end == std::wstring::npos)
-            {
-                fsNames->push_back(value.substr(start));
-                break;
-            }
-            if (end > start)
-                fsNames->push_back(value.substr(start, end - start));
-            start = end + 1;
-        }
+        *fsNames = sally::plugins::DecodeFsNames(value);
         return TRUE;
     }
     else
@@ -1362,13 +1350,7 @@ void SaveFSNames(HKEY itemKey, std::vector<std::wstring>* fsNames)
     // One REG_SZ holding the fs-names separated by ':'. Building it with a
     // std::wstring retires the fixed 1000-char buffer along with its truncation
     // branch and the byte-vs-character bookkeeping that branch had to get right.
-    std::wstring buf;
-    for (size_t i = 0; i < fsNames->size(); i++)
-    {
-        if (i != 0)
-            buf.push_back(L':');
-        buf += (*fsNames)[i];
-    }
+    const auto buf = sally::plugins::EncodeFsNames(*fsNames);
     SetValueW(itemKey, SALAMANDER_PLUGINS_FSNAME, REG_SZ, buf.c_str(), -1);
 }
 
@@ -1954,7 +1936,7 @@ int CPlugins::GetIndexJustForConnect(const CPluginData* plugin)
 
 int CPlugins::GetIndex(const CPluginInterfaceAbstract* plugin)
 {
-    HANDLES(EnterCriticalSection(&DataCS));
+    DataCS.Enter();
     if (plugin != NULL)
     {
         int i;
@@ -1962,12 +1944,12 @@ int CPlugins::GetIndex(const CPluginInterfaceAbstract* plugin)
         {
             if (Data[i]->GetPluginInterface()->Contains(plugin))
             {
-                HANDLES(LeaveCriticalSection(&DataCS));
+                DataCS.Leave();
                 return i;
             }
         }
     }
-    HANDLES(LeaveCriticalSection(&DataCS));
+    DataCS.Leave();
     return -1;
 }
 
@@ -2075,33 +2057,8 @@ void CPlugins::CheckData()
             }
         }
 
-        for (i = 0; i < PackerConfig.GetPackersCount(); i++)
-        {
-            if (PackerConfig.GetPackerOldType(i))
-            {
-                if (PackerConfig.GetPackerType(i) != 1)
-                    PackerConfig.DeletePacker(i--); // not external
-                else
-                {
-                    PackerConfig.SetPackerType(i, CUSTOMPACKER_EXTERNAL);
-                    PackerConfig.SetPackerOldType(i, FALSE);
-                }
-            }
-        }
-
-        for (i = 0; i < UnpackerConfig.GetUnpackersCount(); i++)
-        {
-            if (UnpackerConfig.GetUnpackerOldType(i))
-            {
-                if (UnpackerConfig.GetUnpackerType(i) != 1)
-                    UnpackerConfig.DeleteUnpacker(i--); // not external
-                else
-                {
-                    UnpackerConfig.SetUnpackerType(i, CUSTOMUNPACKER_EXTERNAL);
-                    UnpackerConfig.SetUnpackerOldType(i, FALSE);
-                }
-            }
-        }
+        PackerConfig.ConvertOldTypes(false);
+        UnpackerConfig.ConvertOldTypes(false);
 
         CViewerMasks* viewerMasks;
         MainWindow->EnterViewerMasksCS();
@@ -2152,59 +2109,9 @@ void CPlugins::CheckData()
                 PackerFormatConfig.SetOldType(i, FALSE);
         }
 
-        // conversions for "custom pack"
-        for (i = 0; i < PackerConfig.GetPackersCount(); i++)
-        {
-            if (PackerConfig.GetPackerOldType(i)) // convert old values
-            {
-                PackerConfig.SetPackerOldType(i, FALSE);
-                switch (PackerConfig.GetPackerType(i))
-                {
-                case 0:
-                    PackerConfig.SetPackerType(i, -1);
-                    break; // ZIP
-                case 1:
-                    PackerConfig.SetPackerType(i, CUSTOMPACKER_EXTERNAL);
-                    break; // external
-                case 2:
-                    PackerConfig.SetPackerType(i, -2);
-                    break; // TAR
-                case 3:
-                    PackerConfig.SetPackerType(i, -3);
-                    break; // PAK
-                default:
-                    PackerConfig.DeletePacker(i--);
-                    break; // error
-                }
-            }
-        }
-
-        // conversions for "custom unpack"
-        for (i = 0; i < UnpackerConfig.GetUnpackersCount(); i++)
-        {
-            if (UnpackerConfig.GetUnpackerOldType(i)) // convert old values
-            {
-                UnpackerConfig.SetUnpackerOldType(i, FALSE);
-                switch (UnpackerConfig.GetUnpackerType(i))
-                {
-                case 0:
-                    UnpackerConfig.SetUnpackerType(i, -1);
-                    break; // ZIP
-                case 1:
-                    UnpackerConfig.SetUnpackerType(i, CUSTOMUNPACKER_EXTERNAL);
-                    break; // external
-                case 2:
-                    UnpackerConfig.SetUnpackerType(i, -2);
-                    break; // TAR
-                case 3:
-                    UnpackerConfig.SetUnpackerType(i, -3);
-                    break; // PAK
-                default:
-                    UnpackerConfig.DeleteUnpacker(i--);
-                    break; // error
-                }
-            }
-        }
+        // conversions for "custom pack" / "custom unpack" (common/PackerConfig.h)
+        PackerConfig.ConvertOldTypes(true);
+        UnpackerConfig.ConvertOldTypes(true);
 
         CViewerMasks* viewerMasks;
         MainWindow->EnterViewerMasksCS();
@@ -2347,22 +2254,12 @@ BOOL CPlugins::AddPlugin(HWND parent, const wchar_t* fileName)
 std::wstring CPlugins::GetUniqueRegKeyName(const wchar_t* regKeyName)
 {
     CALL_STACK_MESSAGE2("CPlugins::GetUniqueRegKeyName(%ls)", regKeyName);
-    const std::wstring baseName = regKeyName != NULL ? regKeyName : L"";
-    std::wstring uniqueKeyName = baseName;
-    int number = 2;
-    if (!baseName.empty())
-    {
-        int i;
-        for (i = 0; i < Data.Count; i++)
-        {
-            if (StrICmpW(uniqueKeyName.c_str(), Data[i]->RegKeyName.c_str()) == 0) // not unique
-            {
-                uniqueKeyName = baseName + L" (" + std::to_wstring(number++) + L")";
-                i = -1; // compare again
-            }
-        }
-    }
-    return uniqueKeyName;
+    return sally::plugins::UniqueConfigurationKey(regKeyName ? regKeyName : L"", [this](const std::wstring& key)
+                                                  {
+        for (int i = 0; i < Data.Count; ++i)
+            if (StrICmpW(key.c_str(), Data[i]->RegKeyName.c_str()) == 0)
+                return true;
+        return false; });
 }
 
 std::wstring CPlugins::GetUniqueFSName(const wchar_t* fsName,
@@ -2501,9 +2398,9 @@ BOOL CPlugins::AddPlugin(const wchar_t* name, const wchar_t* dllName, BOOL suppo
                                             pluginHomePageURL);
         if (item != NULL)
         {
-            HANDLES(EnterCriticalSection(&DataCS));
+            DataCS.Enter();
             Data.Add(item);
-            HANDLES(LeaveCriticalSection(&DataCS));
+            DataCS.Leave();
             if (!Data.IsGood())
                 Data.ResetState();
             else
@@ -3004,9 +2901,6 @@ BOOL CPlugins::TestAll(HWND parent)
 {
     CALL_STACK_MESSAGE1("CPlugins::TestAll()");
 
-    BOOL ret = FALSE;
-    BOOL err = FALSE;
-
     CWaitWindow analysing(parent, 0, FALSE, ooStatic, TRUE);
     std::wstring textProgress = FormatStrW(L"%s\n", LoadStrW(IDS_LOADINGPLUGINS));
     analysing.SetText(textProgress.c_str());
@@ -3016,35 +2910,39 @@ BOOL CPlugins::TestAll(HWND parent)
     int toLoadCount = GetNumOfPluginsToLoad();
     analysing.SetProgressMax(toLoadCount);
 
-    int progress = 0;
-    for (int i = 0; i < Data.Count; i++)
+    std::vector<std::uint64_t> owners;
+    for (int i = 0; i < Data.Count; ++i)
+        owners.push_back(Data[i]->ActionInstance);
+    const auto resolve = [&](std::uint64_t owner)
     {
-        BOOL wasLoaded = Data[i]->GetLoaded();
-        if (!wasLoaded)
+        for (int i = 0; i < Data.Count; ++i)
+            if (Data[i]->ActionInstance == owner)
+                return i;
+        return -1;
+    };
+    const auto result = sally::plugins::TestInstalledPlugins(
+        owners, resolve, [&](int i)
+        { return Data[i]->GetLoaded() != FALSE; },
+        [&](int i)
+        { return Data[i]->InitDLL(parent, FALSE, FALSE) != FALSE; },
+        [&](int i)
         {
             textProgress = FormatStrW(L"%s\n%s", LoadStrW(IDS_LOADINGPLUGINS), Data[i]->DLLName.c_str());
             analysing.SetText(textProgress.c_str());
-        }
-        if (!Data[i]->InitDLL(parent, FALSE, FALSE))
-            err = TRUE;
-        else
+        },
+        [&](int progress)
         {
-            if (!wasLoaded)
-            {
-                ret = TRUE;
-                UpdateWindow(MainWindow->HWindow); // let windows redraw after message boxes
-                analysing.SetProgressPos(++progress);
-            }
-        }
-    }
+            UpdateWindow(MainWindow->HWindow);
+            analysing.SetProgressPos(progress);
+        });
 
     DestroyWindow(analysing.HWindow);
 
-    if (!err)
+    if (!result.failed)
     {
         gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), LoadStrW(IDS_PLUGINTESTALLOK));
     }
-    return ret;
+    return result.loaded != 0;
 }
 
 void CPlugins::LoadAll(HWND parent)
@@ -3251,6 +3149,7 @@ void CPlugins::RemoveNoLongerExistingPlugins(BOOL canDelPluginRegKey, BOOL loadA
     }
 
     // uninstall plugins that no longer have a .dll file (they are no longer supported)
+    sally::plugins::MissingPlugins missingPlugins;
     int numOfNotLoaded = 0;
     int i;
     for (i = 0; i < Data.Count; i++)
@@ -3266,27 +3165,16 @@ void CPlugins::RemoveNoLongerExistingPlugins(BOOL canDelPluginRegKey, BOOL loadA
             if (attr == INVALID_FILE_ATTRIBUTES &&
                 (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND || err == ERROR_BAD_PATHNAME))
             {
-                std::wstring pluginName;
-                if (notLoadedPluginNames != NULL && !Data[i]->RegKeyName.empty())
-                    pluginName = Data[i]->Name; // if it has a registry key, store its name
+                const std::wstring regKeyName = Data[i]->RegKeyName;
+                const std::wstring pluginName = Data[i]->Name;
                 if (Remove(parent, i, canDelPluginRegKey))
                 {
                     i--;
-                    if (!pluginName.empty())
+                    if (notLoadedPluginNames != NULL)
                     {
-                        numOfNotLoaded++;
-                        if (numOfNotLoaded <= maxNotLoadedPluginNames &&
-                            (int)wcslen(notLoadedPluginNames) + 2 /*", "*/ + (int)pluginName.size() + 1 /*null*/ <= notLoadedPluginNamesSize)
-                        {
-                            if (*notLoadedPluginNames != 0)
-                                wcscat(notLoadedPluginNames, L", ");
-                            wcscat(notLoadedPluginNames, pluginName.c_str());
-                        }
-                        else
-                        {
-                            if (numOfSkippedNotLoadedPluginNames != NULL)
-                                (*numOfSkippedNotLoadedPluginNames)++;
-                        }
+                        sally::plugins::AppendMissingImportedPlugin(missingPlugins, numOfNotLoaded,
+                                                                    regKeyName, pluginName,
+                                                                    maxNotLoadedPluginNames, notLoadedPluginNamesSize);
                     }
                 }
             }
@@ -3311,21 +3199,11 @@ void CPlugins::RemoveNoLongerExistingPlugins(BOOL canDelPluginRegKey, BOOL loadA
 
                 if (!Data[i]->InitDLL(parent, TRUE, FALSE)) // suppress the excessive repeated blinking of the cursor
                 {
-                    if (notLoadedPluginNames != NULL && !Data[i]->RegKeyName.empty())
-                    { // if it has a registry key, store its name
-                        numOfNotLoaded++;
-                        if (numOfNotLoaded <= maxNotLoadedPluginNames &&
-                            (int)wcslen(notLoadedPluginNames) + 2 /*", "*/ + (int)Data[i]->Name.size() + 1 /*null*/ <= notLoadedPluginNamesSize)
-                        {
-                            if (*notLoadedPluginNames != 0)
-                                wcscat(notLoadedPluginNames, L", ");
-                            wcscat(notLoadedPluginNames, Data[i]->Name.c_str());
-                        }
-                        else
-                        {
-                            if (numOfSkippedNotLoadedPluginNames != NULL)
-                                (*numOfSkippedNotLoadedPluginNames)++;
-                        }
+                    if (notLoadedPluginNames != NULL)
+                    {
+                        sally::plugins::AppendMissingImportedPlugin(missingPlugins, numOfNotLoaded,
+                                                                    Data[i]->RegKeyName, Data[i]->Name,
+                                                                    maxNotLoadedPluginNames, notLoadedPluginNamesSize);
                     }
                 }
 
@@ -3338,6 +3216,11 @@ void CPlugins::RemoveNoLongerExistingPlugins(BOOL canDelPluginRegKey, BOOL loadA
 
         DestroyWindow(analysing.HWindow);
     }
+
+    if (notLoadedPluginNames != NULL && notLoadedPluginNamesSize > 0)
+        wcsncpy_s(notLoadedPluginNames, static_cast<size_t>(notLoadedPluginNamesSize), missingPlugins.names.c_str(), _TRUNCATE);
+    if (numOfSkippedNotLoadedPluginNames != NULL)
+        *numOfSkippedNotLoadedPluginNames = missingPlugins.skipped;
 }
 
 void CPlugins::AutoInstallStdPluginsDir(HWND parent)
@@ -3585,7 +3468,7 @@ BOOL CPlugins::HandleKeyDown(WPARAM wParam, LPARAM lParam, CFilesWindow* activeP
         PeekMessageW(&msg, hParent, WM_CHAR, WM_CHAR, PM_REMOVE);
 
         // lower the thread priority to "normal" so the operation doesn't burden the machine too much
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
         if (ExecuteCommand(pluginIndex, menuItemIndex, activePanel, hParent))
         {
@@ -3594,7 +3477,7 @@ BOOL CPlugins::HandleKeyDown(WPARAM wParam, LPARAM lParam, CFilesWindow* activeP
         }
 
         // raise thread priority again, the operation has finished
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
         // refreshing the content of non-automatic panels is up to the plugins
 

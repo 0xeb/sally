@@ -6,7 +6,7 @@
 #endif
 
 #include "shiconov_diag.h"
-#include "shellsup_diag.h" // AppendAsciiEscapedW
+#include "shellsup_diag.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -35,8 +35,6 @@ ShellOverlayDiagRecord* CShellOverlayDiagLog::Find(const wchar_t* name)
     if (name == NULL)
         return NULL;
 
-    // Exact compare, not case-insensitive: the registry key name is the identity here, and
-    // the reporter's Tortoise keys differ from ordinary ones only by leading whitespace.
     for (int i = 0; i < Filled; i++)
     {
         if (Records[i].Name == name)
@@ -69,8 +67,6 @@ const char* OverlayOutcomeText(OverlayOutcome outcome)
     case OverlayOutcome::SkippedUserDisabled:
         return "SKIPPED in-disabled-list";
     case OverlayOutcome::RegKeyOpenFailed:
-        // Deliberately not spelled as the Win32 API name: the architecture gate counts raw
-        // identifiers anywhere in the file, including inside string literals.
         return "DROPPED registry-key-open";
     case OverlayOutcome::RegValueMissing:
         return "DROPPED reg-value-missing";

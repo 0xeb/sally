@@ -1,0 +1,680 @@
+{
+  "format": "sally-lang/1",
+  "module": "filecomp",
+  "language": "spanish",
+  "langid": 3082,
+  "author": "Juan Pablo Barrio Lera",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Versión en español",
+  "translator": {"project": "translator\\sally 4.0\\projects\\spanish\\filecomp.atp", "textVersion": "1.19", "version": "1,1,9,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Comparador de ficheros", "translated": true},
+    "IDS_LOWMEM": {"text": "Memoria insuficiente.", "translated": true},
+    "IDS_COMPAREFILES": {"text": "Comparar ficheros...", "translated": true},
+    "IDS_READFILE": {"text": "Imposible leer desde el fichero '%s'. ", "translated": true},
+    "IDS_ACCESFILE": {"text": "Imposible acceder al fichero '%s'. ", "translated": true},
+    "IDS_INTERNALERROR": {"text": "Error internop en el algoritmo de comparación.", "translated": true},
+    "IDS_LARGEFILE": {
+      "text": "Imposible abrir el fichero '%s' para comparar texto; el fichero es demasiado largo.\nUse comparación binaria.",
+      "translated": true
+    },
+    "IDS_OPEN": {"text": "Imposible abrir fichero: '%s'. ", "translated": true},
+    "IDS_NODIFFERRENCE": {"text": "Los ficheros son idénticos.", "translated": true},
+    "IDS_BINARYDIFFER": {"text": "Los ficheros binarios son diferentes.", "translated": true},
+    "IDS_MAXLINES": {"text": "Alcanzado el máximo de líneas", "translated": true},
+    "IDS_DIFFERENCES": {"text": "&Diferencia", "translated": true},
+    "IDS_MISSINGPATH": {"text": "Falta un nombre de fichero.", "translated": true},
+    "IDS_ERROR": {"text": "Error", "translated": true},
+    "IDS_SELECTALL": {"text": "Seleccionar &todos", "translated": true},
+    "IDS_RECOMPARE": {"text": "Volver a comparar (Ctrl+R)", "translated": true},
+    "IDS_COPY": {"text": "&Copiar", "translated": true},
+    "IDS_COPYCLIP": {"text": "Copiar al portapapeles (Ctr+C)", "translated": true},
+    "IDS_FIRSTDIFF": {"text": "Ir a la primera diferencia (Alt+Inicio)", "translated": true},
+    "IDS_PREVDIFF": {"text": "Ir a la diferencia anterior(Alt+Flecha arriba)", "translated": true},
+    "IDS_NEXTDIFF": {"text": "Ir a la diferencia siguiente(Alt+Flecha abajo)", "translated": true},
+    "IDS_LASTDIFF": {"text": "Ir a la última diferencia (Alt+Fin)", "translated": true},
+    "IDS_CANCELED": {"text": "Operación cancelada.", "translated": true},
+    "IDS_CLOSEDIFF": {"text": "¿Desea cerrar el comparador?", "translated": true},
+    "IDS_COMMONTEXT": {"text": "Texto no cambiado", "translated": true},
+    "IDS_SELECTEDTEXT": {"text": "Texto seleccionado", "translated": true},
+    "IDS_CHANGEDTEXT": {"text": "Texto cambiado", "translated": true},
+    "IDS_FOCUSEDCHANGE": {"text": "Texto cambiado en diferencia enfocada", "translated": true},
+    "IDS_FOCUSEDFRAME": {"text": "Marco alrededor de diferencia enfocada", "translated": true},
+    "IDS_COMMONCOLORS": {"text": "Colores comunes", "translated": true},
+    "IDS_LEFTCOLORS": {"text": "Colores de panel izquierdo", "translated": true},
+    "IDS_RIGHTCOLORS": {"text": "Colores de panel derecho", "translated": true},
+    "IDS_MAINWNDHEADER": {"text": "{!}%s %s: %s %s- Comparador de ficheros - %d diferencia{|1|s}", "translated": true},
+    "IDS_MAINWNDHEADER_NODIF": {"text": "%s %s: %s %s- Comparador de ficheros - Sin diferencias", "translated": true},
+    "IDS_POSITIVEVALUE": {"text": "EScriba un valor positivo", "translated": true},
+    "IDS_SELECTFIRST": {"text": "Seleccione el primer fichero", "translated": true},
+    "IDS_SELECTSECOND": {"text": "Seleccione el segundo fichero", "translated": true},
+    "IDS_FILEDOESNOTEXIST": {"text": "El fichero %s no existe.\nEspecifique un nombre de fichero válido.", "translated": true},
+    "IDS_ALLFILES": {"text": "Todos los ficheros (*.*)", "translated": true},
+    "IDS_CONFIGURATION": {"text": "Configurar...", "translated": true},
+    "IDS_FONTDESCRIPTION": {"text": "%d pt. %s", "translated": true},
+    "IDS_ACCESFILE2": {"text": "Imposible acceder al fichero. ", "translated": true},
+    "IDS_BINREPORT1": {"text": "{!}%d: %s byte{|1|s} cambiados en offset %s", "translated": true},
+    "IDS_BINREPORT2": {"text": "{!}%s byte{|1|s} cambiados en offset %s", "translated": true},
+    "IDS_ADD1": {
+      "text": "%d: Insertar línea %d del fichero derecho (%s) tras la línea %d del fichero izquierdo (%s)",
+      "translated": true
+    },
+    "IDS_ADD2": {
+      "text": "%d: Insertar líneas %d-%d del fichero derecho (%s) tras la línea %d del fichero izquierdo (%s)",
+      "translated": true
+    },
+    "IDS_DELETE1": {"text": "%d: Borrar línea %d del fichero izquierdo(%s)", "translated": true},
+    "IDS_DELETE2": {"text": "%d: Borrar líneas %d-%d del fichero izquierdo (%s)", "translated": true},
+    "IDS_CHANGEFROM1": {"text": "%d: Cambiar línea %d del fichero izquierdo (%s) a", "translated": true},
+    "IDS_CHANGEFROM2": {"text": "%d: Cambiar líneas %d-%d del fichero izquierdo (%s) a", "translated": true},
+    "IDS_CHANGETO1": {"text": "%s línea %d del fichero derecho (%s)", "translated": true},
+    "IDS_CHANGETO2": {"text": "%s líneas %d-%d del fichero derecho (%s)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING": {"text": "%s : %s - Comparador de ficheros - Calculando diferencias (pulse ESC para cancelar)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING2": {"text": "%s %s: %s %s - Comparador de ficheros - Calculando diferencias", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS": {"text": "%s : %s - Comparador de ficheros - Calculando diferencias (%d%% completado)", "translated": true},
+    "IDS_MAINWNDHEADERCOMPUTING_PROGRESS_FOUND": {
+      "text": "{!}%s : %s - Comparador de ficheros - Calculando diferencias (%d%% completado, %d encontradas{})",
+      "translated": true
+    },
+    "IDS_MAINWNDHEADERTOOMANY": {"text": "%s : %s - Comparador de ficheros - Más de 32.768 diferencias", "translated": true},
+    "IDS_OK": {"text": "Aceptar", "translated": true},
+    "IDS_CANCEL": {"text": "Cancelar", "translated": true},
+    "IDS_OPTIONSCHANGED": {
+      "text": "Las opciones de comparación por omisión han cambiado.\n¿Volver a comparar con las nuevas opciones?",
+      "translated": true
+    },
+    "IDS_FOCUSEDCHANGE2": {"text": "Diferencia enfocada", "translated": true},
+    "IDS_COMMONFOCUSED": {"text": "Texto inalterado en diferencia enfocada", "translated": true},
+    "IDS_COMMONFOCUSED2": {"text": "Inalterado + enfocada", "translated": true},
+    "IDS_DETAILCANCEL": {
+      "text": "Ha cancelado la operación mientras se calculaban diferencias detalladas. El análisis de diferencias detalladas puede tardar mucho, especialmente en ficheros con bloques diferentes muy grandes.\n\n¿Quiere desactivar diferencias detalladas y comparar de nuevo?",
+      "translated": true
+    },
+    "IDS_INVALIDNUMBER": {"text": "¡Número incorrecto!", "translated": true},
+    "IDS_NOTVALIDFILE": {"text": "Imposible abrir '%s'.", "translated": true},
+    "IDS_SPLERROR": {"text": "Comparador de ficheros - Error", "translated": true},
+    "IDS_INVALIDARGS": {
+      "text": "Argumentos incorrectos: Uso:\n\tfilecomp.exe [opciones] primero segundo\nLas opciones son:\n\t-w\tEsperar hasta que termine el comparador.\n\t--wait\tEsperar hasta que se cierre el comparador.",
+      "translated": true
+    },
+    "IDS_MSGERR": {"text": "Imposible enviar mensaje al plugin Comparador.", "translated": true},
+    "IDS_LAUNCHSAL": {"text": "Imposible lanzar Sally.", "translated": true},
+    "IDS_MSGERR2": {
+      "text": "Imposible enviar mensajes al plugin Comparador. Asegúrese de que la opción 'Lanzar al iniciar Sally' está activada en la configuración del Comparador de ficheros.",
+      "translated": true
+    },
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Comparación visual de dos ficheros de texto o binarios.", "translated": true},
+    "IDS_CONFIGURATIONTITLE": {"text": "Configuración del comparador de ficheros", "translated": true},
+    "IDS_ABOUT": {"text": "Acerca del Plugin", "translated": true},
+    "IDS_ERRORUNICODE": {"text": "Falló la conversión a Unicode.", "translated": true},
+    "IDS_ENCMENU_AUTO": {"text": "Automático", "translated": true},
+    "IDS_ENCMENU_ASCII8": {"text": "ASCII-8", "translated": true},
+    "IDS_ENCMENU_ASCII8NOINPUTENC": {"text": "Sin conversión de entrada", "translated": true},
+    "IDS_ENCMENU_ASCII8AUTOINPUTENC": {"text": "Conversión de entrada automática", "translated": true},
+    "IDS_ENCMENU_UNICODE": {"text": "Unicode", "translated": true},
+    "IDS_ENCMENU_UTF8": {"text": "UTF-8", "translated": true},
+    "IDS_ENCMENU_UTF16LE": {"text": "UTF-16", "translated": true},
+    "IDS_ENCMENU_UTF16BE": {"text": "UTF-16 (Big Endian)", "translated": true},
+    "IDS_ENCMENU_UTF32LE": {"text": "UTF-32", "translated": true},
+    "IDS_ENCMENU_UTF32BE": {"text": "UTF-32 (Big Endian)", "translated": true},
+    "IDS_AUTOINPUTENC": {"text": ", conversión de entrada automática", "translated": true},
+    "IDS_NOINPUTENC": {"text": ", sin conversión de entrada", "translated": true},
+    "IDS_MAXLEFTVIEW": {"text": "Maximizar &vista del fichero izquierdo\tCtrl+,", "translated": true},
+    "IDS_MAXTOPVIEW": {"text": "Maximizar vista del fichero &superior\tCtrl+,", "translated": true},
+    "IDS_MAXRIGHTVIEW": {"text": "Maximizar vista del fichero &derecho\tCtrl+.", "translated": true},
+    "IDS_MAXBOTTOMVIEW": {"text": "Maximizar vista del fichero &inferior\tCtrl+.", "translated": true},
+    "IDS_ERROR_COPY_LARGE_SELECTION": {"text": "La selección es demasiado larga para se copiada al portapapeles.", "translated": true},
+    "IDS_ERROR_COPY_OOM": {"text": "Memoria insuficiente para copiar el texto seleccionado al portapapeles.", "translated": true},
+    "IDS_ERROR_COPY_FAILED": {"text": "Imposible copiar el texto seleccionado al portapapeles.", "translated": true},
+    "IDS_LOWMEM_TRY_BINARY": {
+      "text": "La comparación en modo texto falló porque falta memoria o los ficheros son muy grandes. Puede intentar la comparación binaria.",
+      "translated": true
+    },
+    "IDS_ALLDIFFSIGNORED": {
+      "text": "Los ficheros aparentan ser iguales. Sus posibles diferencias han sido ignoradas según los ajustes.",
+      "translated": true
+    },
+    "IDS_ACTION_PALETTE": {"text": "Paleta de comandos", "translated": true},
+    "IDS_ACTION_CM_EXIT": {"text": "Salir", "translated": true},
+    "IDS_ACTION_CM_MAXIMIZE": {"text": "Maximizar o restaurar la ventana", "translated": true},
+    "IDS_ACTION_CM_VIEW_HORIZONTAL": {"text": "Vista horizontal", "translated": true},
+    "IDS_ACTION_CM_COPY": {"text": "Copiar", "translated": true},
+    "IDS_ACTION_CM_FIRSTDIFF": {"text": "Primera diferencia", "translated": true},
+    "IDS_ACTION_CM_PREVDIFF": {"text": "Diferencia anterior", "translated": true},
+    "IDS_ACTION_CM_NEXTDIFF": {"text": "Diferencia siguiente", "translated": true},
+    "IDS_ACTION_CM_LASTDIFF": {"text": "Ultima diferencia", "translated": true},
+    "IDS_ACTION_CM_SELECTALL": {"text": "Seleccionar todo", "translated": true},
+    "IDS_ACTION_CM_COMPARE": {"text": "Comparar...", "translated": true},
+    "IDS_ACTION_CM_RECOMPARE": {"text": "Recomparar", "translated": true},
+    "IDS_ACTION_CM_ONLYDIFFERENCES": {"text": "Sólo ver diferencias", "translated": true},
+    "IDS_ACTION_CM_OPTIONS": {"text": "Configuración...", "translated": true},
+    "IDS_ACTION_CM_SHOWWHITESPACE": {"text": "Ver espacio en blanco", "translated": true},
+    "IDS_ACTION_CM_SHOWCARET": {"text": "Mostrar cursor de texto", "translated": true},
+    "IDS_ACTION_CM_CBACTIVATE": {"text": "Enfocar lista de diferencias", "translated": true},
+    "IDS_ACTION_CM_SWITCHWINDOW": {"text": "Cambiar panel de archivo", "translated": true},
+    "IDS_ACTION_CM_HELP": {"text": "Contenido", "translated": true},
+    "IDS_ACTION_CM_ABOUT": {"text": "Acerca de", "translated": true},
+    "IDS_ACTION_CM_DETAILDIFF": {"text": "Diferencias detalladas", "translated": true},
+    "IDS_ACTION_CM_MAXLEFTVIEW": {"text": "Maximizar vista del primer archivo", "translated": true},
+    "IDS_ACTION_CM_MAXRIGHTVIEW": {"text": "Maximizar vista del segundo archivo", "translated": true},
+    "IDS_ACTION_CM_SAMESIZEVIEW": {"text": "Tamaños iguales de vistas de fichero", "translated": true},
+    "IDS_ACTION_CM_CYCLEVIEW": {"text": "Recorrer vistas de archivos hacia delante", "translated": true},
+    "IDS_ACTION_CM_ANTICYCLEVIEW": {"text": "Recorrer vistas de archivos hacia atrás", "translated": true},
+    "IDS_ACTION_CM_HELPKEYBOARD": {"text": "Atajos de teclado", "translated": true},
+    "IDS_ACTION_CM_AUTOCOPY": {"text": "Autocopiado de selección al portapapeles", "translated": true},
+    "IDS_ACTION_CM_WORDWRAP": {"text": "Ajuste de línea", "translated": true},
+    "13100": {"text": "Paleta de comandos", "translated": true},
+    "13101": {"text": "Paleta de comandos", "translated": true},
+    "13102": {"text": "Paleta de comandos", "translated": true},
+    "13103": {"text": "Paleta de comandos", "translated": true},
+    "13104": {"text": "Paleta de comandos", "translated": true},
+    "13105": {"text": "Seleccione el primer fichero", "translated": true},
+    "13106": {"text": "Seleccione el segundo fichero", "translated": true},
+    "13107": {"text": "&Avanzado...", "translated": true},
+    "13108": {"text": "Fuente personalizada...", "translated": true},
+    "13109": {"text": "Fuente automática", "translated": true},
+    "13110": {"text": "&Restaurar valores por omisión", "translated": true},
+    "13111": {
+      "text": "Colores comunes / Texto no cambiado / Nºs de línea: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13112": {"text": "Colores comunes / Texto no cambiado / Nºs de línea: / Color de texto automático", "translated": true},
+    "13113": {
+      "text": "Colores comunes / Texto no cambiado / Nºs de línea: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13114": {"text": "Colores comunes / Texto no cambiado / Nºs de línea: / Color de fondo automático", "translated": true},
+    "13115": {"text": "Colores comunes / Texto no cambiado / Texto: / Color de texto personalizado...", "translated": true},
+    "13116": {"text": "Colores comunes / Texto no cambiado / Texto: / Color de texto automático", "translated": true},
+    "13117": {"text": "Colores comunes / Texto no cambiado / Texto: / Color de fondo personalizado...", "translated": true},
+    "13118": {"text": "Colores comunes / Texto no cambiado / Texto: / Color de fondo automático", "translated": true},
+    "13119": {"text": "Colores comunes / Texto seleccionado / Texto: / Color de texto personalizado...", "translated": true},
+    "13120": {"text": "Colores comunes / Texto seleccionado / Texto: / Color de texto automático", "translated": true},
+    "13121": {"text": "Colores comunes / Texto seleccionado / Texto: / Color de fondo personalizado...", "translated": true},
+    "13122": {"text": "Colores comunes / Texto seleccionado / Texto: / Color de fondo automático", "translated": true},
+    "13123": {
+      "text": "Colores de panel izquierdo / Texto cambiado / Nºs de línea: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13124": {
+      "text": "Colores de panel izquierdo / Texto cambiado / Nºs de línea: / Color de texto automático",
+      "translated": true
+    },
+    "13125": {
+      "text": "Colores de panel izquierdo / Texto cambiado / Nºs de línea: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13126": {
+      "text": "Colores de panel izquierdo / Texto cambiado / Nºs de línea: / Color de fondo automático",
+      "translated": true
+    },
+    "13127": {
+      "text": "Colores de panel izquierdo / Texto cambiado / Texto: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13128": {"text": "Colores de panel izquierdo / Texto cambiado / Texto: / Color de texto automático", "translated": true},
+    "13129": {
+      "text": "Colores de panel izquierdo / Texto cambiado / Texto: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13130": {"text": "Colores de panel izquierdo / Texto cambiado / Texto: / Color de fondo automático", "translated": true},
+    "13131": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13132": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de texto automático",
+      "translated": true
+    },
+    "13133": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13134": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de fondo automático",
+      "translated": true
+    },
+    "13135": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Texto: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13136": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Texto: / Color de texto automático",
+      "translated": true
+    },
+    "13137": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Texto: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13138": {
+      "text": "Colores de panel izquierdo / Texto cambiado en diferencia enfocada / Texto: / Color de fondo automático",
+      "translated": true
+    },
+    "13139": {
+      "text": "Colores de panel izquierdo / Texto inalterado en diferencia enfocada / Texto: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13140": {
+      "text": "Colores de panel izquierdo / Texto inalterado en diferencia enfocada / Texto: / Color de texto automático",
+      "translated": true
+    },
+    "13141": {
+      "text": "Colores de panel izquierdo / Texto inalterado en diferencia enfocada / Texto: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13142": {
+      "text": "Colores de panel izquierdo / Texto inalterado en diferencia enfocada / Texto: / Color de fondo automático",
+      "translated": true
+    },
+    "13143": {
+      "text": "Colores de panel izquierdo / Marco alrededor de diferencia enfocada / Nºs de línea: / Color personalizado...",
+      "translated": true
+    },
+    "13144": {
+      "text": "Colores de panel izquierdo / Marco alrededor de diferencia enfocada / Nºs de línea: / Color automático",
+      "translated": true
+    },
+    "13145": {
+      "text": "Colores de panel izquierdo / Marco alrededor de diferencia enfocada / Texto: / Color personalizado...",
+      "translated": true
+    },
+    "13146": {
+      "text": "Colores de panel izquierdo / Marco alrededor de diferencia enfocada / Texto: / Color automático",
+      "translated": true
+    },
+    "13147": {
+      "text": "Colores de panel derecho / Texto cambiado / Nºs de línea: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13148": {
+      "text": "Colores de panel derecho / Texto cambiado / Nºs de línea: / Color de texto automático",
+      "translated": true
+    },
+    "13149": {
+      "text": "Colores de panel derecho / Texto cambiado / Nºs de línea: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13150": {
+      "text": "Colores de panel derecho / Texto cambiado / Nºs de línea: / Color de fondo automático",
+      "translated": true
+    },
+    "13151": {"text": "Colores de panel derecho / Texto cambiado / Texto: / Color de texto personalizado...", "translated": true},
+    "13152": {"text": "Colores de panel derecho / Texto cambiado / Texto: / Color de texto automático", "translated": true},
+    "13153": {"text": "Colores de panel derecho / Texto cambiado / Texto: / Color de fondo personalizado...", "translated": true},
+    "13154": {"text": "Colores de panel derecho / Texto cambiado / Texto: / Color de fondo automático", "translated": true},
+    "13155": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13156": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de texto automático",
+      "translated": true
+    },
+    "13157": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13158": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Nºs de línea: / Color de fondo automático",
+      "translated": true
+    },
+    "13159": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Texto: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13160": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Texto: / Color de texto automático",
+      "translated": true
+    },
+    "13161": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Texto: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13162": {
+      "text": "Colores de panel derecho / Texto cambiado en diferencia enfocada / Texto: / Color de fondo automático",
+      "translated": true
+    },
+    "13163": {
+      "text": "Colores de panel derecho / Texto inalterado en diferencia enfocada / Texto: / Color de texto personalizado...",
+      "translated": true
+    },
+    "13164": {
+      "text": "Colores de panel derecho / Texto inalterado en diferencia enfocada / Texto: / Color de texto automático",
+      "translated": true
+    },
+    "13165": {
+      "text": "Colores de panel derecho / Texto inalterado en diferencia enfocada / Texto: / Color de fondo personalizado...",
+      "translated": true
+    },
+    "13166": {
+      "text": "Colores de panel derecho / Texto inalterado en diferencia enfocada / Texto: / Color de fondo automático",
+      "translated": true
+    },
+    "13167": {
+      "text": "Colores de panel derecho / Marco alrededor de diferencia enfocada / Nºs de línea: / Color personalizado...",
+      "translated": true
+    },
+    "13168": {
+      "text": "Colores de panel derecho / Marco alrededor de diferencia enfocada / Nºs de línea: / Color automático",
+      "translated": true
+    },
+    "13169": {
+      "text": "Colores de panel derecho / Marco alrededor de diferencia enfocada / Texto: / Color personalizado...",
+      "translated": true
+    },
+    "13170": {
+      "text": "Colores de panel derecho / Marco alrededor de diferencia enfocada / Texto: / Color automático",
+      "translated": true
+    },
+    "13171": {"text": "Codificación del primer archivo / Automático", "translated": true},
+    "13172": {"text": "Codificación del primer archivo / Sin conversión de entrada", "translated": true},
+    "13173": {"text": "Codificación del primer archivo / Conversión de entrada automática", "translated": true},
+    "13174": {"text": "Codificación del primer archivo / UTF-8", "translated": true},
+    "13175": {"text": "Codificación del primer archivo / UTF-16", "translated": true},
+    "13176": {"text": "Codificación del primer archivo / UTF-16 (Big Endian)", "translated": true},
+    "13177": {"text": "Codificación del primer archivo / UTF-32", "translated": true},
+    "13178": {"text": "Codificación del primer archivo / UTF-32 (Big Endian)", "translated": true},
+    "13179": {"text": "Codificación del segundo archivo / Automático", "translated": true},
+    "13180": {"text": "Codificación del segundo archivo / Sin conversión de entrada", "translated": true},
+    "13181": {"text": "Codificación del segundo archivo / Conversión de entrada automática", "translated": true},
+    "13182": {"text": "Codificación del segundo archivo / UTF-8", "translated": true},
+    "13183": {"text": "Codificación del segundo archivo / UTF-16", "translated": true},
+    "13184": {"text": "Codificación del segundo archivo / UTF-16 (Big Endian)", "translated": true},
+    "13185": {"text": "Codificación del segundo archivo / UTF-32", "translated": true},
+    "13186": {"text": "Codificación del segundo archivo / UTF-32 (Big Endian)", "translated": true},
+    "13187": {"text": "Codificación del primer archivo / Automático", "translated": true},
+    "13188": {"text": "Codificación del primer archivo / Sin conversión de entrada", "translated": true},
+    "13189": {"text": "Codificación del primer archivo / Conversión de entrada automática", "translated": true},
+    "13190": {"text": "Codificación del primer archivo / UTF-8", "translated": true},
+    "13191": {"text": "Codificación del primer archivo / UTF-16", "translated": true},
+    "13192": {"text": "Codificación del primer archivo / UTF-16 (Big Endian)", "translated": true},
+    "13193": {"text": "Codificación del primer archivo / UTF-32", "translated": true},
+    "13194": {"text": "Codificación del primer archivo / UTF-32 (Big Endian)", "translated": true},
+    "13195": {"text": "Codificación del segundo archivo / Automático", "translated": true},
+    "13196": {"text": "Codificación del segundo archivo / Sin conversión de entrada", "translated": true},
+    "13197": {"text": "Codificación del segundo archivo / Conversión de entrada automática", "translated": true},
+    "13198": {"text": "Codificación del segundo archivo / UTF-8", "translated": true},
+    "13199": {"text": "Codificación del segundo archivo / UTF-16", "translated": true},
+    "13200": {"text": "Codificación del segundo archivo / UTF-16 (Big Endian)", "translated": true},
+    "13201": {"text": "Codificación del segundo archivo / UTF-32", "translated": true},
+    "13202": {"text": "Codificación del segundo archivo / UTF-32 (Big Endian)", "translated": true},
+    "IDS_ACTION_ENCODING_FIRST": {"text": "Codificación del primer archivo", "translated": true},
+    "IDS_ACTION_ENCODING_SECOND": {"text": "Codificación del segundo archivo", "translated": true}
+  },
+  "dialogs": {
+    "IDD_COMPAREFILES": {
+      "caption": "Comparar ficheros",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Comparar el fichero:", "translated": true},
+        "IDE_PATH1": {"text": "", "translated": true},
+        "IDB_BROWSE1": {"text": "...", "translated": true},
+        "IDC_STATIC_2": {"text": "C&on el fichero:", "translated": true},
+        "IDE_PATH2": {"text": "", "translated": true},
+        "IDB_BROWSE2": {"text": "...", "translated": true},
+        "IDOK": {"text": "Aceptar", "translated": true},
+        "IDCANCEL": {"text": "Cancelar", "translated": true},
+        "IDADVANCED": {"text": "&Avanzado...", "translated": true}
+      }
+    },
+    "IDD_CFGCOLORS": {
+      "caption": "Colores",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Elemento", "translated": true, "rect": [6, 6, 34, 8]},
+        "IDC_ITEMS": {"text": "", "translated": true},
+        "IDC_STATIC_2": {"text": "Nºs de línea:", "translated": true, "rect": [163, 38, 46, 8]},
+        "IDC_STATIC_3": {"text": "Texto:", "translated": true},
+        "IDS_DESCRIPTION1": {"text": "", "translated": true},
+        "IDS_DESCRIPTION2": {"text": "", "translated": true},
+        "IDS_DESCRIPTION3": {"text": "", "translated": true},
+        "IDS_DESCRIPTION4": {"text": "", "translated": true},
+        "IDB_LINENUM1": {"text": "text", "translated": true},
+        "IDB_TEXT1": {"text": "text", "translated": true},
+        "IDB_LINENUM2": {"text": "text", "translated": true},
+        "IDB_TEXT2": {"text": "text", "translated": true},
+        "IDB_LINENUM3": {"text": "text", "translated": true},
+        "IDB_TEXT3": {"text": "text", "translated": true},
+        "IDB_LINENUM4": {"text": "text", "translated": true},
+        "IDB_TEXT4": {"text": "text", "translated": true},
+        "IDB_DEFAULT": {"text": "&Restaurar valores por omisión", "translated": true, "rect": [133, 202, 113, 14]},
+        "IDS_PREVIEW2": {"text": "", "translated": true},
+        "IDS_PREVIEW1": {"text": "", "translated": true},
+        "IDC_STATIC_4": {"text": "Previsualización", "translated": true}
+      }
+    },
+    "IDD_ADVANCEDOPTIONS": {
+      "caption": "Opciones avanzadas",
+      "translated": true,
+      "size": [227, 286],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ignorar", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [35, 10, 188, 1]},
+        "IDC_IGNOREALLSPACE": {"text": "&Espacio en blanco", "translated": true, "rect": [11, 16, 73, 12]},
+        "IDC_IGNORESPACECHANGE": {"text": "C&ambios en la cantidad de espacio en blanco", "translated": true, "rect": [11, 28, 164, 12]},
+        "IDC_IGNORECASE": {"text": "&Mayúsculas/minúsculas", "translated": true, "rect": [11, 40, 91, 12]},
+        "IDC_STATIC_3": {"text": "Tipo de ficheros", "translated": true, "rect": [5, 60, 56, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [63, 64, 160, 1]},
+        "IDR_AUTO": {"text": "Aut&odetectar", "translated": true, "rect": [11, 70, 57, 12]},
+        "IDR_ALWAYSBINARY": {"text": "&Binario", "translated": true, "rect": [11, 82, 36, 12]},
+        "IDR_ALWAYSTEXT": {"text": "&Texto", "translated": true, "rect": [11, 94, 32, 12]},
+        "IDC_STATIC_15": {"text": "Codificación de los ficheros de texto:", "translated": true, "rect": [11, 111, 125, 8]},
+        "IDC_STATIC_5": {"text": "Primer fichero:", "translated": true, "rect": [11, 126, 52, 8]},
+        "IDC_STATIC_6": {"text": "2º fichero:", "translated": true, "rect": [11, 143, 38, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [64, 124, 139, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [64, 141, 139, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true, "rect": [206, 124, 14, 12]},
+        "IDB_RIGHTENC": {"text": "", "translated": true, "rect": [206, 141, 14, 12]},
+        "IDC_STATIC_7": {"text": "Finales de línea", "translated": true, "rect": [5, 163, 54, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [61, 167, 162, 1]},
+        "IDC_STATIC_9": {"text": "&Primer fichero:", "translated": true, "rect": [11, 175, 52, 8]},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [64, 173, 34, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [103, 173, 23, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [142, 173, 21, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [181, 173, 30, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [64, 185, 34, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [103, 185, 23, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [142, 185, 21, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [181, 185, 30, 12]},
+        "IDC_STATIC_10": {"text": "2º fichero:", "translated": true, "rect": [11, 187, 38, 8]},
+        "IDC_STATIC_11": {"text": "Opciones Unicode", "translated": true, "rect": [5, 205, 62, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [69, 209, 154, 1]},
+        "IDC_NORMALIZATION_FORM": {
+          "text": "Combinar signos &diacríticos para caracteres preelaborados",
+          "translated": true,
+          "rect": [11, 215, 207, 12]
+        },
+        "IDC_STATIC_13": {"text": "", "translated": true, "rect": [4, 237, 219, 1]},
+        "IDC_USEINFUTURE": {"text": "&Usar estos ajustes en comparaciones futuras", "translated": true, "rect": [11, 242, 162, 12]},
+        "IDC_STATIC_14": {"text": "", "translated": true, "rect": [4, 257, 219, 1]},
+        "IDOK": {"text": "Aceptar", "translated": true, "rect": [58, 266, 50, 14]},
+        "IDCANCEL": {"text": "Cancelar", "translated": true, "rect": [114, 266, 50, 14]},
+        "IDHELP": {"text": "Ayuda", "translated": true, "rect": [170, 266, 50, 14]}
+      }
+    },
+    "IDD_CFGGENERAL": {
+      "caption": "General",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Selección de ficheros", "translated": true, "rect": [6, 7, 73, 8]},
+        "IDC_STATIC_2": {"text": "", "translated": true, "rect": [81, 11, 167, 1]},
+        "IDC_CONFIRM": {
+          "text": "Confirmar &selección de ficheros antes de lanzar el Comparador",
+          "translated": true,
+          "rect": [12, 17, 222, 12]
+        },
+        "IDC_STATIC_3": {"text": "Opciones de visualización de ficheros", "translated": true, "rect": [6, 36, 126, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [134, 40, 114, 1]},
+        "IDC_STATIC_5": {
+          "text": "&Nº de líneas de contexto visibles si sólo se ven las diferencias:",
+          "translated": true,
+          "rect": [12, 48, 209, 8]
+        },
+        "IDE_CONTEXT": {"text": "", "translated": true, "rect": [222, 46, 16, 12]},
+        "IDC_STATIC_6": {"text": "&Tamaño de tabulador:", "translated": true, "rect": [12, 62, 78, 8]},
+        "IDE_TABSIZE": {"text": "", "translated": true, "rect": [91, 60, 16, 12]},
+        "IDC_STATIC_7": {"text": "C&aracter en blanco:", "translated": true, "rect": [12, 76, 77, 8]},
+        "IDC_WHITESPACE": {"text": "", "translated": true, "rect": [91, 74, 55, 98]},
+        "IDC_DETAILDIFFS": {"text": "Ver &diferencias detalladas por defecto", "translated": true, "rect": [12, 91, 139, 12]},
+        "IDC_VIEW_HORIZONTAL": {"text": "Dividir &horizontalmente la vista", "translated": true, "rect": [12, 103, 116, 12]},
+        "IDC_STATIC_8": {"text": "Fuente de vista de ficheros", "translated": true, "rect": [6, 121, 93, 8]},
+        "IDC_STATIC_9": {"text": "", "translated": true, "rect": [101, 125, 147, 1]},
+        "IDB_FONT": {"text": "&Fuente", "translated": true},
+        "IDE_FONT": {"text": "", "translated": true},
+        "IDC_STATIC_10": {"text": "Otros", "translated": true},
+        "IDC_STATIC_11": {"text": "", "translated": true},
+        "IDC_LOADONSTART": {"text": "&Cargar plugin al iniciar Sally", "translated": true, "rect": [12, 166, 150, 12]}
+      }
+    },
+    "IDD_CFGDEFOPTIONS": {
+      "caption": "Opciones de comparación por omisión",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ignorar", "translated": true},
+        "IDC_STATIC_2": {"text": "", "translated": true},
+        "IDC_IGNOREALLSPACE": {"text": "Todo el &espacio en blanco", "translated": true, "rect": [13, 17, 100, 12]},
+        "IDC_IGNORESPACECHANGE": {"text": "&Cambios en la cantidad de espacio en blanco", "translated": true, "rect": [13, 29, 164, 12]},
+        "IDC_IGNORECASE": {"text": "&Mayúsculas/minúsculas", "translated": true, "rect": [13, 41, 91, 12]},
+        "IDC_STATIC_3": {"text": "Tipos de fichero", "translated": true, "rect": [6, 59, 56, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": true, "rect": [64, 63, 184, 1]},
+        "IDR_AUTO": {"text": "&Autodetectar", "translated": true, "rect": [13, 69, 57, 12]},
+        "IDR_ALWAYSBINARY": {"text": "&Binario", "translated": true, "rect": [13, 81, 36, 12]},
+        "IDR_ALWAYSTEXT": {"text": "&Texto", "translated": true, "rect": [13, 93, 32, 12]},
+        "IDC_STATIC_13": {"text": "Codificación de los tipos de fichero:", "translated": true, "rect": [13, 110, 121, 8]},
+        "IDC_STATIC_5": {"text": "Primer fichero:", "translated": true, "rect": [13, 125, 52, 8]},
+        "IDC_STATIC_6": {"text": "2º fichero:", "translated": true, "rect": [13, 142, 38, 8]},
+        "IDE_LEFTENC": {"text": "", "translated": true, "rect": [66, 123, 159, 12]},
+        "IDE_RIGHTENC": {"text": "", "translated": true, "rect": [66, 140, 159, 12]},
+        "IDB_LEFTENC": {"text": "", "translated": true},
+        "IDB_RIGHTENC": {"text": "", "translated": true},
+        "IDC_STATIC_7": {"text": "Finales de línea", "translated": true, "rect": [6, 158, 54, 8]},
+        "IDC_STATIC_8": {"text": "", "translated": true, "rect": [62, 162, 186, 1]},
+        "IDC_STATIC_9": {"text": "Primer fichero:", "translated": true, "rect": [13, 170, 52, 8]},
+        "IDC_CRLF1": {"text": "CR/LF", "translated": true, "rect": [66, 168, 34, 12]},
+        "IDC_CR1": {"text": "CR", "translated": true, "rect": [106, 168, 23, 12]},
+        "IDC_LF1": {"text": "LF", "translated": true, "rect": [146, 168, 21, 12]},
+        "IDC_NULL1": {"text": "NULL", "translated": true, "rect": [186, 168, 30, 12]},
+        "IDC_CRLF2": {"text": "CR/LF", "translated": true, "rect": [66, 180, 34, 12]},
+        "IDC_CR2": {"text": "CR", "translated": true, "rect": [106, 180, 23, 12]},
+        "IDC_LF2": {"text": "LF", "translated": true, "rect": [146, 180, 21, 12]},
+        "IDC_NULL2": {"text": "NULL", "translated": true, "rect": [186, 180, 30, 12]},
+        "IDC_STATIC_10": {"text": "2º fichero:", "translated": true, "rect": [13, 182, 38, 8]},
+        "IDC_STATIC_11": {"text": "Opciones Unicode", "translated": true, "rect": [6, 197, 62, 8]},
+        "IDC_STATIC_12": {"text": "", "translated": true, "rect": [70, 201, 178, 1]},
+        "IDC_NORMALIZATION_FORM": {
+          "text": "Combinar signos &diacríticos para caracteres preelaborados",
+          "translated": true,
+          "rect": [13, 207, 207, 12]
+        }
+      }
+    }
+  },
+  "menus": {
+    "IDM_MENU": {
+      "items": [
+        {
+          "text": "&Fichero",
+          "translated": true,
+          "items": [
+            {"name": "CM_COMPARE", "text": "Comparar...\tCtrl+O", "translated": true},
+            {"name": "CM_RECOMPARE", "text": "Recomparar\tCtrl+R", "translated": true},
+            {"separator": true},
+            {"name": "CM_EXIT", "text": "&Salir\tAlt+F4", "translated": true}
+          ]
+        },
+        {
+          "text": "&Editar",
+          "translated": true,
+          "items": [
+            {"name": "CM_COPY", "text": "Copiar\tCtrl+C", "translated": true}
+          ]
+        },
+        {
+          "text": "&Ver",
+          "translated": true,
+          "items": [
+            {"name": "CM_SHOWWHITESPACE", "text": "Ver &espacio en blanco\tCtrl+W", "translated": true},
+            {"name": "CM_WORDWRAP", "text": "A&juste de línea", "translated": true},
+            {"name": "CM_ONLYDIFFERENCES", "text": "Sólo ver &diferencias\tCtrl+D", "translated": true},
+            {"name": "CM_DETAILDIFF", "text": "D&iferencias detalladas\tF4", "translated": true},
+            {"separator": true},
+            {"name": "CM_FIRSTDIFF", "text": "&Primera diferencia\tAlt+Inicio", "translated": true},
+            {"name": "CM_PREVDIFF", "text": "Diferencia &anterior\tAlt+Flecha arriba", "translated": true},
+            {"name": "CM_NEXTDIFF", "text": "Diferencia &siguiente\tAlt+Flecha abajo", "translated": true},
+            {"name": "CM_LASTDIFF", "text": "&Ultima diferencia\tAlt+Fin", "translated": true},
+            {"separator": true},
+            {"name": "CM_SHOWCARET", "text": "Mostrar cursor de texto (&V)\tF2", "translated": true},
+            {"separator": true},
+            {"name": "CM_MAXLEFTVIEW", "text": "Maximizar vista &fichero izquierdo\tCtrl+,", "translated": true},
+            {"name": "CM_MAXRIGHTVIEW", "text": "Maximizar vista fichero de&recho\tCtrl+.", "translated": true},
+            {"name": "CM_SAMESIZEVIEW", "text": "&Tamaños iguales de vistas de fichero\tCtrl+E", "translated": true},
+            {"name": "CM_MAXIMIZE", "text": "&Conmutar pantalla completa\tF11", "translated": true},
+            {"name": "CM_VIEW_HORIZONTAL", "text": "Vista &horizontal\tCtrl+H", "translated": true}
+          ]
+        },
+        {
+          "text": "&Opciones",
+          "translated": true,
+          "items": [
+            {"name": "CM_AUTOCOPY", "text": "&Autocopiado de selección al portapapeles", "translated": true},
+            {"separator": true},
+            {"name": "CM_OPTIONS", "text": "&Configuración...", "translated": true}
+          ]
+        },
+        {
+          "text": "&Ayuda",
+          "translated": true,
+          "items": [
+            {"name": "CM_HELP", "text": "&Contenido\tF1", "translated": true},
+            {"name": "CM_HELPKEYBOARD", "text": "Atajos de &teclado", "translated": true},
+            {"separator": true},
+            {"name": "CM_ABOUT", "text": "&Acerca de", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_SELECTALL", "text": "Seleccionar &todo", "translated": true},
+            {"name": "CM_COPY", "text": "&Copiar", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_1COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Color personalizado...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Color automático", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_2COLOR_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMTEXT", "text": "Color de texto personalizado...", "translated": true},
+            {"name": "CM_AUTOTEXT", "text": "Color de texto automático", "translated": true},
+            {"separator": true},
+            {"name": "CM_CUSTOMBACKGROUND", "text": "Color de fondo personalizado...", "translated": true},
+            {"name": "CM_AUTOBACKGROUND", "text": "Color de fondo automático", "translated": true}
+          ]
+        }
+      ]
+    },
+    "IDM_CTX_FONT_MENU": {
+      "items": [
+        {
+          "items": [
+            {"name": "CM_CUSTOMFONT", "text": "Fuente personalizada...", "translated": true},
+            {"name": "CM_AUTOFONT", "text": "Fuente automática", "translated": true}
+          ]
+        }
+      ]
+    }
+  }
+}

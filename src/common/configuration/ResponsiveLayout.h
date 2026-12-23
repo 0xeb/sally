@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <algorithm>
@@ -19,8 +20,6 @@ namespace sally::configuration
         LayoutRect Bounds;
     };
 
-    // Plans use immutable, font-scaled resource geometry. Never use the last
-    // resized rectangle as the input to the next resize.
     inline LayoutRect AnchorControl(LayoutRect original, int extraWidth, int extraHeight,
                                     bool stretch, bool right, bool grow, bool below)
     {
@@ -31,8 +30,6 @@ namespace sally::configuration
         return original;
     }
 
-    // A small UI-free row planner. The adapter supplies translated-caption
-    // measurements using the current font.
     class PageRows
     {
         std::function<int(int, int)> Measure;
@@ -111,9 +108,6 @@ namespace sally::configuration
         }
         void List(int label, int list, int height, int headerHeight = 0)
         {
-            // CEditListBox's toolbar is a CHILD of the header. Its rectangle
-            // itself must be tall enough; blank space below cannot prevent
-            // child clipping.
             const int captionHeight = (std::max)(Button, headerHeight);
             Place(label, Gap, Y, Width - 2 * Gap, captionHeight);
             Y += captionHeight;
@@ -135,4 +129,4 @@ namespace sally::configuration
                 }
         }
     };
-} // namespace sally::configuration
+}

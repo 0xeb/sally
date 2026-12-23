@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include <cstddef>
@@ -23,15 +24,12 @@ namespace sally::fat
         NoMemory
     };
 
-    // Read receives an offset relative to the first FAT and an exact byte count.
-    // Append publishes only validated data-cluster numbers. The caller discards
-    // partial output on failure; corrupt chains must never be extracted as files.
     template <class Read, class Append>
     ChainResult ReadChain(Type type, uint32_t clusterCount, uint64_t tableBytes,
                           uint32_t first, Read&& read, Append&& append)
     {
         if (first == 0)
-            return ChainResult::Complete; // empty file
+            return ChainResult::Complete;
         uint32_t mask, reserved;
         switch (type)
         {
@@ -78,7 +76,6 @@ namespace sally::fat
                     return ChainResult::NoMemory;
                 if (next >= reserved + 8)
                     return ChainResult::Complete;
-                // Free, reserved and bad clusters are corruption, not successful EOF.
                 if (next < 2 || next >= reserved)
                     return ChainResult::Corrupt;
                 current = next;
@@ -89,4 +86,4 @@ namespace sally::fat
             return ChainResult::NoMemory;
         }
     }
-} // namespace sally::fat
+}

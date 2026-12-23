@@ -21,7 +21,7 @@ std::uint64_t Number(int value) { return static_cast<std::uint32_t>(value); }
 bool CViewerWindow::InitializeActions()
 {
     if (!sally::plugin_actions::GetConnection())
-        return true; // hosts without the optional bridge retain their accelerator table
+        return true;
     ObserveActions();
     const auto context = Renderer.EnumFilesSourceUID < 0 ? L"viewer.standalone" : L"viewer.source";
     const bool ready = NamedActions.Initialize(sally::plugin_actions::GetConnection(), HWindow, context,
@@ -129,7 +129,7 @@ bool CViewerWindow::RouteActionCommand(unsigned command)
         return false;
     if (NamedForwardPending && NamedForwardCommand == command)
     {
-        NamedForwardPending = false; // consume only our one synchronous adapter delivery
+        NamedForwardPending = false;
         return false;
     }
     if (NamedExecuting || NamedPopupActive || NamedMenuActive)
@@ -139,7 +139,7 @@ bool CViewerWindow::RouteActionCommand(unsigned command)
     const auto action = ActionForCommand(command);
     const auto encoding = EncodingMenu ? EncodingMenu->ByCommand(command) : nullptr;
     if (!action && !encoding)
-        return command > CM_CODING_FIRST && command <= CM_CODING_LAST; // never reuse a disappeared menu slot
+        return command > CM_CODING_FIRST && command <= CM_CODING_LAST;
     SallyActionOriginV1 origin{};
     if (NamedMenuPending)
     {
@@ -242,7 +242,7 @@ void CViewerWindow::RefreshActionLabels(CGUIMenuPopupAbstract* popup) noexcept
             popup->SetItemInfo(index, TRUE, &item);
         }
     }
-    catch (...) {} // presentation retries on the next popup/binding generation
+    catch (...) {}
 }
 
 void CViewerWindow::TrackActionContextMenu(const POINT& point)

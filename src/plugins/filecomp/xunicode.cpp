@@ -29,8 +29,16 @@ bool DecodeFileCompLegacyText(const char* bytes, size_t byteCount,
 static wchar_t ProjectFileCompLegacyByteCell(char byte) noexcept
 {
     std::wstring display;
-    if (!DecodeFileCompLegacyText(&byte, 1, display) || display.size() != 1)
+    if (!DecodeFileCompLegacyText(&byte, 1, display) || display.size() != 1 || display.front() == L'\uFFFD')
+    {
+#ifndef _WIN32
+        // the program's code page is UTF-8 here, where a byte of its own above 127 is no character: the byte's
+        // Latin-1 character (the White space choices, 128-255: the middle dot 183 as on Windows)
+        if (static_cast<unsigned char>(byte) >= 0x80)
+            return static_cast<wchar_t>(static_cast<unsigned char>(byte));
+#endif
         return L'\uFFFD';
+    }
     return display.front();
 }
 
@@ -45,7 +53,8 @@ void InitXUnicode()
     _ASSERT(TCharSpecific<char>::CType == ::CType);
     _ASSERT(TCharSpecific<char>::LowerCase == ::LowerCase);
 
-    _ASSERT(sizeof(wchar_t) == 2);
+    // The wchar_t tables are indexed by UTF-16 code units (textio.cpp keeps text in units
+    // on every platform), so 256 * 256 entries cover every value.
 
     for (int byteValue = 0; byteValue < 256; ++byteValue)
     {
@@ -66,11 +75,11 @@ void InitXUnicode()
         else
         {
             charTable[i] = wchar_t(i);
-            TCharSpecific<wchar_t>::LowerCase[i] = (wchar_t)(UINT_PTR)CharLowerW((LPWSTR)i);
+            TCharSpecific<wchar_t>::LowerCase[i] = (wchar_t)(UINT_PTR)SalCharLower((LPWSTR)i);
         }
     }
 
-    if (!GetStringTypeW(CT_CTYPE1, charTable, 256 * 256, TCharSpecific<wchar_t>::CType))
+    if (!SalGetStringType(CT_CTYPE1, charTable, 256 * 256, TCharSpecific<wchar_t>::CType))
     {
         TRACE_E("GetStringTypeW failed. Last Error = " << GetLastError());
     }

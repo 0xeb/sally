@@ -13,8 +13,6 @@
 
 namespace
 {
-// Every past Sally/Salamander build registered its shell extension under one CLSID in this
-// family, so the sweep has to probe the whole printable-ASCII range of the low byte.
 const unsigned kClsidLowFirst = 0x30;
 const unsigned kClsidLowLast = 0x7f;
 
@@ -34,21 +32,19 @@ const wchar_t* BaseName(const wchar_t* path)
             base = p + 1;
     return base;
 }
-} // namespace
+}
 
 bool IsStaleSalextRegistration(const wchar_t* currentSalextPath, const wchar_t* registeredPath)
 {
     if (registeredPath == nullptr || registeredPath[0] == L'\0')
         return false;
 
-    // Only ever act on our own shell-extension DLL by exact basename — never a arbitrary CLSID.
     const wchar_t* base = BaseName(registeredPath);
     if (_wcsicmp(base, L"salextx64.dll") != 0 &&
         _wcsicmp(base, L"salextx86.dll") != 0 &&
         _wcsicmp(base, L"salextARM64.dll") != 0)
         return false;
 
-    // The current install's own registration is not stale.
     if (currentSalextPath != nullptr && _wcsicmp(currentSalextPath, registeredPath) == 0)
         return false;
 
@@ -69,7 +65,6 @@ SalextCleanupStats ReclaimStaleSalextRegistrations(const wchar_t* currentSalextP
         if (!registry->OpenKeyRead(HKEY_CLASSES_ROOT, ClsidKey(low, true).c_str(), key).success)
             continue;
 
-        // The DLL path is the key's default value.
         std::wstring registeredPath;
         RegistryResult read = registry->GetString(key, nullptr, registeredPath);
         registry->CloseKey(key);
@@ -79,12 +74,8 @@ SalextCleanupStats ReclaimStaleSalextRegistrations(const wchar_t* currentSalextP
         if (!IsStaleSalextRegistration(currentSalextPath, registeredPath.c_str()))
             continue;
         if (!fileSystem->FileExists(registeredPath.c_str()))
-            continue; // old DLL already gone
+            continue;
 
-        // The old DLL itself is left alone: it belongs to that other Sally folder, Explorer may
-        // still hold it, and scheduling a delete at reboot would mean writing to the machine's
-        // registry. Without its registration nothing loads it again, so the folder can be
-        // deleted once Explorer lets go.
         stats.stale++;
 
         if (registry->DeleteKeyRecursive(HKEY_CLASSES_ROOT, ClsidKey(low, false).c_str()).success)

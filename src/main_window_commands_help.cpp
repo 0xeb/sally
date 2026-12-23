@@ -4,7 +4,11 @@
 // CommentsTranslationProject: TRANSLATED
 
 #include "precomp.h"
+#include "common/ui/SplitLayout.h"
+#include "common/ui/DriveBarSpec.h"
+#include "common/lang/LanguageCatalog.h"
 #include "common/PathNameComparison.h"
+#include "common/ManualBugReport.h"
 #include "common/commands/UserMenuComparison.h"
 #include "panel_item_commands.h"
 #include "command_actions_native.h"
@@ -14,6 +18,7 @@
 #include "supporter/Win32SupporterUi.h"
 
 #include "common/IShell.h"
+#include "common/PlatformCapabilities.h"
 #include "common/ShellUndoPolicy.h"
 #include "common/NonClientPaint.h"
 #include "menu_item_text.h"
@@ -68,6 +73,10 @@ extern "C"
 #include "find.h"
 #include "viewer.h"
 #include "common/widepath.h"
+#include "common/ui/AccessibleWin32.h"
+#include "common/ui/ViewModeMenu.h"
+#include "common/ui/DetailedColumnWidths.h"
+
 #include "update_check.h"
 #include "common/StartupActions.h"
 
@@ -100,10 +109,10 @@ int GlobalSaveWaitWindowProgress = 0;     // current progress value of the globa
 #define APPCOMMAND_PASTE                  38
 */
 
-const int SPLIT_LINE_WIDTH = 3; // width of the split line in points
+const int SPLIT_LINE_WIDTH = SplitLineWidth; // common/ui/SplitLayout.h (shared with the Qt frontend)
 // if the middle toolbar is visible, the composition will be SPLIT_LINE_WIDTH + toolbar + SPLIT_LINE_WIDTH
 
-const int MIN_WIN_WIDTH = 2; // minimal panel width
+const int MIN_WIN_WIDTH = MinPanelWidth; // minimal panel width
 
 static IRegistry* GetMainWindow3Registry()
 {
@@ -182,18 +191,16 @@ void CMainWindow::ExecuteUndo(HWND target)
             while (PeekMessageW(&typed, NULL, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE))
                 ;
             const std::wstring undoText = LoadStrW(IDS_MENU_EDIT_UNDO);
-            const std::wstring title = sally::undo::PlainMenuText(undoText);
-            if (!state.available)
-            {
-                gPrompter->ShowInfo(HWindow, title.c_str(), LoadStrW(IDS_UNDO_NOTHING));
-                return false;
-            }
-            const std::wstring question = sally::undo::UndoConfirmation(LoadStrW(IDS_UNDO_CONFIRM), state.caption, undoText);
-            if (gPrompter->AskYesNo(HWindow, title.c_str(), question.c_str()).type != PromptResult::kYes)
-                return false;
-            // The dialog was modal for the main window only: an operation may have started meanwhile.
-            undone = IsWindow(HWindow) && OperationsQueue.GetNumOfOperations() == 0 &&
-                     ProgressDlgArray.RemoveFinishedDlgs() == 0;
+            const std::wstring nothing = LoadStrW(IDS_UNDO_NOTHING);
+            undone = sally::undo::DecideFileUndo(state.available, state.caption, undoText, nothing, LoadStrW(IDS_UNDO_CONFIRM),
+                [&](bool question, const std::wstring& title, const std::wstring& message) {
+                    if (question)
+                        return gPrompter->AskYesNo(HWindow, title.c_str(), message.c_str()).type == PromptResult::kYes;
+                    gPrompter->ShowInfo(HWindow, title.c_str(), message.c_str());
+                    return false;
+                },
+                [&] { return IsWindow(HWindow) && OperationsQueue.GetNumOfOperations() == 0 &&
+                             ProgressDlgArray.RemoveFinishedDlgs() == 0; });
             return undone;
         });
     SetCursor(oldCursor);
@@ -546,11 +553,7 @@ BOOL OpenHtmlHelp(const wchar_t* helpFileName, HWND parent, CHtmlHelpCommand com
     }
 
     const std::wstring url = BuildWebHelpUrl(Sally::Urls::Website, manual, request, page);
-    ShellExecInfo launch;
-    launch.hwnd = parent;
-    launch.verb = L"open";
-    launch.file = url.c_str();
-    if (gShell->Execute(launch).success)
+    if (SalShellExecute(parent, L"open", url.c_str()).success)
         return TRUE;
     if (!quiet)
     {
@@ -664,8 +667,7 @@ BOOL MyShutdownBlockReasonCreate(HWND hWnd, LPCWSTR pwszReason)
     static FT_ShutdownBlockReasonCreate shutdownBlockReasonCreate = NULL;
     if (shutdownBlockReasonCreate == NULL && User32DLL != NULL && WindowsVistaAndLater)
     {
-        shutdownBlockReasonCreate = (FT_ShutdownBlockReasonCreate)GetProcAddress(User32DLL,
-                                                                                 "ShutdownBlockReasonCreate"); // Min: Vista
+        shutdownBlockReasonCreate = (FT_ShutdownBlockReasonCreate)gModuleLoader->GetSymbol(User32DLL, "ShutdownBlockReasonCreate"); // Min: Vista
     }
     if (shutdownBlockReasonCreate != NULL)
         return shutdownBlockReasonCreate(hWnd, pwszReason);
@@ -679,8 +681,7 @@ BOOL MyShutdownBlockReasonDestroy(HWND hWnd)
     static FT_ShutdownBlockReasonDestroy shutdownBlockReasonDestroy = NULL;
     if (shutdownBlockReasonDestroy == NULL && User32DLL != NULL && WindowsVistaAndLater)
     {
-        shutdownBlockReasonDestroy = (FT_ShutdownBlockReasonDestroy)GetProcAddress(User32DLL,
-                                                                                   "ShutdownBlockReasonDestroy"); // Min: Vista
+        shutdownBlockReasonDestroy = (FT_ShutdownBlockReasonDestroy)gModuleLoader->GetSymbol(User32DLL, "ShutdownBlockReasonDestroy"); // Min: Vista
     }
     if (shutdownBlockReasonDestroy != NULL)
         return shutdownBlockReasonDestroy(hWnd);
@@ -701,7 +702,7 @@ VOID CALLBACK SkipOneARTimerProc(HWND hwnd, UINT uMsg, UINT_PTR idEvent, DWORD d
 
 void CMainWindow::SafeHandleMenuNewMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult)
 {
-    __try
+    SAL_TRY
     {
         IContextMenu3* contextMenu3 = NULL;
         *plResult = 0;
@@ -714,7 +715,7 @@ void CMainWindow::SafeHandleMenuNewMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam,
         // the menu is destroyed directly from the menu it was attached to
         ContextMenuNew->GetMenu2()->HandleMenuMsg(uMsg, wParam, lParam); // this call occasionally crashes
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 11))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 11))
     {
         MenuNewExceptionHasOccured++;
         if (ContextMenuNew != NULL)
@@ -756,7 +757,7 @@ void CMainWindow::PostChangeOnPathNotificationW(const wchar_t* path, BOOL includ
 {
     CALL_STACK_MESSAGE3("CMainWindow::PostChangeOnPathNotificationW(%S, %d)", path, includingSubdirs);
 
-    HANDLES(EnterCriticalSection(&DispachChangeNotifCS));
+    DispachChangeNotifCS.Enter();
 
     CChangeNotifData data;
     data.PathW = DupWideChangeNotifPath(path);
@@ -769,12 +770,12 @@ void CMainWindow::PostChangeOnPathNotificationW(const wchar_t* path, BOOL includ
         ChangeNotifArray.ResetState();
     }
 
-    HANDLES(EnterCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Enter();
     int t1 = MyTimeCounter++;
-    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Leave();
     PostMessage(HWindow, WM_USER_DISPACHCHANGENOTIF, 0, t1);
 
-    HANDLES(LeaveCriticalSection(&DispachChangeNotifCS));
+    DispachChangeNotifCS.Leave();
 }
 
 void CMainWindowWindowProcAux(IContextMenu* menu2, CMINVOKECOMMANDINFO& ici)
@@ -782,20 +783,19 @@ void CMainWindowWindowProcAux(IContextMenu* menu2, CMINVOKECOMMANDINFO& ici)
     CALL_STACK_MESSAGE_NONE
 
     // temporarily lower the thread priority so a misbehaving shell extension does not hog the CPU
-    HANDLE hThread = GetCurrentThread(); // pseudo-handle, no need to release
-    int oldThreadPriority = GetThreadPriority(hThread);
-    SetThreadPriority(hThread, THREAD_PRIORITY_NORMAL);
+    int oldThreadPriority = SalGetCurrentThreadPriority();
+    SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
-    __try
+    SAL_TRY
     {
         menu2->InvokeCommand(&ici);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 12))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 12))
     {
         ICExceptionHasOccured++;
     }
 
-    SetThreadPriority(hThread, oldThreadPriority);
+    SalSetCurrentThreadPriority(oldThreadPriority);
 }
 
 void BroadcastConfigChanged()
@@ -853,7 +853,7 @@ void CMainWindow::FillViewModeMenu(CMenuPopup* popup, int firstIndex, int type)
         CViewTemplate* tmpl = &ViewTemplates.Items[i];
         if (!tmpl->Name.empty())
         {
-            const std::wstring label = FormatStrW(L"%s\tAlt+%d", tmpl->Name.c_str(), i < VIEW_TEMPLATES_COUNT - 1 ? i + 1 : 0);
+            const std::wstring label = ViewModeMenuLabel(tmpl->Name, i);
             mii.String = const_cast<wchar_t*>(label.c_str());
 
             mii.ID = fistCMID + i;
@@ -881,10 +881,10 @@ void CMainWindow::SetDoNotLoadAnyPlugins(BOOL doNotLoad)
         DoNotLoadAnyPlugins = FALSE;
         if (!CriticalShutdown)
         {
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
             int t2 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
 
             if (LeftPanel->GetViewMode() == vmThumbnails)
             {
@@ -944,10 +944,7 @@ int CMainWindow::GetSplitBarWidth()
 
 BOOL CMainWindow::IsPanelZoomed(BOOL leftPanel)
 {
-    if (leftPanel)
-        return SplitPosition >= 0.99;
-    else
-        return SplitPosition <= 0.01;
+    return IsSplitPanelZoomed(SplitPosition, leftPanel != FALSE);
 }
 
 void CMainWindow::ToggleSmartColumnMode(CFilesWindow* panel)
@@ -958,10 +955,11 @@ void CMainWindow::ToggleSmartColumnMode(CFilesWindow* panel)
             return;
         CColumn* column = &panel->Columns[0];
         BOOL leftPanel = (panel == LeftPanel);
-        BOOL smartMode = !(!column->FixedWidth &&
-                           (leftPanel && panel->ViewTemplate->LeftSmartMode ||
-                            !leftPanel && panel->ViewTemplate->RightSmartMode));
-        if (smartMode && column->FixedWidth)
+        // the rule the Qt frontend shares (common/ui/DetailedColumnWidths.h)
+        const SmartModeToggle toggle = SmartModeToggled(column->FixedWidth != 0, (leftPanel ? panel->ViewTemplate->LeftSmartMode
+                                                                                                 : panel->ViewTemplate->RightSmartMode) != FALSE);
+        BOOL smartMode = toggle.smartMode;
+        if (toggle.nameAutomatic)
         { // smart mode works only for elastic columns (must be changed in the view template)
             if (leftPanel)
                 panel->ViewTemplate->Columns[0].LeftFixedWidth = 0;
@@ -986,16 +984,15 @@ BOOL CMainWindow::GetSmartColumnMode(CFilesWindow* panel)
     if (panel->Columns.Count < 1)
         return FALSE;
     CColumn* column = &panel->Columns[0];
-    BOOL smartMode = (!column->FixedWidth &&
-                      (panel == LeftPanel && panel->ViewTemplate->LeftSmartMode ||
-                       panel == RightPanel && panel->ViewTemplate->RightSmartMode));
-    return smartMode;
+    const BOOL templateMode = panel == LeftPanel && panel->ViewTemplate->LeftSmartMode ||
+                              panel == RightPanel && panel->ViewTemplate->RightSmartMode;
+    return SmartModeChecked(column->FixedWidth != 0, templateMode != FALSE); // common/ui/DetailedColumnWidths.h
 }
 
 void CMainWindow::SafeHandleMenuChngDrvMsg2(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* plResult)
 {
     CALL_STACK_MESSAGE_NONE
-    __try
+    SAL_TRY
     {
         IContextMenu3* contextMenu3 = NULL;
         *plResult = 0;
@@ -1007,7 +1004,7 @@ void CMainWindow::SafeHandleMenuChngDrvMsg2(UINT uMsg, WPARAM wParam, LPARAM lPa
         }
         ContextMenuChngDrv->HandleMenuMsg(uMsg, wParam, lParam);
     }
-    __except (CCallStack::HandleException(GetExceptionInformation(), 3))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation(), 3))
     {
     }
 }
@@ -1148,7 +1145,7 @@ BOOL CMainWindow::OnAssociationsChangedNotification(BOOL showWaitWnd)
         FT_FileIconInit fileIconInit = NULL;
         // GetProcAddress's 2nd argument is always LPCSTR (exported symbol/ordinal names are
         // ANSI-only, no GetProcAddressW exists) - explicit MAKEINTRESOURCEA.
-        fileIconInit = (FT_FileIconInit)GetProcAddress(Shell32DLL, MAKEINTRESOURCEA(660)); // no header available
+        fileIconInit = (FT_FileIconInit)gModuleLoader->GetSymbol(Shell32DLL, MAKEINTRESOURCEA(660)); // no header available
 
         std::wstring size;
         BOOL deleteVal = FALSE;
@@ -1218,10 +1215,10 @@ BOOL CMainWindow::OnAssociationsChangedNotification(BOOL showWaitWnd)
     Associations.ReadAssociations(showWaitWnd);
     LeftPanel->CanDrawItems = lCanDrawItems;
     RightPanel->CanDrawItems = rCanDrawItems;
-    HANDLES(EnterCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Enter();
     int t1 = MyTimeCounter++;
     int t2 = MyTimeCounter++;
-    HANDLES(LeaveCriticalSection(&TimeCounterSection));
+    TimeCounterSection.Leave();
     SendMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
     SendMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t2);
 
@@ -1237,7 +1234,7 @@ void CMainWindow::RebuildDriveBarsIfNeeded(BOOL useDrivesMask, DWORD drivesMask,
         {
             DWORD netDrives; // bit array of network drives
             GetNetworkDrives(netDrives);
-            drivesMask = GetLogicalDrives() | netDrives;
+            drivesMask = gFileSystem->QueryLogicalDrives() | netDrives;
         }
 
         CDriveBar* copyDrivesListFrom = NULL;
@@ -1265,6 +1262,25 @@ void CMainWindow::RebuildDriveBarsIfNeeded(BOOL useDrivesMask, DWORD drivesMask,
     }
 }
 
+SalAccessibleNode CMainWindow::AccessibleSelf() const
+{
+    // the name is the window's own text (the title), from the standard object
+    return AccessibleSurface(SalAccessibleRole::Client, std::wstring(), SalAccessibleClientRect(HWindow));
+}
+
+int CMainWindow::AccessibleChildCount() const
+{
+    return PanelsHeight > 0 ? 1 : 0; // the split bar
+}
+
+SalAccessibleNode CMainWindow::AccessibleChild(int index) const
+{
+    (void)index;
+    const int width = const_cast<CMainWindow*>(this)->GetSplitBarWidth();
+    const SalAccessibleRect bar = {SplitPositionPix, TopRebarHeight, SplitPositionPix + width, TopRebarHeight + PanelsHeight};
+    return AccessibleSplitBar(LoadStrW(IDS_ACC_SPLITBAR), bar, SplitPosition);
+}
+
 void CMainWindow::OpenDriveMenu(CFilesWindow* panel, const RECT* menuOpener)
 {
     if (GetActivePanel() != panel)
@@ -1285,6 +1301,17 @@ LRESULT
 CMainWindow::WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SLOW_CALL_STACK_MESSAGE4("CMainWindow::WindowProc(0x%X, 0x%IX, 0x%IX)", uMsg, wParam, lParam);
+    // accessibility (common/ui/AccessibleWin32.h)
+    if (uMsg == WM_GETOBJECT)
+    {
+        LRESULT accessible;
+        if (SalAccessibleGetObject(HWindow, wParam, lParam, this, accessible))
+            return accessible;
+    }
+    else if (uMsg == WM_NCDESTROY)
+    {
+        SalAccessibleWindowGone(HWindow);
+    }
     const sally::commands::MainActionTargetScope targetScope(*this, uMsg);
     if (FolderTrees && uMsg == WM_DEVICECHANGE &&
         (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE))
@@ -1392,6 +1419,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             TRACE_E(LOW_MEMORY);
             return -1;
         }
+        // the first pane is the left one (common/PaneArrangement.h)
+        SetPaneWindow(GetPanes().First(), LeftPanel);
         if (!LeftPanel->Create(CWINDOW_CLASSNAME2, L"",
                                WS_VISIBLE | WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
                                0, 0, 0, 0,
@@ -1411,6 +1440,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             TRACE_E(LOW_MEMORY);
             return -1;
         }
+        SetPaneWindow(GetPanes().Last(), RightPanel);
         if (!RightPanel->Create(CWINDOW_CLASSNAME2, L"",
                                 WS_VISIBLE | WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
                                 0, 0, 0, 0,
@@ -1486,10 +1516,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             return -1;
         }
         UMToolBar->GetPadding(&padding);
-        padding.IconLeft = 2;
-        padding.IconRight = 3;
-        padding.ButtonIconText = 2;
-        padding.TextRight = 4;
+        const ToolBarPaddingSpec userMenuPadding = UserMenuBarPadding(); // common/ui/ToolBarLayout.h
+        padding.IconLeft = userMenuPadding.iconLeft;
+        padding.IconRight = userMenuPadding.iconRight;
+        padding.ButtonIconText = userMenuPadding.buttonIconText;
+        padding.TextRight = userMenuPadding.textRight;
         UMToolBar->SetPadding(&padding);
 
         // Hot Path Bar
@@ -1500,10 +1531,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             return -1;
         }
         HPToolBar->GetPadding(&padding);
-        padding.IconLeft = 2;
-        padding.IconRight = 3;
-        padding.ButtonIconText = 2;
-        padding.TextRight = 4;
+        const ToolBarPaddingSpec hotPathsPadding = HotPathsBarPadding(); // common/ui/ToolBarLayout.h
+        padding.IconLeft = hotPathsPadding.iconLeft;
+        padding.IconRight = hotPathsPadding.iconRight;
+        padding.ButtonIconText = hotPathsPadding.buttonIconText;
+        padding.TextRight = hotPathsPadding.textRight;
         HPToolBar->SetPadding(&padding);
 
         // Drive Bar
@@ -1584,7 +1616,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (DarkMode_OnSettingChange(lParam))
         {
             DarkMode_SetThemeMode(Configuration.ThemeMode);
-            DarkMode_ApplyToThreadTopLevelWindows(GetCurrentThreadId());
+            DarkMode_ApplyToThreadTopLevelWindows(SalGetCurrentThreadId());
             ColorsChanged(TRUE, FALSE, TRUE);
             return 0;
         }
@@ -1766,9 +1798,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                         UINT type = MyGetDriveTypeW(panel->GetPathW());
                         if (type == DRIVE_CDROM || type == DRIVE_REMOVABLE)
                         {
-                            HANDLES(EnterCriticalSection(&TimeCounterSection)); // capture the time when a refresh is needed
+                            TimeCounterSection.Enter(); // capture the time when a refresh is needed
                             int t1 = MyTimeCounter++;
-                            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                            TimeCounterSection.Leave();
                             PostMessage(panel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
                         }
                         if (type == DRIVE_NO_ROOT_DIR) // device disappeared (the drive is invalid)
@@ -1939,6 +1971,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_OPENHOTPATHSDROP:
         {
             CMenuPopup menu;
+            menu.SetAccessibleName(LoadStrW(IDS_TBTT_HOTPATHSDROP)); // the button
             HotPaths.FillHotPathsMenu(&menu, CM_ACTIVEHOTPATH_MIN);
             menu.Track(0, r.left, r.bottom, HWindow, &r);
             break;
@@ -1948,6 +1981,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             UserMenuIconBkgndReader.BeginUserMenuIconsInUse();
             CMenuPopup menu;
+            menu.SetAccessibleName(LoadStrW(IDS_TBTT_USERMENU)); // the button
             FillUserMenu(&menu);
             // another lock/unlock cycle (BeginUserMenuIconsInUse + EndUserMenuIconsInUse)
             // will occur in WM_USER_ENTERMENULOOP + WM_USER_LEAVEMENULOOP, but
@@ -2050,6 +2084,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 UserMenuIconBkgndReader.BeginUserMenuIconsInUse();
                 iterator++;
                 CMenuPopup menu;
+                menu.SetAccessibleName(UserMenuItems->At(id - CM_USERMENU_MIN)->ItemName.c_str()); // the button
                 FillUserMenu2(&menu, &iterator, endIndex);
                 // another lock/unlock cycle (BeginUserMenuIconsInUse + EndUserMenuIconsInUse)
                 // will occur in WM_USER_ENTERMENULOOP + WM_USER_LEAVEMENULOOP,
@@ -2104,7 +2139,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (!SalamanderBusy)
         {
             SalamanderBusy = TRUE; // now BUSY
-            LastSalamanderIdleTime = GetTickCount();
+            LastSalamanderIdleTime = SalGetTickCount();
             BringWindowToTop(HWindow); // probably not important, but I saw it in a sample so I am adding it here too
             if (IsIconic(HWindow))
             {
@@ -2208,7 +2243,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (!SalamanderBusy)
         {
             SalamanderBusy = TRUE; // now BUSY
-            LastSalamanderIdleTime = GetTickCount();
+            LastSalamanderIdleTime = SalGetTickCount();
         }
 
         BeginStopRefresh(); // snooper takes a break
@@ -2295,7 +2330,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             if (oldThemeMode != Configuration.ThemeMode)
             {
                 DarkMode_SetThemeMode(Configuration.ThemeMode);
-                DarkMode_ApplyToThreadTopLevelWindows(GetCurrentThreadId());
+                DarkMode_ApplyToThreadTopLevelWindows(SalGetCurrentThreadId());
                 ColorsChanged(TRUE, FALSE, TRUE);
             }
 
@@ -2401,7 +2436,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     case WM_USER_FLASHWINDOW:
     {
         FlashWindow(HWindow, TRUE);
-        Sleep(100);
+        SalSleep(100);
         FlashWindow(HWindow, FALSE);
         return 0;
     }
@@ -2558,7 +2593,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         { // command from the New menu
             if (ContextMenuNew->MenuIsAssigned() && activePanel->CheckPath(TRUE) == ERROR_SUCCESS)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 {
                     CALL_STACK_MESSAGE1("CMainWindow::WindowProc::menu_new");
                     IContextMenu* menu2 = ContextMenuNew->GetMenu2();
@@ -2618,7 +2653,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (LOWORD(wParam) >= CM_PLUGINCMD_MIN && LOWORD(wParam) <= CM_PLUGINCMD_MAX)
         { // command from a plugin menu
             // lower the thread priority to "normal" (so operations don't burden the system)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             if (Plugins.ExecuteMenuItem(activePanel, HWindow, LOWORD(wParam)))
             {
@@ -2628,7 +2663,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             }
 
             // raise the thread priority again, the operation has finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
             // restoring the contents of non-automatic panels is up to plugins
 
@@ -2639,7 +2674,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         if (LOWORD(wParam) == CM_LAST_PLUGIN_CMD)
         { // Plugins/Last Command action
             // lower the thread priority to "normal" (so operations don't burden the system)
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
 
             if (Plugins.OnLastCommand(activePanel, HWindow))
             {
@@ -2649,7 +2684,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             }
 
             // raise the thread priority again, the operation has finished
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
 
             // restoring the contents of non-automatic panels is up to plugins
 
@@ -2661,7 +2696,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
 
                 const auto subject = activePanel->CaptureActionSubject(atCopy);
@@ -2847,13 +2882,13 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_WEBSITE:
         {
-            ShellExecuteW(HWindow, L"open", Sally::Urls::Website, NULL, NULL, SW_SHOWNORMAL);
+            SalShellExecute(HWindow, L"open", Sally::Urls::Website);
             return 0;
         }
 
         case CM_FORUM:
         {
-            ShellExecuteW(HWindow, L"open", Sally::Urls::Discussions, NULL, NULL, SW_SHOWNORMAL);
+            SalShellExecute(HWindow, L"open", Sally::Urls::Discussions);
             return 0;
         }
 
@@ -3019,27 +3054,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 gPrompter->ShowError(LoadStrW(IDS_ERRORTITLE), LoadStrW(IDS_BUGREPORT_FAILED));
                 return 0;
             }
-            SalPathAppendW(reportPath, L"Open Salamander");
-
-            // Directory creation goes through the interface, never Win32 directly, so this
-            // file stays out of the win32-isolation allowlist.
-            // reportPath is wchar_t[]; the AnsiToWide that stood here was
-            // converting an already-wide buffer.
-            if (gFileSystem != NULL && !gFileSystem->DirectoryExists(reportPath.c_str()))
-                gFileSystem->CreateDirectory(reportPath.c_str());
-
-            // Must end in .TXT: that is what salmon's existing scan of this directory looks
-            // for when it offers to compress and upload old reports.
-            SYSTEMTIME st;
-            GetLocalTime(&st);
-            wchar_t fileName[64];
-            _snwprintf_s(fileName, _TRUNCATE, L"Sally-report-%04d%02d%02d-%02d%02d%02d.TXT",
-                        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-            SalPathAppendW(reportPath, fileName);
+            reportPath = sally::diagnostics::ManualReportPath(PathFlavor::Windows, reportPath);
+            const auto directory = PathParent(PathFlavor::Windows, reportPath);
+            if (directory && gFileSystem && !gFileSystem->DirectoryExists(directory->c_str()))
+                gFileSystem->CreateDirectory(directory->c_str());
 
             // The crash-report payload is deliberately ANSI, but this path is UTF-16 from its
             // profile-directory source to the crash-safe file creation boundary.
-            if (CCallStack::CreateBugReportFile(NULL, GetCurrentThreadId(), -1, reportPath.c_str()))
+            if (CCallStack::CreateBugReportFile(NULL, SalGetCurrentThreadId(), -1, reportPath.c_str()))
             {
                 std::wstring message = FormatStrW(L"%s\n\n%s", LoadStrW(IDS_BUGREPORT_WRITTEN), reportPath.c_str());
                 gPrompter->ShowInfo(LoadStrW(IDS_INFOTITLE), message.c_str());
@@ -3053,28 +3075,28 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_CLIPCOPYFULLNAME:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CopyFocusedNameToClipboard(cfnmFull);
             return 0;
         }
 
         case CM_CLIPCOPYNAME:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CopyFocusedNameToClipboard(cfnmShort);
             return 0;
         }
 
         case CM_CLIPCOPYFULLPATH:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CopyCurrentPathToClipboard();
             return 0;
         }
 
         case CM_CLIPCOPYUNCNAME:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CopyFocusedNameToClipboard(cfnmUNC);
             return 0;
         }
@@ -3113,10 +3135,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     RightPanel->DirectoryLine->BuildHotTrackItems();
                 }
 
-                HANDLES(EnterCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Enter();
                 int t1 = MyTimeCounter++;
                 int t2 = MyTimeCounter++;
-                HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                TimeCounterSection.Leave();
                 SendMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
                 SendMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t2);
             }
@@ -3535,9 +3557,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 EndStopRefresh(FALSE); // safety catch to resume refreshing
             while (StopIconRepaint)
                 EndStopIconRepaint(FALSE); // safety catch to resume refreshing
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             SendMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
             RebuildDriveBarsIfNeeded(FALSE, 0, FALSE, 0); // maybe the user refreshed to update the drives list?
             return 0;
@@ -3552,9 +3574,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 EndStopRefresh(FALSE); // safety catch to resume refreshing
             while (StopIconRepaint)
                 EndStopIconRepaint(FALSE); // safety catch to resume refreshing
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             SendMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
             RebuildDriveBarsIfNeeded(FALSE, 0, FALSE, 0); // maybe the user refreshed to update the drives list?
             return 0;
@@ -3569,9 +3591,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 EndStopRefresh(FALSE); // safety catch to resume refreshing
             while (StopIconRepaint)
                 EndStopIconRepaint(FALSE); // safety catch to resume refreshing
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             SendMessage(activePanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
             RebuildDriveBarsIfNeeded(FALSE, 0, FALSE, 0); // maybe the user refreshed to update the drives list?
             return 0;
@@ -3623,7 +3645,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (!EnablerFilesOnDisk)
                 return 0;
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->StoreSelection(); // save selection for Restore Selection command
 
             // if no item is selected, select the focused one and store its name
@@ -3653,7 +3675,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (LOWORD(wParam) == CM_CHANGECASE && !EnablerFilesOnDisk)
                 return 0;
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->StoreSelection(); // save selection for Restore Selection command
 
             // if no item is selected, select the focused one and store its name
@@ -3751,7 +3773,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_CONTEXTMENU:
         { // panel type checks are done later in ShellAction
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->StoreSelection(); // save selection for Restore Selection command
             ShellAction(activePanel, saContextMenu, TRUE, FALSE);
             return 0;
@@ -3759,14 +3781,14 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_CALCDIRSIZES:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CalculateDirSizes();
             return 0;
         }
 
         case CM_RENAMEFILE:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->RenameFile();
             return 0;
         }
@@ -3775,7 +3797,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (EnablerChangeAttrs)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ChangeAttr();
             }
@@ -3786,7 +3808,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
 
                 // if no item is selected, choose the one under the focus and store its name
@@ -3804,7 +3826,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ChangeAttr(TRUE, TRUE);
             }
@@ -3815,7 +3837,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ChangeAttr(TRUE, FALSE);
             }
@@ -3826,7 +3848,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ChangeAttr(FALSE, FALSE, TRUE, TRUE);
             }
@@ -3837,7 +3859,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ChangeAttr(FALSE, FALSE, TRUE, FALSE);
             }
@@ -3848,7 +3870,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->Pack(GetNonActivePanel());
             }
@@ -3859,7 +3881,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->Unpack(GetNonActivePanel());
             }
@@ -3870,7 +3892,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (EnablerFileOrDirLinkOnDisk) // enabler for activePanel
             {
-                //            activePanel->UserWorkedOnThisPath = TRUE; // it's just navigation, don't mark the path dirty
+                //            activePanel->UserWorkedOnThisPath.Mark(); // it's just navigation, don't mark the path dirty
                 activePanel->FocusShortcutTarget(activePanel);
             }
             return 0;
@@ -3880,7 +3902,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (EnablerShowProperties)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 ShellAction(activePanel, saProperties, TRUE, FALSE);
             }
@@ -3889,21 +3911,21 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_OPEN:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CtrlPageDnOrEnter(VK_RETURN);
             return 0;
         }
 
         case CM_VIEW:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->ViewFile(NULL, FALSE, 0xFFFFFFFF, activePanel->Is(ptDisk) ? activePanel->EnumFileNamesSourceUID : -1, -1);
             return 0;
         }
 
         case CM_ALTVIEW:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->ViewFile(NULL, TRUE, 0xFFFFFFFF, activePanel->Is(ptDisk) ? activePanel->EnumFileNamesSourceUID : -1, -1);
             return 0;
         }
@@ -3911,7 +3933,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_VIEW_WITH:
         {
             POINT menuPos;
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->GetContextMenuPos(&menuPos);
             activePanel->ViewFileWith(NULL, HWindow, &menuPos, NULL,
                                       activePanel->Is(ptDisk) ? activePanel->EnumFileNamesSourceUID : -1, -1);
@@ -3922,7 +3944,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (EnablerFileOnDiskOrArchive)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 if (activePanel->Is(ptZIPArchive))
                 {
                     int index = activePanel->GetCaretIndex();
@@ -3942,7 +3964,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->EditNewFile();
             }
             return 0;
@@ -3950,7 +3972,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_EDIT_WITH:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             POINT menuPos;
             activePanel->GetContextMenuPos(&menuPos);
             if (activePanel->Is(ptDisk))
@@ -3976,7 +3998,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk)) // does Find relate to the current path? (archives and FS not yet)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
             }
 
             activePanel->FindFile();
@@ -3991,7 +4013,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_CREATEDIR:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->CreateDir(GetNonActivePanel());
             return 0;
         }
@@ -4179,7 +4201,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                                    LeftPanel, RightPanel);
             if (dlg.Execute() == IDOK)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 DWORD flags = 0;
                 if (enableByDateAndTime && Configuration.CompareByTime)
                     flags |= COMPARE_DIRECTORIES_BYTIME;
@@ -4505,7 +4527,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_FILELIST:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             activePanel->StoreSelection(); // save selection for Restore Selection command
             MakeFileList();
             return 0;
@@ -4542,10 +4564,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_SWAPPANELS:
         {
             ++ActionContextGeneration;
-            // swap panels
-            CFilesWindow* swap = LeftPanel;
-            LeftPanel = RightPanel;
-            RightPanel = swap;
+            // swap panels: they change sides and stay who they are, the active one included
+            // (PaneArrangement::Swapped)
+            SetPanes(GetPanes().Swapped());
+            LeftPanel = PaneWindow(GetPanes().First());
+            RightPanel = PaneWindow(GetPanes().Last());
             // swap toolbar records
             std::swap(Configuration.LeftToolBar, Configuration.RightToolBar);
             // set panel variables and load the toolbars
@@ -4671,7 +4694,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk) || activePanel->Is(ptZIPArchive))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ClipboardCopy();
             }
@@ -4682,7 +4705,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 activePanel->ClipboardCut();
             }
@@ -4691,7 +4714,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
         case CM_CLIPPASTE:
         {
-            activePanel->UserWorkedOnThisPath = TRUE;
+            activePanel->UserWorkedOnThisPath.Mark();
             if (!activePanel->Is(ptDisk) || !activePanel->ClipboardPaste()) // attempt to paste files to disk
             {
                 if (!activePanel->Is(ptZIPArchive) && !activePanel->Is(ptPluginFS) ||
@@ -4707,7 +4730,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (activePanel->Is(ptDisk))
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->ClipboardPasteLinks();
             }
             return 0;
@@ -4722,10 +4745,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_TOGGLEHIDDENFILES:
         {
             Configuration.NotHiddenSystemFiles = !Configuration.NotHiddenSystemFiles;
-            HANDLES(EnterCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Enter();
             int t1 = MyTimeCounter++;
             int t2 = MyTimeCounter++;
-            HANDLES(LeaveCriticalSection(&TimeCounterSection));
+            TimeCounterSection.Leave();
             SendMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
             SendMessage(RightPanel->HWindow, WM_USER_REFRESH_DIR, 0, t2);
 
@@ -4738,7 +4761,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         {
             if (EnablerPermissions)
             {
-                activePanel->UserWorkedOnThisPath = TRUE;
+                activePanel->UserWorkedOnThisPath.Mark();
                 activePanel->StoreSelection(); // save selection for Restore Selection command
                 ShellAction(activePanel, saPermissions, TRUE, FALSE);
             }
@@ -4749,31 +4772,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         case CM_LEFTZOOMPANEL:
         case CM_RIGHTZOOMPANEL:
         {
-            if (IsPanelZoomed(TRUE) || IsPanelZoomed(FALSE))
-            {
-                SplitPosition = BeforeZoomSplitPosition;
-                // better protect ourselves against a bad value in BeforeZoomSplitPosition
-                if (IsPanelZoomed(TRUE) || IsPanelZoomed(FALSE))
-                    SplitPosition = 0.5;
-            }
-            else
-            {
-                BeforeZoomSplitPosition = SplitPosition;
-                if (LOWORD(wParam) == CM_ACTIVEZOOMPANEL)
-                {
-                    if (activePanel == LeftPanel)
-                        SplitPosition = 1.0;
-                    else
-                        SplitPosition = 0.0;
-                }
-                else
-                {
-                    if (LOWORD(wParam) == CM_LEFTZOOMPANEL)
-                        SplitPosition = 1.0;
-                    else
-                        SplitPosition = 0.0;
-                }
-            }
+            // restore, or zoom the chosen panel (common/ui/SplitLayout.h)
+            const bool zoomLeft = LOWORD(wParam) == CM_ACTIVEZOOMPANEL ? activePanel == LeftPanel
+                                                                       : LOWORD(wParam) == CM_LEFTZOOMPANEL;
+            ToggleSplitZoom(SplitPosition, BeforeZoomSplitPosition, zoomLeft);
             LayoutWindows();
             FocusPanel(GetActivePanel());
             return 0;
@@ -4804,7 +4806,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 BOOL ok = TRUE;
                 while (1)
                 {
-                    HANDLES(EnterCriticalSection(&DispachChangeNotifCS));
+                    DispachChangeNotifCS.Enter();
                     if (ChangeNotifArray.Count > 0)
                     {
                         CChangeNotifData* item = &ChangeNotifArray[ChangeNotifArray.Count - 1];
@@ -4823,11 +4825,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                         ok = FALSE;
                     if (!ok) // store the time of the last refresh (still in the critical section)
                     {
-                        HANDLES(EnterCriticalSection(&TimeCounterSection));
+                        TimeCounterSection.Enter();
                         LastDispachChangeNotifTime = MyTimeCounter++;
-                        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+                        TimeCounterSection.Leave();
                     }
-                    HANDLES(LeaveCriticalSection(&DispachChangeNotifCS));
+                    DispachChangeNotifCS.Leave();
 
                     if (ok) // distribute a notification about the change on 'path' with 'includingSubdirs'
                     {
@@ -5468,29 +5470,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
             int splitWidth = MainWindow->GetSplitBarWidth();
 
-            // stopper at the center
-            double splitPosition = (double)(x - DragAnchorX) / (WindowWidth - splitWidth);
-
-            if (splitPosition >= 0.49 && splitPosition <= 0.51)
-            {
-                x = (WindowWidth - splitWidth) / 2 + DragAnchorX;
-                splitPosition = 0.5;
-            }
-
-            if (splitPosition < 0)
-                splitPosition = 0;
-            if (splitPosition > 1)
-                splitPosition = 1;
-
-            int leftWidth = x - DragAnchorX;
-            if (leftWidth < MIN_WIN_WIDTH + 1)
-                leftWidth = MIN_WIN_WIDTH + 1;
-            int rightWidth = WindowWidth - 2 - leftWidth - splitWidth;
-            if (rightWidth < MIN_WIN_WIDTH - 1)
-            {
-                rightWidth = MIN_WIN_WIDTH - 1;
-                leftWidth = WindowWidth - 2 - splitWidth - rightWidth;
-            }
+            // stopper at the center, drag bounds (common/ui/SplitLayout.h)
+            const SplitDrag drag = ComputeSplitDrag(x, DragAnchorX, WindowWidth, splitWidth);
+            const double splitPosition = drag.position;
+            const int leftWidth = drag.barX; // the bar's left edge
 
             TOOLINFO ti;
             ti.cbSize = sizeof(TOOLINFO);
@@ -5600,7 +5583,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 {
                     if (tii.ID == CM_LCHANGEDRIVE)
                     {
-                        LeftPanel->UserWorkedOnThisPath = TRUE;
+                        LeftPanel->UserWorkedOnThisPath.Mark();
                         ShellAction(LeftPanel, saContextMenu, FALSE);
                         return 1;
                     }
@@ -5628,7 +5611,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 {
                     if (tii.ID == CM_RCHANGEDRIVE)
                     {
-                        RightPanel->UserWorkedOnThisPath = TRUE;
+                        RightPanel->UserWorkedOnThisPath.Mark();
                         ShellAction(RightPanel, saContextMenu, FALSE);
                         return 1;
                     }
@@ -5714,26 +5697,18 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         WindowWidth = LOWORD(lParam);
         WindowHeight = HIWORD(lParam);
 
-        if (SplitPosition < 0)
-            SplitPosition = 0;
-        if (SplitPosition > 1)
-            SplitPosition = 1;
+        SplitPosition = ClampSplitPosition(SplitPosition);
 
         int splitWidth = GetSplitBarWidth();
         int middleToolbarWidth = 0;
         if (MiddleToolBar->HWindow != NULL)
             middleToolbarWidth = MiddleToolBar->GetNeededWidth();
 
-        int leftWidth = (int)((WindowWidth - splitWidth) * SplitPosition) - 1;
-        if (leftWidth < MIN_WIN_WIDTH)
-            leftWidth = MIN_WIN_WIDTH;
-        int rightWidth = WindowWidth - 2 - leftWidth - splitWidth;
-        if (rightWidth < MIN_WIN_WIDTH)
-        {
-            rightWidth = MIN_WIN_WIDTH;
-            leftWidth = WindowWidth - 2 - rightWidth - splitWidth;
-        }
-        SplitPositionPix = 1 + leftWidth;
+        // the panels and the split bar (common/ui/SplitLayout.h)
+        const SplitLayout split = ComputeSplitLayout(WindowWidth, SplitPosition, splitWidth);
+        const int leftWidth = split.leftWidth;
+        const int rightWidth = split.rightWidth;
+        SplitPositionPix = split.splitX;
 
         TopRebarHeight = 0;
         BottomToolBarHeight = 0;
@@ -5816,16 +5791,17 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             rbi.cbSize = sizeof(REBARBANDINFO);
             rbi.fMask = RBBIM_SIZE;
 
-            RECT r;
+            RECT left, right;
             // at Tomas Jelinek the second band strip could stick to the right side after maximizing the main window
             // and refused to move; this might solve the problem
-            GetClientRect(RightPanel->HWindow, &r);
-            rbi.cx = r.right;
+            GetClientRect(LeftPanel->HWindow, &left);
+            GetClientRect(RightPanel->HWindow, &right);
+            const DriveBarBandWidths widths = ComputeDriveBarBandWidths(left.right, right.right, MainWindow->GetSplitBarWidth());
+            rbi.cx = widths.second;
             int index = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_DRIVEBAR2, 0);
             SendMessage(HTopRebar, RB_SETBANDINFO, index, (LPARAM)&rbi);
 
-            GetClientRect(LeftPanel->HWindow, &r);
-            rbi.cx = r.right + MainWindow->GetSplitBarWidth() / 2 - 1;
+            rbi.cx = widths.first;
             index = (int)SendMessage(HTopRebar, RB_IDTOINDEX, BANDID_DRIVEBAR, 0);
             SendMessage(HTopRebar, RB_SETBANDINFO, index, (LPARAM)&rbi);
         }
@@ -5930,9 +5906,9 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             if (request.MainOrigin && (SalamanderBusy || !sally::commands::MainActions(*this).ValidateServiceOrigin(*request.MainOrigin))) return 0;
             CALL_STACK_MESSAGE4("CPluginInterfaceForMenuExt::ExecuteMenuItem(, , %d,) (%ls v. %ls)",
                                 request.Command, data->DLLName.c_str(), data->Version.c_str());
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_NORMAL);
             data->GetPluginInterfaceForMenuExt()->ExecuteMenuItem(NULL, HWindow, request.Command, 0);
-            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            SalSetCurrentThreadPriority(THREAD_PRIORITY_ABOVE_NORMAL);
         }
         else
             TRACE_E("Plugin must have PluginInterfaceForMenuExt when calling PostMenuExtCommand().");
@@ -5944,7 +5920,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         //      TRACE_I("WM_USER_SALSHEXT_TRYRELDATA: begin");
         if (SalShExtSharedMemView != NULL) // shared memory is available (we cannot handle cut/copy&paste errors)
         {
-            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+            SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
             BOOL needRelease = TRUE;
             if (!SalShExtSharedMemView->BlockPasteDataRelease)
             {
@@ -5952,15 +5928,15 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 {
                     BOOL isOnClipboard = FALSE;
                     if ((SalShExtSharedMemView->StateFlags & SALSHEXT_STATE_PASTE_ACTIVE) != 0 &&
-                        SalShExtSharedMemView->SalamanderMainWndPID == GetCurrentProcessId() &&
-                        SalShExtSharedMemView->SalamanderMainWndTID == GetCurrentThreadId() &&
+                        SalShExtSharedMemView->SalamanderMainWndPID == gProcess->GetCurrentProcessId() &&
+                        SalShExtSharedMemView->SalamanderMainWndTID == SalGetCurrentThreadId() &&
                         SalShExtSharedMemView->PastedDataID == SalShExtPastedData.GetDataID())
                     {
-                        ReleaseMutex(SalShExtSharedMemMutex);
+                        SalReleaseMutex(SalShExtSharedMemMutex);
                         needRelease = FALSE;
 
                         IDataObject* dataObj;
-                        if (OleGetClipboard(&dataObj) == S_OK && dataObj != NULL)
+                        if (gClipboard->GetDataObject(&dataObj).success && dataObj != NULL)
                         {
                             if (IsFakeDataObject(dataObj, NULL, NULL))
                             {
@@ -5973,7 +5949,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     if (!isOnClipboard)
                     {
                         if (needRelease)
-                            ReleaseMutex(SalShExtSharedMemMutex);
+                            SalReleaseMutex(SalShExtSharedMemMutex);
                         needRelease = FALSE;
 
                         //TRACE_I("WM_USER_SALSHEXT_TRYRELDATA: clearing paste-data!");
@@ -5985,7 +5961,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             }
             //        else TRACE_I("WM_USER_SALSHEXT_TRYRELDATA: release of paste-data is blocked");
             if (needRelease)
-                ReleaseMutex(SalShExtSharedMemMutex);
+                SalReleaseMutex(SalShExtSharedMemMutex);
         }
         //      TRACE_I("WM_USER_SALSHEXT_TRYRELDATA: end");
         return 0;
@@ -6000,7 +5976,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             std::wstring tgtPath;
             int operation = 0;
             DWORD dataID = -1;
-            WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+            SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
             if (SalShExtSharedMemView->PostMsgIndex == (int)wParam) // process only the "current" messages
             {
                 if (SalamanderBusy)
@@ -6009,16 +5985,16 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 {
                     SalamanderBusy = TRUE;
                     SalShExtPastedData.SetLock(TRUE);
-                    LastSalamanderIdleTime = GetTickCount();
+                    LastSalamanderIdleTime = SalGetTickCount();
                     SalShExtSharedMemView->SalBusyState = 1 /* Salamander is not busy and now is waiting for a paste operation */;
                     SalShExtSharedMemView->StateFlags &= ~SALSHEXT_STATE_PASTE_DONE;
 
                     int count = 0;
                     while (count++ < 50) // wait no longer than 5 seconds
                     {
-                        ReleaseMutex(SalShExtSharedMemMutex);
-                        Sleep(100); // give the copy hook 100 ms to respond
-                        WaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
+                        SalReleaseMutex(SalShExtSharedMemMutex);
+                        SalSleep(100); // give the copy hook 100 ms to respond
+                        SalWaitForSingleObject(SalShExtSharedMemMutex, INFINITE);
                         if ((SalShExtSharedMemView->StateFlags & SALSHEXT_STATE_PASTE_DONE) != 0)
                         {
                             //                TRACE_I("WM_USER_SALSHEXT_PASTE: copy hook returned: paste done!");
@@ -6034,18 +6010,18 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                     SalamanderBusy = FALSE;
                 }
             }
-            ReleaseMutex(SalShExtSharedMemMutex);
+            SalReleaseMutex(SalShExtSharedMemMutex);
 
             if (tmpPasteDone && operation == SALSHEXT_COPY && SalShExtPastedData.GetDataID() == dataID) // perform the Paste operation
             {
                 SalamanderBusy = TRUE;
-                LastSalamanderIdleTime = GetTickCount();
+                LastSalamanderIdleTime = SalGetTickCount();
                 //          TRACE_I("WM_USER_SALSHEXT_PASTE: calling SalShExtPastedData.DoPasteOperation");
                 ProgressDialogActivateDrop = LastWndFromPasteGetData;
                 SalShExtPastedData.DoPasteOperation(operation == SALSHEXT_COPY, tgtPath.c_str());
                 ProgressDialogActivateDrop = NULL; // clear global variable for next use of the progress dialog
                 LastWndFromPasteGetData = NULL;    // reset for the next Paste operation here
-                SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW, tgtPath.c_str(), NULL);
+                gShell->NotifyDirectoryChanged(tgtPath.c_str());
                 SalamanderBusy = FALSE;
             }
             SalShExtPastedData.SetLock(FALSE);
@@ -6062,10 +6038,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
     case WM_USER_REFRESH_SHARES:
     {
         Shares.Refresh();
-        HANDLES(EnterCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Enter();
         int t1 = MyTimeCounter++;
         int t2 = MyTimeCounter++;
-        HANDLES(LeaveCriticalSection(&TimeCounterSection));
+        TimeCounterSection.Leave();
         if (LeftPanel != NULL && LeftPanel->Is(ptDisk) && !LeftPanel->GetNetworkDrive())
         {
             PostMessage(LeftPanel->HWindow, WM_USER_REFRESH_DIR, 0, t1);
@@ -6408,7 +6384,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             {
                 WCHAR blockReason[MAX_STR_BLOCKREASON];
                 if (HLanguage != NULL &&
-                    LoadStringW(HLanguage, IDS_BLOCKSHUTDOWNDISKOPER, blockReason, _countof(blockReason)))
+                    LoadStringResourceTo(HLanguage, IDS_BLOCKSHUTDOWNDISKOPER, blockReason, _countof(blockReason)))
                 {
                     MyShutdownBlockReasonCreate(HWindow, blockReason);
                 }
@@ -6417,7 +6393,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 {
                     ProgressDlgArray.PostCancelToAllDlgs(); // dialogs and workers run in their own threads, they may exit
                     while (ProgressDlgArray.RemoveFinishedDlgs() > 0)
-                        Sleep(200); // wait until disk operations cancel
+                        SalSleep(200); // wait until disk operations cancel
                 }
 
                 MyShutdownBlockReasonDestroy(HWindow);
@@ -6439,7 +6415,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 ProgressDlgArray.PostCancelToAllDlgs(); // dialogs and workers run in their own threads; there is a chance that they might exit
 
             while (ProgressDlgArray.RemoveFinishedDlgs() > 0)
-                Sleep(200);
+                SalSleep(200);
             return 0; // let the software close
         }
 
@@ -6472,7 +6448,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         }
         CALL_STACK_MESSAGE1("WM_USER_CLOSE_MAINWND::1");
 
-        DWORD msgArrivalTime = GetTickCount(); // critical shutdown lasts 5s + 5s; if exceeded, we are killed, so we measure the time
+        DWORD msgArrivalTime = SalGetTickCount(); // critical shutdown lasts 5s + 5s; if exceeded, we are killed, so we measure the time
 
         if (uMsg == WM_QUERYENDSESSION)
         {
@@ -6530,7 +6506,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             if (!SalamanderBusy)
             {
                 SalamanderBusy = TRUE; // already BUSY, continue processing WM_USER_CLOSE_MAINWND
-                LastSalamanderIdleTime = GetTickCount();
+                LastSalamanderIdleTime = SalGetTickCount();
             }
             else
             {
@@ -6585,7 +6561,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             else // report it in a window and wait for everything to finish; WM_ENDSESSION cannot arrive here
             {
                 if (uMsg == WM_QUERYENDSESSION && HLanguage != NULL &&
-                    LoadStringW(HLanguage, IDS_BLOCKSHUTDOWNDISKOPER, blockReason, _countof(blockReason)))
+                    LoadStringResourceTo(HLanguage, IDS_BLOCKSHUTDOWNDISKOPER, blockReason, _countof(blockReason)))
                 {
                     MyShutdownBlockReasonCreate(HWindow, blockReason);
                 }
@@ -6612,8 +6588,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         { // always true: uMsg == WM_QUERYENDSESSION && (lParam & ENDSESSION_CRITICAL) != 0
             // wait up to five seconds from receiving WM_QUERYENDSESSION for disk operations to finish
             while (ProgressDlgArray.RemoveFinishedDlgs() > 0 &&
-                   GetTickCount() - msgArrivalTime <= QUERYENDSESSION_TIMEOUT - 200)
-                Sleep(200);
+                   SalGetTickCount() - msgArrivalTime <= QUERYENDSESSION_TIMEOUT - 200)
+                SalSleep(200);
             WaitInEndSession = TRUE;
             return TRUE; // continue to WM_ENDSESSION where we will either finish or be killed while waiting
         }
@@ -6638,7 +6614,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             if (showCloseFindWin)
             {
                 if (uMsg == WM_QUERYENDSESSION && HLanguage != NULL &&
-                    LoadStringW(HLanguage, IDS_BLOCKSHUTDOWNFINDFILES, blockReason, _countof(blockReason)))
+                    LoadStringResourceTo(HLanguage, IDS_BLOCKSHUTDOWNFINDFILES, blockReason, _countof(blockReason)))
                 {
                     MyShutdownBlockReasonCreate(HWindow, blockReason);
                 }
@@ -6680,7 +6656,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                                 DispatchMessageW(&msg);
                             }
                             // give the Find thread some time to react
-                            Sleep(50);
+                            SalSleep(50);
                             // time to check whether our query has been answered
                             WindowsManager.CS.Enter(); // no changes to WindowsManager allowed
                             findDlg = (CFindDialog*)WindowsManager.GetWindowPtr(destroyArray[i]);
@@ -6766,7 +6742,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                 int timeOut = 3;
                 while (winsCount > 0 && timeOut--)
                 {
-                    Sleep(100);
+                    SalSleep(100);
                     int c = ViewerWindowQueue.GetWindowCount() + FindDialogQueue.GetWindowCount();
                     if (winsCount > c) // windows are still closing; wait at least another 300 ms
                     {
@@ -6784,8 +6760,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             // always true: uMsg == WM_QUERYENDSESSION && (lParam & ENDSESSION_CRITICAL) != 0
             // wait up to five seconds from WM_QUERYENDSESSION for disk operations to finish
             while (ProgressDlgArray.RemoveFinishedDlgs() > 0 &&
-                   GetTickCount() - msgArrivalTime <= QUERYENDSESSION_TIMEOUT - 200)
-                Sleep(200);
+                   SalGetTickCount() - msgArrivalTime <= QUERYENDSESSION_TIMEOUT - 200)
+                SalSleep(200);
 
             WaitInEndSession = TRUE;
             return TRUE; // continue to WM_ENDSESSION where we finish or are killed if we wait longer
@@ -6831,7 +6807,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
                         if (registry->CreateKey(HKEY_CURRENT_USER, backup.c_str(), salBackup).success) // create a key for the backup
                         {
                             // I tried RegCopyTree (without KEY_ALL_ACCESS it failed) and it was as fast as SHCopyKey
-                            if (SHCopyKeyW(HKEY_CURRENT_USER, SALAMANDER_ROOT_REG, salBackup, 0) == ERROR_SUCCESS)
+                            if (registry->CopyTree(HKEY_CURRENT_USER, SALAMANDER_ROOT_REG, salBackup).success)
                             { // creating the backup
                                 DWORD copyIsOK = 1;
                                 if (registry->SetDWord(salBackup, SAL_REG_VALUE_COPY_IS_OK_W, copyIsOK).success)
@@ -6849,8 +6825,8 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
             // wait up to five seconds from WM_QUERYENDSESSION for disk operations to finish
             while (ProgressDlgArray.RemoveFinishedDlgs() > 0 &&
-                   GetTickCount() - msgArrivalTime <= QUERYENDSESSION_TIMEOUT - 200)
-                Sleep(200);
+                   SalGetTickCount() - msgArrivalTime <= QUERYENDSESSION_TIMEOUT - 200)
+                SalSleep(200);
 
             if (backupOK)                   // backup done, configuration will be saved in WM_ENDSESSION,
                 SaveCfgInEndSession = TRUE; // if we get killed during it, the configuration will load from the backup
@@ -6863,7 +6839,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
         }
 
         if ((uMsg == WM_QUERYENDSESSION || uMsg == WM_ENDSESSION) && HLanguage != NULL &&
-            LoadStringW(HLanguage, IDS_BLOCKSHUTDOWNSAVECFG, blockReason, _countof(blockReason)))
+            LoadStringResourceTo(HLanguage, IDS_BLOCKSHUTDOWNSAVECFG, blockReason, _countof(blockReason)))
         {
             MyShutdownBlockReasonCreate(HWindow, blockReason);
         }
@@ -6937,7 +6913,7 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
             {
                 // wait for disk operations to finish; the drive system might kill our process before that
                 while (ProgressDlgArray.RemoveFinishedDlgs() > 0)
-                    Sleep(200);
+                    SalSleep(200);
                 CriticalShutdown = FALSE; // just to be safe
                 return 0;                 // application exit
             }
@@ -6958,10 +6934,10 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
             // and break here
             SetBugReportReasonBreak(std::move(reason));
-            TaskList.FireEvent(TASKLIST_TODO_BREAK, GetCurrentProcessId());
+            TaskList.FireEvent(TASKLIST_TODO_BREAK, gProcess->GetCurrentProcessId());
             // freeze this thread
             while (1)
-                Sleep(1000);
+                SalSleep(1000);
         }
 
         CALL_STACK_MESSAGE1("WM_USER_CLOSE_MAINWND::3");
@@ -7221,11 +7197,11 @@ MENU_TEMPLATE_ITEM AddToSystemMenu[] =
 
             // and break here
             SetBugReportReasonBreak(L"Some faulty shell extension destroyed our main window.");
-            TaskList.FireEvent(TASKLIST_TODO_BREAK, GetCurrentProcessId());
+            TaskList.FireEvent(TASKLIST_TODO_BREAK, gProcess->GetCurrentProcessId());
             // freeze this thread
             // MainWindow no longer exists anyway; we would crash at the next opportunity
             while (1)
-                Sleep(1000);
+                SalSleep(1000);
         }
 
         UpdateCheck::OnStopping();

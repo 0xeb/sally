@@ -8,7 +8,7 @@
 #include "update.h"
 #include "7zip.rh"
 #include "7zip.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "dialogs.h"
 #include "7zthreads.h"
 #include "FStreams.h"
@@ -22,7 +22,6 @@
 
 CArchiveUpdateCallback::CArchiveUpdateCallback(HWND _hProgWnd)
 {
-    InitializeCriticalSection(&CSUpdate);
     FileItems = NULL;
     ArchiveItems = NULL;
     UpdateList = NULL;
@@ -33,17 +32,16 @@ CArchiveUpdateCallback::CArchiveUpdateCallback(HWND _hProgWnd)
 
 CArchiveUpdateCallback::~CArchiveUpdateCallback()
 {
-    DeleteCriticalSection(&CSUpdate);
 }
 
-STDMETHODIMP CArchiveUpdateCallback::SetTotal(UInt64 size)
+STDMETHODIMP CArchiveUpdateCallback::SetTotal(UInt64 size) Z7_COM7F_E
 {
     Total.Value = size;
     SendMessage(hProgWnd, WM_7ZIP, WM_7ZIP_SETTOTAL, (LPARAM)&Total);
     return S_OK;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::SetCompleted(const UInt64* completeValue)
+STDMETHODIMP CArchiveUpdateCallback::SetCompleted(const UInt64* completeValue) Z7_COM7F_E
 {
     if (completeValue != NULL)
     {
@@ -55,13 +53,13 @@ STDMETHODIMP CArchiveUpdateCallback::SetCompleted(const UInt64* completeValue)
     return S_OK;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::EnumProperties(IEnumSTATPROPSTG** enumerator)
+STDMETHODIMP CArchiveUpdateCallback::EnumProperties(IEnumSTATPROPSTG** enumerator) Z7_COM7F_E
 {
     return E_NOTIMPL;
 }
 
 STDMETHODIMP CArchiveUpdateCallback::GetUpdateItemInfo(UInt32 index,
-                                                       Int32* newData, Int32* newProperties, UInt32* indexInArchive)
+                                                       Int32* newData, Int32* newProperties, UInt32* indexInArchive) Z7_COM7F_E
 {
     const CUpdateInfo* ui = (*UpdateList)[index];
     if (ui == NULL)
@@ -91,7 +89,7 @@ STDMETHODIMP CArchiveUpdateCallback::GetUpdateItemInfo(UInt32 index,
     return S_OK;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::GetProperty(UInt32 index, PROPID propID, PROPVARIANT* value)
+STDMETHODIMP CArchiveUpdateCallback::GetProperty(UInt32 index, PROPID propID, PROPVARIANT* value) Z7_COM7F_E
 {
     NWindows::NCOM::CPropVariant propVariant;
     const CUpdateInfo* ui = (*UpdateList)[index];
@@ -128,7 +126,7 @@ STDMETHODIMP CArchiveUpdateCallback::GetProperty(UInt32 index, PROPID propID, PR
         switch (propID)
         {
         case kpidPath:
-            propVariant = fi->Name;
+            propVariant = ToEnginePath(fi->Name);
             break;
 
         case kpidIsDir:
@@ -161,7 +159,7 @@ STDMETHODIMP CArchiveUpdateCallback::GetProperty(UInt32 index, PROPID propID, PR
 }
 
 STDMETHODIMP CArchiveUpdateCallback::GetStream(UInt32 index,
-                                               ISequentialInStream** inStream)
+                                               ISequentialInStream** inStream) Z7_COM7F_E
 {
     /*
   char u[1024];
@@ -171,7 +169,7 @@ STDMETHODIMP CArchiveUpdateCallback::GetStream(UInt32 index,
 
     HRESULT res = S_OK;
 
-    EnterCriticalSection(&CSUpdate);
+    CSUpdate.Enter();
 
     try
     {
@@ -254,12 +252,12 @@ STDMETHODIMP CArchiveUpdateCallback::GetStream(UInt32 index,
         res = e;
     }
 
-    LeaveCriticalSection(&CSUpdate);
+    CSUpdate.Leave();
 
     return res;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::SetOperationResult(Int32 operationResult)
+STDMETHODIMP CArchiveUpdateCallback::SetOperationResult(Int32 operationResult) Z7_COM7F_E
 {
     /*  char u[1024];
   sprintf(u, "UpdateCallback::SetOperationResult: %d", operationResult);
@@ -268,7 +266,7 @@ STDMETHODIMP CArchiveUpdateCallback::SetOperationResult(Int32 operationResult)
     return S_OK;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::GetVolumeSize(UInt32 index, UInt64* size)
+STDMETHODIMP CArchiveUpdateCallback::GetVolumeSize(UInt32 index, UInt64* size) Z7_COM7F_E
 {
     if (VolumesSizes.Size() == 0)
         return S_FALSE;
@@ -278,7 +276,7 @@ STDMETHODIMP CArchiveUpdateCallback::GetVolumeSize(UInt32 index, UInt64* size)
     return S_OK;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::GetVolumeStream(UInt32 index, ISequentialOutStream** volumeStream)
+STDMETHODIMP CArchiveUpdateCallback::GetVolumeStream(UInt32 index, ISequentialOutStream** volumeStream) Z7_COM7F_E
 {
     wchar_t temp[32];
     ConvertUInt64ToString(index + 1, temp);
@@ -299,7 +297,7 @@ STDMETHODIMP CArchiveUpdateCallback::GetVolumeStream(UInt32 index, ISequentialOu
     return S_FALSE;
 }
 
-STDMETHODIMP CArchiveUpdateCallback::CryptoGetTextPassword2(Int32* passwordIsDefined, BSTR* password)
+STDMETHODIMP CArchiveUpdateCallback::CryptoGetTextPassword2(Int32* passwordIsDefined, BSTR* password) Z7_COM7F_E
 {
     TRACE_I("CArchiveUpdateCallback::CryptoGetTextPassword2");
 

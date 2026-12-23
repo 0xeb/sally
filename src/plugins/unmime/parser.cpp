@@ -116,7 +116,7 @@
 
 #include "unmime.rh"
 #include "unmime.rh2"
-#include "lang\lang.rh"
+#include "lang/lang.rh"
 #include "parser.h"
 #include "decoder.h"
 #include "unmime.h"
@@ -217,7 +217,7 @@ static int __cdecl compare_header_names(const void* elem1, const void* elem2)
 BOOL CInputFile::Open(const wchar_t* pszName)
 {
     CALL_STACK_MESSAGE1("CInputFile::Open()");
-    if ((hFile = CreateFileW(pszName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+    if ((hFile = gFileSystem->CreateFile(pszName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                              FILE_FLAG_SEQUENTIAL_SCAN, NULL)) == INVALID_HANDLE_VALUE)
     {
         iErrorStr = -1;
@@ -239,7 +239,7 @@ BOOL CInputFile::Open(const wchar_t* pszName)
 void CInputFile::Close()
 {
     CALL_STACK_MESSAGE1("CInputFile::Close()");
-    CloseHandle(hFile);
+    gFileSystem->CloseFileHandle(hFile);
     delete[] pBuffer;
 }
 
@@ -247,7 +247,7 @@ int CInputFile::ReadByte()
 {
     if (iBufPos >= iNumRead)
     {
-        if (!ReadFile(hFile, pBuffer, TEXTBUFSIZE, (DWORD*)&iNumRead, NULL) || !iNumRead)
+        if (!gFileSystem->ReadFromHandle(hFile, pBuffer, TEXTBUFSIZE, (DWORD*)&iNumRead).success || !iNumRead)
             return EOF;
         iBufPos = 0;
         iFilePos += iNumRead;
@@ -293,8 +293,8 @@ void CInputFile::RestorePosition()
     iCurrentLine = iSavedCurrentLine;
     if (iFilePos != iSavedFilePos)
     {
-        SetFilePointer(hFile, iSavedFilePos, NULL, FILE_BEGIN);
-        ReadFile(hFile, pBuffer, TEXTBUFSIZE, (DWORD*)&iNumRead, NULL);
+        gFileSystem->SeekHandle(hFile, iSavedFilePos, FILE_BEGIN, NULL);
+        gFileSystem->ReadFromHandle(hFile, pBuffer, TEXTBUFSIZE, (DWORD*)&iNumRead);
         iFilePos = iSavedFilePos;
     }
 }
@@ -359,17 +359,18 @@ void CParserOutput::SelectBlock(const wchar_t* pszFileName)
     int i;
     for (i = 0; i < Markers.Count; i++)
     {
-        CStartMarker* p = (CStartMarker*)Markers[i];
-        if (p->iMarkerType == MARKER_START)
-            // p->cFileName is byte-domain (built by the header/synthesis code in this
-            // file); pszFileName is the wide name Salamander hands back from CFileData::Name,
-            // which this plugin produced by an exact narrow->wide projection of the same
-            // bytes (see ListArchive) - so re-projecting here for the comparison is lossless.
-            if (EqualUnmimeNameBytesAndWide(p->cFileName, pszFileName))
-            {
-                p->bSelected = 1;
-                return;
-            }
+        if (Markers[i]->iMarkerType != MARKER_START)
+            continue;
+        CStartMarker* p = static_cast<CStartMarker*>(Markers[i]);
+        // p->cFileName is byte-domain (built by the header/synthesis code in this
+        // file); pszFileName is the wide name Salamander hands back from CFileData::Name,
+        // which this plugin produced by an exact narrow->wide projection of the same
+        // bytes (see ListArchive) - so re-projecting here for the comparison is lossless.
+        if (EqualUnmimeNameBytesAndWide(p->cFileName, pszFileName))
+        {
+            p->bSelected = 1;
+            return;
+        }
     }
 }
 
@@ -512,7 +513,7 @@ static BOOL ParseHeader(LPCSTR pszLine, LPSTR pszName, int iMaxName, LPSTR pszTe
         return FALSE;
     }
     SkipCWSP(pszLine);
-    lstrcpynA(pszText, pszLine, iMaxText);
+    SalStrCopyN(pszText, pszLine, iMaxText);
     return TRUE;
 }
 
@@ -533,7 +534,7 @@ static BOOL GetParameter(LPSTR pszText, LPCSTR pszParam, LPSTR pszBuffer, int iB
     std::string value;
     if (!UnmimeEncodedName::GetParameter(pszText, pszParam, value))
         return FALSE;
-    lstrcpynA(pszBuffer, value.c_str(), iBufferSize);
+    SalStrCopyN(pszBuffer, value.c_str(), iBufferSize);
     return TRUE;
 }
 
@@ -1551,9 +1552,10 @@ skipout:
     int i;
     for (i = 0; i < pOutput->Markers.Count; i++)
     {
-        CStartMarker* ptr = (CStartMarker*)pOutput->Markers[i];
-        if (ptr->iMarkerType == MARKER_START)
+        CMarker* marker = pOutput->Markers[i];
+        if (marker->iMarkerType == MARKER_START)
         {
+            CStartMarker* ptr = static_cast<CStartMarker*>(marker);
             switch (ptr->iBlockType)
             {
             case BLOCK_MAINHEADER:

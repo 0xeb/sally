@@ -167,7 +167,7 @@ public:
 
     void AddStringSize(WCHAR* string)
     {
-        StringsSize += ((2 + lstrlenW(string) * 2 + 3) / 4) * 4;
+        StringsSize += ((2 + SalStrLen(string) * 2 + 3) / 4) * 4;
     }
 
     void AddDataDescrSize()

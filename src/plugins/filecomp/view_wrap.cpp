@@ -36,7 +36,7 @@ int CTextFileViewWindowBase::CaretVisualRow() const
     const auto& spans = WrapLines[CaretYPos];
     if (!hint && CaretVisualHint >= 0 && CaretVisualHint < VisualRowCount() &&
         LogicalRow(CaretVisualHint) == CaretYPos && !spans.empty() && CaretXPos == spans.back().end)
-        return CaretVisualHint; // visual alignment padding still belongs to this source line
+        return CaretVisualHint;
     for (int i = 0; i < static_cast<int>(spans.size()); ++i)
         if (CaretXPos < spans[i].end || i + 1 == static_cast<int>(spans.size())) return WrapStarts[CaretYPos] + i;
     return WrapStarts[CaretYPos];
@@ -48,8 +48,8 @@ void CTextFileViewWindowBase::RebuildWrapLayout()
     auto& other = *static_cast<CTextFileViewWindowBase*>(Siblink);
     const int anchor = LogicalRow(FirstVisibleLine);
     const int subrow = FirstVisibleLine - VisualRow(anchor);
-    const int columns = (std::max)(1L, (Width - LineNumWidth) / (std::max)(1L, FontWidth));
-    const int otherColumns = (std::max)(1L, (other.Width - other.LineNumWidth) / (std::max)(1L, other.FontWidth));
+    const int columns = (std::max)(static_cast<LONG>(1), (Width - LineNumWidth) / (std::max)(static_cast<LONG>(1), FontWidth));
+    const int otherColumns = (std::max)(static_cast<LONG>(1), (other.Width - other.LineNumWidth) / (std::max)(static_cast<LONG>(1), other.FontWidth));
     std::vector<int> ownCounts, otherCounts;
     WrapLines.clear();
     WrapLines.reserve(Script[ViewMode].size());
@@ -95,7 +95,7 @@ int CTextFileViewWindowBase::HitTestChar(int x, int logical)
     if (!WordWrap) return TransformXOrg(x, logical);
     const auto* span = VisualSpan(HitVisualRow);
     CaretVisualHint = HitVisualRow;
-    if (!span) return LineLength(Script[ViewMode][logical].GetLine()); // alignment padding: end of source line
+    if (!span) return LineLength(Script[ViewMode][logical].GetLine());
     const int saved = FirstVisibleChar;
     FirstVisibleChar = span->columnBegin;
     int source = TransformXOrg(x, logical);

@@ -13,6 +13,11 @@
 // CreateWindowExW on a RegisterClassW class reports IsWindowUnicode == TRUE.
 
 #include "precomp.h"
+
+#include "common/IFileSystem.h"
+#include "common/ViewerFileBuffer.h"
+#include "common/ViewerSearch.h"
+#include "common/ViewerSelection.h"
 #include "viewer_find_seed.h"
 
 #include "viewer.h"
@@ -43,12 +48,12 @@ HANDLE ViewerContinue = NULL;
 
 void ThreadViewerMessageLoopBodyAux()
 {
-    __try
+    SAL_TRY
     {
         OleUninitialize();
         //    CoUninitialize();
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         OCUExceptionHasOccured++;
     }
@@ -130,7 +135,7 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
     //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 9");
     BOOL ok = data->Success;
     data = NULL;              // no longer valid afterwards
-    SetEvent(ViewerContinue); // let the main thread continue
+    SalSetEvent(ViewerContinue); // let the main thread continue
                               //  TRACE_I("MoresStanislav: ThreadViewerMessageLoopBody 10");
                               //  CALL_STACK_MESSAGE1("MoresStanislav: ThreadViewerMessageLoopBody 10");
 
@@ -165,17 +170,17 @@ unsigned ThreadViewerMessageLoopBody(void* parameter)
 unsigned ThreadViewerMessageLoopEH(void* param)
 {
 #ifndef CALLSTK_DISABLE
-    __try
+    SAL_TRY
     {
 #endif // CALLSTK_DISABLE
         return ThreadViewerMessageLoopBody(param);
 #ifndef CALLSTK_DISABLE
     }
-    __except (CCallStack::HandleException(GetExceptionInformation()))
+    SAL_EXCEPT(CCallStack::HandleException(GetExceptionInformation()))
     {
         TRACE_I("Thread ViewerMessageLoop: calling ExitProcess(1).");
         //    ExitProcess(1);
-        TerminateProcess(GetCurrentProcess(), 1); // more forceful exit (this variant still executes some handlers)
+        gProcess->TerminateCurrentProcess(1); // more forceful exit (this variant still executes some handlers)
         return 1;
     }
 #endif // CALLSTK_DISABLE
@@ -228,7 +233,7 @@ BOOL OpenViewer(const wchar_t* name, CViewType mode, int left, int top,
         data.WholeCaption = intViewerData != NULL ? intViewerData->WholeCaption : FALSE;
 
         DWORD ThreadID;
-        HANDLE loop = HANDLES(CreateThread(NULL, 0, ThreadViewerMessageLoop, &data, 0, &ThreadID));
+        HANDLE loop = SalCreateThread(ThreadViewerMessageLoop, &data, &ThreadID);
         if (loop == NULL)
         {
             TRACE_E("Unable to start ViewerMessageLoop thread.");
@@ -239,7 +244,7 @@ BOOL OpenViewer(const wchar_t* name, CViewType mode, int left, int top,
             //      SetThreadPriority(loop, THREAD_PRIORITY_HIGHEST);
         }
         AddAuxThread(loop);                            // register the thread among existing viewers (terminate it on exit)
-        WaitForSingleObject(ViewerContinue, INFINITE); // wait until the thread finishes its startup
+        SalWaitForSingleObject(ViewerContinue, INFINITE); // wait until the thread finishes its startup
         if (!data.Success)
             goto ERROR_TV_CREATE;
         return TRUE;
@@ -454,7 +459,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
             // PostMessage(HWindow, WM_COMMAND, CM_REREADFILE, 0);  // legacy, unnecessary: it causes a "fatal error" and triggers a repaint
             Seek = Loaded = 0;
             if (hFile == NULL) // if the caller does not close the handle, it is up to us
-                HANDLES(CloseHandle(file));
+                SalCloseFileH(file);
             return FALSE;
         }
         int read;
@@ -466,7 +471,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
         {
             TRACE_E("Incorrect call to LoadBefore.");
             if (hFile == NULL) // if the caller does not close the handle, it is up to us
-                HANDLES(CloseHandle(file));
+                SalCloseFileH(file);
             return FALSE;
         }
         if (Loaded > 0)
@@ -478,15 +483,15 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
         DWORD readed;
         BOOL ret;
         BOOL kill = FALSE; // TRUE means that FileName will be cleared on error
-        CQuadWord resSeek;
-        resSeek.SetUI64(Seek); // note, the seek for SetFilePointer is a signed value
-        resSeek.LoDWord = SetFilePointer(file, resSeek.LoDWord, (PLONG)&resSeek.HiDWord, FILE_BEGIN);
-        err = GetLastError();
+        uint64_t seekPos = 0;
+        const FileResult seekResult = gFileSystem->SeekHandle(file, (int64_t)Seek, FILE_BEGIN, &seekPos);
+        err = seekResult.success ? NO_ERROR : seekResult.errorCode;
 
-        if ((resSeek.LoDWord != INVALID_SET_FILE_POINTER || err == NO_ERROR) && // no error
-            resSeek.Value == (unsigned __int64)Seek)                            // the current file offset matches
+        if (seekResult.success &&                   // no error
+            seekPos == (unsigned __int64)Seek)      // the current file offset matches
         {
-            if (ReadFile(file, Buffer, read, &readed, NULL))
+            const FileResult readResult = gFileSystem->ReadFromHandle(file, Buffer, (DWORD)read, &readed);
+            if (readResult.success)
             {
                 if (readed != (DWORD)read)
                 {
@@ -507,7 +512,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
             }
             else
             {
-                DWORD err2 = GetLastError();
+                DWORD err2 = readResult.errorCode;
                 InvalidateRect(HWindow, NULL, FALSE);
                 Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
                 kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorTextOwned(err2).c_str(), LoadStrW(IDS_ERRORREADINGFILE),
@@ -526,7 +531,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
             Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
         }
         if (hFile == NULL) // if the caller does not close the handle, it is up to us
-            HANDLES(CloseHandle(file));
+            SalCloseFileH(file);
 
         if (!ret && kill) // possibly end working with this file
         {
@@ -538,7 +543,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
             }
             if (Lock != NULL)
             {
-                SetEvent(Lock);
+                SalSetEvent(Lock);
                 Lock = NULL; // from now on it is up to the disk cache
             }
             SetWindowTextW(HWindow, LoadStrW(IDS_VIEWERTITLE));
@@ -559,7 +564,7 @@ BOOL CViewerWindow::LoadBefore(HANDLE* hFile)
         }
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL; // from now on it is up to the disk cache
         }
         SetWindowTextW(HWindow, LoadStrW(IDS_VIEWERTITLE));
@@ -596,7 +601,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
             // PostMessage(HWindow, WM_COMMAND, CM_REREADFILE, 0);  // legacy, unnecessary: it causes a "fatal error" and triggers a repaint
             Seek = Loaded = 0;
             if (hFile == NULL) // if the caller does not close the handle, it is up to us
-                HANDLES(CloseHandle(file));
+                SalCloseFileH(file);
             return FALSE;
         }
         int read;
@@ -607,7 +612,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
         if (read == 0)
         {
             if (hFile == NULL) // if the caller does not close the handle, it is up to us
-                HANDLES(CloseHandle(file));
+                SalCloseFileH(file);
             return FALSE;
         }
         DWORD readed; // first the offset into Buffer, then the number of bytes read
@@ -629,14 +634,14 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
         BOOL ret;
         BOOL kill = FALSE; // TRUE means that FileName will be set to NULL on error
 
-        CQuadWord resSeek;
-        resSeek.SetUI64(seekEnd); // note, the seek for SetFilePointer is a signed value
-        resSeek.LoDWord = SetFilePointer(file, resSeek.LoDWord, (PLONG)&resSeek.HiDWord, FILE_BEGIN);
-        err = GetLastError();
-        if ((resSeek.LoDWord != INVALID_SET_FILE_POINTER || err == NO_ERROR) && // no error
-            resSeek.Value == (unsigned __int64)seekEnd)                         // the current file offset matches
+        uint64_t seekPos = 0;
+        const FileResult seekResult = gFileSystem->SeekHandle(file, (int64_t)seekEnd, FILE_BEGIN, &seekPos);
+        err = seekResult.success ? NO_ERROR : seekResult.errorCode;
+        if (seekResult.success &&                   // no error
+            seekPos == (unsigned __int64)seekEnd)   // the current file offset matches
         {
-            if (ReadFile(file, Buffer + readed, read, &readed, NULL))
+            const FileResult readResult = gFileSystem->ReadFromHandle(file, Buffer + readed, (DWORD)read, &readed);
+            if (readResult.success)
             {
                 if (readed != (DWORD)read)
                 {
@@ -657,7 +662,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
             }
             else
             {
-                DWORD err2 = GetLastError();
+                DWORD err2 = readResult.errorCode;
                 InvalidateRect(HWindow, NULL, FALSE);
                 Seek = Loaded = 0; // data in Buffer may be corrupted; invalidate them so nothing uses them while the message box is shown
                 kill = SalMessageBoxViewerPaintBlocked(HWindow, GetErrorTextOwned(err2).c_str(), LoadStrW(IDS_ERRORREADINGFILE),
@@ -677,7 +682,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
             Seek = Loaded = 0; // some data might have been loaded while the message box was shown, so invalidate Buffer again
         }
         if (hFile == NULL) // if the caller does not close the handle, it is up to us
-            HANDLES(CloseHandle(file));
+            SalCloseFileH(file);
 
         if (!ret && kill) // possibly end working with this file
         {
@@ -689,7 +694,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
             }
             if (Lock != NULL)
             {
-                SetEvent(Lock);
+                SalSetEvent(Lock);
                 Lock = NULL; // from now on it is up to the disk cache
             }
             SetWindowTextW(HWindow, LoadStrW(IDS_VIEWERTITLE));
@@ -710,7 +715,7 @@ BOOL CViewerWindow::LoadBehind(HANDLE* hFile)
         }
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL; // from now on it is up to the disk cache
         }
         SetWindowTextW(HWindow, LoadStrW(IDS_VIEWERTITLE));
@@ -911,7 +916,7 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
             }
             if (Lock != NULL)
             {
-                SetEvent(Lock);
+                SalSetEvent(Lock);
                 Lock = NULL; // from now on it is up to the disk cache
             }
             SetWindowTextW(HWindow, LoadStrW(IDS_VIEWERTITLE));
@@ -937,7 +942,7 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
                 // Decoded text reads the file through its own chunk cache; a reload (also of a
                 // file edited in place, which keeps its size) must not see the old bytes.
                 DecodedReader.Attach([this]() { return OpenViewedFile(FILE_FLAG_RANDOM_ACCESS); },
-                                     [](HANDLE handle) { HANDLES(CloseHandle(handle)); }, FileSize);
+                                     [](HANDLE handle) { SalCloseFileH(handle); }, FileSize);
                 DecodedSource.Reset(FileSize);
 
                 if (FileSize > 0)
@@ -950,12 +955,8 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
                     // window, and a real BOM still wins inside it.
                     BYTE head[4096] = {};
                     DWORD read = 0;
-                    CQuadWord bomSeek;
-                    bomSeek.SetUI64(0);
-                    bomSeek.LoDWord = SetFilePointer(file, bomSeek.LoDWord, (PLONG)&bomSeek.HiDWord, FILE_BEGIN);
-                    DWORD seekErr = GetLastError();
-                    if ((bomSeek.LoDWord != INVALID_SET_FILE_POINTER || seekErr == NO_ERROR) &&
-                        ReadFile(file, head, (DWORD)min((__int64)sizeof(head), FileSize), &read, NULL))
+                    if (gFileSystem->SeekHandle(file, 0, FILE_BEGIN, NULL).success &&
+                        gFileSystem->ReadFromHandle(file, head, (DWORD)min((__int64)sizeof(head), FileSize), &read).success)
                     {
                         const Sally::Unicode::BomInfo detected = Sally::Viewer::ProbeTextEncoding(head, read);
                         TextEncoding = detected.Encoding;
@@ -1084,7 +1085,7 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
             }
         }
         if (close)
-            HANDLES(CloseHandle(file));
+            SalCloseFileH(file);
     }
     else
     {
@@ -1105,7 +1106,7 @@ void CViewerWindow::FileChanged(HANDLE file, BOOL testOnlyFileSize, BOOL& fatalE
         }
         if (Lock != NULL)
         {
-            SetEvent(Lock);
+            SalSetEvent(Lock);
             Lock = NULL; // from now on it is up to the disk cache
         }
         SetWindowTextW(HWindow, LoadStrW(IDS_VIEWERTITLE));
@@ -2088,85 +2089,71 @@ BOOL CViewerWindow::GetFindBytes(std::string& bytes)
 
 BOOL CViewerWindow::CheckSelectionIsNotTooBig(HWND parent, BOOL* msgBoxDisplayed)
 {
+    static_assert(VIEW_BUFFER_SIZE == sally::viewer::ViewerFileBuffer::BufferSize,
+                  "native and shared viewer sliding buffers must match");
     if (msgBoxDisplayed != NULL)
         *msgBoxDisplayed = FALSE;
-    __int64 startSel = min(StartSelection, EndSelection);
-    if (startSel == -1)
-        startSel = 0;
-    __int64 endSel = max(StartSelection, EndSelection);
-    if (endSel == -1)
-        endSel = 0;
-    if (endSel - startSel > 100 * 1024 * 1024)
-    {
-        if (TooBigSelAction != 0 /* ask */)
-            return TooBigSelAction == 1 /* YES */;
+    const sally::viewer::SelectionSpan span = sally::viewer::NormalizedSelection(StartSelection, EndSelection);
+    const std::int64_t bytes = span.end - span.start;
+    sally::viewer::BigSelectionMemory memory{TooBigSelAction};
+    if (!memory.NeedsAsking(bytes))
+        return memory.Allowed(bytes) ? TRUE : FALSE;
 
-        if (msgBoxDisplayed != NULL)
-            *msgBoxDisplayed = TRUE;
-        PromptResult res = gPrompter->AskYesNoCancel(LoadStrW(IDS_VIEWERTITLE), LoadStrW(IDS_VIEWER_BLOCKTOOBIG));
-        if (res.type == PromptResult::kYes)
-            TooBigSelAction = 2 /* NO */; // is the question skipped? YES = do not copy/do not drag
-        if (res.type == PromptResult::kNo)
-            TooBigSelAction = 1 /* YES */;
-        return res.type == PromptResult::kNo;
-    }
-    return TRUE; // less than 100MB = YES
+    if (msgBoxDisplayed != NULL)
+        *msgBoxDisplayed = TRUE;
+    PromptResult res = gPrompter->AskYesNoCancel(LoadStrW(IDS_VIEWERTITLE), LoadStrW(IDS_VIEWER_BLOCKTOOBIG));
+    const sally::viewer::BigSelectionAnswer ans =
+        res.type == PromptResult::kYes ? sally::viewer::BigSelectionAnswer::Yes
+                                       : (res.type == PromptResult::kNo ? sally::viewer::BigSelectionAnswer::No
+                                                                        : sally::viewer::BigSelectionAnswer::Cancel);
+    const bool allow = memory.Answer(ans);
+    TooBigSelAction = memory.action;
+    return allow ? TRUE : FALSE;
 }
 
-HGLOBAL
-CViewerWindow::GetSelectedText(BOOL& fatalErr)
+BOOL CViewerWindow::GetSelectedBytes(BOOL& fatalErr, std::string& bytes)
 {
     fatalErr = FALSE;
-    CALL_STACK_MESSAGE1("CViewerWindow::GetSelectedText()");
-    __int64 startSel = min(StartSelection, EndSelection);
-    if (startSel == -1)
-        startSel = 0;
-    __int64 endSel = max(StartSelection, EndSelection);
-    if (endSel == -1)
-        endSel = 0;
-    if (startSel == endSel)
-        startSel = endSel = 0;
+    bytes.clear();
+    CALL_STACK_MESSAGE1("CViewerWindow::GetSelectedBytes()");
+    const sally::viewer::SelectionSpan span = sally::viewer::NormalizedSelection(StartSelection, EndSelection);
+    const __int64 startSel = span.start;
+    const __int64 endSel = span.end;
     BOOL lowMem = FALSE;
 #ifndef _WIN64
     if (endSel - startSel < (unsigned __int64)0xFFFFFFFF) // we can at least try (the 32-bit version really cannot handle more than 4GB)
 #endif                                                    // _WIN64
     {
-        HGLOBAL h = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, (DWORD)(endSel - startSel + 1)));
-        if (h != NULL)
+        try
         {
-            char* s = (char*)HANDLES(GlobalLock(h));
-            if (s != NULL)
+            bytes.reserve((size_t)(endSel - startSel));
+            __int64 off = startSel, len;
+            while (off < endSel)
             {
-                __int64 off = startSel, len;
-                while (off < endSel)
+                len = Prepare(NULL, off, min(1000, endSel - off), fatalErr);
+                if (fatalErr)
+                    break;
+                if (len == 0)
                 {
-                    len = Prepare(NULL, off, min(1000, endSel - off), fatalErr);
-                    if (fatalErr)
-                        break;
-                    if (len == 0)
-                    {
-                        HANDLES(GlobalUnlock(h));
-                        NOHANDLES(GlobalFree(h));
-                        return NULL;
-                    }
-                    memcpy(s, Buffer + (off - Seek), (int)len);
-                    // Clipboard and text drag formats are NUL-terminated. Preserve
-                    // the rest of the selection without changing the source bytes.
-                    std::replace(s, s + len, '\0', ' ');
-                    s += len;
-                    off += len;
+                    bytes.clear();
+                    return FALSE;
                 }
-                *s = 0;
-                HANDLES(GlobalUnlock(h));
-                if (!fatalErr)
-                    return h;
+                const size_t prevSize = bytes.size();
+                bytes.append((const char*)(Buffer + (off - Seek)), (size_t)len);
+                // Clipboard and text drag formats are NUL-terminated. Preserve
+                // the rest of the selection without changing the source bytes.
+                std::replace(bytes.begin() + prevSize, bytes.end(), '\0', ' ');
+                off += len;
             }
-            else
-                lowMem = TRUE;
-            NOHANDLES(GlobalFree(h));
+            if (!fatalErr)
+                return TRUE;
+            bytes.clear();
         }
-        else
+        catch (const std::bad_alloc&)
+        {
+            bytes.clear();
             lowMem = TRUE;
+        }
     }
 #ifndef _WIN64
     else
@@ -2177,15 +2164,13 @@ CViewerWindow::GetSelectedText(BOOL& fatalErr)
         SalMessageBoxViewerPaintBlocked(HWindow, GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str(), LoadStrW(IDS_ERRORTITLE),
                                         MB_OK | MB_ICONEXCLAMATION);
     }
-    return NULL;
+    return FALSE;
 }
 
-HGLOBAL
-CViewerWindow::GetSelectedTextW(BOOL& fatalErr, int* textLen)
+BOOL CViewerWindow::GetSelectedDecodedText(BOOL& fatalErr, std::wstring& text)
 {
     fatalErr = FALSE;
-    if (textLen != NULL)
-        *textLen = 0;
+    text.clear();
     __int64 startSel = min(StartSelection, EndSelection);
     if (startSel == -1)
         startSel = TextStartOffset();
@@ -2197,33 +2182,69 @@ CViewerWindow::GetSelectedTextW(BOOL& fatalErr, int* textLen)
     endSel = min(endSel, FileSize);
 
     Sally::Unicode::DecodedRun run;
-    if (!DecodeTextRange(NULL, startSel, endSel, run, fatalErr))
-        return NULL;
-    if (fatalErr)
-        return NULL;
-
+    if (!DecodeTextRange(NULL, startSel, endSel, run, fatalErr) || fatalErr)
+        return FALSE;
     // This is a text-transfer projection; decoded search still sees the real NULs.
     std::replace(run.Text.begin(), run.Text.end(), L'\0', L' ');
-    SIZE_T bytes = (run.Text.size() + 1) * sizeof(wchar_t);
-    HGLOBAL h = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, bytes));
-    if (h == NULL)
+    try
     {
+        text.swap(run.Text);
+    }
+    catch (const std::bad_alloc&)
+    {
+        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str(), LoadStrW(IDS_ERRORTITLE),
+                                        MB_OK | MB_ICONEXCLAMATION);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+HGLOBAL
+CViewerWindow::GetSelectedText(BOOL& fatalErr)
+{
+    // OLE drag and drop publishes the bytes in a movable global block (CTextDataObject).
+    std::string bytes;
+    if (!GetSelectedBytes(fatalErr, bytes))
+        return NULL;
+    HGLOBAL h = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, bytes.size() + 1));
+    char* s = h != NULL ? (char*)HANDLES(GlobalLock(h)) : NULL;
+    if (s == NULL)
+    {
+        if (h != NULL)
+            NOHANDLES(GlobalFree(h));
         SalMessageBoxViewerPaintBlocked(HWindow, GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str(), LoadStrW(IDS_ERRORTITLE),
                                         MB_OK | MB_ICONEXCLAMATION);
         return NULL;
     }
-    wchar_t* s = (wchar_t*)HANDLES(GlobalLock(h));
+    memcpy(s, bytes.c_str(), bytes.size() + 1);
+    HANDLES(GlobalUnlock(h));
+    return h;
+}
+
+HGLOBAL
+CViewerWindow::GetSelectedTextW(BOOL& fatalErr, int* textLen)
+{
+    // OLE drag and drop publishes the decoded text in a movable global block (CTextDataObject).
+    if (textLen != NULL)
+        *textLen = 0;
+    std::wstring text;
+    if (!GetSelectedDecodedText(fatalErr, text))
+        return NULL;
+    SIZE_T bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL h = NOHANDLES(GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, bytes));
+    wchar_t* s = h != NULL ? (wchar_t*)HANDLES(GlobalLock(h)) : NULL;
     if (s == NULL)
     {
-        NOHANDLES(GlobalFree(h));
+        if (h != NULL)
+            NOHANDLES(GlobalFree(h));
+        SalMessageBoxViewerPaintBlocked(HWindow, GetErrorTextOwned(ERROR_NOT_ENOUGH_MEMORY).c_str(), LoadStrW(IDS_ERRORTITLE),
+                                        MB_OK | MB_ICONEXCLAMATION);
         return NULL;
     }
-    if (!run.Text.empty())
-        memcpy(s, run.Text.data(), run.Text.size() * sizeof(wchar_t));
-    s[run.Text.size()] = 0;
+    memcpy(s, text.c_str(), bytes);
     HANDLES(GlobalUnlock(h));
     if (textLen != NULL)
-        *textLen = (int)run.Text.size();
+        *textLen = (int)text.size();
     return h;
 }
 

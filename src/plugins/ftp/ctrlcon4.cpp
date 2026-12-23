@@ -56,7 +56,7 @@ BOOL CControlConnectionSocket::SetCurrentTransferMode(HWND parent, BOOL asciiMod
     if (retryMessage != NULL)
         retryMessage->clear();
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL leaveSect = TRUE;
     BOOL ret = TRUE;
 
@@ -67,7 +67,7 @@ BOOL CControlConnectionSocket::SetCurrentTransferMode(HWND parent, BOOL asciiMod
         std::string cmdBuf;
         std::string logBuf;
 
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
         leaveSect = FALSE;
 
         // change the transfer mode on the server
@@ -79,7 +79,7 @@ BOOL CControlConnectionSocket::SetCurrentTransferMode(HWND parent, BOOL asciiMod
         {
             if (FTP_DIGIT_1(ftpReplyCode) == FTP_D1_SUCCESS) // success is returned (should be 200)
             {
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 leaveSect = TRUE;
                 CurrentTransferMode = (asciiMode ? ctrmASCII : ctrmBinary); // the transfer mode was changed
             }
@@ -94,7 +94,7 @@ BOOL CControlConnectionSocket::SetCurrentTransferMode(HWND parent, BOOL asciiMod
     {
         if (success != NULL)
             *success = TRUE;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
     }
     return ret;
 }
@@ -206,13 +206,13 @@ BOOL CSendCmdUserIfaceForListAndDownload::IsTimeout(DWORD* start, DWORD serverTi
     BOOL trFinished;
     BOOL ret = FALSE;
     if (DataConnection->IsTransfering(&trFinished))
-        *start = GetTickCount(); // waiting for data, so this is not a timeout
+        *start = SalGetTickCount(); // waiting for data, so this is not a timeout
     else
     {
         if (trFinished)
         {
             *start = DataConnection->GetSocketCloseTime();
-            ret = (GetTickCount() - *start) >= serverTimeout; // the timeout is measured from the connection closing (the moment since when the server can react and also learns about the closure)
+            ret = (SalGetTickCount() - *start) >= serverTimeout; // the timeout is measured from the connection closing (the moment since when the server can react and also learns about the closure)
         }
         else
             ret = TRUE; // the connection has not opened yet -> treat it as a timeout
@@ -331,16 +331,16 @@ void CSendCmdUserIfaceForListAndDownload::HandleESCWhenWaitingForFinish(HWND par
 
 BOOL CControlConnectionSocket::IsListCommandLIST_a()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = _stricmp(UseLIST_aCommand ? LIST_a_CMD_TEXT : (!ListCommand.empty() ? ListCommand.c_str() : LIST_CMD_TEXT),
                         LIST_a_CMD_TEXT) == 0;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
 void CControlConnectionSocket::ToggleListCommandLIST_a()
 {
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     if (IsListCommandLIST_a())
     {
         if (UseLIST_aCommand)
@@ -352,7 +352,7 @@ void CControlConnectionSocket::ToggleListCommandLIST_a()
     }
     else
         UseLIST_aCommand = TRUE;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 }
 
 BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, std::wstring& user,
@@ -379,7 +379,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
     std::string replyBuf;
     std::string listCmd;
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL listCmdOK = TRUE;
     try
     {
@@ -401,7 +401,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
     const BOOL hostReady = FtpStoreWideText(Host.c_str(), hostTmp);
     CFTPProxyForDataCon* dataConProxyServer = ProxyServer == NULL ? NULL : ProxyServer->AllocProxyForDataCon(ServerIP, Host.c_str(), HostIP, Port);
     BOOL dataConProxyServerOK = ProxyServer == NULL || dataConProxyServer != NULL;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     if (!listCmdOK || !hostReady)
     {
         if (dataConProxyServer != NULL)
@@ -418,7 +418,7 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
     std::string nextRetryMessage;
     // obtain the date when the listing was created (we assume the server creates it first and only then sends it)
     SYSTEMTIME st;
-    GetLocalTime(&st);
+    SalGetLocalTime(&st);
     DWORD lstStTime = 0;
 
     // allocate the object for the "data connection"
@@ -459,9 +459,9 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
                     }
                     else // passive mode is not supported
                     {
-                        HANDLES(EnterCriticalSection(&SocketCritSect));
+                        SocketCritSect.Enter();
                         UsePassiveMode = usePassiveModeAux = FALSE; // try it again in the active mode (PORT)
-                        HANDLES(LeaveCriticalSection(&SocketCritSect));
+                        SocketCritSect.Leave();
 
                         Logs.LogMessage(logUID, LangStr(IDS_LOGMSGPASVNOTSUPPORTED).c_str(), -1);
                     }
@@ -543,9 +543,9 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
                 //        if (UsePassiveMode) {
                 //          dataConnection->EncryptConnection();
                 //        }
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 CFTPServerPathType pathType = ::GetFTPServerPathType(ServerFirstReply.c_str(), ServerSystem.c_str(), path);
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
 
                 userIface.InitWnd(NULL, hostTmp.c_str(), path, pathType, GetTextCodec());
                 lstStTime = IncListingCounter();
@@ -684,9 +684,9 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
                         ok = FALSE;   // do not display the "list can be incomplete" message; the user was warned during abort
                         if (canRetry) // take over the message for the message box that announces the connection interruption
                         {
-                            HANDLES(EnterCriticalSection(&SocketCritSect));
+                            SocketCritSect.Enter();
                             ConnectionLostMsg = nextRetryMessage;
-                            HANDLES(LeaveCriticalSection(&SocketCritSect));
+                            SocketCritSect.Leave();
                         }
                         break; // aborted
                     }
@@ -842,11 +842,11 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
                 !dontClearCache) // all subpaths (ignore useListingsCacheAux; it does not affect the distrust)
             {                    // called only once we have a replacement listing (until then the user will certainly prefer
                                  // an outdated listing over none at all)
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 unsigned short portTmp = Port;
                 const BOOL haveUser = FtpStoreWideText(User.c_str(), userTmp);
                 CFTPServerPathType pathType = ::GetFTPServerPathType(ServerFirstReply.c_str(), ServerSystem.c_str(), path);
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
 
                 if (haveUser)
                     ListingCache.RefreshOnPath(hostTmp.c_str(), portTmp, userTmp.c_str(), pathType, path);
@@ -856,12 +856,12 @@ BOOL CControlConnectionSocket::ListWorkingPath(HWND parent, const char* path, st
             {
                 if (!*pathListingIsBroken && useListingsCacheAux)
                 { // the user wants to use the cache -> add the newly fetched listing to the cache
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     unsigned short portTmp = Port;
                     const BOOL haveUser = FtpStoreWideText(User.c_str(), userTmp);
                     CFTPServerPathType pathType = ::GetFTPServerPathType(ServerFirstReply.c_str(), ServerSystem.c_str(), path);
                     BOOL isFTPS = EncryptControlConnection == 1;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
 
                     if (haveUser)
                         ListingCache.AddOrUpdatePathListing(hostTmp.c_str(), portTmp, userTmp.c_str(), pathType, path,
@@ -921,12 +921,12 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
 {
     CALL_STACK_MESSAGE2("CControlConnectionSocket::WaitForEndOfKeepAlive(, %d)", waitWndTime);
 
-    DWORD startTime = GetTickCount(); // operation start time
+    DWORD startTime = SalGetTickCount(); // operation start time
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount > 1)
+    if (SocketCritSect.RecursionCount() > 1)
         TRACE_E("Incorrect call to CControlConnectionSocket::WaitForEndOfKeepAlive(): from section SocketCritSect!");
 #endif
 
@@ -940,12 +940,12 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
         KeepAliveMode = kamWaitingForEndOfProcessing;
         HANDLE finishedEvent = KeepAliveFinishedEvent;
         int logUID = LogUID;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         // show a wait window to indicate we are waiting for the keep-alive command to finish
         CWaitWindow waitWnd(parent, TRUE);
         waitWnd.SetText(LangStr(IDS_FINISHINGKEEPALIVECMD).c_str());
-        DWORD start = GetTickCount();
+        DWORD start = SalGetTickCount();
         DWORD waitTime = start - startTime;
         waitWnd.Create(waitTime < (DWORD)waitWndTime ? waitWndTime - waitTime : 0);
 
@@ -959,7 +959,7 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
         {
             CControlConnectionSocketEvent event;
             DWORD data1, data2;
-            DWORD now = GetTickCount();
+            DWORD now = SalGetTickCount();
             if (now - start > (DWORD)serverTimeout)
                 now = start + (DWORD)serverTimeout;
             WaitForEventOrESC(parent, &event, &data1, &data2, serverTimeout - (now - start),
@@ -993,13 +993,13 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
             {
                 BOOL isTimeout = TRUE;
 
-                HANDLES(EnterCriticalSection(&SocketCritSect));
+                SocketCritSect.Enter();
                 if (KeepAliveDataCon != NULL)
                 {
                     BOOL trFinished;
                     if (KeepAliveDataCon->IsTransfering(&trFinished))
                     { // waiting for data, so this is not a timeout
-                        start = GetTickCount();
+                        start = SalGetTickCount();
                         isTimeout = FALSE;
                     }
                     else
@@ -1007,12 +1007,12 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
                         if (trFinished)
                         {
                             start = KeepAliveDataCon->GetSocketCloseTime();
-                            isTimeout = (GetTickCount() - start) >= (DWORD)serverTimeout; // the timeout is measured from the connection closing (the moment since when the server can react and also learns about the closure)
+                            isTimeout = (SalGetTickCount() - start) >= (DWORD)serverTimeout; // the timeout is measured from the connection closing (the moment since when the server can react and also learns about the closure)
                         }
                         // else isTimeout = TRUE;  // the connection has not opened yet -> treat it as a timeout
                     }
                 }
-                HANDLES(LeaveCriticalSection(&SocketCritSect));
+                SocketCritSect.Leave();
 
                 if (isTimeout)
                 {
@@ -1051,9 +1051,9 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
         waitWnd.Destroy();
 
         // the keep-alive command has already finished or was interrupted (ESC/timeout)
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         KeepAliveMode = kamForbidden;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
     }
     else
     {
@@ -1067,7 +1067,7 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
                 uid = UID;
             }
             KeepAliveMode = kamForbidden;
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             if (deleteTimer)
             {
@@ -1077,7 +1077,7 @@ void CControlConnectionSocket::WaitForEndOfKeepAlive(HWND parent, int waitWndTim
             }
         }
         else
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
     }
 }
 
@@ -1085,10 +1085,10 @@ void CControlConnectionSocket::SetupKeepAliveTimer(BOOL immediate)
 {
     CALL_STACK_MESSAGE2("CControlConnectionSocket::SetupKeepAliveTimer(%d)", immediate);
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount > 1)
+    if (SocketCritSect.RecursionCount() > 1)
         TRACE_E("Incorrect call to CControlConnectionSocket::SetupKeepAliveTimer(): from section SocketCritSect!");
 #endif
 
@@ -1104,7 +1104,7 @@ void CControlConnectionSocket::SetupKeepAliveTimer(BOOL immediate)
         timer = TRUE;
         msg = Msg;
         uid = UID;
-        KeepAliveStart = GetTickCount();                                   // time of the last normal command executed in the "control connection"
+        KeepAliveStart = SalGetTickCount();                                   // time of the last normal command executed in the "control connection"
         ti = KeepAliveStart + (immediate ? 0 : KeepAliveSendEvery * 1000); // time when the first keep-alive command should be sent
     }
     else
@@ -1112,7 +1112,7 @@ void CControlConnectionSocket::SetupKeepAliveTimer(BOOL immediate)
         if (KeepAliveMode != kamNone)
             TRACE_E("CControlConnectionSocket::SetupKeepAliveTimer(): unexpected Mode == " << (int)KeepAliveMode);
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (timer) // we need to arm the keep-alive timer
         SocketsThread->AddTimer(msg, uid, ti, CTRLCON_KEEPALIVE_TIMERID, NULL);
@@ -1122,10 +1122,10 @@ void CControlConnectionSocket::SetupNextKeepAliveTimer()
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::SetupNextKeepAliveTimer()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount > 1)
+    if (SocketCritSect.RecursionCount() > 1)
         TRACE_E("Incorrect call to CControlConnectionSocket::SetupNextKeepAliveTimer(): from section SocketCritSect!");
 #endif
 
@@ -1145,7 +1145,7 @@ void CControlConnectionSocket::SetupNextKeepAliveTimer()
     DWORD ti;
     if (KeepAliveMode == kamProcessing) // the keep-alive finished normally; decide whether to set the keep-alive timer again
     {
-        ti = GetTickCount() + KeepAliveSendEvery * 1000; // time when the next keep-alive command should be sent
+        ti = SalGetTickCount() + KeepAliveSendEvery * 1000; // time when the next keep-alive command should be sent
         if ((int)((ti - KeepAliveStart) / 60000) < KeepAliveStopAfter)
         {
             KeepAliveMode = kamWaiting;
@@ -1163,7 +1163,7 @@ void CControlConnectionSocket::SetupNextKeepAliveTimer()
     {
         if (KeepAliveMode == kamWaitingForEndOfProcessing) // the main thread is waiting for the keep-alive command to finish
         {
-            SetEvent(KeepAliveFinishedEvent);
+            SalSetEvent(KeepAliveFinishedEvent);
         }
         else
         {
@@ -1171,7 +1171,7 @@ void CControlConnectionSocket::SetupNextKeepAliveTimer()
                 TRACE_E("CControlConnectionSocket::SetupNextKeepAliveTimer(): unexpected Mode == " << (int)KeepAliveMode);
         }
     }
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     if (timer) // we need to arm the keep-alive timer
         SocketsThread->AddTimer(msg, uid, ti, CTRLCON_KEEPALIVE_TIMERID, NULL);
@@ -1181,15 +1181,15 @@ void CControlConnectionSocket::ReleaseKeepAlive()
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::ReleaseKeepAlive()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
 
 #ifdef _DEBUG
-    if (SocketCritSect.RecursionCount > 1)
+    if (SocketCritSect.RecursionCount() > 1)
         TRACE_E("Incorrect call to CControlConnectionSocket::ReleaseKeepAlive(): from section SocketCritSect!");
 #endif
 
     if (KeepAliveMode == kamProcessing || KeepAliveMode == kamWaitingForEndOfProcessing)
-        SetEvent(KeepAliveFinishedEvent); // let the main thread continue
+        SalSetEvent(KeepAliveFinishedEvent); // let the main thread continue
     BOOL deleteTimer = FALSE;
     int uid;
     if (KeepAliveMode == kamWaiting)
@@ -1202,7 +1202,7 @@ void CControlConnectionSocket::ReleaseKeepAlive()
     CKeepAliveDataConSocket* closeDataCon = KeepAliveDataCon;
     KeepAliveDataCon = NULL;
     KeepAliveDataConState = kadcsNone;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     // if the "data connection" is open, close it; it certainly will not be needed now
     if (closeDataCon != NULL)
@@ -1224,10 +1224,10 @@ void CControlConnectionSocket::PostMsgToCtrlCon(int msgID, void* msgParam)
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::PostMsgToCtrlCon()");
 
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     int msg = Msg;
     int uid = UID;
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
 
     SocketsThread->PostSocketMessage(msg, uid, msgID, msgParam);
 }
@@ -1239,13 +1239,13 @@ void CControlConnectionSocket::ReceiveTimer(DWORD id, void* param)
     {
         BOOL sendKACmd = FALSE;
         int cmd;
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         int logUID = LogUID;
         BOOL usePassiveModeAux;
         if (KeepAliveEnabled && KeepAliveMode == kamWaiting) // nothing prevents sending the keep-alive command
         {
             KeepAliveMode = kamProcessing;
-            ResetEvent(KeepAliveFinishedEvent); // prepare the event so the main thread can be blocked until the keep-alive command finishes
+            SalResetEvent(KeepAliveFinishedEvent); // prepare the event so the main thread can be blocked until the keep-alive command finishes
             sendKACmd = TRUE;
             usePassiveModeAux = UsePassiveMode;
 
@@ -1271,7 +1271,7 @@ void CControlConnectionSocket::ReceiveTimer(DWORD id, void* param)
             cmd = KeepAliveCommand;
         }
         CKeepAliveDataConSocket* keepAliveDataConAux = KeepAliveDataCon;
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         if (sendKACmd)
         {
@@ -1347,7 +1347,7 @@ void CControlConnectionSocket::ReceivePostMessage(DWORD id, void* param)
     {
     case CTRLCON_KAPOSTSETUPNEXT: // the keep-alive command's "data connection" has just finished; the server already sent the listing-end reply, so call SetupNextKeepAliveTimer()
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         BOOL call = (KeepAliveMode == kamProcessing || KeepAliveMode == kamWaitingForEndOfProcessing); // nothing unexpected happened?
         CKeepAliveDataConSocket* closeDataCon = KeepAliveDataCon;
         if (call)
@@ -1355,7 +1355,7 @@ void CControlConnectionSocket::ReceivePostMessage(DWORD id, void* param)
             KeepAliveDataCon = NULL;
             KeepAliveDataConState = kadcsNone;
         }
-        HANDLES(LeaveCriticalSection(&SocketCritSect));
+        SocketCritSect.Leave();
 
         if (call)
         {
@@ -1374,13 +1374,13 @@ void CControlConnectionSocket::ReceivePostMessage(DWORD id, void* param)
 
     case CTRLCON_KALISTENFORCON: // keep-alive: message about opening the "listen" port (on the proxy server)
     {
-        HANDLES(EnterCriticalSection(&SocketCritSect));
+        SocketCritSect.Enter();
         if ((KeepAliveMode == kamProcessing || KeepAliveMode == kamWaitingForEndOfProcessing) &&
             KeepAliveDataConState == kadcsWaitForListen)
         {
             CKeepAliveDataConSocket* kaDataConnection = KeepAliveDataCon;
             int logUID = LogUID; // log UID of this connection
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
 
             if ((int)(INT_PTR)param == kaDataConnection->GetUID()) // process the message only if it is for our data connection
             {
@@ -1400,9 +1400,9 @@ void CControlConnectionSocket::ReceivePostMessage(DWORD id, void* param)
                 }
                 else // success, send the "PORT" command
                 {
-                    HANDLES(EnterCriticalSection(&SocketCritSect));
+                    SocketCritSect.Enter();
                     KeepAliveDataConState = kadcsWaitForSetPortReply;
-                    HANDLES(LeaveCriticalSection(&SocketCritSect));
+                    SocketCritSect.Leave();
 
                     std::string command;
                     if (PrepareFTPCommand(command, NULL, ftpcmdSetPort, NULL, listenOnIP, listenOnPort))
@@ -1413,7 +1413,7 @@ void CControlConnectionSocket::ReceivePostMessage(DWORD id, void* param)
             }
         }
         else
-            HANDLES(LeaveCriticalSection(&SocketCritSect));
+            SocketCritSect.Leave();
         break;
     }
     }
@@ -1422,13 +1422,13 @@ void CControlConnectionSocket::ReceivePostMessage(DWORD id, void* param)
 BOOL CControlConnectionSocket::InitOperation(CFTPOperation* oper)
 {
     CALL_STACK_MESSAGE1("CControlConnectionSocket::InitOperation()");
-    HANDLES(EnterCriticalSection(&SocketCritSect));
+    SocketCritSect.Enter();
     BOOL ret = oper->SetConnection(ProxyServer, Host.c_str(), Port, GetTextCodec(), User.c_str(), Password.c_str(), Account.c_str(),
                                    InitFTPCommands.c_str(), UsePassiveMode,
                                    UseLIST_aCommand ? LIST_a_CMD_TEXT : ListCommand.c_str(),
                                    ServerIP, ServerSystem.c_str(), ServerFirstReply.c_str(),
                                    UseListingsCache, HostIP);
-    HANDLES(LeaveCriticalSection(&SocketCritSect));
+    SocketCritSect.Leave();
     return ret;
 }
 
@@ -1485,7 +1485,6 @@ CListingCacheItem::~CListingCacheItem()
 
 CListingCache::CListingCache() : Cache(100, 50), TotalCacheSize(0, 0)
 {
-    HANDLES(InitializeCriticalSection(&CacheCritSect));
 }
 
 CListingCache::~CListingCache()
@@ -1497,7 +1496,6 @@ CListingCache::~CListingCache()
     if (TotalCacheSize != CQuadWord(0, 0))
         TRACE_E("CListingCache::~CListingCache(): TotalCacheSize is not zero when cache is empty!");
 #endif
-    HANDLES(DeleteCriticalSection(&CacheCritSect));
 }
 
 BOOL CListingCache::Find(const wchar_t* host, unsigned short port, const wchar_t* user,
@@ -1533,7 +1531,7 @@ CListingCacheLookupStatus CListingCache::GetPathListing(const wchar_t* host, uns
                                                         CFTPDate* cachedListingDate,
                                                         DWORD* cachedListingStartTime) noexcept
 {
-    HANDLES(EnterCriticalSection(&CacheCritSect));
+    CacheCritSect.Enter();
 
     int index;
     if (Find(host, port, user, pathType, path.c_str(), listCmd, isFTPS, &index)) // update the cache item
@@ -1549,18 +1547,18 @@ CListingCacheLookupStatus CListingCache::GetPathListing(const wchar_t* host, uns
         catch (...)
         {
             TRACE_E(LOW_MEMORY);
-            HANDLES(LeaveCriticalSection(&CacheCritSect));
+            CacheCritSect.Leave();
             return CListingCacheLookupStatus::LowMemory;
         }
         *cachedListingDate = item->CachedListingDate;
         *cachedListingStartTime = item->CachedListingStartTime;
         path.swap(canonicalPath);
         cachedListing.swap(listingBytes);
-        HANDLES(LeaveCriticalSection(&CacheCritSect));
+        CacheCritSect.Leave();
         return CListingCacheLookupStatus::Found;
     }
 
-    HANDLES(LeaveCriticalSection(&CacheCritSect));
+    CacheCritSect.Leave();
     return CListingCacheLookupStatus::NotFound;
 }
 
@@ -1581,7 +1579,7 @@ void CListingCache::AddOrUpdatePathListing(const wchar_t* host, unsigned short p
         return;
     }
 
-    HANDLES(EnterCriticalSection(&CacheCritSect));
+    CacheCritSect.Enter();
 
     int replacedIndex;
     const BOOL replacing = Find(host, port, user, pathType, path, listCmd, isFTPS, &replacedIndex);
@@ -1619,13 +1617,13 @@ void CListingCache::AddOrUpdatePathListing(const wchar_t* host, unsigned short p
     if (item != NULL)
         delete item;
 
-    HANDLES(LeaveCriticalSection(&CacheCritSect));
+    CacheCritSect.Leave();
 }
 
 void CListingCache::RefreshOnPath(const wchar_t* host, unsigned short port, const wchar_t* user,
                                   CFTPServerPathType pathType, const char* path, BOOL ignorePath)
 {
-    HANDLES(EnterCriticalSection(&CacheCritSect));
+    CacheCritSect.Enter();
 
     if (user != NULL && wcscmp(user, L"anonymous") == 0)
         user = NULL;
@@ -1666,7 +1664,7 @@ void CListingCache::RefreshOnPath(const wchar_t* host, unsigned short port, cons
             Cache.ResetState();
     }
 
-    HANDLES(LeaveCriticalSection(&CacheCritSect));
+    CacheCritSect.Leave();
 }
 
 void CListingCache::AcceptChangeOnPathNotification(const wchar_t* userPart, BOOL includingSubdirs)
@@ -1679,7 +1677,7 @@ void CListingCache::AcceptChangeOnPathNotification(const wchar_t* userPart, BOOL
     int port;
     int userLength = -1;
 
-    HANDLES(EnterCriticalSection(&CacheCritSect));
+    CacheCritSect.Enter();
 
     int delIndex = 0; // variables for deleting in blocks (shifting the array is O(N*N), so we optimize)
     int delCount = 0;
@@ -1693,7 +1691,7 @@ void CListingCache::AcceptChangeOnPathNotification(const wchar_t* userPart, BOOL
             userLength = itemUserLength;
             if (!FtpStoreWideText(userPart, buf))
             {
-                HANDLES(LeaveCriticalSection(&CacheCritSect));
+                CacheCritSect.Leave();
                 return;
             }
             FTPSplitPathW(buf.data(), &user, NULL, &host, &portStr, &pathStr, NULL, userLength);
@@ -1706,7 +1704,7 @@ void CListingCache::AcceptChangeOnPathNotification(const wchar_t* userPart, BOOL
             { // this may still be just a coincidence; we need to try it with an unknown username length
                 if (!FtpStoreWideText(userPart, buf))
                 {
-                    HANDLES(LeaveCriticalSection(&CacheCritSect));
+                    CacheCritSect.Leave();
                     return;
                 }
                 FTPSplitPathW(buf.data(), &user, NULL, &host, &portStr, &pathStr, NULL, 0);
@@ -1718,7 +1716,7 @@ void CListingCache::AcceptChangeOnPathNotification(const wchar_t* userPart, BOOL
                 if (host == NULL || pathPart == NULL)
                 {
                     TRACE_EW(L"CListingCache::AcceptChangeOnPathNotification(): invalid (or relative) path received: " << userPart);
-                    HANDLES(LeaveCriticalSection(&CacheCritSect));
+                    CacheCritSect.Leave();
                     return; // there are no such items in the cache; nothing to do
                 }
             }
@@ -1754,5 +1752,5 @@ void CListingCache::AcceptChangeOnPathNotification(const wchar_t* userPart, BOOL
             Cache.ResetState();
     }
 
-    HANDLES(LeaveCriticalSection(&CacheCritSect));
+    CacheCritSect.Leave();
 }

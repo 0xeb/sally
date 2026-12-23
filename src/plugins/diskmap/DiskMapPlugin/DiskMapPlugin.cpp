@@ -6,6 +6,7 @@
 //
 
 #include "precomp.h"
+#include "common/SalLanguageUi.h"
 #include "SallyUrls.h"
 #include "DiskMapPlugin.h"
 
@@ -253,7 +254,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetPluginHomePageURL(szPluginWebsite);
 
     // only needed for the message loop in the plugin - windows do not need it
-    hAccelTable = LoadAccelerators(HLanguage, MAKEINTRESOURCE(IDC_ZAREVAKDISKMAP));
+    hAccelTable = SalLoadAccelerators(HLanguage, IDC_ZAREVAKDISKMAP);
 
     return &PluginInterface;
 }
@@ -388,7 +389,7 @@ unsigned int WINAPI WindowThreadBody(void* param)
     struct Startup
     {
         CTVData*& Data;
-        ~Startup() { if (Data) { Data->Success = FALSE; SetEvent(Data->Continue); } }
+        ~Startup() { if (Data) { Data->Success = FALSE; SalSetEvent(Data->Continue); } }
     } startup{data};
     struct WindowOwner
     {
@@ -423,13 +424,16 @@ unsigned int WINAPI WindowThreadBody(void* param)
             return result;
         }
         sally::diskmap_actions::SetThreadSource(window->ActionSource);
+#ifdef SAL_POSIX_PLUGIN
+        sally::diskmap_actions::SetWindowSource(window->GetHandle(), window->ActionSource);
+#endif
         window->SetCallback(&SalamanderCallback);
         window->Show(data->ShowCmd);
         data->Success = window->SetPath(data->Name, FALSE) && window->InitializeActions();
         info = data->ThreadInfo;
         if (info) info->MainWindow = window->GetHandle();
         const bool ready = data->Success != FALSE;
-        SetEvent(data->Continue);
+        SalSetEvent(data->Continue);
         data = nullptr;
         if (ready)
         {
@@ -541,7 +545,7 @@ BOOL OpenDiskMapWindow(HWND parent, const wchar_t* name)
         data.AlwaysOnTop = alwaysOnTop;
     }
 
-    data.Continue = CreateEvent(NULL, FALSE, FALSE, NULL);
+    data.Continue = SalCreateEvent(false, false);
 
     if (data.Continue == NULL)
     {
@@ -550,31 +554,30 @@ BOOL OpenDiskMapWindow(HWND parent, const wchar_t* name)
     }
 
     DWORD threadId = 0;
-    HANDLE hThread = CreateThread(
-        NULL,                                 // default security attributes
-        0,                                    // use default stack size
-        WindowThreadBodyTrace,                // thread function
-        &data,                                // argument to thread function
-        CREATE_SUSPENDED,                       // register before executing plugin code
-        &threadId);                           // returns the thread identifier
+    HANDLE hThread = SalCreateThread(WindowThreadBodyTrace, &data, &threadId, 0, true); // CREATE_SUSPENDED: register before executing plugin code
 
     if (hThread != NULL)
     {
         if (!ThreadQueue.Add(hThread, threadId))
         {
-            TerminateThread(hThread, 1); WaitForSingleObject(hThread, INFINITE); CloseHandle(hThread);
+            SalTerminateThread(hThread, 1); SalWaitForSingleObject(hThread, INFINITE); CloseHandle(hThread);
             CloseHandle(data.Continue); return FALSE;
         }
         NewThreadInfo->Thread = hThread;
-        if (ResumeThread(hThread) == DWORD(-1))
+        if (SalResumeThread(hThread) == DWORD(-1))
         {
-            TerminateThread(hThread, 1); ThreadQueue.WaitForExit(hThread, INFINITE);
+            SalTerminateThread(hThread, 1); ThreadQueue.WaitForExit(hThread, INFINITE);
             NewThreadInfo->Thread = nullptr; CloseHandle(data.Continue); return FALSE;
         }
         //TRACE_I("hThread created");
-        // wait until the thread processes the provided data and returns the results
-        WaitForSingleObject(data.Continue, INFINITE);
-        CloseHandle(data.Continue);
+        // wait until the thread processes the provided data and returns the results (on POSIX the thread's windows are
+        // made on this, the UI thread: it runs them while it waits)
+#ifdef SAL_POSIX_PLUGIN
+        SalWaitPumpingPosix(data.Continue, INFINITE);
+#else
+        SalWaitForSingleObject(data.Continue, INFINITE);
+#endif
+        SalCloseEvent(data.Continue);
 
         return data.Success;
     }
@@ -582,7 +585,7 @@ BOOL OpenDiskMapWindow(HWND parent, const wchar_t* name)
     {
         NewThreadInfo->Thread = 0; // signals that the thread was not created
         //TRACE_I("hThread problem");
-        CloseHandle(data.Continue);
+        SalCloseEvent(data.Continue);
         return FALSE;
     }
 }
@@ -598,6 +601,16 @@ BOOL WINAPI CPluginInterface::Release(HWND parent, BOOL force)
         const auto identity = item->WindowIdentity.load();
         if (window && message && identity) PostMessageW(window, message, identity, 0);
     }
+#ifdef SAL_POSIX_PLUGIN
+    // on POSIX this thread (the UI thread) runs the windows' closing: it runs it while it waits for their threads, so
+    // they have ended when they are counted below (on Windows each thread closes its own windows meanwhile)
+    // a finished thread's handle is the thread queue's, closed once the queue sees it ended (a window closed before
+    // this one): the queue is asked whether it still runs, the handle never waited on here
+    const ULONGLONG until = GetTickCount64() + 3000;
+    for (auto* item = FirstThreadItem; item; item = item->Next)
+        while (item->Thread && !ThreadQueue.WaitForExit(item->Thread, 0) && GetTickCount64() < until)
+            SalPumpPosix(20);
+#endif
     if (force) sally::diskmap_actions::ClosePanelRequests();
     // Never terminate an executing UI/worker frame. A forced refusal retains
     // its module and resource owners until process exit; ordinary refusal resumes.

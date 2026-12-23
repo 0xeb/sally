@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "common/ISecureRandom.h"
 #include <bcrypt.h>
 #include <ntsecapi.h>
@@ -27,7 +28,7 @@ namespace
             return error != ERROR_SUCCESS ? error : ERROR_GEN_FAILURE;
         }
     };
-} // namespace
+}
 
 ISecureRandom* GetWin32SecureRandom()
 {

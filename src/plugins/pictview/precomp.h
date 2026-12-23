@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Common header for the shared plugin sources compiled into PictView (WinLib, trace, dark
-// mode). PictView's own sources include what they use directly.
-
 #pragma once
 
 #include <tchar.h>

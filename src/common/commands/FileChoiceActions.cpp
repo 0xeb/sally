@@ -3,6 +3,7 @@
 
 #include "FileChoiceActions.h"
 #include "PluginMenuActions.h"
+#include "../ConfigExportReg.h"
 #include <tuple>
 
 namespace sally::commands
@@ -38,11 +39,9 @@ std::wstring ExternalFileChoiceId(FileChoiceKind kind, const std::wstring& comma
     const std::wstring& arguments, const std::wstring& directory)
 {
     if (command.empty() || (kind != FileChoiceKind::View && kind != FileChoiceKind::Edit)) return {};
-    // Length-qualified components keep embedded delimiters unambiguous. The
-    // legacy With menus compare all three components case-insensitively too.
     std::wstring value;
     for (const auto* part : {&command, &arguments, &directory})
-        value += std::to_wstring(part->size()) + L":" + *part;
+        value += std::to_wstring(ConfigExportUtf16Bytes(*part).size() / 2) + L":" + *part;
     return (kind == FileChoiceKind::View ? L"core.find.view-with.external." : L"core.find.edit-with.external.") + ActionIdentityComponent(value);
 }
 std::shared_ptr<CommandCatalog> AddFileChoiceActions(const CommandCatalog& base,

@@ -85,7 +85,7 @@ public:
 
     DATA_TYPE*& At(int index)
     {
-        return (DATA_TYPE*&)(this->CArray::operator[](index));
+        return (DATA_TYPE*&)(this->CArray2::operator[](index));
     }
 
     DATA_TYPE*& operator[](int index)

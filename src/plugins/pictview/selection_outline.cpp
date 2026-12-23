@@ -14,12 +14,9 @@ namespace pictview
 namespace
 {
 
-// 8x8 monochrome hatch, four pixels on and four off along each row, each row
-// shifted by one: a diagonal stripe, the pattern the old PictView used. Rows of a
-// monochrome bitmap are WORD aligned.
 constexpr WORD HatchRows[8] = {0x000F, 0x001E, 0x003C, 0x0078, 0x00F0, 0x00E1, 0x00C3, 0x0087};
 
-} // namespace
+}
 
 void DrawSelectionOutline(HDC dc, const RECT& rect, int phase)
 {
@@ -36,14 +33,9 @@ void DrawSelectionOutline(HDC dc, const RECT& rect, int phase)
         return;
     }
 
-    // A monochrome pattern paints its 0 bits in the text colour and its 1 bits in
-    // the background colour: both are set, so the outline is opaque.
     const COLORREF oldText = SetTextColor(dc, RGB(0, 0, 0));
     const COLORREF oldBack = SetBkColor(dc, RGB(255, 255, 255));
 
-    // The brush origin is in device units. Anchor the hatch to the logical origin,
-    // so a frame drawn into an offset back buffer and one drawn straight to the
-    // window line up, then shift it by the phase.
     POINT viewportOrigin = {};
     GetViewportOrgEx(dc, &viewportOrigin);
     const int step = ((phase % SelectionOutlinePhaseCount) + SelectionOutlinePhaseCount) % SelectionOutlinePhaseCount;
@@ -59,4 +51,4 @@ void DrawSelectionOutline(HDC dc, const RECT& rect, int phase)
     DeleteObject(hatch);
 }
 
-} // namespace pictview
+}

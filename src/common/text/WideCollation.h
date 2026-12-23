@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <windows.h>
+#include "../SalWinTypes.h" // <windows.h> on Windows
 
 struct CWideCollationOptions
 {
@@ -29,7 +29,15 @@ struct CWideCollationOptions
     // derives this from WindowsVistaAndLater && !NoDotBreakInLogicalCompare;
     // it is a parameter here so the core stays free of app globals.
     BOOL BreakOnDots = TRUE;
+    // The locale comparison of text (when UsesLocale): <0, 0 or >0, like strcmp. nullptr: the
+    // platform's own (SalCompareString: CompareStringW with the user's locale on Windows). A
+    // frontend gives its own where the platform has none (the Linux build's QCollator).
+    int (*LocaleCompare)(const wchar_t* s1, int l1, const wchar_t* s2, int l2, BOOL ignoreCase) = nullptr;
 };
+
+// The locale comparison 'options' selects (its LocaleCompare, else the platform's).
+int WideLocaleCompare(const wchar_t* s1, int l1, const wchar_t* s2, int l2, BOOL ignoreCase,
+                      const CWideCollationOptions& options);
 
 // Logical (numeric-aware) comparison of two wide names.
 // 'numericalyEqual' (optional) reports that the compared numeric segments had

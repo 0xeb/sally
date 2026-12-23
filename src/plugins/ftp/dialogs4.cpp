@@ -3,19 +3,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "precomp.h"
+#include "StockIconTable.h"
+#include "common/ui/StockIconsWin32.h"
 #include "ftp_permission_choices.h"
 
 static BOOL FormatServerTypeDateTime(const SYSTEMTIME& value, BOOL date, std::wstring& output) noexcept
 {
     try
     {
-        const int needed = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0)
-                                : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
+        const int needed = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, NULL, 0)
+                                : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, NULL, 0);
         if (needed > 0)
         {
             std::wstring staged(needed, L'\0');
-            const int written = date ? GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, staged.data(), needed)
-                                     : GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &value, NULL, staged.data(), needed);
+            const int written = date ? SalGetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &value, NULL, staged.data(), needed)
+                                     : SalGetTimeFormat(LOCALE_USER_DEFAULT, 0, &value, NULL, staged.data(), needed);
             if (written == needed)
             {
                 staged.resize(needed - 1);
@@ -530,44 +532,27 @@ CSrvTypeTestParserDlg::CSrvTypeTestParserDlg(HWND parent, CFTPParser* parser,
     {
         ImageList_SetImageCount(SymbolsImageList, 3); // initialization
 
-        HINSTANCE iconsDLL;
-        if (WindowsVistaAndLater)
-            iconsDLL = HANDLES(LoadLibraryExA("imageres.dll", NULL, LOAD_LIBRARY_AS_DATAFILE));
-        else
-        {
-            const char* Shell32DLLName = "shell32.dll";
-            iconsDLL = HANDLES(LoadLibraryExA(Shell32DLLName, NULL, LOAD_LIBRARY_AS_DATAFILE));
-        }
-
+        // the bundled shortcut overlay, folder and file icons (StockIconTable.h)
         BOOL err = FALSE;
-        if (iconsDLL != NULL)
+        HICON shortcutOverlay = LoadStockIconFromModule(DLLInstance, StockIconTable, StockIcon::OverlayShortcut, 16);
+        if (shortcutOverlay != NULL)
         {
-            HICON shortcutOverlay = (HICON)HANDLES(LoadImage(iconsDLL, MAKEINTRESOURCE(WindowsVistaAndLater ? 163 : 30),
-                                                             IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
-            if (shortcutOverlay != NULL)
+            ImageList_ReplaceIcon(SymbolsImageList, 2, shortcutOverlay);
+            ImageList_SetOverlayImage(SymbolsImageList, 2, 1);
+            DestroyIcon(shortcutOverlay);
+            int i;
+            for (i = 0; i < 2; i++)
             {
-                ImageList_ReplaceIcon(SymbolsImageList, 2, shortcutOverlay);
-                ImageList_SetOverlayImage(SymbolsImageList, 2, 1);
-                HANDLES(DestroyIcon(shortcutOverlay));
-                int i;
-                for (i = 0; i < 2; i++)
+                StockIcon icon = (i == 0 ? StockIcon::Folder /* directory */ : StockIcon::File /* non-assoc. file */);
+                HICON hIcon = LoadStockIconFromModule(DLLInstance, StockIconTable, icon, 16);
+                if (hIcon != NULL)
                 {
-                    int resID = (i == 0 ? 4 /* directory */ : 1 /* non-assoc. file */);
-                    int vistaResID = (i == 0 ? 4 /* directory */ : 2 /* non-assoc. file */);
-                    HICON hIcon = (HICON)HANDLES(LoadImage(iconsDLL, MAKEINTRESOURCE(WindowsVistaAndLater ? vistaResID : resID),
-                                                           IMAGE_ICON, 16, 16, SalamanderGeneral->GetIconLRFlags()));
-                    if (hIcon != NULL)
-                    {
-                        ImageList_ReplaceIcon(SymbolsImageList, i, hIcon);
-                        HANDLES(DestroyIcon(hIcon));
-                    }
-                    else
-                        err = TRUE;
+                    ImageList_ReplaceIcon(SymbolsImageList, i, hIcon);
+                    DestroyIcon(hIcon);
                 }
+                else
+                    err = TRUE;
             }
-            else
-                err = TRUE;
-            HANDLES(FreeLibrary(iconsDLL));
         }
         else
             err = TRUE;
@@ -722,7 +707,7 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
     CQuadWord qwVal(0, 0);
     __int64 int64Val = 0;
     SYSTEMTIME stDateVal;
-    GetLocalTime(&stDateVal);         // initialize to some valid values
+    SalGetLocalTime(&stDateVal);         // initialize to some valid values
     SYSTEMTIME stTimeVal = stDateVal; // initialize to some valid values
     SYSTEMTIME st;                    // helper
     FILETIME ft;                      // helper
@@ -813,8 +798,8 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
 
                 case stctDate:
                 {
-                    FileTimeToLocalFileTime(&file.LastWrite, &ft);
-                    FileTimeToSystemTime(&ft, &st);
+                    SalFileTimeToLocalFileTime(&file.LastWrite, &ft);
+                    SalFileTimeToSystemTime(&ft, &st);
                     FormatServerTypeDateTime(st, TRUE, value);
                     break;
                 }
@@ -831,8 +816,8 @@ void CSrvTypeTestParserDlg::ParseListingToListView()
 
                 case stctTime:
                 {
-                    FileTimeToLocalFileTime(&file.LastWrite, &ft);
-                    FileTimeToSystemTime(&ft, &st);
+                    SalFileTimeToLocalFileTime(&file.LastWrite, &ft);
+                    SalFileTimeToSystemTime(&ft, &st);
                     FormatServerTypeDateTime(st, FALSE, value);
                     break;
                 }
@@ -933,7 +918,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
         HCURSOR oldCur = SetCursor(LoadCursor(NULL, IDC_WAIT));
         FtpRememberSelectedDirectory(fileName, initDir);
 
-        HANDLE file = HANDLES_Q(CreateFileW(fileName.c_str(), GENERIC_READ,
+        HANDLE file = HANDLES_Q(gFileSystem->CreateFile(fileName.c_str(), GENERIC_READ,
                                            FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                                            OPEN_EXISTING,
                                            FILE_FLAG_SEQUENTIAL_SCAN,
@@ -958,7 +943,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
             {
                 std::string fileBytes(static_cast<size_t>(len), '\0');
                 DWORD read;
-                if (ReadFile(file, fileBytes.data(), len, &read, NULL) && read == (DWORD)len)
+                if (gFileSystem->ReadFromHandle(file, fileBytes.data(), len, &read).success && read == (DWORD)len)
                 {
                     if (PublishRawListing(fileBytes))
                         SetWindowLocalText(GetDlgItem(HWindow, IDE_PARSER_RAWLIST), *RawListing);
@@ -973,7 +958,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
                 err = ERROR_NOT_ENOUGH_MEMORY;
             }
 
-            HANDLES(CloseHandle(file));
+            gFileSystem->CloseFileHandle(file);
             SetCursor(oldCur);
             if (err != NO_ERROR) // print the error
             {
@@ -994,7 +979,7 @@ void CSrvTypeTestParserDlg::LoadTextFromFile()
             if (err == NO_ERROR)
                 err = GetLastError();
             if (file != INVALID_HANDLE_VALUE)
-                HANDLES(CloseHandle(file));
+                gFileSystem->CloseFileHandle(file);
             SetCursor(oldCur);
             try
             {

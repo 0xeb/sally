@@ -94,6 +94,18 @@ namespace Fx
 
 #endif // _FX_ATL_INTERWORK
 
+    // A string of the language module, from its language catalog through the module loader
+    // like every other plugin string, instead of CString::LoadString (::LoadString).
+    template <typename TString>
+    static inline BOOL FxLoadString(TString& text, UINT id)
+    {
+        std::wstring value;
+        if (!gModuleLoader->LoadStringResource(FxGetLangInstance(), id, value))
+            return FALSE;
+        text = value.c_str();
+        return TRUE;
+    }
+
     /// Maintains object lifetime by keeping track of number of references.
     class CFxRefCounted
     {

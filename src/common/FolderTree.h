@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #pragma once
 
 #include "IFileEnumerator.h"
@@ -17,8 +18,15 @@ std::wstring Normalize(const std::wstring& path);
 std::wstring Parent(const std::wstring& path);
 std::wstring Root(const std::wstring& path);
 std::wstring Join(const std::wstring& parent, const std::wstring& name);
+struct FolderSubject
+{
+    std::wstring path, parent, name;
+    bool root;
+};
+FolderSubject DescribeFolderSubject(const std::wstring& path);
+std::wstring RelocatedPath(const std::wstring& path, const std::wstring& oldFolder, const std::wstring& newFolder);
 bool IsLocalSyntax(const std::wstring& path);
-bool IsLocalTreeLocation(const std::wstring& path); // Win32 provider policy
+bool IsLocalTreeLocation(const std::wstring& path);
 bool IsPlaceholder(DWORD attributes, DWORD reparseTag);
 
 struct Request
@@ -54,7 +62,6 @@ struct Listing
 
 enum class LoadState { Dormant, Settling, Loading, Ready, Failed, Stopped };
 
-// Selection/request policy, independent of window timers, threads and filesystem.
 class FollowController
 {
 public:
@@ -93,6 +100,11 @@ struct Node
     ChildNameCasePolicy ChildrenCasePolicy = ChildNameCasePolicy::Unknown;
 };
 
+inline bool AcceptsDrop(const Node& node)
+{
+    return !node.Error && (!(node.Attributes & FILE_ATTRIBUTE_REPARSE_POINT) || IsPlaceholder(node.Attributes, node.ReparseTag) || node.Loaded);
+}
+
 class FolderTreeModel
 {
 public:
@@ -105,15 +117,12 @@ public:
     std::vector<std::uint64_t> BranchDemand() const;
     bool Complete(const Listing& result, bool hideHidden,
         const std::function<int(const wchar_t*, const wchar_t*)>& compare = {});
-    // Prepares every sibling order before publishing any change. No enumeration
-    // or identity/selection/expansion mutation is involved.
     void SetSort(SortOrder order, const std::function<int(const wchar_t*, const wchar_t*)>& compare = {});
     SortOrder Sorting() const { return Order; }
     void DirtyAll();
     void Clear();
     std::uint64_t RootId() const { return RootNode; }
     const std::wstring& Selected() const { return Selection; }
-    // Displayed preorder, including offscreen rows, excluding collapsed descendants.
     std::vector<std::uint64_t> DisplayedNodes() const;
     std::vector<std::wstring> ExpandedPaths() const;
     void RestoreExpansion(const std::vector<std::wstring>& paths);
@@ -136,4 +145,4 @@ private:
         const std::function<int(const wchar_t*, const wchar_t*)>& compare);
 };
 
-} // namespace sally::tree
+}

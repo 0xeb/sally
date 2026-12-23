@@ -91,6 +91,11 @@ if(MSVC)
     "${SAL_PLUGINS}/filecomp/fcremote/fcremote.cpp"
     PROPERTIES VS_SETTINGS "ExceptionHandling=false"
   )
+  # VS_SETTINGS only reaches Visual Studio projects; other generators (Ninja,
+  # the clang-cl cross-build) need the flag itself: fcremote has no CRT.
+  if(NOT CMAKE_GENERATOR MATCHES "Visual Studio")
+    target_compile_options(fcremote PRIVATE /EHs-c-)
+  endif()
   target_link_options(fcremote PRIVATE
     /SUBSYSTEM:WINDOWS
     /MANIFEST:NO

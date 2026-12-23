@@ -9,6 +9,7 @@
 #include "common/DiagnosticTextEncoding.h"
 #include "common/PluginLoadDiagnostic.h"
 #include "common/IEnvironment.h"
+#include "common/IFileSystem.h"
 #include "common/IRegistry.h"
 #include "shiconov_diag.h"
 #include "shellsup_diag.h"
@@ -165,7 +166,7 @@ BOOL GetProcessorSpeed(DWORD* mhz)
     *mhz = 0;
     return FALSE;
 #else
-    __try
+    SAL_TRY
     {
         LARGE_INTEGER t1, t2, t3, t4, f;
         unsigned __int64 c1, c2;
@@ -209,7 +210,7 @@ BOOL GetProcessorSpeed(DWORD* mhz)
 
         return TRUE;
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         return FALSE;
     }
@@ -754,7 +755,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 #endif //_DEBUG
     PrintLine(param, buf, FALSE);
 
-    __try
+    SAL_TRY
     {
         PrintLine(param, "", FALSE);
         if (Exception != NULL)
@@ -850,7 +851,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             PrintLine(param, "", FALSE);
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -858,7 +859,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
     }
 
     //#ifdef MSVC_RUNTIME_CHECKS
-    __try
+    SAL_TRY
     {
         if (RTCErrorDescription[0] != 0)
         {
@@ -867,7 +868,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             PrintLine(param, "", FALSE);
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -877,7 +878,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 
 #ifndef CALLSTK_DISABLE
     BOOL threadNotFound = FALSE;
-    __try
+    SAL_TRY
     {
         // output the call stack of the thread where the exception occurred
         PrintLine(param, "Call Stacks:", FALSE);
@@ -895,13 +896,13 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                     const wchar_t* dll = stack->GetPluginDLLName();
                     if (dll != NULL)
                     {
-                        __try
+                        SAL_TRY
                         {
                             CPluginData* data = FindPluginDataByDllName(dll);
                             if (data != NULL)
                                 sprintf(term, ": in %ls", data->Name.c_str());
                         }
-                        __except (EXCEPTION_EXECUTE_HANDLER)
+                        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                         {
                             strcpy(term, ": in (exception)");
                         }
@@ -969,7 +970,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         }
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -978,7 +979,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 #endif // CALLSTK_DISABLE
 
 #ifdef _WIN64
-    __try
+    SAL_TRY
     {
         // output available registers and, if that doesn't throw an exception, also the stack
         if (Exception != NULL && Exception->ContextRecord != NULL)
@@ -1052,13 +1053,13 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                 while (i < 32 + 64)
                 {
                     // esp may point somewhere invalid - prepare for it
-                    __try
+                    SAL_TRY
                     {
                         pointersForDump[i] = *(rsp + i);
                         i++;
                         validStackCount++;
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         i = 32 + 64; // exit
                     }
@@ -1070,14 +1071,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                 while (i < 32 + 64 + 8 + 8)
                 {
                     // esp may point somewhere invalid - prepare for it
-                    __try
+                    SAL_TRY
                     {
                         pointersForDump[i] = *(rsp - 8 + jj);
                         i++;
                         jj++;
                         validStackCount2++;
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         i = 32 + 64 + 8 + 8; // exit
                     }
@@ -1093,7 +1094,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                             PrintLine(param, "---- RAX, RBX, RCX, RDX, RSI, RDI, RBP, RIP:", TRUE);
                         if (i == 32 + 64 + 8)
                             PrintLine(param, "---- RSP-32, RSP-28, RSP-24, RSP-20, RSP-16, RSP-12, RSP-8, RSP-4:", TRUE);
-                        __try
+                        SAL_TRY
                         {
                             if (i < 32 || i >= 32 + 64)
                             {
@@ -1106,12 +1107,12 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                     // spaces waste space; disable them and rather append the values
                                     //                if (j > 0)
                                     //                  lstrcatA(buf, " ");
-                                    __try
+                                    SAL_TRY
                                     {
                                         sprintf(buf + lstrlenA(buf), "%02X", *(iterator + j));
                                         j++;
                                     }
-                                    __except (EXCEPTION_EXECUTE_HANDLER)
+                                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                                     {
                                         lstrcatA(buf, "(exception)");
                                         j = 28;
@@ -1131,7 +1132,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                 i += 4;
                             }
                         }
-                        __except (EXCEPTION_EXECUTE_HANDLER)
+                        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                         {
                             PrintLine(param, "(exception)", TRUE);
                             i = 32 + 64 + 8 + 8; // exit
@@ -1145,14 +1146,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 #endif //_DEBUG  // to prevent stopping the debugger in debug builds
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 #else          // _WIN64
-    __try
+    SAL_TRY
     {
         // output available registers and, if that doesn't throw an exception, also the stack
         if (Exception != NULL && Exception->ContextRecord != NULL)
@@ -1199,13 +1200,13 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                 while (i < 32 + 64)
                 {
                     // esp may point somewhere invalid - prepare for it
-                    __try
+                    SAL_TRY
                     {
                         pointersForDump[i] = *(esp + i);
                         i++;
                         validStackCount++;
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         i = 32 + 64; // exit
                     }
@@ -1217,14 +1218,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                 while (i < 32 + 64 + 8 + 8)
                 {
                     // esp may point somewhere invalid - prepare for it
-                    __try
+                    SAL_TRY
                     {
                         pointersForDump[i] = *(esp - 8 + jj);
                         i++;
                         jj++;
                         validStackCount2++;
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         i = 32 + 64 + 8 + 8; // exit
                     }
@@ -1240,7 +1241,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                             PrintLine(param, "---- EAX, EBX, ECX, EDX, ESI, EDI, EBP, EIP:", TRUE);
                         if (i == 32 + 64 + 8)
                             PrintLine(param, "---- ESP-32, ESP-28, ESP-24, ESP-20, ESP-16, ESP-12, ESP-8, ESP-4:", TRUE);
-                        __try
+                        SAL_TRY
                         {
                             if (i < 32 || i >= 32 + 64)
                             {
@@ -1253,12 +1254,12 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                     // spaces waste space; disable them and rather append the values
                                     //                if (j > 0)
                                     //                  lstrcatA(buf, " ");
-                                    __try
+                                    SAL_TRY
                                     {
                                         sprintf(buf + lstrlenA(buf), "%02X", *(iterator + j));
                                         j++;
                                     }
-                                    __except (EXCEPTION_EXECUTE_HANDLER)
+                                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                                     {
                                         lstrcatA(buf, "(exception)");
                                         j = 28;
@@ -1278,7 +1279,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                 i += 4;
                             }
                         }
-                        __except (EXCEPTION_EXECUTE_HANDLER)
+                        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                         {
                             PrintLine(param, "(exception)", TRUE);
                             i = 32 + 64 + 8 + 8; // exit
@@ -1292,7 +1293,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 #endif         //_DEBUG  // to prevent stopping the debugger in debug builds
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -1300,7 +1301,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
     }
 #endif         // _WIN64
 
-    __try
+    SAL_TRY
     {
         if (MainThreadID == ThreadID && MessagesKeeper.GetCount() > 0)
         {
@@ -1315,267 +1316,267 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             PrintLine(param, "", FALSE);
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         if (Exception != NULL)
         {
             PrintLine(param, "Window Handles:", FALSE);
 
             lstrcpyA(buf, "MainWindow=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "LeftPanel=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->LeftPanel);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "LeftFilesBox=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->LeftPanel->ListBox);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "LeftDirectoryLine=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->LeftPanel->DirectoryLine);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "LeftToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->LeftPanel->DirectoryLine->ToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "LeftStatusLine=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->LeftPanel->StatusLine);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "RightPanel=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->RightPanel);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "RightFilesBox=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->RightPanel->ListBox);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "RightDirectoryLine=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->RightPanel->DirectoryLine);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "RightToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->RightPanel->DirectoryLine->ToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "RightStatusLine=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->RightPanel->StatusLine);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "TopRebar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->HTopRebar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "MenuBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->MenuBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "TopToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->TopToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "MiddleToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->MiddleToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "UMToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->UMToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "HPToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->HPToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "PluginsBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->PluginsBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "DriveBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->DriveBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "DriveBar2=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->DriveBar2);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "BottomToolBar=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->BottomToolBar);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "EditWindow=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->EditWindow);
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
             PrintLine(param, buf, TRUE);
 
             lstrcpyA(buf, "EditLine=");
-            __try
+            SAL_TRY
             {
                 sprintf(buf + lstrlenA(buf), "0x%p", MainWindow->EditWindow->GetEditLine());
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 lstrcatA(buf, "(exception)");
             }
@@ -1584,14 +1585,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             PrintLine(param, "", FALSE);
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         if (Exception == NULL)
         {
@@ -1605,14 +1606,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 #endif // CALLSTK_DISABLE
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Global Variables:", FALSE);
         sprintf(buf, "StopRefresh = %d", StopRefresh);
@@ -1680,7 +1681,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -1691,7 +1692,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
     // and to the last few context-menu interactions. These two sections exist because the
     // TRACE_* calls in shiconov.cpp and shellsup.cpp are compiled out of Release, so this
     // report is the only channel that reaches a reporter running a shipped build.
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Icon Overlays:", FALSE);
 
@@ -1720,14 +1721,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         }
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Shell Context Menu (oldest first):", FALSE);
         for (int i = 0; i < ShellMenuDiag.Count(); i++)
@@ -1753,14 +1754,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         }
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Panels:", FALSE);
         BOOL printEOL = TRUE;
@@ -1840,7 +1841,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                     PrintLine(param, buf, TRUE);
                     sprintf(buf, "TrackingSingleClick = %d", panel->TrackingSingleClick);
                     PrintLine(param, buf, TRUE);
-                    sprintf(buf, "UserWorkedOnThisPath = %d", panel->UserWorkedOnThisPath);
+                    sprintf(buf, "UserWorkedOnThisPath = %d", panel->UserWorkedOnThisPath.Marked());
                     PrintLine(param, buf, TRUE);
                     sprintf(buf, "StopThumbnailLoading = %d", panel->StopThumbnailLoading);
                     PrintLine(param, buf, TRUE);
@@ -1870,7 +1871,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                 case ptPluginFS:
                 {
                     sprintf(buf, "FSPath = %ls:", panel->GetPluginFS()->GetPluginFSName());
-                    __try
+                    SAL_TRY
                     {
                         if (!panel->GetPluginFS()->NotEmpty() ||
                             !AppendPluginFSPathA(panel->GetPluginFS(), buf,
@@ -1879,13 +1880,13 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                             lstrcatA(buf, !panel->GetPluginFS()->NotEmpty() ? "(empty)" : "(error)");
                         }
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         lstrcatA(buf, "(exception)");
                     }
                     PrintLine(param, buf, TRUE);
                     sprintf(buf, "Plugin DLL is ");
-                    __try
+                    SAL_TRY
                     {
                         if (panel->GetPluginFS()->NotEmpty())
                         {
@@ -1898,7 +1899,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                         else
                             lstrcatA(buf, "(empty)");
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         lstrcatA(buf, "(exception)");
                     }
@@ -1926,7 +1927,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         if (printEOL)
             PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -1935,7 +1936,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 
     BOOL* isModuleLoaded = NULL;
     int globalModulesStoreCount = 0;
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Modules:", FALSE);
         globalModulesStoreCount = GlobalModulesStore.Count; // make a copy in case GlobalModulesStore.Count changes
@@ -2000,14 +2001,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         }
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Unloaded Modules:", FALSE);
         BOOL unloadedModuleExist = FALSE;
@@ -2035,14 +2036,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         }
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         PrintLine(param, "Plugins:", FALSE);
         int pluginIndex = 0;
@@ -2059,14 +2060,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         }
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         // output current times
         static SYSTEMTIME st;
@@ -2119,18 +2120,18 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         PrintSystemVersion(PrintLine, param, buf, avbuf, _countof(avbuf));
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -2139,7 +2140,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 
     HKEY hKey;
     IRegistry* registry = GetBugReportRegistry();
-    __try
+    SAL_TRY
     {
         if (registry->OpenKeyRead(HKEY_LOCAL_MACHINE, SAL_REG_KEY_MICROSOFT_IE_W, hKey).success)
         {
@@ -2237,14 +2238,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
 
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         // OTHER INFORMATION
         PrintLine(param, "Other Information:", FALSE);
@@ -2374,14 +2375,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
         EnumDisplayMonitors(NULL, NULL, MonitorEnumProc, (LPARAM)&enumData);
         PrintLine(param, "", FALSE);
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         if (Exception != NULL)
         {
@@ -2400,7 +2401,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                 HANDLE hThread = NULL;
                 if (stack != NULL)
                 {
-                    __try // a rather dumb safeguard against changes to CCallStack::CallStacks; also guard against GetThreadHandleFromID function
+                    SAL_TRY // a rather dumb safeguard against changes to CCallStack::CallStacks; also guard against GetThreadHandleFromID function
                     {
                         hThread = stack->ThreadHandle;
                         if (hThread == NULL)
@@ -2409,7 +2410,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                             hThread = GetThreadHandleFromID(stack->ThreadID, FALSE);
                         }
                     }
-                    __except (EXCEPTION_EXECUTE_HANDLER)
+                    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                     {
                         PrintLine(param, "(GetThreadHandleFromID exception)", TRUE);
                         hThread = NULL;
@@ -2558,7 +2559,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                 sprintf(buf, "EIP = 0x%p %s", (void*)ctx.Eip, name);
                                 PrintLine(param, buf, TRUE);
                                 // esp may point somewhere invalid - prepare for it
-                                __try
+                                SAL_TRY
                                 {
                                     // *(ebp) is the frame pointer of the calling function
                                     // *(ebp + 4) is the return adress (the place in the calling function where
@@ -2589,7 +2590,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                         ebp = (DWORD*)ebp[0];
                                     }
                                 }
-                                __except (EXCEPTION_EXECUTE_HANDLER)
+                                SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                                 {
                                     PrintLine(param, "(exception)", TRUE);
                                 }
@@ -2605,11 +2606,11 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             if (threadNotFound)
             {
                 HANDLE hThread = NULL;
-                __try
+                SAL_TRY
                 {
                     hThread = GetThreadHandleFromID(ThreadID, FALSE);
                 }
-                __except (EXCEPTION_EXECUTE_HANDLER)
+                SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                 {
                     PrintLine(param, "(GetThreadHandleFromID exception)", TRUE);
                     hThread = NULL;
@@ -2706,7 +2707,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                         sprintf(buf, "EIP = 0x%p %s", (void*)ctx.Eip, name);
                         PrintLine(param, buf, TRUE);
                         // esp may point somewhere invalid - prepare for it
-                        __try
+                        SAL_TRY
                         {
                             // *(ebp) is the frame pointer of the calling function
                             // *(ebp + 4) is the return adress (the place in the calling function where
@@ -2737,7 +2738,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
                                 ebp = (DWORD*)ebp[0];
                             }
                         }
-                        __except (EXCEPTION_EXECUTE_HANDLER)
+                        SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
                         {
                             PrintLine(param, "(exception)", TRUE);
                         }
@@ -2776,14 +2777,14 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
   */
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
         PrintLine(param, "", FALSE);
     }
 
-    __try
+    SAL_TRY
     {
         // DRIVES information
         if (TRUE)
@@ -2793,17 +2794,17 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             // lowest bit corresponds to 'A', the second bit to 'B', ...
             DWORD netDrives; // bitfield of network drives
             static BYTE bufForGetNetworkDrives[10000];
-            __try
+            SAL_TRY
             {
                 GetNetworkDrivesBody(netDrives, NULL, bufForGetNetworkDrives,
                                      sizeof(bufForGetNetworkDrives));
             }
-            __except (EXCEPTION_EXECUTE_HANDLER)
+            SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
             {
                 PrintLine(param, "(exception in GetNetworkDrives)", TRUE);
                 netDrives = 0;
             }
-            DWORD mask = GetLogicalDrives();
+            DWORD mask = gFileSystem->QueryLogicalDrives();
             int i = 1;
             char drive = 'A';
             wchar_t rootW[4] = L" :\\";
@@ -2924,7 +2925,7 @@ void CCallStack::PrintBugReport(EXCEPTION_POINTERS* Exception, DWORD ThreadID, D
             PrintLine(param, "", FALSE);
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         PrintLine(param, buf, TRUE);
@@ -3034,7 +3035,7 @@ static BOOL CopyModuleTextNarrow(char* dest, size_t destSize, const wchar_t* wid
 void AddNewlyLoadedModulesToGlobalModulesStore()
 {
     char buf[500];
-    __try
+    SAL_TRY
     {
         HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
         if (snap != (HANDLE)-1)
@@ -3080,7 +3081,7 @@ void AddNewlyLoadedModulesToGlobalModulesStore()
             NOHANDLES(CloseHandle(snap));
         }
     }
-    __except (EXCEPTION_EXECUTE_HANDLER)
+    SAL_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
     {
         sprintf(buf, "some exception has occured...");
         AddUniqueToGlobalModulesStore(buf);

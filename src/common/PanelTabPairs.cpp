@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
+
 #include "PanelTabPairs.h"
 #include <algorithm>
 #include <map>
@@ -148,8 +149,6 @@ try
     auto& tree = staged[source.Panel].At(staged[source.Panel].IndexOf(source.Id));
     tree.Role = TabRole::Tree;
     TabRecord files = tree; Ordinary(files); files.ShowFolders = showFolders;
-    // A new Tree starts in name order; its independent Files peer keeps the
-    // source tab's ordinary sort. Both subsequently persist through TabRecord.
     tree.SortType = 0; tree.ReverseSort = false;
     files.Title.clear(); files.Locked = false; files.SelectedNames.clear();
     auto& opposite = staged[1 - source.Panel];

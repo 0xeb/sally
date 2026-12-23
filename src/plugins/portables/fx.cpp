@@ -199,7 +199,7 @@ namespace Fx
 
         GetPluginName(name);
         GetPluginDescription(description);
-        caption.LoadString(IDS_FX_ABOUT);
+        FxLoadString(caption, IDS_FX_ABOUT);
 
         message.Format(L"%s " FX_WIDETEXT(VERSINFO_VERSION) L"\n\n"
                            FX_WIDETEXT(VERSINFO_COPYRIGHT) L"\n\n"
@@ -370,14 +370,14 @@ namespace Fx
 
     void WINAPI CFxPluginInterface::GetPluginName(CFxString& name) const
     {
-        // Load the name from the plug-in's resources.
-        name.LoadString(IDS_FX_PLUGIN_NAME);
+        // Load the name from the language module.
+        FxLoadString(name, IDS_FX_PLUGIN_NAME);
     }
 
     void WINAPI CFxPluginInterface::GetPluginDescription(CFxString& description) const
     {
-        // Load the description from the plug-in's resources.
-        description.LoadString(IDS_FX_PLUGIN_DESCRIPTION);
+        // Load the description from the language module.
+        FxLoadString(description, IDS_FX_PLUGIN_DESCRIPTION);
     }
 
     void WINAPI CFxPluginInterface::GetPluginConfigKey(CFxString& key) const
@@ -809,7 +809,7 @@ namespace Fx
 
         if (HRESULT_FACILITY(hr) == __FX_HRFACILITY)
         {
-            found = !!text.LoadString(IDS_FX_ERRDESCRIPTION_BASE + HRESULT_CODE(hr));
+            found = !!FxLoadString(text, IDS_FX_ERRDESCRIPTION_BASE + HRESULT_CODE(hr));
         }
         else
         {

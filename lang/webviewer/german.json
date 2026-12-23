@@ -1,0 +1,29 @@
+{
+  "format": "sally-lang/1",
+  "module": "webviewer",
+  "language": "german",
+  "langid": 1031,
+  "author": "Dirk Bornhütter, Thomas Kelso, Thomas Pagels, Thomas Wölk, Marko Meister und Mick Weiss",
+  "web": "https://github.com/0xeb/sally/discussions",
+  "comment": "Deutsche Version",
+  "translator": {"project": "translator\\sally 4.0\\projects\\german\\webviewer.atp", "textVersion": "1.12", "version": "1,1,2,180"},
+  "strings": {
+    "IDS_PLUGINNAME": {"text": "Web-Betrachter", "translated": true},
+    "IDS_UNABLETOOPENIE": {
+      "text": "Web-Betrachter konnte nicht geöffnet werden.\nBitte stellen Sie sicher, dass die Microsoft Edge WebView2 Runtime installiert ist.",
+      "translated": true
+    },
+    "IDS_ERRORTITLE": {"text": "Fehler", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Schlanker HTML-, XML- und Markdown-Betrachter auf Basis von Microsoft Edge WebView2.", "translated": true},
+    "IDS_ABOUT": {"text": "Über Plugin", "translated": true},
+    "IDS_NAVIGATIONFAILED": {"text": "Der Web-Betrachter konnte diese Datei nicht anzeigen.", "translated": true},
+    "IDS_VIEW": {"text": "&Ansicht", "translated": true},
+    "IDS_SVG_BACKGROUND": {"text": "&Hintergrund", "translated": true},
+    "IDS_SVG_CHECKERBOARD": {"text": "&Schachbrett", "translated": true},
+    "IDS_SVG_LIGHT": {"text": "&Hell", "translated": true},
+    "IDS_SVG_DARK": {"text": "&Dunkel", "translated": true},
+    "IDS_COMMAND_PALETTE": {"text": "Befehlspalette", "translated": true},
+    "IDS_COMMAND_REFRESH": {"text": "&Aktualisieren", "translated": true},
+    "IDS_COMMAND_CLOSE": {"text": "&Beenden", "translated": true}
+  }
+}

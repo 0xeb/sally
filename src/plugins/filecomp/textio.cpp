@@ -51,7 +51,7 @@ bool CTextFileReader::CByteReader::ReloadBuffer(unsigned char& byte)
 
     DWORD toRead = DWORD(min(size_t(BufferSize), UnreadCharacters));
     DWORD read;
-    if (!ReadFile(File, Buffer, toRead, &read, NULL) ||
+    if (!gFileSystem->ReadFromHandle(File, Buffer, toRead, &read).success ||
         toRead != read)
         CFilecompWorker::CException::Raise(IDS_READFILE, GetLastError(), Name);
     if (MD5)
@@ -131,12 +131,12 @@ void CTextFileReader::FetchFilePrefix()
         if (!Buffer)
             CFilecompWorker::CException::Raise(IDS_LOWMEM, 0);
 
-        if (SetFilePointer(File, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+        if (SalSetFilePointerCompat(File, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
             CFilecompWorker::CException::Raise(IDS_ACCESFILE, GetLastError(), Name.c_str());
 
         DWORD toRead = DWORD(min(size_t(BufferSize), Size));
         DWORD read;
-        if (!ReadFile(File, Buffer, toRead, &read, NULL) ||
+        if (!gFileSystem->ReadFromHandle(File, Buffer, toRead, &read).success ||
             toRead != read)
             CFilecompWorker::CException::Raise(IDS_READFILE, GetLastError(), Name.c_str());
         if (MD5)
@@ -559,7 +559,7 @@ void CTextFileReader::Get(char*& buffer, size_t& size, const int& cancel)
         Buffer = ret;
     }
 
-    if (SetFilePointer(File, BufferedCharacters, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+    if (SalSetFilePointerCompat(File, BufferedCharacters, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
         CFilecompWorker::CException::Raise(IDS_ACCESFILE, GetLastError(), Name.c_str());
 
     // read rest of the file
@@ -569,7 +569,7 @@ void CTextFileReader::Get(char*& buffer, size_t& size, const int& cancel)
     {
         DWORD toRead = DWORD(min(size_t(512 * 1024), bytesLeft));
         DWORD read;
-        if (!ReadFile(File, writePtr, toRead, &read, NULL) ||
+        if (!gFileSystem->ReadFromHandle(File, writePtr, toRead, &read).success ||
             toRead != read)
             CFilecompWorker::CException::Raise(IDS_READFILE, GetLastError(), Name.c_str());
         if (MD5)
@@ -607,7 +607,7 @@ void CTextFileReader::Get(wchar_t*& buffer, size_t& size, const int& cancel)
     if (Encoding == encUnknown)
         EstimateFileType();
 
-    if (SetFilePointer(File, BufferedCharacters, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+    if (SalSetFilePointerCompat(File, BufferedCharacters, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
         CFilecompWorker::CException::Raise(IDS_ACCESFILE, GetLastError(), Name.c_str());
 
     buffer = NULL;
@@ -737,7 +737,7 @@ void CTextFileReader::ReadASCII8(wchar_t*& buffer, size_t& size, const int& canc
     {
         DWORD toRead = DWORD(min(size_t(512 * 1024), bytesLeft));
         DWORD read;
-        if (!ReadFile(File, writePtr, toRead, &read, NULL) ||
+        if (!gFileSystem->ReadFromHandle(File, writePtr, toRead, &read).success ||
             toRead != read)
             CFilecompWorker::CException::Raise(IDS_READFILE, GetLastError(), Name.c_str());
         if (MD5)
@@ -927,7 +927,9 @@ void CTextFileReader::ReadUTF8(wchar_t*& buffer, size_t& size, const int& cancel
 
 void CTextFileReader::ReadUTF16(wchar_t*& buffer, size_t& size, const int& cancel)
 {
-    _ASSERT(sizeof(wchar_t) == 2);
+    // File compare works on UTF-16 code units held in wchar_t (its character tables have
+    // 65536 entries). Where wchar_t is 16-bit the file bytes are the buffer; where it is
+    // wider each unit is widened in place of reinterpreting the bytes.
 
     // read at once
     if (Buffer == NULL || BufferSize < Size + sizeof(wchar_t))
@@ -945,7 +947,7 @@ void CTextFileReader::ReadUTF16(wchar_t*& buffer, size_t& size, const int& cance
     {
         DWORD toRead = DWORD(min(size_t(512 * 1024), bytesLeft));
         DWORD read;
-        if (!ReadFile(File, writePtr, toRead, &read, NULL) ||
+        if (!gFileSystem->ReadFromHandle(File, writePtr, toRead, &read).success ||
             toRead != read)
             CFilecompWorker::CException::Raise(IDS_READFILE, GetLastError(), Name.c_str());
         if (MD5)
@@ -956,18 +958,35 @@ void CTextFileReader::ReadUTF16(wchar_t*& buffer, size_t& size, const int& cance
             throw CFilecompWorker::CAbortByUserException();
     }
 
-    buffer = (wchar_t*)Buffer;
     size = Size / 2; // TODO warn if byte is missing
+    if (sizeof(wchar_t) == 2)
+    {
+        buffer = (wchar_t*)Buffer;
+        // convert to little endian
+        if (Endian == endianBig)
+        {
+            for (wchar_t* iterator = buffer; iterator < buffer + size; ++iterator)
+                *iterator = ((*iterator >> 8) | (*iterator << 8)) & 0xffff;
+        }
+    }
+    else
+    {
+        wchar_t* units = (wchar_t*)malloc((size + 1) * sizeof(wchar_t));
+        if (!units)
+            CFilecompWorker::CException::Raise(IDS_LOWMEM, 0);
+        const unsigned char* bytes = (const unsigned char*)Buffer;
+        for (size_t i = 0; i < size; i++)
+        {
+            const unsigned first = bytes[2 * i];
+            const unsigned second = bytes[2 * i + 1];
+            units[i] = wchar_t(Endian == endianBig ? (first << 8) | second : first | (second << 8));
+        }
+        free(Buffer);
+        buffer = units;
+    }
 
     Buffer = NULL; // the buffer was passed to the caller
     BufferedCharacters = 0;
-
-    // convert to little endian
-    if (Endian == endianBig)
-    {
-        for (wchar_t* iterator = buffer; iterator < buffer + size; ++iterator)
-            *iterator = ((*iterator >> 8) | (*iterator << 8)) & 0xffff;
-    }
 }
 
 void CTextFileReader::ReadUTF32(wchar_t*& buffer, size_t& size, const int& cancel)

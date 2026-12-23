@@ -55,6 +55,9 @@ http://blogs.msdn.com/oldnewthing/archive/2004/10/07/239197.aspx
 #define IDM_OPEN 0x7010
 #define IDM_GOTO 0x7011
 
+#ifdef SAL_POSIX_PLUGIN
+#include "GUI.ShellMenuPosix.h" // Linux and macOS: DiskMap's rows and the desktop's (no shell context menu)
+#else
 class CShellMenu
 {
 public:
@@ -586,3 +589,4 @@ MENU_TEMPLATE_ITEM DirMenu[] =
         return res;
     }
 };
+#endif // SAL_POSIX_PLUGIN

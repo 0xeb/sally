@@ -90,5 +90,5 @@ inline void BuildMessageCenterObjectNameForCurrentProcess(char* dest, int destSi
     GetMessageCenterInstanceIdForCurrentProcess(instanceId, (int)sizeof(instanceId));
     BuildMessageCenterObjectName(dest, destSize, baseName, instanceId);
 }
-} // namespace plugcore
-} // namespace sally
+}
+}

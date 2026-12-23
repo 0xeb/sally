@@ -21,9 +21,9 @@ DWORD WINAPI ThreadEntry(void* value)
     auto invocation = std::unique_ptr<Invocation>(static_cast<Invocation*>(value));
     const auto result = invocation->Entry(invocation->Parameter);
     const auto module = invocation->Module;
-    invocation.reset(); // every C++ destructor must finish before dropping the module
+    invocation.reset();
     if (module) FreeLibraryAndExitThread(module, result);
-    ExitThread(result); // a host can also link this module directly into its EXE
+    ExitThread(result);
 }
 struct ModuleReference
 {
@@ -39,8 +39,6 @@ struct ModuleReference
 
 ViewerThreadLifetime::~ViewerThreadLifetime()
 {
-    // Normal unload has drained. A permanently pinned module is destroyed only
-    // during process termination, after Windows has stopped the other threads.
     for (const auto thread : Threads) if (thread) CloseHandle(thread);
 }
 void ViewerThreadLifetime::ReapCompleted()
@@ -60,14 +58,12 @@ bool ViewerThreadLifetime::Start(LPTHREAD_START_ROUTINE entry, void* parameter) 
         HMODULE owner = nullptr;
         if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
             reinterpret_cast<LPCWSTR>(&ThreadEntry), &owner)) return false;
-        // The main executable cannot be unloaded. DLL workers need their own
-        // reference even on older hosts, whose forced unload can ignore refusal.
         if (owner != GetModuleHandleW(nullptr)) module.Handle = owner;
         auto invocation = std::make_unique<Invocation>();
         invocation->Entry = entry; invocation->Parameter = parameter; invocation->Module = module.Handle;
         std::lock_guard<std::mutex> lock(Mutex);
         ReapCompleted();
-        Threads.push_back(nullptr); // allocate before starting any plugin code
+        Threads.push_back(nullptr);
         const auto thread = Creator(nullptr, 0, ThreadEntry, invocation.get(), 0, nullptr);
         if (!thread)
         {
@@ -78,7 +74,7 @@ bool ViewerThreadLifetime::Start(LPTHREAD_START_ROUTINE entry, void* parameter) 
         }
         Threads.back() = thread;
         invocation.release();
-        module.Handle = nullptr; // ThreadEntry releases it at the OS exit boundary
+        module.Handle = nullptr;
         return true;
     }
     catch (const std::bad_alloc&) { SetLastError(ERROR_NOT_ENOUGH_MEMORY); return false; }

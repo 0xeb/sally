@@ -30,7 +30,7 @@ sal_add_plugin(NAME mmviewer
     "${SAL_PLUGINS}/mmviewer/mp4/mp4parser.cpp"
     "${SAL_PLUGINS}/mmviewer/mp4/mp4tag.cpp"
     "${SAL_PLUGINS}/mmviewer/ogg/oggparser.cpp"
-    "${SAL_PLUGINS}/mmviewer/VQF/VQFPARSER.CPP"
+    "${SAL_PLUGINS}/mmviewer/vqf/vqfparser.cpp"
     "${SAL_PLUGINS}/mmviewer/wav/wavparser.cpp"
     "${SAL_PLUGINS}/mmviewer/wma/wmaparser.cpp"
   RC "${SAL_PLUGINS}/mmviewer/mmviewer.rc"

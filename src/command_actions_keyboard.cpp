@@ -10,6 +10,7 @@
 #include "cfgdlg.h"
 #include "darkmode.h"
 #include "common/DialogFont.h"
+#include "common/ui/KeyboardEditorLayout.h"
 #include "common/unicode/helpers.h"
 #include <algorithm>
 
@@ -17,8 +18,7 @@ namespace sally::commands
 {
 namespace
 {
-enum { QueryLabel = 14700, Query, Commands, BindingLabel, Bindings, ContextLabel, Context,
-    Record, Recorded, Add, Replace, Remove, Reset, Swap, Apply, Status };
+using namespace sally::ui::keyboard;
 struct Editor
 {
     CoreActionHost& Host;
@@ -46,8 +46,6 @@ struct Editor
     ~Editor() { if (Font) DeleteObject(Font); }
     void Finish(int result)
     {
-        // List-view teardown sends synchronous selection notifications while
-        // its selected rows still exist. Do not rebuild a disappearing editor.
         Closing = true;
         Recording = Composing = false;
         EndDialog(Window, result);
@@ -62,8 +60,6 @@ struct Editor
     }
     void Detail(const std::wstring& message)
     {
-        // This read-only, scrollable field also exposes a selected long name
-        // hidden by list ellipsis. Keep errors/conflicts before the identity.
         std::wstring text = message;
         if (!Selected.empty())
         {
@@ -139,58 +135,9 @@ struct Editor
         scroll.nMax = ContentHeight - 1; scroll.nPage = client.bottom; scroll.nPos = ScrollPosition;
         SetScrollInfo(Window, SB_VERT, &scroll, TRUE);
         client.bottom = ContentHeight;
-        const int pad = Scale(16), gap = Scale(8), right = client.right / 2 + gap, width = client.right - right - pad;
-        const int bottom = client.bottom - pad;
-        int status = bottom - Scale(100), top = Scale(88), statusHeight = Scale(58);
-        const bool compact = top + Scale(324) + gap > status;
-        if (compact)
-        {
-            top = Scale(76);
-            statusHeight = Scale(36);
-            status = bottom - Scale(28) - gap - statusHeight;
-        }
         auto move = [&](int id, int x, int y, int w, int h) { MoveWindow(Control(id), x, y - ScrollPosition, (std::max)(1, w), (std::max)(1, h), TRUE); };
-        move(QueryLabel, pad, pad, client.right - 2 * pad, Scale(20));
-        move(Query, pad, Scale(42), client.right - 2 * pad, Scale(30));
-        move(Commands, pad, top, right - 2 * pad, status - top - gap);
-        if (compact)
-        {
-            // Keep the footer and provider/details field visible at large text
-            // sizes. The alias list scrolls instead of forcing an off-screen form.
-            const int label = Scale(18), row = Scale(26), labelGap = Scale(4);
-            const int aliases = (std::max)(Scale(28), (std::min)(Scale(112), status - gap - top - Scale(180)));
-            int y = top;
-            move(BindingLabel, right, y, width, label); y += label + labelGap;
-            move(Bindings, right, y, width, aliases); y += aliases + gap;
-            move(ContextLabel, right, y, width, label); y += label + labelGap;
-            move(Context, right, y, width, Scale(180)); y += row + gap;
-            move(Record, right, y, Scale(132), row);
-            move(Recorded, right + Scale(140), y, width - Scale(140), row); y += row + gap;
-            const int button = (width - 3 * gap) / 4;
-            const int edits[] = {Add, Replace, Remove, Reset};
-            for (int index = 0; index < 4; ++index) move(edits[index], right + index * (button + gap), y, button, row);
-            y += row + gap;
-            move(Swap, right, y, width, row);
-        }
-        else
-        {
-            move(BindingLabel, right, top, width, Scale(20));
-            move(Bindings, right, top + Scale(24), width, Scale(112));
-            move(ContextLabel, right, top + Scale(146), width, Scale(20));
-            move(Context, right, top + Scale(170), width, Scale(180));
-            move(Record, right, top + Scale(212), Scale(132), Scale(28));
-            move(Recorded, right + Scale(140), top + Scale(212), width - Scale(140), Scale(28));
-            const int button = (width - 3 * gap) / 4;
-            const int edits[] = {Add, Replace, Remove, Reset};
-            for (int index = 0; index < 4; ++index) move(edits[index], right + index * (button + gap), top + Scale(254), button, Scale(28));
-            move(Swap, right, top + Scale(296), width, Scale(28));
-        }
-        move(Status, pad, status, client.right - 2 * pad, statusHeight);
-        const int wide = Scale(110);
-        move(Apply, client.right - pad - 3 * wide - 2 * gap, bottom - Scale(28), wide, Scale(28));
-        move(IDOK, client.right - pad - 2 * wide - gap, bottom - Scale(28), wide, Scale(28));
-        move(IDCANCEL, client.right - pad - wide, bottom - Scale(28), wide, Scale(28));
-        ListView_SetColumnWidth(Control(Commands), 0, right - 2 * pad - Scale(26));
+        const int column = PlaceControls(client.right, client.bottom, [this](int value) { return Scale(value); }, move);
+        ListView_SetColumnWidth(Control(Commands), 0, column);
     }
     void ScrollTo(int position)
     {
@@ -274,9 +221,6 @@ struct Editor
                 SendMessageW(Control(Bindings), LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
             }
             SendMessageW(Control(Bindings), LB_SETCURSEL, 0, 0);
-            // Removing the last alias must retain its selected scope. With no
-            // prior selection, prefer the action's declared scope rather than
-            // an alphabetically earlier descendant (for example directory).
             const auto preferred = previousContext.empty() && !action->Contexts.empty() ? action->Contexts.front() : previousContext;
             const auto found = std::find(Contexts.begin(), Contexts.end(), preferred);
             SendMessageW(Control(Context), CB_SETCURSEL, found == Contexts.end() ? 0 : found - Contexts.begin(), 0);
@@ -350,7 +294,7 @@ struct Editor
             else if (Collisions.empty())
                 changed = command == Add ? Draft->Add(Selected, {BindingContext(), Key}) :
                     index >= 0 && Draft->Replace(Selected, index, {BindingContext(), Key});
-            else return; // the explanation is visible before any mutation
+            else return;
         }
         if (!changed) { Message(IDS_KEY_INVALID); return; }
         ShowBindings(); Message(IDS_KEY_DRAFT);
@@ -468,8 +412,6 @@ struct Editor
             SetWindowPos(window, nullptr, (std::max<int>)(monitor.rcWork.left, (std::min<int>)(parent.left + (parent.right - parent.left - width) / 2, monitor.rcWork.right - width)),
                 (std::max<int>)(monitor.rcWork.top, (std::min<int>)(parent.top + state->Scale(40), monitor.rcWork.bottom - height)), width, height, SWP_NOZORDER | SWP_NOACTIVATE);
             state->Layout(); state->Filter(); state->Message(IDS_KEY_HINT); SetFocus(state->Control(Query));
-            // A viewer thread may request this main-owned modal. Activate after
-            // DialogBox has shown it, while Sally still owns foreground input.
             PostMessageW(window, WM_APP + 0x1050, 0, 0);
             return FALSE;
         }
@@ -545,7 +487,7 @@ struct Editor
             else if (id == IDCANCEL && !state->Composing && !state->CompositionKeys.Pending() && !CompositionTerminatorPending(GetFocus()))
             {
                 if (state->Recording) { state->Recording = false; SendMessageW(state->Control(Record), BM_SETCHECK, BST_UNCHECKED, 0); state->Message(IDS_KEY_DRAFT); }
-                else state->Finish(IDCANCEL); // unapplied draft is discarded; Applied stays published
+                else state->Finish(IDCANCEL);
             }
             return TRUE;
         }

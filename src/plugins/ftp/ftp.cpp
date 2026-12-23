@@ -10,6 +10,10 @@
 #include "ftp_persisted_text_codec.h"
 #include "ftp_log_limit.h"
 
+// compiled-in narrow text (versinfo.rh2, spl_vers.h) as wide literals: no system code page decides them
+#define FTP_WIDE_IMPL(x) L##x
+#define FTP_WIDE(x) FTP_WIDE_IMPL(x)
+
 // plugin interface object, its methods are called from Salamander
 CPluginInterface PluginInterface;
 // other parts of the CPluginInterface interface
@@ -371,16 +375,11 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
         return NULL; // error
     }
 
-    // set the basic information about the plug-in
-    std::wstring versionText;
-    std::wstring copyrightText;
-    if (!FtpDecodeLocalText(VERSINFO_VERSION_NO_PLATFORM, versionText) ||
-        !FtpDecodeLocalText(VERSINFO_COPYRIGHT, copyrightText))
-    {
-        ReleaseSockets();
-        Config.ReleaseDataFromSalamanderGeneral();
-        return NULL;
-    }
+    // set the basic information about the plug-in; the version and the copyright are wide from the compiler, as in
+    // every other plugin: decoded through the system code page, the copyright's "\xA9" is no character in UTF-8 or in
+    // Chinese and Korean code pages, the decoding failed and the plugin did not load there
+    const std::wstring versionText = FTP_WIDE(VERSINFO_VERSION_NO_PLATFORM);
+    const std::wstring copyrightText = FTP_WIDE(VERSINFO_COPYRIGHT);
     salamander->SetBasicPluginData(SPLLoadStrOwned(SalamanderGeneral, HLanguage, IDS_PLUGINNAME).c_str(),
                                    FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION |
                                        FUNCTION_FILESYSTEM,
@@ -423,16 +422,8 @@ void CPluginInterface::About(HWND parent)
 {
     try
     {
-        std::wstring version;
-        std::wstring copyright;
-        if (!FtpDecodeLocalText(VERSINFO_VERSION, version) ||
-            !FtpDecodeLocalText(VERSINFO_COPYRIGHT, copyright))
-        {
-            SalamanderGeneral->SalMessageBox(
-                parent, LangStr(IDS_PLUGINDESCR).c_str(),
-                LangStr(IDS_ABOUTPLUGINTITLE).c_str(), MB_OK | MB_ICONINFORMATION);
-            return;
-        }
+        const std::wstring version = FTP_WIDE(VERSINFO_VERSION);
+        const std::wstring copyright = FTP_WIDE(VERSINFO_COPYRIGHT);
         const std::wstring text = SPLFormatStringOwned(
             L"%ls %ls\n\n%ls\n\n%ls", LangStr(IDS_FTPPLUGINTITLE).c_str(),
             version.c_str(), copyright.c_str(), LangStr(IDS_PLUGINDESCR).c_str());
@@ -1103,7 +1094,7 @@ CPluginInterface::GetInterfaceForFS()
 
 void RefreshValuesOfPanelCtrlCon()
 {
-    HANDLES(EnterCriticalSection(&PanelCtrlConSect));
+    PanelCtrlConSect.Enter();
     CPluginFSInterface* leftFS = (CPluginFSInterface*)(SalamanderGeneral->GetPanelPluginFS(PANEL_LEFT));
     if (leftFS != NULL)
         LeftPanelCtrlCon = leftFS->GetControlConnection();
@@ -1114,7 +1105,7 @@ void RefreshValuesOfPanelCtrlCon()
         RightPanelCtrlCon = rightFS->GetControlConnection();
     else
         RightPanelCtrlCon = NULL;
-    HANDLES(LeaveCriticalSection(&PanelCtrlConSect));
+    PanelCtrlConSect.Leave();
 }
 
 void CPluginInterface::Event(int event, DWORD param)

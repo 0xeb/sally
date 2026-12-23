@@ -21,10 +21,7 @@ constexpr std::uint32_t Lf = 0x0A;
 constexpr std::uint32_t Tab = 0x09;
 constexpr std::uint32_t Space = 0x20;
 
-} // namespace
-
-// ---------------------------------------------------------------------------------------------
-// MemoryReader
+}
 
 bool MemoryReader::ReadAt(std::int64_t offset, void* buffer, std::size_t size, std::size_t& read)
 {
@@ -37,9 +34,6 @@ bool MemoryReader::ReadAt(std::int64_t offset, void* buffer, std::size_t size, s
     std::memcpy(buffer, m_data + offset, read);
     return true;
 }
-
-// ---------------------------------------------------------------------------------------------
-// ChunkedByteSource
 
 ChunkedByteSource::ChunkedByteSource(IRandomAccessReader& reader, std::size_t chunkSize)
     : m_reader(reader), m_chunkSize(chunkSize < 16 ? 16 : chunkSize)
@@ -111,7 +105,7 @@ ChunkedByteSource::Chunk* ChunkedByteSource::Load(std::int64_t offset)
         m_work->ChunkReads++;
         m_work->BytesRead += read;
     }
-    if (!ok || read != want) // a read error, or the file is shorter than it was
+    if (!ok || read != want)
     {
         m_failed = true;
         return nullptr;
@@ -177,9 +171,6 @@ ChunkedByteSource::Scope::~Scope()
     m_source.CloseIfIdle();
 }
 
-// ---------------------------------------------------------------------------------------------
-// TextEngine: reading
-
 TextEngine::TextEngine(ChunkedByteSource& source, const TextLayoutConfig& config, TextWork* work)
     : m_source(source), m_config(config), m_work(work)
 {
@@ -212,7 +203,6 @@ bool TextEngine::ReadScalar(std::int64_t pos, std::int64_t limit, bool atLimit, 
     step = Sally::Unicode::NextScalar(m_config.Encoding, data, size, atLimit && pos + (std::int64_t)size >= limit);
     if (step.NeedMore && pos + (std::int64_t)size < limit)
     {
-        // The sequence continues into the next chunk.
         std::uint8_t joined[4] = {};
         size = m_source.Copy(pos, joined, (std::size_t)std::min<std::int64_t>(4, limit - pos));
         if (m_source.Failed())
@@ -237,7 +227,6 @@ bool TextEngine::ReadUnit(std::int64_t pos, std::uint32_t& unit)
     {
         if (unitSize == 2 && available == 1 && pos == m_config.FileSize - 1)
         {
-            // Match forward decoding of a real odd EOF, including CR lookahead.
             unit = 0xFFFD;
             return true;
         }
@@ -316,9 +305,6 @@ bool TextEngine::ColumnsBetween(std::int64_t from, std::int64_t to, bool wrappin
     return true;
 }
 
-// ---------------------------------------------------------------------------------------------
-// TextEngine: forward
-
 TextStatus TextEngine::FindWordRange(std::int64_t offset, bool (*isWord)(std::uint32_t),
                                     std::int64_t& start, std::int64_t& end)
 {
@@ -370,7 +356,6 @@ TextStatus TextEngine::LayoutRow(std::int64_t rowBegin, ICellSink* sink, RowLayo
 {
     row = RowLayout();
     const std::int64_t size = m_config.FileSize;
-    // The row after an odd UTF-16 tail is empty, not the tail again.
     const std::int64_t start = rowBegin == size ? size : Align(std::max(rowBegin, m_config.TextStart));
     row.LineEnd = row.NextLineBegin = start;
     if (start >= size)
@@ -401,8 +386,6 @@ TextStatus TextEngine::LayoutRow(std::int64_t rowBegin, ICellSink* sink, RowLayo
         }
         if (wrapping && column >= m_config.WrapColumns)
         {
-            // Another character follows a full row: it starts the next row. A full row followed
-            // by an end of line keeps the end of line instead (checked above).
             row.Wrapped = true;
             row.LineEnd = row.NextLineBegin = pos;
             return TextStatus::Ok;
@@ -495,13 +478,10 @@ TextStatus TextEngine::DecodeRange(std::int64_t start, std::int64_t end, bool fl
     return TextStatus::Ok;
 }
 
-// ---------------------------------------------------------------------------------------------
-
 Sally::Unicode::BomInfo ProbeTextEncoding(const std::uint8_t* head, std::size_t size)
 {
     sally::text::DetectionOptions options;
     options.scanBudget = size;
-    // The head is a window of a larger file and may end in the middle of a character.
     options.windowMayEndMidCharacter = true;
     const sally::text::DetectionResult detected = sally::text::Detect(head, size, options);
     Sally::Unicode::BomInfo info;
@@ -510,4 +490,4 @@ Sally::Unicode::BomInfo ProbeTextEncoding(const std::uint8_t* head, std::size_t 
     return info;
 }
 
-} // namespace Sally::Viewer
+}

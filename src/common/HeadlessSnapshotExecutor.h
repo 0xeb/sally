@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2025-2026 Elias Bachaalany
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// HeadlessSnapshotExecutor - executes CSelectionSnapshot through production
-// planner/executor seams without a progress dialog or panel UI.
-
 #pragma once
 
 #include "CBuildConfig.h"
@@ -81,4 +78,4 @@ inline CSnapshotExecutionResult ExecuteSnapshotHeadless(
     return result;
 }
 
-} // namespace sally::operation_executor
+}

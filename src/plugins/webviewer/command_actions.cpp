@@ -30,9 +30,6 @@ const ActionDefinition* ActionForAdapter(std::uint64_t adapter)
 bool EligibleKey(unsigned key, bool control, bool alt, bool rightAlt, bool composing)
 {
     if (composing || (rightAlt && control)) return false;
-    // Browser editing, navigation, cancellation and its own native tool UI keep
-    // priority. Ctrl+R and its historically consumed modifier aliases are owned
-    // here; ordinary page text must never become a configurable command.
     if ((alt && key == VK_F4) || key == VK_APPS || key == VK_MENU || key == VK_SHIFT || key == VK_CONTROL ||
         key == VK_BACK || key == VK_ESCAPE || key == VK_RETURN || key == VK_TAB || key == VK_PROCESSKEY ||
         key == VK_INSERT || key == VK_DELETE || (key >= VK_PRIOR && key <= VK_DOWN)) return false;
@@ -107,7 +104,7 @@ bool ViewerActions::Route(unsigned command, const SallyActionOriginV1* captured)
 {
     const auto action = ActionForCommand(command);
     if (!action) return false;
-    if (!Connected()) return false; // caller retains its older-host implementation
+    if (!Connected()) return false;
     Observe();
     SallyActionOriginV1 origin{};
     if (captured) origin = *captured;
@@ -128,8 +125,6 @@ void ViewerActions::Deliver()
         if (!State.Live()) break;
         if (item.Command == PaletteCommand)
         {
-            // Outside both the WebView2 accelerator callback and a dispatcher
-            // Execute frame. The host revalidates the copied origin again.
             Observe();
             const auto connection = plugin_actions::GetConnection();
             if (connection && Available(PaletteCommand)) connection->Host.ShowPalette(connection->Connection, Endpoint.Token(), &item.Origin);
@@ -144,7 +139,6 @@ void ViewerActions::UpdateMenu(HMENU menu) noexcept
     for (const auto& action : Definitions)
     {
         if (!menu || !Connected()) continue;
-        // Preserve each localized menu label and replace only its effective key.
         const int length = GetMenuStringW(menu, action.Command, nullptr, 0, MF_BYCOMMAND);
         if (length <= 0) continue;
         std::wstring label(static_cast<std::size_t>(length) + 1, L'\0');
@@ -167,7 +161,7 @@ void SALLY_ACTION_CALL ViewerActions::Changed(void* target, std::uint64_t)
 bool MenuOrigin::Route(ViewerActions& actions, unsigned command)
 {
     if (!ActionForCommand(command)) return false;
-    if (Active) return true; // pumped commands cannot become native choices
+    if (Active) return true;
     if (Pending)
     {
         if (Captured && !Delivered)

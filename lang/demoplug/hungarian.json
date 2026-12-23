@@ -1,0 +1,184 @@
+{
+  "format": "sally-lang/1",
+  "module": "demoplug",
+  "language": "hungarian",
+  "langid": 1038,
+  "strings": {
+    "IDS_ABOUT": {"text": "A bővítmény névjegye", "translated": true},
+    "IDS_PLUGIN_DESCRIPTION": {"text": "Ez a bővítmény segít saját bővítmények készítésében.", "translated": true},
+    "IDS_PLUGIN_BUGREP": {
+      "text": "Kivétel történt a DemoPlug bővítményben. Értesítse a készítőket!\nHa eközben egy .dop-fájllal dolgozott,\npróbálja megismételni a hibát ezzel a fájllal.\nHa a hiba ismét jelentkezik, küldje el a fájlt a javításhoz.\nKöszönjük!",
+      "translated": true
+    },
+    "IDS_CFG_ALREADY_OPENED": {"text": "A beállítóablak már nyitva van.", "translated": true},
+    "IDS_VIEWER_OPENWNDS": {"text": "Néhány DemoPlug-megjelenítőablak nyitva van. Bezárja őket?", "translated": true},
+    "IDS_CFG_TITLE": {"text": "A DemoPlug beállításai", "translated": true},
+    "IDS_INVALID_NUM": {"text": "Érvénytelen szám!", "translated": true},
+    "IDS_DOP_FILES_FILTER": {"text": "DemoPlug-fájlok (*.dop)|*.dop|Minden fájl (*.*)|*.*|", "translated": true},
+    "IDS_MENU_FILES": {"text": "&Fájlok", "translated": true},
+    "IDS_MENU_FILES_OPEN": {"text": "&Megnyitás\tCtrl+O", "translated": true},
+    "IDS_MENU_FILES_EXIT": {"text": "&Kilépés", "translated": true},
+    "IDS_MENU_EDIT": {"text": "S&zerkesztés", "translated": true},
+    "IDS_MENU_EDIT_CUT": {"text": "&Kivágás\tCtrl+X", "translated": true},
+    "IDS_MENU_EDIT_COPY": {"text": "Má&solás\tCtrl+C", "translated": true},
+    "IDS_MENU_EDIT_PASTE": {"text": "&Beillesztés\tCtrl+V", "translated": true},
+    "IDS_MENU_VIEW": {"text": "&Nézet", "translated": true},
+    "IDS_MENU_FILTER": {"text": "&Szűrő", "translated": true},
+    "IDS_FILTER": {"text": "Szűrő", "translated": true},
+    "IDS_MENU_OPTIONS": {"text": "&Beállítások", "translated": true},
+    "IDS_MENU_OPTIONS_CFG": {"text": "&Beállítások...", "translated": true},
+    "IDS_MENU_HELP": {"text": "&Súgó", "translated": true},
+    "IDS_MENU_HELP_ABOUT": {"text": "&Névjegy", "translated": true},
+    "IDS_TBTT_CUT": {"text": "Kivágás\tCtrl+X", "translated": true},
+    "IDS_TBTT_COPY": {"text": "Másolás\tCtrl+C", "translated": true},
+    "IDS_TBTT_PASTE": {"text": "Beillesztés\tCtrl+V", "translated": true},
+    "IDS_TBTT_FILTER": {"text": "Szűrő", "translated": true},
+    "4000": {"text": "Következő fájl", "translated": true},
+    "4001": {"text": "Előző fájl", "translated": true},
+    "4002": {"text": "Projekt webhelyének megnyitása", "translated": true},
+    "4003": {"text": "Bemutató üzenet megjelenítése", "translated": true},
+    "4010": {"text": "Bemutató: Szűrő 1", "translated": true},
+    "4011": {"text": "Bemutató: Szűrő 2", "translated": true},
+    "4012": {"text": "Bemutató: Szűrő 3", "translated": true},
+    "4013": {"text": "Bemutató: Szűrő 4", "translated": true},
+    "4014": {"text": "Bemutató: Szűrő 5", "translated": true},
+    "4015": {"text": "Bemutató: Szűrő 6", "translated": true},
+    "4016": {"text": "Bemutató: Szűrő 7", "translated": true},
+    "4017": {"text": "Bemutató: Szűrő 8", "translated": true},
+    "4018": {"text": "Bemutató: Szűrő 9", "translated": true},
+    "4019": {"text": "Bemutató: Szűrő 10", "translated": true},
+    "4020": {"text": "Megnyitás...", "translated": true},
+    "4021": {"text": "Bezárás", "translated": true},
+    "4022": {"text": "Bemutató: Kivágás", "translated": true},
+    "4023": {"text": "Bemutató: Másolás", "translated": true},
+    "4024": {"text": "Bemutató: Beillesztés", "translated": true},
+    "4025": {"text": "Beállítások...", "translated": true},
+    "4026": {"text": "Névjegy", "translated": true},
+    "4030": {"text": "Bemutató: Módosítás", "translated": true},
+    "4031": {"text": "Bemutató: Mozgatás fel", "translated": true},
+    "4032": {"text": "Bemutató: Mozgatás le", "translated": true},
+    "4090": {"text": "Parancspaletta", "translated": true}
+  },
+  "dialogs": {
+    "IDD_CFGPAGEVIEWER": {
+      "caption": "Megjelenítő",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Ablak helyzete", "translated": true, "rect": [4, 6, 232, 41]},
+        "IDC_CFG_SAVEPOSONCLOSE": {"text": "&Mentés bezáráskor", "translated": true, "rect": [11, 17, 220, 12]},
+        "IDC_CFG_SETBYMAINWINDOW": {"text": "A Sally-ablak helyzetének át&vétele", "translated": true, "rect": [11, 29, 220, 12]}
+      }
+    },
+    "IDD_CFGPAGEFIRST": {
+      "caption": "Első lap",
+      "translated": true,
+      "size": [240, 84],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Próbaszöveg:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_TESTSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_STATIC_2": {"text": "Próbaszám:", "translated": true, "rect": [7, 25, 80, 8]},
+        "IDC_TESTNUMBER": {"text": "", "translated": false, "rect": [94, 23, 54, 12]},
+        "IDC_STATIC_3": {"text": "10-nél kisebb legyen", "translated": true, "rect": [154, 25, 80, 8]},
+        "IDC_STATIC_4": {"text": "", "translated": false, "rect": [80, 53, 155, 1]},
+        "IDC_STATIC_5": {"text": "Legördülő lista", "translated": true, "rect": [5, 49, 70, 8]},
+        "IDC_STATIC_6": {"text": "Próbalista:", "translated": true, "rect": [15, 62, 76, 8]},
+        "IDC_COMBO": {"text": "", "translated": false, "rect": [94, 60, 138, 50]}
+      }
+    },
+    "IDD_CFGPAGESECOND": {
+      "caption": "Második lap",
+      "translated": true,
+      "size": [240, 61],
+      "controls": {
+        "IDC_CHECK": {"text": "Jelölőnégyzet", "translated": true, "rect": [5, 5, 225, 12]},
+        "IDC_RADIO1": {"text": "Választás 1", "translated": true, "rect": [5, 20, 225, 12]},
+        "IDC_RADIO2": {"text": "Választás 2", "translated": true, "rect": [5, 32, 225, 12]},
+        "IDC_RADIO3": {"text": "Választás 3", "translated": true, "rect": [5, 44, 225, 12]}
+      }
+    },
+    "IDD_CONNECT": {
+      "caption": "Csatlakozási út",
+      "translated": true,
+      "size": [240, 68],
+      "controls": {
+        "IDC_STATIC_1": {"text": "&Csatlakozási út:", "translated": true, "rect": [7, 10, 225, 8]},
+        "IDC_PATH": {"text": "", "translated": false, "rect": [7, 20, 225, 80]},
+        "IDOK": {"text": "OK", "translated": false, "rect": [66, 45, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [125, 45, 50, 14]}
+      }
+    },
+    "IDD_PATHDLG": {
+      "caption": "Lemezelérési út megadása",
+      "translated": true,
+      "size": [240, 79],
+      "controls": {
+        "IDC_STATIC_1": {"text": "Elérési út:", "translated": true, "rect": [7, 10, 80, 8]},
+        "IDC_PATHSTRING": {"text": "", "translated": false, "rect": [94, 8, 138, 12]},
+        "IDC_FILECHECK": {"text": "Fájl elérési útja (különben mappáé)", "translated": true, "rect": [9, 31, 225, 12]},
+        "IDOK": {"text": "OK", "translated": false, "rect": [36, 55, 50, 14]},
+        "IDCANCEL": {"text": "Mégse", "translated": true, "rect": [95, 55, 50, 14]},
+        "IDHELP": {"text": "Súgó", "translated": true, "rect": [154, 55, 50, 14]}
+      }
+    },
+    "IDD_PROGRESSDLG": {
+      "caption": "",
+      "translated": false,
+      "controls": {
+        "IDC_STATIC_1": {"text": "Törlés", "translated": true, "rect": [3, 11, 55, 8]},
+        "IDT_FILENAME": {"text": "", "translated": false, "rect": [61, 11, 287, 8]},
+        "IDC_STATIC_2": {"text": "Összesen:", "translated": true, "rect": [3, 35, 55, 8]},
+        "IDP_PROGRESSBAR": {"text": "", "translated": false, "rect": [61, 34, 279, 12]},
+        "IDCANCEL": {"text": "Mégse", "translated": true}
+      }
+    },
+    "IDD_CTRLEXAMPLE": {
+      "caption": "A Sally vezérlőelemei",
+      "translated": true,
+      "controls": {
+        "IDC_STATIC_1": {"text": "CGUIStaticTextAbstract", "translated": false},
+        "IDC_STATIC_2": {"text": "Nem csatolt statikus szöveg", "translated": true, "rect": [14, 17, 88, 8]},
+        "IDC_CE_ST": {"text": "A rendszer %d ms óta fut.", "translated": true, "rect": [110, 17, 144, 8]},
+        "IDC_STATIC_3": {"text": "0 (nincsenek jelzők)", "translated": true},
+        "IDC_CE_STNONE": {"text": "példa", "translated": true},
+        "IDC_STATIC_4": {"text": "STF_CACHED_PAINT", "translated": false},
+        "IDC_CE_STCACHE": {"text": "példa", "translated": true},
+        "IDC_STATIC_5": {"text": "STF_BOLD", "translated": false},
+        "IDC_CE_STBOLD": {"text": "Félkövér &szöveg", "translated": true},
+        "IDC_STATIC_6": {"text": "STF_UNDERLINE", "translated": false},
+        "IDC_CE_STUNDERLINE": {"text": "Aláhúzott szöveg", "translated": true},
+        "IDC_STATIC_7": {"text": "STF_END_ELLIPSIS", "translated": false},
+        "IDC_CE_STEND": {"text": "Hosszú hosszú hosszú hosszú hosszú hosszú hosszú szöveg.", "translated": true},
+        "IDC_STATIC_8": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH": {"text": "C:\\Program Files\\Some Application With Long Path\\example.exe", "translated": false},
+        "IDC_STATIC_9": {"text": "STF_PATH_ELLIPSIS", "translated": false},
+        "IDC_CE_STPATH2": {"text": "https://github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_10": {"text": "A szövegek mérete húzással módosítható.", "translated": true, "rect": [100, 97, 154, 8]},
+        "IDC_STATIC_11": {"text": "CGUIProgressBarAbstract", "translated": false},
+        "IDC_STATIC_12": {"text": "Folyamatjelző felirata", "translated": true, "rect": [15, 129, 100, 8]},
+        "IDC_CE_PROGRESS": {"text": "", "translated": false},
+        "IDC_STATIC_13": {"text": "Ismeretlen előrehaladás", "translated": true, "rect": [15, 154, 110, 8]},
+        "IDC_CE_PROGRESS2": {"text": "", "translated": false},
+        "IDC_STATIC_14": {"text": "Button, CGUITextArrowButtonAbstract, CGUIColorArrowButtonAbstract", "translated": false},
+        "IDC_CE_PB2": {"text": "...", "translated": false},
+        "IDC_CE_PB": {"text": "", "translated": false},
+        "IDC_CE_PBTEXT": {"text": "&Választás", "translated": true},
+        "IDC_CE_PBDROP": {"text": "&Lenyitás", "translated": true},
+        "IDC_CE_PBCOLOR": {"text": "", "translated": false},
+        "IDC_CE_PBCOLOR2": {"text": "Szöveg", "translated": true},
+        "IDC_STATIC_15": {"text": "CGUIHyperLinkAbstract", "translated": false},
+        "IDC_STATIC_16": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLOPEN": {"text": "github.com/0xeb/sally", "translated": false},
+        "IDC_STATIC_17": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLCOMMAND": {"text": "Mondjon valamit!", "translated": true, "rect": [365, 27, 82, 8]},
+        "IDC_STATIC_18": {"text": "SetActionPostCommand", "translated": false},
+        "IDC_CE_HLHINT": {"text": "maszksúgó", "translated": true, "rect": [365, 37, 82, 8]},
+        "IDC_STATIC_19": {"text": "SetCurrentToolTip", "translated": false},
+        "IDC_CE_TOOLTIP": {"text": "Tartsa az egérmutatót a szöveg fölött.", "translated": true, "rect": [278, 70, 170, 16]},
+        "IDC_LIST_HEADER": {"text": "CGUIToolbarHeaderAbstract", "translated": false},
+        "IDC_LIST": {"text": "", "translated": false},
+        "IDOK": {"text": "Bezárás", "translated": true}
+      }
+    }
+  }
+}
