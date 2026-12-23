@@ -136,11 +136,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Set up MSVC (${{ matrix.msvc_arch }})
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: ${{ matrix.msvc_arch }}
-
       - name: Install Host Qt ${{ env.QT_VERSION }} (for ARM64 cross-compile tools)
         if: ${{ matrix.is_cross }}
         uses: jurplel/install-qt-action@v4
@@ -163,6 +158,13 @@ jobs:
           dir: ${{ runner.temp }}/qt-target
           cache: true
           cache-key-prefix: qt-target-win-${{ matrix.arch_slug }}
+
+      # After the Qt installs: aqtinstall may build a Python extension (no wheel for the runner's Python), and an
+      # ARM64 cross environment would link it for the wrong machine.
+      - name: Set up MSVC (${{ matrix.msvc_arch }})
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc_arch }}
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
