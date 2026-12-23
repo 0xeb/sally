@@ -322,7 +322,6 @@ jobs:
           host: ${{ matrix.qt_host }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
-          modules: qtsvg
           cache: true
           cache-key-prefix: qt-linux-${{ matrix.arch }}
 
@@ -400,7 +399,6 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          modules: qtsvg
           cache: true
           cache-key-prefix: qt-macos-arm64
 
