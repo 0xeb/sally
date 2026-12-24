@@ -22,11 +22,13 @@ namespace
 void AddChdir(posix_spawn_file_actions_t& actions, const std::string& directory)
 {
 #if defined(__APPLE__)
+#if defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (__builtin_available(macOS 26.0, *))
     {
         posix_spawn_file_actions_addchdir(&actions, directory.c_str());
         return;
     }
+#endif
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     posix_spawn_file_actions_addchdir_np(&actions, directory.c_str());
@@ -329,8 +331,22 @@ public:
     {
         readEnd = writeEnd = nullptr;
         int fds[2];
+#if defined(__APPLE__)
+        if (pipe(fds) != 0)
+            return ProcessResult::Error(SalWin32ErrorFromErrno(errno));
+        if (!inheritable)
+            for (const int fd : fds)
+                if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
+                {
+                    const int error = errno;
+                    close(fds[0]);
+                    close(fds[1]);
+                    return ProcessResult::Error(SalWin32ErrorFromErrno(error));
+                }
+#else
         if (pipe2(fds, inheritable ? 0 : O_CLOEXEC) != 0)
             return ProcessResult::Error(SalWin32ErrorFromErrno(errno));
+#endif
         readEnd = SalPosixWrapFd(fds[0]);
         writeEnd = SalPosixWrapFd(fds[1]);
         return ProcessResult::Ok();

@@ -86,7 +86,7 @@ bool Ready(int fd, short events, int ms)
 
 int CreateSocket(bool nonBlock)
 {
-#if defined(SOCK_CLOEXEC) && defined(SOCK_NONBLOCK)
+#if defined(SOCK_CLOEXEC) && defined(SOCK_NONBLOCK) && !defined(__APPLE__)
     return socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | (nonBlock ? SOCK_NONBLOCK : 0), 0);
 #else
     const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -102,7 +102,7 @@ int CreateSocket(bool nonBlock)
 
 int AcceptSocket(int listener)
 {
-#if defined(SOCK_CLOEXEC) && defined(SOCK_NONBLOCK)
+#if defined(SOCK_CLOEXEC) && defined(SOCK_NONBLOCK) && !defined(__APPLE__)
     return accept4(listener, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK);
 #else
     const int fd = accept(listener, nullptr, nullptr);

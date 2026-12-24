@@ -59,7 +59,7 @@ inline socklen_t MessageSocketAddress(const char* name, sockaddr_un& address)
 
 inline int MessageSocketCreate()
 {
-#ifdef SOCK_CLOEXEC
+#if defined(SOCK_CLOEXEC) && !defined(__APPLE__)
     return ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
 #else
     const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
@@ -71,7 +71,7 @@ inline int MessageSocketCreate()
 
 inline int MessageSocketAccept(int listener)
 {
-#ifdef SOCK_CLOEXEC
+#if defined(SOCK_CLOEXEC) && !defined(__APPLE__)
     return ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
 #else
     const int fd = ::accept(listener, nullptr, nullptr);
