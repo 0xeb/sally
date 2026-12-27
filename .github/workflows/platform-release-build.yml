@@ -347,6 +347,7 @@ jobs:
             ninja-build pkg-config zip \
             libfreetype-dev libfontconfig-dev libharfbuzz-dev \
             libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev \
             libxcb-cursor0 libdbus-1-dev
 
       - name: Install Qt ${{ env.QT_VERSION }} (${{ matrix.qt_arch }})
